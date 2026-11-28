@@ -352,6 +352,36 @@ await page.getByRole("button", { name: "Back to Explore" }).click();
 await page.waitForTimeout(800);
 check("21. After two searches in a row, Back returns to Explore", pathOf(page) === "/explore" && (await chips.count()) === 7, pathOf(page));
 
+// 22. Explore's look matches the design's values (agreed Nov 28: section titles and spacing were off).
+await page.goto(APP + "/explore");
+await chips.first().waitFor();
+const look = await page.evaluate(() => {
+  const cs = (el) => el && getComputedStyle(el);
+  const h2 = [...document.querySelectorAll("h2")].map((h) => {
+    const c = cs(h);
+    return { text: h.textContent.trim(), size: c.fontSize, weight: c.fontWeight, family: c.fontFamily.split(",")[0].replace(/"/g, "").trim(), padding: c.padding };
+  });
+  const title = cs(document.querySelector("h1"));
+  const header = cs(document.querySelector("header[class*=header]"));
+  const body = cs(document.querySelector("[class*=body]"));
+  const [left, right] = [...document.querySelectorAll("button[class*=category]")].slice(0, 2).map((b) => b.getBoundingClientRect());
+  const row = cs(document.querySelector("[class*=trendingRow]"));
+  return {
+    h2,
+    title: { size: title.fontSize, weight: title.fontWeight, text: document.querySelector("h1").textContent },
+    headerLine: header.borderBottomWidth,
+    paper: body.backgroundColor,
+    gridSides: [Math.round(left.left), Math.round(innerWidth - right.right)],
+    trendingGap: row.columnGap,
+  };
+});
+const titlesOk = look.h2.length === 3 && look.h2.every((h) => h.size === "20px" && h.weight === "800" && /Outfit/.test(h.family)) && look.h2[0].text === "🔥 Trending this week";
+check(
+  "22. Explore matches the design: \"Explore.\" 25/900, section titles Outfit 20/800, 2 px header line, cream paper, grid 16 px from the edges, Trending 14 px apart",
+  titlesOk && look.title.size === "25px" && look.title.weight === "900" && look.title.text === "Explore." && look.headerLine === "2px" && /0\.98 0\.02 95|98% 0\.02 95|lab\(97\.8/.test(look.paper) && look.gridSides.join() === "16,16" && look.trendingGap === "14px",
+  JSON.stringify({ ...look, h2: look.h2.map((h) => `${h.text} ${h.size}/${h.weight} ${h.family} ${h.padding}`) }),
+);
+
 // 14. Nothing scrolls sideways on a 320 px phone.
 const narrow = await browser.newContext({ ...phone, viewport: { width: 320, height: 640 } });
 const np = await narrow.newPage();

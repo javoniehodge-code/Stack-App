@@ -192,7 +192,9 @@ export default function ExploreScreen({
   return (
     <main className={shell.screen}>
       <header className={s.header}>
-        <h1 className={s.title}>Explore</h1>
+        <h1 className={s.title}>
+          Explore<span className={s.titleDot}>.</span>
+        </h1>
         <div className={s.searchRow}>
           {(input.length > 0 || showResults) && (
             <button className={s.back} onClick={back} aria-label="Back to Explore">
@@ -210,7 +212,7 @@ export default function ExploreScreen({
               submit(input);
             }}
           >
-            <SearchIcon size={18} color="var(--muted-66)" width={2.2} />
+            <SearchIcon size={18} color="oklch(22% 0.04 300)" width={2.4} />
             <input
               ref={inputRef}
               type="search"
@@ -266,11 +268,11 @@ export default function ExploreScreen({
           </div>
 
           {trending.length > 0 && (
-            <section style={{ paddingTop: 22 }}>
-              <h2 className={s.sectionTitle} style={{ padding: "0 20px 12px" }}>
+            <section>
+              <h2 className={s.sectionTitle}>
                 🔥 Trending this week
               </h2>
-              <div className={cards.trendingRow}>
+              <div className={`${cards.trendingRow} ${s.trendingRow}`}>
                 {trending.map((st) => (
                   <TrendingCard key={st.id} stack={st} category={trendingCats[st.id]} />
                 ))}
@@ -278,8 +280,8 @@ export default function ExploreScreen({
             </section>
           )}
 
-          <section className={s.section} ref={catsRef} style={{ scrollMarginTop: 8 }}>
-            <h2 className={s.sectionTitle} style={{ marginBottom: 12 }}>
+          <section ref={catsRef} style={{ scrollMarginTop: 8 }}>
+            <h2 className={s.sectionTitle}>
               Categories
             </h2>
             <div className={s.grid}>
@@ -302,15 +304,17 @@ export default function ExploreScreen({
               ))}
             </div>
             {categories.length > EXPLORE_CATS_SHOWN && (
+              <div className={s.catsMoreWrap}>
               <button className={s.catsMore} onClick={() => setAllCats(!allCats)} aria-expanded={allCats}>
                 {allCats ? "Fewer categories" : `More categories · ${categories.length - EXPLORE_CATS_SHOWN} more`}
               </button>
+              </div>
             )}
           </section>
 
           {recent.length > 0 && (
-            <section className={s.section}>
-              <h2 className={s.sectionTitle} style={{ marginBottom: 6 }}>
+            <section>
+              <h2 className={s.sectionTitle} data-last>
                 Recently added
               </h2>
               <div className={s.recentList}>
@@ -345,21 +349,15 @@ export default function ExploreScreen({
           ) : (
             <>
               <div className={s.resultCount}>{plural(results.length, "stack")}</div>
-              <div className={s.resultList}>
-                {results.map((st) => (
-                  <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} />
-                ))}
-              </div>
-              {results.length === 0 && urlCat && (
+              {results.map((st) => (
+                <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} />
+              ))}
+              {results.length === 0 && (
                 <div className={s.noResults}>
-                  <div className={s.noResultsTitle}>Nothing in {urlCat} yet</div>
-                  <div className={s.noResultsText}>Pick it in Finalize when you publish a Stack, and it shows up here.</div>
-                </div>
-              )}
-              {results.length === 0 && !urlCat && (
-                <div className={s.noResults}>
-                  <div className={s.noResultsTitle}>No results for “{urlQuery}”</div>
-                  <div className={s.noResultsText}>Try a different word, or browse a topic instead.</div>
+                  <div className={s.noResultsTitle}>{urlCat ? `Nothing in ${urlCat} yet` : `No results for “${urlQuery}”`}</div>
+                  <div className={s.noResultsText}>
+                    {urlCat ? "Pick it in Finalize when you publish a Stack, and it shows up here." : "Try a different word, or browse a topic instead."}
+                  </div>
                 </div>
               )}
             </>
