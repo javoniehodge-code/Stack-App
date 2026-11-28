@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { SearchIcon } from "@/components/icons";
 import { FeedCard, TrendingCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
-import { EXPLORE_CATS, EXPLORE_CATS_SHOWN, categoryLabel, categoryStyle, plural, timeAgo } from "@/lib/format";
+import { EXPLORE_CATS, EXPLORE_CATS_SHOWN, categoryLabel, categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
 import type { Stack } from "@/lib/types";
 import s from "./Explore.module.css";
 
@@ -58,6 +58,27 @@ function subscribeRecents(l: () => void) {
   };
 }
 
+// Kept between visits to Explore in this tab, so Back lands where you left off: how far Explore was scrolled and
+// whether all 12 categories were open (`returning`: a search or category was opened from Explore), and whether the
+// search or category on screen was opened from Explore (Back then goes back in the history to it).
+const visit = { savedScroll: 0, savedAllCats: false, returning: false, openedFromExplore: false };
+/** Leaving Explore for a search or category opened from it. */
+function leaveExplore(scroll: number) {
+  visit.savedScroll = scroll;
+  visit.returning = true;
+  visit.openedFromExplore = true;
+}
+/** Back on Explore: the scroll to restore, if coming back from a search or category (then forgotten). */
+function backOnExplore() {
+  const scroll = visit.returning ? visit.savedScroll : null;
+  visit.returning = false;
+  visit.openedFromExplore = false;
+  return scroll;
+}
+function rememberAllCats(v: boolean) {
+  visit.savedAllCats = v;
+}
+
 export default function ExploreScreen({
   query,
   category,
@@ -80,53 +101,78 @@ export default function ExploreScreen({
   following: string[];
 }) {
   const router = useRouter();
-  const [input, setInput] = useState(query);
-  const [submitted, setSubmitted] = useState(query);
+  const params = useSearchParams();
+  // What's open comes from the address, which changes the moment you tap; its Stacks follow when they load.
+  const urlQuery = (params.get("q") ?? "").trim().slice(0, 100);
+  const urlCat = urlQuery ? null : findCategory(params.get("cat") ?? "");
+  const showResults = urlQuery !== "" || urlCat !== null;
+  const [input, setInput] = useState(urlQuery);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setInput(urlQuery);
+  }
   const recents = useSyncExternalStore(subscribeRecents, readRecents, () => NONE);
   const [pending, startTransition] = useTransition();
-  const [allCats, setAllCats] = useState(false);
+  const [allCats, setAllCatsState] = useState(() => visit.returning && visit.savedAllCats);
+  const setAllCats = (v: boolean) => {
+    rememberAllCats(v);
+    setAllCatsState(v);
+  };
+  const [focused, setFocused] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const catsRef = useRef<HTMLElement>(null);
-  // The category being opened (before the server answers), or the one open.
-  const [openCat, setOpenCat] = useState(category);
-  const [prevCategory, setPrevCategory] = useState(category);
-  if (category !== prevCategory) {
-    setPrevCategory(category);
-    setOpenCat(category);
-  }
 
-  const [prevQuery, setPrevQuery] = useState(query);
-  if (query !== prevQuery) {
-    setPrevQuery(query);
-    setInput(query);
-    setSubmitted(query);
-  }
+  // Coming back to Explore: the same place on the page, with the same categories open.
+  useLayoutEffect(() => {
+    if (showResults) return;
+    const scroll = backOnExplore();
+    if (scroll !== null && bodyRef.current) bodyRef.current.scrollTop = scroll;
+  }, [showResults]);
 
   const updateRecents = writeRecents;
+
+  /**
+   * Opens a search or a category. Its place in the history is added right away, so the phone's back gesture returns
+   * to Explore even while it's loading; then its Stacks load. A second search replaces the first, so Back always
+   * leads to Explore.
+   */
+  function go(url: string) {
+    if (showResults) {
+      window.history.replaceState(null, "", url);
+    } else {
+      leaveExplore(bodyRef.current?.scrollTop ?? 0);
+      window.history.pushState(null, "", url);
+    }
+    startTransition(() => router.refresh());
+  }
 
   function submit(term: string) {
     const t = term.trim();
     if (!t) return;
     setInput(t);
-    setSubmitted(t);
+    setFocused(false);
+    inputRef.current?.blur();
     updateRecents([t, ...recents.filter((r) => r.toLowerCase() !== t.toLowerCase())].slice(0, 5));
-    startTransition(() => router.push(`/explore?q=${encodeURIComponent(t)}`));
+    go(`/explore?q=${encodeURIComponent(t)}`);
   }
 
   /** Tapping a category chip or box: only the Stacks in that category (choice 2A). */
   function openCategory(name: string) {
     setInput("");
-    setSubmitted("");
-    setOpenCat(name);
-    startTransition(() => router.push(`/explore?cat=${encodeURIComponent(name)}`));
+    go(`/explore?cat=${encodeURIComponent(name)}`);
   }
 
-  /** Back: clears the search or category and returns to Explore. While one is still loading (`pending`), this
-   *  navigation replaces it, so the slow answer can't open it afterwards. */
-  function clear() {
+  /** Back: returns to Explore, where you were. Opened from Explore, it goes back in the history (like the phone's
+   *  back gesture); opened from a link, it replaces it with Explore. With only typed text, it clears it. */
+  function back() {
     setInput("");
-    setSubmitted("");
-    setOpenCat(null);
-    if (query || category || pending) router.replace("/explore");
+    setFocused(false);
+    inputRef.current?.blur();
+    if (!showResults) return;
+    if (visit.openedFromExplore) window.history.back();
+    else router.replace("/explore");
   }
 
   /** The dashed "More categories" chip: opens the full grid and scrolls to it. */
@@ -135,10 +181,13 @@ export default function ExploreScreen({
     requestAnimationFrame(() => catsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
-  const showCategory = openCat !== null && submitted === "";
-  const showResults = submitted !== "" || showCategory;
-  const resultsReady = showResults && results !== null && !pending && (showCategory ? openCat === category : submitted === query);
+  const resultsReady = showResults && results !== null && !pending && (urlCat ? category === urlCat : query === urlQuery);
   const shownCats = allCats ? categories : categories.slice(0, EXPLORE_CATS_SHOWN);
+  // Recent searches drop down under the search box while you're in it (like Google): all of them, or as you type,
+  // the ones containing what you've typed.
+  const typed = input.trim().toLowerCase();
+  const suggestions = recents.filter((r) => !typed || (r.toLowerCase().includes(typed) && r.toLowerCase() !== typed));
+  const showRecents = focused && suggestions.length > 0;
 
   return (
     <main className={shell.screen}>
@@ -146,7 +195,7 @@ export default function ExploreScreen({
         <h1 className={s.title}>Explore</h1>
         <div className={s.searchRow}>
           {(input.length > 0 || showResults) && (
-            <button className={s.back} onClick={clear} aria-label="Back to Explore">
+            <button className={s.back} onClick={back} aria-label="Back to Explore">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M15 18l-6-6 6-6" />
               </svg>
@@ -163,23 +212,47 @@ export default function ExploreScreen({
           >
             <SearchIcon size={18} color="var(--muted-66)" width={2.2} />
             <input
+              ref={inputRef}
               type="search"
               enterKeyHint="search"
               value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-                setSubmitted("");
-                setOpenCat(null);
-              }}
+              onChange={(e) => setInput(e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onKeyDown={(e) => e.key === "Escape" && inputRef.current?.blur()}
               placeholder="Search bars, books, gear, people…"
               aria-label="Search stacks"
             />
           </form>
         </div>
+        {showRecents && (
+          // Tapping in the list keeps the search box focused (so it stays open while you remove one).
+          <div id="recent-searches" className={s.recentsPop} onMouseDown={(e) => e.preventDefault()}>
+            <div className={s.recentsHead}>
+              <span className={s.recentsLabel}>Recent searches</span>
+              <button className={s.clearRecents} onClick={() => updateRecents([])}>
+                Clear
+              </button>
+            </div>
+            {suggestions.map((term) => (
+              <div key={term} className={s.recentRow}>
+                <button className={s.recentTerm} onClick={() => submit(term)}>
+                  <span aria-hidden className={s.recentIcon}>
+                    ↺
+                  </span>
+                  {term}
+                </button>
+                <button className={s.recentRemove} aria-label={`Remove ${term}`} onClick={() => updateRecents(recents.filter((r) => r !== term))}>
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </header>
 
       {!showResults ? (
-        <div className={s.body}>
+        <div className={s.body} ref={bodyRef}>
           <div className={s.chips}>
             {EXPLORE_CATS.slice(0, EXPLORE_CATS_SHOWN).map((name) => (
               <button key={name} className={s.chip} style={{ background: categoryStyle(name).color }} onClick={() => openCategory(name)}>
@@ -191,27 +264,6 @@ export default function ExploreScreen({
               More categories
             </button>
           </div>
-
-          {recents.length > 0 && (
-            <div className={s.recents}>
-              <div className={s.recentsHead}>
-                <span className={s.recentsLabel}>Recent searches</span>
-                <button className={s.clearRecents} onClick={() => updateRecents([])}>
-                  Clear
-                </button>
-              </div>
-              {recents.map((term) => (
-                <div key={term} className={s.recentRow}>
-                  <button className={s.recentTerm} onClick={() => submit(term)}>
-                    {term}
-                  </button>
-                  <button className={s.recentRemove} aria-label={`Remove ${term}`} onClick={() => updateRecents(recents.filter((r) => r !== term))}>
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
 
           {trending.length > 0 && (
             <section style={{ paddingTop: 22 }}>
@@ -250,7 +302,7 @@ export default function ExploreScreen({
               ))}
             </div>
             {categories.length > EXPLORE_CATS_SHOWN && (
-              <button className={s.catsMore} onClick={() => setAllCats((v) => !v)} aria-expanded={allCats}>
+              <button className={s.catsMore} onClick={() => setAllCats(!allCats)} aria-expanded={allCats}>
                 {allCats ? "Fewer categories" : `More categories · ${categories.length - EXPLORE_CATS_SHOWN} more`}
               </button>
             )}
@@ -280,16 +332,16 @@ export default function ExploreScreen({
         </div>
       ) : (
         <div className={s.results}>
-          {showCategory && (
+          {urlCat && (
             <h2 className={s.catHeading}>
-              <span className={s.catHeadingSig} style={{ background: categoryStyle(openCat).color }} aria-hidden>
-                {categoryStyle(openCat).emoji}
+              <span className={s.catHeadingSig} style={{ background: categoryStyle(urlCat).color }} aria-hidden>
+                {categoryStyle(urlCat).emoji}
               </span>
-              {openCat}
+              {urlCat}
             </h2>
           )}
           {!resultsReady ? (
-            <div className={s.resultCount}>{showCategory ? "Loading…" : "Searching…"}</div>
+            <div className={s.resultCount}>{urlCat ? "Loading…" : "Searching…"}</div>
           ) : (
             <>
               <div className={s.resultCount}>{plural(results.length, "stack")}</div>
@@ -298,15 +350,15 @@ export default function ExploreScreen({
                   <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} />
                 ))}
               </div>
-              {results.length === 0 && showCategory && (
+              {results.length === 0 && urlCat && (
                 <div className={s.noResults}>
-                  <div className={s.noResultsTitle}>Nothing in {openCat} yet</div>
+                  <div className={s.noResultsTitle}>Nothing in {urlCat} yet</div>
                   <div className={s.noResultsText}>Pick it in Finalize when you publish a Stack, and it shows up here.</div>
                 </div>
               )}
-              {results.length === 0 && !showCategory && (
+              {results.length === 0 && !urlCat && (
                 <div className={s.noResults}>
-                  <div className={s.noResultsTitle}>No results for “{submitted}”</div>
+                  <div className={s.noResultsTitle}>No results for “{urlQuery}”</div>
                   <div className={s.noResultsText}>Try a different word, or browse a topic instead.</div>
                 </div>
               )}

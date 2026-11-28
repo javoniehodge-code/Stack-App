@@ -1,4 +1,6 @@
 .header {
+  position: relative;
+  z-index: 5;
   padding: calc(var(--safe-top) + 8px) 20px 14px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--line);
@@ -112,48 +114,76 @@
   white-space: nowrap;
 }
 
-.recents {
-  padding: 18px 20px 0;
+/* Recent searches: a dropdown under the search box while it's focused (agreed Nov 28, like Google), in the design's
+   recent-searches box. */
+.recentsPop {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: calc(100% - 6px);
+  padding: 6px 14px 8px;
+  border-radius: 22px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
 }
 
 .recentsHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  height: 36px;
 }
 
 .recentsLabel {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted-66);
+  color: oklch(40% 0.04 300);
 }
 
 .clearRecents {
-  font-size: 12px;
-  color: var(--accent);
+  height: 32px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: oklch(55% 0.22 350);
 }
 
 .recentRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  border-top: 1px solid oklch(92% 0.02 95);
 }
 
 .recentTerm {
   flex: 1;
-  padding: 9px 0;
-  font-size: 13.5px;
-  color: var(--text-2);
+  min-width: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: oklch(20% 0.04 300);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recentIcon {
+  color: oklch(45% 0.04 300);
 }
 
 .recentRemove {
-  font-size: 15px;
-  color: var(--muted-56);
-  padding: 0 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  font-size: 16px;
+  color: oklch(45% 0.04 300);
+  text-align: center;
 }
 
 .section {
@@ -243,6 +273,10 @@
   font-size: 13.5px;
   font-weight: 800;
   color: oklch(22% 0.04 300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 /* Recently added, as in the design: one framed list; each Stack's theme as a small square with its emoji. */
