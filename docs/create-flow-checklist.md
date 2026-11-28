@@ -134,6 +134,10 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - [x] "More categories · 6 more" and "Fewer categories" are centred.
   - [x] Recent searches drop down under the search box when you tap it, like Google, instead of a list on the page. Typing narrows them; × removes one; Clear empties them.
 
+## Feed
+
+- [x] Going back to the Feed keeps your place (agreed Nov 28): the same Stacks loaded, even past the first page, at the same spot, for the back swipe and for Back on a Stack. Found on iPhone: it went to the top. Tapping Feed in the bottom bar still starts at the top.
+
 ## Later tasks
 
 - **Editing at its own address** (spec: `/{handle}/{slug}/edit`): editing still opens at `/create?edit=…`.

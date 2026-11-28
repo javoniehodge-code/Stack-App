@@ -271,6 +271,60 @@ check(
 );
 await shot(page, "profile-cream");
 
+// 13. Back to the feed (the swipe, or Back on a Stack) keeps its place: the same Stacks loaded (past the first page) and
+// the same spot. Tapping Feed in the bar starts at the top (agreed Nov 28).
+const many = Array.from({ length: 16 }, (_, i) =>
+  psql(
+    `insert into public.stacks (author_id, title, sections, status, published_at, line_count, visibility)
+     values ('${uidA}', 'Long feed ${RUN} ${String(i).padStart(2, "0")}', '[{"label":null,"lines":[${["One", "Two", "Three"].map(line).join(",")}]}]', 'published', now() - interval '${i + 3} hours', 3, 'public') returning id`,
+    false,
+  ).split("\n")[0],
+);
+const rail = page.locator("[class*=feedScroll]");
+const feedCards = rail.locator("article[class*=pmFeedCard]");
+const railTop = () => rail.evaluate((el) => Math.round(el.scrollTop));
+const keepsPlace = async (how) => {
+  await page.goto(APP + "/");
+  await feedCards.first().waitFor();
+  for (let i = 0; i < 10 && (await feedCards.count()) <= 12; i++) {
+    await rail.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.waitForTimeout(700);
+  }
+  const target = feedCards.nth(13);
+  await target.scrollIntoViewIfNeeded();
+  await rail.evaluate((el) => (el.scrollTop -= 40));
+  const before = { top: await railTop(), cards: await feedCards.count() };
+  const title = (await target.locator("[class*=pmTitle]").innerText()).trim();
+  await target.locator("[class*=pmTitle]").click();
+  await page.getByRole("heading", { name: title }).waitFor({ timeout: 10000 });
+  if (how === "swipe") await page.goBack();
+  else await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+  await feedCards.first().waitFor();
+  await page.waitForTimeout(500);
+  return { ...before, after: await railTop(), cardsAfter: await feedCards.count() };
+};
+const bySwipe = await keepsPlace("swipe");
+const byButton = await keepsPlace("button");
+const kept = (r) => r.cards > 12 && r.top > 1000 && Math.abs(r.after - r.top) <= 2 && r.cardsAfter === r.cards;
+// The tab bar: from Profile, tapping Feed starts at the top.
+await rail.evaluate((el) => (el.scrollTop = 1500));
+await page.waitForTimeout(200);
+await page.getByRole("link", { name: "Profile", exact: true }).click();
+await page.waitForURL((u) => u.pathname !== "/");
+await page.waitForTimeout(500);
+await page.getByRole("link", { name: "Feed", exact: true }).click();
+await page.waitForURL((u) => u.pathname === "/");
+await feedCards.first().waitFor();
+await page.waitForTimeout(300);
+const fromBar = await railTop();
+check(
+  "13. Back to the feed keeps its place (more than the first page loaded, same spot), by the back gesture and by Back on a Stack; tapping Feed in the bar starts at the top",
+  kept(bySwipe) && kept(byButton) && fromBar === 0,
+  `gesture ${JSON.stringify(bySwipe)} · Back ${JSON.stringify(byButton)} · tab bar ${fromBar}`,
+);
+psql(`delete from public.stacks where id in (${many.map((i) => `'${i}'`).join(",")})`, false);
+
 await browser.close();
 psql(`delete from public.stacks where id in ('${themedId}', '${plainId}')`, false);
 cleanup();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AppProviders";
 import { FeedCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
@@ -14,6 +14,29 @@ import s from "./Feed.module.css";
 
 type Tab = "forYou" | "following";
 type FeedState = { stacks: FeedItem[]; page: number; done: boolean; loading: boolean };
+type Place = { tab: Tab; feeds: Record<Tab, FeedState | null>; scroll: number };
+
+// Where the feed was when you left it (which feed, the Stacks loaded so far, how far down), so coming back to it
+// with Back (the swipe, or Back on a Stack) lands in the same place. Opening the feed any other way (the tab bar, a
+// link) starts at the top, as the spec says for the tab bar. Kept for this tab only.
+// Coming back is recognised by the browser's history entry (the Navigation API: Safari 26, Chrome, Firefox 147):
+// the place is restored only on the very entry the feed was left from. Without it, right after a Back (once).
+type Saved = Place & { entry: string | null };
+let place: Saved | null = null;
+let lastBack = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastBack = Date.now()));
+const entryKey = () => (typeof window !== "undefined" && "navigation" in window ? ((window as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key ?? null) : null);
+/** The place to come back to, if this is a return to the feed through Back. */
+function placeToRestore() {
+  if (!place) return null;
+  const now = entryKey();
+  const back = now !== null && place.entry !== null ? now === place.entry : Date.now() - lastBack < 3000;
+  lastBack = 0;
+  return back ? place : null;
+}
+function rememberPlace(p: Saved) {
+  place = p;
+}
 
 export default function FeedScreen({ initial, following = [] }: { initial: Stack[]; following?: string[] }) {
   const { viewer } = useAuth();
@@ -22,11 +45,14 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
   const followed = new Set(following);
   // Stacks made invite only or private in this session leave the feed right away.
   const visOf = useVisibilityLookup();
-  const [tab, setTab] = useState<Tab>("forYou");
-  const [feeds, setFeeds] = useState<Record<Tab, FeedState | null>>({
-    forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false },
-    following: null,
-  });
+  const [restored] = useState(placeToRestore);
+  const [tab, setTab] = useState<Tab>(restored?.tab ?? "forYou");
+  const [feeds, setFeeds] = useState<Record<Tab, FeedState | null>>(
+    restored?.feeds ?? {
+      forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false },
+      following: null,
+    },
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const railRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -40,6 +66,21 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
   }
 
   const feed = feeds[tab];
+
+  // Back on the feed: the same place. Leaving it: remember the place.
+  const latest = useRef({ tab, feeds, scroll: restored?.scroll ?? 0, entry: null as string | null });
+  useEffect(() => {
+    // The feed's own history entry, read while the feed is on screen.
+    latest.current = { ...latest.current, tab, feeds, entry: entryKey() };
+  });
+  useLayoutEffect(() => {
+    if (restored && railRef.current) railRef.current.scrollTop = restored.scroll;
+    return () => {
+      const { tab, feeds, scroll, entry } = latest.current;
+      const settled = (f: FeedState | null) => f && { ...f, loading: false };
+      rememberPlace({ tab, feeds: { forYou: settled(feeds.forYou), following: settled(feeds.following) }, scroll, entry });
+    };
+  }, [restored]);
 
   async function load(which: Tab, page: number) {
     setFeeds((f) => ({ ...f, [which]: { ...(f[which] ?? { stacks: [], page: 0, done: false }), loading: true } }));
@@ -60,6 +101,7 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     if (t === tab) return;
     setTab(t);
     railRef.current?.scrollTo({ top: 0 });
+    latest.current.scroll = 0;
     if (feeds[t] === null) load(t, 0);
   }
 
@@ -132,7 +174,7 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
           </Link>
         </div>
       ) : (
-        <div ref={railRef} className={cards.feedScroll}>
+        <div ref={railRef} className={cards.feedScroll} onScroll={(e) => (latest.current.scroll = e.currentTarget.scrollTop)}>
           {shown.map((st) => <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />)}
           {feed && !feed.done && (
             <div ref={sentinelRef} className={cards.feedLoading}>
