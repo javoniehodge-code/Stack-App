@@ -40,14 +40,14 @@
   padding: 4px 0;
 }
 
-/* The tiles sit on a light gray band that runs to the screen edges */
+/* The tiles sit on a cream band that runs to the screen edges (design) */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   margin: 8px -20px -28px;
   padding: 14px 20px 28px;
-  background: oklch(96.5% 0.004 80);
+  background: oklch(98% 0.02 95);
   border-top: 1px solid var(--line);
 }
 

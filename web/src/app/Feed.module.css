@@ -4,7 +4,7 @@
   padding: calc(var(--safe-top) + 8px) 20px 8px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  background: oklch(98% 0.02 95);
 }
 
 .bar {
@@ -102,7 +102,7 @@
   justify-content: center;
   text-align: center;
   padding: 0 32px;
-  background: oklch(96.5% 0.004 80);
+  background: oklch(98% 0.02 95);
 }
 
 .emptyTitle {

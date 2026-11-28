@@ -128,6 +128,11 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
 - [x] A Back button to the left of the search box while a search or category is open (no Cancel).
 - [x] Trending shows the category the author picked. Older Stacks without one show none.
 - Stacks published before categories existed aren't in any category until their author picks one in Finalize (Edit stack).
+- **Checked on production (Nov 28, iPhone, after PR #58, with migration 20261204000000 applied first):** tapping a category, a category search ("drink") and Back worked. Found and fixed after (agreed Nov 28):
+  - [x] Back returns to the same place on Explore, with the same categories open (it went to the top).
+  - [x] The phone's back gesture while a category is still loading returns to Explore (it went to the Feed).
+  - [x] "More categories · 6 more" and "Fewer categories" are centred.
+  - [x] Recent searches drop down under the search box when you tap it, like Google, instead of a list on the page. Typing narrows them; × removes one; Clear empties them.
 
 ## Later tasks
 

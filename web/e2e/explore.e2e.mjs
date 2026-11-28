@@ -243,6 +243,145 @@ check(
   delayed > 0 && loadingShown && after === "/explore" && exploreOpen && !categoryShown,
   `delayed ${delayed} · loading shown ${loadingShown} · ${after} · Explore open ${exploreOpen} · category shown ${categoryShown}`,
 );
+// 16. The phone's back gesture while a category is loading: from the Feed to Explore (tab bar), tap a category with
+// its request delayed 3 s, go back at once: Explore, not the Feed, and it stays there after the request finishes.
+await page.goto(APP + "/");
+await page.getByRole("link", { name: "Explore", exact: true }).click();
+await page.waitForURL((u) => u.pathname === "/explore");
+await chips.first().waitFor();
+await page.route(/\/explore\?cat=/, slow);
+await chips.first().click();
+await page.waitForTimeout(400);
+await page.goBack();
+await page.waitForTimeout(5000);
+await page.unroute(/\/explore\?cat=/, slow);
+const gesture = pathOf(page);
+const gestureExplore = (await chips.count()) === 7 && !(await page.getByRole("heading", { name: "Food & Drink" }).isVisible().catch(() => false));
+check("16. The back gesture while a category is loading returns to Explore (not the Feed), and Explore stays open", gesture === "/explore" && gestureExplore, `${gesture} · Explore open ${gestureExplore}`);
+
+// 17. Back lands where you were: scrolled down to all 12 categories, open one, come back (button, then gesture).
+await page.goto(APP + "/explore");
+await chips.first().waitFor();
+const body = page.locator("[class*=body]").first();
+const scrollOf = () => body.evaluate((el) => Math.round(el.scrollTop));
+const backTo = async (how) => {
+  await page.getByRole("button", { name: "More categories · 6 more" }).click();
+  await boxes.filter({ hasText: "Sports & Outdoors" }).scrollIntoViewIfNeeded();
+  const before = await scrollOf();
+  await boxes.filter({ hasText: "Sports & Outdoors" }).click();
+  await page.waitForURL(/cat=/);
+  await waitResults();
+  if (how === "button") await page.getByRole("button", { name: "Back to Explore" }).click();
+  else await page.goBack();
+  await page.waitForURL((u) => u.pathname === "/explore" && !u.search, { timeout: 5000 }).catch(() => {});
+  await boxes.first().waitFor();
+  await page.waitForTimeout(300);
+  const r = { before, after: await scrollOf(), boxes: await boxes.count() };
+  if (await page.getByRole("button", { name: "Fewer categories" }).isVisible().catch(() => false)) await page.getByRole("button", { name: "Fewer categories" }).click();
+  await body.evaluate((el) => (el.scrollTop = 0));
+  return r;
+};
+const viaButton = await backTo("button");
+const viaGesture = await backTo("gesture");
+const same = (r) => r.before > 200 && Math.abs(r.after - r.before) <= 2 && r.boxes === 12;
+check(
+  "17. Back returns to the same place on Explore, with all 12 categories still open (Back button, and the back gesture)",
+  same(viaButton) && same(viaGesture),
+  `button ${JSON.stringify(viaButton)} · gesture ${JSON.stringify(viaGesture)}`,
+);
+
+// 18. "More categories · 6 more" and "Fewer categories" are centred.
+const centred = async (name) =>
+  page.getByRole("button", { name }).evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const t = r.getBoundingClientRect(), b = el.getBoundingClientRect();
+    return Math.round(Math.abs(t.left + t.width / 2 - (b.left + b.width / 2)));
+  });
+const offMore = await centred("More categories · 6 more");
+await page.getByRole("button", { name: "More categories · 6 more" }).click();
+const offFewer = await centred("Fewer categories");
+await page.getByRole("button", { name: "Fewer categories" }).click();
+check("18. More categories · 6 more and Fewer categories are centred", offMore <= 2 && offFewer <= 2, `off by ${offMore} and ${offFewer} px`);
+
+// 19. Recent searches drop down under the search box while it's focused (not on the page).
+await page.goto(APP + "/explore");
+await chips.first().waitFor();
+const onPage = await page.getByText("Recent searches").isVisible().catch(() => false);
+const box = page.getByRole("searchbox", { name: "Search stacks" });
+await box.tap();
+const pop = page.locator("#recent-searches");
+await pop.waitFor({ timeout: 3000 }).catch(() => {});
+const listed = (await pop.locator("[class*=recentTerm]").allInnerTexts().catch(() => [])).map((t) => t.replace("↺", "").trim());
+await box.fill("outd");
+const filtered = (await pop.locator("[class*=recentTerm]").allInnerTexts().catch(() => [])).map((t) => t.replace("↺", "").trim());
+await shot(page, "recents-dropdown");
+await pop.locator("[class*=recentTerm]").first().tap().catch(() => {});
+await page.waitForURL(/q=/, { timeout: 5000 }).catch(() => {});
+const ran = pathOf(page);
+const closedAfter = !(await pop.isVisible().catch(() => false));
+check(
+  "19. Recent searches aren't on the page; tapping the search box shows them below it, typing narrows them, and tapping one runs it and closes the list",
+  !onPage && listed.length >= 2 && listed.includes("outdoors") && filtered.length === 1 && filtered[0] === "outdoors" && ran === "/explore?q=outdoors" && closedAfter,
+  `on page ${onPage} · listed ${listed.join(", ")} · typed "outd": ${filtered.join(", ")} · ${ran} · closed ${closedAfter}`,
+);
+await page.goto(APP + "/explore");
+await chips.first().waitFor();
+await box.tap();
+await pop.waitFor({ timeout: 3000 }).catch(() => {});
+const n0 = await pop.locator("[class*=recentRow]").count();
+await pop.getByRole("button", { name: "Remove outdoors" }).tap().catch(() => {});
+const n1 = await pop.locator("[class*=recentRow]").count();
+const stillOpen = await pop.isVisible().catch(() => false);
+await pop.getByRole("button", { name: "Clear" }).tap().catch(() => {});
+const goneAfterClear = !(await pop.isVisible().catch(() => false));
+await page.getByRole("heading", { name: "Categories" }).tap();
+await page.goto(APP + "/explore");
+check("20. × removes one and keeps the list open; Clear empties it and closes the list", n0 >= 2 && n1 === n0 - 1 && stillOpen && goneAfterClear, `${n0} → ${n1} · open ${stillOpen} · closed after Clear ${goneAfterClear}`);
+
+// 21. A second search from the results replaces the first: Back still returns to Explore.
+await chips.first().waitFor();
+await box.fill("outdoors");
+await box.press("Enter");
+await waitResults();
+await box.fill(`Ramen ${RUN}`);
+await box.press("Enter");
+await page.waitForURL(/Ramen/);
+await waitResults();
+await page.getByRole("button", { name: "Back to Explore" }).click();
+await page.waitForTimeout(800);
+check("21. After two searches in a row, Back returns to Explore", pathOf(page) === "/explore" && (await chips.count()) === 7, pathOf(page));
+
+// 22. Explore's look matches the design's values (agreed Nov 28: section titles and spacing were off).
+await page.goto(APP + "/explore");
+await chips.first().waitFor();
+const look = await page.evaluate(() => {
+  const cs = (el) => el && getComputedStyle(el);
+  const h2 = [...document.querySelectorAll("h2")].map((h) => {
+    const c = cs(h);
+    return { text: h.textContent.trim(), size: c.fontSize, weight: c.fontWeight, family: c.fontFamily.split(",")[0].replace(/"/g, "").trim(), padding: c.padding };
+  });
+  const title = cs(document.querySelector("h1"));
+  const header = cs(document.querySelector("header[class*=header]"));
+  const body = cs(document.querySelector("[class*=body]"));
+  const [left, right] = [...document.querySelectorAll("button[class*=category]")].slice(0, 2).map((b) => b.getBoundingClientRect());
+  const row = cs(document.querySelector("[class*=trendingRow]"));
+  return {
+    h2,
+    title: { size: title.fontSize, weight: title.fontWeight, text: document.querySelector("h1").textContent },
+    headerLine: header.borderBottomWidth,
+    paper: body.backgroundColor,
+    gridSides: [Math.round(left.left), Math.round(innerWidth - right.right)],
+    trendingGap: row.columnGap,
+  };
+});
+const titlesOk = look.h2.length === 3 && look.h2.every((h) => h.size === "20px" && h.weight === "800" && /Outfit/.test(h.family)) && look.h2[0].text === "🔥 Trending this week";
+check(
+  "22. Explore matches the design: \"Explore.\" 25/900, section titles Outfit 20/800, 2 px header line, cream paper, grid 16 px from the edges, Trending 14 px apart",
+  titlesOk && look.title.size === "25px" && look.title.weight === "900" && look.title.text === "Explore." && look.headerLine === "2px" && /0\.98 0\.02 95|98% 0\.02 95|lab\(97\.8/.test(look.paper) && look.gridSides.join() === "16,16" && look.trendingGap === "14px",
+  JSON.stringify({ ...look, h2: look.h2.map((h) => `${h.text} ${h.size}/${h.weight} ${h.family} ${h.padding}`) }),
+);
+
 // 14. Nothing scrolls sideways on a 320 px phone.
 const narrow = await browser.newContext({ ...phone, viewport: { width: 320, height: 640 } });
 const np = await narrow.newPage();
