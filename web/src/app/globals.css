@@ -1,6 +1,7 @@
 :root {
   /* Light warm palette (design "Stack App"; the old dark sage one is "Stack App Green") */
-  --bg: oklch(99.6% 0.002 80);
+  /* The app's paper: the design's warm off-white (Party Mode, agreed Nov 28), not pure white. */
+  --bg: oklch(99.5% 0.01 95);
   --surface: oklch(94.5% 0.006 80);
   --sunken: oklch(98.4% 0.006 80);
   --line: oklch(91.8% 0.006 80);

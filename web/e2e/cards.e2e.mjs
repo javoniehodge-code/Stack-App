@@ -253,6 +253,24 @@ for (const p of ["/", "/explore", `/explore?q=${encodeURIComponent(W)}`, `/${han
 check("11. On a 320 px phone none of these pages scroll sideways", wide.length === 0, wide.join(" "));
 await shot(np, "explore-320");
 
+// 12. The app's backgrounds are the design's warm off-white and cream, not pure white or grey (agreed Nov 28).
+const bgOf = (pg, sel) => pg.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+await page.goto(APP + "/");
+await page.locator("[class*=feedScroll]").waitFor();
+const feedRail = await bgOf(page, "[class*=feedScroll]");
+const feedHeader = await bgOf(page, "header");
+const paper = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+await page.goto(APP + `/${handleA}`);
+const grid = await bgOf(page, "[class*=userGrid]");
+const theme = await page.locator('meta[name="theme-color"]').getAttribute("content");
+const cream = (c) => /lab\(97\.8|0\.98 0\.02 95/.test(c);
+check(
+  "12. Backgrounds as in the design: the app's paper oklch(99.5% 0.01 95); the feed, its header and profile grids in cream oklch(98% 0.02 95); the browser bar #fffef6",
+  /lab\(99\.48|99\.5% 0\.01 95|0\.995 0\.01 95/.test(paper) && cream(feedRail) && cream(feedHeader) && cream(grid) && theme === "#fffef6",
+  JSON.stringify({ paper, feedRail, feedHeader, grid, theme }),
+);
+await shot(page, "profile-cream");
+
 await browser.close();
 psql(`delete from public.stacks where id in ('${themedId}', '${plainId}')`, false);
 cleanup();
