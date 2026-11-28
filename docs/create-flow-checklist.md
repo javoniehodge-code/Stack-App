@@ -133,6 +133,14 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - [x] The phone's back gesture while a category is still loading returns to Explore (it went to the Feed).
   - [x] "More categories · 6 more" and "Fewer categories" are centred.
   - [x] Recent searches drop down under the search box when you tap it, like Google, instead of a list on the page. Typing narrows them; × removes one; Clear empties them.
+- **Checked on production (Nov 28, after PR #59), automated:** Chromium set up as an iPhone 15 Pro (Safari's user agent, 393×852, touch), from Feed › Explore, signed out. All 7 passed. Not yet confirmed in real iPhone Safari.
+  - Back button after a category loaded: back on Explore at the same place (scrolled 733 px, to Games & Hobbies), all 12 categories still open.
+  - Swipe-back after a category loaded: the same.
+  - Back button while the category was still loading (its request held 3 s, "Loading…" showing): the same, and Explore stayed open after the request finished.
+  - Swipe-back while the category was still loading: the same.
+  - Recent searches: not on the page. Tapping the search box listed "cities, tacos, drink", newest first. Tapping "tacos" ran it and closed the list.
+  - × on "drink" removed it and kept the list open.
+  - Clear closed the list and emptied it; it didn't come back on the next tap.
 
 ## Later tasks
 
