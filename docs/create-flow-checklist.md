@@ -133,7 +133,7 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - [x] The phone's back gesture while a category is still loading returns to Explore (it went to the Feed).
   - [x] "More categories · 6 more" and "Fewer categories" are centred.
   - [x] Recent searches drop down under the search box when you tap it, like Google, instead of a list on the page. Typing narrows them; × removes one; Clear empties them.
-- **Checked on production (Nov 28, after PR #59), automated:** Chromium set up as an iPhone 15 Pro (Safari's user agent, 393×852, touch), from Feed › Explore, signed out. All 7 passed. Not yet confirmed in real iPhone Safari.
+- **Checked on production (Nov 28, after PR #59), automated:** Chromium set up as an iPhone 15 Pro (Safari's user agent, 393×852, touch), from Feed › Explore, signed out. All 7 passed. Confirmed on iPhone Safari below.
   - Back button after a category loaded: back on Explore at the same place (scrolled 733 px, to Games & Hobbies), all 12 categories still open.
   - Swipe-back after a category loaded: the same.
   - Back button while the category was still loading (its request held 3 s, "Loading…" showing): the same, and Explore stayed open after the request finished.
@@ -141,6 +141,16 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - Recent searches: not on the page. Tapping the search box listed "cities, tacos, drink", newest first. Tapping "tacos" ran it and closed the list.
   - × on "drink" removed it and kept the list open.
   - Clear closed the list and emptied it; it didn't come back on the next tap.
+- **Checked on iPhone Safari (Nov 28, after PR #59):**
+  - The Back button returned to the same place on Explore. Recent searches worked: picking one, × and Clear.
+  - Swipe-back first did nothing on a category page. Retested from the very left edge of the screen, it worked every time:
+    - Feed › Stack;
+    - Feed › Profile, after a reload;
+    - Feed › Explore;
+    - search results ("drink");
+    - the Food & Drink chip, after its Stacks showed and while it was still loading;
+    - All 12 categories open, scrolled down, a box near the bottom: back to the same place.
+  - The first failure didn't happen again, and the cause wasn't found. A swipe that starts slightly in from the edge is the likely explanation, but it's unproven.
 
 ## Later tasks
 
