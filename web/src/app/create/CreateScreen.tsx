@@ -2405,7 +2405,8 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
 
       {step === "review" && preview && (
         <>
-          {/* Preview, as in the design: the Stack's page in its theme, with Edit to go back. */}
+          {/* Preview, as in the design: the Stack's page in its theme, with Edit to go back. It shows what a visitor sees
+              (agreed Nov 29): Follow, "{first name} says" and the visitor's tag filter note. */}
           <ThemedStack
             emoji={fin.emoji}
             color={fin.color}
@@ -2434,8 +2435,8 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
             title={shownTitle}
             description={work.description.trim()}
             sections={previewSections(work)}
-            ownerFirst="You"
-            mine
+            ownerFirst={viewer.name.trim().split(/\s+/)[0] || viewer.handle}
+            mine={false}
             preview
             meta={metaLabel(fin.city, dateLabel(new Date().toISOString()), work.categories)}
             footer={

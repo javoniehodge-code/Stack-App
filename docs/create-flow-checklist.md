@@ -195,6 +195,12 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
 - [ ] V9 Share update removed across editor, banners and reachable backend paths.
 - [ ] V10 Published screen, entry-point checks and real-device validation.
 
+## Finalize › Preview (agreed Nov 29)
+
+- [x] Preview shows only the opened Stack, as a visitor sees it: Follow, "{first name} says" before the tags (it said "You say"), and "Filter by tag, or tap any tag on a pick". The feed card preview from the earlier spec is dropped (PR #69).
+  - Automated, on the test environment: picks check 7f passed (48/48), and all 23 Finalize checks.
+  - Open: the v4 handoff's V5 makes Finalize a feed card preview, which conflicts with this. To be confirmed before V5.
+
 ## Later tasks
 
 - **Editing at its own address** (spec: `/{handle}/{slug}/edit`): editing still opens at `/create?edit=…`.
@@ -210,6 +216,6 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - the link and tags as popovers;
   - wide-screen publish placement awaits Q9.
 - **Link titles:** "Fetching link…", then the page title and site icon, falling back to the domain after 6 seconds.
-- **Preview of the feed card** is now part of v4 slice V5 above.
+- **Preview of the feed card:** in v4 slice V5 above; conflicts with the Nov 29 Preview decision, to be confirmed before V5.
 - **Editing a published Stack:** "This stack changed on another device".
 - **Remix:** a freshly suggested theme, and remixedFrom.
