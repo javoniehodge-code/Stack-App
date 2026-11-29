@@ -165,6 +165,13 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
 
 - [x] The design's dark floating pill: Home, Explore, Create (the yellow +), Profile, Inbox, in that order. The current tab is in yellow.
 - [x] Feed is now called Home, and Notifications is now Inbox (the same page, now titled Inbox). Inbox's unread badge is pink and capped at "9+".
+- [x] The Inbox page's heading and its browser tab title say Inbox ("Inbox · Stack").
+- **Checked on production (Nov 29, after PR #63), automated:** Chromium set up as an iPhone 15 Pro, signed out. All 4 passed.
+  - The bar: Home, Explore, Create a stack, Profile, Inbox, as a 64 px dark pill, 14 px in from each side and 24 px above the bottom.
+  - Tapping Explore, Profile, Inbox, then Home: each one is the only tab highlighted in yellow.
+  - Create, signed out, opens sign-in with "Sign in or create an account to start a stack.", and stays on Home.
+  - The Inbox page's title is "Inbox · Stack".
+  - Not checked here: the unread badge, which needs a signed-in account with unread notifications.
 - Hiding the bar while scrolling (spec, Bottom navigation on mobile) comes next, as its own change.
 
 ## Later tasks
