@@ -271,6 +271,141 @@ check(
 );
 await shot(page, "profile-cream");
 
+// 13. Back to the feed (the swipe, or Back on a Stack) keeps its place: the same Stacks loaded (past the first page) and
+// the same spot. Tapping Feed in the bar starts at the top (agreed Nov 28).
+// 20 more Stacks, an hour apart: every fifth is B's own (so B can edit one past the first page, check 14), the rest
+// A's (B follows A, so Following has more than a page too).
+const many = Array.from({ length: 20 }, (_, i) =>
+  psql(
+    `insert into public.stacks (author_id, title, sections, status, published_at, line_count, visibility)
+     values ('${i % 5 === 4 ? uidB : uidA}', 'Long feed ${RUN} ${String(i).padStart(2, "0")}', '[{"label":null,"lines":[${["One", "Two", "Three"].map(line).join(",")}]}]', 'published', now() - interval '${i + 3} hours', 3, 'public') returning id`,
+    false,
+  ).split("\n")[0],
+);
+const rail = page.locator("[class*=feedScroll]");
+const feedCards = rail.locator("article[class*=pmFeedCard]");
+const railTop = () => rail.evaluate((el) => Math.round(el.scrollTop));
+const keepsPlace = async (how) => {
+  await page.goto(APP + "/");
+  await feedCards.first().waitFor();
+  for (let i = 0; i < 10 && (await feedCards.count()) <= 12; i++) {
+    await rail.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.waitForTimeout(700);
+  }
+  const target = feedCards.nth(13);
+  await target.scrollIntoViewIfNeeded();
+  await rail.evaluate((el) => (el.scrollTop -= 40));
+  const before = { top: await railTop(), cards: await feedCards.count() };
+  const title = (await target.locator("[class*=pmTitle]").innerText()).trim();
+  await target.locator("[class*=pmTitle]").click();
+  await page.getByRole("heading", { name: title }).waitFor({ timeout: 10000 });
+  if (how === "swipe") await page.goBack();
+  else await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+  await feedCards.first().waitFor();
+  await page.waitForTimeout(500);
+  return { ...before, after: await railTop(), cardsAfter: await feedCards.count() };
+};
+const bySwipe = await keepsPlace("swipe");
+const byButton = await keepsPlace("button");
+const kept = (r) => r.cards > 12 && r.top > 1000 && Math.abs(r.after - r.top) <= 2 && r.cardsAfter === r.cards;
+// The tab bar: from Profile, tapping Feed starts at the top.
+await rail.evaluate((el) => (el.scrollTop = 1500));
+await page.waitForTimeout(200);
+await page.getByRole("link", { name: "Profile", exact: true }).click();
+await page.waitForURL((u) => u.pathname !== "/");
+await page.waitForTimeout(500);
+await page.getByRole("link", { name: "Feed", exact: true }).click();
+await page.waitForURL((u) => u.pathname === "/");
+await feedCards.first().waitFor();
+await page.waitForTimeout(300);
+const fromBar = await railTop();
+check(
+  "13. Back to the feed keeps its place (more than the first page loaded, same spot), by the back gesture and by Back on a Stack; tapping Feed in the bar starts at the top",
+  kept(bySwipe) && kept(byButton) && fromBar === 0,
+  `gesture ${JSON.stringify(bySwipe)} · Back ${JSON.stringify(byButton)} · tab bar ${fromBar}`,
+);
+// 14. Save & exit back to the feed (agreed Nov 28): with Following loaded past its first page and For you selected and
+// scrolled past its first page, edit one of B's Stacks there (new theme emoji) and Save & exit. After the refresh that
+// follows, the feed is still For you at the same spot with the same Stacks, the card shows the new emoji, and
+// Following still has its pages.
+const pickFeed = async (name) => {
+  await page.locator("header button[aria-haspopup=menu]").click();
+  await page.getByRole("menuitemradio", { name }).click();
+  await page.waitForTimeout(300);
+};
+const loadPastFirstPage = async () => {
+  await feedCards.first().waitFor();
+  for (let i = 0; i < 10 && (await feedCards.count()) <= 12; i++) {
+    await rail.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.waitForTimeout(700);
+  }
+};
+await page.goto(APP + "/");
+await pickFeed("Following");
+await loadPastFirstPage();
+const followingCount = await feedCards.count();
+await pickFeed("For you");
+await loadPastFirstPage();
+const mine = feedCards.filter({ has: page.getByText(`Long feed ${RUN} 14`, { exact: true }) });
+await mine.scrollIntoViewIfNeeded();
+await rail.evaluate((el) => (el.scrollTop -= 40));
+const before14 = { top: await railTop(), cards: await feedCards.count() };
+await mine.locator("[class*=pmTitle]").click();
+await page.getByRole("heading", { name: `Long feed ${RUN} 14` }).waitFor({ timeout: 10000 });
+await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
+await page.getByRole("button", { name: "Edit stack" }).click();
+await page.waitForURL(/\/create\?edit=/, { timeout: 15000 });
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
+await page.getByRole("button", { name: "Save & exit" }).click();
+await page.waitForURL((u) => u.pathname === "/", { timeout: 15000 });
+let newEmoji = false;
+for (let i = 0; i < 40 && !newEmoji; i++) {
+  newEmoji = /🎨\s*3 picks/.test((await mine.locator("[data-split]").innerText().catch(() => "")).replace(/\s+/g, " "));
+  if (!newEmoji) await page.waitForTimeout(250);
+}
+await page.waitForTimeout(800); // the refresh has settled
+const after14 = { feed: (await page.locator("header button[aria-haspopup=menu]").innerText()).trim(), top: await railTop(), cards: await feedCards.count() };
+await pickFeed("Following");
+const followingAfter = await feedCards.count();
+check(
+  "14. Save & exit back to the feed past its first page: still For you, same spot, same Stacks, the card shows the saved change (🎨), and Following keeps its pages",
+  newEmoji && after14.feed === "For you" && Math.abs(after14.top - before14.top) <= 2 && after14.cards === before14.cards && before14.cards > 12 && followingCount > 12 && followingAfter === followingCount,
+  `before ${JSON.stringify(before14)} · after ${JSON.stringify(after14)} · 🎨 shown ${newEmoji} · Following ${followingCount} → ${followingAfter}`,
+);
+
+// 15. Leaving while Following's first page is still loading (its request held 4 s), then coming back with Back: it
+// loads again instead of saying "Nothing here yet".
+await page.goto(APP + "/");
+await feedCards.first().waitFor();
+const holdFollowing = async (route) => {
+  await new Promise((r) => setTimeout(r, 4000));
+  await route.continue().catch(() => {});
+};
+await page.route(/\/rpc\/following_feed/, holdFollowing);
+await pickFeed("Following");
+const loadingFirst = await page.getByText("Loading…").first().isVisible().catch(() => false);
+await page.getByRole("link", { name: "Profile", exact: true }).click();
+await page.waitForURL((u) => u.pathname !== "/");
+await page.waitForTimeout(300);
+await page.goBack();
+await page.waitForURL((u) => u.pathname === "/");
+await page.waitForTimeout(500);
+const falselyEmpty = await page.getByText("Nothing here yet").isVisible().catch(() => false);
+const feed15 = (await page.locator("header button[aria-haspopup=menu]").innerText()).trim();
+await feedCards.first().waitFor({ timeout: 15000 }).catch(() => {});
+const cards15 = await feedCards.count();
+const emptyAfter = await page.getByText("Nothing here yet").isVisible().catch(() => false);
+await page.unroute(/\/rpc\/following_feed/, holdFollowing);
+check(
+  "15. Leaving while Following's first page loads (held 4 s) and coming back with Back: still Following, it loads its Stacks, never \"Nothing here yet\"",
+  loadingFirst && feed15 === "Following" && !falselyEmpty && !emptyAfter && cards15 > 0,
+  `loading at first ${loadingFirst} · back on ${feed15} · empty on return ${falselyEmpty} · cards ${cards15} · empty after ${emptyAfter}`,
+);
+
+psql(`delete from public.stacks where id in (${many.map((i) => `'${i}'`).join(",")})`, false);
+
 await browser.close();
 psql(`delete from public.stacks where id in ('${themedId}', '${plainId}')`, false);
 cleanup();

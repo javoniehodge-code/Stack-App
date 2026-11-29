@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AppProviders";
 import { FeedCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
@@ -14,6 +14,29 @@ import s from "./Feed.module.css";
 
 type Tab = "forYou" | "following";
 type FeedState = { stacks: FeedItem[]; page: number; done: boolean; loading: boolean };
+type Place = { tab: Tab; feeds: Record<Tab, FeedState | null>; scroll: number };
+
+// Where the feed was when you left it (which feed, the Stacks loaded so far, how far down), so coming back to it
+// with Back (the swipe, or Back on a Stack) lands in the same place. Opening the feed any other way (the tab bar, a
+// link) starts at the top, as the spec says for the tab bar. Kept for this tab only.
+// Coming back is recognised by the browser's history entry (the Navigation API: Safari 26, Chrome, Firefox 147):
+// the place is restored only on the very entry the feed was left from. Without it, right after a Back (once).
+type Saved = Place & { entry: string | null };
+let place: Saved | null = null;
+let lastBack = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastBack = Date.now()));
+const entryKey = () => (typeof window !== "undefined" && "navigation" in window ? ((window as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key ?? null) : null);
+/** The place to come back to, if this is a return to the feed through Back. */
+function placeToRestore() {
+  if (!place) return null;
+  const now = entryKey();
+  const back = now !== null && place.entry !== null ? now === place.entry : Date.now() - lastBack < 3000;
+  lastBack = 0;
+  return back ? place : null;
+}
+function rememberPlace(p: Saved) {
+  place = p;
+}
 
 export default function FeedScreen({ initial, following = [] }: { initial: Stack[]; following?: string[] }) {
   const { viewer } = useAuth();
@@ -22,27 +45,59 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
   const followed = new Set(following);
   // Stacks made invite only or private in this session leave the feed right away.
   const visOf = useVisibilityLookup();
-  const [tab, setTab] = useState<Tab>("forYou");
-  const [feeds, setFeeds] = useState<Record<Tab, FeedState | null>>({
-    forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false },
-    following: null,
+  const [restored] = useState(placeToRestore);
+  const [tab, setTab] = useState<Tab>(restored?.tab ?? "forYou");
+  const [feeds, setFeeds] = useState<Record<Tab, FeedState | null>>(() => {
+    if (!restored) return { forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false }, following: null };
+    // A first page that hadn't arrived when the feed was left loads again (below).
+    if (restored.feeds[restored.tab] === null) return { ...restored.feeds, [restored.tab]: { stacks: [], page: 0, done: false, loading: true } };
+    return restored.feeds;
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const railRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Server data changes when the viewer signs in or out (router.refresh).
-  const [prevInitial, setPrevInitial] = useState(initial);
-  if (initial !== prevInitial) {
-    setPrevInitial(initial);
-    setFeeds({ forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false }, following: null });
-    setTab("forYou");
+  // Server data changes when the viewer signs in or out (router.refresh): the feed starts over. When it changes for
+  // the same viewer (say, after Save & exit, which refreshes the page it lands on), the feed keeps its place and
+  // reloads the pages it has, so the saved changes show wherever the Stack is.
+  const viewerId = viewer?.id ?? null;
+  const [prev, setPrev] = useState({ initial, viewerId });
+  const [stale, setStale] = useState(0);
+  if (initial !== prev.initial || viewerId !== prev.viewerId) {
+    setPrev({ initial, viewerId });
+    if (viewerId === prev.viewerId) setStale((n) => n + 1);
+    else {
+      setFeeds({ forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false }, following: null });
+      setTab("forYou");
+    }
   }
 
   const feed = feeds[tab];
 
+  // Back on the feed: the same place. Leaving it: remember the place.
+  const latest = useRef({ tab, feeds, scroll: restored?.scroll ?? 0, entry: null as string | null });
+  useEffect(() => {
+    // The feed's own history entry, read while the feed is on screen.
+    latest.current = { ...latest.current, tab, feeds, entry: entryKey() };
+  });
+  useLayoutEffect(() => {
+    if (restored && railRef.current) railRef.current.scrollTop = restored.scroll;
+    return () => {
+      const { tab, feeds, scroll, entry } = latest.current;
+      // A page still loading is left to load again: a first page still on its way is kept as not loaded (it loads
+      // on the way back), a later one as not yet asked for (it loads when the end of the feed comes into view).
+      const settled = (f: FeedState | null) => (f && f.loading && f.stacks.length === 0 ? null : f && { ...f, loading: false });
+      rememberPlace({ tab, feeds: { forYou: settled(feeds.forYou), following: settled(feeds.following) }, scroll, entry });
+    };
+  }, [restored]);
+
   async function load(which: Tab, page: number) {
     setFeeds((f) => ({ ...f, [which]: { ...(f[which] ?? { stacks: [], page: 0, done: false }), loading: true } }));
+    await fetchPage(which, page);
+  }
+
+  /** Fetches a page and adds it (the first page replaces what's there). */
+  async function fetchPage(which: Tab, page: number) {
     try {
       const more = await fetchFeed(createClient(), viewer?.id ?? null, { page, following: which === "following" });
       setFeeds((f) => {
@@ -55,11 +110,43 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     }
   }
 
+  /** Reloads the pages a feed already has (0 to `upTo`), in place: same feed, same Stacks, newest content. */
+  async function reload(which: Tab, upTo: number) {
+    setFeeds((f) => (f[which] ? { ...f, [which]: { ...f[which], loading: true } } : f));
+    try {
+      const sb = createClient();
+      const pages = await Promise.all(Array.from({ length: upTo + 1 }, (_, page) => fetchFeed(sb, viewerId, { page, following: which === "following" })));
+      const seen = new Set<string>();
+      const stacks = pages.flat().filter((x) => !seen.has(x.id) && !!seen.add(x.id));
+      setFeeds((f) => ({ ...f, [which]: { stacks, page: upTo, done: pages[upTo].length < PAGE_SIZE, loading: false } }));
+    } catch {
+      setFeeds((f) => (f[which] ? { ...f, [which]: { ...f[which], loading: false } } : f));
+    }
+  }
+
+  // Refreshed for the same viewer: reload what's loaded, keeping the place.
+  useEffect(() => {
+    if (!stale) return;
+    const { feeds } = latest.current;
+    for (const t of ["forYou", "following"] as const) {
+      const f = feeds[t];
+      if (f) reload(t, f.page);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stale]);
+
+  // Back on a feed whose first page hadn't arrived when it was left: load it now.
+  useEffect(() => {
+    if (restored && restored.feeds[restored.tab] === null) fetchPage(restored.tab, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored]);
+
   function selectTab(t: Tab) {
     setMenuOpen(false);
     if (t === tab) return;
     setTab(t);
     railRef.current?.scrollTo({ top: 0 });
+    latest.current.scroll = 0;
     if (feeds[t] === null) load(t, 0);
   }
 
@@ -132,7 +219,7 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
           </Link>
         </div>
       ) : (
-        <div ref={railRef} className={cards.feedScroll}>
+        <div ref={railRef} className={cards.feedScroll} onScroll={(e) => (latest.current.scroll = e.currentTarget.scrollTop)}>
           {shown.map((st) => <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />)}
           {feed && !feed.done && (
             <div ref={sentinelRef} className={cards.feedLoading}>
