@@ -165,7 +165,18 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
 
 - [x] The design's dark floating pill: Home, Explore, Create (the yellow +), Profile, Inbox, in that order. The current tab is in yellow.
 - [x] Feed is now called Home, and Notifications is now Inbox (the same page, now titled Inbox). Inbox's unread badge is pink and capped at "9+".
+- [x] The Inbox page's heading and its browser tab title say Inbox ("Inbox · Stack").
 - [x] Opening Inbox clears the badge (agreed Nov 29, like Instagram). New notifications keep their dot and stay under New until you tap them or Mark all read. One that arrives later brings the badge back. Found on iPhone: the badge stayed after opening Inbox, as the spec then said.
+- **Checked on production (Nov 29, after PR #63), automated:** Chromium set up as an iPhone 15 Pro, signed out. All 4 passed.
+  - The bar: Home, Explore, Create a stack, Profile, Inbox, as a 64 px dark pill, 14 px in from each side and 24 px above the bottom.
+  - Tapping Explore, Profile, Inbox, then Home: each one is the only tab highlighted in yellow.
+  - Create, signed out, opens sign-in with "Sign in or create an account to start a stack.", and stays on Home.
+  - The Inbox page's title is "Inbox · Stack".
+  - Not checked here: the unread badge, which needs a signed-in account with unread notifications.
+- **Checked on iPhone Safari (Nov 29, after PR #65):** all worked.
+  - Each tab turned yellow only while it was open.
+  - Signed in, the yellow + opened the editor.
+  - The pink badge showed the unread count. Opening Inbox, then Profile, cleared it and it stayed cleared, while the notifications still showed as new in Inbox.
 - Hiding the bar while scrolling (spec, Bottom navigation on mobile) comes next, as its own change.
 
 ## Later tasks
