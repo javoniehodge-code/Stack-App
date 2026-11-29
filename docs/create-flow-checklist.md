@@ -177,9 +177,7 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - Each tab turned yellow only while it was open.
   - Signed in, the yellow + opened the editor.
   - The pink badge showed the unread count. Opening Inbox, then Profile, cleared it and it stayed cleared, while the notifications still showed as new in Inbox.
-- [x] The bar slides away while scrolling (spec, Bottom navigation on mobile): it hides at the first scroll up or down and comes back 200 ms after scrolling stops, sliding in 180 ms (no slide with Reduce Motion). It floats over the page now, so the page never shifts; every page with the bar keeps room under its last item. Sideways scrolling and keyboard focus in the bar keep it showing; while hidden, screen readers and Tab skip it.
-  - Automated, in Chromium set up as an iPhone 15 Pro, on the test environment: cards check 18 passed (with the other 22 cards checks and all 22 Explore checks).
-  - To check on iPhone Safari: the QA list under Bottom navigation on mobile in the spec (quick flick, slow drag, the very bottom of a long page, Reduce Motion, Add to Home Screen and landscape).
+- [x] The bar stays fixed and full size while scrolling (agreed Nov 29). Sliding it away while scrolling (PR #66) worked on iPhone but wasn't what was wanted, so it's undone; shrinking it while scrolling (PR #67) was dropped before merging. The wish behind it was Safari's own bars shrinking, which would need every screen to scroll as a whole page: left as it is.
 
 ## Later tasks
 

@@ -105,7 +105,7 @@ Known limit: v1 can't do "only my friends can view this." Unlisted links can spr
 
 These apply to every flow unless a flow says otherwise.
 
-**Navigation (Agreed).** A floating bottom bar with five items, left to right: Home, Explore, Create (centre, yellow +), Profile, Inbox. Inbox shows an unread badge (Activity unread + unread message threads, capped at "9+"). Opening Inbox clears the badge; it counts again what arrives after that (Agreed Nov 29, like Instagram). Tapping a bar item resets the back history and opens that tab's root. The bar is hidden on Stack detail and inside Create. Everywhere else on mobile it hides while scrolling and returns 200 ms after scrolling stops (see Bottom navigation on mobile below).
+**Navigation (Agreed).** A floating bottom bar with five items, left to right: Home, Explore, Create (centre, yellow +), Profile, Inbox. Inbox shows an unread badge (Activity unread + unread message threads, capped at "9+"). Opening Inbox clears the badge; it counts again what arrives after that (Agreed Nov 29, like Instagram). Tapping a bar item resets the back history and opens that tab's root. The bar is hidden on Stack detail and inside Create. Everywhere else it stays fixed at the bottom, full size, while scrolling (see Bottom navigation on mobile below).
 
 **Back.** Every pushed screen (Stack detail, another user's profile, Manage stacks, Settings, Blocked accounts) has a Back control that returns to the exact previous screen, scroll position and tab. Back must sit below the device status bar and stay tappable (Agreed fix). With no history (for example a deep link), Back goes to Home.
 
@@ -157,27 +157,9 @@ The modal offers **Sign in / Create account** and **Not now**. After a successfu
 - **Safari's own toolbar behavior.** Because the document scrolls, Safari collapses its address bar and toolbar naturally. No JavaScript scroll handlers for this. The viewport meta includes `viewport-fit=cover`.
 - **The last item stays reachable** with the toolbar expanded or collapsed (see the bottom padding rule below).
 
-**Bottom navigation on mobile (Agreed, for the live web app).** Applies to Stack's own bottom nav bar only, not to sheets, toasts, the share sheet or Safari's toolbar.
+**Bottom navigation on mobile (Agreed Nov 29, for the live web app).** Stack's bottom bar stays fixed and full size at the bottom of the screen; it doesn't hide or shrink while scrolling. Each screen scrolls above it, so it never covers the last item. Tried and dropped on Nov 29: sliding away while scrolling (PR #66) and shrinking while scrolling (PR #67, not merged). Making Safari's own address bar and toolbar shrink would need every screen to scroll as a whole page; that was discussed and left as it is.
 
-- **Visible on first load.**
-- **Hides as soon as the page starts scrolling**, up or down.
-- **Comes back 200 ms after the last scroll event.** A passive scroll listener restarts a 200 ms timer on each event. This listener only drives the nav; it doesn't touch the page or Safari's toolbar.
-- **Stays visible while any nav control has keyboard focus** (`:focus-within` on the nav), even while scrolling.
-- **Short slide animation:** about 180 ms, moving down by its own height plus the bottom safe area, using `transform` only. With Reduce Motion (`prefers-reduced-motion: reduce`) it appears and disappears without sliding.
-- **Never shifts content.** The bar is `position: fixed` and only moves with `transform`, so hiding or showing it never changes the page layout or scroll position.
-- **Always room below the last item.** Pages keep bottom padding equal to the bar's height + `env(safe-area-inset-bottom)` + 16 px, whether the bar is showing or not, so it can never cover the last item when it comes back.
-- **Hidden from assistive tech while hidden** (`aria-hidden` and `inert` while off screen), so focus can't land on an invisible button.
-
-**QA before launch (on a real iPhone in Safari).** Open a long published Stack (15 items) and a creator profile.
-
-1. The toolbar collapses as you scroll down and comes back as you scroll up, with no jumping.
-2. Scroll to the very bottom: the last item and its buttons are fully visible and tappable, with the bar showing and with it hidden.
-3. **Quick flick:** the bar hides at the first movement and returns about 200 ms after momentum scrolling stops, not while the page is still gliding.
-4. **Slow drag:** the bar stays hidden for the whole drag and returns 200 ms after the finger stops.
-5. The page content never shifts when the bar slides in or out.
-6. With Settings › Accessibility › Motion › Reduce Motion on, the bar appears and disappears without sliding.
-7. With a keyboard connected, tabbing into the bar keeps it visible.
-8. On the home screen web app (Add to Home Screen) and in landscape, steps 2 to 4 still pass.
+**QA before launch (on a real iPhone in Safari).** Open a long Stack list on Home and a creator profile, and scroll to the very bottom: the last item and its buttons are fully visible and tappable above the bar, and the bar doesn't move while scrolling, including on the home screen web app (Add to Home Screen) and in landscape.
 
 **Accessibility (Agreed, required for launch).** Target: WCAG 2.2 AA.
 
@@ -786,7 +768,7 @@ Define these once (CSS custom properties or a theme file) and never hard-code th
 
 Build these once; screens are compositions of them. States listed must all exist.
 
-- **AppShell:** bottom nav (phone; five items, Inbox badge, hide-on-scroll rules) or left rail (tablet icons, desktop full). Hidden in the editor and on Stack detail on phones.
+- **AppShell:** bottom nav (phone; five items, Inbox badge, fixed while scrolling) or left rail (tablet icons, desktop full). Hidden in the editor and on Stack detail on phones.
 - **TopBar:** Back pill ("‹ Back", 2 px border, 3 px shadow), centered title, optional right action.
 - **Button:** variants primary-dark (ink, cream text, pink shadow), yellow, outline (paper + ink border), pink (Follow), danger, text-only, icon-round (28, 34, 40 px). States: default, hover (desktop), pressed, focus-visible, disabled (with reason text below), loading.
 - **Chip:** tag chip (group colors, 1.5 px border), filter chip (selected gets 2 px shadow), status chip (tappable for owner, read-only for visitors), count badge, "N picks" badge.
