@@ -7,8 +7,14 @@ import type { Draft, EditTarget, Section, Visibility } from "./types";
 // shape the editor saves: what publish_draft() and apply_stack_edit() take, so a draft can be incomplete or over
 // a limit until it's published.
 
+/** The step a draft was saved at. "title" and "description" come from the older four-step editor (before Nov 29). */
 export type DraftStep = "title" | "description" | "build" | "review";
 export const DRAFT_STEPS: DraftStep[] = ["title", "description", "build", "review"];
+
+/** The editor has two steps, Build and Finalize (create flow v4). Drafts saved at the older Title or Description step
+ *  reopen on Build, as they're read; the saved row isn't rewritten until the draft is next saved. */
+export type EditorStep = "build" | "review";
+export const editorStep = (step: DraftStep | null | undefined): EditorStep => (step === "review" ? "review" : "build");
 
 /**
  * What a drafts row's `content` holds. Every field may be missing in an older or partial draft.

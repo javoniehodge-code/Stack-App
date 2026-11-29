@@ -125,26 +125,6 @@
   transition: height 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ask {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted-72);
-  padding: 0 2px 10px;
-}
-
-.askDesc {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 28px 2px 10px;
-}
-
-.optional {
-  font-size: 12.5px;
-  font-weight: 400;
-  color: var(--muted-56);
-}
-
 .titleInput,
 .descInput {
   display: block;
@@ -192,22 +172,12 @@
   background: oklch(98.6% 0.025 95);
 }
 
-/* The field being asked for: boxed, with an orange glow. */
-.titleInput[data-active],
-.descInput[data-active] {
-  border-color: var(--text);
-  background: var(--bg);
-  box-shadow: 0 0 0 4px oklch(64% 0.16 50 / 0.14);
-}
-
-.titleInput[data-active] {
-  padding: 14px 16px;
-}
-
-.descInput[data-active] {
-  padding: 12px 16px;
-  margin-top: 0;
-  min-height: 96px;
+/* The title being written (create flow v4, screenshot 01): its text sits inside the app's pink focus ring, which
+   reaches past the text column. */
+.titleInput:focus {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 4px 10px;
 }
 
 .titleInput::placeholder,
@@ -226,41 +196,6 @@
 .placeInput,
 .sheetInput {
   caret-color: var(--warn);
-}
-
-.composeActions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 14px;
-}
-
-.composeHint {
-  font-size: 12.5px;
-  color: var(--muted-60);
-  font-variant-numeric: tabular-nums;
-}
-
-.nextBtn {
-  height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 700;
-  background: oklch(93.5% 0.025 95);
-  color: oklch(30% 0.035 300);
-  transition:
-    background 200ms ease,
-    color 200ms ease;
-}
-
-.nextBtn[data-on] {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 .buildBody {
@@ -1551,8 +1486,7 @@ button.tagChip {
   color: var(--muted-56);
   font-variant-numeric: tabular-nums;
 }
-.fieldCount[data-full],
-.composeHint[data-full] {
+.fieldCount[data-full] {
   color: oklch(52% 0.19 28);
 }
 .charCount[data-full] {
@@ -2049,17 +1983,9 @@ button.tagChip {
 .pm .sectionBar {
   background: oklch(22% 0.04 300);
 }
-/* Main buttons are dark (ink), as in the design; the accent stays for Next, Done and highlights. */
+/* Main buttons are dark (ink), as in the design; the accent stays for Done and highlights. */
 .pm .primary {
   background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
-}
-.pm .nextBtn {
-  background: oklch(93.5% 0.025 95);
-  color: oklch(30% 0.035 300);
-}
-.pm .nextBtn[data-on] {
-  background: oklch(55% 0.22 350);
   color: oklch(99.5% 0.01 95);
 }
 

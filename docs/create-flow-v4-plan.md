@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. Every implementation slice below is pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1 is delivered (see its status below); V2–V10 are pending.
 
 ## Start here
 
@@ -83,6 +83,16 @@ One slice should be a complete path the user can review. Split a slice further i
 Implement the Build entry and two-step progress with title/description above the current pick editor. Focus the title through the real signed-in and sign-in-resume paths. Keep an empty selected numbered row in local UI without creating a server draft until content exists. Read old saved steps compatibly.
 
 Acceptance is AC-1.1, AC-1.2, AC-10.1 and AC-10.2, plus reopen fixtures saved at each old step with their original ID/content. Confirm a second account cannot read or update a draft. Verify input over a limit still autosaves, Retry preserves text, and existing publish-status checks remain runnable after updating their entry steps. Leave typing, drag, Location and Finalize redesign to their slices.
+
+**Status: delivered Nov 29.**
+
+- `/new` and a signed-out start open Build with the caret in "Name your Stack", the optional description, and one empty selected numbered pick. Progress is `1/2 · Build` / `2/2 · Finalize`; the Title and Description screens and Build's Back are gone.
+- Enter goes title → description → the selected (or first) pick, adding one only when there are none.
+- The empty starting pick lives only on screen; no draft is written until something is typed. Its id comes from the server page (`startPick`) so server-rendered and hydrated pages agree on it.
+- `editorStep()` in `lib/drafts.ts` reads older `title`/`description` drafts as Build when they open; `review` stays Finalize. Rows aren't rewritten until the next save.
+- Focusing the title or description keeps an empty selected pick selected, so Enter from the description lands in it; removing blank picks on tap-away is still V2.
+- Finalize shows at the bottom from the start, grey until a pick has text, while the empty pick stays selected and the caret is in the title or description (AC-1.1). It steps aside only while the caret is in a pick or section (the tags tray included), to leave room above the keyboard.
+- Checks: `drafts.e2e.mjs` 9a–9e (start state after signing in and from /new, including Finalize visible and grey before any tap or focus change, Enter flow, Exit and reopen, drafts at each old step, owner-only access through the database's own rules) plus the existing autosave, over-limit, Retry and lost-reply checks; `picks`, `finalize`, `publish-checks` and `links` with their entry steps updated. `legacy-draft.e2e.mjs` is unchanged because its old phase drives the previous app build. Real-device keyboard behaviour (AC-10.2's airplane mode, phone return keys) is not verified.
 
 ### V2 — Selected card and typing
 

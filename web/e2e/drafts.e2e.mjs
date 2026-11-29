@@ -140,8 +140,6 @@ let uid, draftId;
   uid = await signUp(page, "a");
   await page.goto(APP + "/new");
   await page.getByLabel("Title").fill(`Late-night tacos ${RUN}`);
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
   await typeItem(page, "Taquería Orinoco");
   await saved(page);
   const path = new URL(page.url()).pathname;
@@ -179,8 +177,6 @@ let uid, draftId;
   check("2a. Closing an empty editor leaves no draft", draftsOf(uid2) === "0");
   await page.goto(APP + "/new");
   await page.getByLabel("Title").fill("Kept draft");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
   await typeItem(page, "Something");
   await page.getByRole("button", { name: /Exit|Close/ }).first().click();
   await page.waitForURL(/\/profile/);
@@ -260,7 +256,7 @@ let uid, draftId;
   await saved(page);
   check("6b. The next save works: saved, and leaving doesn't ask", titleOf(overId) === "L" && !(await warns(page)) && (await status5()).includes("Saved just now"));
 
-  // 8. The first save is slow, and the next step is chosen while it's on its way. The editor still finishes
+  // 8. The first save is slow, and the next step (Finalize) is chosen while it's on its way. The editor still finishes
   //    saving (the step too), leaving stops asking, and a refresh reopens that step.
   await page.route(
     "**/rest/v1/drafts*",
@@ -274,20 +270,22 @@ let uid, draftId;
   );
   await page.goto(APP + "/new");
   await page.getByLabel("Title").fill(`Step test ${RUN}`);
+  await page.getByRole("textbox", { name: "Item heading" }).fill("First pick");
+  await page.getByRole("button", { name: "Done", exact: true }).last().click();
   await page.waitForTimeout(1800); // the first autosave is now on its way, held back
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByLabel("Description").waitFor();
+  await page.getByRole("button", { name: "Finalize" }).click();
+  await page.getByText("2/2 · Finalize").waitFor();
   const stepId = () => sql(`select id || '|' || step from public.drafts where owner_id = '${uid2}' and content->>'title' = 'Step test ${RUN}'`);
-  for (let i = 0; i < 40 && !stepId().endsWith("|description"); i++) await page.waitForTimeout(250);
+  for (let i = 0; i < 40 && !stepId().endsWith("|review"); i++) await page.waitForTimeout(250);
   await page.waitForTimeout(500);
   const [sid, sstep] = stepId().split("|");
-  check("8a. The draft finishes saving with the step that was chosen while the first save was slow", sstep === "description", stepId());
+  check("8a. The draft finishes saving with the step that was chosen while the first save was slow", sstep === "review", stepId());
   check("8b. Leaving the page no longer asks", !(await warns(page)));
   await page.reload();
-  await page.getByLabel("Description").waitFor({ timeout: 10000 }).catch(() => {});
+  await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
   check(
     "8c. A refresh reopens the draft at that step",
-    new URL(page.url()).pathname === `/drafts/${sid}` && (await page.getByLabel("Description").isVisible()) && (await page.getByRole("button", { name: /^(Next|Skip)$/ }).isVisible()),
+    new URL(page.url()).pathname === `/drafts/${sid}` && (await page.getByText("2/2 · Finalize").isVisible()),
     page.url(),
   );
 
@@ -373,6 +371,160 @@ let uid, draftId;
   check(
     "4d. Publishing the changes updates the stack and removes the edits draft",
     sql(`select title from public.stacks where id = '${draftId}'`) === `Late-night tacos ${RUN}, edited` && draftsOf(uid) === "0",
+  );
+  await ctx.close();
+}
+
+// 9. Create flow v4, slice V1 (agreed Nov 29): Create opens on Build. Signed out, the editor asks to sign in first and
+//    then opens with the caret in the title. No Title or Description screen; 1/2 · Build; one empty numbered pick,
+//    selected, below the description; nothing saved until something is typed (AC-1.1). Enter moves title →
+//    description → the pick (AC-1.2). Exit with content keeps the draft (AC-10.1). Drafts saved at the old Title or
+//    Description step reopen on Build, and Finalize ones on Finalize, with their id and content and no write. Another
+//    account can't read or change a draft.
+{
+  const ctx = await browser.newContext(phone);
+  const page = await ctx.newPage();
+  const email = `drafts.${RUN}.v@stack.test`;
+  created.push(email);
+  await page.goto(APP + "/new");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await page.getByLabel("Display name").fill("Drafts v");
+  await page.getByLabel("Username").fill(`d${RUN}v`.slice(0, 30));
+  await page.getByText("✓ Available").waitFor();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  const uidV = sql(`select id from auth.users where email = '${email}'`);
+  await page.getByLabel("Title").waitFor();
+  await page.waitForTimeout(300);
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-fid") === "title" ? "title" : document.activeElement?.getAttribute("aria-label") ?? "");
+  const startState = async () => {
+    const title = page.getByLabel("Title");
+    const head = page.getByRole("textbox", { name: "Item heading" });
+    const [tBox, dBox, hBox] = await Promise.all([title.boundingBox(), page.getByLabel("Description").boundingBox(), head.first().boundingBox()]);
+    return {
+      focus: await focused(),
+      placeholder: await title.getAttribute("placeholder"),
+      oldButtons: await page.getByRole("button", { name: /^(Next|Skip)$/ }).count(),
+      progress: (await page.getByText("1/2 · Build", { exact: true }).isVisible()) && !(await page.getByText(/\/4 ·/).count()),
+      picks: await head.count(),
+      empty: (await head.first().inputValue()) === "",
+      selected: await page.getByRole("button", { name: "Done", exact: true }).isVisible(),
+      order: !!(tBox && dBox && hBox && tBox.y < dBox.y && dBox.y < hBox.y),
+      // Finalize at the bottom, grey (no pick has text), while the title has the caret and the pick stays selected.
+      finalize: (await page.getByRole("button", { name: "Finalize" }).isVisible()) && (await page.getByRole("button", { name: "Finalize" }).getAttribute("aria-disabled")) === "true",
+    };
+  };
+  const afterSignIn = await startState();
+  await page.waitForTimeout(2000);
+  const draftsAtStart = draftsOf(uidV);
+  // Done on the empty pick: it goes, and Finalize stays grey until a pick has text.
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const finalizeGrey = (await page.getByRole("button", { name: "Finalize" }).getAttribute("aria-disabled")) === "true";
+  await page.goto(APP + "/new");
+  await page.getByLabel("Title").waitFor();
+  await page.waitForTimeout(300);
+  const onNew = await startState();
+  check(
+    "9a. Create opens on Build (after signing in, and from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty selected numbered pick below the description, Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
+    [afterSignIn, onNew].every((st) => st.focus === "title" && st.placeholder === "Name your Stack" && st.oldButtons === 0 && st.progress && st.picks === 1 && st.empty && st.selected && st.order && st.finalize) &&
+      draftsAtStart === "0" && finalizeGrey,
+    JSON.stringify({ afterSignIn, onNew, draftsAtStart, finalizeGrey }),
+  );
+
+  await page.keyboard.type(`Enter keys ${RUN}`);
+  await page.keyboard.press("Enter");
+  const toDesc = await focused();
+  await page.keyboard.type("Where I eat after the bars close.");
+  await page.keyboard.press("Enter");
+  const toPick = await focused();
+  await page.keyboard.type("El Vilsito");
+  // With the caret in the pick, Finalize steps aside (as before) to leave room above the keyboard.
+  const asideInPick = !(await page.getByRole("button", { name: "Finalize" }).isVisible());
+  check(
+    "9b. Enter in the title moves to the description, and Enter there into the empty pick (AC-1.2); nothing was added as a line break; with the caret in the pick, Finalize steps aside",
+    toDesc === "Description" && toPick === "Item heading" && asideInPick && (await page.getByRole("textbox", { name: "Item heading" }).count()) === 1 &&
+      (await page.getByLabel("Title").inputValue()) === `Enter keys ${RUN}` && (await page.getByLabel("Description").inputValue()) === "Where I eat after the bars close.",
+    `${toDesc} → ${toPick}`,
+  );
+  await saved(page);
+  const vId = (new URL(page.url()).pathname.match(/^\/drafts\/([0-9a-f-]{36})$/) || [])[1];
+  const vRow = sql(`select step || '|' || (content->>'title') || '|' || (content->>'description') || '|' || (content->'sections'->0->'lines'->0->>'text') from public.drafts where id = '${vId}' and owner_id = '${uidV}'`);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+  await page.waitForURL(/\/profile/);
+  const exitToast = await page.getByText("Draft saved").first().isVisible().catch(() => false);
+  const listed = await page.getByText(`Enter keys ${RUN}`).isVisible();
+  await page.goto(APP + `/drafts/${vId}`);
+  await page.getByText("1/2 · Build", { exact: false }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  const reopened =
+    (await page.getByLabel("Title").inputValue()) === `Enter keys ${RUN}` && (await page.getByLabel("Description").inputValue()) === "Where I eat after the bars close." &&
+    (await page.getByText("El Vilsito").first().isVisible());
+  check(
+    "9c. The first save keeps the title, description and pick at the Build step; Exit opens Profile › Drafts with Draft saved, and reopening brings it back on Build (AC-10.1)",
+    vRow === `build|Enter keys ${RUN}|Where I eat after the bars close.|El Vilsito` && exitToast && listed && reopened,
+    JSON.stringify({ vRow, exitToast, listed, reopened }),
+  );
+
+  // Drafts saved by the four-step editor, at each old step.
+  const old = {};
+  for (const step of ["title", "description", "build", "review"]) {
+    const id = sql("select gen_random_uuid()");
+    const content = { v: 2, title: `Old ${step} ${RUN}`, description: step === "title" ? "" : `Saved at ${step}`, sections: step === "title" ? [] : [{ label: "", lines: [{ id: `p-${step}`, text: `Pick from ${step}`, note: "", links: [], tags: ["$"], format: "num" }] }] };
+    psql(`insert into public.drafts (id, owner_id, content, step) values ('${id}', '${uidV}', '${JSON.stringify(content).replace(/'/g, "''")}', '${step}')`, false);
+    old[step] = { id, stamp: sql(`select updated_at from public.drafts where id = '${id}'`) };
+  }
+  const writes = [];
+  page.on("request", (r) => r.url().includes("/rest/v1/drafts") && r.method() !== "GET" && writes.push(r.method()));
+  const opened = {};
+  for (const [step, { id, stamp }] of Object.entries(old)) {
+    await page.goto(APP + `/drafts/${id}`);
+    const label = step === "review" ? "2/2 · Finalize" : "1/2 · Build";
+    await page.getByText(label).first().waitFor({ timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const onBuild = step !== "review";
+    opened[step] = {
+      label: await page.getByText(label).first().isVisible(),
+      url: new URL(page.url()).pathname === `/drafts/${id}`,
+      title: onBuild ? (await page.getByLabel("Title").inputValue()) === `Old ${step} ${RUN}` : true,
+      desc: onBuild ? (await page.getByLabel("Description").inputValue()) === (step === "title" ? "" : `Saved at ${step}`) : true,
+      // A draft with no picks gets the empty selected pick; the others show theirs.
+      pick: onBuild ? (step === "title" ? (await page.getByRole("textbox", { name: "Item heading" }).inputValue()) === "" : await page.getByText(`Pick from ${step}`).isVisible()) : true,
+      unchanged: sql(`select step || '|' || updated_at from public.drafts where id = '${id}'`) === `${step}|${stamp}`,
+    };
+  }
+  check(
+    "9d. Drafts saved at the old Title and Description steps reopen on Build, Build ones on Build and Finalize ones on Finalize, each at its own address with its content; opening writes nothing",
+    Object.values(opened).every((o) => Object.values(o).every(Boolean)) && writes.length === 0,
+    JSON.stringify({ opened, writes: writes.length }),
+  );
+
+  // Owner-only: as account A (or signed out), the database shows none of V's drafts and changes none.
+  // A refusal (no access to the table at all) counts as "denied".
+  const asRole = (role, sub, q) => {
+    try {
+      return execFileSync("psql", ["-X", "-At", "-q", "-v", "ON_ERROR_STOP=1", DB, "-c", "begin", "-c", `set local role ${role}`, "-c", `select set_config('request.jwt.claims', '${JSON.stringify({ sub, role })}', true)`, "-c", q, "-c", "rollback"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+        .trim()
+        .split("\n")
+        .slice(1)
+        .join("|");
+    } catch (e) {
+      return /permission denied/.test(String(e.stderr)) ? "denied" : `error: ${String(e.stderr).trim()}`;
+    }
+  };
+  const peek = asRole("authenticated", uid, `select count(*) from public.drafts where owner_id = '${uidV}'`);
+  const poke = asRole("authenticated", uid, `with u as (update public.drafts set content = '{}' where id = '${vId}' returning id) select count(*) from u`);
+  const anon = asRole("anon", null, `select count(*) from public.drafts where owner_id = '${uidV}'`);
+  const own = asRole("authenticated", uidV, `select count(*) from public.drafts where owner_id = '${uidV}'`);
+  check(
+    "9e. Drafts are owner-only: another account reads none of them and updates none, signed out is refused or reads none; the owner reads all 5",
+    peek === "0" && poke === "0" && ["0", "denied"].includes(anon) && own === "5" && titleOf(vId) === `Enter keys ${RUN}`,
+    JSON.stringify({ peek, poke, anon, own }),
   );
   await ctx.close();
 }
