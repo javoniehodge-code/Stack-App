@@ -440,16 +440,22 @@ for (let i = 0; i < 20 && !badgeText; i++) {
   if (!badgeText) await page.waitForTimeout(250);
 }
 const inboxLabel = await inbox.getAttribute("aria-label");
+// The Inbox page: its heading and browser tab title say Inbox too.
+await inbox.click();
+await page.waitForURL((u) => u.pathname === "/notifications");
+await page.getByRole("heading", { name: "Inbox" }).waitFor({ timeout: 10000 }).catch(() => {});
+const inboxPage = { heading: await page.getByRole("heading", { name: "Inbox", exact: true }).isVisible().catch(() => false), title: await page.title(), on: (await nav.locator('a[aria-current="page"] [class*=tabLabel]').innerText().catch(() => "")).trim() };
+await page.goto(APP + "/");
 await shot(page, "nav-pill");
 psql(`delete from public.notifications where recipient_id = '${uidB}'`, false);
 const ink = (c) => /lab\(8\.98|0\.22 0\.04 300|22% 0\.04 300/.test(c);
 const yellow = (c) => /lab\(9[0-9]\.[0-9]+ -?[0-9.]+ [4-9][0-9]|0\.92 0\.17 100|92% 0\.17 100/.test(c);
 check(
-  "16. The bottom bar is the design's dark pill: Home, Explore, Create, Profile, Inbox; the current tab in yellow; Create a yellow +; Inbox's badge says 9+ for 12 unread",
+  "16. The bottom bar is the design's dark pill: Home, Explore, Create, Profile, Inbox; the current tab in yellow; Create a yellow +; Inbox's badge says 9+ for 12 unread; the Inbox page's heading and tab title say Inbox",
   items.join() === "Home,Explore,Create a stack,Profile,Inbox" &&
-    inboxLabel === "Inbox, 12 unread" && badgeText === "9+" &&
+    inboxLabel === "Inbox, 12 unread" && badgeText === "9+" && inboxPage.heading && /^Inbox\b/.test(inboxPage.title) && inboxPage.on === "Inbox" &&
     navLook.height === 64 && navLook.radius === "999px" && ink(navLook.ink) && navLook.current === "Home" && yellow(navLook.currentBg) && yellow(navLook.createBg),
-  JSON.stringify({ items, inboxLabel, badgeText, ...navLook }),
+  JSON.stringify({ items, inboxLabel, badgeText, inboxPage, ...navLook }),
 );
 
 await browser.close();
