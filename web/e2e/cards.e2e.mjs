@@ -272,7 +272,7 @@ check(
 await shot(page, "profile-cream");
 
 // 13. Back to the feed (the swipe, or Back on a Stack) keeps its place: the same Stacks loaded (past the first page) and
-// the same spot. Tapping Feed in the bar starts at the top (agreed Nov 28).
+// the same spot. Tapping Home in the bar starts at the top (agreed Nov 28).
 // 20 more Stacks, an hour apart: every fifth is B's own (so B can edit one past the first page, check 14), the rest
 // A's (B follows A, so Following has more than a page too).
 const many = Array.from({ length: 20 }, (_, i) =>
@@ -315,13 +315,13 @@ await page.waitForTimeout(200);
 await page.getByRole("link", { name: "Profile", exact: true }).click();
 await page.waitForURL((u) => u.pathname !== "/");
 await page.waitForTimeout(500);
-await page.getByRole("link", { name: "Feed", exact: true }).click();
+await page.getByRole("link", { name: "Home", exact: true }).click();
 await page.waitForURL((u) => u.pathname === "/");
 await feedCards.first().waitFor();
 await page.waitForTimeout(300);
 const fromBar = await railTop();
 check(
-  "13. Back to the feed keeps its place (more than the first page loaded, same spot), by the back gesture and by Back on a Stack; tapping Feed in the bar starts at the top",
+  "13. Back to the feed keeps its place (more than the first page loaded, same spot), by the back gesture and by Back on a Stack; tapping Home in the bar starts at the top",
   kept(bySwipe) && kept(byButton) && fromBar === 0,
   `gesture ${JSON.stringify(bySwipe)} · Back ${JSON.stringify(byButton)} · tab bar ${fromBar}`,
 );
@@ -405,6 +405,58 @@ check(
 );
 
 psql(`delete from public.stacks where id in (${many.map((i) => `'${i}'`).join(",")})`, false);
+
+// 16. The bottom bar is the design's dark floating pill (agreed Nov 29): Home, Explore, Create (the yellow +), Profile,
+// Inbox, in that order; the current tab in yellow; the Inbox badge pink, capped at 9+.
+await page.goto(APP + "/");
+await feedCards.first().waitFor();
+const nav = page.getByRole("navigation", { name: "Main" });
+const items = await nav.getByRole("link").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") || el.textContent.trim()));
+const navLook = await nav.evaluate((el) => {
+  const c = getComputedStyle(el);
+  const home = el.querySelector('a[aria-current="page"]');
+  const create = el.querySelector('a[aria-label="Create a stack"] span');
+  return {
+    height: Math.round(el.getBoundingClientRect().height),
+    radius: c.borderRadius,
+    ink: c.backgroundColor,
+    current: home?.textContent.trim(),
+    currentBg: home && getComputedStyle(home).backgroundColor,
+    createBg: create && getComputedStyle(create).backgroundColor,
+  };
+});
+// 12 unread for B (mentions, which may repeat): the badge says 9+.
+psql(
+  `insert into public.notifications (recipient_id, actor_id, type, stack_id)
+   select '${uidB}', '${uidA}', 'mention', '${themedId}' from generate_series(1, 12)`,
+  false,
+);
+await page.reload();
+await feedCards.first().waitFor();
+const inbox = nav.getByRole("link", { name: /^Inbox/ });
+let badgeText = "";
+for (let i = 0; i < 20 && !badgeText; i++) {
+  badgeText = (await inbox.locator("[class*=badge]").innerText().catch(() => "")).trim();
+  if (!badgeText) await page.waitForTimeout(250);
+}
+const inboxLabel = await inbox.getAttribute("aria-label");
+// The Inbox page: its heading and browser tab title say Inbox too.
+await inbox.click();
+await page.waitForURL((u) => u.pathname === "/notifications");
+await page.getByRole("heading", { name: "Inbox" }).waitFor({ timeout: 10000 }).catch(() => {});
+const inboxPage = { heading: await page.getByRole("heading", { name: "Inbox", exact: true }).isVisible().catch(() => false), title: await page.title(), on: (await nav.locator('a[aria-current="page"] [class*=tabLabel]').innerText().catch(() => "")).trim() };
+await page.goto(APP + "/");
+await shot(page, "nav-pill");
+psql(`delete from public.notifications where recipient_id = '${uidB}'`, false);
+const ink = (c) => /lab\(8\.98|0\.22 0\.04 300|22% 0\.04 300/.test(c);
+const yellow = (c) => /lab\(9[0-9]\.[0-9]+ -?[0-9.]+ [4-9][0-9]|0\.92 0\.17 100|92% 0\.17 100/.test(c);
+check(
+  "16. The bottom bar is the design's dark pill: Home, Explore, Create, Profile, Inbox; the current tab in yellow; Create a yellow +; Inbox's badge says 9+ for 12 unread; the Inbox page's heading and tab title say Inbox",
+  items.join() === "Home,Explore,Create a stack,Profile,Inbox" &&
+    inboxLabel === "Inbox, 12 unread" && badgeText === "9+" && inboxPage.heading && /^Inbox\b/.test(inboxPage.title) && inboxPage.on === "Inbox" &&
+    navLook.height === 64 && navLook.radius === "999px" && ink(navLook.ink) && navLook.current === "Home" && yellow(navLook.currentBg) && yellow(navLook.createBg),
+  JSON.stringify({ items, inboxLabel, badgeText, inboxPage, ...navLook }),
+);
 
 await browser.close();
 psql(`delete from public.stacks where id in ('${themedId}', '${plainId}')`, false);

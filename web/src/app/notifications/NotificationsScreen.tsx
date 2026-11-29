@@ -194,7 +194,7 @@ export default function NotificationsScreen() {
     <main className={shell.screen}>
       <header className={s.header}>
         <div className={s.bar}>
-          <h1 className={s.title}>Notifications</h1>
+          <h1 className={s.title}>Inbox</h1>
           {unread > 0 && (
             <button className={s.markAll} onClick={markAll} disabled={marking}>
               Mark all read
