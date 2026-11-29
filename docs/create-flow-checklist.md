@@ -173,6 +173,10 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - Create, signed out, opens sign-in with "Sign in or create an account to start a stack.", and stays on Home.
   - The Inbox page's title is "Inbox · Stack".
   - Not checked here: the unread badge, which needs a signed-in account with unread notifications.
+- **Checked on iPhone Safari (Nov 29, after PR #65):** all worked.
+  - Each tab turned yellow only while it was open.
+  - Signed in, the yellow + opened the editor.
+  - The pink badge showed the unread count. Opening Inbox, then Profile, cleared it and it stayed cleared, while the notifications still showed as new in Inbox.
 - Hiding the bar while scrolling (spec, Bottom navigation on mobile) comes next, as its own change.
 
 ## Later tasks
