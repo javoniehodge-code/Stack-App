@@ -157,6 +157,9 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
 - [x] Going back to the Feed keeps your place (agreed Nov 28): the same Stacks loaded, even past the first page, at the same spot, for the back swipe and for Back on a Stack. Found on iPhone: it went to the top. Tapping Feed in the bottom bar still starts at the top.
 - [x] Save & exit back to the Feed keeps the place too: the same feed (For you or Following), the pages loaded and the spot. The saved change shows on the card once the Feed has refreshed. The other feed keeps its pages.
 - [x] Leaving while Following's first page is still loading, then coming back with Back: it loads again, instead of saying "Nothing here yet".
+- **Checked on production (Nov 29, after PR #61):**
+  - Automated, in Chromium set up as an iPhone 15 Pro, signed out: scrolled 1,546 px down the Feed and opened "Cities to Travel To". Swipe-back and Back on the Stack both returned to 1,546 px. Feed in the bottom bar (from Explore) started at the top.
+  - On iPhone Safari: Feed › one of your Stacks › Edit stack › Finalize › Save & exit landed back at the same place in the Feed, with the change showing.
 
 ## Later tasks
 
