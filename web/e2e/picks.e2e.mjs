@@ -129,9 +129,7 @@ const uid = await signUp(page);
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Late-night tacos ${RUN}`);
 await page.getByText("Saved just now").waitFor({ timeout: 10000 }).catch(() => {});
-check("1. On the Title page the status says Saved just now", await page.getByText("Saved just now").isVisible());
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
+check("1. On Build, after typing the title, the status says Saved just now", await page.getByText("Saved just now").isVisible());
 
 // 2. A pick: heading and subheading, saved with a stable id. Line breaks become spaces.
 const heading = page.getByRole("textbox", { name: "Item heading" });
@@ -466,8 +464,6 @@ check(
 // 12. A new pick whose heading names a website keeps its heading and link through save, refresh and another save.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Ramen ${RUN}`);
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Ramen at fuunji.jp");
 await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
 await page.getByRole("textbox", { name: "Item heading" }).fill("Tsuta, see tsuta.jp");
@@ -614,8 +610,6 @@ check(
 const WIKI = "https://example.com/wiki/It_(novel)";
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Books ${RUN}`);
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).click();
 await page.keyboard.type(`Read ${WIKI}. Great book`);
 await page.getByRole("textbox", { name: "Item subheading" }).click();
@@ -671,8 +665,6 @@ check(
 //     the address stays the Stack's, and coming back to the page (a reload) opens the Stack, not "Nothing here".
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Stays ${RUN}`);
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Stays up");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const stays = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
@@ -697,13 +689,11 @@ check(
 //     a note on a pick that needs a heading, and the published screen's three buttons.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Details ${RUN}`);
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 const h18 = page.getByRole("textbox", { name: "Item heading" });
 const placeholder18 = await h18.getAttribute("placeholder");
 // No contact autofill: every field on the page says autocomplete="off".
 const autofill18 = await page.locator("main input:not([type=checkbox]):not([type=radio]), main textarea").evaluateAll((els) => els.filter((e) => e.getAttribute("autocomplete") !== "off").map((e) => e.getAttribute("aria-label") || e.id));
-const empty18 = !(await page.getByText(/3\/4 · Build · /).isVisible());
+const empty18 = !(await page.getByText(/1\/2 · Build · /).isVisible());
 await h18.fill("First pick");
 await h18.press("Shift+Enter");
 await page.waitForTimeout(300);
@@ -711,7 +701,7 @@ const one18 = (await page.getByRole("textbox", { name: "Item heading" }).count()
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 check(
   "18a. The step shows the item count once there's an item, the heading says it's required (without the word \"name\", which makes iPhones offer contacts), autofill is off, and Shift+Enter adds nothing",
-  empty18 && placeholder18 === "Item (required)" && autofill18.length === 0 && one18 && (await page.getByText("3/4 · Build · 1 item").isVisible()),
+  empty18 && placeholder18 === "Item (required)" && autofill18.length === 0 && one18 && (await page.getByText("1/2 · Build · 1 item").isVisible()),
   `${placeholder18} · autofill on: ${autofill18.join()} · ${one18}`,
 );
 await page.getByRole("button", { name: "Add item" }).click();
@@ -721,7 +711,7 @@ check("18b. A pick with only a subheading says it needs a heading, with no warni
 await page.getByText("Only a reason").click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Second pick");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
-check("18c. Once it has a heading, the note goes", !(await page.getByText("Needs a heading.").isVisible()) && (await page.getByText("3/4 · Build · 2 items").isVisible()));
+check("18c. Once it has a heading, the note goes", !(await page.getByText("Needs a heading.").isVisible()) && (await page.getByText("1/2 · Build · 2 items").isVisible()));
 await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
@@ -742,8 +732,6 @@ check("18e. Done goes to Profile › Stacks, with the new Stack before the earli
 //     is saved, and the pick's heading is unchanged.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Own tag ${RUN}`);
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Heading stays");
 const own19 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await until(page, own19, (ls) => ls[0]?.text === "Heading stays");

@@ -127,9 +127,7 @@ const stackCount = () => Number(sql(`select count(*) from public.stacks where au
 // city and no category, which is fine (agreed Nov 27: only a title, one pick and the limits are needed).
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Late-night tacos in CDMX");
-await page.getByRole("button", { name: "Next" }).click();
 await page.getByLabel("Description").fill("x".repeat(172));
-await page.getByRole("button", { name: "Next" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Orinoco");
 await page.getByRole("button", { name: "Section", exact: true }).click();
 await page.getByRole("textbox", { name: "Section title" }).fill("Roma Norte");
@@ -156,15 +154,13 @@ await page.waitForTimeout(400);
 const t3 = await toastText();
 check("3. Tapping it anyway publishes nothing and says the first problem (+1 more)", t3.includes("Description is 12 over 160 characters. (+1 more)") && stackCount() === 0, t3);
 
-// 4. Fixing them: back to Build to remove the empty section's heading, and once more to shorten the description.
+// 4. Fixing them: back to Build to remove the empty section's heading and shorten the description.
 await page.getByRole("button", { name: "Back", exact: true }).click();
 await page.getByRole("textbox", { name: "Section title" }).click();
 await page.getByRole("button", { name: "Remove heading" }).click();
 await page.getByRole("button", { name: "Done", exact: true }).last().click().catch(() => {});
 await untilDraft(id, (c) => !(c.sections ?? []).some((s) => s.label === "Roma Norte"));
-await page.getByRole("button", { name: "Back", exact: true }).click();
 await page.getByLabel("Description").fill("x".repeat(150));
-await page.getByRole("button", { name: "Next" }).click();
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByLabel("City").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "checks-city");
@@ -259,8 +255,6 @@ check("7. Publishing again works, with no category: the slug late-night-tacos-in
 //     unknown, with the Stack already live. Check again finds it live and opens the published Stack; one Stack only.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Rooftop bars");
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Terraza Cha Cha Chá");
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 const id7 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
@@ -289,8 +283,6 @@ check(
 async function newDraft(title, item) {
   await page.goto(APP + "/new");
   await page.getByLabel("Title").fill(title);
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("textbox", { name: "Item heading" }).fill(item);
   await page.getByRole("button", { name: "Done", exact: true }).last().click();
   const d = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
@@ -420,8 +412,6 @@ check(
 
 // 10. A title typed in the Name your Stack sheet is kept when the publish fails, and after a refresh.
 await page.goto(APP + "/new");
-await page.getByRole("button", { name: "Skip" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Café de Tacuba");
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 const id10 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));

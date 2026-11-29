@@ -103,8 +103,6 @@ const draftIdOf = (pg) => (new URL(pg.url()).pathname.match(/^\/drafts\/([0-9a-f
 // A published Stack, as in the real account: "Cities to Travel To".
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Cities to Travel To");
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Tokyo");
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 const id = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));

@@ -126,8 +126,6 @@ const metaText = async (page) => {
 // A draft with three picks, taken to Finalize.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Late-night tacos in CDMX");
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 for (const [i, t] of ["Orinoco", "El Huequito", "Los Cocuyos"].entries()) {
   if (i) await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
   await page.getByRole("textbox", { name: "Item heading" }).fill(t);
@@ -251,8 +249,6 @@ check(
 // 9. Untouched choices: the suggested theme is what's published; a Stack that isn't about a place keeps no city.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Books I loved");
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("The Dispossessed");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const id9 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
@@ -280,8 +276,6 @@ check("9b. A Stack that isn't about a place shows the date and its category at t
 //     order survives a refresh and publishing.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Two areas");
-await page.getByRole("button", { name: "Next" }).click();
-await page.getByRole("button", { name: "Skip" }).click();
 await page.getByRole("button", { name: "Section", exact: true }).click();
 await page.getByRole("textbox", { name: "Section title" }).fill("Roma Norte");
 await page.getByRole("textbox", { name: "Section title" }).press("Enter");

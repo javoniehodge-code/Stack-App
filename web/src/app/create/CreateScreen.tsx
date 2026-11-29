@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
-import { DRAFT_VERSION } from "@/lib/drafts";
+import { DRAFT_VERSION, type DraftStep, type EditorStep, editorStep } from "@/lib/drafts";
 import { dateLabel, metaLabel, TagChips, type ViewLine } from "@/components/StackView";
 import { themed as t, ThemedStack, type ThemedSection } from "@/components/ThemedStack";
 import {
@@ -49,7 +49,7 @@ import p from "../profile/Profile.module.css";
 import s from "./Create.module.css";
 import { stackPath } from "@/lib/links";
 
-type Step = "title" | "description" | "build" | "review";
+type Step = EditorStep;
 /** A pick is numbered or bulleted; there are no paragraphs or bold lines (spec, Content rules). */
 type ListFormat = "num" | "bullet";
 /**
@@ -80,7 +80,8 @@ type SaveState = "idle" | "saving" | "saved" | "error" | "over";
 /** The Add link / Edit link sheet for a pick: `index` is the link being edited, or null to add one. */
 type LinkSheet = { lineId: string; index: number | null; url: string; name: string; reselect: boolean };
 
-const STEPS: Record<Step, [number, string]> = { title: [1, "Title"], description: [2, "Description"], build: [3, "Build"], review: [4, "Finalize"] };
+/** Two steps (create flow v4, agreed Nov 29): Build, with the title and description at its top, then Finalize. */
+const STEPS: Record<Step, [number, string]> = { build: [1, "Build"], review: [2, "Finalize"] };
 /** The formats in the toolbar, then Section. */
 const FORMATS: [Pick, string, React.ReactNode][] = [
   [
@@ -515,19 +516,40 @@ function caretEnd(el: HTMLElement) {
 }
 
 /**
- * The four-step create flow: title, description, build (edit in place), finalize. Drafts save automatically.
- * With `edit`, it edits a published stack instead: only the build step, with Publish and Publish & Share Update.
+ * The two-step create flow (create flow v4, agreed Nov 29): Build, with the title and description at its top, then
+ * Finalize. Drafts save automatically. With `edit`, it edits a published stack instead.
+ * `start` is the step the draft was saved at; older drafts at Title or Description open on Build.
  */
-export default function CreateScreen({ initial, start, edit: target = null }: { initial: Draft; start: Step; edit?: EditTarget | null }) {
+export default function CreateScreen({
+  initial,
+  start,
+  edit: target = null,
+  startPick,
+}: {
+  initial: Draft;
+  start: DraftStep;
+  edit?: EditTarget | null;
+  /** The id for Build's empty starting pick, made by the server page so the server's HTML and the browser agree on
+   *  it (a new id in each would leave the page pointing at the server's, and Enter couldn't find the pick). */
+  startPick?: string;
+}) {
   const router = useRouter();
   const back = useBack();
   const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
-  const [work, setWork] = useState<Work>(() => fromDraft(initial));
-  const [step, setStep] = useState<Step>(start);
+  // Build opens with one empty numbered pick, selected, below the title and description when there are no picks yet
+  // (AC-1.1). It lives only on screen: an empty pick isn't content, so no draft is saved until something is typed.
+  const [opening] = useState(() => {
+    const w = fromDraft(initial);
+    if (editorStep(start) !== "build" || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l)))) return { w, line: null, fresh: false };
+    const l = { ...newLine("num"), ...(startPick && UUID.test(startPick) ? { id: startPick } : {}) };
+    return { w: { ...w, sections: w.sections.map((x, i) => (i === 0 ? { ...x, lines: [l] } : x)) }, line: l.id, fresh: !hasContent(w) };
+  });
+  const [work, setWork] = useState<Work>(opening.w);
+  const [step, setStep] = useState<Step>(() => editorStep(start));
   const [preview, setPreview] = useState(false);
-  const [sel, setSel] = useState<Sel>(null);
+  const [sel, setSel] = useState<Sel>(opening.line ? { kind: "line", id: opening.line } : null);
   // Edit mode on the Build step: every line and heading in a box with move buttons, nothing editable.
   const [arranging, setArranging] = useState(false);
   // Edit opens a menu: Reorder (move buttons) or Delete (a delete button on each line and heading).
@@ -730,7 +752,8 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
   }, [work, viewer, persist, published, settle]);
 
   // Focus the field that was just added or selected, with the cursor at the end.
-  const focusId = useRef<string | null>(start === "title" ? "title" : null);
+  // A new Stack (or a draft with nothing in it yet) opens with the caret in the title.
+  const focusId = useRef<string | null>(opening.fresh ? "title" : null);
   useEffect(() => {
     const id = focusId.current;
     if (!id) return;
@@ -1134,20 +1157,21 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
     setOwnTag("");
   }
 
-  function toStep(next: Step) {
-    focusId.current = next === "title" ? "title" : next === "description" ? "desc" : null;
-    setStep(next);
-  }
-
-  function goBuild() {
-    setStep("build");
-    setSel(null);
-    // With nothing written yet, start with a numbered line, ready to type into.
-    if (work.sections.some((sec) => sec.lines.some((l) => !isEmpty(l)))) return;
-    const l = newLine("num");
-    setWork((w) => ({ ...w, sections: w.sections.map((x, i) => (i === 0 ? { ...x, lines: [l] } : x)) }));
-    focusId.current = l.id;
-    setSel({ kind: "line", id: l.id });
+  /** Enter in the description: on to the selected pick, or the first one; with none, a new numbered pick. */
+  function toPicks() {
+    if (sel?.kind === "line") {
+      // Straight into the selected pick, so typing right after Enter lands there, not in the description.
+      const el = document.querySelector<HTMLTextAreaElement>(`[data-fid="${sel.id}"]`);
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+        return;
+      }
+      return select(sel);
+    }
+    const first = work.sections.flatMap((sec) => sec.lines)[0];
+    if (first) return select({ kind: "line", id: first.id });
+    addLine(work.sections[0].id, null, "num");
   }
 
   const flush = async () => {
@@ -1414,6 +1438,12 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
   const [stepNum, stepName] = STEPS[step];
   const allIds = work.sections.flatMap((sec) => sec.lines.map((l) => l.id));
   const clearSel = () => select(null);
+  // Moving to the title or description deselects the pick, except an empty one, which stays selected so Enter
+  // from the description lands in it (AC-1.2). Removing blank picks on tap-away is V2's.
+  const leavePick = () => {
+    if (sel?.kind === "line" && work.sections.some((sec) => sec.lines.some((l) => l.id === sel.id && isEmpty(l)))) return;
+    clearSel();
+  };
 
   const arrow = (d: "up" | "down") => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-72)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1468,12 +1498,12 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
       ) : (
         <div className={s.progress}>
           <div className={s.segments}>
-            {[1, 2, 3, 4].map((i) => (
+            {[1, 2].map((i) => (
               <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
             ))}
           </div>
           <span className={s.stepLabel}>
-            {stepNum}/4 · {stepName}
+            {stepNum}/2 · {stepName}
             {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
           </span>
         </div>
@@ -1702,11 +1732,6 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
     );
   };
 
-  const nextArrow = (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
   const marker = (l: Line, n2: string) =>
     l.format === "num" ? (
       <span className={s.num}>{n2}</span>
@@ -1723,13 +1748,11 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
       {step !== "review" && (
         <>
           <div className={s.scroll} data-writing={writing || undefined}>
-            <div className={s.composeSpacer} style={{ height: step === "title" ? 150 : step === "description" ? 72 : 6 }} />
-            {step === "title" && <div className={s.ask}>What would you like to call this Stack?</div>}
+            <div className={s.composeSpacer} style={{ height: 6 }} />
             <textarea
               autoComplete="off"
               data-fid="title"
               className={s.titleInput}
-              data-active={step === "title" || undefined}
               rows={1}
               value={work.title}
               onChange={(e) => {
@@ -1739,86 +1762,46 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
               onKeyDown={(e) => {
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                if (step === "title") toStep("description");
-                else e.currentTarget.blur();
+                // On to the description (AC-1.2).
+                document.querySelector<HTMLTextAreaElement>('[data-fid="desc"]')?.focus();
               }}
-              onFocus={() => {
-                if (step === "description") setStep("title");
-                else if (step === "build") clearSel();
-              }}
-              placeholder={step === "title" ? "Name your Stack" : "Untitled Stack"}
+              onFocus={leavePick}
+              placeholder="Name your Stack"
               aria-label="Title"
             />
-            {titleCount.text && step !== "title" && (
+            {titleCount.text && (
               <div className={s.fieldCount} data-full={titleCount.full || undefined}>
                 {titleCount.text}
               </div>
             )}
-            {step === "title" && (
-              <div className={s.composeActions}>
-                <span className={s.composeHint} data-full={titleCount.full || undefined}>
-                  {titleCount.text || "Press return to continue"}
-                </span>
-                <button className={s.nextBtn} data-on={!!work.title.trim() || undefined} onClick={() => toStep("description")}>
-                  {work.title.trim() ? "Next" : "Skip"}
-                  {nextArrow}
-                </button>
+            <textarea
+              autoComplete="off"
+              data-fid="desc"
+              className={s.descInput}
+              data-focus={descFocus || undefined}
+              rows={1}
+              value={work.description}
+              onChange={(e) => {
+                const v = oneLine(e.target.value);
+                edit((w) => ({ ...w, description: v }));
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                toPicks();
+              }}
+              onFocus={() => {
+                setDescFocus(true);
+                leavePick();
+              }}
+              onBlur={() => setDescFocus(false)}
+              placeholder="Add a description (optional)"
+              aria-label="Description"
+            />
+            {descCount.text && (
+              <div className={s.fieldCount} data-full={descCount.full || undefined}>
+                {descCount.text}
               </div>
-            )}
-            {step !== "title" && (
-              <>
-                {step === "description" && (
-                  <div className={s.askDesc}>
-                    <span className={s.ask} style={{ padding: 0 }}>
-                      What is this Stack about?
-                    </span>
-                    <span className={s.optional}>Optional</span>
-                  </div>
-                )}
-                <textarea
-                  autoComplete="off"
-                  data-fid="desc"
-                  className={s.descInput}
-                  data-active={step === "description" || undefined}
-                  data-focus={(step === "build" && descFocus) || undefined}
-                  rows={1}
-                  value={work.description}
-                  onChange={(e) => {
-                    const v = oneLine(e.target.value);
-                    edit((w) => ({ ...w, description: v }));
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key !== "Enter") return;
-                    e.preventDefault();
-                    if (step === "description") goBuild();
-                    else e.currentTarget.blur();
-                  }}
-                  onFocus={() => {
-                    setDescFocus(true);
-                    if (step === "build") clearSel();
-                  }}
-                  onBlur={() => setDescFocus(false)}
-                  placeholder={step === "description" ? "A sentence or two on what this is and who it\u2019s for" : "Add a description (optional)"}
-                  aria-label="Description"
-                />
-                {step === "build" && descCount.text && (
-                  <div className={s.fieldCount} data-full={descCount.full || undefined}>
-                    {descCount.text}
-                  </div>
-                )}
-                {step === "description" && (
-                  <div className={s.composeActions}>
-                    <span className={s.composeHint} data-full={descCount.full || undefined}>
-                      {work.description.trim().length}/{MAX_DESCRIPTION}
-                      {descCount.full ? ` · ${work.description.trim().length - MAX_DESCRIPTION} over` : ""}
-                    </span>
-                    <button className={s.nextBtn} data-on={!!work.description.trim() || undefined} onClick={goBuild}>
-                      {work.description.trim() ? "Next" : "Skip"}
-                      {nextArrow}
-                    </button>
-                  </div>
-                )}
-              </>
             )}
 
             {step === "build" && (
@@ -2103,55 +2086,25 @@ export default function CreateScreen({ initial, start, edit: target = null }: { 
               </div>
             )}
           </div>
-          {step === "build" &&
-            !writing &&
-            (target ? (
-              // Editing follows the same steps as creating (agreed Nov 27): the picks, then Finalize to save.
-              <footer className={s.footer}>
-                <button
-                  className={s.primary}
-                  style={{ flex: 1 }}
-                  aria-disabled={!n}
-                  onClick={() => {
-                    if (!n) return toast("Add an item first.");
-                    setArranging(false);
-                    setStep("review");
-                    clearSel();
-                  }}
-                >
-                  Finalize
-                </button>
-              </footer>
-            ) : (
-              <footer className={s.footer}>
-                <button
-                  className={s.back}
-                  onClick={() => {
-                    clearSel();
-                    setArranging(false);
-                    toStep("description");
-                  }}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M14.5 5.5L8 12l6.5 6.5" />
-                  </svg>
-                  Back
-                </button>
-                <button
-                  className={s.primary}
-                  style={{ flex: 1 }}
-                  aria-disabled={!n}
-                  onClick={() => {
-                    if (!n) return toast("Add an item first.");
-                    setArranging(false);
-                    setStep("review");
-                    clearSel();
-                  }}
-                >
-                  Finalize
-                </button>
-              </footer>
-            ))}
+          {step === "build" && !writing && (
+            // Editing follows the same steps as creating (agreed Nov 27): the picks, then Finalize. Build is the first
+            // step, so there's no Back.
+            <footer className={s.footer}>
+              <button
+                className={s.primary}
+                style={{ flex: 1 }}
+                aria-disabled={!n}
+                onClick={() => {
+                  if (!n) return toast("Add an item first.");
+                  setArranging(false);
+                  setStep("review");
+                  clearSel();
+                }}
+              >
+                Finalize
+              </button>
+            </footer>
+          )}
         </>
       )}
 
