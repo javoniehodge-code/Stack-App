@@ -543,6 +543,87 @@ check(
   JSON.stringify({ heldBody, laterBodies, badgeBeforeRelease, badgeAfterRelease, badgeOnProfile, laterBadge }),
 );
 
+// 18. The bar slides away while scrolling (spec "Bottom navigation on mobile"): showing on load; hidden (and out of
+// reach for screen readers and focus) from the first scroll event and for as long as scrolling goes on; back 200 ms
+// after the last one. Sideways scrolling doesn't hide it, nor does scrolling while a bar control has keyboard focus.
+// The page never shifts, and its last Stack ends above the bar. With Reduce Motion it doesn't slide.
+await page.goto(APP + "/");
+await feedCards.first().waitFor();
+const wrapState = () =>
+  page.evaluate(() => {
+    const w = document.querySelector("nav[aria-label=Main]").parentElement;
+    return { hidden: w.hasAttribute("data-hidden"), aria: w.getAttribute("aria-hidden"), inert: w.inert, transform: getComputedStyle(w).transform };
+  });
+const onLoad = await wrapState();
+const railBox = async () => rail.evaluate((el) => [el.getBoundingClientRect().top, el.clientHeight, el.scrollTop].map(Math.round));
+const boxShown = await railBox();
+await rail.evaluate((el) => (el.scrollTop += 300));
+await page.waitForTimeout(30);
+const firstMove = await wrapState();
+const boxHidden = await railBox();
+// A slow drag: a little every 100 ms for 1 s; hidden the whole time.
+let hiddenThroughout = true;
+for (let i = 0; i < 10; i++) {
+  await rail.evaluate((el) => (el.scrollTop += 20));
+  await page.waitForTimeout(100);
+  if (!(await wrapState()).hidden) hiddenThroughout = false;
+}
+await page.waitForTimeout(80);
+const at80 = (await wrapState()).hidden;
+await page.waitForTimeout(250);
+const back = await wrapState();
+// Sideways: a row that scrolls only sideways.
+await page.evaluate(() => {
+  const row = document.createElement("div");
+  row.id = "sideways";
+  row.style.cssText = "overflow-x:auto;width:200px;white-space:nowrap;position:fixed;top:0;left:0";
+  row.textContent = "x".repeat(400);
+  document.body.append(row);
+  row.scrollLeft = 120;
+});
+await page.waitForTimeout(30);
+const sideways = (await wrapState()).hidden;
+await page.evaluate(() => document.getElementById("sideways").remove());
+// Keyboard focus in the bar (Shift+Tab from the page lands on its last control) keeps it showing.
+await page.locator("body").click({ position: { x: 5, y: 5 } }).catch(() => {});
+await page.evaluate(() => document.activeElement?.blur());
+let focusedInBar = false;
+for (let i = 0; i < 3 && !focusedInBar; i++) {
+  await page.keyboard.press("Shift+Tab");
+  focusedInBar = await page.evaluate(() => !!document.activeElement?.closest("nav[aria-label=Main]"));
+}
+await rail.evaluate((el) => (el.scrollTop += 100));
+await page.waitForTimeout(30);
+const withFocus = (await wrapState()).hidden;
+await page.evaluate(() => document.activeElement?.blur());
+await page.waitForTimeout(300);
+// The very bottom: load every page, then the last Stack ends above the bar.
+for (let i = 0; i < 12; i++) {
+  await rail.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.waitForTimeout(500);
+}
+await page.waitForTimeout(400);
+const room = await page.evaluate(() => {
+  const cards = document.querySelectorAll("[class*=feedScroll] article[class*=pmFeedCard]");
+  const last = cards[cards.length - 1].getBoundingClientRect().bottom;
+  const bar = document.querySelector("nav[aria-label=Main]").getBoundingClientRect().top;
+  return Math.round(bar - last);
+});
+await page.emulateMedia({ reducedMotion: "reduce" });
+const reduced = await page.evaluate(() => getComputedStyle(document.querySelector("nav[aria-label=Main]").parentElement).transitionDuration);
+await page.emulateMedia({ reducedMotion: "no-preference" });
+const sliding = await page.evaluate(() => getComputedStyle(document.querySelector("nav[aria-label=Main]").parentElement).transitionDuration);
+check(
+  "18. The bar hides from the first scroll and while scrolling goes on, returns 200 ms after, ignores sideways scrolling and keyboard focus, never shifts the page, leaves room under the last Stack, and doesn't slide with Reduce Motion",
+  !onLoad.hidden && onLoad.transform === "none" &&
+    firstMove.hidden && firstMove.aria === "true" && firstMove.inert &&
+    hiddenThroughout && at80 && !back.hidden && !back.inert && back.aria === null &&
+    !sideways && focusedInBar && !withFocus &&
+    boxShown[0] === boxHidden[0] && boxShown[1] === boxHidden[1] &&
+    room >= 16 && reduced === "0s" && sliding === "0.18s",
+  JSON.stringify({ onLoad, firstMove, hiddenThroughout, at80, back: back.hidden, sideways, focusedInBar, withFocus, boxShown, boxHidden, room, reduced, sliding }),
+);
+
 await browser.close();
 psql(`delete from public.stacks where id in ('${themedId}', '${plainId}')`, false);
 cleanup();
