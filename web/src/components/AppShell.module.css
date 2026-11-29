@@ -59,35 +59,13 @@
 }
 
 /* The bottom bar (design): a dark floating pill on the cream page, with the current tab in yellow. */
-/* It floats over the page and slides away while scrolling (spec "Bottom navigation on mobile"), so it never shifts
-   content: pages keep --nav-room below their last item whether it shows or not. */
-.app:has(.tabBarWrap) {
-  --nav-room: calc(88px + max(24px, var(--safe-bottom)));
-}
-
 .tabBarWrap {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
+  flex-shrink: 0;
   padding: 8px 14px max(24px, var(--safe-bottom));
-  pointer-events: none;
-  transition: transform 180ms ease;
-}
-
-.tabBarWrap[data-hidden] {
-  transform: translateY(100%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tabBarWrap {
-    transition: none;
-  }
+  background: oklch(98% 0.02 95);
 }
 
 .tabBar {
-  pointer-events: auto;
   height: 64px;
   border-radius: 999px;
   background: oklch(22% 0.04 300);

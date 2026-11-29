@@ -60,7 +60,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 0 var(--nav-room, 24px);
+  padding: 4px 0 24px;
 }
 
 .groupLabel {
