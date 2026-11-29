@@ -59,8 +59,9 @@
 }
 
 /* The bottom bar (design): a dark floating pill on the cream page, with the current tab in yellow. */
-/* It floats over the page and slides away while scrolling (spec "Bottom navigation on mobile"), so it never shifts
-   content: pages keep --nav-room below their last item whether it shows or not. */
+/* It floats over the page, so it never shifts content: pages keep --nav-room below their last item. While the page
+   scrolls it shrinks to a slim icons-only pill, and the moment scrolling stops it's back to full size, with no
+   animation (agreed Nov 29, replacing the slide-away in the spec). */
 .app:has(.tabBarWrap) {
   --nav-room: calc(88px + max(24px, var(--safe-bottom)));
 }
@@ -73,15 +74,27 @@
   z-index: 20;
   padding: 8px 14px max(24px, var(--safe-bottom));
   pointer-events: none;
-  transition: transform 180ms ease;
 }
 
-.tabBarWrap[data-hidden] {
-  transform: translateY(100%);
+.tabBarWrap[data-compact] .tabBar {
+  height: 46px;
+  transition: height 150ms ease;
+}
+
+.tabBarWrap[data-compact] .tab {
+  height: 38px;
+}
+
+.tabBarWrap[data-compact] .tabLabel {
+  display: none;
+}
+
+.tabBarWrap[data-compact] .badge {
+  top: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabBarWrap {
+  .tabBarWrap[data-compact] .tabBar {
     transition: none;
   }
 }

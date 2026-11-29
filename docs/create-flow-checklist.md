@@ -177,9 +177,10 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - Each tab turned yellow only while it was open.
   - Signed in, the yellow + opened the editor.
   - The pink badge showed the unread count. Opening Inbox, then Profile, cleared it and it stayed cleared, while the notifications still showed as new in Inbox.
-- [x] The bar slides away while scrolling (spec, Bottom navigation on mobile): it hides at the first scroll up or down and comes back 200 ms after scrolling stops, sliding in 180 ms (no slide with Reduce Motion). It floats over the page now, so the page never shifts; every page with the bar keeps room under its last item. Sideways scrolling and keyboard focus in the bar keep it showing; while hidden, screen readers and Tab skip it.
-  - Automated, in Chromium set up as an iPhone 15 Pro, on the test environment: cards check 18 passed (with the other 22 cards checks and all 22 Explore checks).
-  - To check on iPhone Safari: the QA list under Bottom navigation on mobile in the spec (quick flick, slow drag, the very bottom of a long page, Reduce Motion, Add to Home Screen and landscape).
+- [x] The bar slid away while scrolling (PR #66). It worked on iPhone, but it wasn't what was meant: the wish was for Safari's own address bar and toolbar to shrink. That would mean every screen scrolling as a whole page; after going through what that involves, it was left as it is (Nov 29).
+- [x] Instead, the bar shrinks while scrolling (agreed Nov 29): a slim 46 px icons-only pill that stays tappable, full size again the moment scrolling stops with no animation back. Sideways scrolling doesn't shrink it; with Reduce Motion it doesn't animate.
+  - Automated, in Chromium set up as an iPhone 15 Pro, on the test environment: cards check 18 (a real wheel scroll gesture; the test browser can't make touch ones) passed, with the other 22 cards checks and all 22 Explore checks. Explore check 17 now centres the category before tapping it, since the bar stays on screen while scrolling.
+  - To check on iPhone Safari: a quick flick and a slow drag on Home.
 
 ## Later tasks
 

@@ -105,7 +105,7 @@ Known limit: v1 can't do "only my friends can view this." Unlisted links can spr
 
 These apply to every flow unless a flow says otherwise.
 
-**Navigation (Agreed).** A floating bottom bar with five items, left to right: Home, Explore, Create (centre, yellow +), Profile, Inbox. Inbox shows an unread badge (Activity unread + unread message threads, capped at "9+"). Opening Inbox clears the badge; it counts again what arrives after that (Agreed Nov 29, like Instagram). Tapping a bar item resets the back history and opens that tab's root. The bar is hidden on Stack detail and inside Create. Everywhere else on mobile it hides while scrolling and returns 200 ms after scrolling stops (see Bottom navigation on mobile below).
+**Navigation (Agreed).** A floating bottom bar with five items, left to right: Home, Explore, Create (centre, yellow +), Profile, Inbox. Inbox shows an unread badge (Activity unread + unread message threads, capped at "9+"). Opening Inbox clears the badge; it counts again what arrives after that (Agreed Nov 29, like Instagram). Tapping a bar item resets the back history and opens that tab's root. The bar is hidden on Stack detail and inside Create. Everywhere else on mobile it shrinks to a slim icons-only bar while scrolling and is full size again the moment scrolling stops (see Bottom navigation on mobile below).
 
 **Back.** Every pushed screen (Stack detail, another user's profile, Manage stacks, Settings, Blocked accounts) has a Back control that returns to the exact previous screen, scroll position and tab. Back must sit below the device status bar and stay tappable (Agreed fix). With no history (for example a deep link), Back goes to Home.
 
@@ -159,25 +159,23 @@ The modal offers **Sign in / Create account** and **Not now**. After a successfu
 
 **Bottom navigation on mobile (Agreed, for the live web app).** Applies to Stack's own bottom nav bar only, not to sheets, toasts, the share sheet or Safari's toolbar.
 
-- **Visible on first load.**
-- **Hides as soon as the page starts scrolling**, up or down.
-- **Comes back 200 ms after the last scroll event.** A passive scroll listener restarts a 200 ms timer on each event. This listener only drives the nav; it doesn't touch the page or Safari's toolbar.
-- **Stays visible while any nav control has keyboard focus** (`:focus-within` on the nav), even while scrolling.
-- **Short slide animation:** about 180 ms, moving down by its own height plus the bottom safe area, using `transform` only. With Reduce Motion (`prefers-reduced-motion: reduce`) it appears and disappears without sliding.
-- **Never shifts content.** The bar is `position: fixed` and only moves with `transform`, so hiding or showing it never changes the page layout or scroll position.
-- **Always room below the last item.** Pages keep bottom padding equal to the bar's height + `env(safe-area-inset-bottom)` + 16 px, whether the bar is showing or not, so it can never cover the last item when it comes back.
-- **Hidden from assistive tech while hidden** (`aria-hidden` and `inert` while off screen), so focus can't land on an invisible button.
+- **Full size on first load.**
+- **Shrinks as soon as the page starts scrolling**, up or down (Agreed Nov 29, replacing hide-on-scroll): a slim pill (46 px instead of 64 px) with icons only, no labels. It never disappears and stays tappable. Sideways scrolling (chip rows) doesn't count.
+- **Full size the moment scrolling stops**, with no animation. Scrolling has stopped when the browser says so (`scrollend`), or after 150 ms without a scroll event where it can't. A passive scroll listener drives this; it doesn't touch the page or Safari's toolbar.
+- **Short shrink animation:** 150 ms on the way down. With Reduce Motion (`prefers-reduced-motion: reduce`) it changes size without animating.
+- **Never shifts content.** The bar floats over the page, so its size never changes the page layout or scroll position.
+- **Always room below the last item.** Pages keep bottom padding equal to the full bar's height + `env(safe-area-inset-bottom)` + 16 px, so it never covers the last item.
+- **Safari's own toolbar** doesn't shrink on these screens, because each screen scrolls inside the app rather than as the whole page. Changing that was discussed Nov 29 and left as it is.
 
 **QA before launch (on a real iPhone in Safari).** Open a long published Stack (15 items) and a creator profile.
 
-1. The toolbar collapses as you scroll down and comes back as you scroll up, with no jumping.
+1. The bar shrinks as you scroll and is full size again as soon as you stop, with no jumping.
 2. Scroll to the very bottom: the last item and its buttons are fully visible and tappable, with the bar showing and with it hidden.
-3. **Quick flick:** the bar hides at the first movement and returns about 200 ms after momentum scrolling stops, not while the page is still gliding.
-4. **Slow drag:** the bar stays hidden for the whole drag and returns 200 ms after the finger stops.
+3. **Quick flick:** the bar shrinks at the first movement and is full size again when momentum scrolling stops, not while the page is still gliding.
+4. **Slow drag:** the bar stays slim for the whole drag and is full size again when the page stops moving.
 5. The page content never shifts when the bar slides in or out.
-6. With Settings › Accessibility › Motion › Reduce Motion on, the bar appears and disappears without sliding.
-7. With a keyboard connected, tabbing into the bar keeps it visible.
-8. On the home screen web app (Add to Home Screen) and in landscape, steps 2 to 4 still pass.
+6. With Settings › Accessibility › Motion › Reduce Motion on, the bar changes size without animating.
+7. On the home screen web app (Add to Home Screen) and in landscape, steps 2 to 4 still pass.
 
 **Accessibility (Agreed, required for launch).** Target: WCAG 2.2 AA.
 

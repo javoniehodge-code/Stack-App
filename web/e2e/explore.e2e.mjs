@@ -266,7 +266,9 @@ const body = page.locator("[class*=body]").first();
 const scrollOf = () => body.evaluate((el) => Math.round(el.scrollTop));
 const backTo = async (how) => {
   await page.getByRole("button", { name: "More categories · 6 more" }).click();
-  await boxes.filter({ hasText: "Sports & Outdoors" }).scrollIntoViewIfNeeded();
+  // Mid-screen, clear of the bottom bar (which stays while scrolling), so the tap itself doesn't scroll.
+  await boxes.filter({ hasText: "Sports & Outdoors" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(300);
   const before = await scrollOf();
   await boxes.filter({ hasText: "Sports & Outdoors" }).click();
   await page.waitForURL(/cat=/);
