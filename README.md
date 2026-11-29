@@ -4,6 +4,8 @@ Stack is a mobile-first web app for creating and sharing short, useful lists.
 
 ## Party Mode v1 handoff
 
+**Current create/edit work:** [v4 implementation plan](docs/create-flow-v4-plan.md) · [versioned handoff and visuals](project/party-mode/create-flow-v4/README.md) · [overall build plan](docs/party-mode-build-plan.md). Start with V1. All v4 implementation slices are pending.
+
 - [Functional spec](docs/stack-spec.md) is the source of truth for the next version. Follow its agreed decisions and proposed defaults, and keep the remaining open decisions visible.
 - [Build handoff](docs/stack-spec.md#build-handoff) covers responsive layouts, design tokens, reusable components, assets, and a worked example.
 - [Party Mode design references](project/party-mode/README.md) include the mobile, editor, and desktop prototypes, screenshots, and the app icon pack.

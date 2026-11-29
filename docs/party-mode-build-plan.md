@@ -1,0 +1,109 @@
+# Stack Party Mode v1 build plan
+
+Revision Nov 29, 2026. The [create-flow v4 plan](create-flow-v4-plan.md) now supplies the next create/edit delivery sequence V1–V10. The original plan below supplies wider product outcomes. Its numbered tasks are not a completion ledger; use the [current checklist](create-flow-checklist.md) and code to identify remaining work. Share update (Task 13) is retired by the confirmed v4 decision.
+
+## Give this to Claude Code
+
+> Read this plan, `docs/stack-spec.md`, the relevant files in `docs/user-flows/`, and the Party Mode references in `project/party-mode/`. The functional spec defines behavior. The prototypes show the intended design. This plan sets the build order. Start from current `main` on a new branch. For the create-flow redesign, start with V1 in `docs/create-flow-v4-plan.md` and its checkpoint. The original Task 0 audit has its own report; do not restart it by default. For other work, implement only the task I name. If a task has independently reviewable work, split it into separate diffs and demonstrate each outcome in sequence.
+
+The original handoff was reviewed on `main` at `89077cb` (PR #30). The v4 reconciliation was inspected at `9815dff` (PR #68). The existing Next.js and Supabase app has account/session code, Stack routes, an editor, and building blocks for sharing, access, blocking and engagement. Audit the current implementations before reusing them. The existing legacy routes include `/s/[id]`, `/u/[handle]` and `/create`. Canonical handle-and-slug URLs and new sign-in/publish flows have since shipped. Preserve their compatibility protections while changing the editor.
+
+## Rules for every task
+
+Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replies, reminders and Project Louie changes out. Verify each new surface at phone and desktop widths as it lands.
+
+- **Build one working path through the app.** Start by stating the outcome, the entry point, which existing code you will reuse, and what you will demonstrate when done. Keep behavior, validation, permission checks and any necessary migration in the same change. No placeholder buttons or production mock data.
+- **Keep the diff proportional.** Use the existing Next.js and Supabase stack. Extend an existing component, data operation or policy when it fits. Add a dependency, endpoint, table or abstraction only when the current outcome needs it, and explain the reason in the handoff. Reuse styles as a second real use appears. Keep cleanup within the affected flow and remove superseded code once its callers have moved.
+- **Enforce access on the server and database.** Derive the actor from the authenticated session. Validate writes, ownership and visibility at their boundaries. Review grants and Row Level Security (RLS) for exposed tables and functions. Keep privileged credentials server-side and ordinary user paths under user-scoped access. Return only the data each view needs. Use the project's existing auth and database patterns where they meet the new requirements. See [Supabase's RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security).
+- **Make writes safe to retry.** For actions such as publishing, pinning or generating a notification, use the data constraints or transaction needed to prevent duplicates and partial writes. Keep old migrations intact, make new migrations additive where possible, and test against existing data in a local or isolated preview environment. Use test accounts and synthetic data. Leave deployment and production DB changes for the release decision.
+- **Verify before stopping.** Demo the real user path and a meaningful failure or boundary case. Test access-sensitive behavior through direct routes and relevant APIs or database policies as well as the UI, using a signed-out visitor, an owner and a second user. Add targeted regression tests for access, persistence or data integrity. Run the repo's applicable lint and build commands, and exercise any changed migrations locally. Report exact checks, results and what could not be verified. Review the diff for unused code and stop once the checks pass.
+- **Make small decisions in scope.** Apply the spec's proposed defaults unless there's a conflict. When an unresolved decision changes access, publishing, existing-user data or expected scope, bring the specific choice and your recommendation to me before implementing that behavior. Continue work that doesn't depend on the answer.
+
+## Phase 1 · Publish one real Stack
+
+**0. Trace the current path and establish a baseline.** Run the current app against a local or preview database if available. Trace sign-in, create, publish and the signed-out shared link through their UI, server and database entry points. Read the corresponding migrations and policies. Report what to keep, adapt or replace with file references, baseline check results, and how you will preserve existing accounts, drafts and shared URLs. In particular, check actual usage and data for legacy visibility, password accounts and legacy item formats. Inspect Unlisted visibility in the Data API and RPCs. The existing migration treats it as readable by eligible viewers while excluding it from app listings. Demonstrate the access model in later tasks. Stop here before editing feature code.
+
+**1a. Sign in with an email code and resume the attempted action.** Start from the signed-out Profile tab and a protected action. Use the agreed six-digit code and ten-minute expiry. Cover resend, expiry, cancellation, first-time profile setup, session persistence and logout. Verify an existing verified account opens its original profile and the pending action runs once. If there is no usable local email flow, report that verification gap.
+
+**1b. Sign in with Google to the same account.** Use the provider callback and the same profile setup and action-resume path as email. Test email-first and Google-first accounts for the same verified email, cancelled consent and a safe return destination. Verify provider linking in an isolated environment before retiring the old login flow. Confirm a rollout path for existing users who cannot use the new method before switching production sign-in.
+
+**2. Create a draft that survives refresh.** The v4 update replaces the separate Title/Description steps with Build. Implement V1–V3 in the [create-flow plan](create-flow-v4-plan.md), preserving owner-only loose drafts, one-second queued autosave, version compatibility, status/retry and stable IDs. Keep the existing ID and saved content when old drafts resume.
+
+**3. Publish a Public Stack and open its link signed out.** The v4 Finalize redesign is V5–V7 and V10. Theme/privacy have defaults; category and city are optional. Reuse server validation, idempotent publish/status checks, immutable slug and working canonical/legacy URLs. The shared page and existing published data remain intact.
+
+## Phase 2 · Make Stacks safe to edit and share
+
+**4. Build and arrange a full Stack.** Follow V2–V4 for the new card/keyboard, long-press drag, section arrows and retirement of Edit/delete/Arrange controls. Keep 15 picks, five sections, existing field/tag limits and two links per pick. Test stable IDs and legacy conversion through reordered and reopened drafts. Resolve section-deletion Undo before changing it.
+
+**5. Change who can open a published Stack.** Add Public, Unlisted and Private controls and owner-only management. Exercise the canonical URL, legacy URL, direct data access, profiles, and any existing search, feed or repost surface still reachable. An Unlisted link should work for eligible visitors without making those Stacks enumerable through ordinary listing APIs. A Private Stack should be inaccessible to other users even via a previously shared URL. Verify signed-out and second-account behavior on each transition, including stale references and caches. Repeat these checks when new surfaces are added.
+
+**6. Edit an existing Stack without changing its link.** Follow V8–V10. Editing mirrors Build → Finalize → Publish, applies owner-authorized settings atomically, uses the existing Stack/slug and ends on Published. Include the missing two-device conflict path and confirmed failure recovery. Keep engagement, surviving pick IDs, content-only Updated and feed/profile chronology. Exiting retains an edit draft.
+
+**7. Delete a draft or published Stack.** Implement the respective confirm or undo behavior specified for each. Verify a removed draft leaves its live Stack intact, a removed Stack disappears from its surfaces and cannot be revived by a stale tab, and retries remain consistent. Add the cross-user pin snapshot checks in the bucket tasks when pins exist.
+
+**8. Share a working link.** Add Copy, Open page and Add to bio. Verify signed-out link-page rendering, signed-in detail, tag filtering and Private share messaging. Then add social preview images as a separate diff under this task. Verify Public and Unlisted previews, a generic fallback for Private or deleted Stacks, and cache invalidation for changes. Verify eligibility on the image route itself. Confirm the server-side emoji format before image work (G-4).
+
+## Phase 3 · Let people find and follow useful Stacks
+
+**9. Open and manage a creator profile.** Use the [owner profile handoff](https://github.com/javoniehodge-code/Stack-App/pull/35). On the owner’s profile, the Stacks tab defaults to Public and opens a menu with Public, Private & unlisted, Reorder and Manage stacks. Use the stack. wordmark and Share in the top bar. The owner can find all their own content through the profile tabs and menu. Keep the public profile at `/{handle}`, with Public Stacks and Public buckets only, and no owner preview toggle. Add Edit profile and links, featuring one eligible Stack and handle redirects. Add the photo crop/upload in its own diff, with authenticated ownership and file type, size and image validation. Keep the change private until the profile save is confirmed.
+
+**Task 9 acceptance checks.** Use 2 Public, 1 Unlisted and 1 Private Stack. Confirm the owner starts with 2 Public tiles and can switch to the 2 labeled private and unlisted tiles. Reorder and save each list separately. Use a list without a featured Stack for the reorder test. Confirm the other list’s order and all visibilities stay the same. In a separate check, verify the featured Stack stays first in Public. Verify a signed-out visitor and another signed-in account see only Public content, with no owner-only tabs or counts. Verify old handle URLs still work.
+
+**10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
+
+**10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
+
+**11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.
+
+**12a. Like or save a Stack and return to it.** Add Like and Save, the Saved tab, and rollback if a write fails. Verify sign-in continuation, repeated taps, and visibility changes. Keep engagement data attached to a stable Stack ID.
+
+**12b. Repost a Stack or undo a repost.** Connect the repost sheet, optional note, profile and Following. Verify a repost cannot expose non-Public content through discovery and that undo removes it. Use the same visibility rules on old reposts.
+
+**12c. Comment and remove a comment.** Add the 150-character rule, author/Stack-owner deletion and five-second undo. Verify someone else cannot delete the comment and blocked users cannot interact. Use the same behavior wherever the spec shows comments.
+
+**13. Share update — retired Nov 29.** Do not implement this task. The v4 decision removes its editor actions, note, cooldown, banners and edit-driven feed/profile resurfacing. V8–V9 retire reachable paths while preserving stored history and prior ordering.
+
+**14. Remix an eligible Stack.** Respect the creator’s toggle on the server. Copy supported fields into an independent draft with a freshly suggested theme and attribution. Count and notify only after publishing. Verify blocked, disabled and inaccessible originals cannot be remixed and attribution does not leak a source the viewer cannot open.
+
+## Phase 4 · Make the bucket list useful
+
+**15. Create and organize a private bucket.** Add creation, rename, theme, pin-to-top and bucket ordering on Home and Profile. A new bucket is Private. Verify a second user cannot list it or change it.
+
+**16. Pin a pick and check it off.** Save a pick to a bucket, reopen it from Home, change status, check it off and undo. Build the Home views and counts as the actions become real. Verify one pin per person per pick, stable IDs across reorder, and saved text after source deletion or loss of access. When deleting a bucket, verify pins move to Unsorted and Done history survives where specified. Deliver item reorder/removal in a separate diff after the basic pin path works.
+
+**17. Share a bucket by link.** Add Public and Unlisted bucket pages, public profile listings and read-only statuses. A visitor may see saved pick snapshots as defined by the spec. Check source authorization for that viewer before including a source link or fetching live source data. Resolve the spec’s differing source-label copy for unavailable Stacks before building that case. Verify Private and Unsorted buckets do not leak through share URLs, previews, listing APIs or counts.
+
+## Phase 5 · Conversation, sharing and account controls
+
+**18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.
+
+**19. Ask for a recommendation and receive an answer.** Add asks to the profile, expiry/close behavior and linking the answer on publication. Verify an abandoned draft does not count, and the Private-answer choices behave as specified. Ensure answer counts and metadata respect the viewer’s access.
+
+**20. Send a pick or message.** Start with the text thread and participant-only read/write access, then add pick cards and Pin it in a separate diff. Verify recipient eligibility, blocking, unread sync, and an unavailable card when access to the original changes. Test with a third account that cannot read the thread.
+
+**21. Block a person across the app.** Confirm the existing bilateral controls and thread behavior cover the new version. Implement any missing entry points and Unblock. Check profile, content, search, feed, comments, messages, notifications and direct requests from both accounts. Keep the block rule enforced in earlier slices as those surfaces ship.
+
+**22. Report a Stack, comment or account.** Validate the reason and details, let the reporter submit once, and route delivery to the agreed support inbox and spreadsheet. Keep identities and details available only to authorized reviewers, and keep test reports out of real reviewer destinations. The spec’s report confirmation mentions a 24-hour review and Inbox update while review outcomes are out of scope. Confirm what the product can promise before finalizing the copy. Skip an admin UI for v1.
+
+**23. Delete or restore an account.** Implement typed-handle confirmation, immediate sign-out and hiding, then restoration within 30 days. Verify all relevant readers honor the hidden state, including requests from other sessions, old URLs and previews. Test expiry and one-time purge with test data and a controllable clock. Verify the agreed snapshot, remix and handle rules before enabling any production purge.
+
+**24a. Change notification preferences and receive a digest.** Add per-type switches, email cadence, unsubscribe and event deduplication. Keep transactional account email separate. Use a test delivery destination. Verify no digest is sent for disabled types or empty periods.
+
+**24b. Enable or decline push.** Use the same preferences. Verify consent, failed permission handling, unsupported environments, subscription cleanup and iPhone Home Screen behavior on a real device. Keep Activity available without push.
+
+**25. Export a Stack as an MP4.** Verify the existing story/frame code can be reused before choosing an encoder. First prove a real video can be exported from the worked example, then add progress, retry, safe-zone preview and the share-or-download behavior. Verify a 12-pick example exports as five frames and 12.5 seconds. Bound rendering time and resources. Leave speculative media infrastructure out of this task.
+
+## Phase 6 · Release checks
+
+**26. Verify the complete product in preview.** Run the worked example from draft through post-publication edit; exercise the flows with owner, visitor, third account and blocked account roles. Verify legacy content and links using test fixtures, clean setup and upgrade migrations, authentication provider configuration and failure handling. Apply the supplied favicon, touch icon and manifest assets if they are not already wired up. Review tablet and desktop layouts against the supplied references. On a real iPhone, verify scrolling, safe areas, keyboard behavior and Reduce Motion. The latest Nov 29 navigation decision keeps the app bar fixed and full size (PR #68); do not reintroduce the earlier hide/shrink behavior. Exercise keyboard and VoiceOver paths and the spec’s WCAG 2.2 AA checks. Log results with actual environment and evidence. Fix failures in the flow where they belong.
+
+## Decisions to bring up when needed
+
+- **Before account or URL rollout:** confirm whether live accounts, password-only sign-ins, older drafts and shared URLs exist. The audit determines compatibility work before retiring old routes or login behavior.
+- **Before link metadata (G-2):** confirm the label rule. A custom label or the domain makes the flow testable without remote fetching. If title fetching is approved, add it as its own task and secure the outbound fetch against access to internal destinations, redirects and excessive response sizes.
+- **Before public image generation and signed-out Home:** confirm server-rendered emoji (G-4) and the signed-out homepage decision (G-14). The icon pack is already supplied.
+- **Before release:** close any unresolved issues called out in Tasks 17 and 22, confirm production migration and recovery steps, and review optional third-party services against their actual requirements.
+
+## Prompt to start the next task
+
+> Do Task [number] only from the Stack Party Mode v1 build plan. Read the corresponding part of the functional spec. Before editing, tell me the user outcome and the code or migrations you expect to reuse or touch. Implement the smallest complete version, including permission checks and failure handling where needed. Demonstrate the acceptance checks through the real app and exercise the relevant API or data boundary when access matters. Report the diff, checks that passed, and any blockers. Stop after this task.

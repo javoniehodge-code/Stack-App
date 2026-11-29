@@ -2,6 +2,8 @@
 
 Nov 24, 2026 · @Jay
 
+Create-flow revision agreed Nov 29, 2026. The [v4 implementation plan](create-flow-v4-plan.md) tracks delivery against the imported [handoff](../project/party-mode/create-flow-v4/README.md). These are target requirements; pending tasks are not shipped behavior. Open design decisions and source conflicts are recorded in the plan.
+
 This spec defines what Stack v1 (Party Mode) does from each user's point of view, so a coding agent can build it without the design thread. It covers the creator and visitor journeys, the full Stack lifecycle, the bucket list, and every screen in the current mockups.
 
 ## Scope and how to read this
@@ -28,7 +30,7 @@ Every object below needs a server-side record. The mockup keeps everything in br
 | Object | Key fields | Rules |
 | --- | --- | --- |
 | User | id, verified email, sign-in methods (Google, email code), name, handle (unique, past handles reserved), bio, photo (400×400 crop), socials (X, Instagram, TikTok, Facebook, email), contact button (type + URL), up to 2 featured websites, show follower counts (bool), featured stack id + caption | Handle is the public URL segment. Past handles are kept, redirect, and can't be taken by anyone else (Agreed, D-1). Proposed default: 3–30 characters, letters, numbers, dot and underscore, case-insensitive unique. |
-| Stack | id, owner, title (≤60), description (≤160), theme (emoji + color), is place stack (yes/no), city (optional, ≤80), categories (0–2 from the 12 below; optional), visibility, sections, publishedAt, updatedAt, sharedAt + update note, remixedFrom | Permanent id is its identity; slug is fixed at first publish (Agreed, D-1). No total-character limit; see Content rules. |
+| Stack | id, owner, title (≤60), description (≤160), theme (emoji + color), is place stack (yes/no), city (optional, ≤80), categories (0–2 from the 12 below; optional), visibility, sections, publishedAt, updatedAt, remixedFrom | Permanent id is its identity; slug is fixed at first publish (Agreed, D-1). No total-character limit; see Content rules. |
 | Section | id, title (≤40, required when the section exists), ordered items (≥1 to publish); no description | Up to 5 per Stack. Items may also sit outside any section. |
 | Pick (line) | **stable id**, format (numbered or bulleted), heading (≤80, required, plain text), subheading (≤100, optional), up to 2 links stored separately (each a URL ≤2,048 + optional display name ≤40; not counted toward limits; Agreed Nov 26), tags (≤3) | Pins, check-offs, sends and messages point at the pick's permanent id, never at its position (Agreed, C-1). Pins also keep a copy of the pick's text, so they survive deletion. |
 | Micro-tag | fixed set in 5 groups: Highlight (Must-do, Hidden gem, New), Price (Free, `$`, `$$`, `$$$`; pick one), Good for (Kid-friendly, Date night, Solo-friendly, Groups, Veg options), Know before (Cash only, Book ahead, Go early, Walk-in, Expect a line, Quick read, Dense, Great on audio), When (Brunch, Late night, Sunset) | Written from the creator's point of view, not as reactions (Agreed). Creators can also type their own tag (≤20 characters), e.g. "Outdoor seating"; a typed tag has a neutral color. |
@@ -76,14 +78,14 @@ Every object below needs a server-side record. The mockup keeps everything in br
 - No manual line breaks in any title, heading, description, subheading or tag; typed or pasted breaks become spaces. Text wraps naturally.
 - Item URLs are stored separately and don't count toward limits. There is no total-character limit.
 - Tags carry quick details ("Kid friendly", "Outdoor seating", "Must visit"); subheadings give a brief reason or context.
-- Drafts can be incomplete; every required field and limit is enforced at publish (and at Save changes).
+- Drafts can be incomplete; every required field and limit is enforced at publish (including publishing an edit).
 - Counters appear near a limit; exceeded limits are explained, and text is never silently cut off.
 - At the item, section or tag limit, the add control is disabled and explains why.
 - The server applies the same validation and rejects a publish that breaks any rule.
 
 Example item: **Café Regina** · "Excellent iced coffee and a small patio." · `Coffee` `Outdoor seating` `Must visit`
 
-**Existing content (Proposed default).** Stacks made before these rules keep displaying as they are. Opening one in the editor converts paragraph and bold lines into bulleted items, and the editor lists anything over the new limits; it must be fixed before Save changes.
+**Existing content (Proposed default).** Stacks made before these rules keep displaying as they are. Opening one in the editor converts paragraph and bold lines into bulleted items, and the editor lists anything over the new limits; it must be fixed before Publish.
 
 **Visibility (Agreed).** Visibility is set per Stack and protects content, not identity. Every profile is public in v1; there are no private accounts (D-5).
 
@@ -202,51 +204,50 @@ A Stack is private to its owner until Publish. After that, every saved change is
 | Drafting (Flow 1) | Draft in Profile › Drafts, autosaved | Nothing | None exists yet |
 | Publish (Flow 1) | Published screen, Stack on profile | Depends on visibility, from that moment | Created: `/{handle}/{slug}` |
 | Editing, not saved (Flow 2) | Edit draft in Drafts | The last saved version | Shows the last saved version |
-| Save changes (Flow 2) | Updated Stack, no feed bump | New version on next load | Same link, new content, even if the title changed (D-1) |
-| Share update (Flow 2) | Stack moves to the top of the profile | Stack returns to the top of feeds with the note | Same link |
+| Publish an edit (Flow 2) | Updated Stack, no feed bump | New version on next load | Same link, new content, even if the title changed (D-1) |
 | Public to Unlisted (Flow 2) | Pill shows Unlisted | Gone from profile, feeds and search | Still works |
 | To Private (Flow 2) | Pill shows Private | Gone everywhere; saves and reposts hidden until it's visible again; pins keep their text (D-2) | Shows the unavailable page |
 | Delete (Flow 2) | Gone | Gone; pins stay in people's bucket lists without a Stack | Shows the unavailable page |
 
 ## Flow 1: Create and publish a Stack
 
-A signed-in user turns an idea into a published Stack in four steps: Title, Description, Build, Finalize. Nothing is visible to anyone else until Publish succeeds.
+A signed-in user turns an idea into a published Stack in two steps: Build and Finalize. Nothing is visible to anyone else until Publish succeeds.
 
-**Who and where.** Any signed-in user. Entry points: Create (+) in the nav bar; "Answer with a stack" on an ask (Flow 9); opening a draft from Profile › Drafts or Manage stacks › Drafts; Remix (see C-4). Signed-out users get the sign-in modal first and land in step 1 after signing in.
+**Who and where.** Any signed-in user. Entry points: Create (+) in the nav bar; "Answer with a stack" on an ask (Flow 9); opening a draft from Profile › Drafts or Manage stacks › Drafts; Remix (see C-4). Signed-out users get the sign-in modal first and land on Build after signing in.
 
-**Step 1: Title.** Prompt "Name your Stack", up to 60 characters, one line. **Next** (or Enter) goes to step 2. **Skip** appears when empty and also goes to step 2; the title stays "Untitled Stack" until Publish asks for one. The progress bar shows 1 of 4.
+**Start (Agreed Nov 29).** Create opens directly into Build. The caret is in the title field ("Name your Stack", 60 characters, one line). Below it are the optional description (160 characters) and one empty selected numbered pick. Enter moves title → description → first pick. The title may stay empty while building; the preview uses "Untitled Stack" until Publish asks for a title. Progress reads "1/2 · Build". There are no separate Title or Description screens. Older drafts at those steps reopen on Build, with their content preserved.
 
-**Step 2: Description.** Optional, up to 160 characters with a live counter. **Next** / **Skip** / Enter goes to Build. Tapping the title above goes back to step 1.
+**Step 1: Build.** The header has Exit, save status and Save draft, with two-step progress and the item count. The title, description and picks share one scrolling screen.
 
-**Step 3: Build.** The editor opens with one empty numbered pick focused. The header shows the step, a line count ("5 lines · 2 links") and a save status.
-
-- **Format menu (the + by the current line):** Section, Numbered, Bulleted. There are no paragraphs, bold lines or other free text blocks (Agreed content rules). Enter on an item adds another item of the same format; Enter on an empty item leaves it.
-- **Toolbar above the keyboard (Agreed order):** Section, Numbered, Bulleted, Link, Tags. Bold is removed because items have no rich text; the item heading is already bold. Tags is disabled until an item is selected.
+- **Format menu (the + by the current line):** Section, Numbered, Bulleted. There are no paragraphs, bold lines or other free text blocks (Agreed content rules).
+- **Selected pick (Agreed Nov 29):** a white card with a 2px ink border, 16px radius and 4px offset shadow, ending just below Done. The toolbar and tags tray sit outside and below the card. Done deselects, dismisses the keyboard and never adds a pick.
+- **Typing keys (Agreed Nov 29):** Enter in a nonempty heading moves to its subheading. Enter there focuses the end of the next existing pick in the same section, adding a pick only at that section's end. Enter on an empty pick removes it and dismisses selection. Enter in a section title focuses its first pick, creating one only if needed. Backspace on an empty pick removes it and focuses the previous pick's subheading if present, otherwise its heading; with no previous pick it focuses the description. Backspace on an empty subheading focuses that pick's heading. Backspace on an empty section title removes the heading and regroups its picks into the previous section or the ungrouped list. Tapping away prunes a blank pick, except while using its toolbar, tray or sheet. Phone return events must follow the same rules without storing line breaks. Undo after section removal remains decision Q3.
+- **Toolbar (Agreed order):** Section, Numbered, Bulleted, Link, Tags, Location, then a hide chevron, below the selected card. Tags requires a selected pick. A selected section hides Tags and disables Link. There are no rich-text controls.
 - **Tags tray:** shows the selected item, its tags, the 5 suggested tag groups, and a "Your own" field for a typed tag (up to 20 characters). Up to 3 tags per item; Price allows one value. At 3, the other tags dim and the field says "This item has 3 tags. Remove one to add another." A typed tag over 20 characters shows "N/20 · N over. Shorten it to add." and can't be added. Tapping a chosen tag removes it.
 - **Link sheet:** Add link takes a URL (≤2,048) and an optional display name (≤40). A pick can have up to 2 links, each shown as its own button; at 2, Link says "A pick can have up to 2 links. Remove one to add another." A full web address (starting with https://, http:// or www.) written or pasted into a pick's heading or subheading also becomes one of its links once it's finished; a plain name such as "fuunji.jp" stays text (Agreed Nov 26). On save the line shows "Fetching link…" and then the page title and site icon. Proposed default: if fetching fails within 6 seconds, show the domain as the title. Edit link allows Remove. A URL without a scheme gets https:// added.
-- **Edit (top right, once there is content):** opens Reorder or Delete mode. Reorder shows up and down arrows on every line and subsection; Delete shows a delete control with a 5-second **Undo** toast. **Done** leaves edit mode.
+- **Location (Agreed Nov 29):** optional city for the whole Stack, up to 80 characters. Location opens "Where is this Stack?" with the city field, Save, Cancel and Remove when set. Saving shows "Location set to {city}", fills the toolbar button and adds a tappable city chip below the description. A place-like title or emoji can show the optional hint and "It's not about a place" action. The storage mapping and Remove semantics are recorded under Q5 in the v4 plan; existing schema stays until that task is resolved.
+- **Reorder (Agreed Nov 29):** press and hold a pick or section for about 300ms, then drag vertically; a 3px pink outline marks the drop position. Moving more than 8px before the hold cancels drag for normal scrolling. Picks move across sections; sections carry their picks. Auto-scroll near the edges, keep stable IDs, and prevent a drop from selecting the row. Alt+↑/↓ moves a focused pick or section. A selected section has ↑/↓ buttons: swap with a neighboring headed section, or move the boundary past one ungrouped/first pick at the outer edges. Fade only when no move is possible. The Edit menu, trash controls and pick arrows are removed when this replacement is delivered.
+
 - **Limits:** see Content rules. Each item has a heading and an optional subheading field. Counters appear at 80% of a field's limit; past it they turn red and say how many characters over, e.g. "heading 84/80 · 4 over". Text is never cut off or blocked while typing; publishing is blocked until it fits. Line breaks typed or pasted into any field become spaces. At 15 items, Add item reads "15 of 15 items · remove one to add another" and adding is blocked; at 5 sections, adding a section shows "A Stack can have up to 5 sections."
-- **Review** (bottom, labeled Finalize) goes to step 4. It is disabled until there is at least one item.
+- **Finalize** in the fixed bottom bar goes to step 2. It is disabled until at least one pick has text. Prune empty picks on entry.
 
-**Step 4: Finalize.** One screen with an **Arrange** and a **Preview** toggle.
+**Step 2: Finalize (Agreed Nov 29).** Opens the feed-card preview on cream. Only "2/2 · Finalize" is at the top. The fixed bottom bar occupies the same position as Build's Finalize button and holds outlined **‹ Edit** and black **Publish**. Edit returns to Build with all input kept.
 
-- **Theme card (Agreed):** an emoji and colour suggested from the title ("Suggested from your title. Tap to change."). Twelve emoji and six colours to choose from; once changed it says "You picked this theme."
-- **Is this about a place? (Agreed):** Yes/No. It defaults to Yes when the title or emoji suggests a place. Yes shows an optional city field, "City (optional), e.g. Mexico City" (≤80 characters); the city is shown on the Stack and used in search. The hint reads "Looks like a place stack. Adding the city helps people find it." when Yes was suggested, "Adding the city helps people find it." once answered, and "Not about a place. No city needed." for No (Agreed Nov 27: the city is optional).
-- **Who can see this stack:** Public (default), Unlisted, Private, each with its one-line description.
-- **Category tags:** optionally pick up to 2 of the 12 platform categories (Agreed list; the mockup's free-typed tags are replaced). The card reads "Optional. Pick up to 2 to help people find your Stack in Explore and search." Publishing doesn't need one (Agreed Nov 27). These feed Explore and search, and show after the date in the row after the last pick ("📍 Mexico City · Published Nov 24 · Food & Drink").
-- **Arrange:** move subsections and picks up and down.
-- **Preview (Agreed):** shows the Stack exactly as visitors will see it, with theme, emoji wallpaper, tag chips and pick numbers.
-- **Back to Build** returns to step 3 with everything kept.
+- **Preview:** theme colour and emoji wallpaper appear on the card's band and picks badge; the rest of Finalize stays cream. Show the author, title, description, optional city, picks, links, tags and the caption "This is how your Stack looks in feeds". See all / Show less expands the same card without navigation. The handoff draws three picks while the shipped feed shows five; resolve Q10 before selecting a cutoff. Preview actions must not write social activity for an unpublished draft.
+- **Settings menu:** a three-tab bar for Theme, Privacy and Category shows current values. A panel rises directly above the bar, shares its border and overlaps the lower card under a light scrim. Close with Done, the active tab, scrim or Escape. Use the handoff's reveal/swap motion and disable it with Reduce Motion. Center the bar between the caption and bottom actions for a short card; pin it above the bottom actions for long content.
+- **Theme:** six colours and twelve emoji in two horizontally scrolling rows. Keep title-based suggestions and saved explicit choices; only the preview band and badge change.
+- **Privacy:** Public by default, Unlisted and Private with the existing explanations. Edit choices remain draft-only until Publish succeeds. The independent Stack settings sheet still applies visibility immediately.
+- **Category:** optional, up to two of the twelve platform categories, as compact text-only pills in two sideways-scrolling rows. Selected pills use their category colour with an ink outline. At two, dim the rest; tapping a third explains that one must be removed first. The tab shows None or the first category's first word plus +1. Categories still feed Explore and search.
 
 **Publish.** To publish, a Stack needs only a title, at least one pick, and nothing over a content-rule limit (Agreed Nov 27). The theme always has one selected; the city and the categories are optional. In order, the checks are:
 
-1. Any content-rule problem: go to Finalize and show a red box "Fix N things before publishing:" listing each one (e.g. "Title is 8 over 60 characters.", "“Roma Norte” has no items. Add one or remove the section.", "Item 3 heading is 4 over 80 characters.", "City is 5 over 80 characters."). Publish stays disabled until the list is empty.
+1. Any content-rule problem: Publish appears faded at 40% but remains tappable to explain the first problem in a toast, with "(+N more)" when needed. Build retains its red counters and field errors. Keep existing content validation, including empty titled sections and the city limit. Remove the red Finalize error box.
 2. No title: a sheet asks for one; Publish in the sheet is disabled until it has text.
-3. Send to server. On success go to the Published screen; on failure stay on Finalize with "Couldn't publish. Check your connection and try again." (Proposed default) and keep everything.
+3. Send to the server after the draft is safely saved. On success show Published. On failure keep all work and the existing retry/recovery path. A lost response must use the shipped publish-status check; while status is unknown, keep editing closed and offer Check again. Do not claim the work is still a draft until the server confirms that outcome. See the v4 plan for the source conflict with the prototype failure sheet.
 
-The Publish button looks disabled while check 1 fails and shows the reason under it.
+Publish looks faded while check 1 fails and explains the problem on tap. An empty title alone opens the existing title sheet.
 
-**Published screen.** Confirms the Stack is live and offers **Share** (opens Flow 4), **Start another stack**, and **Done** (goes to Profile › Stacks with the new Stack at the top). Publishing a draft deletes that draft.
+**Published screen (Agreed Nov 29).** Confirms "Your Stack is live" and offers **Share your Stack** (Flow 4), **Start another stack** (fresh Build with the caret in the title and one empty selected pick), and **Done** (Profile › Stacks). Newly published Stacks follow the existing profile ordering; publishing an edit preserves its position. Both new publication and editing use this screen. Creating a fresh empty editor must not create a server draft. Publishing consumes the corresponding draft only after confirmed success.
 
 **What is saved and when.**
 
@@ -257,14 +258,15 @@ The Publish button looks disabled while check 1 fails and shows the reason under
 
 **Test examples.**
 
-- Create "Late-night tacos in CDMX" with 3 numbered picks, tag one "Late night" and `$`, choose Place = Yes, leave city blank, tap Publish. Expect: no publish, city field highlighted, toast about the city. Add "CDMX" and publish: Stack appears first on Profile › Stacks and in a follower's Following feed.
+- Create "Late-night tacos in CDMX" with three numbered picks, set Location to "CDMX", leave categories empty and publish. Expect a live Stack in the applicable profile list and followers' feeds. Repeat with no city: publishing still succeeds.
+- Type A, B, C. Enter in A's heading focuses A's subheading; Enter again focuses B without adding a pick.
 - Skip the title, add one pick, tap Publish. Expect the title sheet; Publish there stays disabled until a title is typed.
 - Type 3 picks, refresh the page. Expect the same 3 picks back from Drafts, at the Build step.
-- Try to add a fifth tag to a pick. Expect it to be dimmed and not selectable.
+- Try to add a fourth tag to a pick. Expect it to be dimmed and not selectable.
 
 ## Flow 2: Change a published Stack (edit, visibility, delete)
 
-The owner can edit, re-share, change visibility or delete a Stack at any time. Saved edits are live everywhere at once, including on links already shared.
+The owner can edit, change visibility or delete a Stack at any time. Saved edits are live everywhere at once, including on links already shared.
 
 **Who and where.** The owner only. Entry points:
 
@@ -276,12 +278,9 @@ The owner can edit, re-share, change visibility or delete a Stack at any time. S
 
 ### Edit
 
-**Edit stack** opens the editor at Build with the published content. All Flow 1 tools and limits apply. The header status reads "No changes yet" until something changes, then "Unsaved changes". Editing follows the same steps as creating (Agreed Nov 27): Build's button is **Finalize**, which starts from the Stack's theme, place answer, city and category tags, with Order and Preview. Who can see it stays in the Stack settings sheet. Two buttons replace Publish on Finalize:
+**Edit stack (Agreed Nov 29).** Editing mirrors creation: Build → Finalize → **Publish**. Load published content, location, links and tags on Build with "Editing a published stack" and "No changes yet" / "Unsaved changes". Finalize starts from the saved theme, privacy and categories. Publish validates the same rules and atomically applies the owner's changes to the existing Stack and slug, then shows Published. It does not resurface the Stack in feeds or change profile order. Only title, description or pick changes mark it Updated; metadata-only changes do not. Save, Save changes, Save & exit, Save & share and Share update are removed from the editor. The note sheet, seven-day cooldown and update-note banners are removed. Previously stored activity and sort timestamps must not be rewritten merely to remove this feature. Conflict confirmation is required before replacing a newer version; see the v4 plan's implementation prerequisites.
 
-- **Save changes.** Validates like Publish (a title, at least one pick, nothing over a limit; the city and categories are optional). Only a change to the title, description or picks marks the Stack "Updated"; changing only the theme, place, city or categories doesn't, and can't be shared as an update. On success the live Stack is replaced, updatedAt is set, the user returns to the Stack detail, toast "Changes saved". It does not move the Stack in any feed.
-- **Share update.** Only for Public Stacks, at most once every 7 days. Opens a sheet for an optional note (≤40 characters, e.g. "Added 3 new bars"). Confirming saves the changes, puts the Stack back at the top of followers' feeds with an "Updated: note" banner, moves it to the top of the owner's profile (below a featured Stack), and toasts "Update shared to the feed". When blocked, the button is greyed and explains why: "Only public stacks can share updates." or "Share again in N days. Updates can be shared once every 7 days."
-
-**Backing out.** Closing the editor with no changes returns to Manage stacks. Closing with changes keeps them as an edit draft ("Unsaved edits to a published stack") and toasts "Changes saved as a draft". The published Stack does not change until Save changes or Share update. Refreshing restores the edit draft (same autosave as Flow 1).
+**Backing out.** Closing the editor with no changes returns to Manage stacks. Closing with changes keeps them as an edit draft ("Unsaved edits to a published stack") and toasts "Changes saved as a draft". The published Stack does not change until Publish succeeds. Refreshing restores the edit draft (same autosave as Flow 1).
 
 **What other people see after a save.**
 
@@ -306,7 +305,7 @@ Tapping a different option applies at once and closes the sheet.
 
 | Change | Toast (Agreed copy) | Effect |
 | --- | --- | --- |
-| To Public | Now public | Appears on the profile, in feeds, Explore and search. Proposed default: it does not count as a new post in feeds; use Share update for that. |
+| To Public | Now public | Appears on the profile, in feeds, Explore and search. Proposed default: it does not count as a new post in feeds. |
 | To Unlisted | Now unlisted · anyone with the link can view | Removed from the profile, feeds, Explore and search within one refresh. Links keep working. |
 | To Private | Now private · shared links no longer work | Links show the unavailable page (Flow 3). Other people's saves and reposts are hidden, not deleted, and return if it's made Public or Unlisted again. Their pins keep the pick's text but can't open the Stack (Agreed, D-2). |
 
@@ -320,8 +319,8 @@ Drafts are deleted from Profile › Drafts or Manage stacks › Drafts with **De
 
 **Test examples.**
 
-- Edit a Public Stack's third pick and tap Save changes. A visitor reloading the shared link sees the new text; the Stack does not jump to the top of the feed.
-- Tap Share update twice within a week. The second time the button is greyed with "Share again in N days".
+- Edit a Public Stack's third pick, Finalize, Publish. A visitor reloading the shared link sees the new text. The Stack and its surviving picks keep their IDs and the Stack keeps its profile/feed position.
+- Change only theme, privacy or categories on Finalize and Publish. The shared link shows the new choices, Updated is not added, and Published offers Share your Stack, Start another stack and Done.
 - Make a Stack Private. Its link in a signed-out browser shows the unavailable page, and it is gone from Explore search.
 - Edit, then close without saving. The live Stack is unchanged and Manage stacks › Drafts shows "Unsaved edits to a published stack".
 
@@ -346,7 +345,7 @@ Unlisted Stacks show "Unlisted: only people with this link can open the page." U
 ### Stack detail (app)
 
 - **Top:** Back. The owner sees the visibility pill (Flow 2); everyone else sees a ⋯ button with Report this stack and Block @handle (Flow 8).
-- **Header strip:** emoji wallpaper in the theme colour, "🍸 7 picks", title, author (opens their profile) with Follow / Following, an "Updated: note" banner if one was shared, and the description.
+- **Header strip:** emoji wallpaper in the theme colour, "🍸 7 picks", title, author (opens their profile) with Follow / Following, and the description.
 - **Tag filter:** chips for the tags used, with "Filter by tag, or tap any tag on a pick". Filtering shows "Showing N of M · tag". Owners see "Your tags. Viewers can filter by them."
 - **Each pick** shows all its tags (Agreed: full tags only in the expanded view) and two small round icon buttons side by side at the bottom right of the row (Agreed). Tag chips are flat, borderless labels; the action buttons are round, outlined and shadowed, so the two never look alike:
   - **📌 Pin:** pin icon button; opens the pin sheet to add the pick to a bucket (Flow 6). Once pinned, the icon fills in and a small badge shows the bucket's emoji; tapping it again moves or removes the pin. Its label names the bucket, e.g. "🎤 2026 Concerts".
@@ -418,13 +417,12 @@ Home is where people see what to do next and what friends posted. Explore is whe
 2. **Bucket list:** Flow 6. Signed-out users see the empty-state card, and tapping it opens sign-in.
 3. **Stacks:** the feed, with **For you** and **Following** tabs.
 
-**For you.** Public Stacks from everyone, newest first by publish date or shared-update date (Proposed default). **Following.** Public Stacks from people the user follows, plus their reposts ("Renata reposted" with the repost note), newest first. Following is empty for signed-out users and new users: "Nothing here yet · Follow people whose taste you trust and their stacks land here." with **Find people** (opens Explore). Proposed default: load 20 cards at a time with infinite scroll.
+**For you.** Public Stacks from everyone, newest first by the existing publish chronology; edits do not resurface Stacks (Agreed Nov 29). **Following.** Public Stacks from people the user follows, plus their reposts ("Renata reposted" with the repost note), newest first. Following is empty for signed-out users and new users: "Nothing here yet · Follow people whose taste you trust and their stacks land here." with **Find people** (opens Explore). Proposed default: load 20 cards at a time with infinite scroll.
 
 **Feed card (Agreed: preview matches the detail layout).**
 
 - Theme header strip with emoji wallpaper, "🍸 7 picks" and time ago.
 - Author row (opens their profile) with Follow / Following.
-- "Updated: note" banner when the owner shared an update.
 - Title and description.
 - The first picks, each with at most one tag in the form "Renata says ⭐ Must-do".
 - "See all N lines →".
@@ -441,7 +439,7 @@ Tapping the card body or "See all" opens the Stack detail. **Like** toggles and 
 - **With no search:** topic chips (the first 6 categories, then a dashed "More categories" chip that opens the full grid and scrolls to it); 🔥 Trending this week (4 most-liked Public Stacks, not the user's own); Categories (6 tiles shown first (Food & Drink, Travel & Places, Art & Design, Technology, Learning, Home & Living), then a "More categories · 6 more" button that reveals the other 6 (Style & Shopping, Entertainment & Culture, Health & Wellness, Business & Money, Sports & Outdoors, Games & Hobbies) and turns into "Fewer categories", each showing two sample titles, or "Nothing here yet · Be the first to add one"); Recently added (4 newest Public Stacks).
 - **Search results:** Public Stacks whose title, city, author name, handle or categories contain the term (so "outdoors" finds Sports & Outdoors), shown as feed cards with "N stacks". With no matches: "No results for “term” · Try a different word, or browse a topic instead." Tapping a topic chip or category tile shows only that category's Public Stacks (Agreed Nov 27: the Stacks whose author picked it in Finalize, not a text search for its name), under the category's emoji and name. An empty category says "Nothing in {category} yet".
 
-**Saved.** Likes, saves, reposts, follows and comments save straight away. Recent searches are stored per user (signed out: on the device only). Pull to refresh reloads the feed. Going back to the feed (the back swipe, Back on a Stack, or Save & exit) returns to the same place in it, with the same Stacks loaded; opening it from the bottom bar or a link starts at the top (Agreed Nov 28). Proposed default: Explore lists refresh on each visit.
+**Saved.** Likes, saves, reposts, follows and comments save straight away. Recent searches are stored per user (signed out: on the device only). Pull to refresh reloads the feed. Going back to the feed (the back swipe or Back on a Stack) returns to the same place in it, with the same Stacks loaded; opening it from the bottom bar or a link starts at the top (Agreed Nov 28). Proposed default: Explore lists refresh on each visit.
 
 **Test examples.**
 
@@ -716,21 +714,21 @@ Breakpoints: **phone** under 768 px, **tablet** 768–1023 px, **desktop** 1024 
 
 | Area | Phone | Tablet | Desktop |
 | --- | --- | --- | --- |
-| Editor shell | Full screen. Top bar: Exit, save status pill, Save draft. Progress bar (4 steps). Bottom bar: Back + Next / Finalize / Publish. | Same as phone, centered column max 680 px (Proposed). | Left rail hidden while editing. Top bar as phone, centered. Build: editor column max 680 px plus a 360 px live preview panel on the right from 1280 px up; under 1280 px a Preview button in the top bar instead (Proposed). |
-| Title and Description steps | One field each, large Outfit text, Enter = Next. | Same, centered. | Same, centered, max 680 px. |
-| Build: items | Each item is a numbered or bulleted row: heading field (one line, 80), subheading field (optional, 100), link chip, tag chips. Tapping a row selects it. | Same. | Same. Hovering a row shows its move handle and delete button (Proposed). |
-| Build: format toolbar | Sticks above the keyboard: Section, Numbered, Bulleted, Link, Tags, and a chevron to hide it. | Same, pinned to the bottom of the screen. | Inline under the selected item (not floating), same five buttons. Shortcuts: Enter = new item of the same type, Shift+Enter is ignored (no line breaks), Cmd/Ctrl+K = Link (Proposed). |
+| Editor shell | Full screen. Build has Exit, save status, Save draft and two-step progress. Its bottom bar has Finalize; Finalize has ‹ Edit and Publish in the same slot. | Centered column remains usable; v4 layout details await Q9. | Preserve a usable centered layout. The older two-column settings design is superseded; v4 details await Q9. |
+| Start (title and description) | Build opens with title and optional description together; Enter moves title → description → first pick. | Same fields. | Same fields. |
+| Build: items | Selected pick is a white bordered card ending below Done; unselected picks are plain rows. | Same. | Same. No trash control; pointer and keyboard reorder must work. |
+| Build: format toolbar | Below the selected card: Section, Numbered, Bulleted, Link, Tags, Location and hide chevron. | Same six actions; retain keyboard reachability. | Same six actions. Use the v4 typing rules; Cmd/Ctrl+K remains the proposed link shortcut. |
 | Link entry | Bottom sheet: **Link** ("Paste a link", up to 2,048), **Name** (optional, up to 40), a "Shows as" preview chip, then Remove link (when editing) and Save. A URL without a scheme gets `https://`. Enter in either field saves. | Same sheet as a centered dialog, max 480 px. | Popover anchored under the selected item, same fields and buttons, closes with Escape (Proposed). |
 | Tags | Tags tray slides up above the keyboard: 5 suggested groups, "Your own" field, max 3 per item, Price picks one. | Same as dialog. | Popover anchored to the item, same content (Proposed). |
-| Reordering | **Edit** (top right) › Reorder mode: up and down arrows on every item and section; Done exits. Finalize › Arrange has the same arrows. No drag on phones. | Same. | Drag handle on hover plus the same up and down arrow buttons; the focused item moves with Alt+↑ / Alt+↓. Arrows remain the accessible way (Proposed). |
-| Finalize | One scrolling screen: Arrange / Preview toggle, theme card (12 emoji, 6 colors), Is this about a place? + City, Who can see this stack?, Category tags (optional, up to 2), then the red "Fix N things before publishing" box when needed. | Same, centered. | Two columns: settings on the left (max 480 px), live preview on the right, so the Arrange / Preview toggle isn't needed (Proposed). |
-| Preview | Finalize › Preview shows the Stack exactly as visitors see it, plus the feed card ("This is how your card looks in feeds"). | Same. | Always visible in the right column at the same 680 px width visitors get; a Phone / Desktop switch shows both widths (Proposed). |
-| Publish | Bottom bar: Back + **Publish** (black, pink offset shadow). Disabled with the reason under it while content rules or the city check fail. | Same. | Publish button at the bottom of the settings column and in the top bar (Proposed). |
+| Reordering | Long-press drag with edge auto-scroll; selected section ↑/↓. No Edit menu or pick arrows once replaced. | Same interactions. | Drag plus Alt+↑/↓. Hover presentation awaits Q9. |
+| Finalize | Expanding feed-card preview on cream; attached Theme / Privacy / Category panels; fixed ‹ Edit and Publish. | Keep usable; visual details await Q9. | Keep usable; visual details await Q9. Do not build the older settings/live-preview split. |
+| Preview | The Finalize card itself expands in place; selected theme is on its band and badge only. | Same behavior. | Same behavior; width treatment awaits Q9. |
+| Publish | Black Publish beside ‹ Edit; faded for content problems and explains them on tap. Existing title/status/retry safeguards apply. | Same. | Same action and recovery rules. |
 | Published screen | "Your Stack is live" with Share your Stack, Start another stack, Done. | Same, centered. | Same, centered card max 480 px. |
 | Stack page, signed in | Theme band, Back pill, card with author, title, description, tag filter chips, sections and picks; bottom action bar (Like, Save, Repost, Comments, Remix, Share). Bottom nav hidden. | Single centered column max 680 px; action bar sticks to the bottom of the column. | Banner across the top, Stack card max 680 px overlapping it, 300 px sticky right sidebar (Share, Remix, counts, author card, More from). Left rail visible. |
 | Link page, signed out (D-4) | Theme band, avatar, name · handle, emoji + title, description, tag chips, picks as link cards with ↗, "Save these picks to your bucket list" call to action, "made with stack." | Same, centered, max 600 px. | Same centered column max 600 px over a full-width theme band; a small "Sign in" button top right (Proposed). |
 | Unavailable page | "This stack isn't available" with a link to Explore. | Same. | Same, centered. |
-| Editing after publication | Same editor; bottom bar shows **Save** and **Save and share update** (Public only, once per 7 days); header status "No changes yet" / "Unsaved changes". | Same. | Same buttons at the bottom of the settings column (Proposed). |
+| Editing after publication | Same Build → Finalize → Publish; editing status in the header and Published after success. | Same. | Same. |
 
 ### Shared styles (design tokens)
 
@@ -784,7 +782,7 @@ Build these once; screens are compositions of them. States listed must all exist
 - **LinkChip:** link icon + custom name or domain.
 - **Avatar:** photo or initials; sizes 16–112 px.
 - **BucketCard, BucketItemRow, StatusSheet, PinSheet, CommentRow** (with inline delete confirm), **NotificationRow**, **AskCard**, **ProgressBar**, **Skeleton** (card and detail shapes), **EmptyState**, **InlineErrorBox** ("Fix N things before publishing"), **SaveStatusPill** (Saving… / Saved just now / Not saved · Retry / No changes yet / Unsaved changes).
-- **Editor parts:** EditorItem, FormatToolbar, TagsTray, LinkSheet/LinkPopover, ReorderControls, ThemePicker, PlaceField, CategoryPicker, PublishBar, ShareUpdateSheet.
+- **Editor parts:** reuse the existing editor, toolbar, tags, links, draft and publish helpers where they fit. The v4 surfaces are a Location sheet, drag reorder, section arrows, a feed-card preview and attached Theme/Privacy/Category panels. These describe responsibilities, not a requirement to create a component for every name.
 - **Pages built from these:** LinkPage, UnavailablePage, Published screen, and the link preview image renderer.
 
 ### Assets the coding agent needs
@@ -801,17 +799,17 @@ Build these once; screens are compositions of them. States listed must all exist
 
 The example data is made up for testing; use it as seed data and in end-to-end tests. Renata Díaz (`@renata.diaz`, signed in with Google) makes a Stack on her phone, finishes it on her laptop, shares it, and edits it a week later.
 
-**1. Start on the phone.** Renata taps + . Title: "Late-Night Tacos in CDMX" (24/60), Enter. Description: "Where I eat after the bars close. Cash in your pocket, napkins in your bag." (74/160), Next. The draft exists from the first character typed: `POST /drafts` returns `d_8f2k`, the URL becomes `/drafts/d_8f2k`, and the status pill shows Saving… then Saved just now.
+**1. Start on the phone.** Renata taps + and Build opens with the caret in the title. She types "Late-Night Tacos in CDMX", Enter, the description, Enter, then writes the first pick. A single draft is autosaved from the first character and keeps its URL and latest saved content.
 
-**2. Build on the phone.** In the first empty numbered item she types the heading "El Vilsito", then the subheading "Mechanic shop by day, al pastor stand by night". Tags › Late night, Price › `$`, Know before › Cash only (3 of 3; the rest dim). Enter adds item 2: "Taquería Orinoco" / "Get the trompo. Open till 3am". Link › pastes `orinoco.com.mx`, Name left empty; the sheet shows "Shows as: orinoco.com.mx" and saves it as `https://orinoco.com.mx`. Toolbar › Section adds "Centro" above a new item 3: "Los Cocuyos" / "Suadero since 1953, tiny counter" with Hidden gem and `$`. She then taps the + above item 1 and adds a section "Roma & Condesa" so the first two items have a heading too. Every change autosaves; each item gets a permanent id (`p_1`, `p_2`, `p_3`) the moment it's created.
+**2. Build on the phone.** In the first empty numbered item she types the heading "El Vilsito", then the subheading "Mechanic shop by day, al pastor stand by night". Tags › Late night, Price › `$`, Know before › Cash only (3 of 3; the rest dim). Enter from the last pick's subheading adds item 2: "Taquería Orinoco" / "Get the trompo. Open till 3am". Link › pastes `orinoco.com.mx`, Name left empty; the sheet shows "Shows as: orinoco.com.mx" and saves it as `https://orinoco.com.mx`. Toolbar › Section adds "Centro" above a new item 3: "Los Cocuyos" / "Suadero since 1953, tiny counter" with Hidden gem and `$`. She then taps the + above item 1 and adds a section "Roma & Condesa" so the first two items have a heading too. She sets Location to "Mexico City" and sees its chip below the description. Every change autosaves; each item gets a permanent id (`p_1`, `p_2`, `p_3`) the moment it's created.
 
-**3. Reorder on the phone.** Edit › Reorder. She moves Taquería Orinoco up above El Vilsito with the up arrow, then taps Done. Numbers renumber 01–03 across sections; the ids don't change.
+**3. Reorder on the phone.** She holds Taquería Orinoco and drags it above El Vilsito. Numbers renumber across sections and item IDs remain stable.
 
-**4. Finish on the laptop.** At home she opens `stack.app/drafts/d_8f2k` (or Profile › Drafts). The editor opens at Build on desktop, with the editor column on the left and the live preview on the right. She edits item 2's subheading to "Mechanic shop by day, al pastor stand by night. The line moves fast, don't leave" (88/100, counter visible from 80) and clicks Finalize.
+**4. Finish on the laptop.** She reopens the draft at Build, edits the second pick's subheading and clicks Finalize. Keep the flow usable at desktop widths; the new wide layout awaits Q9.
 
-**5. Finalize and preview.** The theme is suggested from the title: 🌮 on `oklch(84% 0.12 40)` ("Suggested from your title"); she keeps it. Is this about a place? defaults to Yes because of 🌮. The city is optional; she types "Mexico City" so people can find it. Who can see this stack: Public (default). Category tags: Food & Drink, Travel & Places. The preview column shows the Stack at visitor width with the taco wallpaper, "🌮 3 picks", sections Roma & Condesa (01, 02) and Centro (03), and the feed card.
+**5. Finalize and preview.** The card band shows 🌮 on `oklch(84% 0.12 40)` while the page stays cream. She keeps Public and selects Food & Drink and Travel & Places in the Category panel. See all expands the same card.
 
-**6. A content-rule miss.** Before publishing she pastes a longer description (172 characters). The description counter reads "172/160 · 12 over" in red. Publish is disabled and the red box says "Fix 1 thing before publishing: Description is 12 over 160 characters." She trims it, and the box disappears.
+**6. A content-rule miss.** A description of 172 characters shows a red counter on Build. Publish is faded; tapping explains "Description is 12 over 160 characters." She uses ‹ Edit to trim it and returns to Finalize.
 
 **7. Publish.** `POST /stacks` from the draft returns Stack `s_4hq9` with slug `late-night-tacos-in-cdmx`. The draft `d_8f2k` is deleted. The Published screen shows "Your Stack is live". Live URL: `stack.app/renata.diaz/late-night-tacos-in-cdmx`. It appears at once on her profile, in followers' Following feeds, in For you, Explore (Food & Drink, Travel & Places) and search (title, city, handle, categories).
 
@@ -821,13 +819,12 @@ The example data is made up for testing; use it as seed data and in end-to-end t
 
 **10. A signed-in visitor (desktop).** Kenji opens the same URL on his laptop and gets the **Stack page** layout: banner, Stack card, and a right sidebar with Share, Remix, counts, the author card and More from Renata. He pins El Vilsito to his "CDMX in March" bucket with status This week. Renata gets an Activity item, "Kenji Sato pinned “El Vilsito” from Late-Night Tacos in CDMX" (pins notify; push and email follow her notification settings).
 
-**11. Edit after publication (one week later, phone).** Renata opens her Stack › Public ▾ › Edit stack. The editor opens at Build with the status "No changes yet". She adds "Tacos Los Alexis" / "Best suadero north of Centro" to Centro and moves El Vilsito to the top with Reorder. She changes the title to "Late-Night Tacos in Mexico City". The status reads "Unsaved changes".
+**11. Edit after publication (one week later, phone).** Renata opens Manage stacks › Edit stack. The editor opens at Build with the status "No changes yet". She adds "Tacos Los Alexis" / "Best suadero north of Centro" to Centro and drags El Vilsito to the top. She changes the title to "Late-Night Tacos in Mexico City". The status reads "Unsaved changes".
 
-- **Save and share update** (Public, last update over 7 days ago) opens the note sheet. She types "Added Tacos Los Alexis" (22/40) and taps Share update.
-- The live Stack is replaced. The URL **does not change**: `.../late-night-tacos-in-cdmx` stays (the slug is fixed at first publish, D-1). The Stack goes back to the top of followers' feeds with "Updated: Added Tacos Los Alexis" and moves to the top of her profile. Toast: "Update shared to the feed".
+- The live Stack is replaced. The URL **does not change**: `.../late-night-tacos-in-cdmx` stays (the slug is fixed at first publish, D-1). She taps Finalize and Publish, then sees Published. The Stack keeps its position in feeds and on her profile.
 - Kenji's pin still points to El Vilsito (`p_1`) even though it moved from 02 to 01, because pins use the pick's id (C-1). His bucket row now shows "from Late-Night Tacos in Mexico City · Renata".
 - The link preview image is regenerated with the new title, and its URL carries the new version so chat apps fetch it fresh.
-- If she had also edited the Stack on her laptop in between, Save would first show "This stack changed on another device" with Replace with my version / Cancel and keep editing.
+- If she had also edited the Stack on her laptop in between, Publish would first show "This stack changed on another device" with Replace with my version / Cancel and keep editing.
 - If she deletes Los Cocuyos later, anyone who pinned it keeps it in their bucket list with its saved text and the 🫥 note, and it no longer opens the Stack (D-3).
 
 ### Details the agent would otherwise guess
@@ -928,12 +925,12 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Inbox: Activity (incl. ask notifications) | Flow 9 | None |
 | Inbox: Messages thread list, thread with composer | Flow 9 | None |
 | Sign-in sheet (start, email, code, profile setup) | Flow 10 | None |
-| Create: Title, Description | Flow 1 | None |
-| Create: Build editor (format toolbar, subheading field, Tags tray with Your own, link sheet, Edit reorder/delete, Undo) | Flow 1 | None |
-| Create: Finalize (Arrange, Preview, theme, place and city, visibility, categories, Fix-before-publishing box) | Flow 1 | None |
+| Create: Start (title and description on Build) | Flow 1 | None |
+| Create: Build editor (selected card, toolbar, Location, tags, links, drag, section arrows, typing keys) | Flow 1 | Q3, Q5, Q7–Q9 as applicable |
+| Create: Finalize (expanding feed-card preview, settings panels, ‹ Edit and Publish) | Flow 1 | Q10 preview cutoff; Q9 responsive details |
 | Create: title sheet | Flow 1 | None |
 | Create: Published screen | Flow 1 | None |
-| Edit mode: Save changes, Share update and note sheet | Flow 2 | None |
+| Edit mode: Build → Finalize → Publish | Flow 2 | Existing conflict/recovery protections required |
 | Removed: Home Ask the group, Contact button sheet, old public-profile screen, old create editor, standalone Drafts step, Private account switch, Bold and Paragraph tools | C-9, D-5, D-9, Content rules | Not to be built. Wrapped stays built but switched off. |
 
 **Required screens and states the design still doesn't show.** Everything listed as missing in the first draft has now been designed (sign-in, Remix, buckets, asks, link and unavailable pages, Messages, Private-answer warning, photo picker, reporting, content-rule validation). What remains:

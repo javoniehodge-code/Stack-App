@@ -28,7 +28,7 @@ Every detail of creating and publishing a Stack, and where it's built. Tick item
 
 ## 2d: the phone create flow matches the design, plus missing details (PR #44)
 
-- [x] Title, Description and Build match the design: top bar, status pill, progress bar, fields, pick rows, toolbar, tags tray, link sheet, bottom bar. Pink accent, ink text and the design's fonts.
+- [x] ~~Title, Description and Build match the design: top bar, status pill, progress bar, fields, pick rows, toolbar, tags tray, link sheet, bottom bar. Pink accent, ink text and the design's fonts.~~ Superseded by the Nov 29 v4 target; historical shipped check.
 - [x] The tags tray opens as a panel under the toolbar, with group hints ("Price · pick one") and a "2/3" count. Tapping "Your own" or its field puts the cursor there.
 - [x] No warning box above the picks: each pick says what to fix under it ("Needs a heading.", "heading 92/80 · 12 over", an older web address). A section with picks and no title says "Needs a title."
 - [x] Placeholders as in the design: "Item (required)" (the design says "Item name", but the word "name" makes iPhones offer contacts; agreed Nov 26), "Add a short reason or useful context (optional)". Autofill is off in every create-flow field.
@@ -38,7 +38,7 @@ Every detail of creating and publishing a Stack, and where it's built. Tick item
 - [x] Publish is black with a pink offset shadow (Responsive behavior, Publish).
 - [x] "Your Stack is live" offers **Share your Stack, Start another stack, Done**. Done goes to Profile › Stacks, with the new Stack at the top (Flow 1, Published screen).
 - [x] The save status and messages are announced politely to screen readers (Global rules, accessibility).
-- [x] Editing a published Stack: the buttons read **Save** and **Save and share update**.
+- [x] ~~Editing a published Stack: the buttons read **Save** and **Save and share update**.~~ Superseded by the Nov 29 v4 target; historical shipped check.
 - **Checked on production (Nov 26, phone):** in a draft, Tags › Your own put the cursor in its field; the typed tag "Rooftop" saved, and after a refresh the pick still had the tag and its heading ("bar tag 1") was unchanged. Passed.
 - **Deferred:** the **"+" format menu** by the current pick: Section, Numbered, Bulleted (Flow 1, step 3). The design doesn't have it, and the toolbar already offers the same three. Listed under Later tasks.
 
@@ -49,7 +49,7 @@ Every detail of creating and publishing a Stack, and where it's built. Tick item
 - [x] The rest of the Stack page matches the design: the tag filter ("All N" and each tag; "Showing N of M · tag"), flat tag labels in their group's colours ("Renata says"), round Pin and Send buttons on each pick, the bottom bar's colours and yellow **Remix** with its count, a solid pink Follow, the green "Updated" box and the comments panel.
 - [x] ⋯ replaces Edit (agreed Nov 26): on your own Stack it opens Edit stack, who can see it, and Delete.
 - Pin, Send, Remix, and Report / Block (⋯ on someone else's Stack) show "coming soon" until those features are built (agreed Nov 26).
-- [x] Finalize › Preview shows the same layout, so it matches the published page.
+- [x] ~~Finalize › Preview shows the same layout, so it matches the published page.~~ Superseded by the Nov 29 v4 target; historical shipped check.
 - Stacks published before the theme existed show the theme suggested from their title.
 - Feed cards keep their current band for now (see "Showing the Finalize choices in feeds" below).
 
@@ -57,10 +57,10 @@ Every detail of creating and publishing a Stack, and where it's built. Tick item
 
 Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and nothing over a limit. The theme always has one selected; the categories and the city are optional.
 
-- [x] The red "Fix N things before publishing" box on Finalize, listing each problem ("Fix this before publishing:" for one).
-- [x] Publish looks off, with the reason under it, while a check fails ("Fix 3 things on this page to publish."). Tapping it anyway publishes nothing and shows the first problem in a toast.
+- [x] ~~The red "Fix N things before publishing" box on Finalize, listing each problem ("Fix this before publishing:" for one).~~ Superseded by the Nov 29 v4 target; historical shipped check.
+- [x] ~~Publish looks off, with the reason under it, while a check fails ("Fix 3 things on this page to publish."). Tapping it anyway publishes nothing and shows the first problem in a toast.~~ Superseded by the Nov 29 v4 target; historical shipped check.
 - [x] The city and the categories are optional (Nov 27): "City (optional), e.g. Mexico City", "Looks like a place stack. Adding the city helps people find it.", and "Optional. Pick up to 2 to help people find your Stack in Explore and search." (Task 3 first required them.)
-- [x] A place Stack's city: "City is 5 over 80 characters." is in the list.
+- [x] ~~A place Stack's city: "City is 5 over 80 characters." is in the list.~~ Superseded by the Nov 29 v4 target; historical shipped check.
 - [x] A section with no items: "“Roma Norte” has no items. Add one or remove the section."
 - [x] On failure (agreed Nov 26): a sheet with **Try again** and **Keep editing**. Everything is kept.
   - If the draft couldn't be saved, nothing was published: "Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again." The save status says "Not saved · Retry".
@@ -75,12 +75,12 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
 ## After Task 3 (agreed Nov 27)
 
 - [x] The row after the last pick shows the categories too: "📍 Mexico City · Published Nov 24 · Food & Drink" ("Food & Drink, Travel & Places" with two; nothing added with none).
-- [x] Editing a published Stack follows the same steps as creating: the picks, then **Finalize** (theme, "Is this about a place?" and the city, categories, Order, Preview), with Back, **Save** and **Save and share update**. It starts from the Stack's choices. Who can see it stays in the ⋯ menu.
-- [x] Changing only the theme, place, city or categories doesn't mark the Stack "Updated", and can't be shared as an update; that stays for the title, description and picks.
+- [x] ~~Editing a published Stack follows the same steps as creating: the picks, then **Finalize** (theme, "Is this about a place?" and the city, categories, Order, Preview), with Back, **Save** and **Save and share update**. It starts from the Stack's choices. Who can see it stays in the ⋯ menu.~~ Superseded by the Nov 29 v4 target; historical shipped check.
+- [x] Changing only the theme, place, city or categories doesn't mark the Stack "Updated"; Updated remains limited to title, description and pick changes.
 - [x] Manage stacks shows "Updated …" on the same rule as the Stack page: any edit to the title, description or picks after publishing, even seconds later (it used to ignore edits within a minute).
   - **Checked on production (Nov 27, iPhone, after PR #52):** a freshly published Stack showed no "Updated" in Manage stacks. After an edit saved through Finalize › Save & exit (89 seconds after publishing), its row ended with "· Updated" and the date. The under-a-minute case is covered by the pick editor test 8c (an edit 3 seconds after publishing).
 - [x] Unsaved edits kept from before this (Nov 26) reopen with their pick edits and the published Stack's theme, place answer, city and categories. Edits saved since keep the person's own Finalize choices, including clearing the categories.
-- [x] Editing's buttons are **Save & exit** and **Save & share** (agreed Nov 27). After saving you go back to where you opened the editor from, past the Stack's own page if that's where you tapped Edit (so Profile › Stack › Edit › Save & exit lands on the profile); with nowhere to go back to, the profile. Back and Save & exit go by the browser's own history list, so repeated edit trips, browser Back and Forward, and an editor opened directly all land in the right place.
+- [x] ~~Editing's buttons are **Save & exit** and **Save & share** (agreed Nov 27). After saving you go back to where you opened the editor from, past the Stack's own page if that's where you tapped Edit (so Profile › Stack › Edit › Save & exit lands on the profile); with nowhere to go back to, the profile. Back and Save & exit go by the browser's own history list, so repeated edit trips, browser Back and Forward, and an editor opened directly all land in the right place.~~ Superseded by the Nov 29 v4 target; historical shipped check.
 - [x] On a narrow iPhone the Stack page and Finalize › Preview fit at default zoom: a long name or handle shortens with "…" so Follow stays in the card.
 - [x] No tap-to-zoom on iPhone and iPad (agreed Nov 27, instead of 16px text boxes): Safari zoomed in when a text box under 16px was tapped (the editor's are 13–15px) and kept the zoom on every later screen, so the Stack page ran off the screen. On iPhone and iPad the page now tells Safari not to auto-zoom (maximum-scale=1); pinch-to-zoom still works there. Android is unchanged, since it would block pinch-zoom.
 - **Checked on production (Nov 27, iPhone 15 Pro, Safari), after PR #50:** all passed.
@@ -179,6 +179,22 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - The pink badge showed the unread count. Opening Inbox, then Profile, cleared it and it stayed cleared, while the notifications still showed as new in Inbox.
 - [x] The bar stays fixed and full size while scrolling (agreed Nov 29). Sliding it away while scrolling (PR #66) worked on iPhone but wasn't what was wanted, so it's undone; shrinking it while scrolling (PR #67) was dropped before merging. The wish behind it was Safari's own bars shrinking, which would need every screen to scroll as a whole page: left as it is.
 
+## Create flow redesign (agreed Nov 29; pending implementation)
+
+The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit work. Existing checked sections above record earlier shipped behavior and production tests; they are not approval to retain superseded controls. The imported T1–T14 checklist is mapped to the delivery slices there.
+
+- [x] Documentation handoff integrated from v4: versioned source/visuals, targeted spec updates, task order and unresolved decisions. Application slices below remain pending.
+- [ ] V1 Build opens directly, restores old steps and preserves owner-only autosave.
+- [ ] V2 Selected card, toolbar and phone typing/deletion behavior.
+- [ ] V3 Optional Location sheet and city chip.
+- [ ] V4 Drag, selected-section arrows and keyboard reorder; retire old controls together.
+- [ ] V5 Expanding Finalize preview and bottom actions.
+- [ ] V6 Theme, Privacy and Category attached panels.
+- [ ] V7 Publish feedback and recovery through the new UI.
+- [ ] V8 Publish edits with atomic settings, conflicts, stable identity and stable chronology.
+- [ ] V9 Share update removed across editor, banners and reachable backend paths.
+- [ ] V10 Published screen, entry-point checks and real-device validation.
+
 ## Later tasks
 
 - **Editing at its own address** (spec: `/{handle}/{slug}/edit`): editing still opens at `/create?edit=…`.
@@ -188,12 +204,12 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - the link sheet and tags tray as centered dialogs, max 480 px.
 - **Desktop** (most Proposed):
   - Build with a 360 px live preview from 1280 px up, or a Preview button below that;
-  - a two-column Finalize (settings left, live preview right) with a Phone / Desktop switch;
-  - on hover: a move handle and delete button on pick rows, and drag to reorder;
+  - v4 Finalize at wide widths awaits Q9; the older two-column settings layout is superseded;
+  - v4 pointer drag/hover details await Q9; do not add the superseded trash control;
   - shortcuts: Alt+↑ / Alt+↓ to move a pick, Cmd/Ctrl+K for Link;
   - the link and tags as popovers;
-  - Publish also in the top bar.
+  - wide-screen publish placement awaits Q9.
 - **Link titles:** "Fetching link…", then the page title and site icon, falling back to the domain after 6 seconds.
-- **Preview of the feed card** ("This is how your card looks in feeds", as a full feed card).
+- **Preview of the feed card** is now part of v4 slice V5 above.
 - **Editing a published Stack:** "This stack changed on another device".
 - **Remix:** a freshly suggested theme, and remixedFrom.
