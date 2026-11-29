@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { fetchUnreadCount, onNotificationsChanged } from "@/lib/notifications";
+import { useEffect, useRef, useState } from "react";
+import { fetchBadgeCount, onNotificationsChanged } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth, useResume } from "./AppProviders";
 import styles from "./AppShell.module.css";
@@ -38,14 +38,20 @@ const InboxIcon = () =>
     </>,
   );
 
-/** Unread notifications for the signed-in viewer; refreshed on navigation, focus and reads. */
+/** The Inbox badge for the signed-in viewer: unread since Inbox was last opened. Refreshed on navigation, focus, reads and opening Inbox. */
 function useUnreadCount(path: string) {
   const { viewer } = useAuth();
   const [count, setCount] = useState(0);
+  // Only the newest request's answer is shown: opening Inbox starts one request when the page changes and another once
+  // Inbox is marked seen, and the first can answer last with the count from before (12 after the badge cleared).
+  const newest = useRef(0);
   useEffect(() => {
     if (!viewer) return;
     let live = true;
-    const load = () => fetchUnreadCount(createClient()).then((n) => live && setCount(n));
+    const load = () => {
+      const id = ++newest.current;
+      fetchBadgeCount(createClient()).then((n) => live && id === newest.current && setCount(n));
+    };
     load();
     window.addEventListener("focus", load);
     const off = onNotificationsChanged(load);

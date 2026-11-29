@@ -445,17 +445,102 @@ await inbox.click();
 await page.waitForURL((u) => u.pathname === "/notifications");
 await page.getByRole("heading", { name: "Inbox" }).waitFor({ timeout: 10000 }).catch(() => {});
 const inboxPage = { heading: await page.getByRole("heading", { name: "Inbox", exact: true }).isVisible().catch(() => false), title: await page.title(), on: (await nav.locator('a[aria-current="page"] [class*=tabLabel]').innerText().catch(() => "")).trim() };
+// Opening Inbox clears the badge (agreed Nov 29): on to Profile, no badge; the 12 still show as new in Inbox. One
+// that arrives afterwards brings the badge back with 1.
+await page.getByLabel("Unread", { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+const dotsInInbox = await page.getByLabel("Unread", { exact: true }).count();
+await nav.getByRole("link", { name: "Profile", exact: true }).click();
+await page.waitForURL((u) => u.pathname === "/profile");
+await page.waitForTimeout(1500);
+const badgeAfterOpening = await nav.locator("[class*=badge]").count();
+const stillUnread = sql(`select count(*) from public.notifications where recipient_id = '${uidB}' and read_at is null`);
+psql(`insert into public.notifications (recipient_id, actor_id, type, stack_id) values ('${uidB}', '${uidA}', 'mention', '${themedId}')`, false);
+await page.reload();
+let badgeForNew = "";
+for (let i = 0; i < 20 && !badgeForNew; i++) {
+  badgeForNew = (await nav.locator("[class*=badge]").innerText().catch(() => "")).trim();
+  if (!badgeForNew) await page.waitForTimeout(250);
+}
+const seen = { dotsInInbox, badgeAfterOpening, stillUnread, badgeForNew };
 await page.goto(APP + "/");
 await shot(page, "nav-pill");
 psql(`delete from public.notifications where recipient_id = '${uidB}'`, false);
 const ink = (c) => /lab\(8\.98|0\.22 0\.04 300|22% 0\.04 300/.test(c);
 const yellow = (c) => /lab\(9[0-9]\.[0-9]+ -?[0-9.]+ [4-9][0-9]|0\.92 0\.17 100|92% 0\.17 100/.test(c);
 check(
-  "16. The bottom bar is the design's dark pill: Home, Explore, Create, Profile, Inbox; the current tab in yellow; Create a yellow +; Inbox's badge says 9+ for 12 unread; the Inbox page's heading and tab title say Inbox",
+  "16. The bottom bar is the design's dark pill: Home, Explore, Create, Profile, Inbox; the current tab in yellow; Create a yellow +; Inbox's badge says 9+ for 12 unread; the Inbox page's heading and tab title say Inbox; opening Inbox clears the badge while the 12 stay new, and one arriving later shows 1",
   items.join() === "Home,Explore,Create a stack,Profile,Inbox" &&
-    inboxLabel === "Inbox, 12 unread" && badgeText === "9+" && inboxPage.heading && /^Inbox\b/.test(inboxPage.title) && inboxPage.on === "Inbox" &&
+    inboxLabel === "Inbox, 12 unread" && badgeText === "9+" &&
+    seen.dotsInInbox === 12 && seen.badgeAfterOpening === 0 && seen.stillUnread === "12" && seen.badgeForNew === "1" &&
+    inboxPage.heading && /^Inbox\b/.test(inboxPage.title) && inboxPage.on === "Inbox" &&
     navLook.height === 64 && navLook.radius === "999px" && ink(navLook.ink) && navLook.current === "Home" && yellow(navLook.currentBg) && yellow(navLook.createBg),
-  JSON.stringify({ items, inboxLabel, badgeText, inboxPage, ...navLook }),
+  JSON.stringify({ items, inboxLabel, badgeText, inboxPage, seen, ...navLook }),
+);
+
+// 17. The badge race (agreed Nov 29): opening Inbox asks for the count twice, once as the page changes (still 12) and
+// once after Inbox is marked seen (0). Hold the first answer (12), let the second (0) finish, then release the first:
+// the badge stays cleared. A notification arriving later still shows 1.
+psql(
+  `insert into public.notifications (recipient_id, actor_id, type, stack_id)
+   select '${uidB}', '${uidA}', 'mention', '${themedId}' from generate_series(1, 12)`,
+  false,
+);
+await page.goto(APP + "/");
+await feedCards.first().waitFor();
+for (let i = 0; i < 20 && (await nav.locator("[class*=badge]").innerText().catch(() => "")).trim() !== "9+"; i++) await page.waitForTimeout(250);
+let oldFetched;
+const oldReady = new Promise((r) => (oldFetched = r));
+let releaseOld;
+const released = new Promise((r) => (releaseOld = r));
+let countRequests = 0;
+let heldBody = null;
+const laterBodies = [];
+const holdOldCount = async (route) => {
+  if (++countRequests === 1) {
+    const res = await route.fetch(); // answered now, before Inbox is marked seen
+    heldBody = (await res.text()).trim();
+    oldFetched();
+    await released;
+    await route.fulfill({ response: res, body: heldBody }).catch(() => {});
+  } else {
+    const res = await route.fetch();
+    const body = (await res.text()).trim();
+    laterBodies.push(body);
+    await route.fulfill({ response: res, body }).catch(() => {});
+  }
+};
+const markAfterOld = async (route) => {
+  await oldReady;
+  await route.continue().catch(() => {});
+};
+await page.route(/\/rpc\/inbox_badge_count/, holdOldCount);
+await page.route(/\/rpc\/mark_inbox_seen/, markAfterOld);
+await nav.getByRole("link", { name: /^Inbox/ }).click();
+await page.waitForURL((u) => u.pathname === "/notifications");
+for (let i = 0; i < 40 && !laterBodies.includes("0"); i++) await page.waitForTimeout(250);
+await page.waitForTimeout(300);
+const badgeBeforeRelease = await nav.locator("[class*=badge]").count();
+releaseOld();
+await page.waitForTimeout(1500);
+const badgeAfterRelease = await nav.locator("[class*=badge]").count();
+await page.unroute(/\/rpc\/inbox_badge_count/, holdOldCount);
+await page.unroute(/\/rpc\/mark_inbox_seen/, markAfterOld);
+await nav.getByRole("link", { name: "Profile", exact: true }).click();
+await page.waitForURL((u) => u.pathname === "/profile");
+await page.waitForTimeout(1200);
+const badgeOnProfile = await nav.locator("[class*=badge]").count();
+psql(`insert into public.notifications (recipient_id, actor_id, type, stack_id) values ('${uidB}', '${uidA}', 'mention', '${themedId}')`, false);
+await page.reload();
+let laterBadge = "";
+for (let i = 0; i < 20 && !laterBadge; i++) {
+  laterBadge = (await nav.locator("[class*=badge]").innerText().catch(() => "")).trim();
+  if (!laterBadge) await page.waitForTimeout(250);
+}
+psql(`delete from public.notifications where recipient_id = '${uidB}'`, false);
+check(
+  "17. Badge race: the old count (12) answering after the newer one (0) doesn't bring the badge back, on Inbox or on Profile; a later notification shows 1",
+  heldBody === "12" && laterBodies.includes("0") && badgeBeforeRelease === 0 && badgeAfterRelease === 0 && badgeOnProfile === 0 && laterBadge === "1",
+  JSON.stringify({ heldBody, laterBodies, badgeBeforeRelease, badgeAfterRelease, badgeOnProfile, laterBadge }),
 );
 
 await browser.close();
