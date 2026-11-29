@@ -161,6 +161,12 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - Automated, in Chromium set up as an iPhone 15 Pro, signed out: scrolled 1,546 px down the Feed and opened "Cities to Travel To". Swipe-back and Back on the Stack both returned to 1,546 px. Feed in the bottom bar (from Explore) started at the top.
   - On iPhone Safari: Feed › one of your Stacks › Edit stack › Finalize › Save & exit landed back at the same place in the Feed, with the change showing.
 
+## Bottom bar (agreed Nov 29)
+
+- [x] The design's dark floating pill: Home, Explore, Create (the yellow +), Profile, Inbox, in that order. The current tab is in yellow.
+- [x] Feed is now called Home, and Notifications is now Inbox (the same page, now titled Inbox). Inbox's unread badge is pink and capped at "9+".
+- Hiding the bar while scrolling (spec, Bottom navigation on mobile) comes next, as its own change.
+
 ## Later tasks
 
 - **Editing at its own address** (spec: `/{handle}/{slug}/edit`): editing still opens at `/create?edit=…`.

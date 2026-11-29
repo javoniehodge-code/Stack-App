@@ -6,12 +6,37 @@ import { useEffect, useState } from "react";
 import { fetchUnreadCount, onNotificationsChanged } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth, useResume } from "./AppProviders";
-import { BellIcon, FeedTabIcon, PlusIcon, ProfileTabIcon, SearchIcon } from "./icons";
 import styles from "./AppShell.module.css";
 import { isStackPath } from "@/lib/links";
 
-const ON = "var(--text)";
-const OFF = "var(--muted-56)";
+// The design's icons, 20 px, drawn in the tab's colour.
+const icon = (paths: React.ReactNode) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {paths}
+  </svg>
+);
+const HomeIcon = () => icon(<path d="M4 10.5L12 4l8 6.5V20h-5v-6h-6v6H4z" />);
+const NavSearchIcon = () =>
+  icon(
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.6-3.6" />
+    </>,
+  );
+const NavProfileIcon = () =>
+  icon(
+    <>
+      <circle cx="12" cy="8.5" r="3.7" />
+      <path d="M5 19.5c1.4-3.2 4-4.6 7-4.6s5.6 1.4 7 4.6" />
+    </>,
+  );
+const InboxIcon = () =>
+  icon(
+    <>
+      <path d="M4 13l2.5-7h11L20 13v5.5H4z" />
+      <path d="M4 13h5l1 2.5h4l1-2.5h5" />
+    </>,
+  );
 
 /** Unread notifications for the signed-in viewer; refreshed on navigation, focus and reads. */
 function useUnreadCount(path: string) {
@@ -43,50 +68,48 @@ export default function TabBar() {
   // The create flow and stack pages are full screen.
   // The editor and a Stack's page fill the screen (a Stack is at /{username}/{slug}, or the older /s/{id}).
   if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path)) return null;
-  const c = (active: boolean) => (active ? ON : OFF);
+  const tab = (href: string, label: string, icon: React.ReactNode, active: boolean, aria?: string) => (
+    <Link href={href} className={styles.tab} data-on={active || undefined} aria-current={active ? "page" : undefined} aria-label={aria}>
+      {icon}
+      <span className={styles.tabLabel}>{label}</span>
+    </Link>
+  );
+  const badge = unread > 9 ? "9+" : String(unread);
+  // The design's bar: a dark floating pill. Home, Explore, Create (the yellow +), Profile, Inbox (agreed Nov 29).
   return (
-    <nav className={styles.tabBar} aria-label="Main">
-      <Link href="/" className={styles.tab} style={{ color: c(path === "/") }} aria-current={path === "/" ? "page" : undefined}>
-        <FeedTabIcon color={c(path === "/")} />
-        Feed
-      </Link>
-      <Link href="/explore" className={styles.tab} style={{ color: c(path === "/explore") }} aria-current={path === "/explore" ? "page" : undefined}>
-        <SearchIcon size={21} color={c(path === "/explore")} />
-        Explore
-      </Link>
-      <Link
-        href="/new"
-        className={styles.tab}
-        style={{ color: OFF }}
-        onClick={(e) => {
-          // Signed out: sign in first, then go to Create.
-          if (viewer) return;
-          e.preventDefault();
-          requireAuth(() => router.push("/new"), "Sign in or create an account to start a stack.", "create");
-        }}
-      >
-        <span className={styles.createPill}>
-          <PlusIcon />
-        </span>
-        Create
-      </Link>
-      <Link
-        href="/notifications"
-        className={styles.tab}
-        style={{ color: c(path === "/notifications") }}
-        aria-current={path === "/notifications" ? "page" : undefined}
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-      >
-        <span className={styles.bellWrap}>
-          <BellIcon color={c(path === "/notifications")} />
-          {unread > 0 && <span className={styles.badge}>{unread > 99 ? "99+" : unread}</span>}
-        </span>
-        Notifications
-      </Link>
-      <Link href="/profile" className={styles.tab} style={{ color: c(path === "/profile") }} aria-current={path === "/profile" ? "page" : undefined}>
-        <ProfileTabIcon color={c(path === "/profile")} />
-        Profile
-      </Link>
-    </nav>
+    <div className={styles.tabBarWrap}>
+      <nav className={styles.tabBar} aria-label="Main">
+        {tab("/", "Home", <HomeIcon />, path === "/")}
+        {tab("/explore", "Explore", <NavSearchIcon />, path === "/explore")}
+        <Link
+          href="/new"
+          className={styles.tab}
+          aria-label="Create a stack"
+          onClick={(e) => {
+            // Signed out: sign in first, then go to Create.
+            if (viewer) return;
+            e.preventDefault();
+            requireAuth(() => router.push("/new"), "Sign in or create an account to start a stack.", "create");
+          }}
+        >
+          <span className={styles.createPill}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="3.2" strokeLinecap="round" aria-hidden>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+        </Link>
+        {tab("/profile", "Profile", <NavProfileIcon />, path === "/profile")}
+        {tab(
+          "/notifications",
+          "Inbox",
+          <>
+            <InboxIcon />
+            {unread > 0 && <span className={styles.badge}>{badge}</span>}
+          </>,
+          path === "/notifications",
+          unread ? `Inbox, ${unread} unread` : "Inbox",
+        )}
+      </nav>
+    </div>
   );
 }

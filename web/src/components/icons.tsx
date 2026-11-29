@@ -45,43 +45,6 @@ export function RepostIcon({ size = 13 }: { size?: number }) {
   );
 }
 
-export function FeedTabIcon({ color }: { color: string }) {
-  return (
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" aria-hidden>
-      <path d="M4 6.5h16" />
-      <path d="M4 12h16" />
-      <path d="M4 17.5h10" />
-    </svg>
-  );
-}
-
-export function PlusIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--on-accent)" strokeWidth="3" strokeLinecap="round" aria-hidden>
-      <path d="M12 5.5v13" />
-      <path d="M5.5 12h13" />
-    </svg>
-  );
-}
-
-export function ProfileTabIcon({ color }: { color: string }) {
-  return (
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="12" cy="8.5" r="3.7" />
-      <path d="M5 19.5c1.4-3.2 4-4.6 7-4.6s5.6 1.4 7 4.6" />
-    </svg>
-  );
-}
-
-export function BellIcon({ color }: { color: string }) {
-  return (
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
-      <path d="M10 20.5a2 2 0 0 0 4 0" />
-    </svg>
-  );
-}
-
 /** Google's "G", for Continue with Google and Connect Google. */
 export function GoogleIcon() {
   return (
