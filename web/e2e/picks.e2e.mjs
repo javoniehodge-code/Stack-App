@@ -350,6 +350,21 @@ check(
 );
 await guest.close();
 
+// 7f. Finalize › Preview shows the Stack as a visitor sees it (agreed Nov 29): "Picks says" before the tags (not
+//     "You say"), the visitor's filter note, and Follow.
+await page.goto(APP + `/create?edit=${id}`);
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByRole("button", { name: /Preview your Stack/ }).click();
+await page.locator("[class*=pmYouSay]").first().waitFor({ timeout: 10000 }).catch(() => {});
+const says7f = await page.locator("[class*=pmYouSay]").allInnerTexts();
+const note7f = await page.locator("[class*=pmFilterNote]").innerText().catch(() => "");
+const follow7f = await page.locator("[class*=pmFollow]").first().innerText().catch(() => "");
+check(
+  "7f. Finalize › Preview shows a visitor's view: \"Picks says\" on each tagged pick, \"Filter by tag, or tap any tag on a pick\", and Follow",
+  says7f.length > 0 && says7f.every((x) => /^picks says$/i.test(x.trim())) && note7f === "Filter by tag, or tap any tag on a pick" && /^follow$/i.test(follow7f.trim()),
+  `${says7f.join("|")} · ${note7f} · ${follow7f}`,
+);
+
 // 8. Editing the published stack keeps pick ids too. Before it, the Stack page says Published; right after the edit
 //    is saved (seconds after publishing), it says Updated.
 const TODAY = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });

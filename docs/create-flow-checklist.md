@@ -179,6 +179,11 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - The pink badge showed the unread count. Opening Inbox, then Profile, cleared it and it stayed cleared, while the notifications still showed as new in Inbox.
 - [x] The bar stays fixed and full size while scrolling (agreed Nov 29). Sliding it away while scrolling (PR #66) worked on iPhone but wasn't what was wanted, so it's undone; shrinking it while scrolling (PR #67) was dropped before merging. The wish behind it was Safari's own bars shrinking, which would need every screen to scroll as a whole page: left as it is.
 
+## Finalize › Preview (agreed Nov 29)
+
+- [x] Preview shows only the opened Stack, as a visitor sees it: Follow, "{first name} says" before the tags (it said "You say"), and "Filter by tag, or tap any tag on a pick". The feed card preview from the spec is dropped.
+  - Automated, on the test environment: picks check 7f passed (48/48), and all 23 Finalize checks.
+
 ## Later tasks
 
 - **Editing at its own address** (spec: `/{handle}/{slug}/edit`): editing still opens at `/create?edit=…`.
@@ -194,6 +199,5 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
   - the link and tags as popovers;
   - Publish also in the top bar.
 - **Link titles:** "Fetching link…", then the page title and site icon, falling back to the domain after 6 seconds.
-- **Preview of the feed card** ("This is how your card looks in feeds", as a full feed card).
 - **Editing a published Stack:** "This stack changed on another device".
 - **Remix:** a freshly suggested theme, and remixedFrom.
