@@ -1,0 +1,157 @@
+# Create flow v4 implementation plan
+
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. Every implementation slice below is pending.
+
+## Start here
+
+1. Read the [confirmed changes](../project/party-mode/create-flow-v4/01-CHANGES.md), [flow and rules](../project/party-mode/create-flow-v4/02-FLOW-AND-RULES.md), and [visual spec](../project/party-mode/create-flow-v4/03-VISUAL-SPEC.md).
+2. Use the repository [functional spec](stack-spec.md), this plan's reconciliation below, and the focused [create](user-flows/create-stack.md) and [edit](user-flows/edit-stack.md) guides. The imported full living spec is reference material.
+3. Implement one named slice from this plan on a branch from current `main`. Trace its real UI, data access and validation before editing. Update the relevant acceptance checks in that slice.
+4. Use the [screenshots](../project/party-mode/create-flow-v4/screenshots/) while implementing each visible change. Design and behavior land together.
+
+The [overall build plan](party-mode-build-plan.md) keeps the wider product sequence. This redesign revises its editor/publish work and retires its Share update task. It does not restart authentication, profiles, feeds, Explore or Inbox, which already have implementations and production checks. The [checklist](create-flow-checklist.md) records what shipped and what this redesign supersedes. Recheck current code before deciding any other overall-plan task is complete.
+
+## Confirmed changes
+
+- Build and Finalize replace the four-step editor. Build contains title, description and picks, with title focus on entry.
+- The selected pick is a white bordered card ending below Done. Its toolbar and trays are below it.
+- Enter moves heading → subheading → next existing pick, adding only at the end of a section. Done closes. Backspace and tap-away remove empty content as specified.
+- Location becomes a Build toolbar action for one optional city. Long-press drag and selected-section arrows replace the old reorder modes.
+- Finalize uses an expanding preview and attached Theme, Privacy and Category panels. Theme colours apply to the preview band, with the page cream. Category pills use their category colours.
+- Editing follows Build → Finalize → Publish and ends on Published. Share update, its note/cooldown UI, banners and edit-driven resurfacing are removed.
+- Two links per pick, stable pick IDs, loose owner-only drafts, content limits, optional categories/city, permanent URLs and content-only Updated labeling remain requirements.
+
+## Source reconciliation and decisions
+
+The source ZIP is archived unchanged under [create-flow-v4](../project/party-mode/create-flow-v4/README.md). Its `06-TASKS.md` and `07-REPO-DOC-CHANGES.md` are input to this plan. Use the delivery order below rather than the raw task order.
+
+| Topic | Repository finding or conflict | Implementation instruction |
+| --- | --- | --- |
+| Q3, section deletion Undo | The handoff leaves Undo unresolved. Current deletion includes Undo. | Resolve before V2 changes section deletion. Recommendation is the handoff's five-second section-removed Undo, but it is not yet an agreed decision. Preserve existing behavior until then. Other V2 card/typing work can proceed. |
+| Q5, city and `is_place` | Drafts use `location` and `isPlace`; the DB uses `location` and `is_place`. The handoff calls the value `city` and leaves Remove semantics proposed. | Reuse the existing fields and keep schema compatibility. Confirm Save/Remove/not-a-place mapping before V3. Recommend Save sets `is_place=true`; not-a-place clears location and sets false. Do not remove the column or change older data for this layout work. |
+| Q7, Remix and Answer entries | Current Remix/ask work is deferred in the wider plan. The new entry focus/prefill is undesigned. | Preserve any reachable existing prefill and attribution. Do not add either feature in this redesign. Get its design when that feature is built. |
+| Q8, browser/OS Back | The raw handoff proposes Exit/Build/panel-close behavior without a decision. Shipped navigation and draft safeguards already exist. | Keep current safe Back/Exit behavior during early slices. Confirm panel-first and Build/Finalize history behavior before changing it in V6/V10. Do not add a history framework speculatively. |
+| Q9, tablet and desktop | The handoff designs phones. The old spec's two-column Finalize uses the retired settings screen. | Preserve a usable responsive flow at existing widths. Defer new desktop layout/hover treatments until designed. No new trash buttons. |
+| Q10, preview cutoff | Handoff preview says three picks and says it matches the feed. `StackCards.tsx` currently uses `FEED_MAX=5`. | Resolve three versus five before finalizing V5's cutoff. Reuse rendering where it matches. Do not change the actual feed's cutoff or visual design as an incidental preview refactor. V5 shell/expansion work can proceed independently. |
+| Q11/Q12 | The old spec required a city in one test and used theme hint copy. Both conflict with confirmed decisions. | Spec test now permits no city/category. Omit compact-picker hint copy while preserving automatic theme suggestions. |
+| Q13, long content | The prototype has not been verified with maximum title/links/tags. | Include long-title, two-link, three-tag and narrow-phone checks in V5/V6. Preserve text and accessible controls. |
+| Missing title and validation | The sample patch says faded Publish explains problems, and a missing title opens a title sheet. | Preserve validation order. An empty title alone opens the title sheet. Over-limit or otherwise invalid content still blocks publishing, even though the feedback button remains tappable. |
+| Publish failure and unknown status | The prototype says the Stack is safely a draft after any publish failure. The shipped flow distinguishes unsaved draft, confirmed draft, confirmed live and unknown status. | Keep `publish_status`, attempt IDs, retries and the non-dismissable unknown-state check. Never reopen editing or claim draft safety while publication is unknown. AC-9.5 must exercise the correct failure stage. |
+| Published Done and order | The generic handoff says Done puts the Stack first, while the edit decision says no feed/profile bump. Featured and manually ordered lists also exist. | New publication follows existing ordering rules. Edited Stacks preserve their order. Done opens Profile › Stacks and must never reorder an edit. |
+| Updated date | Handoff says `updatedAt` is set on edit, while explicitly preserving the content-only label rule. | Preserve the existing content comparison/trigger behavior. Theme, privacy, city and category changes alone must not produce an Updated label. |
+| Existing draft versions | Drafts store `title`, `description`, `build`, `review`; older edit drafts have version-specific Finalize fallback rules. | Map old title/description steps to Build and review to Finalize at read time. Preserve draft identity, content versions and explicit cleared choices. Do not rewrite all drafts or add a migration for step labels alone. |
+| Privacy during edit | `apply_stack_edit` currently saves content/theme/place/categories but has no visibility argument. | V8 must make Finalize privacy part of the same owner-authorized atomic edit. Do not write visibility while merely selecting it in the draft. |
+| Conflict handling | The checklist still lists the two-device editor conflict as later work; the current `applyEdit` call does not send the draft's `baseVersion`. | Treat conflict detection as required work for V8. The server checks the base version before overwrite. Keep the draft until success or explicit conflict resolution. Do not label the dialog already implemented. |
+| Removing Share update | Existing RPCs still accept `p_share`, feed order uses `feed_at`/`shared_at`, and there are historical stored values. | V8/V9 remove the reachable behavior end to end. Preserve historical ordering and data. Add a forward migration only where the current outcome requires it, including safe handling of stale callers. Do not drop historical columns or migrations as cleanup. |
+| Preview actions | A live FeedCard has Like/Save/Repost/Comment/Share side effects and requires a published ID. | Reuse presentation without wiring draft preview controls to live social writes. Do not fabricate author identities, dates or counters as production data. |
+
+All source proposals remain visibly labeled. The first implementation slice can start without resolving the later decisions.
+
+## Code map from the current repository
+
+| Existing code | Reuse or adapt |
+| --- | --- |
+| `web/src/app/new/page.tsx`, `app/drafts/[id]/page.tsx`, `app/create/page.tsx` | Entry, authentication, resumed drafts and published-edit entry. Keep links and session resume working. |
+| `web/src/app/create/CreateScreen.tsx`, `Create.module.css` | Existing work model, limits, title sheet, tags/links, queued saves, publish problems, Finalize and Published state. Trace handlers before splitting or replacing UI. |
+| `web/src/lib/drafts.ts`, `legacyDrafts.ts` | Loose draft content, versioned edit fallback, stable IDs and legacy conversion. |
+| `web/src/lib/format.ts`, `types.ts` | Limits, two links, categories, themes and shared types. |
+| `web/src/components/StackCards.tsx`, `ThemedStack.tsx`, `StackView.tsx` | Theme band, line/pick rendering, cards and title/date rules. Avoid routing a preview through published-only data/actions. |
+| `web/src/components/Visibility.tsx` | Independent owner visibility changes and edit entry. Finalize changes have different save timing. |
+| `web/src/app/s/[id]/DetailScreen.tsx`, `lib/queries.ts` | Update banners, real shared page, canonical links, feed/profile order and viewer-state queries. |
+| `20261201000000_publish_checks.sql`, `20261202000000_easier_publish_edit_finalize.sql` | Publish attempts/status, immutable slug and existing apply-edit transaction. Inspect all later migrations before adding a new one. |
+| `web/e2e/{drafts,picks,finalize,publish-checks,cards,links}.e2e.mjs`, `test-target.mjs` | Existing regression runners and disposable-target guard. Update affected navigation in each slice so its checks remain runnable. |
+
+## Delivery sequence
+
+One slice should be a complete path the user can review. Split a slice further if necessary, retaining its outcome and checks. Update this status table and the checklist in each implementation PR. The baseline is inspected, not reimplemented.
+
+| Slice | User outcome | Source tasks | Prerequisites |
+| --- | --- | --- | --- |
+| V1 | Tap Create and write title, description and a pick on Build; refresh restores it. | T1, relevant T12 | None |
+| V2 | Select and type through picks naturally, close with Done, and remove empty content. | T2–T4, relevant T12 | V1; Q3 for section-deletion Undo |
+| V3 | Set, edit or remove the Stack's optional city from Build. | T5 | V2; Q5 |
+| V4 | Reorder picks and sections on a phone or keyboard using the replacements. | T6–T7 and retirement portion of T4 | V2; selected-section behavior |
+| V5 | See an expanding Finalize card and return to Build with all input kept. | T8, bottom-action part of T9 | V1; Q10 for cutoff |
+| V6 | Set theme, privacy and up to two categories in attached panels. | T10 | V5; Q8 for changed browser-Back semantics |
+| V7 | Publish through the new feedback and recovery UI without losing or duplicating work. | T9 | V3, V5–V6 |
+| V8 | Publish edits to the same Stack, with atomic settings, conflict handling and a confirmed success screen. | T11 and required backend retirement from T13 | V4, V7 |
+| V9 | View edited Stacks without Share update banners or resurfacing. | Remaining T13 | V8 |
+| V10 | Share, start another or finish after either publish path, with phone and compatibility checks recorded. | T14 and final T12 pass | V8–V9 |
+
+### V1 — Build opens directly and drafts survive
+
+Implement the Build entry and two-step progress with title/description above the current pick editor. Focus the title through the real signed-in and sign-in-resume paths. Keep an empty selected numbered row in local UI without creating a server draft until content exists. Read old saved steps compatibly.
+
+Acceptance is AC-1.1, AC-1.2, AC-10.1 and AC-10.2, plus reopen fixtures saved at each old step with their original ID/content. Confirm a second account cannot read or update a draft. Verify input over a limit still autosaves, Retry preserves text, and existing publish-status checks remain runnable after updating their entry steps. Leave typing, drag, Location and Finalize redesign to their slices.
+
+### V2 — Selected card and typing
+
+Implement the white card, Done at its lower edge and toolbar/tray below it. Add the exact Enter, Backspace, tap-away and section-heading transitions from handoff section 1.2. Handle actual phone return input, including composition and pasted line breaks, without duplicate events adding two picks. Preserve the two-link and three-tag behavior and all stable IDs.
+
+Acceptance is AC-2.0–2.8 and AC-3.1–3.2 on iOS Safari and Android/Gboard, with toolbar/sheet taps retaining the selected pick and its data. Q3 must be answered before section-deletion Undo changes. Retain an available reorder action until V4 replaces it; retire the old Edit menu/trash controls with V4 so an intermediate release does not lose necessary controls.
+
+### V3 — Optional Location from Build
+
+Implement the sheet, saved chip, toolbar fill and copy from screenshots 07–09. Reuse `location`/`isPlace` and the existing 80-character validation after Q5 is recorded. Opening a sheet and Cancel must not alter a draft. Draft edits never change the live Stack before Publish.
+
+Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remove, and an over-limit city preserved with a clear error. Move the existing Finalize place/city inputs only when this complete path works. No schema cleanup in this slice.
+
+### V4 — Drag, section arrows and removal of old controls
+
+Implement long-press drag, the scroll-cancel threshold, edge auto-scroll, drop feedback, section grouping rules and Alt+↑/↓. Confirm IDs, links, tags and text travel with the pick across sections. Reuse current movement helpers where their semantics match. Decide whether a dependency is required only after that trace.
+
+Acceptance is AC-5.1–5.3, AC-6.1–6.3 and AC-3.3. Check the first/last positions, ungrouped picks, whole-section moves, scroll without drag, cancellation and refresh. Remove Edit/reorder/delete modes and Finalize Arrange only once their replacement paths are present. Document how keyboard and assistive users perform the same moves without a long-press gesture.
+
+### V5 — Finalize preview and bottom actions
+
+Build the preview/caption, same-card expand/collapse and fixed Edit/Publish slot. Reuse theme/line presentation while isolating live actions. Keep the current theme/category/privacy choices reachable during this intermediate slice until V6 replaces their controls.
+
+Acceptance is AC-7.1–7.3 and AC-9.1/9.6, with Q10 resolved for the cutoff. Check title length 60, 15 picks, five sections, three tags and two links, narrow widths, safe areas, scrolling, and no social writes when preview icons are tapped. Keep actual feed styling outside this slice.
+
+### V6 — Attached settings panels
+
+Deliver Theme, Privacy and Category panels together with their stored draft values and immediate visual feedback. Match screenshots 16–22, including the category-colour decision. Keep the page cream, theme band visible and the settings bar usable on short and expanded cards. Preserve the existing selected theme and explicit cleared categories when reopening old edit drafts.
+
+Acceptance is AC-8.1–8.6, dismissal by Done/tab/scrim/Escape, keyboard focus/return, Reduce Motion, and old/new draft round trips. Verify Public/Unlisted/Private choices remain local to the draft until Publish. Address Q8 before adding browser/OS history interception. New wide-screen composition waits for Q9; keep all controls usable meanwhile.
+
+### V7 — Publish feedback and recovery
+
+Replace the red Finalize box with faded, tappable Publish and first-problem feedback. Keep validation on Build, the title sheet, save queue and confirmed publication checks. Reuse the existing retry and publish-status machinery rather than replacing it with the prototype's simplified success/failure assumption.
+
+Acceptance is AC-9.2–9.6, a title-sheet value surviving failure/refresh, loss of the save response, loss of the publish response, unknown status and late replies. Repeat taps/retries produce one Stack. Categories and city can stay empty. Validate the same rules at the server boundary.
+
+### V8 — Publish an edit safely
+
+Wire Build → Finalize → Publish to the existing live Stack and the Published screen. Trace `apply_stack_edit` and draft `base_version` before coding. Include owner-only atomic writes for content, theme, privacy, city and categories. Add the missing conflict/version check and explicit overwrite path as required. Update only the fields that should affect Updated.
+
+Acceptance is AC-11.1–11.4 plus owner/second-user direct RPC checks, deleted Stack/stale editor refusal, a two-device conflict, and failures without partial visibility/content changes. Preserve Stack ID, slug, engagement, surviving pick IDs, feed chronology and profile order. Metadata-only publication does not add Updated. A successful response consumes the edit draft and shows Published. An uncertain response must recover without recreating/loss of edits.
+
+This slice removes editor Save/Share controls and stops exposing the share-note path. Any needed migration must safely constrain reachable old `p_share` callers so the confirmed no-resurfacing rule holds. Use an additive forward migration and compatible signatures where possible. Test upgrade and rollback in the disposable database and document actual app/database release order. No production migration is part of implementation validation.
+
+### V9 — Remove Share update presentation and resurfacing
+
+Finish removal across real Stack pages, feed cards, shared helpers and backend paths. Keep the normal content Updated date. Preserve existing `shared_at`, `update_note`, `feed_at` and manual order history unless a separately reviewed migration is necessary for the specific removal outcome. Do not re-sort old posts by wiping dates.
+
+Acceptance is absence of the old controls, cooldown/note copy and banners across reachable surfaces, and unchanged relative order after content or metadata edits. Exercise an old client request, profile reorder, featured Stack and Following repost ordering. Remove unused feature code after tracing its callers.
+
+### V10 — Published completion and verification
+
+Reuse the current three-action Published screen, changing only what the new paths require. Start another creates a fresh local Build, title focus and new identity on first save. Done opens Profile › Stacks without bumping an edit. Share uses the actual published ID/canonical URL and correct visibility behavior.
+
+Acceptance is AC-12.1–12.2, new and edited success paths, and all previously agreed draft/status/slug protections. Use signed-out, owner, second-account and blocked-account roles for changed access paths. Record phone/browser/width and real-device keyboard results separately from Chromium emulation. The source QA includes both iOS Safari and Android Chrome. Report unavailable device checks explicitly.
+
+## Verification and release discipline
+
+- Write the outcome and acceptance checks before editing a slice. Use existing runners where possible, adding a focused regression only for a changed behavior or meaningful failure.
+- Run the checks the slice affects. Update earlier e2e entry steps in the same PR when its navigation changes. Keep broader suites for integration boundaries or newly observed failures.
+- Record actual commands/results, target environment and gaps. A screenshot of a prototype is visual evidence, not proof of server saving, access checks or publication recovery.
+- Keep lint/type checks and a reviewed diff proportional to the change. Do not add future-step helpers, schema, packages or broad refactors.
+- Draft/RPC access and server validation remain enforced independently of the UI. Never put service-role secrets in browser code or copy prototype storage into production.
+- Use the existing guarded disposable test target for writes. If a migration is required, validate its grants/RLS, existing-data compatibility and rollback. State the exact production rollout order in that implementation PR.
+- A slice is complete when its named checks pass and gaps are reported. Update the checklist, keep the next slice pending, and stop.
+
+## Prompt for the first implementation
+
+> Implement V1 only from `docs/create-flow-v4-plan.md`. Read its source reconciliation, the updated Flow 1 in `docs/stack-spec.md`, and handoff `01`, `02` and screenshots 01–02. Trace the current entry routes, draft step mapping, save queue and authentication resume before editing. Deliver the two-step Build entry with title/description and existing pick editor, including old-draft restoration. Preserve content limits, two links, stable IDs, owner-only drafts and publish-status recovery. Update the affected test entry steps and verify V1's acceptance checks through the real flow. Keep later typing, drag, Location and Finalize redesign out of this slice. Report what you reused, what you added, tests run and any unverified device behavior. Review the diff for future-step code and stop when V1 checks pass.
+
+For later work, replace V1 with the named slice and use its prerequisites and checks. Do not implement the entire plan in one PR.
