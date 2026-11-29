@@ -122,7 +122,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 14px 12px 24px;
+  padding: 14px 12px var(--nav-room, 24px);
   display: flex;
   flex-direction: column;
   gap: 14px;

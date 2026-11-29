@@ -365,6 +365,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding-bottom: var(--nav-room, 0px);
 }
 
 /* Profile header: avatar beside the names and counts */

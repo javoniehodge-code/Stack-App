@@ -36,7 +36,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 16px calc(30px + var(--safe-bottom));
+  padding: 0 16px var(--nav-room, calc(30px + var(--safe-bottom)));
 }
 
 .hint {

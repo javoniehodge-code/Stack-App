@@ -64,6 +64,34 @@ function useUnreadCount(path: string) {
   return viewer ? count : 0;
 }
 
+/** Hidden while any page area scrolls up or down, back 200 ms after the last scroll event (spec "Bottom navigation on
+ *  mobile"). Sideways scrolling (chip rows) and keyboard focus in the bar keep it showing. */
+function useHideOnScroll(wrap: React.RefObject<HTMLDivElement | null>) {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const tops = new WeakMap<Element, number>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = (e: Event) => {
+      const el = e.target === document ? document.scrollingElement : e.target;
+      if (!(el instanceof Element) || wrap.current?.contains(el)) return;
+      const top = el.scrollTop;
+      const before = tops.get(el);
+      tops.set(el, top);
+      if (el.scrollHeight <= el.clientHeight + 1 || before === top) return;
+      if (wrap.current?.querySelector(":focus-visible")) return;
+      setHidden(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setHidden(false), 200);
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      clearTimeout(timer);
+    };
+  }, [wrap]);
+  return hidden;
+}
+
 export default function TabBar() {
   const path = usePathname();
   const router = useRouter();
@@ -71,6 +99,8 @@ export default function TabBar() {
   // Back from a Google sign-in started by Create: go on to Create.
   useResume("create", () => router.push("/new"));
   const unread = useUnreadCount(path);
+  const wrap = useRef<HTMLDivElement>(null);
+  const hidden = useHideOnScroll(wrap);
   // The create flow and stack pages are full screen.
   // The editor and a Stack's page fill the screen (a Stack is at /{username}/{slug}, or the older /s/{id}).
   if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path)) return null;
@@ -83,7 +113,7 @@ export default function TabBar() {
   const badge = unread > 9 ? "9+" : String(unread);
   // The design's bar: a dark floating pill. Home, Explore, Create (the yellow +), Profile, Inbox (agreed Nov 29).
   return (
-    <div className={styles.tabBarWrap}>
+    <div ref={wrap} className={styles.tabBarWrap} data-hidden={hidden || undefined} aria-hidden={hidden || undefined} inert={hidden || undefined}>
       <nav className={styles.tabBar} aria-label="Main">
         {tab("/", "Home", <HomeIcon />, path === "/")}
         {tab("/explore", "Explore", <NavSearchIcon />, path === "/explore")}
