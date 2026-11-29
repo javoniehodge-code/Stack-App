@@ -165,6 +165,7 @@ Agreed Nov 27: to publish, a Stack needs only a title, at least 1 pick, and noth
 
 - [x] The design's dark floating pill: Home, Explore, Create (the yellow +), Profile, Inbox, in that order. The current tab is in yellow.
 - [x] Feed is now called Home, and Notifications is now Inbox (the same page, now titled Inbox). Inbox's unread badge is pink and capped at "9+".
+- [x] Opening Inbox clears the badge (agreed Nov 29, like Instagram). New notifications keep their dot and stay under New until you tap them or Mark all read. One that arrives later brings the badge back. Found on iPhone: the badge stayed after opening Inbox, as the spec then said.
 - Hiding the bar while scrolling (spec, Bottom navigation on mobile) comes next, as its own change.
 
 ## Later tasks

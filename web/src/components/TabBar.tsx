@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { fetchUnreadCount, onNotificationsChanged } from "@/lib/notifications";
+import { fetchBadgeCount, onNotificationsChanged } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth, useResume } from "./AppProviders";
 import styles from "./AppShell.module.css";
@@ -38,14 +38,14 @@ const InboxIcon = () =>
     </>,
   );
 
-/** Unread notifications for the signed-in viewer; refreshed on navigation, focus and reads. */
+/** The Inbox badge for the signed-in viewer: unread since Inbox was last opened. Refreshed on navigation, focus, reads and opening Inbox. */
 function useUnreadCount(path: string) {
   const { viewer } = useAuth();
   const [count, setCount] = useState(0);
   useEffect(() => {
     if (!viewer) return;
     let live = true;
-    const load = () => fetchUnreadCount(createClient()).then((n) => live && setCount(n));
+    const load = () => fetchBadgeCount(createClient()).then((n) => live && setCount(n));
     load();
     window.addEventListener("focus", load);
     const off = onNotificationsChanged(load);
