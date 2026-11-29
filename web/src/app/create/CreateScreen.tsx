@@ -562,6 +562,9 @@ export default function CreateScreen({
   const [ownTag, setOwnTag] = useState("");
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
+  // Whether the caret is in a pick or section (Build's picks area). Finalize steps aside only then, so it shows, grey
+  // until a pick has text, while the title or description is being written (AC-1.1).
+  const [inPicks, setInPicks] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
   const [sheet, setSheet] = useState(false);
   // A publish that failed, while its sheet is open: its title, and whether the draft couldn't be saved ("save", so
@@ -1516,7 +1519,8 @@ export default function CreateScreen({
   const curFormat: Pick | null = selLine ? selLine.format : sel?.kind === "sec" ? "section" : null;
   // Keeps focus in the text while tapping the toolbar and line tools.
   const keep = (e: React.MouseEvent) => e.preventDefault();
-  // While writing, the footer steps aside and the page gets room to scroll the line up above the keyboard.
+  // While writing, the page gets room to scroll the line up above the keyboard; the footer steps aside while the
+  // caret is in the picks.
   const writing = step === "build" && !!sel && !arranging;
   const canArrange = arranging || work.sections.some((sec) => sec.headed || sec.lines.some((l) => !isEmpty(l)));
   const fullSections = headedCount(work) >= MAX_SECTIONS;
@@ -1805,7 +1809,13 @@ export default function CreateScreen({
             )}
 
             {step === "build" && (
-              <div className={s.buildBody}>
+              <div
+                className={s.buildBody}
+                onFocus={() => setInPicks(true)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInPicks(false);
+                }}
+              >
                 {canArrange ? (
                   <div className={s.arrangeRow}>
                     {editMenu && !arranging && (
@@ -2086,7 +2096,7 @@ export default function CreateScreen({
               </div>
             )}
           </div>
-          {step === "build" && !writing && (
+          {step === "build" && !(writing && inPicks) && (
             // Editing follows the same steps as creating (agreed Nov 27): the picks, then Finalize. Build is the first
             // step, so there's no Back.
             <footer className={s.footer}>

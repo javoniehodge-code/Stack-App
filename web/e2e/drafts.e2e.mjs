@@ -416,12 +416,14 @@ let uid, draftId;
       empty: (await head.first().inputValue()) === "",
       selected: await page.getByRole("button", { name: "Done", exact: true }).isVisible(),
       order: !!(tBox && dBox && hBox && tBox.y < dBox.y && dBox.y < hBox.y),
+      // Finalize at the bottom, grey (no pick has text), while the title has the caret and the pick stays selected.
+      finalize: (await page.getByRole("button", { name: "Finalize" }).isVisible()) && (await page.getByRole("button", { name: "Finalize" }).getAttribute("aria-disabled")) === "true",
     };
   };
   const afterSignIn = await startState();
   await page.waitForTimeout(2000);
   const draftsAtStart = draftsOf(uidV);
-  // Done on the empty pick: it goes, and Finalize shows, grey, until a pick has text.
+  // Done on the empty pick: it goes, and Finalize stays grey until a pick has text.
   await page.getByRole("button", { name: "Done", exact: true }).click();
   const finalizeGrey = (await page.getByRole("button", { name: "Finalize" }).getAttribute("aria-disabled")) === "true";
   await page.goto(APP + "/new");
@@ -429,8 +431,8 @@ let uid, draftId;
   await page.waitForTimeout(300);
   const onNew = await startState();
   check(
-    "9a. Create opens on Build (after signing in, and from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty selected numbered pick below the description, no draft saved yet, Finalize grey (AC-1.1)",
-    [afterSignIn, onNew].every((st) => st.focus === "title" && st.placeholder === "Name your Stack" && st.oldButtons === 0 && st.progress && st.picks === 1 && st.empty && st.selected && st.order) &&
+    "9a. Create opens on Build (after signing in, and from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty selected numbered pick below the description, Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
+    [afterSignIn, onNew].every((st) => st.focus === "title" && st.placeholder === "Name your Stack" && st.oldButtons === 0 && st.progress && st.picks === 1 && st.empty && st.selected && st.order && st.finalize) &&
       draftsAtStart === "0" && finalizeGrey,
     JSON.stringify({ afterSignIn, onNew, draftsAtStart, finalizeGrey }),
   );
@@ -442,9 +444,11 @@ let uid, draftId;
   await page.keyboard.press("Enter");
   const toPick = await focused();
   await page.keyboard.type("El Vilsito");
+  // With the caret in the pick, Finalize steps aside (as before) to leave room above the keyboard.
+  const asideInPick = !(await page.getByRole("button", { name: "Finalize" }).isVisible());
   check(
-    "9b. Enter in the title moves to the description, and Enter there into the empty pick (AC-1.2); nothing was added as a line break",
-    toDesc === "Description" && toPick === "Item heading" && (await page.getByRole("textbox", { name: "Item heading" }).count()) === 1 &&
+    "9b. Enter in the title moves to the description, and Enter there into the empty pick (AC-1.2); nothing was added as a line break; with the caret in the pick, Finalize steps aside",
+    toDesc === "Description" && toPick === "Item heading" && asideInPick && (await page.getByRole("textbox", { name: "Item heading" }).count()) === 1 &&
       (await page.getByLabel("Title").inputValue()) === `Enter keys ${RUN}` && (await page.getByLabel("Description").inputValue()) === "Where I eat after the bars close.",
     `${toDesc} → ${toPick}`,
   );

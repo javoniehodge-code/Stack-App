@@ -91,8 +91,8 @@ Acceptance is AC-1.1, AC-1.2, AC-10.1 and AC-10.2, plus reopen fixtures saved at
 - The empty starting pick lives only on screen; no draft is written until something is typed. Its id comes from the server page (`startPick`) so server-rendered and hydrated pages agree on it.
 - `editorStep()` in `lib/drafts.ts` reads older `title`/`description` drafts as Build when they open; `review` stays Finalize. Rows aren't rewritten until the next save.
 - Focusing the title or description keeps an empty selected pick selected, so Enter from the description lands in it; removing blank picks on tap-away is still V2.
-- While a pick is selected, Build's footer steps aside as before, so Finalize shows (grey until a pick has text) once no pick is selected.
-- Checks: `drafts.e2e.mjs` 9a–9e (start state after signing in and from /new, Enter flow, Exit and reopen, drafts at each old step, owner-only access through the database's own rules) plus the existing autosave, over-limit, Retry and lost-reply checks; `picks`, `finalize`, `publish-checks` and `links` with their entry steps updated. `legacy-draft.e2e.mjs` is unchanged because its old phase drives the previous app build. Real-device keyboard behaviour (AC-10.2's airplane mode, phone return keys) is not verified.
+- Finalize shows at the bottom from the start, grey until a pick has text, while the empty pick stays selected and the caret is in the title or description (AC-1.1). It steps aside only while the caret is in a pick or section (the tags tray included), to leave room above the keyboard.
+- Checks: `drafts.e2e.mjs` 9a–9e (start state after signing in and from /new, including Finalize visible and grey before any tap or focus change, Enter flow, Exit and reopen, drafts at each old step, owner-only access through the database's own rules) plus the existing autosave, over-limit, Retry and lost-reply checks; `picks`, `finalize`, `publish-checks` and `links` with their entry steps updated. `legacy-draft.e2e.mjs` is unchanged because its old phase drives the previous app build. Real-device keyboard behaviour (AC-10.2's airplane mode, phone return keys) is not verified.
 
 ### V2 — Selected card and typing
 
