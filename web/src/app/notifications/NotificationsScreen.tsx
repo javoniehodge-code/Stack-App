@@ -12,6 +12,7 @@ import {
   type NotificationType,
   fetchNotifications,
   fetchUnreadCount,
+  markInboxSeen,
   markNotificationsRead,
   notificationHref,
 } from "@/lib/notifications";
@@ -101,6 +102,11 @@ export default function NotificationsScreen() {
   const request = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // Opening Inbox clears the badge in the bottom bar (agreed Nov 29); what's new stays new here until tapped.
+  useEffect(() => {
+    if (viewer) markInboxSeen(createClient());
+  }, [viewer]);
 
   // First page for the current filter; read states come from the server, so switching filters keeps them.
   useEffect(() => {

@@ -59,6 +59,22 @@ export async function fetchUnreadCount(sb: SupabaseClient) {
   return error ? 0 : (count ?? 0);
 }
 
+/**
+ * The bottom bar's Inbox badge: unread notifications that arrived since Inbox was last opened (agreed Nov 29).
+ * Before the inbox_seen migration, every unread one.
+ */
+export async function fetchBadgeCount(sb: SupabaseClient) {
+  const { data, error } = await sb.rpc("inbox_badge_count");
+  if (!error) return (data as number | null) ?? 0;
+  return error.code === "PGRST202" || error.code === "42883" ? fetchUnreadCount(sb) : 0;
+}
+
+/** Opening Inbox: the badge clears. The notifications themselves stay unread until tapped or Mark all read. */
+export async function markInboxSeen(sb: SupabaseClient) {
+  await sb.rpc("mark_inbox_seen");
+  notifyChanged();
+}
+
 /** Marks the given notifications read, or every unread one when `ids` is omitted. */
 export async function markNotificationsRead(sb: SupabaseClient, ids?: string[]) {
   let q = sb.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
