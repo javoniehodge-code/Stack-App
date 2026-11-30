@@ -230,7 +230,7 @@ check(
   "7. Finalize shows the feed card: 📖 3 picks and Just now in the band, the title, 📍 Mexico City and the picks in order, and no Preview your Stack",
   band7.includes("📖 3 picks") && band7.includes("Just now") &&
     (await card7.getByText("Late-night tacos in CDMX").isVisible()) &&
-    (await card7.getByText("📍 Mexico City").isVisible()) &&
+    (await card7.locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
     (await card7.locator("[class*=pmHead]").allInnerTexts()).join() === "Orinoco,Los Cocuyos,El Huequito" &&
     !(await page.getByRole("button", { name: /Preview your Stack/ }).count()),
   band7,

@@ -205,7 +205,7 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - Not checked on a real phone: long-press and drag with a finger, alongside iOS text selection and scrolling.
 - [x] V5 Expanding Finalize preview and bottom actions.
   - Finalize opens on the Stack's feed card with "This is how your Stack looks in feeds" (agreed Nov 30, replacing the Nov 29 visitor's-view Preview). It shows 5 picks, the feed's own number (Q10), and See all grows the same card. ‹ Edit and Publish at the bottom.
-  - Automated, in Chromium set up as a phone, on the test environment: RESULTS
+  - Automated, in Chromium set up as a phone, on the test environment: finalize-preview 11/11, finalize 23/23 (its Preview check 7 now reads the card; ‹ Edit replaces Back), picks 45/45 (7f now checks the card says "You say"), publish-checks 18/18 (5b: the save status is on Build, since Finalize's top is only its step), location 11/11 (V3-7 reads the card's city), reorder 13/13 (V4-11 reads the card), drafts 32/32, build-typing 15/15, links 9/9, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
   - Not checked on a real phone.
 - [ ] V6 Theme, Privacy and Category attached panels.
 - [ ] V7 Publish feedback and recovery through the new UI.

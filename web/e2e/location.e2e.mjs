@@ -233,10 +233,10 @@ await untilDraft(id, (c) => c?.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByText("2/2 · Finalize").waitFor();
 const noQuestion = !(await page.getByText("Is this Stack about a place?").count()) && !(await page.getByLabel("City").count());
-const city7 = (await page.locator("[data-preview-card] [class*=previewCity]").innerText().catch(() => "")).trim();
+const city7 = (await page.locator("[data-preview-card] [class*=previewCityName]").innerText().catch(() => "")).trim();
 check(
   "V3-7. Finalize has no Is this Stack about a place? and no City field; its card shows 📍 Mexico City (AC-4.4, V5)",
-  noQuestion && city7 === "📍 Mexico City",
+  noQuestion && city7 === "Mexico City",
   city7,
 );
 

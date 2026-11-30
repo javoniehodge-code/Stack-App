@@ -1139,6 +1139,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.previewCityName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 /* "See all N picks ↓" / "Show less ↑": grows or shrinks this same card. */
 .previewSeeAll {

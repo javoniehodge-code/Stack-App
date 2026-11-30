@@ -241,7 +241,7 @@ Acceptance is AC-7.1–7.3 and AC-9.1/9.6, with Q10 resolved for the cutoff. Che
 - The bottom bar is an outlined ‹ Edit (was "Back") and Publish; editing a published Stack keeps ‹ Edit, Save & exit and Save & share until V8.
 - Reused: `FeedPickRows` is taken out of the feed card (`FeedCardBody`) and used by both, with `ThemeBand`, `flatten` and `FEED_MAX`, so the preview can't drift from the feed. The real feed card is unchanged. New: `FeedCardPreview` in `StackCards.tsx`.
 - Until V6, the theme, privacy and category cards stay under the caption; their old "This is how your card looks in feeds" line went with the new caption.
-- Checks: new `finalize-preview.e2e.mjs`, V5-1 to V5-10 plus V5-2b (5 picks, no See all), RESULTS
+- Checks: new `finalize-preview.e2e.mjs`, V5-1 to V5-10 plus V5-2b (5 picks, no See all), 11/11. finalize 23/23 (its Preview check 7 now reads the card; ‹ Edit replaces Back), picks 45/45 (7f now checks the card says "You say"), publish-checks 18/18 (5b: the save status is on Build, since Finalize's top is only its step), location 11/11 (V3-7 reads the card's city), reorder 13/13 (V4-11 reads the card), drafts 32/32, build-typing 15/15, links 9/9, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
 - Not verified: real phones (the safe area is checked by setting `--safe-bottom`, since Chromium has no notch). AC-7.3's equal gaps and the pinned settings bar come with V6.
 
 ### V6 — Attached settings panels

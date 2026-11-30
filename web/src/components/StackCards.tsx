@@ -515,7 +515,8 @@ export function FeedCardPreview({
         {description && <div className={s.pmDesc}>{description}</div>}
         {city && (
           <span className={s.previewCity}>
-            <span aria-hidden>📍</span> {city}
+            <span aria-hidden>📍</span>
+            <span className={s.previewCityName}>{city}</span>
           </span>
         )}
         <div style={{ height: 16 }} />

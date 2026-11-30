@@ -210,14 +210,14 @@ const sheet = page.getByRole("alertdialog");
 const sheetNow = async () => (await sheet.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 
 // 5b. The draft can't be saved on the way to publishing: nothing was sent to publish, and the sheet says so (not
-//     "safe as a draft"); the save status says Not saved.
+//     "safe as a draft"). Since V5 Finalize's top is only its step, so the save status (Not saved) shows on Build.
 await page.route("**/rest/v1/drafts*", (r) => (r.request().method() === "POST" ? r.abort("internetdisconnected") : r.fallback()), { times: 1 });
 await publishBtn().click({ force: true });
 await sheet.waitFor({ timeout: 10000 }).catch(() => {});
 const saveFail = await sheetNow();
-const pill = (await page.getByText("Not saved").isVisible().catch(() => false));
+const pill = (await page.locator("header").first().innerText().catch(() => "")).trim() === "2/2 · Finalize";
 check(
-  "5b. A draft save that fails while publishing: Your latest changes couldn't be saved, so nothing was published., Not saved in the status, and no Stack",
+  "5b. A draft save that fails while publishing: Your latest changes couldn't be saved, so nothing was published., Finalize's top still only 2/2 · Finalize, and no Stack",
   saveFail === "Couldn't publish Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again. Try again Keep editing" &&
     pill && stackCount() === 0,
   `${saveFail} / pill ${pill}`,

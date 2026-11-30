@@ -176,7 +176,7 @@ await shot("v5-finalize");
     "V5-1. Finalize opens on the feed card: the theme band with the 🌮 wallpaper, 🌮 7 picks and Just now, the author, title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
     band.includes("🌮 7 picks") && band.includes("Just now") && colours.wall &&
       text.includes("Preview a") && text.includes(`@p${RUN}a`) && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
-      (await card().getByText("📍 Mexico City").isVisible()) &&
+      (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
       colours.band !== colours.page &&
       header === "2/2 · Finalize" && top.buttons === 0 && top.saveDraft === 0 && top.saved === 0 && top.previewPage === 0,
