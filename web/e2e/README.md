@@ -134,3 +134,5 @@ It also checks that the real target passes `--verify-only` without writing, and 
 - edits to a published Stack.
 
 The database checks are `supabase/tests/drafts.test.sql`.
+
+`supabase/tests/share_update_retired.test.sql` (create flow v4 V9) checks that edits, including an older app's Save & share, never move a Stack in For you, Following or the profile, and leave the stored share history alone. It runs in one transaction and rolls back: `psql "host=/tmp port=55433 dbname=stack_test_x user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/share_update_retired.test.sql`.

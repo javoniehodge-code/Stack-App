@@ -526,7 +526,7 @@ function publishProblems(w: Work): string[] {
   return out;
 }
 
-/** The sections as publish_draft and apply_stack_edit take them (and as drafts keep them). */
+/** The sections as publish_draft and publish_stack_edit take them (and as drafts keep them). */
 const sectionsArg = (w: Work) =>
   w.sections.map((sec) => ({
     label: sec.headed ? sec.label : "",
