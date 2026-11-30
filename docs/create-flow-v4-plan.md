@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V9 are delivered (see their status below); V10 is pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V10 are delivered (see their status below).
 
 ## Start here
 
@@ -441,6 +441,13 @@ Acceptance is AC-12.1–12.2, new and edited success paths, and all previously a
 - V10-8 (widths): at 320, 390 and 430 px wide and on a 1280 px desktop, the three actions are visible and tappable, with nothing cut off or scrolling sideways.
 - Real phones (iOS Safari, Android Chrome), and their keyboards: not available here; listed as not run.
 - Existing suites keep passing (full set on the final commit).
+
+**Status: delivered Nov 30** (no app or database change: the screen already met V10; this delivery adds its checks).
+
+- Full set on the final code, in Chromium set up as a phone, on the disposable test environment with production's PostgREST (14.5): published 8/8, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45 (AC-12.2's links: checks 12–15), location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the guard, callback, old-draft recovery and reconcile-guard tests, and the 7 database tests.
+- Viewports checked in Chromium only: 320×640, 390×844, 430×932 (phones, touch) and 1280×800 (desktop).
+- Not run: real iOS Safari and Android Chrome, and their keyboards (no devices here); `legacy-draft old|new` (drafts unchanged).
+- Found, not changed (outside V10): the `unlisted` setting is "Unlisted" in the spec and Finalize but "Invite Only" on the privacy sheet, share sheet, profile and Manage stacks.
 
 ## Verification and release discipline
 
