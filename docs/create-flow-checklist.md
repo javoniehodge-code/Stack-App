@@ -188,7 +188,11 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - Finalize is visible and grey on the first Build screen, with the title focused and the empty pick selected (AC-1.1); it steps aside only while the caret is in a pick.
   - Automated, in Chromium set up as a phone, on the test environment: drafts 32/32 (new checks 9a–9e), picks 48/48, Finalize 23/23, publish checks 18/18, links 9/9. Sign-in: the 47 checks before its Google step passed, including Create running after sign-in; the Google step can't run on the test environment (as before this change).
   - Not checked on a real phone: the phone keyboard's return key and airplane mode (AC-10.2's network loss is covered by the lost-reply and failed-save checks).
-- [ ] V2 Selected card, toolbar and phone typing/deletion behavior.
+- [x] V2 Selected card, toolbar and phone typing/deletion behavior.
+  - The white selected card with the toolbar and tags tray under it; Return, Backspace, Done and tap-away as in the handoff; a toolbar Undo for the last removal (Q3, agreed Nov 29).
+  - Undo brings back a heading's latest name before it was cleared (a shorter replacement, or a finished rename made by deleting words); a return sent while composing (IME) is ignored, as a key or as an input event.
+  - Automated, in Chromium set up as a phone, on the test environment: build-typing 15/15 (new), drafts 32/32, picks 48/48, Finalize 23/23, publish checks 18/18, links 9/9.
+  - Not checked on a real phone: the iOS and Gboard return keys (an input-event return is emulated). The Edit button and trash icons stay until V4.
 - [ ] V3 Optional Location sheet and city chip.
 - [ ] V4 Drag, selected-section arrows and keyboard reorder; retire old controls together.
 - [ ] V5 Expanding Finalize preview and bottom actions.

@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1 is delivered (see its status below); V2–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1 and V2 are delivered (see their status below); V3–V10 are pending.
 
 ## Start here
 
@@ -99,6 +99,34 @@ Acceptance is AC-1.1, AC-1.2, AC-10.1 and AC-10.2, plus reopen fixtures saved at
 Implement the white card, Done at its lower edge and toolbar/tray below it. Add the exact Enter, Backspace, tap-away and section-heading transitions from handoff section 1.2. Handle actual phone return input, including composition and pasted line breaks, without duplicate events adding two picks. Preserve the two-link and three-tag behavior and all stable IDs.
 
 Acceptance is AC-2.0–2.8 and AC-3.1–3.2 on iOS Safari and Android/Gboard, with toolbar/sheet taps retaining the selected pick and its data. Q3 must be answered before section-deletion Undo changes. Retain an available reorder action until V4 replaces it; retire the old Edit menu/trash controls with V4 so an intermediate release does not lose necessary controls.
+
+**Q3 answered (Nov 29):** instead of a toast, the Build toolbar gets an **Undo** button that brings back the last thing removed (a section heading with its picks back under it, or a removed pick). It's greyed out when there's nothing to bring back. There's no full edit history.
+
+**Checks for this delivery (written before coding, Nov 29).** Automated in Chromium set up as a phone unless marked otherwise:
+
+- V2-1 (AC-2.0): "A" in a heading, Enter → caret in A's subheading; a reason, Enter → a new blank pick after A, selected; Enter → it closes and nothing is selected.
+- V2-2 (AC-2.1): with A, B, C, add "X" to A's heading, Enter, Enter → caret at the end of B's heading; still three picks.
+- V2-3 (AC-2.2): on C, Enter twice → a blank 04; Enter → it's gone, nothing selected.
+- V2-4 (AC-2.3): a blank pick, then a tap on the description or the page background → it's gone. Taps on its toolbar or tags tray keep it.
+- V2-5 (AC-2.4): Backspace on a blank pick → it's gone and the caret is at the end of the pick above (its subheading when it has one). On the first pick, the caret goes to the description. Backspace on an empty subheading → the end of its heading.
+- V2-6 (AC-2.5): Done on a pick or a section heading closes it and adds nothing.
+- V2-7 (AC-2.6): a section after B, "Centro", Enter → caret in C (the pick under it), no new pick. Enter on an empty section adds one pick.
+- V2-8 (AC-2.7 + Q3): clear a section heading, Backspace → the heading goes, its picks join the section above (or become ungrouped), and the caret is at the end of the pick above. The toolbar's Undo brings the heading back over the same picks; then Undo is greyed out.
+- V2-9 (AC-3.1, 3.2): the selected pick is a white card, 2px ink border, 16px radius, 4px offset ink shadow; Done is its last element; the toolbar and the tags tray are below the card, outside it.
+- V2-10 (AC-2.8, emulated): a return key sent only as an input event (`insertParagraph` / `insertLineBreak`, as phone keyboards do) follows the same rules, adds one pick at most, and stores no line break. Return during IME composition does nothing.
+- V2-11: pick ids, links and tags are unchanged after moving through picks with Enter; a refresh restores everything (draft recovery). V1's checks 9a–9e still pass.
+- Not in V2: AC-3.3 (no Edit button, no trash), which goes with V4's replacements; real-device keyboards (AC-2.8 on iOS Safari and Gboard), recorded separately.
+
+**Status: delivered Nov 30.**
+
+- The selected pick is a white card (2px ink outline, 16px corners, 4px offset shadow) ending just below Done. The toolbar sits 8px under it, inset to the text column, and the tags tray under the toolbar, both outside the card.
+- Return and Backspace follow 02 › 1.2: heading → subheading → next pick in the section (a new one only after the last), a blank pick closes, a section heading goes into its first pick; Backspace on an empty subheading, a blank pick or an empty section heading as specified. Done on a pick or a section closes it and adds nothing.
+- A tap on the title, the description or the page removes a blank selected pick. Taps on its toolbar, tags tray or sheets don't. Keyboard moves from the title (V1's Return path) don't, so V1's start state and AC-1.2 are unchanged.
+- A phone keyboard's return that arrives only as an input event (`insertParagraph` / `insertLineBreak`) runs the same rule, in the title, description, picks and section headings. Return during IME composition is ignored, whether it comes as a key or as an input event: nothing moves, is added, is removed or is written.
+- Q3: the toolbar's **Undo** brings back the last removal: a pick, or a section heading with its picks and its latest name before it was cleared: the name it had when it was opened or last finished (Done, or the caret leaving it), updated by typing or by a replacement made in one change (a paste or an autocorrect), but not by the steps of deleting it. A rename made by deleting words (Centro West → Centro) counts once it's finished. Removals with the trash buttons, which stay until V4, also count, and keep their own Undo message.
+- Reused: `restoreLine` and `restoreHeading` (the old Undo helpers), `select`/`prune`, `addLine`, `splitSection`, `finishLinks`, the focus effect and `writeText`. The section-heading merge moved into `mergeHeading`, shared by the trash button and Backspace.
+- Checks: new `build-typing.e2e.mjs`, V2-1 to V2-11 plus V2-5c, V2-8b (Centro → West in one change → clear → Backspace → Undo restores West), V2-8c (Centro West → Centro by deleting words, Done, reopen, clear, Backspace → Undo restores Centro) and V2-10b (composing `insertParagraph` and `insertLineBreak` on a heading, the last subheading and a blank pick: no caret move, no pick added or removed), 15/15. V2-8b, V2-8c and V2-10b fail on the code before their fixes. `drafts` 32/32 (V1's 9a–9e included), `picks` 48/48, `finalize` 23/23, `publish-checks` 18/18, `links` 9/9. Entry steps in `picks` and `finalize` now press Return twice for the next pick, and `picks` uses the message's Undo for trash deletions.
+- Not verified: real iOS Safari and Android/Gboard keyboards (AC-2.8); the emulated input-event return is covered. AC-3.3 waits for V4.
 
 ### V3 — Optional Location from Build
 
