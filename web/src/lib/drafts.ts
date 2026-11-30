@@ -4,7 +4,7 @@ import { adoptLegacyDrafts } from "./legacyDrafts";
 import type { Draft, EditTarget, Section, Visibility } from "./types";
 
 // Drafts live in their own owner-only table (migration 20261128000000_drafts). Their content is loose JSON in the
-// shape the editor saves: what publish_draft() and apply_stack_edit() take, so a draft can be incomplete or over
+// shape the editor saves: what publish_draft() and publish_stack_edit() take, so a draft can be incomplete or over
 // a limit until it's published.
 
 /** The step a draft was saved at. "title" and "description" come from the older four-step editor (before Nov 29). */
@@ -231,7 +231,6 @@ export async function fetchEditTarget(sb: SupabaseClient, viewerId: string, id: 
     target: {
       stackId: data.id,
       visibility: data.visibility ?? "public",
-      sharedAt: data.shared_at ?? null,
       // The version this edit begins from: edited_at moves on any change to the content, settings or privacy (V8);
       // before that migration, updated_at.
       baseVersion: data.edited_at ?? data.updated_at ?? null,

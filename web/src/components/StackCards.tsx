@@ -87,21 +87,6 @@ export function FeedCard({ stack, following = false }: { stack: FeedItem; follow
   );
 }
 
-/** Update notes show for 7 days after the update was shared. */
-const updateIsRecent = (sharedAt: string) => Date.now() - Date.parse(sharedAt) < 7 * 86_400_000;
-
-/** The green "Updated: note" line on a stack whose author shared an update to the feed in the last 7 days. */
-export function UpdateBanner({ stack, className }: { stack: Pick<Stack, "shared_at" | "update_note">; className?: string }) {
-  if (!stack.shared_at || !updateIsRecent(stack.shared_at)) return null;
-  const note = stack.update_note?.trim();
-  return (
-    <div className={`${s.updateBanner} ${className ?? ""}`}>
-      <strong>Updated{note && ":"}</strong>
-      {note && ` ${note}`}
-    </div>
-  );
-}
-
 /** A feed card's picks, in the Stack page's style: section headings, numbers or bullets, heading, subheading, links and
  *  tags ("{says}" before them). Shared by the feed card and Finalize's preview of it. */
 function FeedPickRows({ lines, says }: { lines: FlatLine[]; says: string }) {
@@ -250,7 +235,6 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
           {!mine && <FollowButton className={s.pmFollow} outline following={isFollowing} onClick={() => a.toggleFollow(stack.author, isFollowing)} />}
         </div>
         {note}
-        <UpdateBanner stack={stack} />
         <div {...open} className={s.feedOpen}>
           <div ref={clipRef} className={s.pmClip}>
             <div className={s.pmTitle}>{stack.title}</div>

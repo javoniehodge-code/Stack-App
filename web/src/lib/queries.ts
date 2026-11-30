@@ -85,7 +85,8 @@ export async function fetchFeed(sb: SupabaseClient, viewerId: string | null, opt
       if (ids) q = q.in("author_id", ids);
       return q.order(order, { ascending: false }).range(from, from + PAGE_SIZE - 1);
     });
-  // Newest first by when each stack last entered the feed (published or shared as an update).
+  // Newest first by when each stack entered the feed: feed_at is its publish time, or the time it was shared as an
+  // update before that feature was retired (kept, so older Stacks don't re-sort). Edits never move it.
   // Before the edit_published_stacks migration there is no feed_at column.
   let { data, error } = await run("feed_at");
   if (error?.code === "42703") ({ data, error } = await run("published_at"));
@@ -188,7 +189,7 @@ export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | n
     return pub ? q.eq("visibility", "public") : q;
   };
   const run = async (pub: boolean) => {
-    // Manually ordered stacks keep their place; the rest (new or just shared as an update) come first, newest first.
+    // Manually ordered stacks keep their place; the rest come first, newest first (by feed_at, as in For you).
     const ordered = await query(pub)
       .order("profile_position", { ascending: true, nullsFirst: true })
       .order("feed_at", { ascending: false });

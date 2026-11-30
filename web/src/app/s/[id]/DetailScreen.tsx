@@ -12,7 +12,7 @@ import { dateLabel, metaLabel, type ViewLine } from "@/components/StackView";
 import { themed as t, ThemedStack, type ThemedSection } from "@/components/ThemedStack";
 import { useVisibilityEditor } from "@/components/Visibility";
 import { MentionList, useMentions } from "@/components/Mentions";
-import { FollowButton, UpdateBanner } from "@/components/StackCards";
+import { FollowButton } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
 import { postComment, thread, threadRoot } from "@/lib/comments";
 import { flatten, initials, suggestColor, suggestEmoji } from "@/lib/format";
@@ -223,7 +223,6 @@ export default function DetailScreen({
           </>
         }
         author={author}
-        banner={<UpdateBanner stack={stack} className={s.update} />}
         title={stack.title}
         description={stack.description}
         sections={sectionsOf(lines)}

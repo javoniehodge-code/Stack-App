@@ -29,7 +29,6 @@ export function ThemedStack({
   color,
   top,
   author,
-  banner,
   title,
   description,
   sections,
@@ -46,8 +45,6 @@ export function ThemedStack({
   color: string;
   top: React.ReactNode;
   author: React.ReactNode;
-  /** Shown between the author and the title (the "Updated: note" line). */
-  banner?: React.ReactNode;
   title: string;
   description?: string;
   sections: ThemedSection[];
@@ -86,7 +83,6 @@ export function ThemedStack({
           <ThemeBand emoji={emoji} color={color} count={n} />
           <div className={t.pmBody}>
             {author}
-            {banner}
             <h1 className={t.pmTitle}>{title}</h1>
             {description && <p className={t.pmDesc}>{description}</p>}
             <div style={{ height: 22 }} />

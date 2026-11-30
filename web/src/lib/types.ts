@@ -75,9 +75,6 @@ export type StackRow = {
   updated_at?: string;
   /** Edit mode columns; missing until the edit_published_stacks migration has run. */
   edit_of?: string | null;
-  /** When the author last shared an update to the feed, and its note (up to 40 characters). */
-  shared_at?: string | null;
-  update_note?: string;
   created_at: string;
   published_at: string | null;
   author: Author;
@@ -146,14 +143,10 @@ export type Draft = {
   categories?: string[];
 };
 
-/**
- * The published stack being edited in the create screen: whether it can share an update, and its live
- * content (sharing an update needs a change from it).
- */
+/** The published stack being edited in the create screen, and its live content. */
 export type EditTarget = {
   stackId: string;
   visibility: Visibility;
-  sharedAt: string | null;
   /** When the stack last changed as the edit began (kept on its edits draft). */
   baseVersion: string | null;
   live: Pick<Draft, "title" | "description" | "sections">;

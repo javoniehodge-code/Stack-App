@@ -14,6 +14,10 @@
 
 The binaries came from the official Docker Hub images, checked against their layer digests. Docker itself wasn't available.
 
+Use PostgREST v16.6 (or later). On v13.0.4 a function that raises `40001` (`publish_stack_edit`'s "this stack changed on another device") gets no answer: PostgREST holds the request instead of returning the error, so the editor stays on Publishing… and edit-publish's V8-6 times out (seen Nov 30, re-run on v16.6: 14/14). If Docker Hub refuses with its pull rate limit, Google's mirror of it (`mirror.gcr.io`) serves the same images; check each layer against its digest.
+
+`reconcile-guard.test.mjs` also needs the test Postgres to listen on `127.0.0.1` (its TCP case) and an empty, unmarked `stack_test_r3` database (`UNMARKED_DB`).
+
 Auth settings matched `supabase/config.toml`:
 - 6-digit codes that expire after 600 seconds
 - one code per address every 30 seconds
@@ -60,6 +64,7 @@ node web/e2e/drafts.e2e.mjs          # drafts: autosave, own address, retries, l
 node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Return/Backspace/Done/tap-away, the toolbar's Undo, phone return keys
 node web/e2e/location.e2e.mjs        # create flow v4 V3: Location on Build, the city chip, not a place, Remove, publishing with and without a city
 node web/e2e/reorder.e2e.mjs         # create flow v4 V4: drag to reorder (rows make room, a line shows the spot), headings move alone, Alt+arrows, heading ↑/↓
+node web/e2e/share-update.e2e.mjs       # create flow v4 V9: no Updated: banner or Share update copy anywhere (a Stack shared before the feature was retired included), and edits never move a Stack in For you, Following (with a repost) or the profile (manual order, featured)
 node web/e2e/edit-publish.e2e.mjs       # create flow v4 V8: publishing an edit (settings and privacy in one write, same address, no move), two-device conflicts, lost and late replies, the database's refusals (needs migration 20261206000000)
 node web/e2e/publish-feedback.e2e.mjs   # create flow v4 V7: faded Publish and its toast, the title sheet, Couldn't publish (save and still-a-draft), one Stack per tap burst, the server's limits
 node web/e2e/settings-panels.e2e.mjs    # create flow v4 V6: Finalize's settings bar and its Theme, Privacy and Category panels (closing, keyboard, Reduce Motion, recovery, publishing, editing)
@@ -134,3 +139,5 @@ It also checks that the real target passes `--verify-only` without writing, and 
 - edits to a published Stack.
 
 The database checks are `supabase/tests/drafts.test.sql`.
+
+`supabase/tests/share_update_retired.test.sql` (create flow v4 V9) checks that edits, including an older app's Save & share, never move a Stack in For you, Following or the profile, and leave the stored share history alone. It runs in one transaction and rolls back: `psql "host=/tmp port=55433 dbname=stack_test_x user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/share_update_retired.test.sql`.

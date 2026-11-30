@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V8 are delivered (see their status below); V9–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V9 are delivered (see their status below); V10 is pending.
 
 ## Start here
 
@@ -385,6 +385,29 @@ This slice removes editor Save/Share controls and stops exposing the share-note 
 Finish removal across real Stack pages, feed cards, shared helpers and backend paths. Keep the normal content Updated date. Preserve existing `shared_at`, `update_note`, `feed_at` and manual order history unless a separately reviewed migration is necessary for the specific removal outcome. Do not re-sort old posts by wiping dates.
 
 Acceptance is absence of the old controls, cooldown/note copy and banners across reachable surfaces, and unchanged relative order after content or metadata edits. Exercise an old client request, profile reorder, featured Stack and Following repost ordering. Remove unused feature code after tracing its callers.
+
+**Trace (Nov 30).** Since V8 nothing writes `shared_at`, `update_note` or `profile_position` on an edit: `publish_stack_edit` never touches them and `apply_stack_edit` ignores `p_share`. What's left is presentation: the green "Updated: note" banner (`UpdateBanner` in `StackCards.tsx`) on feed cards (For you, Following, Explore results) and on the Stack page (through `ThemedStack`'s `banner`), its CSS, the `shared_at`/`update_note` fields in `types.ts`, and the editor's unused `EditTarget.sharedAt`. Ordering still reads the stored history: For you and the profile sort by `feed_at` (`coalesce(shared_at, published_at)`), Following by `coalesce(shared_at, published_at)` and repost times.
+
+**Decisions (Nov 30):**
+
+- **No migration.** The removal outcome needs none: no path writes the old columns any more. Stacks shared in the past keep their place, from the stored `feed_at`/`shared_at` (the plan's "do not re-sort old posts by wiping dates"). `apply_stack_edit` stays as V8 left it for older app versions.
+- **The app:** the banner, its CSS, the `banner` slot on `ThemedStack`, the `shared_at`/`update_note` type fields and `EditTarget.sharedAt` go, with stale comments. The normal content date (Published / Updated) stays.
+
+**Checks for this delivery (written before coding, Nov 30):**
+
+- V9-1: a Stack whose stored history has a share from yesterday with a note shows no "Updated:" banner or note on its Stack page, its For you card, its Following card or its Explore search result. Its date label still reads from its content (Published, or Updated after a content edit).
+- V9-2: no reachable screen shows Share update, an update note, or a cooldown (browser text checks on the editor's Finalize while editing, the Stack page and Manage stacks; and no `update_note`/`shared_at`/`UpdateBanner` left in `web/src`).
+- V9-3 (database, order): with three Stacks (one with a past share), a manually ordered profile and a featured Stack, a repost in Following: publishing a content edit, then a metadata-only edit, then an old client's `apply_stack_edit(..., p_share => true, note)` leaves the For you, Following and profile orders exactly as before, and the stored `shared_at`, `update_note`, `feed_at` and `profile_position` unchanged.
+- V9-4: the same three edits through the app (browser): For you, Following (with the repost) and the profile (manual order, featured first) keep their order.
+- Existing suites keep passing.
+
+**Status: delivered Nov 30** (app only; no database change, so no release order: roll back by reverting the app).
+
+- Removed: `UpdateBanner` and its 7-day window (`StackCards.tsx`), its use on feed cards and the Stack page, `ThemedStack`'s `banner` slot, the two CSS blocks, `shared_at`/`update_note` on the `StackRow` type, and the editor's unused `EditTarget.sharedAt`. Comments that named Share update or `apply_stack_edit` as current now name `publish_stack_edit`, and explain that `feed_at` keeps older shares' places.
+- New checks: `web/e2e/share-update.e2e.mjs` (V9-1, V9-2, V9-4, 4/4) and `web/supabase/tests/share_update_retired.test.sql` (V9-3). V9-3 fails on the pre-V8 `apply_stack_edit` (For you went from Three, One, Two to Two, Three, One), so it catches resurfacing. Others see a profile in its manual order; only the author's own profile puts the featured Stack first (as before), and the suite checks both.
+- Full set on the final code, in Chromium set up as a phone on the disposable test environment: share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79 (with the Google stand-in), the guard, callback and old-draft recovery tests, reconcile-guard, and the database tests (share_update_retired, drafts, pick_model, finalize, email_code_sign_in, gmail_alias_accounts, reconcile_email_keys). Production build, tsc and eslint (0 errors, 3 earlier warnings).
+- Test environment: PostgREST must be v16.6. On v13.0.4 the "changed on another device" reply (`40001`) never arrives and V8-6 times out (see `web/e2e/README.md`).
+- Not run: `legacy-draft.e2e.mjs old|new` (needs a build of the previous app; V9 doesn't touch drafts), the Gmail race scripts (`gmail_alias_*.sh`, older migrations), real phones and production.
 
 ### V10 — Published completion and verification
 
