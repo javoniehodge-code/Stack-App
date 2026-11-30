@@ -12,6 +12,12 @@ In production it hung on Publishing…:
 V8's checks ran on PostgREST 16.6, which returns the error, so they didn't catch it. A read-only check on Nov 30 found
 no such loop running in production.
 
+## Status
+- **Database: applied to production on Nov 30** (with the go-ahead), in one transaction with its record in
+  `supabase_migrations.schema_migrations` (version `20261207000000`, `edit_conflict_code`). The read-only checks after:
+  one `publish_stack_edit`, using `PT409`, runnable by `authenticated` and not `anon`; no publish calls running.
+- **App:** this branch, deployed when merged.
+
 ## The fix
 - Migration `web/supabase/migrations/20261207000000_edit_conflict_code.sql` redefines `publish_stack_edit` only:
   - The refusal's code is `PT409`. PostgREST answers it with HTTP 409 Conflict and code `PT409`, and doesn't retry it.

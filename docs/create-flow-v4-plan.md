@@ -390,7 +390,7 @@ This slice removes editor Save/Share controls and stops exposing the share-note 
   - C-4: the migration applies to the test database, its rollback restores the V8 function (`40001`), and it applies again.
   - C-5: an app without this change, on the new database: a conflict shows "Couldn't publish · Your edits are safe" (it checks edit_status), and doesn't hang.
   - The full set passes on 14.5.
-- **Status (Nov 30):** C-1 to C-5 pass on PostgREST 14.5 (edit-publish 14/14; V8-6 timed out before the fix). Release steps and rollback: `docs/edit-conflict-release.md`. The production migration waits for the go-ahead.
+- **Status (Nov 30):** C-1 to C-5 pass on PostgREST 14.5 (edit-publish 14/14; V8-6 timed out before the fix). Release steps and rollback: `docs/edit-conflict-release.md`. Applied to production Nov 30; the app ships with its merge. Full set on 14.5 passes.
 
 ### V9 — Remove Share update presentation and resurfacing
 
