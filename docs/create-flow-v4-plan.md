@@ -284,7 +284,7 @@ Acceptance is AC-8.1–8.6, dismissal by Done/tab/scrim/Escape, keyboard focus/r
 - Theme: 6 colours, then 12 emoji, in sideways rows; the band, wallpaper, badge and tab change at once. Privacy: the same three choices, saved to the draft only. Category: 12 text pills in Explore's order in two sideways rows, picked ones in their Explore colour, the rest at 45%; a third toasts "Pick up to 2 categories. Remove one first." A long category keeps its "+1" on the tab.
 - Keyboard: opening moves the focus to the panel's current choice; closing returns it to the tab. Reduce Motion turns off the panel, scrim and caret transitions.
 - Reused: `pickTheme`, `toggleCategory` (now toasts when full), the privacy rows, `finalChoices`, `edit()` autosave and the save queue, so draft recovery and "Not saved · Retry" work as before. Retired: the theme card and its hint lines (Q12), the Privacy and Categories cards and their styles.
-- Checks: new `settings-panels.e2e.mjs`, V6-1 to V6-14, RESULTS
+- Checks: new `settings-panels.e2e.mjs`, V6-1 to V6-14, 14/14. finalize-preview 12/12 (V5-8/9/11 open the tabs), finalize 23/23 (theme, category and privacy steps open their tab; 4a reads the new toast; 14 ignores content clipped inside the sideways rows), picks 45/45, publish-checks 18/18, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
 - Not verified: real phones (the sticky bar with Safari's toolbar, sideways scrolling by finger). AC-7.2's "4+ items" uses the feed's 5 (Q10). Browser Back with a panel open waits for Q8.
 
 ### V7 — Publish feedback and recovery

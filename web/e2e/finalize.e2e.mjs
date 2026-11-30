@@ -525,7 +525,15 @@ const fit = (pg) =>
     };
     const bar = document.querySelector("[class*=pmBar]")?.getBoundingClientRect();
     return {
-      wide: document.documentElement.scrollWidth > vw || [...document.querySelectorAll("body *")].some((el) => el.getBoundingClientRect().right > vw + 0.5 && getComputedStyle(el).visibility !== "hidden"),
+      // Inside a box that scrolls sideways (Finalize's theme and category rows, V6) content past the edge is clipped.
+      wide:
+        document.documentElement.scrollWidth > vw ||
+        [...document.querySelectorAll("body *")].some((el) => {
+          if (el.getBoundingClientRect().right <= vw + 0.5 || getComputedStyle(el).visibility === "hidden") return false;
+          for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+            if (getComputedStyle(p).overflowX !== "visible") return p.getBoundingClientRect().right > vw + 0.5;
+          return true;
+        }),
       follow: inCard("[class*=pmFollow], [class*=follow]"),
       card: !!card && card.left >= 0 && card.right <= vw,
       bar: !bar || bar.bottom <= innerHeight,

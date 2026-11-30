@@ -210,7 +210,7 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
 - [x] V6 Theme, Privacy and Category attached panels.
   - Finalize's settings bar (THEME · PRIVACY · CATEGORY) shows each choice; a tab opens its panel on the bar over a dimmed card, and Done, the tab, the card or Escape closes it. Categories fill with their Explore colours (Q4 = B); a third toasts "Pick up to 2 categories. Remove one first."
   - Browser Back is unchanged (Q8 still open). Editing a published Stack shows Theme and Category only until V8.
-  - Automated, in Chromium set up as a phone, on the test environment: RESULTS
+  - Automated, in Chromium set up as a phone, on the test environment: settings-panels 14/14, finalize-preview 12/12 (V5-8/9/11 open the tabs), finalize 23/23 (theme, category and privacy steps open their tab; 4a reads the new toast; 14 ignores content clipped inside the sideways rows), picks 45/45, publish-checks 18/18, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
   - Not checked on a real phone.
 - [ ] V7 Publish feedback and recovery through the new UI.
 - [ ] V8 Publish edits with atomic settings, conflicts, stable identity and stable chronology.
