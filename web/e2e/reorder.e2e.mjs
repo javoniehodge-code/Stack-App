@@ -376,6 +376,112 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   );
 }
 
+// V4-12: cancelling an active drag (Escape, a cancelled touch, a cancelled mouse pointer), while it auto-scrolls: no
+// lifted row, no line, the scrolling stops, the order and the saved draft are unchanged, and letting go afterwards does
+// nothing. Then the next drag works.
+{
+  await page.setViewportSize({ width: 390, height: 620 });
+  const many = Array.from({ length: 15 }, (_, i) => pick(`Row ${String(i + 1).padStart(2, "0")}`));
+  id = await openDraft(`Cancel ${RUN}`, [["", many]]);
+  const before = (await rows()).join("|");
+  const savedBefore = shape(content(id));
+  const sc = page.locator("[data-writing], [class*=__scroll]").first();
+  const results12 = [];
+  for (const how of ["Escape", "touchcancel", "pointercancel"]) {
+    await sc.evaluate((el) => (el.scrollTop = 0));
+    await page.waitForTimeout(150);
+    const scBox = await sc.boundingBox();
+    const b = await rowBox("Row 03").boundingBox();
+    const x = b.x + 60;
+    await page.mouse.move(x, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(420);
+    for (let k = 1; k <= 10; k++) {
+      await page.mouse.move(x, b.y + b.height / 2 + ((scBox.y + scBox.height - 8 - b.y) * k) / 10);
+      await page.waitForTimeout(25);
+    }
+    await page.waitForTimeout(500);
+    const wasDragging = (await page.locator("[data-dragging]").count()) === 1 && (await sc.evaluate((el) => el.scrollTop)) > 0;
+    if (how === "Escape") await page.keyboard.press("Escape");
+    else if (how === "touchcancel") await page.evaluate(() => window.dispatchEvent(new Event("touchcancel")));
+    else await page.evaluate(() => window.dispatchEvent(new PointerEvent("pointercancel", { pointerType: "mouse", bubbles: true })));
+    await page.waitForTimeout(120);
+    const s1 = await sc.evaluate((el) => el.scrollTop);
+    await page.waitForTimeout(700);
+    const s2 = await sc.evaluate((el) => el.scrollTop);
+    const cleared = !(await page.locator("[data-dragging]").count()) && !(await page.locator("[data-drop-line]").count());
+    const lifted = await page.evaluate(() => [...document.querySelectorAll("[data-row-id]")].some((e) => e.style.transform && e.style.transform !== "translateY(0px)"));
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    results12.push({ how, wasDragging, cleared, noShift: !lifted, scrollStopped: s1 === s2, order: (await rows()).join("|") === before });
+  }
+  await page.waitForTimeout(1500);
+  const savedSame = shape(content(id)) === savedBefore;
+  await sc.evaluate((el) => (el.scrollTop = 0));
+  await page.waitForTimeout(150);
+  const top = (await rowBox("Row 01").boundingBox()).y;
+  await holdDrag(rowBox("Row 02"), top + 4);
+  const nextWorks = (await rows()).slice(0, 2).join("|") === "Row 02|Row 01";
+  check(
+    "V4-12. Cancelling an active, auto-scrolling drag by Escape, a cancelled touch or a cancelled mouse pointer leaves no lifted row, line or shifted rows, stops the scrolling, keeps the order and the saved draft, and letting go afterwards does nothing; the next drag works",
+    results12.every((r) => r.wasDragging && r.cleared && r.noShift && r.scrollStopped && r.order) && savedSame && nextWorks,
+    JSON.stringify({ results12, savedSame, nextWorks }),
+  );
+}
+
+// V4-13: letting go (or a cancelled touch) while the drag is still being set up: the hold has completed and its
+// measuring frames are queued, then the gesture ends before they run. When they do run, no drag starts. Then the next
+// drag works.
+{
+  const holdFrames = () =>
+    page.evaluate(() => {
+      window.__q = [];
+      window.__raf = window.requestAnimationFrame;
+      window.__caf = window.cancelAnimationFrame;
+      window.requestAnimationFrame = (cb) => window.__q.push(cb) + 1e6;
+      window.cancelAnimationFrame = (n) => (n > 1e6 ? (window.__q[n - 1e6 - 1] = null) : window.__caf(n));
+    });
+  const queued = () => page.evaluate(() => window.__q.filter(Boolean).length);
+  const runFrames = () =>
+    page.evaluate(() => {
+      for (let i = 0; i < 6; i++) {
+        const q = window.__q;
+        window.__q = [];
+        q.forEach((cb) => cb && cb(performance.now()));
+      }
+      window.requestAnimationFrame = window.__raf;
+      window.cancelAnimationFrame = window.__caf;
+    });
+  const before = (await rows()).join("|");
+  const results13 = [];
+  for (const how of ["release", "touchcancel"]) {
+    await holdFrames();
+    const b = await rowBox("Row 05").boundingBox();
+    await page.mouse.move(b.x + 60, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(420);
+    const inSetup = (await queued()) > 0 && !(await page.locator("[data-dragging]").count());
+    if (how === "release") await page.mouse.up();
+    else await page.evaluate(() => window.dispatchEvent(new Event("touchcancel")));
+    await runFrames();
+    await page.waitForTimeout(400);
+    const none =
+      !(await page.locator("[data-dragging]").count()) && !(await page.locator("[data-drop-line]").count()) && !(await page.locator("[data-line-box]").count());
+    if (how !== "release") await page.mouse.up();
+    await page.waitForTimeout(300);
+    results13.push({ how, inSetup, none, order: (await rows()).join("|") === before });
+  }
+  const top = (await rowBox("Row 02").boundingBox()).y;
+  await holdDrag(rowBox("Row 03"), top + 4);
+  const nextWorks = (await rows()).slice(0, 2).join("|") === "Row 03|Row 02";
+  check(
+    "V4-13. Letting go, or a cancelled touch, while the drag is being set up (hold done, measuring frames queued) starts no drag when those frames run: no lifted row or line, the row isn't selected, the order is unchanged; the next drag works",
+    results13.every((r) => r.inSetup && r.none && r.order) && nextWorks,
+    JSON.stringify({ results13, nextWorks }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
 await browser.close();
 cleanup();
 const failed = results.filter((r) => !r.ok);
