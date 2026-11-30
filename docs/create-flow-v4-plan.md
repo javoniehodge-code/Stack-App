@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V6 are delivered (see their status below); V7–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V7 are delivered (see their status below); V8–V10 are pending.
 
 ## Start here
 
@@ -292,6 +292,41 @@ Acceptance is AC-8.1–8.6, dismissal by Done/tab/scrim/Escape, keyboard focus/r
 Replace the red Finalize box with faded, tappable Publish and first-problem feedback. Keep validation on Build, the title sheet, save queue and confirmed publication checks. Reuse the existing retry and publish-status machinery rather than replacing it with the prototype's simplified success/failure assumption.
 
 Acceptance is AC-9.2–9.6, a title-sheet value surviving failure/refresh, loss of the save response, loss of the publish response, unknown status and late replies. Repeat taps/retries produce one Stack. Categories and city can stay empty. Validate the same rules at the server boundary.
+
+**Decisions (Nov 30):**
+
+- **No red box.** Finalize no longer lists problems or shows "Fix N things on this page to publish." under Publish. Publish is faded (40%) while something needs fixing, but still tappable: a tap toasts the first problem with "(+N more)", and Build's red counters show where (unchanged).
+- **The failure stages stay distinct** (as the plan requires), worded as the design's #29 where that's true:
+  - the draft didn't save, so nothing was sent: "Couldn't publish" with the existing save wording, Try again and Keep editing (unchanged);
+  - the publish was sent with no answer, and the status check says it's still a draft: now the "Couldn't publish" sheet from #29, "Your stack is safe as a draft. Check your connection and try again.", with Try again and Keep editing (it was a toast);
+  - the check fails too: "Publish status unknown" with only Check again (unchanged; editing stays closed).
+- **Server boundary: already in place, so no migration.** Every rule the app checks before publishing is also refused by the server: the stacks table's write trigger (title 60, description 160, on every path including the older `save_stack`), `normalize_sections` (15 items, 5 sections, heading 80, subheading 100, 3 tags, tag 20, 2 links, one price) and `check_publishable` (a title, an item, no empty section, city 80). V7 adds a check that proves it rather than a change.
+- Editing a published Stack keeps Save & exit until V8; it loses the red box too.
+
+**Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone:
+
+- V7-1 (AC-9.2, #24): with a 62-character title, Build shows the red counter. Finalize has no red box and no "Fix … to publish" line. Publish is faded but tappable: a tap toasts "Title is 2 over 60 characters." and sends nothing (no publish request, no Stack). With a second problem the toast adds "(+1 more)".
+- V7-2: after ‹ Edit and shortening the title, Publish is full strength and publishes.
+- V7-3 (AC-9.3): with category, city and theme untouched, Publish works.
+- V7-4 (AC-9.4, #25): with no title, Publish opens "Name your Stack to publish". Its Publish is off (a tap sends nothing) until something is typed; Not now closes it with nothing published.
+- V7-5: a title typed in that sheet survives a failed publish and a refresh (publish-checks 10, kept).
+- V7-6 (AC-9.5, save stage): the draft save fails: "Couldn't publish" with the save wording, Try again and Keep editing, "Not saved · Retry", no Stack. Try again publishes exactly one Stack.
+- V7-7 (AC-9.5, publish stage, #29): the publish's reply is lost and the check says it's still a draft: the "Couldn't publish" sheet says "Your stack is safe as a draft. Check your connection and try again." with Try again and Keep editing. Keep editing returns to Finalize with everything kept; Try again publishes exactly one Stack.
+- V7-8: unknown status keeps editing closed with only Check again (publish-checks 6b and 7b, kept).
+- V7-9: late replies: a publish committing during the check opens the live Stack; one arriving after "still a draft" is refused (publish-checks 7c and 7d, kept).
+- V7-10: tapping Publish three times fast, and Try again twice fast, makes exactly one Stack.
+- V7-11 (server): publish_draft and apply_stack_edit refuse a 61-character title; save_stack refuses to publish a 200-character description; 16 items, 6 sections, an 81-character heading and 4 tags are refused; a 60-character title publishes.
+- V7-12: editing a published Stack with a problem: no red box, Save & exit faded, a tap toasts the first problem and saves nothing.
+- Existing suites keep passing; publish-checks steps that read the red box read the toast instead.
+
+**Status: delivered Nov 30.**
+
+- Finalize's red "Fix this before publishing" box and the "Fix N things on this page to publish." line under Publish are gone. Publish (and Save & exit when editing) stays faded at 40% but tappable, and a tap toasts the first problem with "(+N more)", as before.
+- A publish whose reply is lost and that the server confirms is still a draft now shows "Couldn't publish · Your stack is safe as a draft. Check your connection and try again." with Try again and Keep editing (screenshot 29; it was a toast). The failed-save sheet keeps its own wording and gets the same 📡 tile. "Publish status unknown" is unchanged.
+- One publish at a time: a guard in `doPublish` ignores taps that land before the button shows it's busy. Without it, three taps in one moment sent three publish requests (the server's draft and attempt checks still kept it to one Stack).
+- Reused unchanged: `publishProblems`, the title sheet, the save queue, `publish_status`, attempt ids, `settlePublish` and its unknown state. No server change: the server already refuses every rule the app checks (V7-11 proves it).
+- Checks: new `publish-feedback.e2e.mjs`, V7-1 to V7-4, V7-6, V7-7 and V7-10 to V7-12, 9/9; V7-5, V7-8 and V7-9 are publish-checks 10, 6b, 7b, 7c and 7d. RESULTS
+- Not verified: real phones and a real airplane mode (the browser's connection is cut per request instead).
 
 ### V8 — Publish an edit safely
 

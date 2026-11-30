@@ -677,7 +677,7 @@ export default function CreateScreen({
   // A publish that failed, while its sheet is open: its title, and whether the draft couldn't be saved ("save", so
   // nothing was published) or the publish's outcome is unknown ("unknown": no answer, and the check failed too;
   // `again` once Check again has failed as well).
-  const [publishFailed, setPublishFailed] = useState<{ title: string; kind: "save" | "unknown"; again?: boolean } | null>(null);
+  const [publishFailed, setPublishFailed] = useState<{ title: string; kind: "save" | "draft" | "unknown"; again?: boolean } | null>(null);
   const [titleDraft, setTitleDraft] = useState("");
   const [save, setSave] = useState<SaveState>(initial.id ? "saved" : "idle");
   const [published, setPublished] = useState<string | null>(null);
@@ -1638,7 +1638,20 @@ export default function CreateScreen({
     setShareOpen(true);
   }
 
+  // One publish at a time: taps that land before the button shows it's busy (or a second Try again) do nothing, so
+  // repeated taps make one Stack (V7). The server's attempt ids cover anything that still gets through.
+  const publishing = useRef(false);
   async function doPublish(title: string) {
+    if (publishing.current) return;
+    publishing.current = true;
+    try {
+      await publishOnce(title);
+    } finally {
+      publishing.current = false;
+    }
+  }
+
+  async function publishOnce(title: string) {
     // A title from the "Name your Stack" sheet becomes the Stack's title right away, so it stays after a failure.
     if (title !== work.title) edit((w) => ({ ...w, title }));
     setBusy(true);
@@ -1686,10 +1699,12 @@ export default function CreateScreen({
     const status = await publishStatus();
     setBusy(false);
     if (status === "live") return finishPublish(title);
+    // Confirmed still a draft (the server stops this attempt if it arrives later): safe to say so, and to try again
+    // or keep editing (V7, screenshot 29).
     if (status === "draft") {
-      setPublishFailed(null);
       settle(null);
-      toast("Couldn't publish. Your stack is still a draft. Check your connection and try again.");
+      focusId.current = "retry";
+      setPublishFailed({ title, kind: "draft" });
       return;
     }
     focusId.current = "retry";
@@ -1904,29 +1919,21 @@ export default function CreateScreen({
   const titleCount = counter("", work.title.trim().length, MAX_TITLE);
   const descCount = counter("", work.description.trim().length, MAX_DESCRIPTION);
   const fin = finalChoices(work);
-  // Finalize's red box, and the reason under Publish while it can't publish (spec, Flow 1 Publish).
+  // While something needs fixing, Finalize's main button is faded but still tappable: a tap toasts the first problem
+  // (create flow v4, V7; screenshot 24). There's no list of problems on Finalize; Build's red counters show where.
   const problems = publishProblems(work);
-  const blockedWhy = !problems.length
-    ? ""
-    : `Fix ${problems.length === 1 ? "1 thing" : `${problems.length} things`} on this page to publish.`;
-  // Finalize's main button: Publish, or Save when editing a published Stack (agreed Nov 27: editing goes through
-  // Finalize too), with the reason under it while something needs fixing.
+  // Finalize's main button: Publish, or Save & exit when editing a published Stack (agreed Nov 27: editing goes
+  // through Finalize too).
   const publishButton = (
     <div className={s.fzPublishWrap}>
       <button
         className={s.fzPublish}
         aria-disabled={problems.length > 0}
-        aria-describedby={blockedWhy ? "publish-why" : undefined}
         disabled={busy}
         onClick={target ? () => applyEdit(false) : publish}
       >
         {target ? (busy && !shareOpen ? "Saving…" : "Save & exit") : busy ? "Publishing…" : "Publish"}
       </button>
-      {blockedWhy && (
-        <div id="publish-why" className={s.fzWhy}>
-          {blockedWhy}
-        </div>
-      )}
     </div>
   );
   // Editing: Save & share (the update), under Finalize's footer.
@@ -2567,17 +2574,6 @@ export default function CreateScreen({
             />
             <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 
-            {/* Until V7, what blocks publishing is listed here. */}
-            {problems.length > 0 && (
-              <div className={s.fixBox} role="alert">
-                <div className={s.fixTitle}>{problems.length === 1 ? "Fix this before publishing:" : `Fix ${problems.length} things before publishing:`}</div>
-                <ul className={s.fixList}>
-                  {problems.map((t, i) => (
-                    <li key={i}>{t}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
 
             {/* The settings bar (V6, screenshots 14–22): sticky at the bottom of the scroll, centred under a short card.
                 Its panel rises out of it, sharing its border, over the dimmed card. */}
@@ -2922,15 +2918,22 @@ export default function CreateScreen({
         </div>
       )}
 
-      {publishFailed?.kind === "save" && (
+      {/* Couldn't publish (V7, screenshot 29): the draft didn't save, so nothing was sent; or the publish was sent and
+          the server confirmed it's still a draft. Either way it's safe to try again or keep editing. */}
+      {(publishFailed?.kind === "save" || publishFailed?.kind === "draft") && (
         <div className={s.scrim} onClick={() => setPublishFailed(null)}>
           <div className={s.sheet} onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-labelledby="fail-title" aria-describedby="fail-text">
             <div className={s.grabber} />
+            <div className={s.failIcon} aria-hidden>
+              📡
+            </div>
             <div id="fail-title" className={s.sheetTitle}>
               {"Couldn't publish"}
             </div>
             <div id="fail-text" className={s.sheetText}>
-              {"Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again."}
+              {publishFailed.kind === "save"
+                ? "Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again."
+                : "Your stack is safe as a draft. Check your connection and try again."}
             </div>
             <button data-fid="retry" className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => requireAuth(() => doPublish(publishFailed.title), "Sign in to publish this stack and share it with others.")}>
               {busy ? "Publishing…" : "Try again"}

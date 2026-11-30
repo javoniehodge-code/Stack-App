@@ -1505,35 +1505,6 @@ button.tagChip {
 }
 
 /* Finalize's red box, as in the design: "Fix N things before publishing:" and each problem. */
-.fixBox {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 2px solid oklch(50% 0.2 25);
-  background: oklch(97% 0.03 25);
-}
-.fixTitle {
-  font-size: 13px;
-  font-weight: 800;
-  color: oklch(42% 0.18 25);
-  margin-bottom: 6px;
-}
-.fixList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.fixList li {
-  display: flex;
-  gap: 6px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: oklch(22% 0.04 300);
-  padding: 2px 0;
-}
-.fixList li::before {
-  content: "•" / "";
-}
 
 .fzPublish:disabled {
   opacity: 0.6;
@@ -2365,4 +2336,19 @@ button.tagChip {
   .fzPanelInner {
     animation: none;
   }
+}
+
+/* "Couldn't publish" (V7, screenshot 29): the satellite dish in a pink tile. */
+.failIcon {
+  width: 52px;
+  height: 52px;
+  margin: 4px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(94% 0.04 15);
+  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  font-size: 26px;
 }

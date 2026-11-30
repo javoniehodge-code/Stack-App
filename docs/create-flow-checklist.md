@@ -212,7 +212,11 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - Browser Back is unchanged (Q8 still open). Editing a published Stack shows Theme and Category only until V8.
   - Automated, in Chromium set up as a phone, on the test environment: settings-panels 14/14, finalize-preview 12/12 (V5-8/9/11 open the tabs), finalize 23/23 (theme, category and privacy steps open their tab; 4a reads the new toast; 14 ignores content clipped inside the sideways rows), picks 45/45, publish-checks 18/18, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
   - Not checked on a real phone.
-- [ ] V7 Publish feedback and recovery through the new UI.
+- [x] V7 Publish feedback and recovery through the new UI.
+  - No red box: Publish is faded while something needs fixing and a tap toasts the first problem "(+N more)". A publish confirmed still a draft now shows the "Couldn't publish · safe as a draft" sheet with Try again and Keep editing; a failed save and an unknown status keep their own sheets. One publish at a time, however many taps.
+  - The server already refused everything the app checks; V7 adds a check proving it (no migration).
+  - Automated, in Chromium set up as a phone, on the test environment: RESULTS
+  - Not checked on a real phone or with a real airplane mode (the connection is cut in the browser).
 - [ ] V8 Publish edits with atomic settings, conflicts, stable identity and stable chronology.
 - [ ] V9 Share update removed across editor, banners and reachable backend paths.
 - [ ] V10 Published screen, entry-point checks and real-device validation.
