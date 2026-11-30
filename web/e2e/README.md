@@ -14,7 +14,7 @@
 
 The binaries came from the official Docker Hub images, checked against their layer digests. Docker itself wasn't available.
 
-Use PostgREST v16.6 (or later). On v13.0.4 a function that raises `40001` (`publish_stack_edit`'s "this stack changed on another device") gets no answer: PostgREST holds the request instead of returning the error, so the editor stays on Publishing… and edit-publish's V8-6 times out (seen Nov 30, re-run on v16.6: 14/14). If Docker Hub refuses with its pull rate limit, Google's mirror of it (`mirror.gcr.io`) serves the same images; check each layer against its digest.
+Use production's PostgREST version: 14.5 (Nov 30; read it with `select application_name from pg_stat_activity where application_name ilike 'postgrest%';`). Versions differ in how they treat errors: 13.0.4 and 14.5 retry a function's `40001` (serialization failure) without answering, and 16.6 returns it. This is why the editor's conflict refusal uses `PT409` (see `docs/edit-conflict-release.md`). If Docker Hub refuses with its pull rate limit, Google's mirror of it (`mirror.gcr.io`) serves the same images; check each layer against its digest.
 
 `reconcile-guard.test.mjs` also needs the test Postgres to listen on `127.0.0.1` (its TCP case) and an empty, unmarked `stack_test_r3` database (`UNMARKED_DB`).
 

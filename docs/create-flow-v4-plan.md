@@ -380,6 +380,18 @@ This slice removes editor Save/Share controls and stops exposing the share-note 
 - Checks: new `edit-publish.e2e.mjs`, V8-1 to V8-11 and V8-13 to V8-15, 14/14; V8-12 by hand on the test database (above). edit-publish 14/14, publish-feedback 9/9 (V7-12 taps the faded Publish), publish-checks 18/18, settings-panels 14/14 (V6-12 has the Privacy tab and publishes), finalize-preview 12/12, finalize 23/23 (edits publish; 13 and 16 end with Done on the profile; 12a's old draft starts from the Stack's version), picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22 (14: the Stack keeps its place in For you), the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
 - Not verified: real phones; production (no production migration was run).
 
+**Follow-up (Nov 30): the two-device conflict hung in production.** `publish_stack_edit` refused a changed Stack with SQLSTATE `40001`. That code means "serialization failure", and PostgREST 14.5 (production's version) retries it: the request never answers, the editor stays on Publishing…, and the retries continue about 3,000 times a second on one database connection after the person gives up. (The V8 checks ran on PostgREST 16.6, which returns it.) Nobody had hit it in production (no such loop running, read-only check).
+
+- **Fix:** the refusal uses `PT409` instead (PostgREST answers HTTP 409 Conflict, and never retries it). Migration `20261207000000_edit_conflict_code.sql` redefines `publish_stack_edit` only, with the same signature and grants; nothing else changes. The editor shows the dialog for `PT409`, and still for `40001`.
+- **Checks (written before coding):**
+  - C-1: on PostgREST 14.5, edit-publish's V8-6 and V8-7 (theme or privacy changed on another device: the dialog, Cancel, Replace) pass. They fail on the current code.
+  - C-2: through the API on 14.5, a stale publish answers within a second with HTTP 409 and code `PT409`, and the database shows no retry loop afterwards.
+  - C-3: V8-11's database refusals still hold (stale refused, force replaces, owner only, nothing written on a failure).
+  - C-4: the migration applies to the test database, its rollback restores the V8 function (`40001`), and it applies again.
+  - C-5: an app without this change, on the new database: a conflict shows "Couldn't publish · Your edits are safe" (it checks edit_status), and doesn't hang.
+  - The full set passes on 14.5.
+- **Status (Nov 30):** C-1 to C-5 pass on PostgREST 14.5 (edit-publish 14/14; V8-6 timed out before the fix). Release steps and rollback: `docs/edit-conflict-release.md`. Applied to production Nov 30; the app ships with its merge. Full set on 14.5 passes.
+
 ### V9 — Remove Share update presentation and resurfacing
 
 Finish removal across real Stack pages, feed cards, shared helpers and backend paths. Keep the normal content Updated date. Preserve existing `shared_at`, `update_note`, `feed_at` and manual order history unless a separately reviewed migration is necessary for the specific removal outcome. Do not re-sort old posts by wiping dates.
