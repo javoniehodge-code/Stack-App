@@ -123,6 +123,9 @@ export type DraftLine = {
   tags?: string[];
   links?: PickLink[];
   legacyUrls?: string[];
+  /** An id the server page gave a line saved before picks had ids (withPickIds); it becomes the pick's id when the
+   *  editor converts the line, so the server's HTML and the browser agree on it. Not saved. */
+  pendingId?: string;
 };
 /** `headed` is whether the section shows a heading (the first section can go without one). */
 export type DraftSection = { label: string; headed?: boolean; lines: DraftLine[] };

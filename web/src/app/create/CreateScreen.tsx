@@ -205,8 +205,8 @@ function toPick(l: DraftLine): Line {
   }
   const legacyUrls = textLinks(text).links;
   return {
-    // An older line's id is given by the server page (withPickIds), so the server and the browser agree on it.
-    id: l.id && UUID.test(l.id) ? l.id : crypto.randomUUID(),
+    // An older line's new id comes from the server page (withPickIds), so the server and the browser agree on it.
+    id: l.id && UUID.test(l.id) ? l.id : l.pendingId && UUID.test(l.pendingId) ? l.pendingId : crypto.randomUUID(),
     text,
     sub: oneLine(l.note ?? "").trim(),
     links,

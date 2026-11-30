@@ -240,11 +240,6 @@ check(
   lines(id)[1]?.id === pickId && lines(id)[0]?.text === "El Huequito" && lines(id)[1]?.note === "Trompo tacos until 3am." && lines(id)[1]?.tags?.length === 3 &&
     !(await page.getByRole("button", { name: "Edit", exact: true }).count()),
 );
-// Back in the original order for the checks below.
-await page.getByText("Taquería Orinoco", { exact: true }).click();
-await page.keyboard.press("Alt+ArrowUp");
-await until(page, id, (ls) => ls[0]?.id === pickId);
-await page.getByRole("button", { name: "Done", exact: true }).first().click();
 
 // 7. Publishing: the stack keeps each pick's id, subheading and tags, and its page shows them.
 await page.getByRole("button", { name: "Finalize" }).click();

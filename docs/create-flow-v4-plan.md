@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1, V2 and V3 are delivered (see their status below); V4–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V4 are delivered (see their status below); V5–V10 are pending.
 
 ## Start here
 
@@ -195,6 +195,17 @@ Acceptance is AC-5.1–5.3, AC-6.1–6.3 and AC-3.3. Check the first/last positi
 - V4-10 (AC-3.3): no Edit button, no Reorder or Delete modes, no trash on any pick or heading, and no Finalize › Order. Removing still works by clearing and Backspace, with the toolbar's Undo (V2).
 - V4-11: draft recovery. After a refresh, the dropped order, headings, ids, text, links and tags are as they were, and so is the Finalize › Preview order.
 - Existing suites keep passing. Steps that used Edit › Reorder/Delete, trash or Finalize › Order move to the replacements.
+
+**Status: delivered Nov 30.**
+
+- **Drag:** press and hold an unselected pick or a section heading for 0.3 s (a light haptic where supported); moving more than 8px first is a scroll. The lifted row is a white card with an ink outline and shadow, and stays within the list. The other rows slide aside (160 ms; none with Reduce Motion) and a 3px pink line marks the landing gap. The landing place follows the finger even past the ends of the list. Near the scroll area's top or bottom edge the list scrolls by itself. Escape cancels. The drop selects nothing.
+- **A heading moves by itself.** `reorderRows` treats picks and headings as one list of rows and regroups: the picks below each heading are its picks; picks above the first heading are ungrouped. Ids, text, links and tags travel untouched.
+- **Keyboard and assistive path:** Alt+↑/↓ on a pick (selected, or a focused row) uses `moveLine`; on a heading it uses `moveHeading`. The selected heading's ↑/↓ buttons (32px, 2px ink outline) use `moveHeading` too, and fade at 30% when no move is possible.
+- **Retired:** the Edit button and its Reorder and Delete modes, the trash on picks and headings, Finalize › Order (`moveSection`, `deleteLine`, `removeSection`, `toggleArrange`, `pickEditMode` and their styles). Removing is by clearing and Backspace with the toolbar's Undo (V2).
+- **Hydration ids:** sections loaded from a draft now get position-based ids (`sec-0`, …), and lines saved before picks had ids get a `pendingId` from the server page (`withPickIds`). Before, both were made separately on the server and in the browser, so the page pointed at ids the editor didn't have, and those rows couldn't be dragged or focused.
+- Reused: `moveLine`, `moveHeading`, `select`/`prune`, `edit()` autosave, the existing focus effect and the selection rules.
+- Checks: new `reorder.e2e.mjs`, V4-1 to V4-11, 11/11. `picks` 45/45 (its Edit-menu delete and reorder checks now use Alt+↓, Backspace and the toolbar's Undo), `finalize` 23/23 (Order now on Build; section step uses the heading's ↑), `publish-checks` 18/18 (heading removed with Backspace), `drafts` 32/32, `build-typing` 15/15, `location` 11/11, `links` 9/9, and the three unit tests.
+- Not verified: real phones (long-press against iOS text selection and the scroll gesture, the haptic). Touch drag is handled through pointer and touch events but was tested with a mouse pointer in Chromium.
 
 ### V5 — Finalize preview and bottom actions
 
