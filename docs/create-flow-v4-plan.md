@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V9 are delivered (see their status below); V10 is pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V10 are delivered (see their status below). Real-device validation (iOS Safari, Android Chrome) is pending, tracked separately: [phone testing checklist](phone-testing-checklist.md).
 
 ## Start here
 
@@ -426,6 +426,29 @@ Acceptance is absence of the old controls, cooldown/note copy and banners across
 Reuse the current three-action Published screen, changing only what the new paths require. Start another creates a fresh local Build, title focus and new identity on first save. Done opens Profile › Stacks without bumping an edit. Share uses the actual published ID/canonical URL and correct visibility behavior.
 
 Acceptance is AC-12.1–12.2, new and edited success paths, and all previously agreed draft/status/slug protections. Use signed-out, owner, second-account and blocked-account roles for changed access paths. Record phone/browser/width and real-device keyboard results separately from Chromium emulation. The source QA includes both iOS Safari and Android Chrome. Report unavailable device checks explicitly.
+
+**Trace (Nov 30).** The three-action Published screen exists ("Your Stack is live", title · count, Share your Stack, Start another stack, Done) and is reached by both paths: `finishPublish` (new) and `finishEdit` (V8). Share uses the loaded Stack's readable address (`stackPath`), opening the share sheet, or the system share / copy link before it loads. A private Stack asks to change its privacy first. Start another is a full load of `/new` (a blank draft, new id, caret in the title). Done is `router.replace("/profile")`, whose default tab is Stacks. AC-12.2 (two links, the third refused, auto-links) is already covered by picks checks 12–15. The only existing Published-screen check is picks 18d (the three buttons exist).
+
+**Checks (written before coding, Nov 30).** A new suite, `published.e2e.mjs`, in Chromium set up as a phone:
+
+- V10-1 (AC-12.1, new): publishing a new Stack shows Your Stack is live with its title and count, and the three actions. The address is the Stack's `/{username}/{slug}`.
+- V10-2 (Share, public): Share your Stack opens the share sheet with that address. A signed-out visitor and a second account open it and see the Stack.
+- V10-3 (Start another): a fresh Build with an empty title holding the caret. Nothing from the published Stack. No draft until something is typed; the first save makes a new draft (new id) and leaves the published Stack alone.
+- V10-4 (Done, new): Profile › Stacks, with the new Stack first.
+- V10-5 (edit): publishing an edit shows the same screen. Share uses the same address (slug unchanged). Done shows the Stack in the same place as before, not moved first. Start another opens a fresh Build, not the edit.
+- V10-6 (privacy): an Unlisted Stack's Share opens the sheet, and the link works signed out. A Private one asks to change its privacy instead of sharing, and its address shows nothing to a signed-out visitor or a second account.
+- V10-7 (blocked): an account the author blocked opens the shared address and doesn't see the Stack.
+- V10-8 (widths): at 320, 390 and 430 px wide and on a 1280 px desktop, the three actions are visible and tappable, with nothing cut off or scrolling sideways.
+- Real phones (iOS Safari, Android Chrome), and their keyboards: not available here; listed as not run.
+- Existing suites keep passing (full set on the final commit).
+
+**Status: delivered Nov 30** (no app or database change: the screen already met V10; this delivery adds its checks).
+
+- Full set on the final code, in Chromium set up as a phone, on the disposable test environment with production's PostgREST (14.5): published 8/8, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45 (AC-12.2's links: checks 12–15), location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the guard, callback, old-draft recovery and reconcile-guard tests, and the 7 database tests.
+- Viewports checked in Chromium only: 320×640, 390×844, 430×932 (phones, touch) and 1280×800 (desktop).
+- Not run: `legacy-draft old|new` (drafts unchanged).
+- **Real-device validation: pending** (separate from this delivery). iOS Safari and Android Chrome, keyboards, touch dragging, the system share sheet and real connection loss: [phone testing checklist](phone-testing-checklist.md).
+- Found, not changed (outside V10): the `unlisted` setting is "Unlisted" in the spec and Finalize but "Invite Only" on the privacy sheet, share sheet, profile and Manage stacks.
 
 ## Verification and release discipline
 

@@ -227,7 +227,11 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - The "Updated: note" banner is gone from feed cards and the Stack page, with its unused types and fields. No migration: nothing writes the old columns since V8, and older shares keep their place.
   - Automated, in Chromium set up as a phone, on the test environment: share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79 (with the Google stand-in), the guard, callback and old-draft recovery tests, reconcile-guard, and the database tests (share_update_retired, drafts, pick_model, finalize, email_code_sign_in, gmail_alias_accounts, reconcile_email_keys). Build, tsc and eslint pass.
   - Not checked on a real phone or in production.
-- [ ] V10 Published screen, entry-point checks and real-device validation.
+- [x] V10 Published screen and entry-point checks (implementation complete; real-device validation is the separate item below).
+  - The Published screen already met V10 (new and edit paths, Share's address and privacy, Start another, Done); `published.e2e.mjs` 8/8 covers it with signed-out, second and blocked accounts and at 320–430 px and a desktop.
+  - Full set on the final code: published 8/8, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45 (AC-12.2's links: checks 12–15), location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the guard, callback, old-draft recovery and reconcile-guard tests, and the 7 database tests.
+  - Not checked on real iOS Safari or Android Chrome (no devices); Chromium emulation only.
+- [ ] Real-device validation of the whole create/edit flow (iOS Safari, Android Chrome): **pending**. Not done for any of V1–V10, which were verified in Chromium phone emulation only. Use `docs/phone-testing-checklist.md` and record results in its table. It includes the production two-device check for the edit-conflict fix.
 
 ## Finalize › Preview (agreed Nov 29, replaced by V5 on Nov 30)
 

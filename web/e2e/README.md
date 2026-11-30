@@ -64,6 +64,7 @@ node web/e2e/drafts.e2e.mjs          # drafts: autosave, own address, retries, l
 node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Return/Backspace/Done/tap-away, the toolbar's Undo, phone return keys
 node web/e2e/location.e2e.mjs        # create flow v4 V3: Location on Build, the city chip, not a place, Remove, publishing with and without a city
 node web/e2e/reorder.e2e.mjs         # create flow v4 V4: drag to reorder (rows make room, a line shows the spot), headings move alone, Alt+arrows, heading ↑/↓
+node web/e2e/published.e2e.mjs       # create flow v4 V10: the Published screen after a new Stack and an edit (Share's address and privacy, signed out, a second and a blocked account; Start another; Done), at 320–430 px and on a desktop. Run it alone: it publishes public Stacks
 node web/e2e/share-update.e2e.mjs       # create flow v4 V9: no Updated: banner or Share update copy anywhere (a Stack shared before the feature was retired included), and edits never move a Stack in For you, Following (with a repost) or the profile (manual order, featured)
 node web/e2e/edit-publish.e2e.mjs       # create flow v4 V8: publishing an edit (settings and privacy in one write, same address, no move), two-device conflicts, lost and late replies, the database's refusals (needs migration 20261206000000)
 node web/e2e/publish-feedback.e2e.mjs   # create flow v4 V7: faded Publish and its toast, the title sheet, Couldn't publish (save and still-a-draft), one Stack per tap burst, the server's limits
