@@ -81,9 +81,12 @@ type LineSpot = { secId: string; si: number; prevId: string | null; nextId: stri
 type Removal = { kind: "line"; line: Line; at: LineSpot } | { kind: "heading"; head: { id: string; label: string }; lineIds: string[]; si: number };
 /** Return, from a key press or from a phone keyboard's input event, but not while composing (IME). */
 const isReturnKey = (e: React.KeyboardEvent) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229;
-const isReturnInput = (e: React.ChangeEvent) => {
-  const t = (e.nativeEvent as InputEvent).inputType;
-  return t === "insertParagraph" || t === "insertLineBreak";
+/** A return that arrived as an input event (phone keyboards): "return" to act on it, "composing" (IME) to ignore it
+ *  entirely, so nothing moves, is added, is removed or is written. Null for any other input. */
+const returnInput = (e: React.ChangeEvent): "return" | "composing" | null => {
+  const ne = e.nativeEvent as InputEvent;
+  if (ne.inputType !== "insertParagraph" && ne.inputType !== "insertLineBreak") return null;
+  return ne.isComposing ? "composing" : "return";
 };
 /** Backspace with the caret at the very start of an empty field. */
 const isBackspaceOnEmpty = (e: React.KeyboardEvent<HTMLTextAreaElement>) =>
@@ -1877,7 +1880,8 @@ export default function CreateScreen({
               rows={1}
               value={work.title}
               onChange={(e) => {
-                if (isReturnInput(e)) return void caretTo("desc");
+                const r = returnInput(e);
+                if (r) return void (r === "return" && caretTo("desc"));
                 const v = oneLine(e.target.value);
                 edit((w) => ({ ...w, title: v }));
               }}
@@ -1905,7 +1909,8 @@ export default function CreateScreen({
               rows={1}
               value={work.description}
               onChange={(e) => {
-                if (isReturnInput(e)) return toPicks();
+                const r = returnInput(e);
+                if (r) return void (r === "return" && toPicks());
                 const v = oneLine(e.target.value);
                 edit((w) => ({ ...w, description: v }));
               }}
@@ -1988,10 +1993,13 @@ export default function CreateScreen({
                                 readOnly={arranging}
                                 value={sec.label}
                                 onChange={(e) => {
-                                  if (isReturnInput(e)) return enterSec(sec);
+                                  const r = returnInput(e);
+                                  if (r) return void (r === "return" && enterSec(sec));
                                   const v = oneLine(e.target.value);
-                                  // Remember the words as typed, not as they're deleted, so Undo brings back the whole heading.
-                                  if (v.trim() && v.length >= sec.label.length) lastLabel.current.set(sec.id, v);
+                                  // Remember the latest name, but not the steps of deleting it (each one shorter and the start of the
+                                  // one before), so Undo after clearing brings back the name as it was, even a shorter replacement.
+                                  const trimming = v.length < sec.label.length && sec.label.startsWith(v);
+                                  if (v.trim() && !trimming) lastLabel.current.set(sec.id, v);
                                   edit((w) => ({ ...w, sections: w.sections.map((x) => (x.id === sec.id ? { ...x, label: v } : x)) }));
                                 }}
                                 onFocus={() => {
@@ -2152,7 +2160,8 @@ export default function CreateScreen({
                         };
                         // A phone keyboard's return can arrive only as an input event: same rules, no line break kept.
                         const change = (field: "text" | "sub") => (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-                          if (isReturnInput(e)) return enterLine(sec.id, l, field);
+                          const r = returnInput(e);
+                          if (r) return void (r === "return" && enterLine(sec.id, l, field));
                           writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste");
                         };
                         return (

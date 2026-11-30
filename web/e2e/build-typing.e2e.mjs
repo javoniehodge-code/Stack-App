@@ -334,6 +334,53 @@ check(
   JSON.stringify({ pr1, dValue, pr2, composing, pr3 }),
 );
 
+// V2-10b: the same input-event returns while composing (IME) are ignored everywhere a return would act: on a heading
+// with text (would move to its subheading), on the last subheading (would add a pick) and on a blank pick (would remove
+// it). Both kinds, insertParagraph and insertLineBreak: the caret stays, no pick is added or removed, no line break.
+const composingReturn = (kind) =>
+  page.evaluate((k) => {
+    // The caret has to be in a text field (an earlier event that wrongly moved it shows up as a failure below).
+    const el = document.activeElement;
+    if (!(el instanceof HTMLTextAreaElement)) return false;
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+    set.call(el, el.value + "\n");
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: k, isComposing: true }));
+    return true;
+  }, kind);
+const composed = [];
+const tryComposing = async (where) => {
+  for (const kind of ["insertParagraph", "insertLineBreak"]) {
+    const before = { caret: await caret(), picks: await picks() };
+    if (!(await composingReturn(kind))) {
+      composed.push({ where, kind, same: false, caretIn: before.caret.label });
+      continue;
+    }
+    await page.waitForTimeout(150);
+    const after = { caret: await caret(), picks: await picks() };
+    composed.push({
+      where,
+      kind,
+      same: after.caret.fid === before.caret.fid && after.picks.join("|") === before.picks.join("|") && !after.caret.value.includes("\n") && after.caret.value === before.caret.value,
+    });
+  }
+};
+await page.getByText("D", { exact: true }).click();
+await page.waitForTimeout(150);
+await press("End");
+await tryComposing("heading with text");
+await page.getByRole("textbox", { name: "Item subheading" }).click();
+await tryComposing("last subheading");
+await press("Enter");
+const blankForIme = await picks();
+await tryComposing("blank pick");
+await press("Enter");
+const afterIme = { picks: await picks(), open: await selected() };
+check(
+  "V2-10b. Input-event returns while composing (insertParagraph and insertLineBreak) do nothing on a heading, the last subheading or a blank pick: the caret stays, no pick is added or removed, no line break is kept",
+  composed.length === 6 && composed.every((c) => c.same) && blankForIme.join("|") === "AX|B|C|D|[]" && afterIme.picks.join("|") === "AX|B|C|D" && afterIme.open === 0,
+  JSON.stringify({ composed, blankForIme, afterIme }),
+);
+
 // V2-11: ids and content are unchanged by moving through picks, and a refresh restores everything (draft recovery).
 await page.waitForTimeout(1500);
 await settle();
@@ -354,6 +401,25 @@ check(
   "V2-11. Moving through picks with Return changes no pick id or text, and a refresh brings back every pick and the section (draft recovery)",
   !!id && shape(saved1) === shape(saved2) && /AX\/reason a/.test(shape(saved1)) && /Centro:/.test(shape(saved1)) && reloaded.join("|") === "AX|B|C|D" && (await page.getByRole("textbox", { name: "Section title" }).inputValue()) === "Centro",
   JSON.stringify({ saved: shape(saved1), reloaded }),
+);
+
+// V2-8b: Undo restores the latest name before clearing, even a shorter replacement made in one change (a paste or an
+// autocorrect): Centro → West, clear it, Backspace, Undo → West.
+await page.getByRole("textbox", { name: "Section title" }).click();
+await page.getByRole("textbox", { name: "Section title" }).fill("West");
+await page.waitForTimeout(100);
+await press("End");
+for (let i = 0; i < 4; i++) await press("Backspace");
+const clearedWest = await page.getByRole("textbox", { name: "Section title" }).inputValue();
+await press("Backspace");
+const westGone = await page.getByRole("textbox", { name: "Section title" }).count();
+await page.getByRole("button", { name: "Undo", exact: true }).click();
+await page.waitForTimeout(200);
+const westBack = await page.getByRole("textbox", { name: "Section title" }).inputValue().catch(() => "");
+check(
+  "V2-8b. After renaming Centro to West, clearing it and pressing Backspace, Undo brings back West (the latest name), not Centro",
+  clearedWest === "" && westGone === 0 && westBack === "West",
+  JSON.stringify({ clearedWest, westGone, westBack }),
 );
 
 // V2-5c: on a new Stack, Backspace on the empty first pick removes it and the caret goes to the description.
