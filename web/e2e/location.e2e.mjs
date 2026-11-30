@@ -91,7 +91,7 @@ const uid = await signUp(page, "a");
 
 const TODAY = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const draftId = () => (new URL(page.url()).pathname.match(/^\/drafts\/([0-9a-f-]{36})$/) || [])[1];
-const content = (id) => JSON.parse(sql(`select content from public.drafts where id = '${id}'`) || "null");
+const content = (id) => (id ? JSON.parse(sql(`select content from public.drafts where id = '${id}'`) || "null") : null);
 const stamp = (id) => sql(`select updated_at from public.drafts where id = '${id}'`);
 const stackRow = (id) => JSON.parse(sql(`select row_to_json(x) from (select is_place, location, status from public.stacks where id = '${id}') x`) || "null");
 async function untilDraft(id, ok) {
@@ -323,6 +323,52 @@ check(
   "V3-10. Editing the published Stack: the city change is saved in its edits draft while the live Stack keeps Mexico City, and publishing the edit sets Oaxaca",
   editDraft?.location === "Oaxaca" && editDraft?.isPlace === true && liveBefore === "Mexico City" && liveAfter === "Oaxaca",
   JSON.stringify({ edit: editDraft?.location, liveBefore, liveAfter }),
+);
+
+// V3-11: a city is content on its own. An untouched editor still makes no draft; saving only Mexico City on a fresh
+// Stack makes one (autosave), which a refresh, Exit and reopening all keep, and leaving asks first until it's saved.
+const draftsOf = () => sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
+const warns = () =>
+  page.evaluate(() => {
+    const e = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+const n0 = draftsOf();
+await page.goto(APP + "/new");
+await page.getByLabel("Title").waitFor();
+await page.waitForTimeout(2500);
+const emptyWarns = await warns();
+await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+await page.waitForURL((u) => !u.pathname.startsWith("/new"));
+const emptyLeft = draftsOf();
+await page.goto(APP + "/new");
+await page.getByLabel("Title").waitFor();
+await locationTool().click();
+await cityField.fill("Mexico City");
+await sheet.getByRole("button", { name: "Save" }).click();
+const warnsWhileSaving = await warns();
+await page.waitForURL(/\/drafts\//, { timeout: 10000 }).catch(() => {});
+const cityOnly = draftId();
+await untilDraft(cityOnly, (c) => c?.location === "Mexico City");
+await page.getByText("Saved just now").waitFor({ timeout: 10000 }).catch(() => {});
+const row11 = content(cityOnly);
+const savedQuiet = !(await warns());
+await page.reload();
+await chip("Mexico City").waitFor({ timeout: 10000 }).catch(() => {});
+const afterRefresh = { url: new URL(page.url()).pathname === `/drafts/${cityOnly}`, chip: await chip("Mexico City").isVisible() };
+await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+await page.waitForURL(/\/profile/, { timeout: 10000 }).catch(() => {});
+const exitToast = await page.getByText("Draft saved").first().isVisible().catch(() => false);
+const kept = cityOnly ? sql(`select count(*) from public.drafts where id = '${cityOnly}'`) : "0";
+await page.goto(APP + `/drafts/${cityOnly}`);
+await chip("Mexico City").waitFor({ timeout: 10000 }).catch(() => {});
+const reopened11 = await chip("Mexico City").isVisible();
+check(
+  "V3-11. An untouched editor makes no draft and doesn't ask on leaving; saving only Mexico City on a fresh Stack makes a draft (asks before leaving until saved), and a refresh, Exit (Draft saved) and reopening all keep it",
+  !emptyWarns && emptyLeft === n0 && warnsWhileSaving && !!cityOnly && row11?.location === "Mexico City" && row11?.isPlace === true && !(row11?.title ?? "").trim() && savedQuiet &&
+    afterRefresh.url && afterRefresh.chip && exitToast && kept === "1" && reopened11,
+  JSON.stringify({ emptyWarns, n0, emptyLeft, warnsWhileSaving, cityOnly, row11: { title: row11?.title, location: row11?.location, isPlace: row11?.isPlace }, savedQuiet, afterRefresh, exitToast, kept, reopened11 }),
 );
 
 await browser.close();

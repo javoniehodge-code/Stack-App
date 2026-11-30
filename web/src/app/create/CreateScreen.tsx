@@ -537,7 +537,9 @@ function shareInfo(t: EditTarget, now: number, changed: boolean) {
   return { can: true, hint: "Puts your stack back in the feed. You can share an update once every 7 days.", blocked: "" };
 }
 
-const hasContent = (w: Work) => !!(w.title.trim() || w.description.trim() || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l))));
+/** Whether there's anything worth keeping as a draft: a title, a description, a pick, or a city set with Location (V3).
+ *  Autosave, leaving the page, Exit and Save draft all go by this, so an untouched editor never makes a draft. */
+const hasContent = (w: Work) => !!(w.title.trim() || w.description.trim() || w.location.trim() || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l))));
 
 function caretEnd(el: HTMLElement) {
   const r = document.createRange();

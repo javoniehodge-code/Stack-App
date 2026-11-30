@@ -166,7 +166,8 @@ Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remo
 - Storage as in Q5. It reuses the draft's `location` and `isPlace`, `MAX_CITY`, `counter`, `finalChoices`, `publishProblems`, the link sheet's styles and `edit()` autosave. No schema or API change.
 - Finalize's "Is this Stack about a place?" question and City field are gone (AC-4.4). The city still shows in Finalize › Preview and on the Stack page, as before.
 - The toolbar now has seven buttons, so under the card they're slightly narrower than the design's six. They fit on phones 375px and wider; narrower ones scroll sideways.
-- Checks: new `location.e2e.mjs`, V3-1 to V3-10, 10/10. `finalize` 23/23 and `publish-checks` 18/18, with their city steps moved to Location via a `setCity` helper, and Finalize checked for no place question. `build-typing` 15/15, `drafts` 32/32, `picks` 48/48, `links` 9/9.
+- A city counts as draft content on its own (`hasContent`): on a fresh Stack, saving only a city makes a draft that autosave, a refresh, Exit and the leave-page warning all keep. An untouched editor still makes none.
+- Checks: new `location.e2e.mjs`, V3-1 to V3-11, 11/11. V3-11 is a city-only draft: saved, refreshed, exited and reopened, while an untouched editor makes none. It fails on the code before that fix. `finalize` 23/23 and `publish-checks` 18/18, with their city steps moved to Location via a `setCity` helper, and Finalize checked for no place question. `build-typing` 15/15, `drafts` 32/32, `picks` 48/48, `links` 9/9.
 - Not verified: real phones (the sheet with an on-screen keyboard). AC-4.4's city on the Finalize *card* waits for V5's card; today it's in Finalize › Preview.
 
 ### V4 — Drag, section arrows and removal of old controls
