@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders";
+import { useAuth, useBack, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
 import { FeedCardPreview } from "@/components/StackCards";
@@ -545,37 +545,7 @@ const sectionsArg = (w: Work) =>
     })),
   }));
 
-const WEEK = 7 * 86_400_000;
-const shortDay = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-/** What decides whether an edit changed the stack: the visible text, formats, links and tags, ignoring empty picks and spacing. */
-const contentKey = (w: Work) =>
-  JSON.stringify([
-    w.title.trim(),
-    w.description.trim(),
-    w.sections
-      .map(
-        (sec) =>
-          [
-            sec.headed ? sec.label.trim() : "",
-            sec.lines.filter((l) => !isEmpty(l)).map((l) => [l.text.trim(), l.sub.trim(), l.links.map((k) => [k.url, k.name.trim()]), l.format, l.tags]),
-          ] as const,
-      )
-      .filter(([, lines]) => lines.length),
-  ]);
-
-/** Whether an edited stack can share an update to the feed now: public only, once every 7 days, and only with a change. */
-function shareInfo(t: EditTarget, now: number, changed: boolean) {
-  if (t.visibility !== "public") return { can: false, hint: "Only public stacks can share updates to the feed.", blocked: "Only public stacks can share updates." };
-  const last = t.sharedAt ? Date.parse(t.sharedAt) : 0;
-  if (last && now - last < WEEK) {
-    const days = Math.ceil((last + WEEK - now) / 86_400_000);
-    const wait = `Share again in ${days} ${days === 1 ? "day" : "days"}.`;
-    return { can: false, hint: `${wait} Updates can be shared once every 7 days.`, blocked: wait };
-  }
-  if (!changed) return { can: false, hint: "Change something to share it as an update. You can share an update once every 7 days.", blocked: "Change something first, then share it as an update." };
-  return { can: true, hint: "Puts your stack back in the feed. You can share an update once every 7 days.", blocked: "" };
-}
 
 /** Whether there's anything worth keeping as a draft: a title, a description, a pick, or a city set with Location (V3).
  *  Autosave, leaving the page, Exit and Save draft all go by this, so an untouched editor never makes a draft. */
@@ -610,7 +580,6 @@ export default function CreateScreen({
 }) {
   const router = useRouter();
   const back = useBack();
-  const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
   // Build opens with one empty numbered pick, selected, below the title and description when there are no picks yet
@@ -677,7 +646,7 @@ export default function CreateScreen({
   // A publish that failed, while its sheet is open: its title, and whether the draft couldn't be saved ("save", so
   // nothing was published) or the publish's outcome is unknown ("unknown": no answer, and the check failed too;
   // `again` once Check again has failed as well).
-  const [publishFailed, setPublishFailed] = useState<{ title: string; kind: "save" | "draft" | "unknown"; again?: boolean } | null>(null);
+  const [publishFailed, setPublishFailed] = useState<{ title: string; kind: "save" | "draft" | "edit" | "unknown"; again?: boolean } | null>(null);
   const [titleDraft, setTitleDraft] = useState("");
   const [save, setSave] = useState<SaveState>(initial.id ? "saved" : "idle");
   const [published, setPublished] = useState<string | null>(null);
@@ -688,15 +657,10 @@ export default function CreateScreen({
   // A private stack can't be shared: Share offers the visibility sheet instead, as on the stack page.
   const vis = useVisibilityEditor(() => router.replace("/profile"));
   const [busy, setBusy] = useState(false);
-  // Edit mode: whether anything differs from the published stack (reopened edits already do), and the share sheet.
+  // Edit mode: whether anything differs from the published stack (reopened edits already do).
   const [edited, setEdited] = useState(!!(target && initial.id));
-  const [shareOpen, setShareOpen] = useState(false);
-  const [updateNote, setUpdateNote] = useState("");
-  // When the screen opened: enough precision for "share again in N days".
-  const [now] = useState(() => Date.now());
-  // The published stack's content, to tell whether anything changed.
-  const [liveKey] = useState(() => (target ? contentKey(fromDraft({ ...initial, ...target.live })) : ""));
-  const shareState = target ? shareInfo(target, now, contentKey(work) !== liveKey) : null;
+  // Edit mode (V8): the live Stack changed since this edit began (another device), for the title being published.
+  const [conflict, setConflict] = useState<string | null>(null);
   const selLine = sel?.kind === "line" ? (work.sections.flatMap((sec) => sec.lines).find((l) => l.id === sel.id) ?? null) : null;
 
   // The draft's id. The app makes it before the first save, and every save is an upsert on it, so a save that's
@@ -1592,66 +1556,21 @@ export default function CreateScreen({
     }, "Sign in to save this stack as a draft.");
   }
 
-  /** Edit mode: writes the edits to the published stack, and with `share` puts it back in the feed with the note. */
-  async function applyEdit(share: boolean, note = "") {
-    if (!target || busy) return;
-    const w = workRef.current;
-    if (!w.title.trim()) return toast("Add a title to publish.");
-    // The same checks as publishing; anything to fix shows on Finalize, with the first problem in a toast.
-    const problems = publishProblems(w);
-    if (problems.length) {
-      setStep("review");
-      return toast(problems[0] + (problems.length > 1 ? ` (+${problems.length - 1} more)` : ""));
-    }
-    setBusy(true);
-    // Let any autosave finish first, so it can't recreate the edits draft after this removes it.
-    dirty.current = false;
-    await queue.current;
-    const { error } = await createClient().rpc("apply_stack_edit", {
-      p_id: target.stackId,
-      p_title: w.title.trim(),
-      p_description: w.description.trim(),
-      p_sections: sectionsArg(w),
-      p_share: share,
-      p_note: note.trim(),
-      p_theme_emoji: finalChoices(w).emoji,
-      p_theme_color: finalChoices(w).color,
-      p_is_place: finalChoices(w).isPlace,
-      p_location: finalChoices(w).city,
-      p_categories: w.categories,
-    });
-    setBusy(false);
-    if (error) return toast(error.code === "PGRST202" ? "Editing published stacks isn't available yet." : `Couldn't publish: ${error.message}`);
-    setShareOpen(false);
-    toast(share ? "Update shared to the feed" : "Changes published");
-    // Save & exit (agreed Nov 27): back to where the editor was opened from, past the Stack's own page if that's
-    // where Edit was tapped; with nowhere to go back to, the profile.
-    leave([`/s/${target.stackId}`, ...(target.slug && viewer ? [stackPath({ id: target.stackId, slug: target.slug, author: viewer })] : [])], "/profile");
-  }
-
-  function openShare() {
-    if (!target) return;
-    if (shareState && !shareState.can) return toast(shareState.blocked);
-    if (!counts(work).n) return toast("Add an item to publish.");
-    setUpdateNote("");
-    focusId.current = "note";
-    setShareOpen(true);
-  }
-
   // One publish at a time: taps that land before the button shows it's busy (or a second Try again) do nothing, so
   // repeated taps make one Stack (V7). The server's attempt ids cover anything that still gets through.
   const publishing = useRef(false);
-  async function doPublish(title: string) {
+  async function doPublish(title: string, force = false) {
     if (publishing.current) return;
     publishing.current = true;
     try {
-      await publishOnce(title);
+      await publishOnce(title, force);
     } finally {
       publishing.current = false;
     }
   }
 
-  async function publishOnce(title: string) {
+  async function publishOnce(title: string, force: boolean) {
+    if (target) return publishEdit(title, force);
     // A title from the "Name your Stack" sheet becomes the Stack's title right away, so it stays after a failure.
     if (title !== work.title) edit((w) => ({ ...w, title }));
     setBusy(true);
@@ -1677,6 +1596,95 @@ export default function CreateScreen({
       return settlePublish(title);
     }
     finishPublish(title);
+  }
+
+  /**
+   * Edit mode (V8): publishes the edit to the live Stack in one go (publish_stack_edit): content, theme, place, city,
+   * categories and privacy. It's refused if the Stack changed since this edit began (another device), unless the
+   * author chose Replace with my version (`force`). With no answer, edit_status says whether it went through.
+   */
+  async function publishEdit(title: string, force: boolean) {
+    if (!target) return;
+    if (title !== work.title) edit((w) => ({ ...w, title }));
+    setBusy(true);
+    setConflict(null);
+    // Save what's on screen to the edit draft first, in the save queue (after any autosave on its way), so a conflict
+    // or a failure below keeps it, through a refresh too; publishing removes the draft only once it's live.
+    dirty.current = false;
+    const saveErr = await persist("draft", title);
+    if (saveErr) {
+      setBusy(false);
+      if (saveErr.includes("sign in")) return toast("Sign in to continue.");
+      if (failCode.current === "P0002") return toast("This Stack was deleted, so these edits can't be published.");
+      // Nothing was sent to publish: the edits are still here, and "Not saved · Retry" shows.
+      setSave("error");
+      focusId.current = "retry";
+      return setPublishFailed({ title, kind: "save" });
+    }
+    settle(null);
+    const w = { ...workRef.current, title };
+    const c = finalChoices(w);
+    attempt.current = crypto.randomUUID();
+    const { error } = await createClient().rpc("publish_stack_edit", {
+      p_id: target.stackId,
+      p_base_version: target.baseVersion,
+      p_title: title,
+      p_description: w.description.trim(),
+      p_sections: sectionsArg(w),
+      p_visibility: w.visibility,
+      p_theme_emoji: c.emoji,
+      p_theme_color: c.color,
+      p_is_place: c.isPlace,
+      p_location: c.city,
+      p_categories: w.categories,
+      p_attempt: attempt.current,
+      p_force: force,
+    });
+    if (!error) return finishEdit(title);
+    setBusy(false);
+    // Changed on another device since this edit began: ask before replacing it.
+    if (error.code === "40001") return setConflict(title);
+    if (error.code === "P0002") return toast("This Stack was deleted, so these edits can't be published.");
+    if (error.code === "42501") return toast("Sign in to continue.");
+    if (error.code === "22023") return toast(`Couldn't publish: ${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.`);
+    // A stopped attempt, or no answer at all (the connection dropped): look before saying anything.
+    return settleEdit(title);
+  }
+
+  /** After an edit with no answer: applied opens Published; not applied says the edits are safe; unknown keeps asking. */
+  async function settleEdit(title: string) {
+    if (!target) return;
+    setBusy(true);
+    const { data, error } = await createClient().rpc("edit_status", { p_id: target.stackId, p_attempt: attempt.current });
+    setBusy(false);
+    if (!error && data === "applied") return finishEdit(title);
+    if (!error && data === "gone") {
+      setPublishFailed(null);
+      return toast("This Stack was deleted, so these edits can't be published.");
+    }
+    if (!error && data === "not_applied") {
+      settle(null);
+      focusId.current = "retry";
+      return setPublishFailed({ title, kind: "edit" });
+    }
+    focusId.current = "retry";
+    setPublishFailed((f) => ({ title, kind: "unknown", again: f?.kind === "unknown" }));
+  }
+
+  /** The edit is live: the Published screen, on the Stack's own address (unchanged). */
+  function finishEdit(title: string) {
+    if (!target) return;
+    setBusy(false);
+    setPublishFailed(null);
+    setConflict(null);
+    setSheet(false);
+    setWork((w) => ({ ...w, title }));
+    confirmed.current = version.current;
+    dirty.current = false;
+    setPublished(target.stackId);
+    const path = target.slug && viewer ? stackPath({ id: target.stackId, slug: target.slug, author: viewer }) : `/s/${target.stackId}`;
+    window.history.replaceState(window.history.state, "", path);
+    fetchStack(createClient(), viewer?.id ?? null, target.stackId).then((st) => setPublishedStack(st));
   }
 
   /**
@@ -1922,33 +1930,17 @@ export default function CreateScreen({
   // While something needs fixing, Finalize's main button is faded but still tappable: a tap toasts the first problem
   // (create flow v4, V7; screenshot 24). There's no list of problems on Finalize; Build's red counters show where.
   const problems = publishProblems(work);
-  // Finalize's main button: Publish, or Save & exit when editing a published Stack (agreed Nov 27: editing goes
-  // through Finalize too).
+  // Finalize's main button: Publish, for a new Stack and for an edit of a published one (V8).
   const publishButton = (
     <div className={s.fzPublishWrap}>
       <button
         className={s.fzPublish}
         aria-disabled={problems.length > 0}
         disabled={busy}
-        onClick={target ? () => applyEdit(false) : publish}
+        onClick={publish}
       >
-        {target ? (busy && !shareOpen ? "Saving…" : "Save & exit") : busy ? "Publishing…" : "Publish"}
+        {busy ? "Publishing…" : "Publish"}
       </button>
-    </div>
-  );
-  // Editing: Save & share (the update), under Finalize's footer.
-  const shareRow = (
-    <div className={s.fzShareRow}>
-      <button className={s.shareUpdate} aria-disabled={!shareState?.can} onClick={openShare}>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5" />
-          <path d="M20 4v4.5h-4.5" />
-          <path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5" />
-          <path d="M4 20v-4.5h4.5" />
-        </svg>
-        Save & share
-      </button>
-      <div className={s.shareHint}>{shareState?.hint}</div>
     </div>
   );
   const pickTheme = (emoji: string, color: string) => edit((w) => ({ ...w, theme: { emoji, color } }));
@@ -1962,8 +1954,8 @@ export default function CreateScreen({
           : { ...w, categories: [...w.categories, name] },
     );
   }
-  // Finalize's settings tabs (V6). Editing a published Stack has no Privacy until V8 (its privacy stays in the ⋯ menu).
-  const finTabs: FinTab[] = target ? ["theme", "category"] : ["theme", "privacy", "category"];
+  // Finalize's settings tabs (V6); editing a published Stack has the same three (V8).
+  const finTabs: FinTab[] = ["theme", "privacy", "category"];
   const toggleFin = (k: FinTab) => {
     setFinLast(k);
     setFinTab((t) => (t === k ? null : k));
@@ -2606,7 +2598,6 @@ export default function CreateScreen({
                     </>
                   )}
                   {(finTab ?? finLast) === "privacy" &&
-                    !target &&
                     FINAL_PRIVACY.map(([key, label, desc], i) => {
                       const on = work.visibility === key;
                       return (
@@ -2687,7 +2678,7 @@ export default function CreateScreen({
           <div className={s.fzSaveRow} role="status" aria-live="polite">
             {save === "error" && retryButton}
           </div>
-          <footer className={`${s.footer} ${s.fzFooter}`} data-edit={target ? "" : undefined}>
+          <footer className={`${s.footer} ${s.fzFooter}`}>
             <button
               className={`${s.back} ${s.fzBack}`}
               onClick={() => {
@@ -2702,7 +2693,6 @@ export default function CreateScreen({
             </button>
             {publishButton}
           </footer>
-          {target && shareRow}
         </>
       )}
 
@@ -2852,43 +2842,6 @@ export default function CreateScreen({
         </div>
       )}
 
-      {shareOpen && target && (
-        <div className={s.scrim} onClick={() => setShareOpen(false)}>
-          <div className={s.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="share-title">
-            <div className={s.grabber} />
-            <div id="share-title" className={s.sheetTitle}>
-              Share an update
-            </div>
-            <div className={s.sheetText}>Your stack goes back into the feed with this note, which shows for 7 days. After this, you can share your next update on {shortDay(now + WEEK)}.</div>
-            <div className={s.noteLabelRow}>
-              <label htmlFor="update-note" className={s.noteLabel}>
-                Update note
-              </label>
-              <span className={s.noteCount} data-near={updateNote.length >= 36 || undefined}>
-                {updateNote.length}/40
-              </span>
-            </div>
-            <input
-              autoComplete="off"
-              id="update-note"
-              data-fid="note"
-              className={`${s.sheetInput} ${s.noteInput}`}
-              value={updateNote}
-              maxLength={40}
-              onChange={(e) => setUpdateNote(e.target.value.slice(0, 40))}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyEdit(true, updateNote))}
-              placeholder="What changed? (optional)"
-            />
-            <button className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => applyEdit(true, updateNote)}>
-              {busy ? "Sharing…" : "Share update"}
-            </button>
-            <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setShareOpen(false)}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
       {sheet && (
         <div className={s.scrim} onClick={() => setSheet(false)}>
           <div className={s.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="name-title">
@@ -2920,7 +2873,7 @@ export default function CreateScreen({
 
       {/* Couldn't publish (V7, screenshot 29): the draft didn't save, so nothing was sent; or the publish was sent and
           the server confirmed it's still a draft. Either way it's safe to try again or keep editing. */}
-      {(publishFailed?.kind === "save" || publishFailed?.kind === "draft") && (
+      {(publishFailed?.kind === "save" || publishFailed?.kind === "draft" || publishFailed?.kind === "edit") && (
         <div className={s.scrim} onClick={() => setPublishFailed(null)}>
           <div className={s.sheet} onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-labelledby="fail-title" aria-describedby="fail-text">
             <div className={s.grabber} />
@@ -2933,7 +2886,9 @@ export default function CreateScreen({
             <div id="fail-text" className={s.sheetText}>
               {publishFailed.kind === "save"
                 ? "Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again."
-                : "Your stack is safe as a draft. Check your connection and try again."}
+                : publishFailed.kind === "edit"
+                  ? "Couldn't save your changes. Your edits are safe here."
+                  : "Your stack is safe as a draft. Check your connection and try again."}
             </div>
             <button data-fid="retry" className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => requireAuth(() => doPublish(publishFailed.title), "Sign in to publish this stack and share it with others.")}>
               {busy ? "Publishing…" : "Try again"}
@@ -2961,8 +2916,29 @@ export default function CreateScreen({
                 {"Still couldn't check. Try again in a moment."}
               </div>
             )}
-            <button data-fid="retry" className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => settlePublish(publishFailed.title)}>
+            <button data-fid="retry" className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => (target ? settleEdit(publishFailed.title) : settlePublish(publishFailed.title))}>
               {busy ? "Checking…" : "Check again"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Two devices (spec Flow 2, V8): the live Stack changed since this edit began. Replacing it needs a yes. */}
+      {conflict !== null && (
+        <div className={s.scrim} onClick={() => setConflict(null)}>
+          <div className={s.sheet} onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-text">
+            <div className={s.grabber} />
+            <div id="conflict-title" className={s.sheetTitle}>
+              This stack changed on another device
+            </div>
+            <div id="conflict-text" className={s.sheetText}>
+              You edited it somewhere else after you started here. Saving now replaces that version with this one.
+            </div>
+            <button data-fid="retry" className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => requireAuth(() => doPublish(conflict, true), "Sign in to publish this stack and share it with others.")}>
+              {busy ? "Publishing…" : "Replace with my version"}
+            </button>
+            <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setConflict(null)}>
+              Cancel and keep editing
             </button>
           </div>
         </div>

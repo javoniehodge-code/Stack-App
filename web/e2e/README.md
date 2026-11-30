@@ -60,6 +60,7 @@ node web/e2e/drafts.e2e.mjs          # drafts: autosave, own address, retries, l
 node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Return/Backspace/Done/tap-away, the toolbar's Undo, phone return keys
 node web/e2e/location.e2e.mjs        # create flow v4 V3: Location on Build, the city chip, not a place, Remove, publishing with and without a city
 node web/e2e/reorder.e2e.mjs         # create flow v4 V4: drag to reorder (rows make room, a line shows the spot), headings move alone, Alt+arrows, heading ↑/↓
+node web/e2e/edit-publish.e2e.mjs       # create flow v4 V8: publishing an edit (settings and privacy in one write, same address, no move), two-device conflicts, lost and late replies, the database's refusals (needs migration 20261206000000)
 node web/e2e/publish-feedback.e2e.mjs   # create flow v4 V7: faded Publish and its toast, the title sheet, Couldn't publish (save and still-a-draft), one Stack per tap burst, the server's limits
 node web/e2e/settings-panels.e2e.mjs    # create flow v4 V6: Finalize's settings bar and its Theme, Privacy and Category panels (closing, keyboard, Reduce Motion, recovery, publishing, editing)
 node web/e2e/finalize-preview.e2e.mjs   # create flow v4 V5: Finalize's feed card (5 picks, See all), its actions not live, ‹ Edit and Publish, long content

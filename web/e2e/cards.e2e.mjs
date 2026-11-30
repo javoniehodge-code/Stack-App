@@ -325,10 +325,9 @@ check(
   kept(bySwipe) && kept(byButton) && fromBar === 0,
   `gesture ${JSON.stringify(bySwipe)} · Back ${JSON.stringify(byButton)} · tab bar ${fromBar}`,
 );
-// 14. Save & exit back to the feed (agreed Nov 28): with Following loaded past its first page and For you selected and
-// scrolled past its first page, edit one of B's Stacks there (new theme emoji) and Save & exit. After the refresh that
-// follows, the feed is still For you at the same spot with the same Stacks, the card shows the new emoji, and
-// Following still has its pages.
+// 14. Publishing an edit from the feed (V8): with Following and For you loaded past their first pages, edit one of B's
+// Stacks there (new theme emoji) and Publish: the Published screen. Back on the feed, the Stack is where it was in For
+// you (an edit doesn't move it), its card shows the new emoji, and Following has the same Stacks.
 const pickFeed = async (name) => {
   await page.locator("header button[aria-haspopup=menu]").click();
   await page.getByRole("menuitemradio", { name }).click();
@@ -350,7 +349,8 @@ await loadPastFirstPage();
 const mine = feedCards.filter({ has: page.getByText(`Long feed ${RUN} 14`, { exact: true }) });
 await mine.scrollIntoViewIfNeeded();
 await rail.evaluate((el) => (el.scrollTop -= 40));
-const before14 = { top: await railTop(), cards: await feedCards.count() };
+const titlesNow = async () => (await feedCards.locator("[class*=pmTitle]").allInnerTexts()).map((t) => t.trim());
+const before14 = { cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };
 await mine.locator("[class*=pmTitle]").click();
 await page.getByRole("heading", { name: `Long feed ${RUN} 14` }).waitFor({ timeout: 10000 });
 await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
@@ -360,20 +360,22 @@ await page.getByRole("button", { name: "Finalize" }).click();
 // The theme is in Finalize's Theme panel since V6.
 await page.locator("[data-fz-tab=theme]").click();
 await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
-await page.getByRole("button", { name: "Save & exit" }).click();
-await page.waitForURL((u) => u.pathname === "/", { timeout: 15000 });
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+const live14 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+await page.goto(APP + "/");
+await loadPastFirstPage();
 let newEmoji = false;
 for (let i = 0; i < 40 && !newEmoji; i++) {
   newEmoji = /🎨\s*3 picks/.test((await mine.locator("[data-split]").innerText().catch(() => "")).replace(/\s+/g, " "));
   if (!newEmoji) await page.waitForTimeout(250);
 }
-await page.waitForTimeout(800); // the refresh has settled
-const after14 = { feed: (await page.locator("header button[aria-haspopup=menu]").innerText()).trim(), top: await railTop(), cards: await feedCards.count() };
+const after14 = { feed: (await page.locator("header button[aria-haspopup=menu]").innerText()).trim(), cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };
 await pickFeed("Following");
+await loadPastFirstPage();
 const followingAfter = await feedCards.count();
 check(
-  "14. Save & exit back to the feed past its first page: still For you, same spot, same Stacks, the card shows the saved change (🎨), and Following keeps its pages",
-  newEmoji && after14.feed === "For you" && Math.abs(after14.top - before14.top) <= 2 && after14.cards === before14.cards && before14.cards > 12 && followingCount > 12 && followingAfter === followingCount,
+  "14. Publishing an edit from the feed: Your Stack is live; back on For you the Stack keeps its place (not moved to the top), its card shows the change (🎨), and Following keeps its Stacks",
+  live14 && newEmoji && after14.feed === "For you" && after14.at === before14.at && before14.at > 0 && before14.cards > 12 && followingCount > 12 && followingAfter === followingCount,
   `before ${JSON.stringify(before14)} · after ${JSON.stringify(after14)} · 🎨 shown ${newEmoji} · Following ${followingCount} → ${followingAfter}`,
 );
 
