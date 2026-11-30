@@ -111,6 +111,12 @@ async function untilDraft(id, ok) {
   return false;
 }
 const card = () => page.locator("[data-preview-card]");
+/** Opens one of Finalize's settings panels (V6): theme, privacy or category. */
+async function fin(k) {
+  const t = page.locator(`[data-fz-tab=${k}]`);
+  if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
+  await page.waitForTimeout(350);
+}
 const heads = () => card().locator("[class*=pmHead]").allInnerTexts();
 const seeAll = () => card().locator("[class*=previewSeeAll]");
 const clean = (s) => s.replace(/\s+/g, " ").trim();
@@ -313,6 +319,7 @@ await shot("v5-finalize");
   const onReq = (r) => /\/rest\/v1\/(rpc\/publish|stacks)/.test(r.url()) && r.method() !== "GET" && writes.push(r.url());
   page.on("request", onReq);
   let failed = 0;
+  await fin("theme");
   await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? (failed++, r.abort("internetdisconnected")) : r.fallback()), { times: 1 });
   await page.getByRole("button", { name: "Theme colour 2" }).click();
   const retry = page.getByRole("button", { name: /Not saved · Retry/ });
@@ -335,6 +342,7 @@ await shot("v5-finalize");
   const bandBefore = await card().locator("[class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.reload();
   await card().waitFor({ timeout: 10000 });
+  await fin("theme");
   const afterReload = (await pressedColour()) === "true" && (await card().locator("[class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor)) === bandBefore;
   check(
     "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows just above Edit and Publish (the top stays 2/2 · Finalize) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has colour 2 on the card",
@@ -343,7 +351,8 @@ await shot("v5-finalize");
   );
 }
 
-// V5-9: until V6 the theme, privacy and category controls are on Finalize; a new colour recolours only the band.
+// V5-9: the theme, privacy and category controls are reachable on Finalize (from the settings bar since V6); a new
+// colour recolours only the band.
 {
   const bg = () =>
     page.evaluate(() => ({
@@ -351,15 +360,17 @@ await shot("v5-finalize");
       page: getComputedStyle(document.querySelector("[data-preview-card]").parentElement).backgroundColor,
     }));
   const a = await bg();
+  await fin("theme");
   await page.getByRole("button", { name: "Theme colour 3" }).click();
   await page.waitForTimeout(300);
   const b = await bg();
-  const controls =
-    (await page.getByRole("button", { name: "Theme emoji 🌮" }).count()) > 0 &&
-    (await page.getByRole("button", { name: /^Unlisted/ }).count()) > 0 &&
-    (await page.getByRole("button", { name: "Food & Drink" }).count()) > 0;
+  let controls = (await page.getByRole("button", { name: "Theme emoji 🌮" }).count()) > 0;
+  await fin("privacy");
+  controls &&= (await page.getByRole("button", { name: /^Unlisted/ }).count()) > 0;
+  await fin("category");
+  controls &&= (await page.getByRole("button", { name: "Food & Drink" }).count()) > 0;
   check(
-    "V5-9. Theme, privacy and category controls are still on Finalize; picking another colour changes the card's band, not the page",
+    "V5-9. Theme, privacy and category controls are reachable on Finalize (settings bar); picking another colour changes the card's band, not the page",
     controls && a.band !== b.band && a.page === b.page,
     JSON.stringify({ a, b, controls }),
   );
@@ -367,7 +378,9 @@ await shot("v5-finalize");
 
 // V5-8: a refresh on Finalize reopens it with the card; Publish from it publishes with the choices.
 {
+  await fin("privacy");
   await page.getByRole("button", { name: /^Unlisted/ }).click();
+  await fin("category");
   await page.getByRole("button", { name: "Food & Drink" }).click();
   await untilDraft(id, (c) => c.visibility === "unlisted" && (c.categories ?? []).length === 1);
   await page.reload();

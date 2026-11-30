@@ -19,6 +19,7 @@ import {
   suggestColor,
   suggestEmoji,
   CATEGORIES,
+  EXPLORE_CATS,
   MAX_CATEGORIES,
   MAX_CITY,
   PLACE_EMOJIS,
@@ -137,6 +138,20 @@ const FINAL_PRIVACY: [Visibility, string, string][] = [
   ["unlisted", "Unlisted", "Hidden from your profile and discovery. Anyone with the link can view."],
   ["private", "Private", "Only you can view it"],
 ];
+/** Finalize's settings bar (create flow v4, V6): the tabs, the colour names its Theme tab shows (as in the design) and
+ *  how its Privacy tab reads. */
+type FinTab = "theme" | "privacy" | "category";
+const COLOUR_NAMES: Record<string, string> = {
+  "oklch(86% 0.13 85)": "Gold",
+  "oklch(84% 0.12 40)": "Orange",
+  "oklch(84% 0.09 260)": "Blue",
+  "oklch(85% 0.1 160)": "Mint",
+  "oklch(85% 0.1 340)": "Pink",
+  "oklch(88% 0.12 110)": "Lime",
+};
+const PRIVACY_TAB: Record<Visibility, string> = { public: "🌐 Public", unlisted: "🔗 Unlisted", private: "🔒 Private" };
+const PANEL_TITLES: Record<FinTab, string> = { theme: "Theme", privacy: "Who can see this", category: "Category" };
+const FULL_CATEGORIES = "Pick up to 2 categories. Remove one first.";
 const FULL_ITEMS = `${MAX_ITEMS} of ${MAX_ITEMS} items · remove one to add another`;
 const FULL_SECTIONS = `A Stack can have up to ${MAX_SECTIONS} sections.`;
 const FULL_LINKS = `A pick can have up to ${MAX_LINKS} links. Remove one to add another.`;
@@ -608,6 +623,36 @@ export default function CreateScreen({
   });
   const [work, setWork] = useState<Work>(opening.w);
   const [step, setStep] = useState<Step>(() => editorStep(start));
+  // Finalize's open settings panel (none when closed), and the last one shown, which stays drawn while it closes (V6).
+  const [finTab, setFinTab] = useState<FinTab | null>(null);
+  const [finLast, setFinLast] = useState<FinTab>("theme");
+  const finTabRefs = useRef<Partial<Record<FinTab, HTMLButtonElement | null>>>({});
+  const finPanelRef = useRef<HTMLDivElement>(null);
+  // Closing a panel puts the focus back on its tab, so a keyboard user carries on from where they were.
+  const closeFin = useCallback(() => {
+    setFinTab((k) => {
+      if (k) requestAnimationFrame(() => finTabRefs.current[k]?.focus());
+      return null;
+    });
+  }, []);
+  // Opening a panel moves the focus into it: to its current choice, or its first button.
+  useEffect(() => {
+    if (!finTab) return;
+    const panel = finPanelRef.current;
+    const el = panel?.querySelector<HTMLElement>("[aria-pressed=true]") ?? panel?.querySelector<HTMLElement>("button:not([data-done])");
+    el?.focus({ preventScroll: true });
+  }, [finTab]);
+  // Escape closes the open panel.
+  useEffect(() => {
+    if (!finTab) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      closeFin();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [finTab, closeFin]);
   const [sel, setSel] = useState<Sel>(opening.line ? { kind: "line", id: opening.line } : null);
   // A drag in progress (V4): see startPress / beginDrag.
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -1901,6 +1946,7 @@ export default function CreateScreen({
   );
   const pickTheme = (emoji: string, color: string) => edit((w) => ({ ...w, theme: { emoji, color } }));
   function toggleCategory(name: string) {
+    if (!work.categories.includes(name) && work.categories.length >= MAX_CATEGORIES) return toast(FULL_CATEGORIES);
     edit((w) =>
       w.categories.includes(name)
         ? { ...w, categories: w.categories.filter((c) => c !== name) }
@@ -1909,6 +1955,19 @@ export default function CreateScreen({
           : { ...w, categories: [...w.categories, name] },
     );
   }
+  // Finalize's settings tabs (V6). Editing a published Stack has no Privacy until V8 (its privacy stays in the ⋯ menu).
+  const finTabs: FinTab[] = target ? ["theme", "category"] : ["theme", "privacy", "category"];
+  const toggleFin = (k: FinTab) => {
+    setFinLast(k);
+    setFinTab((t) => (t === k ? null : k));
+  };
+  const finValue = (k: FinTab) =>
+    k === "theme"
+      ? `${fin.emoji} ${COLOUR_NAMES[fin.color] ?? "Colour"}`
+      : k === "privacy"
+        ? PRIVACY_TAB[work.visibility]
+        : work.categories[0]?.split(" & ")[0] || "None";
+
 
   const toolbar = toolsHidden ? null : (
     <div className={s.toolbar} data-list={!!selLine || undefined} onMouseDown={keep}>
@@ -2492,7 +2551,8 @@ export default function CreateScreen({
 
       {step === "review" && (
         <>
-          <div className={s.scroll} style={{ paddingTop: 10 }}>
+          <div className={s.fzStage}>
+            <div className={`${s.scroll} ${s.fzScroll}`} style={{ paddingTop: 10 }}>
             {/* The Stack as its feed card (V5, agreed Nov 30), with See all / Show less in place. */}
             <FeedCardPreview
               emoji={fin.emoji}
@@ -2507,53 +2567,51 @@ export default function CreateScreen({
             />
             <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 
-            {(
-              <>
-                {/* As in the design (Create Flow, Finalize): the theme card, Privacy, then the place question. */}
-                <section className={s.fzTheme} aria-label="Theme">
-                  <div className={s.fzThemeHead} style={{ background: fin.color }}>
-                    <span key={fin.emoji} className={s.fzPop} aria-hidden>
-                      {fin.emoji}
-                    </span>
-                    <div style={{ minWidth: 0 }}>
-                      <div className={s.fzThemeTitle}>{shownTitle}</div>
-                    </div>
-                  </div>
-                  <div className={s.fzThemeBody}>
-                    <div className={s.fzLabel}>Theme · emoji</div>
-                    <div className={s.emojiGrid}>
-                      {THEME_EMOJIS.map((e) => (
-                        <button
-                          key={e}
-                          className={s.emojiBtn}
-                          style={e === fin.emoji ? { background: fin.color } : undefined}
-                          aria-pressed={e === fin.emoji}
-                          aria-label={`Theme emoji ${e}`}
-                          onClick={() => pickTheme(e, fin.color)}
-                        >
-                          {e}
-                        </button>
-                      ))}
-                    </div>
-                    <div className={s.fzLabel} style={{ margin: "12px 0 8px" }}>
-                      Theme · color
-                    </div>
-                    <div className={s.colorRow}>
-                      {THEME_COLORS.map((c, i) => (
-                        <button key={c} className={s.colorBtn} style={{ background: c }} aria-pressed={c === fin.color} aria-label={`Theme colour ${i + 1}`} onClick={() => pickTheme(fin.emoji, c)} />
-                      ))}
-                    </div>
-                    <div className={s.fzHint}>{work.theme ? "You picked this theme." : "Suggested from your title. Tap to change."}</div>
-                  </div>
-                </section>
+            {/* Until V7, what blocks publishing is listed here. */}
+            {problems.length > 0 && (
+              <div className={s.fixBox} role="alert">
+                <div className={s.fixTitle}>{problems.length === 1 ? "Fix this before publishing:" : `Fix ${problems.length} things before publishing:`}</div>
+                <ul className={s.fixList}>
+                  {problems.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-                {/* Editing: who can see it stays in the Stack's ⋯ menu (agreed Nov 27), so Privacy isn't here. */}
-                {!target && (
-                  <section className={s.fzCard} style={{ paddingBottom: 8 }} aria-labelledby="privacy-title">
-                    <div id="privacy-title" className={s.fzLabel} style={{ marginBottom: 6 }}>
-                      Privacy
-                    </div>
-                    {FINAL_PRIVACY.map(([key, label, desc], i) => {
+            {/* The settings bar (V6, screenshots 14–22): sticky at the bottom of the scroll, centred under a short card.
+                Its panel rises out of it, sharing its border, over the dimmed card. */}
+            <div className={s.fzDock} data-open={finTab ? "" : undefined}>
+              <div className={s.fzAnchor}>
+              <div ref={finPanelRef} id="fz-panel" className={s.fzPanel} role="region" aria-labelledby="fz-panel-title" aria-hidden={!finTab || undefined} inert={!finTab}>
+                <div key={finTab ?? finLast} className={s.fzPanelInner}>
+                  <div className={s.fzPanelHead}>
+                    <span id="fz-panel-title" className={s.fzPanelTitle}>
+                      {PANEL_TITLES[finTab ?? finLast]}
+                    </span>
+                    <button data-done className={s.fzDone} onClick={closeFin}>
+                      Done
+                    </button>
+                  </div>
+                  {(finTab ?? finLast) === "theme" && (
+                    <>
+                      <div className={s.fzRow}>
+                        {THEME_COLORS.map((c, i) => (
+                          <button key={c} className={s.fzColour} style={{ background: c }} aria-pressed={c === fin.color} aria-label={`Theme colour ${i + 1}`} title={COLOUR_NAMES[c]} onClick={() => pickTheme(fin.emoji, c)} />
+                        ))}
+                      </div>
+                      <div className={s.fzRow}>
+                        {THEME_EMOJIS.map((e) => (
+                          <button key={e} className={s.fzEmoji} style={e === fin.emoji ? { background: fin.color } : undefined} aria-pressed={e === fin.emoji} aria-label={`Theme emoji ${e}`} onClick={() => pickTheme(e, fin.color)}>
+                            {e}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {(finTab ?? finLast) === "privacy" &&
+                    !target &&
+                    FINAL_PRIVACY.map(([key, label, desc], i) => {
                       const on = work.visibility === key;
                       return (
                         <button key={key} className={s.fzVis} data-divided={i > 0 || undefined} onClick={() => edit((w) => ({ ...w, visibility: key }))} aria-pressed={on}>
@@ -2569,49 +2627,65 @@ export default function CreateScreen({
                         </button>
                       );
                     })}
-                  </section>
-                )}
-
-                <section className={s.fzCard} style={{ marginTop: 14 }} aria-labelledby="cats-title">
-                  <div id="cats-title" className={s.fzLabel}>
-                    Categories
-                  </div>
-                  <div className={s.placeHelp}>
-                    {work.categories.length >= MAX_CATEGORIES ? "You picked 2. Tap one to remove it, then pick another." : "Optional. Pick up to 2 to help people find your Stack in Explore and search."}
-                  </div>
-                  <div className={s.catGrid}>
-                    {CATEGORIES.map((c) => {
-                      const on = work.categories.includes(c.name);
-                      const off = !on && work.categories.length >= MAX_CATEGORIES;
-                      return (
-                        <button
-                          key={c.name}
-                          className={s.catChip}
-                          data-on={on || undefined}
-                          style={on ? { background: c.color } : undefined}
-                          aria-pressed={on}
-                          aria-disabled={off || undefined}
-                          onClick={() => !off && toggleCategory(c.name)}
-                        >
-                          {c.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                {problems.length > 0 && (
-                  <div className={s.fixBox} role="alert">
-                    <div className={s.fixTitle}>{problems.length === 1 ? "Fix this before publishing:" : `Fix ${problems.length} things before publishing:`}</div>
-                    <ul className={s.fixList}>
-                      {problems.map((t, i) => (
-                        <li key={i}>{t}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </>
-            )}
+                  {(finTab ?? finLast) === "category" && (
+                    <>
+                      <div className={s.fzOptional}>Optional · up to 2</div>
+                      <div className={s.fzCats}>
+                        {EXPLORE_CATS.map((name) => CATEGORIES.find((x) => x.name === name)!).map((c) => {
+                          const on = work.categories.includes(c.name);
+                          const dim = !on && work.categories.length >= MAX_CATEGORIES;
+                          return (
+                            <button
+                              key={c.name}
+                              className={s.catChip}
+                              data-on={on || undefined}
+                              data-dim={dim || undefined}
+                              style={on ? { background: c.color } : undefined}
+                              aria-pressed={on}
+                              aria-disabled={dim || undefined}
+                              onClick={() => toggleCategory(c.name)}
+                            >
+                              {c.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className={s.fzBar} role="group" aria-label="Stack settings" data-tabs={finTabs.length}>
+                {finTabs.map((k) => (
+                  <button
+                    key={k}
+                    ref={(el) => {
+                      finTabRefs.current[k] = el;
+                    }}
+                    className={s.fzTab}
+                    data-fz-tab={k}
+                    data-on={finTab === k || undefined}
+                    aria-expanded={finTab === k}
+                    aria-controls="fz-panel"
+                    onClick={() => toggleFin(k)}
+                  >
+                    <span className={s.fzTabLabel}>
+                      {k === "theme" ? "Theme" : k === "privacy" ? "Privacy" : "Category"}
+                      <span className={s.fzCaret} aria-hidden>
+                        ▴
+                      </span>
+                    </span>
+                    {/* "Entertainment +1": a long name shortens, its "+1" stays. */}
+                    <span className={s.fzTabValue}>
+                      <span className={s.fzTabName}>{finValue(k)}</span>
+                      {k === "category" && work.categories.length > 1 && " +1"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              </div>
+            </div>
+            </div>
+            <div className={s.fzScrim} data-open={finTab ? "" : undefined} onClick={closeFin} aria-hidden />
           </div>
           {/* Finalize has no save status at the top (AC-7.1), so a failed save shows here, by Edit and Publish. */}
           <div className={s.fzSaveRow} role="status" aria-live="polite">
@@ -2621,6 +2695,7 @@ export default function CreateScreen({
             <button
               className={`${s.back} ${s.fzBack}`}
               onClick={() => {
+                setFinTab(null);
                 setStep("build");
               }}
             >

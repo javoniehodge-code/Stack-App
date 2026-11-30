@@ -60,6 +60,7 @@ node web/e2e/drafts.e2e.mjs          # drafts: autosave, own address, retries, l
 node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Return/Backspace/Done/tap-away, the toolbar's Undo, phone return keys
 node web/e2e/location.e2e.mjs        # create flow v4 V3: Location on Build, the city chip, not a place, Remove, publishing with and without a city
 node web/e2e/reorder.e2e.mjs         # create flow v4 V4: drag to reorder (rows make room, a line shows the spot), headings move alone, Alt+arrows, heading ↑/↓
+node web/e2e/settings-panels.e2e.mjs    # create flow v4 V6: Finalize's settings bar and its Theme, Privacy and Category panels (closing, keyboard, Reduce Motion, recovery, publishing, editing)
 node web/e2e/finalize-preview.e2e.mjs   # create flow v4 V5: Finalize's feed card (5 picks, See all), its actions not live, ‹ Edit and Publish, long content
 node web/e2e/picks.e2e.mjs           # the pick editor: subheadings, tags, counters, limits, Undo, older content, the create flow's small details (SHOTS=<dir> saves screenshots)
 node web/e2e/finalize.e2e.mjs        # the Finalize step: theme, place and city, visibility, categories, the card, publish

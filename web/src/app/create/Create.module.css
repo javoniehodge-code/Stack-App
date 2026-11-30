@@ -731,13 +731,6 @@
   color: var(--text);
 }
 
-.placeHelp {
-  font-size: 12.5px;
-  color: var(--muted-66);
-  line-height: 1.45;
-  margin: 3px 0 12px;
-}
-
 .placeField {
   display: flex;
   align-items: center;
@@ -964,8 +957,6 @@
   padding-left: 18px;
   color: var(--text-2);
 }
-
-
 
 .headDoneRow {
   display: flex;
@@ -1364,55 +1355,6 @@ button.tagChip {
 
 /* ── Finalize (Task 2c) ── */
 
-
-
-
-
-.emojiGrid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
-.emojiBtn {
-  height: 42px;
-  border-radius: 11px;
-  border: 2px solid oklch(90% 0.025 95);
-  background: var(--bg);
-  font-size: 20px;
-  cursor: pointer;
-  padding: 0;
-}
-.emojiBtn[aria-pressed="true"] {
-  border-color: var(--text-bright);
-  background: oklch(95% 0.03 80);
-}
-.colorRow {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-}
-.colorBtn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid oklch(85% 0.025 95);
-  cursor: pointer;
-  padding: 0;
-}
-.colorBtn[aria-pressed="true"] {
-  border: 3px solid var(--text-bright);
-}
-
-
-
-
-
-.catGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
 .catChip {
   display: inline-flex;
   align-items: center;
@@ -1442,61 +1384,7 @@ button.tagChip {
   60% { transform: scale(1.25); }
   100% { transform: scale(1); }
 }
-.fzPop {
-  font-size: 34px;
-  line-height: 1;
-  animation: fzPop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
-}
-.fzTheme {
-  border: 2px solid oklch(22% 0.04 300);
-  border-radius: 18px;
-  margin-bottom: 14px;
-  overflow: hidden;
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
-}
-.fzThemeHead {
-  height: 74px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 14px;
-  border-bottom: 2px solid oklch(22% 0.04 300);
-}
-.fzThemeTitle {
-  font-family: Outfit, Inter, sans-serif;
-  font-size: 17px;
-  font-weight: 800;
-  color: oklch(18% 0.05 300);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fzThemeSub {
-  font-size: 12px;
-  font-weight: 600;
-  color: oklch(30% 0.04 300);
-}
-.fzThemeBody {
-  padding: 12px 14px 14px;
-}
-.fzLabel {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: oklch(41.5% 0.035 300);
-  margin-bottom: 8px;
-}
-.fzHint {
-  font-size: 12px;
-  color: oklch(45% 0.035 300);
-  margin-top: 10px;
-}
-.fzCard {
-  border: 1px solid oklch(91.8% 0.025 95);
-  border-radius: 16px;
-  padding: 16px;
-}
+
 .fzVis {
   display: flex;
   align-items: center;
@@ -1555,15 +1443,6 @@ button.tagChip {
   height: 40px;
   border-color: oklch(90% 0.025 95);
   background: oklch(99.5% 0.01 95);
-}
-.emojiBtn[aria-pressed="true"] {
-  border-color: oklch(22% 0.04 300);
-}
-.colorBtn {
-  border: 2px solid oklch(85% 0.025 95);
-}
-.colorBtn[aria-pressed="true"] {
-  border: 3px solid oklch(22% 0.04 300);
 }
 
 /* Finalize's bottom bar, as in the design: a quiet Back and a dark Publish. */
@@ -2088,8 +1967,6 @@ button.tagChip {
   color: oklch(22% 0.04 300);
 }
 
-
-
 /* ── Drag to reorder (create flow v4, V4; agreed Nov 30) ── */
 .buildBody {
   position: relative;
@@ -2220,4 +2097,272 @@ button.tagChip {
 .fzSaveRow:not(:empty) {
   padding: 8px 20px 0;
   border-top: 1px solid oklch(91.8% 0.025 95);
+}
+
+/* ── Finalize's settings bar and panels (create flow v4, V6; visual spec, screenshots 14–22) ── */
+.fzStage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.fzScroll {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.fzScroll > * {
+  flex-shrink: 0;
+}
+/* The bar's own padding makes the gaps around it, so the caption adds none below it (AC-7.3). */
+.fzScroll .previewCaption {
+  margin-bottom: 0;
+}
+/* Sticky at the bottom of the scroll; its auto margins centre it between the caption and the bottom bar when the card
+   is short (AC-7.3), and the same padding above and below keeps the gaps equal. */
+.fzDock {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: auto 0;
+  padding: 14px 0;
+}
+.fzAnchor {
+  position: relative;
+}
+.fzBar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 20px;
+  background: oklch(100% 0 0);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  overflow: hidden;
+  transition: border-radius 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fzBar[data-tabs="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fzDock[data-open] .fzBar {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.fzTab {
+  min-width: 0;
+  min-height: 52px;
+  padding: 7px 6px;
+  border: none;
+  border-left: 2px solid oklch(22% 0.04 300);
+  background: transparent;
+  font: inherit;
+  color: oklch(22% 0.04 300);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: background 200ms;
+}
+.fzTab:first-child {
+  border-left: none;
+}
+.fzTab[data-on] {
+  background: oklch(92% 0.17 100);
+}
+.fzTab:focus-visible {
+  outline: 3px solid var(--accent, oklch(62% 0.24 350));
+  outline-offset: -5px;
+}
+.fzTabLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(42% 0.035 300);
+}
+.fzCaret {
+  font-size: 10px;
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fzTab[data-on] .fzCaret {
+  transform: rotate(180deg);
+}
+.fzTabValue {
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.fzTabName {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+.fzTabName:not(:only-child) {
+  max-width: calc(100% - 2em);
+}
+/* The panel sits directly on the bar, the same width, sharing its border, and rises out of it. */
+.fzPanel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 2px);
+  padding: 12px 14px 14px;
+  border: 2px solid oklch(22% 0.04 300);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  background: oklch(100% 0 0);
+  box-shadow: 4px 0 0 oklch(22% 0.04 300);
+  clip-path: inset(100% -10px 0 -10px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    clip-path 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fzDock[data-open] .fzPanel {
+  clip-path: inset(-10px -10px 0 -10px);
+  opacity: 1;
+  pointer-events: auto;
+}
+@keyframes fzPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fzPanelInner {
+  animation: fzPanelIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fzPanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.fzPanelTitle {
+  font-family: Outfit, Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.fzDone {
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(99.5% 0.01 95);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* Rows that scroll sideways, with no scrollbar. */
+.fzRow,
+.fzCats {
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -14px;
+  padding: 6px 14px;
+}
+.fzRow::-webkit-scrollbar,
+.fzCats::-webkit-scrollbar {
+  display: none;
+}
+.fzRow {
+  display: flex;
+  gap: 10px;
+}
+.fzColour {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid oklch(88% 0.02 95);
+  cursor: pointer;
+}
+.fzColour[aria-pressed="true"] {
+  border: 3px solid oklch(22% 0.04 300);
+}
+.fzEmoji {
+  flex-shrink: 0;
+  width: 42px;
+  height: 40px;
+  border-radius: 11px;
+  border: 2px solid oklch(91% 0.025 95);
+  background: oklch(99% 0.012 95);
+  font-size: 20px;
+  cursor: pointer;
+}
+.fzEmoji[aria-pressed="true"] {
+  border-color: oklch(22% 0.04 300);
+}
+.fzOptional {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: oklch(42% 0.035 300);
+}
+/* Category: text-only pills in two sideways rows; a picked one fills with its Explore colour (Q4 = B). */
+.fzCats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  justify-content: start;
+  gap: 8px;
+}
+.fzCats .catChip {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 13px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: oklch(99% 0.012 95);
+}
+.fzCats .catChip[data-on] {
+  border-color: oklch(22% 0.04 300);
+}
+.fzCats .catChip[data-dim] {
+  opacity: 0.45;
+  cursor: pointer;
+}
+/* The scrim over the card while a panel is open; a tap closes the panel. */
+.fzScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: oklch(22% 0.04 300 / 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fzScrim[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fzPanel,
+  .fzScrim,
+  .fzCaret,
+  .fzBar,
+  .fzTab {
+    transition: none;
+  }
+  .fzPanelInner {
+    animation: none;
+  }
 }
