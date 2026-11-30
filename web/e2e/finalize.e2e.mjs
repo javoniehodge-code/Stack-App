@@ -432,7 +432,7 @@ psql(
                              'sections', jsonb_set(s.sections, '{0,lines,0,text}', '"Orinoco (old draft)"'),
                              'tags', '[]'::jsonb, 'style', s.style, 'visibility', s.visibility, 'location', s.location,
                              'theme', null, 'isPlace', null, 'categories', '[]'::jsonb),
-          'build', s.id, s.updated_at
+          'build', s.id, coalesce(s.edited_at, s.updated_at)
      from public.stacks s where s.id = '${id}'`,
   false,
 );

@@ -371,6 +371,7 @@ for (let i = 0; i < 40 && !newEmoji; i++) {
 }
 const after14 = { feed: (await page.locator("header button[aria-haspopup=menu]").innerText()).trim(), cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };
 await pickFeed("Following");
+await loadPastFirstPage();
 const followingAfter = await feedCards.count();
 check(
   "14. Publishing an edit from the feed: Your Stack is live; back on For you the Stack keeps its place (not moved to the top), its card shows the change (🎨), and Following keeps its Stacks",

@@ -220,7 +220,7 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
 - [x] V8 Publish edits with atomic settings, conflicts, stable identity and stable chronology.
   - Editing ends with Publish (content, theme, place, city, categories and privacy in one write, same address, no move in feeds or on the profile) and the Published screen. Two-device changes ask "This stack changed on another device" first. Save & exit and Save & share are gone.
   - Needs migration `20261206000000_publish_stack_edits.sql` before the app: see `docs/v8-release.md`.
-  - Automated, in Chromium set up as a phone, on the test environment: RESULTS
+  - Automated, in Chromium set up as a phone, on the test environment: edit-publish 11/11, publish-feedback 9/9 (V7-12 taps the faded Publish), publish-checks 18/18, settings-panels 14/14 (V6-12 has the Privacy tab and publishes), finalize-preview 12/12, finalize 23/23 (edits publish; 13 and 16 end with Done on the profile; 12a's old draft starts from the Stack's version), picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22 (14: the Stack keeps its place in For you), the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
   - Not checked on a real phone or in production.
 - [ ] V9 Share update removed across editor, banners and reachable backend paths.
 - [ ] V10 Published screen, entry-point checks and real-device validation.
