@@ -1642,8 +1642,9 @@ export default function CreateScreen({
     });
     if (!error) return finishEdit(title);
     setBusy(false);
-    // Changed on another device since this edit began: ask before replacing it.
-    if (error.code === "40001") return setConflict(title);
+    // Changed on another device since this edit began: ask before replacing it. PT409 since the
+    // 20261207000000_edit_conflict_code migration (PostgREST retried the earlier 40001 without answering).
+    if (error.code === "PT409" || error.code === "40001") return setConflict(title);
     if (error.code === "P0002") return toast("This Stack was deleted, so these edits can't be published.");
     if (error.code === "42501") return toast("Sign in to continue.");
     if (error.code === "22023") return toast(`Couldn't publish: ${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.`);
