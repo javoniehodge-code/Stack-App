@@ -132,6 +132,8 @@ const FORMATS: [Pick, string, React.ReactNode][] = [
   ],
 ];
 const UNTITLED = "Untitled draft";
+/** Marks the editor's guard entry in the browser's history (Back, Q8). */
+const GUARD = "stackEditorGuard";
 /** Finalize › Privacy, worded as in the design. */
 const FINAL_PRIVACY: [Visibility, string, string][] = [
   ["public", "Public", "Anyone can find it on your profile and in search"],
@@ -622,6 +624,54 @@ export default function CreateScreen({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [finTab, closeFin]);
+
+  // Browser and phone Back (Q8, decided Nov 30): on Build it's × Exit, on Finalize ‹ Edit, and an open panel or sheet
+  // closes first. Build and Finalize are one page, so while the editor is open one guard entry sits on top of the
+  // editor's own in the browser's history: Back lands on the editor's entry, and onBack decides, then puts the guard
+  // back unless it left. Leaving by itself (Exit, Published) the editor first steps back over the guard (unguard), so
+  // history is as it was before and the app's own Back logic (useBack, useLeave) is unchanged.
+  // There is only ever one pair. A refresh keeps the guard it lands on (Next.js keeps custom history fields on a first
+  // load) instead of adding another, and the editor's own entry holds no Next.js state, so Next.js ignores a Back onto
+  // it: what that entry once held (say /new before the first save) can't reopen an older editor. Leaving to the
+  // Published screen gives the entry Next.js's state back, with the Stack's address.
+  const address = useRef("");
+  const nextState = useRef<Record<string, unknown>>({});
+  const ignorePop = useRef(false);
+  const onBack = useRef<() => void>(() => {});
+  const guarded = () => window.history.state?.[GUARD] === true;
+  const guard = useCallback(() => {
+    if (!window.history.state?.[GUARD]) window.history.pushState({ ...nextState.current, [GUARD]: true }, "", address.current);
+  }, []);
+  const unguard = useCallback((then: () => void) => {
+    if (!window.history.state?.[GUARD]) return then();
+    ignorePop.current = true;
+    window.addEventListener("popstate", () => setTimeout(then, 0), { once: true });
+    window.history.back();
+  }, []);
+  useEffect(() => {
+    if (!viewer) return;
+    address.current = window.location.pathname + window.location.search;
+    const { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE } = window.history.state ?? {};
+    nextState.current = { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE };
+    // A refresh lands on the guard: keep it (the editor's entry is still under it). Otherwise this entry becomes the
+    // editor's: no Next.js state (History.prototype's own replaceState, which Next.js doesn't patch), then the guard.
+    if (!window.history.state?.[GUARD]) {
+      History.prototype.replaceState.call(window.history, null, "", address.current);
+      guard();
+    }
+    const onPop = (e: PopStateEvent) => {
+      if (ignorePop.current) {
+        ignorePop.current = false;
+        return;
+      }
+      // Forward onto the guard again: nothing to do.
+      if (e.state?.[GUARD]) return;
+      // After Next.js has handled the same event (it restores this entry), so a navigation from here isn't undone.
+      setTimeout(() => onBack.current(), 0);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [viewer, guard]);
   const [sel, setSel] = useState<Sel>(opening.line ? { kind: "line", id: opening.line } : null);
   // A drag in progress (V4): see startPress / beginDrag.
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -738,7 +788,10 @@ export default function CreateScreen({
         if (!saved.current) {
           saved.current = true;
           // A new stack's address becomes its draft's, so a refresh reopens it where it was.
-          if (!target) window.history.replaceState(window.history.state, "", `/drafts/${idRef.current}`);
+          if (!target) {
+            address.current = `/drafts/${idRef.current}`;
+            window.history.replaceState(window.history.state, "", address.current);
+          }
         }
         if (status === "draft") return null;
         const { error: pub } = await sb.rpc("publish_draft", {
@@ -1519,12 +1572,22 @@ export default function CreateScreen({
   };
 
   function exit() {
+    // Exit's button leaves the way Back does (Q8): back over the guard to the editor's own entry, then from there.
+    if (guarded()) return unguard(exitHere);
+    exitHere();
+  }
+
+  /** Leaves from the editor's own history entry (the guard already gone): see exit(). A failed save stays, guarded. */
+  function exitHere() {
     // Leaving an edit goes back to the screen it came from (Manage stacks), so its Back still leads out of it.
     if (target) {
       if (!edited) return back("/settings/stacks");
       return requireAuth(async () => {
         const err = await flush();
-        if (err) return toast(`Couldn't save: ${err}`);
+        if (err) {
+          guard();
+          return toast(`Couldn't save: ${err}`);
+        }
         toast("Changes saved as a draft");
         // Manage stacks opens on Drafts with fresh data when it sees this.
         try {
@@ -1537,13 +1600,17 @@ export default function CreateScreen({
     if (!hasContent(work)) {
       dirty.current = false;
       if (saved.current) queue.current.then(() => createClient().from("drafts").delete().eq("id", idRef.current));
-      return router.push("/");
+      // Replacing the editor's entry: Back from there goes to where the viewer was before, not into the editor.
+      return router.replace("/");
     }
     requireAuth(async () => {
       const err = await flush();
-      if (err) return toast(`Couldn't save: ${err}`);
+      if (err) {
+        guard();
+        return toast(`Couldn't save: ${err}`);
+      }
       toast("Draft saved");
-      router.push("/profile?tab=drafts");
+      router.replace("/profile?tab=drafts");
       router.refresh();
     }, "Sign in to keep this draft.");
   }
@@ -1684,7 +1751,8 @@ export default function CreateScreen({
     dirty.current = false;
     setPublished(target.stackId);
     const path = target.slug && viewer ? stackPath({ id: target.stackId, slug: target.slug, author: viewer }) : `/s/${target.stackId}`;
-    window.history.replaceState(window.history.state, "", path);
+    // Published leaves the editor: no guard behind it, so Back goes where it did before (Q8).
+    unguard(() => window.history.replaceState({ ...nextState.current }, "", path));
     fetchStack(createClient(), viewer?.id ?? null, target.stackId).then((st) => setPublishedStack(st));
   }
 
@@ -1732,13 +1800,16 @@ export default function CreateScreen({
     // The draft is gone now; the address becomes the stack's, so a refresh opens it. (No router.refresh() here:
     // it would reset the address to the editor's old one, /new or the deleted draft's, and a reload of that, say
     // when coming back to the app, would show "Nothing here".)
-    window.history.replaceState(window.history.state, "", `/s/${id}`);
-    // Then its readable address, /{username}/{slug}, once the published Stack (with its slug) is loaded.
-    if (id)
-      fetchStack(createClient(), viewer?.id ?? null, id).then((st) => {
-        setPublishedStack(st);
-        if (st && window.location.pathname === `/s/${id}`) window.history.replaceState(window.history.state, "", stackPath(st));
-      });
+    // Published leaves the editor: no guard behind it, so Back goes where it did before (Q8).
+    unguard(() => {
+      window.history.replaceState({ ...nextState.current }, "", `/s/${id}`);
+      // Then its readable address, /{username}/{slug}, once the published Stack (with its slug) is loaded.
+      if (id)
+        fetchStack(createClient(), viewer?.id ?? null, id).then((st) => {
+          setPublishedStack(st);
+          if (st && window.location.pathname === `/s/${id}`) window.history.replaceState(window.history.state, "", stackPath(st));
+        });
+    });
   }
 
   function publish() {
@@ -1770,6 +1841,22 @@ export default function CreateScreen({
       toast("Couldn't copy the link");
     }
   }
+
+  // Back (Q8): what's on top goes first. Each case but leaving puts the guard back.
+  onBack.current = () => {
+    if (published) return;
+    // Mid-publish, or its status unknown: nothing changes until it's settled.
+    if (busy || publishFailed?.kind === "unknown") return guard();
+    if (publishFailed) setPublishFailed(null);
+    else if (conflict) setConflict(null);
+    else if (sheet) setSheet(false);
+    else if (linkSheet) closeLinkSheet();
+    else if (locSheet) closeLocation();
+    else if (step === "review" && finTab) closeFin();
+    else if (step === "review") setStep("build");
+    else return exit();
+    guard();
+  };
 
   // Signed-out visitors sign in first (the Create tab asks before coming here).
   if (!viewer) {

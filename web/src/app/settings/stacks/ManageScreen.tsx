@@ -31,7 +31,7 @@ const TABS: [Filter, string][] = [
 const HINTS: Record<Filter, string> = {
   all: "Everything you've made. Tap Edit to change a stack or who can see it.",
   public: "Shown on your profile, in search, and to anyone with the link.",
-  unlisted: "Only people with the link can view. Good for itineraries and one-off recommendations.",
+  unlisted: "Anyone with the link can view. Good for itineraries and one-off recommendations.",
   private: "Only you can see these. Use them to collect ideas for yourself.",
   drafts: "Unfinished stacks. Only you can see them until you publish.",
 };

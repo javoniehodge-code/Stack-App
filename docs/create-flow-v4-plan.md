@@ -30,7 +30,7 @@ The source ZIP is archived unchanged under [create-flow-v4](../project/party-mod
 | Q3, section deletion Undo | The handoff leaves Undo unresolved. Current deletion includes Undo. | Resolve before V2 changes section deletion. Recommendation is the handoff's five-second section-removed Undo, but it is not yet an agreed decision. Preserve existing behavior until then. Other V2 card/typing work can proceed. |
 | Q5, city and `is_place` | Drafts use `location` and `isPlace`; the DB uses `location` and `is_place`. The handoff calls the value `city` and leaves Remove semantics proposed. | Reuse the existing fields and keep schema compatibility. Confirm Save/Remove/not-a-place mapping before V3. Recommend Save sets `is_place=true`; not-a-place clears location and sets false. Do not remove the column or change older data for this layout work. |
 | Q7, Remix and Answer entries | Current Remix/ask work is deferred in the wider plan. The new entry focus/prefill is undesigned. | Preserve any reachable existing prefill and attribution. Do not add either feature in this redesign. Get its design when that feature is built. |
-| Q8, browser/OS Back | The raw handoff proposes Exit/Build/panel-close behavior without a decision. Shipped navigation and draft safeguards already exist. | Keep current safe Back/Exit behavior during early slices. Confirm panel-first and Build/Finalize history behavior before changing it in V6/V10. Do not add a history framework speculatively. |
+| Q8, browser/OS Back (decided Nov 30: the handoff's proposal; see B below) | The raw handoff proposes Exit/Build/panel-close behavior without a decision. Shipped navigation and draft safeguards already exist. | Keep current safe Back/Exit behavior during early slices. Confirm panel-first and Build/Finalize history behavior before changing it in V6/V10. Do not add a history framework speculatively. |
 | Q9, tablet and desktop | The handoff designs phones. The old spec's two-column Finalize uses the retired settings screen. | Preserve a usable responsive flow at existing widths. Defer new desktop layout/hover treatments until designed. No new trash buttons. |
 | Q10, preview cutoff | Handoff preview says three picks and says it matches the feed. `StackCards.tsx` currently uses `FEED_MAX=5`. | Resolve three versus five before finalizing V5's cutoff. Reuse rendering where it matches. Do not change the actual feed's cutoff or visual design as an incidental preview refactor. V5 shell/expansion work can proceed independently. |
 | Q11/Q12 | The old spec required a city in one test and used theme hint copy. Both conflict with confirmed decisions. | Spec test now permits no city/category. Omit compact-picker hint copy while preserving automatic theme suggestions. |
@@ -449,6 +449,36 @@ Acceptance is AC-12.1–12.2, new and edited success paths, and all previously a
 - Not run: `legacy-draft old|new` (drafts unchanged).
 - **Real-device validation: pending** (separate from this delivery). iOS Safari and Android Chrome, keyboards, touch dragging, the system share sheet and real connection loss: [phone testing checklist](phone-testing-checklist.md).
 - Found, not changed (outside V10): the `unlisted` setting is "Unlisted" in the spec and Finalize but "Invite Only" on the privacy sheet, share sheet, profile and Manage stacks.
+
+### B — Browser and phone Back in the editor (Q8, decided Nov 30)
+
+**Decision (Nov 30): the handoff's proposal.** Back on Build is the same as × Exit; Back on Finalize is the same as ‹ Edit; an open panel or sheet closes first. (Android's back button and gesture, and iPhone Safari's swipe back, are the browser's Back.)
+
+**Trace (Nov 30).** Build and Finalize are one page: moving between them adds no history entry, so Back left the editor from either step, past any open panel or sheet, without Exit's save, toast or Drafts. The app tracks its own history for its Back-style exits (`useBack`, `useLeave` in `AppProviders.tsx`); the editor's departures are `exit()` and the publish/edit success paths (which rewrite the address to the Stack's).
+
+**Design.** While the editor is open (not on the Published screen) one guard history entry sits on top of the editor's own. Back lands on the editor's entry and the editor acts on what's showing, then puts the guard back (unless it left). When the editor leaves by itself (Exit, Published), it first steps back over the guard, so history is as before and the app's own Back logic is unchanged. Exit from Build replaces the editor's entry instead of adding one, so Back from Drafts doesn't return into the editor.
+
+**Checks (written before coding):**
+
+- B-1: Build with content, Back: "Draft saved", Profile › Drafts lists it with everything typed (the latest change too). Back again goes to where you were before the editor (not into it).
+- B-2: Build with nothing in it, Back: leaves with no draft, to the feed (as Exit).
+- B-3: editing a published Stack, Build: Back is Exit for an edit. With no change it returns to where Edit was opened; with a change: "Changes saved as a draft", back to where Edit was opened, the edit saved (Manage stacks › Drafts lists "Unsaved edits to a published stack"), and the live Stack unchanged.
+- B-4: Finalize, Back: Build, with the title, picks and Finalize choices kept and the draft's address in the address bar. Back again exits as B-1.
+- B-5: Finalize with the Theme panel open, Back: the panel closes and Finalize stays; a choice made in it is kept. Back again: Build.
+- B-6: Build with the Location, Link or Title sheet open, Back: the sheet closes with nothing saved, and Build stays.
+- B-7: the conflict dialog: Back is Cancel and keep editing; Couldn't publish (save, draft or edit): Back is Keep editing; Publish status unknown: Back does nothing and the sheet stays.
+- B-8: Back while a publish is in flight does nothing; it finishes on the Published screen, with one Stack.
+- B-9: Published screen: Back goes to where you were before the editor, as before. After Start another, Back on its empty Build is Exit (the feed), and Back again is the published Stack's page.
+- B-10: after a refresh on Finalize, Back still goes to Build; Exit's button behaves as B-1 and B-2.
+- Real phones (Android back gesture and button, iPhone swipe back): pending with the phone checklist.
+
+**Status: delivered Nov 30** (app only; no database change).
+
+- The editor keeps one guard entry in the browser's history while it's open; `onBack` acts on what's showing; Exit and Published step back over the guard first; Exit from Build replaces the editor's entry. The reaction runs just after Next.js handles the same Back event (it restores the entry), or Next.js undid the navigation (B-2 failed until then).
+- `back.e2e.mjs` 13/13 (B-1 to B-10 and B-7b, the conflict dialog). On the app before this change B-1, B-2 and B-5 failed (Back left to Profile and lost the last typed change). Three first expectations were corrected, not the app: Exit from an edit returns to where Edit was opened (B-3), an empty Build's Exit is the feed (B-9b), and a closed panel stays in the page hidden (B-5).
+- Full set on the final code, with production's PostgREST (14.5): back 13/13, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 7 database tests. Build, tsc and eslint (0 errors, 3 earlier warnings).
+- Not run: real phones (phone checklist section 7).
+- Review fix (PR #83): each refresh turned the guard into another editor entry and added a guard, so after two refreshes Back from Drafts (after Exit) or from the Published screen reopened an old `/drafts/…` editor. Now a refresh keeps the guard it lands on (Next.js keeps custom history fields on a first load), and the editor's own entry holds no Next.js state, so Next.js ignores a Back onto it and only the editor decides; Published gives the entry Next.js's state back with the Stack's address. New checks B-11 (refresh twice, Exit, Back) and B-12 (refresh twice, Publish, Back) failed before the fix (Back landed on `/drafts/…`) and pass now; back 15/15 and published 9/9. The full set wasn't re-run for this fix (focused suites only, as asked).
 
 ## Verification and release discipline
 
