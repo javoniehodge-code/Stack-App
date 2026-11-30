@@ -379,21 +379,21 @@ await shot("v6-bar");
   globalThis.stackId = row2?.id;
 }
 
-// V6-12: editing a published Stack: THEME and CATEGORY only, from the Stack's values; Save & exit saves them; and
-// clearing the categories is kept on the edit draft after a refresh.
+// V6-12: editing a published Stack: the three tabs (Privacy too since V8), from the Stack's values; Publish saves them;
+// and clearing the categories is kept on the edit draft after a refresh.
 {
   await page.goto(APP + `/create?edit=${globalThis.stackId}`);
   await page.getByRole("button", { name: "Finalize" }).click();
   await tab("theme").waitFor();
   const tabs = await page.locator("[data-fz-tab]").evaluateAll((els) => els.map((el) => el.getAttribute("data-fz-tab")));
-  const start = [await tabValue("theme"), await tabValue("category")];
+  const start = [await tabValue("theme"), await tabValue("privacy"), await tabValue("category")];
   await openTab("category");
   await panel().getByRole("button", { name: "Travel & Places", exact: true }).click();
   await openTab("theme");
   await panel().getByRole("button", { name: "Theme colour 5" }).click();
   await panel().getByRole("button", { name: "Done" }).click();
-  await page.getByRole("button", { name: "Save & exit" }).click();
-  await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
   const row = JSON.parse(sql(`select row_to_json(x) from (select categories, theme_color, visibility from public.stacks where id = '${globalThis.stackId}') x`));
   // Clear the last category on a new edit, go back to Build (saved as the edit's draft), refresh: still None.
   await page.goto(APP + `/create?edit=${globalThis.stackId}`);
@@ -406,8 +406,8 @@ await shot("v6-bar");
   await tab("category").waitFor({ timeout: 10000 });
   const cleared = await tabValue("category");
   check(
-    "V6-12. Editing a published Stack shows only THEME and CATEGORY, starting from 📖 Blue and Food +1; Save & exit saves Pink and Food & Drink (privacy untouched); clearing the categories is kept after a refresh (None)",
-    tabs.join() === "theme,category" && start.join("|") === "📖 Blue|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "oklch(85% 0.1 340)" && row.visibility === "unlisted" && cleared === "None",
+    "V6-12. Editing a published Stack shows THEME, PRIVACY and CATEGORY, starting from 📖 Blue, 🔗 Unlisted and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
+    tabs.join() === "theme,privacy,category" && start.join("|") === "📖 Blue|🔗 Unlisted|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "oklch(85% 0.1 340)" && row.visibility === "unlisted" && cleared === "None",
     JSON.stringify({ tabs, start, row, cleared }),
   );
 }

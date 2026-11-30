@@ -347,7 +347,7 @@ const pub10 = shape(stackRow(id10)?.sections);
 check("10b. Publishing keeps the new grouping, each section with its picks", pub10 === "Roma Norte:Licorería Limantour | Condesa:Baltra+Departamento", pub10);
 
 // 11. Editing a published Stack follows the same steps as creating (agreed Nov 27): the picks, then Finalize, which
-//     starts from the Stack's choices and has Back, Save & exit, and Save & share.
+//     starts from the Stack's choices and has ‹ Edit and Publish (V8; no Save & exit or Save & share).
 const updatedOf = (sid) => sql(`select updated_at from public.stacks where id = '${sid}'`);
 const before11 = updatedOf(id);
 await page.goto(APP + `/create?edit=${id}`);
@@ -369,13 +369,13 @@ const startsFrom =
   (await page.getByRole("button", { name: "Travel & Places" }).getAttribute("aria-pressed")) === "true";
 const actions =
   (await page.getByRole("button", { name: "Edit", exact: true }).isVisible()) &&
-  (await page.getByRole("button", { name: "Save & exit" }).isVisible()) &&
-  (await page.getByRole("button", { name: "Save & share" }).isVisible()) &&
-  !(await page.getByRole("button", { name: "Publish", exact: true }).count()) &&
-  // Who can see it stays in the Stack's ⋯ menu (no Privacy tab until V8).
-  !(await page.locator("[data-fz-tab=privacy]").count());
+  (await page.getByRole("button", { name: "Publish", exact: true }).isVisible()) &&
+  !(await page.getByRole("button", { name: "Save & exit" }).count()) &&
+  !(await page.getByRole("button", { name: "Save & share" }).count()) &&
+  // Privacy is a Finalize tab when editing too (V8).
+  (await page.locator("[data-fz-tab=privacy]").count()) === 1;
 check(
-  "11a. Editing: the picks screen has only Finalize; Finalize starts from the Stack's theme, place, city and categories, has no Privacy, with ‹ Edit, Save & exit and Save & share",
+  "11a. Editing: the picks screen has only Finalize; Finalize starts from the Stack's theme, place, city and categories, has a Privacy tab, with ‹ Edit and Publish only",
   buildFooter === "Finalize" && startsFrom && actions,
   `footer: ${buildFooter} / starts from ${startsFrom} / actions ${actions}`,
 );
@@ -389,9 +389,9 @@ await page.getByRole("button", { name: "Travel & Places" }).click();
 await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Oaxaca");
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Save & exit" }).click();
-// Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
-await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
+// Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
 await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
 const r11 = stackRow(id);
@@ -409,9 +409,9 @@ await page.getByText("Orinoco").click();
 await page.getByRole("textbox", { name: "Item heading" }).first().fill("Orinoco (Roma)");
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Save & exit" }).click();
-// Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
-await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
+// Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
 await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
 const meta11c = await metaText(page);
@@ -447,9 +447,9 @@ const theme12 =
   (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true";
 await fin(page, "category");
 const inherited = theme12 && chip12 && (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true";
-await page.getByRole("button", { name: "Save & exit" }).click();
-// Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
-await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
+// Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
 const r12 = stackRow(id);
 check(
@@ -479,9 +479,9 @@ const noneAfterRefresh =
   !(await page.locator("button[class*=catChip][aria-pressed=true]").count()) &&
   (await tabValue(page, "category")) === "None" &&
   (await tabValue(page, "theme")).startsWith("🌮");
-await page.getByRole("button", { name: "Save & exit" }).click();
-// Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
-await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
+// Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
 await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
 const meta12 = await metaText(page);
@@ -491,8 +491,8 @@ check(
   `saved ${saved12} / after refresh ${noneAfterRefresh} / ${meta12}`,
 );
 
-// 13. Save & exit goes back to where you were before the Stack (agreed Nov 27): Profile › the Stack › ⋯ › Edit stack
-//     › Finalize › Save & exit lands on the profile, with the change saved.
+// 13. An edit from Profile › the Stack › ⋯ › Edit stack › Finalize › Publish shows the Published screen (V8), and its
+//     Done lands on the profile, with the change saved.
 await page.goto(APP + "/profile");
 await page.getByText("Late-night tacos in CDMX").first().click();
 await page.waitForURL(new RegExp(`/s/${id}$`), { timeout: 15000 }).catch(() => {});
@@ -502,11 +502,13 @@ await page.waitForURL(/\/create\?edit=/, { timeout: 15000 }).catch(() => {});
 await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "theme");
 await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
-await page.getByRole("button", { name: "Save & exit" }).click();
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+const live13 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+await page.getByRole("button", { name: "Done", exact: true }).click();
 await page.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
 check(
-  "13. Save & exit from Profile › the Stack › Edit lands back on the profile, and the change is saved",
-  new URL(page.url()).pathname === "/profile" && stackRow(id)?.theme_emoji === "🎨" && (await page.getByText("Changes published").isVisible().catch(() => false)),
+  "13. Publishing an edit from Profile › the Stack › Edit shows Your Stack is live, Done lands on the profile, and the change is saved",
+  live13 && new URL(page.url()).pathname === "/profile" && stackRow(id)?.theme_emoji === "🎨",
   page.url(),
 );
 
@@ -576,10 +578,10 @@ await iphone.goto(APP + `/create?edit=${id}`);
 await iphone.getByRole("button", { name: "Finalize" }).click();
 await iphone.locator("[data-preview-card] [class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
 const fp = await fit(iphone);
-const saveShown = await iphone.getByRole("button", { name: "Save & exit" }).evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight).catch(() => false);
+const saveShown = await iphone.getByRole("button", { name: "Publish", exact: true }).evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight).catch(() => false);
 await shot(iphone, "iphone-320-preview");
 check(
-  "14. On a 320-wide iPhone with Safari's toolbar showing, the Stack page (own and a visitor's) and Finalize's card fit at default zoom: nothing wider than the screen, Follow inside the card, the bottom bar and Save & exit on screen, the picks scroll and the tag filter stays pinned",
+  "14. On a 320-wide iPhone with Safari's toolbar showing, the Stack page (own and a visitor's) and Finalize's card fit at default zoom: nothing wider than the screen, Follow inside the card, the bottom bar and Publish on screen, the picks scroll and the tag filter stays pinned",
   ok14 && !fp.wide && fp.follow && fp.card && fp.scale === 1 && saveShown,
   `${notes14.join(" | ")} | preview ${JSON.stringify(fp)} save ${saveShown}`,
 );
@@ -614,11 +616,10 @@ check(
   JSON.stringify(notes15),
 );
 
-// 16. Save & exit's history (agreed Nov 27): three trips Profile › the Stack › ⋯ › Edit stack › Finalize › Save & exit
-//     each land on the profile, and the skipped pages are left behind: afterwards browser Back goes to the feed (where
-//     the profile was opened from) and Forward returns to the profile, and the Stack page's own Back returns to the
-//     profile. Opening the editor directly (its address, nothing before it) and saving lands on the profile. All of it
-//     with the browser's history list (Navigation API) and without it (the app's own list).
+// 16. Edit trips (V8): three trips Profile › the Stack › ⋯ › Edit stack › Finalize › Publish › Done each land on the
+//     profile with the change saved, and the Stack page's own Back then returns to the profile. Opening the editor
+//     directly (its address, nothing before it) and publishing lands on the profile too. With the browser's history
+//     list (Navigation API) and without it (the app's own list).
 const pathOf = (pg) => new URL(pg.url()).pathname;
 async function editTrip(pg, emoji) {
   await pg.getByText("Late-night tacos in CDMX").first().click();
@@ -629,7 +630,9 @@ async function editTrip(pg, emoji) {
   await pg.getByRole("button", { name: "Finalize" }).click();
   await fin(pg, "theme");
   await pg.getByRole("button", { name: `Theme emoji ${emoji}` }).click();
-  await pg.getByRole("button", { name: "Save & exit" }).click();
+  await pg.getByRole("button", { name: "Publish", exact: true }).click();
+  await pg.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
+  await pg.getByRole("button", { name: "Done", exact: true }).click();
   await pg.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
   return pathOf(pg) === "/profile" && stackRow(id)?.theme_emoji === emoji;
 }
@@ -645,35 +648,31 @@ for (const mode of ["Navigation API", "no Navigation API"]) {
   await pg.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
   const trips = [];
   for (const emoji of ["🎧", "✨", "🌴"]) trips.push(await editTrip(pg, emoji));
-  await pg.goBack();
-  await pg.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
-  const backTo = pathOf(pg);
-  await pg.goForward();
-  await pg.waitForURL(/\/profile$/, { timeout: 10000 }).catch(() => {});
-  const forwardTo = pathOf(pg);
   // The Stack page's own Back, after the trips.
   await pg.getByText("Late-night tacos in CDMX").first().click();
   await pg.waitForURL(new RegExp(`/s/${id}$`), { timeout: 15000 }).catch(() => {});
   await pg.getByRole("button", { name: "Back", exact: true }).click();
   await pg.waitForURL(/\/profile$/, { timeout: 10000 }).catch(() => {});
   const appBack = pathOf(pg);
-  // The editor opened directly: nothing to go back to, so the profile.
+  // The editor opened directly: Publish, then Done lands on the profile.
   const direct = await c.newPage();
   await direct.goto(APP + `/create?edit=${id}`);
   await direct.getByRole("button", { name: "Finalize" }).click();
   await fin(direct, "theme");
   await direct.getByRole("button", { name: "Theme emoji 🎨" }).click();
-  await direct.getByRole("button", { name: "Save & exit" }).click();
+  await direct.getByRole("button", { name: "Publish", exact: true }).click();
+  await direct.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
+  await direct.getByRole("button", { name: "Done", exact: true }).click();
   await direct.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
   const directTo = pathOf(direct);
   const nav = await hasNav();
-  const ok = trips.every(Boolean) && backTo === "/" && forwardTo === "/profile" && appBack === "/profile" && directTo === "/profile" && stackRow(id)?.theme_emoji === "🎨" && nav === (mode === "Navigation API");
+  const ok = trips.every(Boolean) && appBack === "/profile" && directTo === "/profile" && stackRow(id)?.theme_emoji === "🎨" && nav === (mode === "Navigation API");
   ok16 &&= ok;
-  notes16.push(`${mode}: trips ${trips.join(",")} back ${backTo} forward ${forwardTo} app Back ${appBack} direct ${directTo} (navigation ${nav})`);
+  notes16.push(`${mode}: trips ${trips.join(",")} app Back ${appBack} direct ${directTo} (navigation ${nav})`);
   await c.close();
 }
 check(
-  "16. Save & exit history: three edit trips from the profile each land on it; then browser Back goes to the feed and Forward to the profile, the Stack page's Back returns to the profile, and the editor opened directly lands on the profile; with and without the Navigation API",
+  "16. Edit trips: three Publish › Done trips from the profile each land on it with the change saved, the Stack page's Back returns to the profile, and the editor opened directly lands on the profile; with and without the Navigation API",
   ok16,
   notes16.join(" | "),
 );

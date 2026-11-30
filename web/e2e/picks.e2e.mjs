@@ -380,11 +380,11 @@ await page.goto(APP + `/create?edit=${id}`);
 await page.getByText("Trompo tacos until 3am.").click();
 await page.getByRole("textbox", { name: "Item subheading" }).fill("Trompo tacos until 4am.");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
-// Editing saves from Finalize (agreed Nov 27).
+// Editing publishes from Finalize (V8).
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Save & exit" }).click();
-// Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
-await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
+// Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
 const edited = JSON.parse(sql(`select sections from public.stacks where id = '${id}'`) || "[]").flatMap((s) => s.lines);
 check("8. Publishing an edit updates the pick and keeps its id", edited[1]?.id === pickId && edited[1]?.note === "Trompo tacos until 4am.", JSON.stringify(edited[1]));

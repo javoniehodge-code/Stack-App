@@ -232,7 +232,9 @@ export async function fetchEditTarget(sb: SupabaseClient, viewerId: string, id: 
       stackId: data.id,
       visibility: data.visibility ?? "public",
       sharedAt: data.shared_at ?? null,
-      baseVersion: data.updated_at ?? null,
+      // The version this edit begins from: edited_at moves on any change to the content, settings or privacy (V8);
+      // before that migration, updated_at.
+      baseVersion: data.edited_at ?? data.updated_at ?? null,
       live: { title: live.title, description: live.description, sections: live.sections },
       slug: data.slug ?? null,
     },

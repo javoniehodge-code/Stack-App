@@ -309,7 +309,7 @@ for (let i = 0; i < 40 && editDraft?.location !== "Oaxaca"; i++) {
 }
 const liveBefore = stackRow(id)?.location;
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Save & exit" }).click();
+await page.getByRole("button", { name: "Publish", exact: true }).click();
 let liveAfter = "";
 for (let i = 0; i < 40 && liveAfter !== "Oaxaca"; i++) {
   liveAfter = stackRow(id)?.location;

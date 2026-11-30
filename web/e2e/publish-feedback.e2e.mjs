@@ -333,21 +333,21 @@ const stackId = sql(`select id from public.stacks where author_id = '${uid}' and
   );
 }
 
-// V7-12: editing a published Stack with a problem: no list, Save & exit faded, a tap toasts it and saves nothing.
+// V7-12: editing a published Stack with a problem: no list, Publish faded (V8; it was Save & exit), a tap toasts it and saves nothing.
 {
   await page.goto(APP + `/create?edit=${stackId}`);
   await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
   await page.getByLabel("Title", { exact: true }).fill("x".repeat(63));
   await page.getByRole("button", { name: "Finalize" }).click();
   await page.getByText("2/2 · Finalize").waitFor().catch(() => {});
-  const save = page.getByRole("button", { name: "Save & exit" });
+  const save = page.getByRole("button", { name: "Publish", exact: true });
   const faded = (await save.getAttribute("aria-disabled")) === "true" && (await save.evaluate((el) => getComputedStyle(el).opacity)) === "0.4";
   await save.click({ force: true });
   await page.waitForTimeout(400);
   const t = await toastText();
   const title = sql(`select title from public.stacks where id = '${stackId}'`);
   check(
-    "V7-12. Editing a published Stack with a 63-character title: no red box, Save & exit faded, a tap toasts Title is 3 over 60 characters. and the Stack keeps its title",
+    "V7-12. Editing a published Stack with a 63-character title: no red box, Publish faded, a tap toasts Title is 3 over 60 characters. and the Stack keeps its title",
     (await noList()) && faded && t.includes("Title is 3 over 60 characters.") && title === "Late-night tacos in CDMX",
     JSON.stringify({ faded, t, title }),
   );

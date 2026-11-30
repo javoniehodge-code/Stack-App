@@ -405,11 +405,12 @@ await shot("v5-finalize");
   await page.getByRole("button", { name: "Finalize" }).click();
   const shown = await card().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   const band = clean(await card().locator("[class*=pmFeedBand]").innerText().catch(() => ""));
-  const actions = (await page.getByRole("button", { name: "Save & exit" }).isVisible()) && !(await page.getByRole("button", { name: "Publish", exact: true }).count());
+  // Since V8 an edit publishes like a new Stack: ‹ Edit and Publish, no Save & exit.
+  const actions = (await page.getByRole("button", { name: "Publish", exact: true }).isVisible()) && !(await page.getByRole("button", { name: "Save & exit" }).count());
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const build = await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   check(
-    "V5-10. Editing a published Stack, Finalize shows the same card (🌮 7 picks) with Save & exit, and ‹ Edit returns to Build",
+    "V5-10. Editing a published Stack, Finalize shows the same card (🌮 7 picks) with Publish (V8), and ‹ Edit returns to Build",
     shown && band.includes("🌮 7 picks") && actions && build,
     JSON.stringify({ shown, band, actions, build }),
   );

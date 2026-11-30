@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V7 are delivered (see their status below); V8–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V8 are delivered (see their status below); V9–V10 are pending.
 
 ## Start here
 
@@ -335,6 +335,46 @@ Wire Build → Finalize → Publish to the existing live Stack and the Published
 Acceptance is AC-11.1–11.4 plus owner/second-user direct RPC checks, deleted Stack/stale editor refusal, a two-device conflict, and failures without partial visibility/content changes. Preserve Stack ID, slug, engagement, surviving pick IDs, feed chronology and profile order. Metadata-only publication does not add Updated. A successful response consumes the edit draft and shows Published. An uncertain response must recover without recreating/loss of edits.
 
 This slice removes editor Save/Share controls and stops exposing the share-note path. Any needed migration must safely constrain reachable old `p_share` callers so the confirmed no-resurfacing rule holds. Use an additive forward migration and compatible signatures where possible. Test upgrade and rollback in the disposable database and document actual app/database release order. No production migration is part of implementation validation.
+
+**Trace (Nov 30).** Editing saves through `apply_stack_edit`, which writes content and the Finalize choices but not privacy, and checks no version. The edit draft keeps `base_version`, the live Stack's `updated_at` when the edit began, but nothing compares it. `updated_at` moves only when the title, description or picks change (the write trigger fires on those columns), so it can't see a theme, privacy, city or category change made elsewhere. `apply_stack_edit` with `p_share` still sets `shared_at`/`update_note` and clears `profile_position`, which resurfaces the Stack.
+
+**Decisions (Nov 30):**
+
+- **One migration is required** (`20261206000000_publish_stack_edits.sql`, additive):
+  - `stacks.edited_at`: moves on any change to the title, description, picks, theme, place, city, categories or privacy (a trigger), never on counts. It's backfilled from `updated_at`, so edits begun before the migration still match. The editor's version is now `edited_at`.
+  - `publish_stack_edit(...)`: the owner's whole edit in one transaction (content, theme, place, city, categories and privacy). It refuses a changed Stack with "this stack changed on another device" (`40001`) unless `p_force` (Replace with my version). Content is written only when it changed, so only that marks Updated. It never touches `shared_at`, `published_at`, `profile_position`, the slug or counts. It removes the edit draft. A repeat of the same attempt returns success without writing again.
+  - `edit_status(id, attempt)`: after a lost reply, waits for an edit still running and says applied or not; if not, that attempt is stopped, so a late arrival can't overwrite (as `publish_status` does for new Stacks).
+  - `apply_stack_edit` stays for older app versions, but `p_share` is ignored: it saves without resurfacing, note or profile change.
+- **The editor:** Finalize's bottom bar is ‹ Edit and Publish when editing too; Save & exit, Save & share and the update-note sheet go (the Stack page's "Updated: note" banner and the old columns are V9's). Privacy is a Finalize tab when editing too, saved to the draft until Publish.
+- **Success** shows the Published screen (#34) on the same address; Done goes to Profile without reordering.
+- **Two devices:** "This stack changed on another device" (spec Flow 2) with Replace with my version and Cancel and keep editing.
+- **Failures:** "Couldn't publish · Couldn't save your changes. Your edits are safe here." with Try again and Keep editing (spec Flow 2) when the edit is confirmed not applied; "Publish status unknown" with Check again when even the check fails; a deleted Stack says so and keeps editing closed to publishing.
+- **Release order:** database first, then the app (the new app needs the new functions; the old app keeps working on the new database). Rollback steps are in `docs/v8-release.md`.
+
+**Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone, plus direct database calls as two accounts:
+
+- V8-1 (AC-11.1): Manage stacks › Edit stack opens Build 1/2, "Editing a published stack", with the published title, description, picks and Location chip.
+- V8-2 (AC-11.2): Finalize shows the Stack's theme, privacy and categories on three tabs. The bottom bar is ‹ Edit and Publish only: no Save & exit, Save & share or update note anywhere.
+- V8-3 (AC-11.3): changing the theme, privacy (Unlisted) and a category, then Publish: the Published screen (#34). The Stack has the same id and address, the new theme, privacy and categories, its likes and saves, and its pick ids. It says Published (not Updated), and its feed and profile position is unchanged.
+- V8-4: changing a pick and publishing marks it Updated today, keeps surviving pick ids and the address, and doesn't move it in the feed or on the profile.
+- V8-5 (AC-11.4): an edit then Exit leaves the live Stack unchanged and Drafts shows "Unsaved edits to a published stack"; reopening it continues the edit.
+- V8-6 (two devices): the Stack's theme is changed elsewhere after the edit began. Publish shows "This stack changed on another device…" with Replace with my version and Cancel and keep editing. Cancel changes nothing and keeps the edit. Replace publishes this version.
+- V8-7: the same for a privacy change made in the Stack's ⋯ menu after the edit began.
+- V8-8 (lost reply, applied): the edit commits but the reply is lost: the app finds it applied and shows Published; no conflict, no second write, the draft gone.
+- V8-9 (lost reply, not applied): the request never arrives: "Couldn't publish · Couldn't save your changes. Your edits are safe here." with Try again and Keep editing; nothing changed on the Stack; Try again publishes once.
+- V8-10 (late reply): a save arriving after the check said not applied is refused; the Stack is unchanged; publishing again works.
+- V8-11 (database, as owner and as a second account): another account's publish_stack_edit and edit_status are refused and change nothing; a stale version is refused (`40001`) with nothing written; force replaces; a failing rule (title 61) writes nothing, not even privacy; a deleted Stack is refused; apply_stack_edit with p_share saves without setting shared_at or update_note or clearing profile_position; counts don't move edited_at.
+- V8-12: the migration applies cleanly to the test database, and its rollback (docs) restores the previous functions and drops the new ones; applying it again works.
+- Existing suites keep passing; steps that used Save & exit or Save & share publish instead.
+
+**Status: delivered Nov 30** (database first, then the app: `docs/v8-release.md`).
+
+- Migration `20261206000000_publish_stack_edits.sql` as decided above; rollback `web/supabase/rollbacks/20261206000000_publish_stack_edits.down.sql`. Upgrade, rollback, re-apply and a second re-apply were run on the test database.
+- The editor publishes edits with `publish_stack_edit` (the edit draft's starting version is now `edited_at`), shows the Published screen on the Stack's own address, and has the Privacy tab when editing. Save & exit, Save & share, the update-note sheet and `shareInfo` are gone from the editor (the Stack page's "Updated: note" banner and the old columns are V9's).
+- Two devices: "This stack changed on another device" with Replace with my version and Cancel and keep editing. Lost replies: `edit_status` (applied → Published; not applied → "Couldn't save your changes. Your edits are safe here."; check failed → Publish status unknown). A deleted Stack: "This Stack was deleted, so these edits can't be published."
+- Changed behaviour: editing no longer ends by going back to where it was opened from (the Nov 27 Save & exit rule). It ends on the Published screen, whose Done goes to Profile, as for a new Stack. The finalize checks 13 and 16 and cards check 14 now test that, and that the Stack doesn't move in the feed.
+- Checks: new `edit-publish.e2e.mjs`, V8-1 to V8-11, 11/11; V8-12 by hand on the test database (above). RESULTS
+- Not verified: real phones; production (no production migration was run).
 
 ### V9 — Remove Share update presentation and resurfacing
 
