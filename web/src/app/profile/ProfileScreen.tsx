@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { SearchIcon } from "@/components/icons";
-import { ProfileShareButton } from "@/components/ProfileShare";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
 import { plural } from "@/lib/format";
@@ -16,6 +15,7 @@ import type { MyRepost, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import EditProfileSheet from "./EditProfileSheet";
 import MyStacks from "./MyStacks";
+import ProfileMenu from "./ProfileMenu";
 import { ConnectMenu, ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
 import p from "./Profile.module.css";
 import { stackPath } from "@/lib/links";
@@ -52,16 +52,15 @@ export default function ProfileScreen({ data, initialTab }: { data: Data | null;
 
   return (
     <main className={shell.screen}>
-      <ProfileBar right={<ProfileShareButton profile={viewer} stackCount={data.mine.length} own />}>
+      {/* The share card shows the Public count only (data.mine has your Invite Only and Private Stacks too). */}
+      <ProfileBar right={<ProfileMenu profile={viewer} publicCount={data.mine.filter((st) => (st.visibility ?? "public") === "public").length} />}>
         <span className={p.wordmark}>
           stack<span className={p.wordmarkDot}>.</span>
         </span>
       </ProfileBar>
       <div className={p.scroll}>
         <ProfileHero profile={viewer} stackCount={data.mine.length} followers={data.counts.followers} following={data.counts.following}>
-          <button className={`${p.actionButton} ${p.outline}`} onClick={() => setEditing("profile")}>
-            Edit profile
-          </button>
+          {/* Edit profile is in the ⋯ menu (P1a). Connect stays until the Connect tab replaces it (P2/P3). */}
           <ConnectMenu profile={viewer} onEditLinks={() => setEditing("links")} />
         </ProfileHero>
         <div className={p.tabBar}>
