@@ -14,13 +14,14 @@ The outcome is one coherent owner/visitor profile with the supplied visual desig
 ## Confirmed architecture and product decisions
 
 1. Retire Asks throughout the product, including creation/answer entry points, notifications and settings. This is an approved removal, not an open design question.
-2. Replace Featured with up to three ordered Public Stack pins. An eligible existing featured Stack becomes pin 1. Unpinned Stacks sort by first publication, and edits never move them. Profile pins are separate from saved picks in buckets.
+2. Replace Featured with up to three ordered Public Stack pins. An eligible existing featured Stack becomes pin 1. Unpinned Stacks sort by first publication, and edits never move them.
 3. Retire Manage stacks and its menu links only after equivalent actions and draft return routes work on the profile/Stack page.
-4. The owner has Stacks, Buckets, Saved, Reposts, Drafts and Connect. Visitors have Public Stacks, Public Buckets when present and Connect when links exist. Visitor queries, counts and metadata must exclude private data.
+4. The owner has Stacks, Saved, Reposts, Drafts and Connect. Visitors have Public Stacks and Connect when links exist. Visitor queries, counts and metadata must exclude private data.
 5. Preserve the existing app navigation outside Select. **In Select mode, replace it with Delete**, then restore it on exit (user answer during integration).
 6. **Select all with a search selects every match**, including matches below the fold. With no query it selects the current visibility list. Never include another visibility list or unseen nonmatching records (user answer during integration).
 7. Use **Invite Only** for stored `unlisted` on screen, with the clear anyone-with-the-link explanation. Public/Private/Invite Only remain the existing three modes. No invitations or new access mode.
 8. Bulk deletes are all-or-nothing. Pin order is server-persisted; list/grid preference is local to the device and tab. Drafts keep their existing private storage and edit-target/base-version semantics.
+9. **No buckets (decided Nov 30).** Buckets are removed for now: no Buckets tab, bucket tiles, bucket data or bucket pages, and no bucket prerequisite work. Ignore the handoff's bucket material (screenshots, AC checks and labels); P4b is removed. Visitor profiles show Public Stacks and Connect only.
 
 ## Repository trace and reuse
 
@@ -39,7 +40,7 @@ The outcome is one coherent owner/visitor profile with the supplied visual desig
 
 ### Missing foundations in this checkout
 
-No bucket data model/read path, Ask model, report flow, notification-preference/digest flow, remix-permission switch or Help/Terms routes were found. Do not claim these are working merely because the export says "unchanged". Use the broader plan's Tasks 14–17, 22 and 24 for their requirements. Split a missing foundation into a named, reviewable dependency before enabling its profile surface. Keep user outcomes complete and don't add dead menu rows. Active coding starts with a fresh trace because create-flow work may land first.
+No Ask model, report flow, notification-preference/digest flow, remix-permission switch or Help/Terms routes were found. Do not claim these are working merely because the export says "unchanged". Use the broader plan's Tasks 14, 22 and 24 for their requirements. Split a missing foundation into a named, reviewable dependency before enabling its profile surface. Keep user outcomes complete and don't add dead menu rows. Active coding starts with a fresh trace because create-flow work may land first.
 
 ## Delivery sequence and acceptance
 
@@ -65,7 +66,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 ### P2 + P3 — Tabs and Connect
 
-**Outcome:** six owner tabs, reachable by arrows/scroll, with Connect showing actual profile links and Edit links. Deliver the tab shell and Connect together so no new tab is a dead end. Existing Stacks/Saved/Reposts/Drafts keep working while their tiles change later. Buckets is delivered with its foundation in P4b rather than populated with fixtures.
+**Outcome:** five owner tabs (Stacks, Saved, Reposts, Drafts, Connect), reachable by arrows/scroll, with Connect showing actual profile links and Edit links. Deliver the tab shell and Connect together so no new tab is a dead end. Existing Stacks/Saved/Reposts/Drafts keep working while their tiles change later.
 
 **Checks:** AC-2.1–2.3 and AC-3.1–3.2 for implemented data sources; no Drafts count, tapped tab visible, overflow arrows at both edges, Reduce Motion, tab switch ends modes/closes menus/clears query. Use validated existing URLs and safe external-link behavior. Connect disappears for visitors with no links.
 
@@ -75,11 +76,9 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 **Checks:** AC-4.1–4.2 for existing records, untitled/city-only drafts, legacy lines and safe link/tag text. Three preview lines, bounded/wrapping titles, badges and stable routes. Check 320/390/430 and desktop, loading, genuine empty states and failed reads without falsely showing empty data.
 
-### P4b — Real bucket tiles
+### P4b — Removed
 
-**Outcome:** Buckets shows real accessible buckets with progress and opens their real pages. This depends on the broader plan's bucket storage/access/page outcome (Tasks 15–17). If it remains unbuilt, implement that prerequisite as separately named user outcomes before completing P4b/P9. Tiles are the agreed temporary design, not temporary data.
-
-**Checks:** AC-4.2 and visitor bucket checks; owner sees own buckets, visitor sees only Public buckets and no private count, title or progress. Reuse the bucket domain's actual checked/total calculation and preserve snapshot/source-access rules.
+Buckets are removed for now (decided Nov 30; decision 9). There is nothing to build here.
 
 ### P5a — Three Public pins and correct profile order
 
@@ -123,7 +122,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 ### P9 — Visitor profile
 
-**Outcome:** signed-out and other signed-in viewers see Public pinned-first Stacks, eligible Buckets and Connect, plus Follow and ⋯ Share/Block/Report. Depends on P1–P4, P5a and required Report/Bucket foundations. No owner actions, Reposts tab, Saved or Drafts.
+**Outcome:** signed-out and other signed-in viewers see Public pinned-first Stacks and Connect, plus Follow and ⋯ Share/Block/Report. Depends on P1–P4a, P5a and the required Report foundation. No owner actions, Reposts tab, Saved or Drafts.
 
 **Checks:** AC-9.1–9.2 and AC-3.2 with owner, signed-out, second and blocked roles. Exercise canonical/legacy profile routes and share images, data readers, counts and metadata. Private titles, pin IDs, draft previews and totals stay private. Follow/sign-in resume, report validation and bilateral Block keep existing behavior.
 

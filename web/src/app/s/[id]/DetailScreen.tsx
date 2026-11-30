@@ -228,7 +228,6 @@ export default function DetailScreen({
         sections={sectionsOf(lines)}
         ownerFirst={mine ? "You" : stack.author.name.trim().split(/\s+/)[0] || stack.author.handle}
         mine={mine}
-        onPin={() => toast("Pinning picks to your bucket list is coming soon.")}
         onSend={() => toast("Sending picks is coming soon.")}
         meta={metaLabel(stack.is_place ? (stack.location ?? "").trim() : "", dateLabel(stack.published_at, stack.updated_at), stack.categories ?? [])}
         footer={footer}

@@ -6,7 +6,7 @@ Create-flow revision agreed Nov 29, 2026. The [v4 implementation plan](create-fl
 
 Profile revision agreed Nov 30, 2026. The [Profile v2 plan](profile-v2-plan.md) and [versioned handoff](../project/party-mode/profile-v2/README.md) define the queued profile work, including retirement of Asks, Manage stacks and Featured. Create-flow work remains the active priority until completed. Profile requirements below are target behavior, not a claim that the UI has shipped.
 
-This spec defines what Stack v1 (Party Mode) does from each user's point of view, so a coding agent can build it without the design thread. It covers the creator and visitor journeys, the full Stack lifecycle, the bucket list, and every screen in the current mockups.
+This spec defines what Stack v1 (Party Mode) does from each user's point of view, so a coding agent can build it without the design thread. It covers the creator and visitor journeys, the full Stack lifecycle, and every screen in the current mockups.
 
 ## Scope and how to read this
 
@@ -19,7 +19,7 @@ This spec defines what Stack v1 (Party Mode) does from each user's point of view
 - **Decision needed (D-n):** a choice about publishing, privacy, access or someone's work. All are now decided; see Decisions for me.
 - **Conflict (C-n):** the mockup does something an agreed decision or another rule contradicts. See Conflicts.
 
-**In scope for v1.** Creating, editing, publishing and deleting Stacks; visibility (Public, Unlisted, Private); per-pick micro-tags and themes; Home feed, Explore and search; profiles (your own, and the public profile everyone else sees); Save, Like, Repost, Comment, Follow; sharing as a Reels/TikTok video and a link-in-bio web page; the bucket list (pins, buckets, check-offs); Inbox (Activity and Messages); sign-in with Google or an email code; profile photos; settings, blocking and reporting; the content rules for every Stack.
+**In scope for v1.** Creating, editing, publishing and deleting Stacks; visibility (Public, Unlisted, Private); per-pick micro-tags and themes; Home feed, Explore and search; profiles (your own, and the public profile everyone else sees); Save, Like, Repost, Comment, Follow; sharing as a Reels/TikTok video and a link-in-bio web page; Inbox (Activity and Messages); sign-in with Google or an email code; profile photos; settings, blocking and reporting; the content rules for every Stack.
 
 **Out of scope for v1 (Agreed).** Quarterly Wrapped (designed but hidden; keep the code path off). Per-pick replies. Changes ported from Project Louie.
 
@@ -34,14 +34,12 @@ Every object below needs a server-side record. The mockup keeps everything in br
 | User | id, verified email, sign-in methods (Google, email code), name, handle (unique, past handles reserved), bio, photo (400×400 crop), socials (X, Instagram, TikTok, Facebook, email), contact button (type + URL), up to 2 featured websites, show follower counts (bool), up to 3 ordered Public Stack pins (Profile v2; replaces featured Stack/caption) | Handle is the public URL segment. Past handles are kept, redirect, and can't be taken by anyone else (Agreed, D-1). Proposed default: 3–30 characters, letters, numbers, dot and underscore, case-insensitive unique. |
 | Stack | id, owner, title (≤60), description (≤160), theme (emoji + color), is place stack (yes/no), city (optional, ≤80), categories (0–2 from the 12 below; optional), visibility, sections, publishedAt, updatedAt, remixedFrom | Permanent id is its identity; slug is fixed at first publish (Agreed, D-1). No total-character limit; see Content rules. |
 | Section | id, title (≤40, required when the section exists), ordered items (≥1 to publish); no description | Up to 5 per Stack. Items may also sit outside any section. |
-| Pick (line) | **stable id**, format (numbered or bulleted), heading (≤80, required, plain text), subheading (≤100, optional), up to 2 links stored separately (each a URL ≤2,048 + optional display name ≤40; not counted toward limits; Agreed Nov 26), tags (≤3) | Pins, check-offs, sends and messages point at the pick's permanent id, never at its position (Agreed, C-1). Pins also keep a copy of the pick's text, so they survive deletion. |
+| Pick (line) | **stable id**, format (numbered or bulleted), heading (≤80, required, plain text), subheading (≤100, optional), up to 2 links stored separately (each a URL ≤2,048 + optional display name ≤40; not counted toward limits; Agreed Nov 26), tags (≤3) | Sends and messages point at the pick's permanent id, never at its position (Agreed, C-1). |
 | Micro-tag | fixed set in 5 groups: Highlight (Must-do, Hidden gem, New), Price (Free, `$`, `$$`, `$$$`; pick one), Good for (Kid-friendly, Date night, Solo-friendly, Groups, Veg options), Know before (Cash only, Book ahead, Go early, Walk-in, Expect a line, Quick read, Dense, Great on audio), When (Brunch, Late night, Sunset) | Written from the creator's point of view, not as reactions (Agreed). Creators can also type their own tag (≤20 characters), e.g. "Outdoor seating"; a typed tag has a neutral color. |
 | Draft | id, owner, all Stack fields, step reached, editOf (stack id or null), remixedFrom | Only the owner can see drafts. |
-| Bucket | id, owner, name (≤40), emoji, color, visibility (Public, Unlisted, Private; default Private), slug | User-defined (Agreed). |
-| Pin | user, pick id, bucket id (or Unsorted), status (In progress, This week, This weekend, Next week, Someday), doneAt | One pin per user per pick. |
 | Social records | like, save, repost (+ note), comment, follow, block | Each is per user per stack (or per user pair). |
 | Message | thread, sender, either text or a pick card | Inbox › Messages. |
-| Activity | recipient, actor, type (like, comment, remix, save, repost, pin, follow), stack, pick (for pins), read | Inbox › Activity. A follow has no stack; one per follower per person (Agreed). |
+| Activity | recipient, actor, type (like, comment, remix, save, repost, follow), stack, read | Inbox › Activity. A follow has no stack; one per follower per person (Agreed). |
 
 **Categories (Agreed).** A Stack can have up to 2 of these 12 categories; they are optional (Agreed Nov 27). They power Explore tiles, topic chips and search; creators can't type their own.
 
@@ -102,9 +100,9 @@ A creator's public profile shows only Public Stacks and gives no sign of anythin
 
 Known limit: v1 can't do "only my friends can view this." Unlisted links can spread, and Private is owner-only. If sharing with chosen people becomes a common request, that justifies adding restricted sharing later.
 
-**No XP or levels (Agreed).** The bucket list replaces XP: progress is shown as items done and to do. There are no points, levels or level-up moments anywhere in v1.
+**No XP or levels (Agreed).** There are no points, levels or level-up moments anywhere in v1.
 
-**Other records (Agreed through the new screens).** Report: reporter, kind (stack, comment, account), target, reason (one of 7), details (≤500; required for Something else), createdAt, status; one per reporter per target. Message thread: two participants, messages (text ≤1,000 or a pick card), read state per participant. Bucket also has pinnedAt, createdAt, item order, visibility and slug.
+**Other records (Agreed through the new screens).** Report: reporter, kind (stack, comment, account), target, reason (one of 7), details (≤500; required for Something else), createdAt, status; one per reporter per target. Message thread: two participants, messages (text ≤1,000 or a pick card), read state per participant.
 
 ## Global rules
 
@@ -122,15 +120,14 @@ These apply to every flow unless a flow says otherwise.
 | Explore / search | `/explore`, `/explore?q=term`, a category `/explore?cat=Food %26 Drink` |
 | Stack (in app and as shared link) | `/{handle}/{stack-slug}` |
 | User profile | `/{handle}` |
-| Own profile tabs | `/me`, `/me/buckets`, `/me/saved`, `/me/reposts`, `/me/drafts` |
+| Own profile tabs | `/me`, `/me/saved`, `/me/reposts`, `/me/drafts` |
 | Create / edit | `/new`, `/drafts/{id}`, `/{handle}/{slug}/edit` |
 | Inbox | `/inbox`, `/inbox/messages` |
 | Settings | `/settings`, `/settings/blocked`; retired `/settings/stacks` bookmarks redirect to the relevant owner-profile list |
 
 **URL rules (Agreed).**
 
-- **Buckets:** `/{handle}/buckets/{bucket-slug}` (Public and Unlisted buckets).
-- **Slugs:** the Stack or bucket title in lowercase, accents removed, words joined by dashes. If the same person already has that slug, add `-2`, `-3` and so on.
+- **Slugs:** the Stack title in lowercase, accents removed, words joined by dashes. If the same person already has that slug, add `-2`, `-3` and so on.
 - **Changes:** when a username changes, every URL moves to the new username and the old ones redirect. When a title changes, the slug stays as it was at first publish, so links never change (D-1).
 - **Reserved usernames:** these can never be usernames because the app uses them for its own pages: `explore`, `me`, `new`, `drafts`, `inbox`, `settings`, `help`, `terms`, `privacy`, `buckets`, `login`, `signup`, `api`, `admin`, `about`, `support`, `stack`.
 
@@ -143,12 +140,12 @@ Link rules (Agreed, D-1): every Stack has a permanent internal id, and the URL i
 | Create (+) | Sign in or create an account to start a stack. |
 | Publish, Save draft, keep draft on exit | Sign in to publish / save / keep this draft. |
 | Like, Save, Repost, Comment, Follow | Action-specific line, e.g. "Sign in to save stacks to your profile." |
-| Pin, check off, send a pick | Sign in to pin picks / check things off / send picks. |
+| Send a pick | Sign in to send picks. |
 | Profile tab | Profile shows "Sign in to see your profile" with a Sign in / Create account button. |
 
 The modal offers **Sign in / Create account** and **Not now**. After a successful sign-in, the action the user tried runs automatically (Agreed behaviour in the mockup). Not now closes the modal and changes nothing.
 
-**Saving (Proposed default).** Every write goes to the server. Optimistic UI is fine for likes, saves, follows, pins and check-offs: show the change at once, roll it back with a toast "Couldn't save. Try again." if the request fails. Publishing, saving edits, visibility changes and deletes wait for the server and show a spinner on the button; on failure the user stays where they are with their input intact.
+**Saving (Proposed default).** Every write goes to the server. Optimistic UI is fine for likes, saves and follows: show the change at once, roll it back with a toast "Couldn't save. Try again." if the request fails. Publishing, saving edits, visibility changes and deletes wait for the server and show a spinner on the button; on failure the user stays where they are with their input intact.
 
 **Blocking.** Stacks, comments and profiles of blocked users are hidden everywhere for the blocker. The blocked user cannot see the blocker's profile or stacks and is not notified (Agreed copy).
 
@@ -171,13 +168,13 @@ The modal offers **Sign in / Create account** and **Not now**. After a successfu
 - **Names for icon buttons.** Every icon-only control has a spoken label ("Back", "Share profile", "Save", "Move up", "Delete item" and so on). Toggles are switches that announce on/off; tab rows announce which tab is selected.
 - **Keyboard.** Everything works with Tab, Enter and Space. A visible focus ring (3 px pink outline) shows on keyboard focus only. Sheets and dialogs keep focus inside while open, close with Escape, and return focus to the button that opened them.
 - **Screen readers.** Toasts and save status are announced politely. Photos have alt text; decorative emoji and wallpaper are hidden from screen readers. Every input has a label, not just a placeholder.
-- **Touch targets** are at least 44 × 44 px, including the small pin and send buttons (their visible circle can stay 28 px with a larger invisible hit area).
+- **Touch targets** are at least 44 × 44 px, including the small send button (their visible circle can stay 28 px with a larger invisible hit area).
 - **Contrast.** Text meets 4.5:1 (3:1 for large text and icons), including gray subheadings and text on theme colours.
 - **Reduce Motion** turns off the wallpaper drift, slides and other animation.
 - **Text size.** Layouts hold up when the phone's text size is set to 200%.
 - **Prototype status:** the design now has keyboard access, labels, focus rings, announced toasts and Reduce Motion. Its clickable `<div>`s use button roles as a stand-in; the live app uses real buttons and links as above.
 
-**QA before launch (accessibility).** VoiceOver on iPhone: create, publish, share and pin a Stack without looking. Keyboard only on desktop: the same tasks. Run an automated checker (axe) on every screen, and check contrast on all 12 theme colours.
+**QA before launch (accessibility).** VoiceOver on iPhone: create, publish and share a Stack without looking. Keyboard only on desktop: the same tasks. Run an automated checker (axe) on every screen, and check contrast on all 12 theme colours.
 
 **Desktop and tablet layout (designed).** Same features, styling and rules as mobile; only the layout changes. See the "Stack Desktop - Party Mode" page in the design.
 
@@ -189,9 +186,9 @@ The modal offers **Sign in / Create account** and **Not now**. After a successfu
 
 - **Stack page:** theme banner across the top with the emoji wallpaper and Back; the Stack card (max 680 px) overlaps the banner; a 300 px right sidebar stays in view while scrolling, holding Share, Remix and the Like / Save / Repost / Comments counts, the author card with Follow, and "More from {name}". The left rail shows on Stack pages on desktop (it's hidden on phones).
 - **Profile:** Follow (visitor) and ⋯ in the header, tabs below, 3–4 tiles per row on tablet/desktop, tabs fitting without arrows, right-click opening the tile menu. Profile v2 supplies the phone visuals; a fuller desktop design pass is later.
-- **Home:** feed column (max 640 px) with For you / Following at the top; the right sidebar holds the bucket list (progress, to-do items with status chips, Open bucket list) and People to follow.
+- **Home:** feed column (max 640 px) with For you / Following at the top; the right sidebar holds People to follow.
 - **Explore:** search bar, Trending as 3 cards across, Categories as a 4-column grid showing 8 tiles plus "More categories · 4 more" (phones show 6 plus 6).
-- **Sheets become centered dialogs** (max 480 px wide) on tablet and desktop. The share sheet, sign-in, pin, report and confirm sheets open as dialogs over the current page. The Create flow is a full page on every size (see Build handoff).
+- **Sheets become centered dialogs** (max 480 px wide) on tablet and desktop. The share sheet, sign-in, report and confirm sheets open as dialogs over the current page. The Create flow is a full page on every size (see Build handoff).
 - **Hover:** cards and main buttons lift slightly with a deeper shadow (off with Reduce Motion). All page links are real links, so middle-click and Cmd/Ctrl-click open a new tab.
 - **Document scroll:** pages scroll as normal documents on every size; the left rail stays fixed on desktop.
 
@@ -208,8 +205,8 @@ A Stack is private to its owner until Publish. After that, every saved change is
 | Editing, not saved (Flow 2) | Edit draft in Drafts | The last saved version | Shows the last saved version |
 | Publish an edit (Flow 2) | Updated Stack, no feed bump | New version on next load | Same link, new content, even if the title changed (D-1) |
 | Public to Unlisted (Flow 2) | Pill shows Unlisted | Gone from profile, feeds and search | Still works |
-| To Private (Flow 2) | Pill shows Private | Gone everywhere; saves and reposts hidden until it's visible again; pins keep their text (D-2) | Shows the unavailable page |
-| Delete (Flow 2) | Gone | Gone; pins stay in people's bucket lists without a Stack | Shows the unavailable page |
+| To Private (Flow 2) | Pill shows Private | Gone everywhere; saves and reposts hidden until it's visible again | Shows the unavailable page |
+| Delete (Flow 2) | Gone | Gone | Shows the unavailable page |
 
 ## Flow 1: Create and publish a Stack
 
@@ -288,8 +285,6 @@ The owner can edit, change visibility or delete a Stack at any time. Saved edits
 
 - The shared link and in-app detail show the new version on their next load. Proposed default: a visitor with the page open sees the old version until they reload; no live push.
 - Likes, saves, comments, reposts and remix counts stay with the Stack.
-- Pins on picks that still exist follow the pick, even if it moved or its text changed, because pins use the pick's stable id (C-1).
-- Pins on a deleted pick stay in the pinner's bucket list with the pick's last text, but no longer open or expand into a Stack (Agreed, D-3).
 - If the title changes, the link does not; the slug stays as it was at first publish (Agreed, D-1).
 
 **Loading and error states (designed).** One rule across the app: never lose the user's work, say plainly what failed, and offer one retry.
@@ -309,13 +304,13 @@ Tapping a different option applies at once and closes the sheet.
 | --- | --- | --- |
 | To Public | Now public | Appears on the profile, in feeds, Explore and search. Proposed default: it does not count as a new post in feeds. |
 | To Unlisted | Now unlisted · anyone with the link can view | Removed from the profile, feeds, Explore and search within one refresh. Links keep working. |
-| To Private | Now private · shared links no longer work | Links show the unavailable page (Flow 3). Other people's saves and reposts are hidden, not deleted, and return if it's made Public or Unlisted again. Their pins keep the pick's text but can't open the Stack (Agreed, D-2). |
+| To Private | Now private · shared links no longer work | Links show the unavailable page (Flow 3). Other people's saves and reposts are hidden, not deleted, and return if it's made Public or Unlisted again. |
 
 When the user tries to share a Private Stack from anywhere, the settings sheet opens instead, with the note "This stack is private. Make it public or unlisted to share it."
 
 ### Delete
 
-**Delete stack** changes to "Tap again to delete" on the first tap; the second tap deletes. If the user is on that Stack's detail, they go back one screen. Toast "Stack deleted". The Stack disappears from the profile (including profile pins), feeds, search, other people's Saved and Reposts. Profile v2 also offers confirmed Delete stack from a tile action sheet and confirmed bulk Delete N; bulk deletion is atomic (all or nothing). Its link shows the unavailable page. Other people's pins on its picks stay in their bucket lists, with no Stack to open (Agreed, D-3).
+**Delete stack** changes to "Tap again to delete" on the first tap; the second tap deletes. If the user is on that Stack's detail, they go back one screen. Toast "Stack deleted". The Stack disappears from the profile (including profile pins), feeds, search, other people's Saved and Reposts. Profile v2 also offers confirmed Delete stack from a tile action sheet and confirmed bulk Delete N; bulk deletion is atomic (all or nothing). Its link shows the unavailable page.
 
 Drafts are deleted from Profile › Drafts by press and hold › Delete draft, or Select drafts › Delete N, after confirmation (Profile v2). Deleting an edit draft leaves the live Stack unchanged. Bulk deletion is all or nothing.
 
@@ -330,7 +325,7 @@ Drafts are deleted from Profile › Drafts by press and hold › Delete draft, o
 
 A Stack link, for example `stack.app/renata.diaz/mexico-city-bars`, always shows the latest saved version of the Stack, if the viewer is allowed to see it.
 
-**Who and where.** Anyone, signed in or not. Entry points: a link in a bio, caption, message or browser; tapping a card in Home, Explore, search, a profile, Saved, Reposts, Inbox or a pin.
+**Who and where.** Anyone, signed in or not. Entry points: a link in a bio, caption, message or browser; tapping a card in Home, Explore, search, a profile, Saved, Reposts or Inbox.
 
 **Which layout (Agreed, D-4).** Signed-out visitors and anyone arriving from outside the app get the **link page** layout from the share design. Signed-in users and in-app taps get the **Stack detail** layout. Both read the same data at the same URL.
 
@@ -339,21 +334,19 @@ A Stack link, for example `stack.app/renata.diaz/mexico-city-bars`, always shows
 1. Header in the Stack's theme: emoji, colour, title, author name and handle, description, "N picks".
 2. Tag filter chips: All plus every micro-tag used in the Stack. Tapping a chip filters picks and shows "N of M picks"; tapping it again clears the filter.
 3. Picks in order with section labels, number, name, note and first tag. A pick with a link is a tappable row that opens its first link in a new tab; a pick without one shows "No link".
-4. Call to action "📌 Save these picks to your bucket list · Free on stack · check them off as you go". Tapping it opens sign-in; after sign-in the visitor lands on the Stack detail.
-5. Footer "made with stack" links to Home.
+4. Footer "made with stack" links to Home.
 
-Unlisted Stacks show "Unlisted: only people with this link can open the page." Unlisted and Private pages are marked noindex. Link preview image (designed; the share sheet's Link page tab has a "Link page / In a text" switch to see it): a 1200×630 image in the Stack's theme colour with the emoji wallpaper, the big emoji, a "N picks" badge, the title (2 lines max), the author's avatar and handle, and the stack. wordmark. The link title is "{emoji} {title}"; the link description is the Stack's description, or "N picks by @handle" when there is none. No pick names appear in the preview, so people open the link to see them. Public and Unlisted links get the same preview (anyone holding the link can open the page anyway). Private or deleted Stacks get a plain stack. image with "This stack isn't available" and no title. The image is regenerated when the title, emoji or theme changes, and its URL carries the Stack's version so chat apps don't keep a stale copy. Profile and Public bucket links use the same layout: profile shows photo, name, handle and Public stack count; bucket shows emoji, name, item count and owner. Every preview of a Stack (video frames, link page, link image) keeps the original's text weights: pick text is regular except words the author made bold, subheadings are regular, and handles are regular.
+Unlisted Stacks show "Unlisted: only people with this link can open the page." Unlisted and Private pages are marked noindex. Link preview image (designed; the share sheet's Link page tab has a "Link page / In a text" switch to see it): a 1200×630 image in the Stack's theme colour with the emoji wallpaper, the big emoji, a "N picks" badge, the title (2 lines max), the author's avatar and handle, and the stack. wordmark. The link title is "{emoji} {title}"; the link description is the Stack's description, or "N picks by @handle" when there is none. No pick names appear in the preview, so people open the link to see them. Public and Unlisted links get the same preview (anyone holding the link can open the page anyway). Private or deleted Stacks get a plain stack. image with "This stack isn't available" and no title. The image is regenerated when the title, emoji or theme changes, and its URL carries the Stack's version so chat apps don't keep a stale copy. Profile links use the same layout: photo, name, handle and Public stack count. Every preview of a Stack (video frames, link page, link image) keeps the original's text weights: pick text is regular except words the author made bold, subheadings are regular, and handles are regular.
 
 ### Stack detail (app)
 
 - **Top:** Back. The owner sees the visibility pill (Flow 2); everyone else sees a ⋯ button with Report this stack and Block @handle (Flow 8).
 - **Header strip:** emoji wallpaper in the theme colour, "🍸 7 picks", title, author (opens their profile) with Follow / Following, and the description.
 - **Tag filter:** chips for the tags used, with "Filter by tag, or tap any tag on a pick". Filtering shows "Showing N of M · tag". Owners see "Your tags. Viewers can filter by them."
-- **Each pick** shows all its tags (Agreed: full tags only in the expanded view) and two small round icon buttons side by side at the bottom right of the row (Agreed). Tag chips are flat, borderless labels; the action buttons are round, outlined and shadowed, so the two never look alike:
-  - **📌 Pin:** pin icon button; opens the pin sheet to add the pick to a bucket (Flow 6). Once pinned, the icon fills in and a small badge shows the bucket's emoji; tapping it again moves or removes the pin. Its label names the bucket, e.g. "🎤 2026 Concerts".
+- **Each pick** shows all its tags (Agreed: full tags only in the expanded view) and a small round Send icon button at the bottom right of the row (Agreed; the bucket-list Pin beside it was removed with buckets, Nov 30). Tag chips are flat, borderless labels; the button is round, outlined and shadowed, so the two never look alike:
   - **📨 Send:** opens the send sheet (Flow 9).
 - **Bottom bar:** Like (count), Save (count), Repost (count), Remix (non-owners only, when the owner allows it; Flow 8), Comments (count), Share. Comments opens a panel with the thread, "No comments yet · Share a tip, a favorite, or what you'd add." when empty, and an input with Post.
-- Opening a pin or notification scrolls to that pick and highlights it briefly.
+- Opening a notification scrolls to that pick and highlights it briefly.
 
 ### Access rules
 
@@ -373,7 +366,6 @@ Visiting never requires an account. Every action that writes data triggers the s
 
 - In a signed-out browser, open an Unlisted Stack's link. Expect the link page with the Unlisted note; the Stack is not in Explore or on the owner's profile.
 - On the link page, tap the "Late night" chip in a 7-pick Stack where 2 picks have it. Expect "2 of 7 picks".
-- Signed out, tap 📌 Pin on a pick, then sign in. Expect the pin sheet to open for that same pick.
 - Make a Stack Private, then open its old link. Expect the unavailable page with no title or content shown.
 
 ## Flow 4: Share a Stack (Reels/TikTok video or link page)
@@ -415,9 +407,8 @@ Home is where people see what to do next and what friends posted. Explore is whe
 
 ### Home, top to bottom (Agreed order)
 
-1. **Header:** "stack" wordmark and a "✅ 14 done" chip showing how many bucket list items the user has checked off. Tapping it switches the bucket list to its Done view. Signed-out users don't see the chip.
-2. **Bucket list:** Flow 6. Signed-out users see the empty-state card, and tapping it opens sign-in.
-3. **Stacks:** the feed, with **For you** and **Following** tabs.
+1. **Header:** "stack" wordmark.
+2. **Stacks:** the feed, with **For you** and **Following** tabs.
 
 **For you.** Public Stacks from everyone, newest first by the existing publish chronology; edits do not resurface Stacks (Agreed Nov 29). **Following.** Public Stacks from people the user follows, plus their reposts ("Renata reposted" with the repost note), newest first. Following is empty for signed-out users and new users: "Nothing here yet · Follow people whose taste you trust and their stacks land here." with **Find people** (opens Explore). Proposed default: load 20 cards at a time with infinite scroll.
 
@@ -449,114 +440,9 @@ Tapping the card body or "See all" opens the Stack detail. **Like** toggles and 
 - An Unlisted Stack by someone the user follows must not appear in Following, For you, Trending, Categories, Recently added or search (see C-5).
 - Search "mezcal" with no matches. Expect the no-results message and the term added to Recent searches.
 
-## Flow 6: Pin picks to the bucket list and check them off
+## Flows 6 and 7: removed
 
-Any pick in any visible Stack can be pinned into one of the user's buckets, given a status, and checked off. The bucket list tracks to-do and done items separately (Agreed).
-
-**Who and where.** Signed-in users (others get sign-in first, then the sheet opens). Entry points: 📌 Pin on a pick in Stack detail; 📌 Pin it on a pick card in Inbox › Messages. There is no Did it button on Stacks (Agreed): picks are checked off only from the bucket list.
-
-### Pin sheet
-
-- **Heading:** "📌 Add “Black Coffee”" and "from Concerts worth flying for in 2026 by Dani".
-- **Add to list:** a chip for each bucket. The selected chip is filled and offset. Default selection: the pick's current bucket, else the last bucket used, else the first.
-- **＋ New list:** turns into an inline name field ("e.g. 2026 Concerts", up to 40 characters) with **Create**. Create adds the bucket (emoji suggested from the name, else ⭐; colour assigned) and selects it. Create is disabled while the name is empty.
-- **Status** (one choice, chips): 🏃 In progress, 📅 This week, 🎉 This weekend, ⏭️ Next week, 💭 Someday. Default: the current status if pinned, else Someday. Statuses are action-based labels only; nothing is scheduled and no reminders are sent (Agreed).
-- **Primary button:** "Add to 🎤 2026 Concerts" for a new pin, "Save · 🎤 2026 Concerts" for an existing one. It is disabled ("Pick a list") when the user has no buckets.
-- **Remove from bucket list:** shown only when the pick is already pinned.
-
-Toasts: "Added to 🎤 2026 Concerts", "Moved to …", "Removed from your bucket list". Closing the sheet (× or tapping outside) doesn't pin anything. Proposed default: a bucket created in the sheet is kept even if the sheet is then closed, because the user named it on purpose.
-
-After pinning, the pick's button in Stack detail shows its bucket, e.g. "🎤 2026 Concerts"; tapping it reopens the sheet to move or remove the pin.
-
-### Check off
-
-- **Checking off use**s the checkbox next to an item on Home, Profile › Buckets or the bucket page. It marks the pick done today, moves it to Done, updates the header chip and progress bar, and toasts "Checked off ✓".
-- **Undo:** tapping a done check (✓ Done Nov 24, or the green tick in Done or Buckets) unchecks it (toast "Moved back to to do") and puts it back in its bucket as to do.
-
-### Bucket list on Home
-
-Header "✅ Bucket list" with "9 to do · 14 done" and a progress bar "14 / 23". Three views:
-
-- **My lists** (default): horizontal cards, one per bucket, showing only to-do items (4 shown, "+N more" / "Show less"). Each card shows emoji, name, "N to do · M done" and **Edit** (Flow 7). Items show the pick, "from {Stack} · {author first name}" and a status chip. Tapping the chip opens the status sheet (below). An **Unsorted** card collects pins without a bucket. A dashed **＋ New list** card ends the row.
-- **By when:** (the tab is labeled By status) groups In progress, This week, This weekend, Next week, Someday, each listing items with their bucket and Stack.
-- **Done:** checked-off items grouped by month, newest first, with the date.
-
-Tapping an item opens its Stack scrolled to that pick. Empty states: no pins at all shows "Open a stack and tap 📌 Pin on anything you want to do. Check it off when you do it."; everything done shows "🎉 Everything pinned is done. Pin something new from any stack."; Done with nothing shows "Nothing checked off yet."
-
-**Status sheet (Agreed, designed).** Tapping any item's status chip (Home or Profile › Buckets) opens "from {Stack}" and the pick's name over six tiles: 🏃 In progress ("Started, not finished"), 📅 This week, 🎉 This weekend, ⏭️ Next week ("On deck"), 💭 Someday ("No rush"), and ✅ Done ("Checked off!"). Tapping a tile applies it at once, closes the sheet and toasts the status. Choosing Done checks the item off; choosing any other status on a done item moves it back to to do with that status.
-
-**No reminders (Agreed).** Statuses don't schedule anything. Nothing is sent to Inbox, push or email, and nothing changes on its own when a week passes; the user moves items between statuses.
-
-**Saved and visible.** Pins, buckets, statuses and check-offs save to the server at once and sync across devices. Others see a pin only through a bucket the owner has made Public or Unlisted (D-7, Flow 7); those buckets show each pick's status (Agreed) as a read-only chip (🏃 In progress, 📅 This week, 🎉 This weekend, ⏭️ Next week, 💭 Someday, ✅ Done) on the bucket page and in the profile's Buckets tab. Only the owner can change a status. Unsorted pins and Private buckets are always private. Pinning notifies the Stack's creator (Agreed): Activity shows "June pinned “Cheap monitor riser” from Desk Setup Under $50" with a pin badge, and Activity has a Pins filter. Pinning your own pick sends nothing. If the creator deletes the pick or the whole Stack, the pin stays with the pinner: it keeps its last text and can still be checked off, shows no source line at all (Agreed: just blank). Tapping it opens a preview sheet with the full item as it was saved (heading, subheading, tags and link, but not the Stack) and a note: "🫥 The stack this came from isn't available anymore. It was deleted or made private. This pick stays on your list: you can still change its status or check it off." The owner also gets Remove from bucket list; everyone gets Got it (designed). The same applies while the Stack is Private. The app saves a copy of the pick's heading, subheading, tags, link, Stack title and author when the pick is pinned and again when its Stack is deleted, so the text survives.
-
-**Test examples.**
-
-- Pin "Dua Lipa" from Dani's Stack, create "Festival weekend" in the sheet, then select 2026 Concerts and add. Expect the toast "Added to 🎤 2026 Concerts", the item on that Home card, and the Festival weekend bucket kept empty.
-- With 14 done, check off a pick. Expect the header chip to read "✅ 15 done" and the item to move to Done.
-- Uncheck a pick done in August. Expect it to leave Done, return as to do in its bucket, and the done count to drop by one.
-
-## Flow 7: Manage buckets
-
-Buckets are the user's own mini lists, such as "2026 Concerts", which start empty and fill with picks from anyone's Stacks (Agreed). The user decides their name, emoji and colour.
-
-**Who and where.** The signed-in owner. Entry points: **＋ New list** card on Home; **＋ New bucket** on Profile › Buckets; **Edit** on any bucket card (Home or Profile); **＋ New list** inside the pin sheet (Flow 6).
-
-### Bucket editor sheet
-
-- Live preview of the bucket header (emoji, name, colour).
-- **Name:** "Name your list", up to 40 characters.
-- **Emoji:** a grid of 16.
-- **Color:** 6 swatches.
-- **Create** (new) or **Save** (existing). Disabled while the name is empty. Proposed default: names don't need to be unique.
-- **Delete list** (existing buckets only): "Its picks stay in your bucket list under Unsorted." Proposed default: deleting asks to confirm with a second tap, like Delete stack, because it reorganises many items.
-
-New buckets get a suggested emoji (from the name, else ✨) and the next colour in the set. Closing the sheet without Create or Save discards changes.
-
-### Order, pinning and editing items (Agreed)
-
-- **Bucket order:** pinned buckets first (most recently pinned on top), then every other bucket newest first. A new bucket appears right below the pinned ones. The same order is used on Home, Profile › Buckets, the pin sheet and public profiles.
-- **Pin to top:** a pin icon on each bucket card header, next to Edit, toggles pinning. Toasts: "📌 Pinned to the top" / "Unpinned". Any number of buckets can be pinned. Unsorted can't be pinned.
-- **Items in the editor:** existing buckets list their items as To do, then Done. Each row has up and down arrows (within its group) and a remove button. Changes apply only when the user taps **Save**; closing the sheet discards them. The sheet notes "N removed · saved when you tap Save".
-- **Removing an item:** a to-do item leaves the bucket list. A done item leaves the bucket but stays in the Done history (Proposed default).
-- **Item order** is kept per bucket and used on Home, Profile › Buckets and the bucket page. Newly pinned picks appear at the top of their bucket's to-do items (Proposed default).
-
-### Profile › Buckets tab
-
-Two-up bucket tiles are the agreed stand-in until the Buckets tab is redesigned:
-
-- Summary "4 buckets · 14 done" and **＋ New bucket**.
-- Each tile has an emoji band, name, first items, progress bar and "N picks · M of N done". Tapping opens the bucket page, where items are checked off.
-- An Unsorted card when needed (no Edit).
-- On the bucket page, checking and unchecking work exactly as in Flow 6; profile tiles are previews.
-- Empty bucket: "Empty for now. Tap 📌 Pin on a pick in any stack and choose this bucket."
-
-On the owner's own profile the tab shows every bucket. Visitors see only Public buckets (see Bucket visibility below).
-
-### Bucket visibility (Agreed, D-7)
-
-Each bucket has the same three settings as a Stack, chosen in the bucket editor under "Who can see this bucket?". New buckets start **Private**.
-
-| Visibility | Who can open it | On the profile |
-| --- | --- | --- |
-| Public | Anyone | Yes, in a Buckets tab on the public profile |
-| Unlisted | Anyone with the bucket's link | No |
-| Private | Only the owner | No, and no sign it exists |
-
-- **Link:** `/{handle}/buckets/{slug}`, with the same rules as Stack links: the slug is fixed when the bucket is first made non-private, and old usernames redirect (D-1).
-- **What visitors see:** emoji, name, colour, "N to do · M done", and each item with its pick, "from {Stack} · {author}", a done tick, and a read-only status chip (Agreed: statuses show on Public and Unlisted buckets). Unsorted is always private.
-- **Items always stay** (Agreed). An item keeps existing, for the owner and for visitors, whatever the original Stack's owner does: deleting the pick or Stack, or making it Unlisted or Private. Counts include it. The only thing that changes is whether it can be tapped to open the original Stack.
-- **Tapping an item** opens the source Stack at that pick, where the visitor can pin it to their own bucket, but only if the viewer can open that Stack. Otherwise the item shows its saved text, "from {Stack} · {author}" without a link, and is not tappable (Agreed).
-- **Discovery:** Public buckets show on the owner's profile. Proposed default: they're not in feeds, Explore or search in v1, because none of those surfaces has a bucket design yet.
-- **Changing visibility** follows the Stack rules: Private makes the link show the unavailable page, Unlisted removes it from the profile, and making it Public again brings it back.
-- **Sharing a bucket:** the design has no share action. Proposed default: a Copy link button in the bucket editor when the bucket isn't Private.
-
-**Saved.** Create, rename, restyle and delete save at once. The order of buckets is creation order (Proposed default; no reordering in v1).
-
-**Test examples.**
-
-- Create "2026 Concerts" from Home, then pin Kanye West and Dua Lipa from two different Stacks into it. Expect both on its card, each showing its own Stack and author.
-- Delete "Tokyo eats" with 1 to do and 2 done. Expect all three in Unsorted, done ones still done.
-- Make "2026 Concerts" Public and leave "Date ideas" Private. Open the profile signed out and expect a Buckets tab with only 2026 Concerts and no sign that Date ideas exists.
+The bucket list (pinning picks, statuses, check-offs, Home's bucket list) and bucket management (bucket pages, the bucket editor, Profile › Buckets) are removed for now (decided Nov 30). Flow numbers after them are kept so references stay valid.
 
 ## Flow 8: Profiles, remix and settings
 
@@ -568,23 +454,23 @@ A user's own profile shows everything they own. Everyone else sees the public pr
 
 - **Top bar (Profile v2, Agreed Nov 30):** stack. wordmark and a ⋯ circle. The profile menu contains Edit profile and Share profile; Account and sign-in and Notifications with a real summary; Allow others to remix your stacks and Blocked accounts; Help center and Terms/privacy; then a separate red Log out button.
 - **Header:** photo, name, @handle, Stack count (all owned published Stacks for the owner; Public only for visitors) and optional follower/following counts, bio. No Edit profile or Connect button and no Asking card.
-- **Tabs:** Stacks ▾, Buckets, Saved, Reposts, Drafts ▾ (no count), Connect. The pill bar scrolls with edge fades and ‹/› arrows; tapped tabs slide into view. Switching tabs closes menus and ends Select/Move.
+- **Tabs:** Stacks ▾, Saved, Reposts, Drafts ▾ (no count), Connect. The pill bar scrolls with edge fades and ‹/› arrows; tapped tabs slide into view. Switching tabs closes menus and ends Select/Move.
 - **Stacks:** two tiles per row on phones, up to 3 Public pins first in the owner's pin order, then first-published date newest first. Edits do not change order. Public pins automatically disappear when a Stack becomes Private, Invite Only or deleted. Existing eligible featured Stack becomes pin 1; caption and Feature sheet retire.
 - **Stacks ▾:** Public (default, count), Private & Invite Only (count), Show as list/grid, Select stacks. The private list reads 🔒 Private ▾ and explains that only the owner sees the list and anyone with an Invite Only link can view that Stack. Use Private/Invite Only tile labels. No Reorder or Manage stacks entry after replacements ship.
 - **Tile actions:** hold ~450ms, right-click or keyboard More actions opens Move (pinned only), Pin to top/Unpin (Public only, max 3), Share and confirmed Delete stack. Move drags only pins; Done persists their order. New pins append; a fourth shows "You can pin up to 3. Unpin one first."
 - **Select:** select current Stacks visibility list or Drafts; check tiles, Select all/Deselect all, Delete N and confirm. With a search, Select all selects matching results only, including below the fold (user decision at integration). Delete is all or nothing; failure keeps selection and says "Couldn't delete. Try again." The red Delete bar temporarily replaces bottom navigation during Select (user decision at integration); exiting restores the existing fixed nav.
 - **Drafts:** same tiles/list, Draft badge, title or Untitled Stack, line count/No items yet and Edited time, newest edited first. Edit drafts of live Stacks are ordinary Draft tiles. Tapping deliberately opens Build with existing content, IDs and edit base version; refresh/direct-link saved-step recovery remains intact. Exit returns to Drafts. Hold offers Edit/Delete draft. Drafts ▾ offers layout and Select drafts.
-- **Buckets, Saved, Reposts:** matching tiles. Buckets show picks, progress and N of M done and open the bucket page; the tile design is temporary until its own pass. Saved bookmark unsaves with "Removed from Saved" without opening. Repost tiles show maker @handle without the note.
+- **Saved, Reposts:** matching tiles. Saved bookmark unsaves with "Removed from Saved" without opening. Repost tiles show maker @handle without the note.
 - **Search:** Stacks and Saved show search above the tiles when the current unfiltered list has >6 items. Search matches titles and pick text; clear on tab switch. Hide in Move and for visitors. List/grid preference is per device and per tab (Stacks/Drafts).
 - **Keyboard:** focused tile shows a ⋯ labelled "More actions for {title}"; Enter/Space opens tile, Menu or Shift+F10 opens the menu. Saved bookmark is an independently accessible button. Preserve focus and Reduce Motion.
 - **Desktop/tablet:** 3–4 tiles per row, tabs fitting without arrows, header ⋯ at right, right-click tile menu; fuller design pass later.
 - **Connect:** actual profile links with owner Edit links and no Message button. Owner with no links sees No links yet/Edit links; visitors have no Connect tab when there are no links.
 
-See the [Profile v2 implementation plan](profile-v2-plan.md) for source reconciliation, missing real settings/Bucket foundations, permission checks, migrations and safe retirement order.
+See the [Profile v2 implementation plan](profile-v2-plan.md) for source reconciliation, missing real settings foundations, permission checks, migrations and safe retirement order.
 
 ### Public profile: what everyone else sees (Agreed)
 
-Anyone other than the owner opening `/{handle}` gets Public Stacks only (Public pins first, then first publication), Public Stack count and follower counts only if allowed. Tabs are Stacks, Buckets only with Public buckets, and Connect only with links. No private titles, previews, counts, Drafts, Saved, Reposts tab, owner dropdown, hold actions or Select. Handle redirects, signed-out behavior and bilateral blocking remain enforced.
+Anyone other than the owner opening `/{handle}` gets Public Stacks only (Public pins first, then first publication), Public Stack count and follower counts only if allowed. Tabs are Stacks, and Connect only with links. No private titles, previews, counts, Drafts, Saved, Reposts tab, owner dropdown, hold actions or Select. Handle redirects, signed-out behavior and bilateral blocking remain enforced.
 
 ### Another user's profile
 
@@ -620,14 +506,14 @@ Agreed: a remix starts with a freshly suggested theme, not the original's. Entry
 
 ### Settings and privacy
 
-Reached from the ⋯ profile menu (Profile v2). Edit profile; Account and sign-in (renamed from "Email and password", Agreed D-8: shows the account email and linked sign-in methods); **Allow others to remix your stacks** (shown as "fork" in the mockup; rename to remix); Blocked accounts (list with **Unblock**; empty: "You haven't blocked anyone. Block someone from the share menu on their profile."); Help center and Terms and privacy policy (designed, in-app screens; the same pages also live on the web at stack.app/help and stack.app/terms so they work signed out). Help center: "How can we help?", a search box (searches every question and answer, shows "N answers", or "No answers for …" when empty), topic chips (Basics, Sharing, Bucket list, Remix, Account, Safety), questions that expand on tap, a "Still stuck?" card with Email support@stack.app (reply within 2 business days), and links to Terms and Privacy. Terms and privacy: a Terms / Privacy switch, title, last-updated date, a short intro, "On this page" links that jump to each numbered section, and legal@stack.app at the end. The prototype wording is placeholder and must be replaced with lawyer-reviewed text before launch. The sign-in sheet's "Terms" and "Privacy Policy" words are links to these pages. **Log out** (back to Home, signed out, toast "Logged out").
+Reached from the ⋯ profile menu (Profile v2). Edit profile; Account and sign-in (renamed from "Email and password", Agreed D-8: shows the account email and linked sign-in methods); **Allow others to remix your stacks** (shown as "fork" in the mockup; rename to remix); Blocked accounts (list with **Unblock**; empty: "You haven't blocked anyone. Block someone from the share menu on their profile."); Help center and Terms and privacy policy (designed, in-app screens; the same pages also live on the web at stack.app/help and stack.app/terms so they work signed out). Help center: "How can we help?", a search box (searches every question and answer, shows "N answers", or "No answers for …" when empty), topic chips (Basics, Sharing, Remix, Account, Safety), questions that expand on tap, a "Still stuck?" card with Email support@stack.app (reply within 2 business days), and links to Terms and Privacy. Terms and privacy: a Terms / Privacy switch, title, last-updated date, a short intro, "On this page" links that jump to each numbered section, and legal@stack.app at the end. The prototype wording is placeholder and must be replaced with lawyer-reviewed text before launch. The sign-in sheet's "Terms" and "Privacy Policy" words are links to these pages. **Log out** (back to Home, signed out, toast "Logged out").
 
-**Delete account (Agreed, designed).** Settings › Account and sign-in › Danger zone › **Delete account** ("Removes your profile, stacks and buckets after 30 days").
+**Delete account (Agreed, designed).** Settings › Account and sign-in › Danger zone › **Delete account** ("Removes your profile and stacks after 30 days").
 
-- **Confirm sheet:** "Delete your account?", a 30-day grace period, and what will be permanently deleted: profile, photo and username; all Stacks, drafts and buckets; comments, likes, saves, reposts and messages. A note explains that others' pins of your picks stay on their lists, and remixes stay theirs without linking back to you. The user types their @handle to enable **Delete my account**; **Cancel** closes.
-- **On delete:** signed out at once, toast "Account scheduled for deletion. Sign in within 30 days to keep it." From that moment, the profile, Stacks and buckets are hidden from everyone (links show the unavailable page), and the user's comments disappear.
+- **Confirm sheet:** "Delete your account?", a 30-day grace period, and what will be permanently deleted: profile, photo and username; all Stacks and drafts; comments, likes, saves, reposts and messages. A note explains that remixes stay theirs without linking back to you. The user types their @handle to enable **Delete my account**; **Cancel** closes.
+- **On delete:** signed out at once, toast "Account scheduled for deletion. Sign in within 30 days to keep it." From that moment, the profile and Stacks are hidden from everyone (links show the unavailable page), and the user's comments disappear.
 - **Signing in during the 30 days** shows "Keep your account?" with the deletion date, **Keep my account** (everything comes back as it was) and **Continue deleting and sign out**.
-- **After 30 days:** everything is erased for good. Pin snapshots others hold keep working (D-3). Proposed default: the username stays reserved for 90 days, then becomes available.
+- **After 30 days:** everything is erased for good. Proposed default: the username stays reserved for 90 days, then becomes available.
 - The Privacy Policy and Help center point to this setting.
 
 **Notification settings (Agreed, designed).** Settings › Account › **Notifications** (the row shows a summary: "Push on", "Daily email", "Weekly email" or "Off"). Everything always appears in Inbox; these settings only control what also goes to the phone or email.
@@ -635,7 +521,7 @@ Reached from the ⋯ profile menu (Profile v2). Edit profile; Account and sign-i
 - **Push notifications:** one switch, off by default. Sent right away for the types switched on below. While off, a note explains that on iPhone, Stack must first be added to the Home Screen (Share › Add to Home Screen), because iPhone Safari only allows web push for Home Screen apps. Turning it on asks the browser for permission; if the user declines, the switch goes back to off with a toast.
 - **Activity emails:** Off / Daily / Weekly (default Weekly). One digest email of everything new for the types switched on; Daily is sent each evening, Weekly on Sunday, and nothing is sent when there's nothing new.
 - **News from Stack:** product-news emails, off by default.
-- **What to notify me about** (applies to push and email): Comments, Messages, New followers, Remixes, Pins and Likes are on by default; Reposts and Saves are off by default (Agreed).
+- **What to notify me about** (applies to push and email): Comments, Messages, New followers, Remixes and Likes are on by default; Reposts and Saves are off by default (Agreed).
 - **Always sent, can't be turned off:** sign-in codes, account emails (like deletion) and safety emails.
 - Every email has a one-tap unsubscribe link that turns off that email type.
 
@@ -645,7 +531,7 @@ Reached from the ⋯ profile menu (Profile v2). Edit profile; Account and sign-i
 
 - Pin three Public Stacks, try a fourth and expect the limit message. Move pins, Done, refresh and expect their order; the remaining Stacks are first-published newest first.
 - Make a pin Private or Invite Only; it is unpinned and disappears from visitor profiles and counts.
-- With 3 Public, 1 Invite Only and 1 Private, owner defaults to 3 Public; visitors see only those 3 and eligible Buckets/Connect.
+- With 3 Public, 1 Invite Only and 1 Private, owner defaults to 3 Public; visitors see only those 3 and Connect.
 - Search Stacks, Select all, confirm deletion: only matching IDs are removed, atomically. A failed deletion keeps all and retains selection.
 - Open a draft (including edit draft) from Profile at Build; exit to Drafts with the saved content. Direct-link/refresh recovery still works.
 - Block a user from ⋯ and verify bilateral hidden profiles/content.
@@ -658,22 +544,22 @@ People send single picks to each other and see activity on their own Stacks in I
 
 ### Send a pick
 
-**📨 Send** on a pick opens the send sheet: "Send this pick · “Black Coffee” lands in their Inbox › Messages as a card they can open or pin." It shows a row of people (Proposed default: people the user follows who follow back, most recently messaged first). Tapping one sends at once and toasts "Sent to Kenji 📨". **Share the whole stack instead** closes this and opens Flow 4. Sending requires sign-in. A pick from a Private Stack can't be sent (Proposed default; the Send button is hidden for non-owners anyway, because they can't see it).
+**📨 Send** on a pick opens the send sheet: "Send this pick · “Black Coffee” lands in their Inbox › Messages as a card they can open." It shows a row of people (Proposed default: people the user follows who follow back, most recently messaged first). Tapping one sends at once and toasts "Sent to Kenji 📨". **Share the whole stack instead** closes this and opens Flow 4. Sending requires sign-in. A pick from a Private Stack can't be sent (Proposed default; the Send button is hidden for non-owners anyway, because they can't see it).
 
 ### Inbox
 
 **Who and where.** Inbox in the nav bar. Signed-out users see a sign-in prompt (Proposed default). Header **Inbox** with **Mark all read**, which clears unread state in both Activity and Messages (Agreed). Tabs: **Activity** and **Messages** (with an unread badge).
 
-**Activity.** Filter chips All, Comments, Likes, Remixes, Saves, Pins, Reposts. Items are grouped New, Today, Earlier: avatar, "Kenji liked Mexico City Bars", the comment text for comments, and time. Unread items have a tint and a dot, and stay unread under New after Inbox is opened (only the bottom bar's badge clears). Tapping an item marks it read and opens the Stack; tapping the avatar opens that person's profile. A new follower appears as "Kenji started following you" under All; tapping it opens Kenji's profile. Following again after an unfollow doesn't notify twice (Agreed). Empty: "Nothing yet · When people like, save, remix, or comment on your stacks, you'll see it here."
+**Activity.** Filter chips All, Comments, Likes, Remixes, Saves, Reposts. Items are grouped New, Today, Earlier: avatar, "Kenji liked Mexico City Bars", the comment text for comments, and time. Unread items have a tint and a dot, and stay unread under New after Inbox is opened (only the bottom bar's badge clears). Tapping an item marks it read and opens the Stack; tapping the avatar opens that person's profile. A new follower appears as "Kenji started following you" under All; tapping it opens Kenji's profile. Following again after an unfollow doesn't notify twice (Agreed). Empty: "Nothing yet · When people like, save, remix, or comment on your stacks, you'll see it here."
 
-**Messages.** A thread shows the other person ("Kenji Sato @kenji.eats"), text bubbles and pick cards. A pick card shows the Stack emoji, "Pick 2 · {Stack}", the pick and its note, with **Open in stack** (opens the Stack at that pick) and **📌 Pin it** (opens Flow 6; shows "📌 Pinned" once pinned). Empty: "Send any pick from a stack with 📨 Send." If the pick or its Stack is no longer visible to the reader, the card shows "This pick isn't available" (Proposed default). Messages opens on a thread list: each row shows the person, the last message ("You: …" for your own, "📌 {pick}" for a pick), its time and an unread dot; unread threads are tinted. Tapping a row opens the thread and marks it read. The thread header shows the person (tap for their profile); the composer says "Message Renata…", sends on Enter or the send button, and the send button is disabled while empty. A thread with no messages says "Say hi, or send Renata a pick from any stack." The Inbox badge counts unread threads plus unread Activity.
+**Messages.** A thread shows the other person ("Kenji Sato @kenji.eats"), text bubbles and pick cards. A pick card shows the Stack emoji, "Pick 2 · {Stack}", the pick and its note, with **Open in stack** (opens the Stack at that pick). Empty: "Send any pick from a stack with 📨 Send." If the pick or its Stack is no longer visible to the reader, the card shows "This pick isn't available" (Proposed default). Messages opens on a thread list: each row shows the person, the last message ("You: …" for your own, "📨 {pick}" for a pick), its time and an unread dot; unread threads are tinted. Tapping a row opens the thread and marks it read. The thread header shows the person (tap for their profile); the composer says "Message Renata…", sends on Enter or the send button, and the send button is disabled while empty. A thread with no messages says "Say hi, or send Renata a pick from any stack." The Inbox badge counts unread threads plus unread Activity.
 
 **Saved.** Read state, sends and messages save at once and sync across devices. Opening a thread marks it read.
 
 **Test examples.**
 
 - Kenji likes a user's Stack. Expect a New Activity item, the Inbox badge +1, and after **Mark all read** both badges cleared.
-- Send "Fuunji" to Kenji. Expect a pick card in Kenji's Messages; Kenji taps 📌 Pin it, saves, and the card reads "📌 Pinned".
+- Send "Fuunji" to Kenji. Expect a pick card in Kenji's Messages; Kenji taps Open in stack and lands on Fuunji in its Stack.
 
 ## Flow 10: Sign in, sign up, log out
 
@@ -685,7 +571,7 @@ Sign-in appears only when someone tries an action that needs an account, and the
 
 1. The modal "Sign in to continue" shows the action's own message, **Sign in / Create account** and **Not now**.
 2. Sign in / Create account opens one screen for both sign-up and sign-in (Agreed, D-8) with two choices: **Continue with Google** and **Continue with email**. Email asks for an address, sends a 6-digit code, and the user enters it. Google uses the standard Google consent screen. The app then checks for an account with that verified email: a returning user goes straight in; a new user chooses a display name and username (same rules as Edit profile) before continuing. **One account per email (Agreed).** Google and email codes reach the same account when the email is verified. Signing in with Google using an address that already has an email-code account (or the reverse) opens that account; it never creates a second profile.
-3. On success the modal closes, the user is signed in, and the pending action runs once, e.g. the like is applied, or the pin sheet opens for the pick they tapped.
+3. On success the modal closes, the user is signed in, and the pending action runs once, e.g. the like is applied.
 4. On failure (wrong code, expired code, network): an inline error, and the user stays in the step. Codes expire after 10 minutes (Agreed). Proposed default: 5 wrong tries lock that code; **Resend code** is available after 30 seconds. If Google sign-in is cancelled, the user returns to the sign-in screen.
 5. **Not now**, closing the modal, or leaving the page: nothing happens and nothing is saved. The pending action is dropped.
 
@@ -697,7 +583,7 @@ Sign-in appears only when someone tries an action that needs an account, and the
 
 - Signed out, tap Save on a feed card, complete sign-in. Expect the Stack saved and in Profile › Saved, with no second tap.
 - Signed out, tap Like, then Not now. Expect the like count unchanged.
-- Sign in on a second device. Expect the same buckets, pins, drafts and done history.
+- Sign in on a second device. Expect the same drafts.
 
 ## Build handoff
 
@@ -721,7 +607,7 @@ Breakpoints: **phone** under 768 px, **tablet** 768–1023 px, **desktop** 1024 
 | Publish | Black Publish beside ‹ Edit; faded for content problems and explains them on tap. Existing title/status/retry safeguards apply. | Same. | Same action and recovery rules. |
 | Published screen | "Your Stack is live" with Share your Stack, Start another stack, Done. | Same, centered. | Same, centered card max 480 px. |
 | Stack page, signed in | Theme band, Back pill, card with author, title, description, tag filter chips, sections and picks; bottom action bar (Like, Save, Repost, Comments, Remix, Share). Bottom nav hidden. | Single centered column max 680 px; action bar sticks to the bottom of the column. | Banner across the top, Stack card max 680 px overlapping it, 300 px sticky right sidebar (Share, Remix, counts, author card, More from). Left rail visible. |
-| Link page, signed out (D-4) | Theme band, avatar, name · handle, emoji + title, description, tag chips, picks as link cards with ↗, "Save these picks to your bucket list" call to action, "made with stack." | Same, centered, max 600 px. | Same centered column max 600 px over a full-width theme band; a small "Sign in" button top right (Proposed). |
+| Link page, signed out (D-4) | Theme band, avatar, name · handle, emoji + title, description, tag chips, picks as link cards with ↗, "made with stack." (its bucket-list call to action was removed with buckets, Nov 30; a new one needs design) | Same, centered, max 600 px. | Same centered column max 600 px over a full-width theme band; a small "Sign in" button top right (Proposed). |
 | Unavailable page | "This stack isn't available" with a link to Explore. | Same. | Same, centered. |
 | Editing after publication | Same Build → Finalize → Publish; editing status in the header and Published after success. | Same. | Same. |
 
@@ -744,9 +630,8 @@ Define these once (CSS custom properties or a theme file) and never hard-code th
 | `link` / `link-bg` | `oklch(42% 0.17 255)` / `oklch(95.5% 0.025 255)` | Link chips |
 | `danger` / `danger-text` / `danger-bg` | `oklch(52% 0.2 25)` / `oklch(45% 0.2 25)` / `oklch(97% 0.03 25)` | Delete buttons, errors, "Not saved · Retry" |
 | `success` / `progress` | `oklch(90% 0.1 150)` / `oklch(75% 0.2 145)` | Done chips, progress bars |
-| Theme colors (6) | `oklch(86% 0.13 85)`, `oklch(84% 0.12 40)`, `oklch(84% 0.09 260)`, `oklch(85% 0.1 160)`, `oklch(85% 0.1 340)`, `oklch(88% 0.12 110)` | Stack and bucket bands, card headers, link preview image |
+| Theme colors (6) | `oklch(86% 0.13 85)`, `oklch(84% 0.12 40)`, `oklch(84% 0.09 260)`, `oklch(85% 0.1 160)`, `oklch(85% 0.1 340)`, `oklch(88% 0.12 110)` | Stack bands, card headers, link preview image |
 | Tag group colors (bg / text) | Highlight `oklch(66% 0.24 350)` / white; Price `oklch(92% 0.08 150)` / `oklch(30% 0.1 150)`; Good for `oklch(92% 0.06 240)` / `oklch(32% 0.12 250)`; Know before `oklch(93% 0.09 90)` / `oklch(34% 0.08 70)`; When `oklch(92% 0.06 300)` / `oklch(34% 0.12 300)`; custom tags `oklch(94% 0.02 95)` / ink | Pick tag chips and filter chips |
-| Status colors | In progress `oklch(90% 0.12 150)`, This week `oklch(92% 0.08 230)`, This weekend `oklch(92% 0.1 60)`, Next week `oklch(92% 0.08 300)`, Someday `oklch(93% 0.03 95)`, Done `oklch(90% 0.1 150)` | Bucket status chips and tiles |
 | Category colors (12) | As in the Explore tiles (Food & Drink `oklch(84% 0.12 40)`, Travel & Places `oklch(85% 0.1 160)`, Art & Design `oklch(85% 0.1 340)`, Technology `oklch(88% 0.12 110)`, Learning `oklch(84% 0.09 260)`, Home & Living `oklch(86% 0.13 85)`, Style & Shopping `oklch(87% 0.08 20)`, Entertainment & Culture `oklch(85% 0.1 300)`, Health & Wellness `oklch(88% 0.09 150)`, Business & Money `oklch(87% 0.06 230)`, Sports & Outdoors `oklch(86% 0.1 130)`, Games & Hobbies `oklch(88% 0.1 60)`) | Explore category tiles and chips |
 
 - **Type.** Headings: Outfit 800–900, tight letter-spacing (about −0.02em; titles −0.03em). Body and UI: Inter 400–800. Numbers, URLs and code: IBM Plex Mono 400–600. Sizes: Stack title 26–30 px on phone, 44 px desktop; section heading 18–22 px; pick heading 15 px phone / 17 px desktop at weight 600; subheading 14 / 15 px regular in `text-muted`; meta 12–13 px; small caps labels 10.5–11 px, weight 700–800, uppercase, letter-spacing 0.07em.
@@ -764,7 +649,7 @@ Build these once; screens are compositions of them. States listed must all exist
 - **AppShell:** bottom nav (phone; five items, Inbox badge, fixed while scrolling) or left rail (tablet icons, desktop full). Hidden in the editor and on Stack detail on phones.
 - **TopBar:** Back pill ("‹ Back", 2 px border, 3 px shadow), centered title, optional right action.
 - **Button:** variants primary-dark (ink, cream text, pink shadow), yellow, outline (paper + ink border), pink (Follow), danger, text-only, icon-round (28, 34, 40 px). States: default, hover (desktop), pressed, focus-visible, disabled (with reason text below), loading.
-- **Chip:** tag chip (group colors, 1.5 px border), filter chip (selected gets 2 px shadow), status chip (tappable for owner, read-only for visitors), count badge, "N picks" badge.
+- **Chip:** tag chip (group colors, 1.5 px border), filter chip (selected gets 2 px shadow), count badge, "N picks" badge.
 - **SegmentedControl / Tabs:** pill track with ink selected segment; `role=tablist`.
 - **Switch, RadioCard** (visibility options with one-line descriptions), **TextField** (with counter at 80% of limit, red "N over" past it), **TextArea** (no line breaks).
 - **Sheet → Dialog:** bottom sheet on phone, centered dialog max 480 px on tablet and desktop; focus trap, Escape closes, focus returns.
@@ -772,18 +657,18 @@ Build these once; screens are compositions of them. States listed must all exist
 - **EmojiWallpaper:** repeated emoji at 18–20% opacity, slow drift, decorative (hidden from screen readers).
 - **StackBand / StackHeader:** theme color + wallpaper + "N picks" badge + date.
 - **StackCard** (feed: band, author row, title, description, first 3 picks, "See all N picks", action row), **StackTile** (profile and Explore grids), **StackRowMini** (lists).
-- **PickRow:** number or bullet, heading (600), subheading, LinkChip, tag chips, owner/visitor actions (Pin, Send; 28 px visual inside a 44 px target). Variants: detail, link page (whole row is a link card with ↗), editor (selected, reorder, delete).
+- **PickRow:** number or bullet, heading (600), subheading, LinkChip, tag chips, owner/visitor actions (Send; 28 px visual inside a 44 px target). Variants: detail, link page (whole row is a link card with ↗), editor (selected, reorder, delete).
 - **SectionHeading:** 4 px ink bar + Outfit 800 label + 2 px rule.
 - **LinkChip:** link icon + custom name or domain.
 - **Avatar:** photo or initials; sizes 16–112 px.
-- **BucketCard, BucketItemRow, StatusSheet, PinSheet, CommentRow** (with inline delete confirm), **NotificationRow**, **ProgressBar**, **Skeleton** (card and detail shapes), **EmptyState**, **InlineErrorBox** ("Fix N things before publishing"), **SaveStatusPill** (Saving… / Saved just now / Not saved · Retry / No changes yet / Unsaved changes).
+- **CommentRow** (with inline delete confirm), **NotificationRow**, **ProgressBar**, **Skeleton** (card and detail shapes), **EmptyState**, **InlineErrorBox** ("Fix N things before publishing"), **SaveStatusPill** (Saving… / Saved just now / Not saved · Retry / No changes yet / Unsaved changes).
 - **Editor parts:** reuse the existing editor, toolbar, tags, links, draft and publish helpers where they fit. The v4 surfaces are a Location sheet, drag reorder, section arrows, a feed-card preview and attached Theme/Privacy/Category panels. These describe responsibilities, not a requirement to create a component for every name.
 - **Pages built from these:** LinkPage, UnavailablePage, Published screen, and the link preview image renderer.
 
 ### Assets the coding agent needs
 
 - **Fonts:** Inter (400, 500, 600, 700, 800), Outfit (600, 700, 800, 900), IBM Plex Mono (400, 500, 600) from Google Fonts. Self-host them in production with `font-display: swap`.
-- **Icons:** simple line icons on a 24 px grid, stroke 2–2.6, round caps and joins, drawn as inline SVG in the design: back chevron, forward chevron, chevron down, search, home, plus, profile, inbox, heart (outline and filled), bookmark, repost, comment, share arrow, link, pin, send, trash, flag, more (⋯), check, close (×), up and down arrows, drag handle, globe, lock, camera. Use one icon set (Lucide matches closely) instead of copying the SVGs one by one.
+- **Icons:** simple line icons on a 24 px grid, stroke 2–2.6, round caps and joins, drawn as inline SVG in the design: back chevron, forward chevron, chevron down, search, home, plus, profile, inbox, heart (outline and filled), bookmark, repost, comment, share arrow, link, send, trash, flag, more (⋯), check, close (×), up and down arrows, drag handle, globe, lock, camera. Use one icon set (Lucide matches closely) instead of copying the SVGs one by one.
 - **Emoji:** system emoji in the app (wallpapers, themes, tags, statuses, categories). The 12 theme emoji: 🍸 🍜 ☕ 📖 ✈️ 🛍️ 🖥️ 🎧 🌮 🌴 🎨 ✨.
 - **Wordmark:** the text "stack" in Outfit 900 with a pink period. It is not an image.
 - **Link preview image:** generated per Stack at 1200 × 630 from the StackBand layout (see Flow 3); the emoji there must be drawn with an emoji image set because servers have no system emoji (see the flags below).
@@ -810,17 +695,15 @@ The example data is made up for testing; use it as seed data and in end-to-end t
 
 **8. Share.** Share your Stack › Link page › Copy. Pasted into a group chat, the link unfurls with the preview image: 🌮 on the orange band, "3 picks", "Late-Night Tacos in CDMX", @renata.diaz, the stack. wordmark. The link title reads "🌮 Late-Night Tacos in CDMX" and the description is her description. No pick names appear in the preview.
 
-**9. A visitor opens the link (signed out, phone).** Jordan taps the link in the chat. They get the **link page** (D-4): band, Renata's avatar and name, title, description, tag chips (All 3, Hidden gem, $, Cash only, Late night), and picks as cards. Tapping the Hidden gem chip leaves only Los Cocuyos ("1 of 3 picks"). Tapping Taquería Orinoco's ↗ opens `https://orinoco.com.mx` in a new tab (`rel="nofollow noopener noreferrer ugc"`). Tapping "Save these picks to your bucket list" opens Sign in; after Continue with Google and choosing a username, the pin sheet opens for that Stack, with no second tap.
+**9. A visitor opens the link (signed out, phone).** Jordan taps the link in the chat. They get the **link page** (D-4): band, Renata's avatar and name, title, description, tag chips (All 3, Hidden gem, $, Cash only, Late night), and picks as cards. Tapping the Hidden gem chip leaves only Los Cocuyos ("1 of 3 picks"). Tapping Taquería Orinoco's ↗ opens `https://orinoco.com.mx` in a new tab (`rel="nofollow noopener noreferrer ugc"`).
 
-**10. A signed-in visitor (desktop).** Kenji opens the same URL on his laptop and gets the **Stack page** layout: banner, Stack card, and a right sidebar with Share, Remix, counts, the author card and More from Renata. He pins El Vilsito to his "CDMX in March" bucket with status This week. Renata gets an Activity item, "Kenji Sato pinned “El Vilsito” from Late-Night Tacos in CDMX" (pins notify; push and email follow her notification settings).
+**10. A signed-in visitor (desktop).** Kenji opens the same URL on his laptop and gets the **Stack page** layout: banner, Stack card, and a right sidebar with Share, Remix, counts, the author card and More from Renata.
 
 **11. Edit after publication (one week later, phone).** Renata opens the Stack from her profile and taps Edit stack. The editor opens at Build with the status "No changes yet". She adds "Tacos Los Alexis" / "Best suadero north of Centro" to Centro and drags El Vilsito to the top. She changes the title to "Late-Night Tacos in Mexico City". The status reads "Unsaved changes".
 
 - The live Stack is replaced. The URL **does not change**: `.../late-night-tacos-in-cdmx` stays (the slug is fixed at first publish, D-1). She taps Finalize and Publish, then sees Published. The Stack keeps its position in feeds and on her profile.
-- Kenji's pin still points to El Vilsito (`p_1`) even though it moved from 02 to 01, because pins use the pick's id (C-1). His bucket row now shows "from Late-Night Tacos in Mexico City · Renata".
 - The link preview image is regenerated with the new title, and its URL carries the new version so chat apps fetch it fresh.
 - If she had also edited the Stack on her laptop in between, Publish would first show "This stack changed on another device" with Replace with my version / Cancel and keep editing.
-- If she deletes Los Cocuyos later, anyone who pinned it keeps it in their bucket list with its saved text and the 🫥 note, and it no longer opens the Stack (D-3).
 
 ### Details the agent would otherwise guess
 
@@ -849,7 +732,7 @@ Ten places where the current mockup contradicted an agreed decision or a rule ab
 
 | ID | What the mockup does | What it conflicts with | Proposed resolution |
 | --- | --- | --- | --- |
-| C-1 | Pins, check-offs, sends and pick messages store the pick's position ("stack:index"). | Agreed: owners can edit Stacks after publishing, and pins must track the same pick. Reordering or deleting a pick moves every later pin to the wrong pick. | Decided: every pick gets a permanent id, and pins, check-offs and messages point at that id. |
+| C-1 | Sends and pick messages store the pick's position ("stack:index"). | Agreed: owners can edit Stacks after publishing, and a sent pick must track the same pick. Reordering or deleting a pick moves every later reference to the wrong pick. | Decided: every pick gets a permanent id, and sends and messages point at that id. (Pins and check-offs were removed with buckets, Nov 30.) |
 | C-2 | The editor header says "Saving…" and "Saved just now", but nothing is stored until Save draft or Close; a refresh loses the work. | The status promises a save. | Decided: real autosave to a server draft (Flow 1). |
 | C-3 | Settings says "Allow others to fork", Activity has a Forks filter, the signed-out profile says "track your forks". | Agreed term is remix ("remix gets a fresh theme"). | Decided: say remix everywhere ("Allow others to remix your stacks", "Remixes", "track your remixes"). |
 | C-4 | Remix logic exists but no button reaches it. | Agreed: remix is in, with a freshly suggested theme. | **Decided: add a Remix button to the Stack detail bottom bar, next to Repost, for non-owners when the owner allows remixing (Flow 8). Remix is in v1.** |
@@ -867,12 +750,12 @@ All ten are decided (latest answers below); every flow above is written to match
 | ID | Question | Options | Recommendation |
 | --- | --- | --- | --- |
 | D-1 | What happens to a shared link when the owner renames the Stack or changes their username? (Flows 2, 3, 8) | A) Keep the designed URL `/{handle}/{slug}`, store every past handle and slug, and redirect old links forever. B) Freeze the slug at first publish. C) Let old links break. | Decided: B for titles (slug fixed at first publish), A for usernames (old ones redirect and stay reserved to the account). Permanent internal id underneath. Editable slugs later, not v1. |
-| D-2 | When a Stack goes Private, what happens to other people's saves, reposts and pins? (Flow 2) | A) Hide them everywhere; they come back if it's made Public or Unlisted again. B) Keep showing a copy to people who already saved it. C) Delete them for good. | **A.** Decided: hide, don't delete. Saves and reposts disappear and come back if the Stack is made Public or Unlisted again. Pins keep their text but can't open the Stack while it's Private. |
-| D-3 | When an owner deletes a pick or a whole Stack, what happens to other people's pins and done history? (Flows 2, 6) | A) Keep each pin as a copy of the pick's text, labelled "No longer in the stack"; it can still be checked off. B) Remove pins silently (what the mockup did). C) Remove to-do pins but keep done history. | **A.** A bucket list is the visitor's own work. Decided: the pick stays in their bucket list, but has no Stack to open or expand into. |
+| D-2 | When a Stack goes Private, what happens to other people's saves and reposts? (Flow 2) | A) Hide them everywhere; they come back if it's made Public or Unlisted again. B) Keep showing a copy to people who already saved it. C) Delete them for good. | **A.** Decided: hide, don't delete. Saves and reposts disappear and come back if the Stack is made Public or Unlisted again. (Pins were removed with buckets, Nov 30.) |
+| D-3 | What happens to other people's pins when a pick or Stack is deleted? | — | **Retired Nov 30: buckets and pins were removed.** |
 | D-4 | Which layout does a shared link show? (Flow 3) | A) Link page for signed-out visitors, app detail for signed-in users. B) Always the link page. C) Always the app detail. | **A.** Decided: signed-out visitors get the link page; signed-in users get the app view. Same URL. |
 | D-5 | What does "Private account" in Settings do? (Flow 8) | A) Remove it from v1; per-Stack visibility covers privacy. B) Build follow requests: only approved followers see Public Stacks. | **A.** Decided: no private profiles in v1; remove the switch from Settings. Privacy is per Stack (see Core concepts). |
-| D-6 | How does "Next time I'm in {city}" work? (Flow 6) | A) No location tracking in v1: the pin is grouped under Trips with no automatic reminder. B) Ask for browser location and check it when the app opens. C) Drop the option. | Decided: C. Remove the option; no location use in v1. |
-| D-7 | Are buckets private or public? (Flows 6, 7) | A) Always private. B) Each bucket gets its own visibility, like a Stack. C) Always public. | **Decided: B. Each bucket is Public, Unlisted or Private with the same rules as a Stack; new buckets start Private (Flow 7).** |
+| D-6 | How does "Next time I'm in {city}" work? (Flow 6, removed Nov 30) | A) No location tracking in v1: the pin is grouped under Trips with no automatic reminder. B) Ask for browser location and check it when the app opens. C) Drop the option. | Decided: C. Remove the option; no location use in v1. |
+| D-7 | Are buckets private or public? | — | **Retired Nov 30: buckets were removed.** |
 | D-8 | How do people create accounts and sign in? (Flow 10) | A) Email one-time code. B) Email and password (Settings mentions it). C) Google or Apple sign-in. | Decided: Continue with Google and Continue with email (6-digit code) on one screen; one account per verified email (Flow 10). |
 | D-9 | Who can post an ask, and who sees it? (Flow 9) | A) Any user can post an ask; asks last 1 or 3 days; a simple post sheet gets designed. B) Leave asks out of v1. | **A.** Decided: A, with asks on the asker's profile instead of Home, to drive profile visits (Flow 9). Superseded Nov 30: Asks removed from Stack (Profile v2 Q1). |
 | D-10 | Is Like in v1? (Flow 5) Remix is decided: yes (C-4). | A) Yes, as in the current design. B) No; an earlier MVP plan removed likes. | **A.** Decided: keep Likes in v1; they rank Trending in Explore. |
@@ -885,10 +768,9 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | --- | --- | --- |
 | Bottom nav bar | Global rules | None |
 | Home: header and level chip | Flow 5 | None (the ✅ done chip replaces the XP level chip). |
-| Home: Bucket list (My lists, By when, Done) with pin-to-top on bucket cards | Flows 6, 7 | None |
 | Home: feed (For you, Following) and feed card | Flow 5 | Comment delete: designed (trash button, inline confirm, 5-second Undo). |
 | Explore and search results | Flow 5 | None |
-| Stack detail: header, ⋯ menu (non-owners), tag filter, pick rows with small pin and send buttons, bottom bar with Remix | Flow 3 | None |
+| Stack detail: header, ⋯ menu (non-owners), tag filter, pick rows with a small send button, bottom bar with Remix | Flow 3 | None |
 | Comments panel, with a report flag on others' comments | Flows 3, 8 | None |
 | Stack settings sheet (visibility, Edit, Delete) | Flow 2 | None |
 | Share sheet: Reels / TikTok | Flow 4 | The mockup's TikTok, Reels and Save video only show toasts; real export behaviour is a Proposed default. |
@@ -897,13 +779,10 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | "This stack isn't available" page | Flow 3 | None |
 | Repost sheet | Flow 5 | None |
 | Remix sheet | Flow 8 | None |
-| Pin sheet | Flow 6 | None |
-| Bucket editor sheet (name, emoji, color, items reorder/remove, visibility, Copy link, Delete) | Flow 7 | None |
-| Bucket page (owner and visitor) | Flow 7 | None |
 | Send sheet | Flow 9 | Who appears as a recipient (Proposed default: mutual follows). |
-| Own profile (⋯ menu, Stacks ▾, Buckets, Saved, Reposts, Drafts ▾, Connect, hold/Select/confirm) | Flow 8; Profile v2 | Implementation queued; see profile-v2-plan.md |
-| Public profile (Public Stacks, eligible Buckets, Connect) | Flows 7, 8 | Profile v2 queued |
-| Another user's profile (⋯, Follow, Stacks, Buckets, Connect) | Flow 8 | Profile v2 queued |
+| Own profile (⋯ menu, Stacks ▾, Saved, Reposts, Drafts ▾, Connect, hold/Select/confirm) | Flow 8; Profile v2 | Implementation queued; see profile-v2-plan.md |
+| Public profile (Public Stacks, Connect) | Flow 8 | Profile v2 queued |
+| Another user's profile (⋯, Follow, Stacks, Connect) | Flow 8 | Profile v2 queued |
 | Private-answer warning sheet | Flow 9 | None |
 | Connect tab | Flow 8 | Profile v2 queued |
 | Profile menu ⋯ and separate share card (owner settings/logout; visitor Share/Block/Report) | Flow 8 | Profile v2 queued |
@@ -925,7 +804,7 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Edit mode: Build → Finalize → Publish | Flow 2 | Existing conflict/recovery protections required |
 | Removed: Home Ask the group, all Asks, Manage stacks screen, Feature sheet, Contact button sheet, old public-profile screen, old create editor, standalone Drafts step, Private account switch, Bold and Paragraph tools | C-9, D-5, D-9, Content rules | Not to be built. Wrapped stays built but switched off. |
 
-**Required screens and states the design still doesn't show.** Everything listed as missing in the first draft has now been designed (sign-in, Remix, buckets, link and unavailable pages, Messages, photo picker, reporting, content-rule validation). What remains:
+**Required screens and states the design still doesn't show.** Everything listed as missing in the first draft has now been designed (sign-in, Remix, link and unavailable pages, Messages, photo picker, reporting, content-rule validation). What remains:
 
 - Review tools behind reports (Agreed for v1: simplest option). Every report is sent to a shared support inbox and logged in a spreadsheet (reporter, item, reason, details, time). The team reviews by hand and removes content or suspends accounts directly in the database. No admin screen and no auto-hiding in v1; a light admin page (list of reports with Dismiss, Remove content and Suspend, plus hiding an item after 3 reports) is the planned next step.
 - Done: every sample Stack now uses heading + subheading items ("Name — note" lines were split into the two fields). Older "Name — note" lines, in saved data or when opened in the editor, are converted the same way and never become paragraphs. Item headings show semi-bold everywhere (Stack page, editor, previews), with subheadings regular and gray.

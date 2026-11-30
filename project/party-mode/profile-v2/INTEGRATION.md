@@ -19,7 +19,8 @@ The latest user decisions and repository reconciliation below override conflicti
 - **Edit return.** Asks, Manage stacks and Featured are being retired. Replace every reachable Manage stacks entry and editor fallback before removing the screen. Opening an edit from the Stack page returns there on unchanged exit. Opening an edit draft from Profile Drafts returns to Drafts on exit. Successful Publish continues to use the current Published screen.
 - **Profile sorting only.** Unpinned profile Stacks use first-published date, with a deterministic ID tie-breaker. Do not change Home/Following/Explore chronology or wipe historical `feed_at`, `shared_at` or `profile_position` values to achieve this.
 - **Asks are not implemented in the inspected app.** No Ask model, AskCard, asks table or ask-notification type was found in `web/src` or the migration set. The spec and original plan still prescribe them. Retire those requirements now and verify again before the removal slice. Do not create a schema migration merely to remove a hypothetical table.
-- **Missing product foundations.** Buckets, notification preferences/digests, the remix toggle, Help/Terms screens and reporting are described in the export as existing but lack implementations in the inspected repository. The plan names the prerequisites. Never use sample data, fake weekly-email summaries or success toasts as their production implementation.
+- **Buckets are removed for now (decided Nov 30).** Ignore the export's Buckets tab, tiles, screenshots and checks; see decision 9 in the plan.
+- **Missing product foundations.** Notification preferences/digests, the remix toggle, Help/Terms screens and reporting are described in the export as existing but lack implementations in the inspected repository. The plan names the prerequisites. Never use sample data, fake weekly-email summaries or success toasts as their production implementation.
 
 ## Screens and design use
 

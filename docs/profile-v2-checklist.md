@@ -9,7 +9,7 @@
 - [ ] P1b Missing settings foundations and completed menu destinations.
 - [ ] P2/P3 Tabs and Connect with real data.
 - [ ] P4a Tiles/list rows for existing Stack, Saved, Repost and draft data.
-- [ ] P4b Bucket data/page prerequisite and real tiles.
+- P4b removed: buckets are removed for now (decided Nov 30), so there is nothing to build.
 - [ ] P5a Three Public pins, legacy-feature migration, atomic eligibility and profile-only ordering.
 - [ ] P5b Stacks dropdown, visibility lists and per-device layout.
 - [ ] P6 Hold/right-click/keyboard menu and pinned-only Move.

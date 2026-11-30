@@ -6,15 +6,15 @@
 
 Open Profile to the Public Stacks list. Header contains profile identity, counts and bio. ⋯ opens Edit profile, Share profile, account/notification settings, remix permission, blocked accounts, support and logout. Reuse existing working destinations and build the missing prerequisites identified in the plan. Every visible menu action must work.
 
-Owner tabs are Stacks ▾, Buckets, Saved, Reposts, Drafts ▾ and Connect. Side arrows reveal overflow; selecting a tab brings it into view and ends Select/Move. Drafts has no count. Connect shows actual profile links and Edit links; an empty owner Connect says No links yet.
+Owner tabs are Stacks ▾, Saved, Reposts, Drafts ▾ and Connect (no Buckets: removed for now, Nov 30). Side arrows reveal overflow; selecting a tab brings it into view and ends Select/Move. Drafts has no count. Connect shows actual profile links and Edit links; an empty owner Connect says No links yet.
 
-Stacks and Drafts remember list/grid separately per device. Shared tile visuals apply to Stacks, drafts, Saved, Reposts and real Buckets. Saved bookmark unsaves without opening. Repost notes remain stored for their other uses but are omitted on profile tiles.
+Stacks and Drafts remember list/grid separately per device. Shared tile visuals apply to Stacks, drafts, Saved and Reposts. Saved bookmark unsaves without opening. Repost notes remain stored for their other uses but are omitted on profile tiles.
 
 ## Pins and ordering
 
 Up to three Public Stacks are pinned at the top, in persisted pin order. New pins append. Others sort by first-published date newest first, with a deterministic tie-breaker; later edits do not reorder them. Existing eligible featured Stack becomes pin 1; Feature caption and full-profile manual ordering retire.
 
-Hold/right-click/keyboard More actions opens Move (pinned only), Pin to top/Unpin (Public only), Share and confirmed Delete. Move changes only the pin group. Making a pin Private/Invite Only or deleting it removes the pin atomically. These are profile-level pins, distinct from saved picks in buckets.
+Hold/right-click/keyboard More actions opens Move (pinned only), Pin to top/Unpin (Public only), Share and confirmed Delete. Move changes only the pin group. Making a pin Private/Invite Only or deleting it removes the pin atomically. These are profile-level pins.
 
 ## Search and Select
 
@@ -30,7 +30,7 @@ Manage stacks is retired only after the replacement paths work. Update editor fa
 
 ## Visitors
 
-Signed-out and other signed-in viewers see Public Stacks/pins only, Public Stack count, permitted follow counts, eligible Public Buckets and Connect when links exist. ⋯ offers Share profile, Block and Report. Follow resumes through existing sign-in. No Saved, Drafts, visitor Reposts tab, owner actions, visibility dropdown or search.
+Signed-out and other signed-in viewers see Public Stacks/pins only, Public Stack count, permitted follow counts, and Connect when links exist. ⋯ offers Share profile, Block and Report. Follow resumes through existing sign-in. No Saved, Drafts, visitor Reposts tab, owner actions, visibility dropdown or search.
 
 Keep `unlisted` as the stored value and use Invite Only on screen, with anyone-with-the-link wording. This handoff adds no invitation access system. Bilateral blocks, metadata, share images and direct data access must enforce the same permissions as the visible screen.
 
