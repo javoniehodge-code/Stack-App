@@ -46,9 +46,14 @@ process.on("uncaughtException", (e) => {
 /** Picks Food & Drink when no category is picked, and answers No to the place question when the city is empty, so the
  *  Stacks below are published as they were when categories and the city were required (Task 3; optional since Nov 27). */
 async function readyToPublish(page) {
-  const cat = page.getByRole("button", { name: "Food & Drink" });
-  await cat.waitFor({ timeout: 5000 }).catch(() => {});
-  if ((await cat.count()) && !(await page.locator("button[class*=catChip][aria-pressed=true]").count())) await cat.click();
+  // Categories are in Finalize's Category panel since V6: open it, pick one, close it.
+  const catTab = page.locator("[data-fz-tab=category]");
+  await catTab.waitFor({ timeout: 5000 }).catch(() => {});
+  if ((await catTab.count()) && (await catTab.innerText()).includes("None")) {
+    await catTab.click();
+    await page.locator("#fz-panel").getByRole("button", { name: "Food & Drink" }).click();
+    await page.keyboard.press("Escape");
+  }
   const city = page.getByLabel("City");
   if ((await city.isVisible().catch(() => false)) && !(await city.inputValue())) await page.getByRole("radio", { name: "No" }).click();
 }

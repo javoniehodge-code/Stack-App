@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V5 are delivered (see their status below); V6–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V6 are delivered (see their status below); V7–V10 are pending.
 
 ## Start here
 
@@ -251,6 +251,41 @@ Acceptance is AC-7.1–7.3 and AC-9.1/9.6, with Q10 resolved for the cutoff. Che
 Deliver Theme, Privacy and Category panels together with their stored draft values and immediate visual feedback. Match screenshots 16–22, including the category-colour decision. Keep the page cream, theme band visible and the settings bar usable on short and expanded cards. Preserve the existing selected theme and explicit cleared categories when reopening old edit drafts.
 
 Acceptance is AC-8.1–8.6, dismissal by Done/tab/scrim/Escape, keyboard focus/return, Reduce Motion, and old/new draft round trips. Verify Public/Unlisted/Private choices remain local to the draft until Publish. Address Q8 before adding browser/OS history interception. New wide-screen composition waits for Q9; keep all controls usable meanwhile.
+
+**Decisions (Nov 30):**
+
+- **Q8 is not answered, so V6 adds no browser/OS Back handling.** Back keeps today's behaviour. A panel closes with Done, its tab, the dimmed card or Escape.
+- **Editing a published Stack shows Theme and Category only** until V8. Its privacy can't be published from the editor yet (`apply_stack_edit` has no visibility), so a Privacy tab there would offer a choice that does nothing. It stays in the Stack's ⋯ menu.
+- Q4 = B (decided Nov 29): a picked category fills with its Explore colour. Q12: the theme hint lines go; the title still suggests the theme.
+- The theme tab names the colour as the design does: Gold, Orange, Blue, Mint, Pink, Lime.
+- Until V7, the red "Fix this before publishing" box stays under the caption; "Not saved · Retry" stays just above ‹ Edit and Publish.
+
+**Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone:
+
+- V6-1 (AC-7.3, #14/#22): Finalize shows one settings bar: THEME "🌮 Gold" (emoji and colour name), PRIVACY "🌐 Public", CATEGORY "None". Each tab is at least 52px tall. The old theme, privacy and category cards are gone. With a short Stack, the gap from the caption to the bar equals the gap from the bar to the bottom bar (within 2px).
+- V6-2 (AC-7.2): with the card expanded, the bar stays just above ‹ Edit and Publish while the card scrolls behind it, and every tab can still be tapped.
+- V6-3 (AC-8.1): tapping THEME turns the tab yellow and opens a panel ("Theme", Done, 6 colours, 12 emoji) sitting directly on the bar at the same width, over a dimmed card. The card's band is still visible above the panel. The tab says it's expanded.
+- V6-4 (AC-8.2): a colour changes the card's band and the tab's name ("Blue"), and an emoji changes the band's wallpaper, badge and tab. The page background doesn't change. The choice autosaves.
+- V6-5 (AC-8.3): tapping PRIVACY while Theme is open swaps the panel to "Who can see this" without closing. Unlisted saves to the draft, the tab reads "🔗 Unlisted", and the Stack is still unpublished (no row written).
+- V6-6 (AC-8.4): in CATEGORY ("Optional · up to 2"), Food & Drink and Travel & Places fill with their Explore colours, the others dim to 45%, and a third tap toasts "Pick up to 2 categories. Remove one first." and changes nothing. The tab reads "Food +1". Tapping a picked one removes it.
+- V6-7 (AC-8.5): the panel closes with Done, with the active tab, with a tap on the dimmed card, and with Escape. After each, the scrim is gone, nothing on the card was tapped through, and the choices are kept.
+- V6-8 (keyboard): opening a panel moves focus into it, Tab reaches its choices and Done, and closing returns focus to its tab.
+- V6-9 (AC-8.6): with Reduce Motion on, the panel and scrim have no transition. Without it, the panel animates (300ms).
+- V6-10 (draft recovery): a refresh on Finalize keeps the theme, privacy and categories in the tabs, and with a panel open it reopens closed. An old draft (saved before V6) with a picked theme and cleared categories opens with that theme and "None".
+- V6-11 (AC-9.3): publishing with the theme, privacy and categories untouched works, and publishing with them set saves them on the Stack.
+- V6-12: editing a published Stack shows THEME and CATEGORY only, starting from the Stack's theme and categories, and Save & exit saves them.
+- V6-13: "Not saved · Retry" still shows above ‹ Edit and Publish after a failed save from a panel, and Retry saves it (V5-11 still passes).
+- V6-14: at 320px wide the bar's three tabs fit, a long category ("Entertainment +1") doesn't overflow, and the panel's rows scroll sideways.
+- Existing suites keep passing. Steps that set theme, privacy or categories open the tab first.
+
+**Status: delivered Nov 30.**
+
+- Finalize's theme, privacy and category cards are replaced by the settings bar (THEME "🌮 Gold" · PRIVACY "🌐 Public" · CATEGORY "None" / "Food +1"), sticky at the bottom of the scroll and centred under a short card. A tab turns yellow and opens its panel on the bar, sharing its border, over a 14% scrim; tapping another tab swaps the panel. Done, the open tab, a tap on the card and Escape close it.
+- Theme: 6 colours, then 12 emoji, in sideways rows; the band, wallpaper, badge and tab change at once. Privacy: the same three choices, saved to the draft only. Category: 12 text pills in Explore's order in two sideways rows, picked ones in their Explore colour, the rest at 45%; a third toasts "Pick up to 2 categories. Remove one first." A long category keeps its "+1" on the tab.
+- Keyboard: opening moves the focus to the panel's current choice; closing returns it to the tab. Reduce Motion turns off the panel, scrim and caret transitions.
+- Reused: `pickTheme`, `toggleCategory` (now toasts when full), the privacy rows, `finalChoices`, `edit()` autosave and the save queue, so draft recovery and "Not saved · Retry" work as before. Retired: the theme card and its hint lines (Q12), the Privacy and Categories cards and their styles.
+- Checks: new `settings-panels.e2e.mjs`, V6-1 to V6-14, RESULTS
+- Not verified: real phones (the sticky bar with Safari's toolbar, sideways scrolling by finger). AC-7.2's "4+ items" uses the feed's 5 (Q10). Browser Back with a panel open waits for Q8.
 
 ### V7 — Publish feedback and recovery
 

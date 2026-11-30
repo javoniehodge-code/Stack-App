@@ -357,6 +357,8 @@ await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
 await page.getByRole("button", { name: "Edit stack" }).click();
 await page.waitForURL(/\/create\?edit=/, { timeout: 15000 });
 await page.getByRole("button", { name: "Finalize" }).click();
+// The theme is in Finalize's Theme panel since V6.
+await page.locator("[data-fz-tab=theme]").click();
 await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
 await page.getByRole("button", { name: "Save & exit" }).click();
 await page.waitForURL((u) => u.pathname === "/", { timeout: 15000 });

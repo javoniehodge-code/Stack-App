@@ -48,10 +48,24 @@ process.on("uncaughtException", (e) => {
 /** Picks Food & Drink when no category is picked, so the Stacks below are published as they were when categories were
  *  required (Task 3; optional since Nov 27). Finalize has no place question since V3. */
 async function readyToPublish(page) {
-  const cat = page.getByRole("button", { name: "Food & Drink" });
-  await cat.waitFor({ timeout: 5000 }).catch(() => {});
-  if ((await cat.count()) && !(await page.locator("button[class*=catChip][aria-pressed=true]").count())) await cat.click();
+  // Categories are in Finalize's Category panel since V6: open it, pick one, close it.
+  const catTab = page.locator("[data-fz-tab=category]");
+  await catTab.waitFor({ timeout: 5000 }).catch(() => {});
+  if ((await catTab.count()) && (await catTab.innerText()).includes("None")) {
+    await catTab.click();
+    await page.locator("#fz-panel").getByRole("button", { name: "Food & Drink" }).click();
+    await page.keyboard.press("Escape");
+  }
 }
+
+/** Opens one of Finalize's settings panels (V6): theme, privacy or category. */
+async function fin(pg, k) {
+  const t = pg.locator(`[data-fz-tab=${k}]`);
+  await t.waitFor({ timeout: 10000 }).catch(() => {});
+  if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
+  await pg.waitForTimeout(350);
+}
+const tabValue = async (pg, k) => (await pg.locator(`[data-fz-tab=${k}] [class*=fzTabValue]`).innerText()).replace(/\s+/g, " ").trim();
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -152,26 +166,26 @@ await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const id = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await page.getByRole("button", { name: "Finalize" }).click();
 
-// 1. The theme is suggested from the title. Finalize has no place question: the city is set on Build (V3).
-await page.getByText("Suggested from your title. Tap to change.").waitFor({ timeout: 10000 }).catch(() => {});
+// 1. The theme is suggested from the title (without a hint line since V6, Q12). Finalize has no place question: the city
+//    is set on Build (V3).
+await fin(page, "theme");
 await shot(page, "finalize-arrange");
 check(
   "1. The theme is suggested from the title (🌮); Finalize has no Is this Stack about a place? and no City field (Location is on Build, V3)",
   (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true" &&
-    (await page.getByText("Suggested from your title. Tap to change.").isVisible()) &&
     !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByLabel("City").count()),
 );
 
-// 2. Picking a theme: the hint changes, and the draft keeps it through a refresh (and reopens at Finalize).
+// 2. Picking a theme: the Theme tab shows it, and the draft keeps it through a refresh (and reopens at Finalize).
 await page.getByRole("button", { name: "Theme emoji 📖" }).click();
 await page.getByRole("button", { name: "Theme colour 3" }).click();
 await untilDraft(id, (c) => c.theme?.emoji === "📖" && c.theme?.color === C3);
-const picked = await page.getByText("You picked this theme.").isVisible();
+const picked = (await tabValue(page, "theme")) === "📖 Blue";
 await page.reload();
-await page.getByRole("button", { name: "Theme emoji 📖" }).waitFor({ timeout: 10000 }).catch(() => {});
+await fin(page, "theme");
 check(
-  "2. A picked emoji and colour say You picked this theme., save to the draft, and come back after a refresh at Finalize",
+  "2. A picked emoji and colour show on the Theme tab (📖 Blue), save to the draft, and come back after a refresh at Finalize",
   picked &&
     (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true" &&
     (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true" &&
@@ -183,20 +197,21 @@ await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.isPlace === true && c.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Theme emoji 📖" }).waitFor({ timeout: 10000 }).catch(() => {});
+await fin(page, "theme");
 check(
   "3. The city set on Build with Location saves as a place with Mexico City, and Finalize keeps the picked theme",
   content(id).location === "Mexico City" && content(id).isPlace === true && (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true",
 );
 
-// 4. Categories: up to 2; a third is off and says why; tapping one removes it.
+// 4. Categories: up to 2; a third is off and says why (a toast since V6); tapping one removes it.
+await fin(page, "category");
 await page.getByRole("button", { name: "Food & Drink" }).click();
 await page.getByRole("button", { name: "Travel & Places" }).click();
 const learning = page.getByRole("button", { name: "Learning", exact: true });
 await learning.click({ force: true });
 await untilDraft(id, (c) => (c.categories ?? []).length === 2);
-const full = (await learning.getAttribute("aria-disabled")) === "true" && (await page.getByText("You picked 2. Tap one to remove it, then pick another.").isVisible());
-check("4a. Two categories save; a third is off and the card says why", full && content(id).categories.join() === "Food & Drink,Travel & Places");
+const full = (await learning.getAttribute("aria-disabled")) === "true" && (await page.getByText("Pick up to 2 categories. Remove one first.").isVisible());
+check("4a. Two categories save; a third is off and a toast says why", full && content(id).categories.join() === "Food & Drink,Travel & Places");
 await page.getByRole("button", { name: "Travel & Places" }).click();
 await untilDraft(id, (c) => (c.categories ?? []).length === 1);
 await page.getByRole("button", { name: "Travel & Places" }).click();
@@ -216,6 +231,7 @@ await shot(page, "finalize-cats-order");
 check("5. Finalize has no Order card; a pick moved up on Build keeps its new place in the draft", noOrderCard && content(id).sections[0].lines.map((l) => l.text).join() === "Orinoco,Los Cocuyos,El Huequito");
 
 // 6. Who can see this stack.
+await fin(page, "privacy");
 await page.getByRole("button", { name: /^Unlisted/ }).click();
 await untilDraft(id, (c) => c.visibility === "unlisted");
 check("6. Privacy saves the choice", content(id).visibility === "unlisted");
@@ -340,11 +356,14 @@ const buildFooter = (await page.locator("footer").last().getByRole("button").all
 // The Stack's city shows on Build, as its Location chip (V3).
 const chip11 = await page.getByRole("button", { name: "Location: Mexico City" }).isVisible();
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Theme emoji 📖" }).waitFor({ timeout: 10000 }).catch(() => {});
+await fin(page, "theme");
 await shot(page, "edit-finalize");
-const startsFrom =
+const themeFrom =
   (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true" &&
+  (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true";
+await fin(page, "category");
+const startsFrom =
+  themeFrom &&
   chip11 &&
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByRole("button", { name: "Travel & Places" }).getAttribute("aria-pressed")) === "true";
@@ -353,8 +372,8 @@ const actions =
   (await page.getByRole("button", { name: "Save & exit" }).isVisible()) &&
   (await page.getByRole("button", { name: "Save & share" }).isVisible()) &&
   !(await page.getByRole("button", { name: "Publish", exact: true }).count()) &&
-  // Who can see it stays in the Stack's ⋯ menu.
-  !(await page.getByText("Privacy", { exact: true }).count());
+  // Who can see it stays in the Stack's ⋯ menu (no Privacy tab until V8).
+  !(await page.locator("[data-fz-tab=privacy]").count());
 check(
   "11a. Editing: the picks screen has only Finalize; Finalize starts from the Stack's theme, place, city and categories, has no Privacy, with ‹ Edit, Save & exit and Save & share",
   buildFooter === "Finalize" && startsFrom && actions,
@@ -363,7 +382,9 @@ check(
 
 // 11b. Changing only the Stack's settings (theme and categories on Finalize, the city on Build) saves them, and the
 //      Stack stays "Published" (no Updated date).
+await fin(page, "theme");
 await page.getByRole("button", { name: "Theme emoji 🌮" }).click();
+await fin(page, "category");
 await page.getByRole("button", { name: "Travel & Places" }).click();
 await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Oaxaca");
@@ -420,13 +441,12 @@ await page.getByText("Orinoco (old draft)").waitFor({ timeout: 10000 }).catch(()
 const keptPick = await page.getByText("Orinoco (old draft)").isVisible();
 const chip12 = await page.getByRole("button", { name: "Location: Oaxaca" }).isVisible();
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Theme emoji 🌮" }).waitFor({ timeout: 10000 }).catch(() => {});
-const inherited =
+await fin(page, "theme");
+const theme12 =
   (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByText("You picked this theme.").isVisible()) &&
-  chip12 &&
-  (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true";
+  (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true";
+await fin(page, "category");
+const inherited = theme12 && chip12 && (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true";
 await page.getByRole("button", { name: "Save & exit" }).click();
 // Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
 await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
@@ -443,6 +463,7 @@ check(
 //      still shows none, and saving publishes none.
 await page.goto(APP + `/create?edit=${id}`);
 await page.getByRole("button", { name: "Finalize" }).click();
+await fin(page, "category");
 await page.getByRole("button", { name: "Food & Drink" }).click();
 let saved12 = false;
 for (let i = 0; i < 60 && !saved12; i++, await page.waitForTimeout(250)) {
@@ -452,11 +473,12 @@ for (let i = 0; i < 60 && !saved12; i++, await page.waitForTimeout(250)) {
 await page.reload();
 await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 10000 }).catch(() => {});
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Food & Drink" }).waitFor({ timeout: 10000 }).catch(() => {});
+await fin(page, "category");
 const noneAfterRefresh =
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "false" &&
   !(await page.locator("button[class*=catChip][aria-pressed=true]").count()) &&
-  (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true";
+  (await tabValue(page, "category")) === "None" &&
+  (await tabValue(page, "theme")).startsWith("🌮");
 await page.getByRole("button", { name: "Save & exit" }).click();
 // Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
 await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
@@ -478,6 +500,7 @@ await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
 await page.getByRole("button", { name: "Edit stack" }).click();
 await page.waitForURL(/\/create\?edit=/, { timeout: 15000 }).catch(() => {});
 await page.getByRole("button", { name: "Finalize" }).click();
+await fin(page, "theme");
 await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
 await page.getByRole("button", { name: "Save & exit" }).click();
 await page.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
@@ -596,6 +619,7 @@ async function editTrip(pg, emoji) {
   await pg.getByRole("button", { name: "Edit stack" }).click();
   await pg.waitForURL(/\/create\?edit=/, { timeout: 15000 }).catch(() => {});
   await pg.getByRole("button", { name: "Finalize" }).click();
+  await fin(pg, "theme");
   await pg.getByRole("button", { name: `Theme emoji ${emoji}` }).click();
   await pg.getByRole("button", { name: "Save & exit" }).click();
   await pg.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
@@ -629,6 +653,7 @@ for (const mode of ["Navigation API", "no Navigation API"]) {
   const direct = await c.newPage();
   await direct.goto(APP + `/create?edit=${id}`);
   await direct.getByRole("button", { name: "Finalize" }).click();
+  await fin(direct, "theme");
   await direct.getByRole("button", { name: "Theme emoji 🎨" }).click();
   await direct.getByRole("button", { name: "Save & exit" }).click();
   await direct.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});

@@ -49,9 +49,14 @@ process.on("uncaughtException", (e) => {
 /** Picks Food & Drink when no category is picked, so the Stacks below are published as they were when categories were
  *  required (Task 3; optional since Nov 27). Finalize has no place question since V3. */
 async function readyToPublish(page) {
-  const cat = page.getByRole("button", { name: "Food & Drink" });
-  await cat.waitFor({ timeout: 5000 }).catch(() => {});
-  if ((await cat.count()) && !(await page.locator("button[class*=catChip][aria-pressed=true]").count())) await cat.click();
+  // Categories are in Finalize's Category panel since V6: open it, pick one, close it.
+  const catTab = page.locator("[data-fz-tab=category]");
+  await catTab.waitFor({ timeout: 5000 }).catch(() => {});
+  if ((await catTab.count()) && (await catTab.innerText()).includes("None")) {
+    await catTab.click();
+    await page.locator("#fz-panel").getByRole("button", { name: "Food & Drink" }).click();
+    await page.keyboard.press("Escape");
+  }
 }
 
 /** A published Stack's readable address, /{username}/{slug} (agreed Nov 27). */
@@ -185,7 +190,7 @@ check(
   !(await page.locator("[class*=fixBox]").count()) && !(await why()) && (await publishBtn().getAttribute("aria-disabled")) !== "true" &&
     !(await page.getByLabel("City").count()) && !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByText("Add a city to publish.").count()) &&
-    (await page.getByText("Optional. Pick up to 2 to help people find your Stack in Explore and search.").isVisible()),
+    (await page.locator("[data-fz-tab=category]").innerText()).includes("None"),
 );
 // 4b. The city's 80-character limit is still listed, for a city set on Build.
 await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -236,7 +241,7 @@ const t6 = await toastText();
 check(
   "6. Not published and confirmed a draft: no sheet, the toast Couldn't publish. Your stack is still a draft. Check your connection and try again., the draft kept and editable (Finalize's choices still work)",
   !(await sheet.count()) && t6.includes("Couldn't publish. Your stack is still a draft. Check your connection and try again.") && stackCount() === 0 &&
-    sql(`select count(*) from public.drafts where id = '${id}'`) === "1" && (await page.getByRole("button", { name: "Theme emoji 🌮" }).isEnabled()),
+    sql(`select count(*) from public.drafts where id = '${id}'`) === "1" && (await page.locator("[data-fz-tab=theme]").isEnabled()),
   t6,
 );
 
@@ -257,7 +262,7 @@ const again6 = await page.getByText("Still couldn't check. Try again in a moment
 await page.unroute(STACK_CHECK);
 await page.getByRole("button", { name: "Check again" }).click();
 await sheet.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
-const resumed = !(await sheet.count()) && (await page.getByRole("button", { name: "Theme emoji 🌮" }).isEnabled()) && stackCount() === 0;
+const resumed = !(await sheet.count()) && (await page.locator("[data-fz-tab=theme]").isEnabled()) && stackCount() === 0;
 check(
   "6b. Unknown: Publish status unknown … check again., only Check again, tapping outside doesn't close it; a failed check says Still couldn't check.; a check finding a draft goes back to editing",
   unknown6 === "Publish status unknown Your connection dropped before we heard back, so we can't tell yet whether your stack was published. It won't be published twice. Check your connection, then check again. Check again" &&

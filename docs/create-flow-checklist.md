@@ -207,7 +207,11 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - Finalize opens on the Stack's feed card with "This is how your Stack looks in feeds" (agreed Nov 30, replacing the Nov 29 visitor's-view Preview). It shows 5 picks, the feed's own number (Q10), and See all grows the same card. ‹ Edit and Publish at the bottom, with "Not saved · Retry" just above them when an autosave fails.
   - Automated, in Chromium set up as a phone, on the test environment: finalize-preview 12/12 (V5-11: a failed autosave on Finalize, Retry, refresh), finalize 23/23 (its Preview check 7 now reads the card; ‹ Edit replaces Back), picks 45/45 (7f now checks the card says "You say"), publish-checks 18/18 (5b: Not saved · Retry shows above Edit and Publish), location 11/11 (V3-7 reads the card's city), reorder 13/13 (V4-11 reads the card), drafts 32/32, build-typing 15/15, links 9/9, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
   - Not checked on a real phone.
-- [ ] V6 Theme, Privacy and Category attached panels.
+- [x] V6 Theme, Privacy and Category attached panels.
+  - Finalize's settings bar (THEME · PRIVACY · CATEGORY) shows each choice; a tab opens its panel on the bar over a dimmed card, and Done, the tab, the card or Escape closes it. Categories fill with their Explore colours (Q4 = B); a third toasts "Pick up to 2 categories. Remove one first."
+  - Browser Back is unchanged (Q8 still open). Editing a published Stack shows Theme and Category only until V8.
+  - Automated, in Chromium set up as a phone, on the test environment: RESULTS
+  - Not checked on a real phone.
 - [ ] V7 Publish feedback and recovery through the new UI.
 - [ ] V8 Publish edits with atomic settings, conflicts, stable identity and stable chronology.
 - [ ] V9 Share update removed across editor, banners and reachable backend paths.

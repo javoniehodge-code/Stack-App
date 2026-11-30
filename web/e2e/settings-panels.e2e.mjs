@@ -1,0 +1,478 @@
+// End-to-end checks for create flow v4, slice V6 (docs/create-flow-v4-plan.md, checks V6-1 to V6-14): Finalize's settings
+// bar (Theme, Privacy, Category) and the panels that rise out of it: values on the tabs, immediate changes on the card,
+// swapping and closing panels (Done, tab, scrim, Escape), keyboard focus, Reduce Motion, draft recovery, publishing,
+// editing a published Stack and the Retry message. Runs only against the disposable test environment
+// (web/e2e/README.md), after the same read-only target checks as the other runners. It writes only to the account it
+// creates (panels.<run>.*@stack.test), its drafts and Stacks, and removes them.
+//
+//   APP_URL API_URL MAILPIT_URL ANON_KEY TEST_DB TEST_ENV_TOKEN [SHOTS=<dir>]  node web/e2e/settings-panels.e2e.mjs
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { verifyTestDatabase } from "./test-target.mjs";
+
+const refuse = (why) => {
+  console.error(`refusing to run: ${why}`);
+  process.exit(2);
+};
+const env = (k) => process.env[k] || refuse(`set ${k}`);
+const APP = env("APP_URL"), API = env("API_URL"), MAIL = env("MAILPIT_URL"), DB = env("TEST_DB"), TOKEN = env("TEST_ENV_TOKEN");
+const RUN = Date.now().toString(36);
+
+const psql = (q, readOnly) =>
+  execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
+    encoding: "utf8",
+    env: { ...process.env, PGOPTIONS: readOnly ? "-c default_transaction_read_only=on" : "" },
+  }).trim();
+const sql = (q) => psql(q, true);
+
+for (const u of [APP, API, MAIL]) if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) refuse(`${u} isn't local`);
+verifyTestDatabase({ conn: DB, token: TOKEN, read: sql, refuse });
+if (!(await fetch(`${MAIL}/api/v1/info`).then((r) => r.ok).catch(() => false))) refuse("MAILPIT_URL isn't a Mailpit inbox");
+console.log(`target verified: ${new URL(APP).host}, database ${sql("select current_database()")}`);
+
+const created = [];
+const cleanup = () => {
+  if (created.length) psql(`delete from auth.users where email in (${created.map((e) => `'${e}'`).join(",")})`, false);
+  console.log(`cleaned up ${created.length} accounts created by this run`);
+};
+process.on("uncaughtException", (e) => {
+  console.error(e);
+  try {
+    cleanup();
+  } finally {
+    process.exit(1);
+  }
+});
+
+async function latestCode(email, after) {
+  for (let i = 0; i < 40; i++) {
+    const r = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+    const m = (r.messages || []).find((x) => new Date(x.Created).getTime() > after);
+    if (m) return ((await (await fetch(`${MAIL}/api/v1/message/${m.ID}`)).json()).Text.match(/\b(\d{6})\b/) || [])[1];
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no email for ${email}`);
+}
+
+/** A new account (email code, then name and username), signed in on `page`. Returns its user id. */
+async function signUp(page, label) {
+  const email = `panels.${RUN}.${label}@stack.test`;
+  created.push(email);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await page.getByLabel("Display name").fill(`Panels ${label}`);
+  await page.getByLabel("Username").fill(`s${RUN}${label}`.slice(0, 30));
+  await page.getByText("✓ Available").waitFor();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  return sql(`select id from auth.users where email = '${email}'`);
+}
+
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok: !!ok });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+};
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const browser = await chromium.launch();
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const ctx = await browser.newContext(phone);
+const page = await ctx.newPage();
+const uid = await signUp(page, "a");
+
+const content = (id) => JSON.parse(sql(`select content from public.drafts where id = '${id}'`) || "null");
+const uuid = () => sql("select gen_random_uuid()");
+const SHOTS = process.env.SHOTS || "";
+const shot = async (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png` });
+const pick = (text, extra = {}) => ({ id: uuid(), text, note: "", links: [], tags: [], format: "num", ...extra });
+const BLUE = "oklch(84% 0.09 260)";
+/** A draft made in the database and opened, on Finalize unless `step` says otherwise. */
+async function openDraft(title, sections, extra = {}, step = "review") {
+  const id = uuid();
+  const c = { v: 2, title, description: "", visibility: "public", sections: sections.map(([label, lines]) => ({ label, lines })), ...extra };
+  psql(`insert into public.drafts (id, owner_id, content, step) values ('${id}', '${uid}', '${JSON.stringify(c).replace(/'/g, "''")}', '${step}')`, false);
+  await page.goto(APP + `/drafts/${id}`);
+  await page.locator(step === "build" ? "[data-row-id]" : "[data-fz-tab]").first().waitFor({ timeout: 10000 });
+  await page.waitForTimeout(300);
+  return id;
+}
+async function untilDraft(id, ok) {
+  for (let i = 0; i < 60; i++) {
+    if (ok(content(id))) return true;
+    await page.waitForTimeout(250);
+  }
+  return false;
+}
+const clean = (s) => s.replace(/\s+/g, " ").trim();
+const tab = (k) => page.locator(`[data-fz-tab=${k}]`);
+const tabValue = async (k) => clean(await tab(k).locator("[class*=fzTabValue]").innerText());
+const panel = () => page.locator("#fz-panel");
+const isOpen = async () => (await panel().getAttribute("aria-hidden")) !== "true" && (await page.locator("[class*=fzScrim][data-open]").count()) === 1;
+async function openTab(k) {
+  if ((await tab(k).getAttribute("aria-expanded")) !== "true") await tab(k).click();
+  await page.waitForTimeout(350);
+}
+const rect = (loc) => loc.evaluate((el) => JSON.parse(JSON.stringify(el.getBoundingClientRect())));
+const toastText = async () => (await page.locator("[role=status], [class*=toast]").allInnerTexts().catch(() => [])).join(" | ");
+const bandColour = () => page.locator("[data-preview-card] [class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+const stackCount = () => Number(sql(`select count(*) from public.stacks where author_id = '${uid}'`));
+const tacos = (n) => Array.from({ length: n }, (_, i) => pick(`Taco stand ${i + 1}`));
+
+// V6-1: one settings bar with the three values, the old cards gone, and equal gaps around it under a short card.
+let id = await openDraft(`Late-night tacos ${RUN}`, [["", tacos(2)]], { theme: { emoji: "🌮", color: "oklch(86% 0.13 85)" } });
+await shot("v6-bar");
+{
+  const values = [await tabValue("theme"), await tabValue("privacy"), await tabValue("category")];
+  const heights = await page.locator("[data-fz-tab]").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+  const caption = await rect(page.getByText("This is how your Stack looks in feeds"));
+  const bar = await rect(page.locator("[class*=fzBar]"));
+  const footer = await rect(page.locator("footer").last());
+  const above = bar.top - caption.bottom, below = footer.top - bar.bottom;
+  const oldCards =
+    (await page.getByText("Theme · emoji").count()) + (await page.getByText(/Optional\. Pick up to 2/).count()) + (await page.getByText("You picked this theme.").count()) + (await page.getByRole("button", { name: "Theme emoji 🌮" }).count());
+  check(
+    "V6-1. Finalize has one settings bar: THEME 🌮 Gold, PRIVACY 🌐 Public, CATEGORY None, tabs at least 52px; the old theme, privacy and category cards are gone; under a short card the gap above the bar equals the gap below it",
+    values.join("|") === "🌮 Gold|🌐 Public|None" && heights.every((h) => h >= 52) && oldCards === 0 && Math.abs(above - below) <= 2 && above > 10,
+    JSON.stringify({ values, heights, oldCards, above, below }),
+  );
+}
+
+// V6-3: THEME opens its panel on the bar, yellow tab, over a dimmed card; the band still shows.
+{
+  await tab("theme").click();
+  await page.waitForTimeout(400);
+  await shot("v6-theme-open");
+  const tabBg = await tab("theme").evaluate((el) => getComputedStyle(el).backgroundColor);
+  const otherBg = await tab("privacy").evaluate((el) => getComputedStyle(el).backgroundColor);
+  const p = await rect(panel());
+  const bar = await rect(page.locator("[class*=fzBar]"));
+  const band = await rect(page.locator("[data-preview-card] [class*=pmBand]").first());
+  const title = clean(await panel().locator("[class*=fzPanelTitle]").innerText());
+  const colours = await panel().getByRole("button", { name: /^Theme colour/ }).count();
+  const emoji = await panel().getByRole("button", { name: /^Theme emoji/ }).count();
+  const scrim = await page.locator("[class*=fzScrim]").evaluate((el) => Number(getComputedStyle(el).opacity));
+  check(
+    "V6-3. Tapping THEME turns the tab yellow (expanded) and opens the Theme panel (Done, 6 colours, 12 emoji) directly on the bar at its width, over a dimmed card, with the card's band still showing above it",
+    (await tab("theme").getAttribute("aria-expanded")) === "true" && tabBg !== otherBg &&
+      title === "Theme" && (await panel().getByRole("button", { name: "Done" }).isVisible()) && colours === 6 && emoji === 12 &&
+      Math.abs(p.left - bar.left) <= 1 && Math.abs(p.right - bar.right) <= 1 && Math.abs(p.bottom - bar.top) <= 3 && scrim === 1 && band.bottom <= p.top && band.top >= 0,
+    JSON.stringify({ tabBg, title, colours, emoji, p: [p.left, p.right, p.top, p.bottom], bar: [bar.left, bar.right, bar.top], band: [band.top, band.bottom], scrim }),
+  );
+}
+
+// V6-4: a colour and an emoji change only the card's band (and its badge) and the tab; the choice autosaves.
+{
+  const pageBg = () => page.locator("[class*=fzScroll]").evaluate((el) => getComputedStyle(el.closest("[class*=fzStage]").parentElement).backgroundColor);
+  const before = { band: await bandColour(), page: await pageBg() };
+  await panel().getByRole("button", { name: "Theme colour 3" }).click();
+  await panel().getByRole("button", { name: "Theme emoji 📖" }).click();
+  const saved = await untilDraft(id, (c) => c?.theme?.color === BLUE && c.theme.emoji === "📖");
+  const after = { band: await bandColour(), page: await pageBg() };
+  const badge = clean(await page.locator("[data-preview-card] [class*=pmPicks]").innerText());
+  const wall = await page.locator("[data-preview-card] [class*=pmWall]").first().innerText();
+  await shot("v6-theme-changed");
+  check(
+    "V6-4. Colour 3 and 📖 change the card's band, wallpaper and badge (📖 2 picks) and the tab (📖 Blue) at once; the page background doesn't change; the theme autosaves",
+    before.band !== after.band && before.page === after.page && badge === "📖 2 picks" && wall.includes("📖") && (await tabValue("theme")) === "📖 Blue" && saved,
+    JSON.stringify({ before, after, badge, tab: await tabValue("theme"), saved }),
+  );
+}
+
+// V6-5: PRIVACY while Theme is open swaps the panel without closing; Unlisted stays in the draft (nothing published).
+{
+  await tab("privacy").click();
+  await page.waitForTimeout(150);
+  const midway = await isOpen();
+  await page.waitForTimeout(250);
+  const title = clean(await panel().locator("[class*=fzPanelTitle]").innerText());
+  await shot("v6-privacy");
+  await panel().getByRole("button", { name: /^Unlisted/ }).click();
+  const saved = await untilDraft(id, (c) => c?.visibility === "unlisted");
+  check(
+    "V6-5. Tapping PRIVACY with Theme open swaps the panel to Who can see this without closing; Unlisted saves to the draft only (no Stack written) and the tab reads 🔗 Unlisted",
+    midway && (await isOpen()) && title === "Who can see this" && (await tab("theme").getAttribute("aria-expanded")) === "false" && (await tab("privacy").getAttribute("aria-expanded")) === "true" &&
+      saved && (await tabValue("privacy")) === "🔗 Unlisted" && stackCount() === 0,
+    JSON.stringify({ midway, title, saved, tab: await tabValue("privacy"), stacks: stackCount() }),
+  );
+}
+
+// V6-6: categories: Explore colours, the rest dim, a third toasts and changes nothing, the tab reads Food +1.
+{
+  await tab("category").click();
+  await page.waitForTimeout(350);
+  const optional = await panel().getByText("Optional · up to 2").isVisible();
+  const chip = (n) => panel().getByRole("button", { name: n, exact: true });
+  await chip("Food & Drink").click();
+  await chip("Travel & Places").click();
+  await untilDraft(id, (c) => (c?.categories ?? []).length === 2);
+  await page.waitForTimeout(200);
+  await shot("v6-category");
+  const fills = await Promise.all(["Food & Drink", "Travel & Places"].map((n) => chip(n).evaluate((el) => el.style.background)));
+  const dims = await panel().locator("[class*=catChip]:not([data-on])").evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+  await chip("Learning").click({ force: true });
+  await page.waitForTimeout(300);
+  const t = await toastText();
+  const still = content(id).categories.join();
+  const tab2 = await tabValue("category");
+  await chip("Travel & Places").click();
+  await untilDraft(id, (c) => (c?.categories ?? []).join() === "Food & Drink");
+  const tab1 = await tabValue("category");
+  await chip("Travel & Places").click();
+  await untilDraft(id, (c) => (c?.categories ?? []).length === 2);
+  check(
+    "V6-6. CATEGORY says Optional · up to 2; Food & Drink and Travel & Places fill with their Explore colours, the other 10 dim to 45%, a third toasts Pick up to 2 categories. Remove one first. and changes nothing; the tab reads Food +1; tapping a picked one removes it",
+    optional && /0\.84 0\.12 40|84% 0\.12 40/.test(fills[0]) && /0\.85 0\.1 160|85% 0\.1 160/.test(fills[1]) && dims.length === 10 && dims.every((o) => o === "0.45") &&
+      t.includes("Pick up to 2 categories. Remove one first.") && still === "Food & Drink,Travel & Places" && tab2 === "Food +1" && tab1 === "Food",
+    JSON.stringify({ optional, fills, dims: [...new Set(dims)], t, still, tab2, tab1 }),
+  );
+}
+
+// V6-7: closing with Done, the active tab, a tap on the dimmed card and Escape; nothing taps through; choices kept.
+{
+  const url = page.url();
+  const results = [];
+  const kept = () => {
+    const c = content(id);
+    return c.visibility === "unlisted" && c.theme?.color === BLUE && c.categories.length === 2;
+  };
+  for (const how of ["Done", "tab", "scrim", "Escape"]) {
+    await openTab("theme");
+    const opened = await isOpen();
+    if (how === "Done") await panel().getByRole("button", { name: "Done" }).click();
+    else if (how === "tab") await tab("theme").click();
+    else if (how === "scrim") {
+      const title = await rect(page.locator("[data-preview-card] [class*=pmTitle]"));
+      await page.mouse.click(title.left + 20, title.top + 10);
+    } else await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    const closed = !(await isOpen()) && (await tab("theme").getAttribute("aria-expanded")) === "false";
+    const scrim = await page.locator("[class*=fzScrim]").evaluate((el) => Number(getComputedStyle(el).opacity));
+    results.push({ how, opened, closed, scrim, url: page.url() === url, kept: kept() });
+  }
+  check(
+    "V6-7. The panel closes with Done, by tapping the active tab, by tapping the dimmed card and with Escape; the scrim goes, the tap on the card doesn't go through, and the choices are kept",
+    results.every((r) => r.opened && r.closed && r.scrim === 0 && r.url && r.kept),
+    JSON.stringify(results),
+  );
+}
+
+// V6-8: keyboard: the focus moves into the panel, Tab moves through its choices to Done, and closing returns it to the tab.
+{
+  const active = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return { inPanel: !!el?.closest("#fz-panel"), label: el?.getAttribute("aria-label") ?? el?.textContent?.trim() ?? "", done: el?.hasAttribute("data-done") ?? false, tab: el?.getAttribute("data-fz-tab") ?? "" };
+    });
+  await tab("privacy").focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(350);
+  const first = await active();
+  await page.keyboard.press("Tab");
+  const next = await active();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  const back = await active();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(350);
+  let done = await active();
+  for (let i = 0; i < 6 && !done.done; i++) {
+    await page.keyboard.press("Shift+Tab");
+    done = await active();
+  }
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(350);
+  const after = await active();
+  check(
+    "V6-8. With the keyboard, opening Privacy puts the focus on its current choice (Unlisted), Tab moves to the next choice, Escape closes it and returns the focus to the tab, and Done (reached by Shift+Tab) does the same",
+    first.inPanel && /^Unlisted/.test(first.label) && next.inPanel && /^Private/.test(next.label) && back.tab === "privacy" && done.done && after.tab === "privacy" && !(await isOpen()),
+    JSON.stringify({ first, next, back, done, after }),
+  );
+}
+
+// V6-9: Reduce Motion: no transitions; without it, the panel animates in 300ms.
+{
+  const durations = () =>
+    page.evaluate(() => ({
+      panel: getComputedStyle(document.querySelector("#fz-panel")).transitionDuration,
+      scrim: getComputedStyle(document.querySelector("[class*=fzScrim]")).transitionDuration,
+      inner: getComputedStyle(document.querySelector("[class*=fzPanelInner]")).animationName,
+    }));
+  const normal = await durations();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reduced = await durations();
+  await openTab("theme");
+  const openNow = await isOpen();
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  check(
+    "V6-9. With Reduce Motion the panel and scrim have no transition and the panel's content no animation (it still opens and closes); otherwise the panel animates in 300ms",
+    normal.panel.split(",").every((d) => d.trim() === "0.3s") && normal.scrim === "0.3s" && reduced.panel.split(",").every((d) => d.trim() === "0s") && reduced.scrim === "0s" && reduced.inner === "none" && openNow,
+    JSON.stringify({ normal, reduced, openNow }),
+  );
+}
+
+// V6-10: draft recovery: a refresh keeps the choices and reopens with the panel closed; an older draft with a picked
+// theme and cleared categories opens with them.
+{
+  await openTab("category");
+  await page.reload();
+  await tab("theme").waitFor({ timeout: 10000 });
+  await page.waitForTimeout(300);
+  const values = [await tabValue("theme"), await tabValue("privacy"), await tabValue("category")];
+  const closed = !(await isOpen()) && (await page.locator("[data-fz-tab][aria-expanded=true]").count()) === 0;
+  const old = await openDraft(`Reading list ${RUN}`, [["", tacos(2)]], { theme: { emoji: "📖", color: BLUE }, categories: [], isPlace: false }, "review");
+  const oldValues = [await tabValue("theme"), await tabValue("category")];
+  check(
+    "V6-10. A refresh on Finalize keeps 📖 Blue, 🔗 Unlisted and Food +1 and opens with no panel; an older draft with a picked theme and cleared categories opens with 📖 Blue and None",
+    values.join("|") === "📖 Blue|🔗 Unlisted|Food +1" && closed && oldValues.join("|") === "📖 Blue|None",
+    JSON.stringify({ values, closed, oldValues }),
+  );
+  globalThis.oldDraft = old;
+}
+
+// V6-13: a failed save from a panel shows Not saved · Retry above Edit and Publish; Retry saves it.
+{
+  await openTab("theme");
+  let failed = 0;
+  await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? (failed++, r.abort("internetdisconnected")) : r.fallback()), { times: 1 });
+  await panel().getByRole("button", { name: "Theme colour 4" }).click();
+  const retry = page.getByRole("button", { name: /Not saved · Retry/ });
+  const shown = await retry.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  const where = shown && (await rect(retry)).bottom <= (await rect(page.locator("footer").last())).top + 0.5;
+  await shot("v6-not-saved");
+  if (shown) await retry.click();
+  const saved = await untilDraft(globalThis.oldDraft, (c) => c?.theme?.color === "oklch(85% 0.1 160)");
+  await page.reload();
+  await tab("theme").waitFor();
+  check(
+    "V6-13. One failed autosave from the Theme panel shows Not saved · Retry above Edit and Publish; Retry saves it, and after a refresh the tab reads 📖 Mint",
+    failed === 1 && shown && where && saved && (await tabValue("theme")) === "📖 Mint",
+    JSON.stringify({ failed, shown, where, saved, tab: await tabValue("theme") }),
+  );
+}
+
+// V6-11: publishing with the settings untouched works; publishing with them set saves them on the Stack.
+{
+  const plain = await openDraft(`Untouched ${RUN}`, [["", tacos(2)]]);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  const live1 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  const row1 = JSON.parse(sql(`select row_to_json(x) from (select visibility, categories, theme_emoji from public.stacks where author_id = '${uid}' and title = 'Untouched ${RUN}') x`) || "null");
+  await page.goto(APP + `/drafts/${id}`);
+  await tab("theme").waitFor();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  const live2 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  const row2 = JSON.parse(sql(`select row_to_json(x) from (select id, visibility, categories, theme_emoji, theme_color from public.stacks where author_id = '${uid}' and title = 'Late-night tacos ${RUN}') x`) || "null");
+  check(
+    "V6-11. Publishing with theme, privacy and categories untouched works (Public, no categories, a suggested theme); publishing with them set saves 📖 Blue, Unlisted and Food & Drink, Travel & Places on the Stack",
+    live1 && row1?.visibility === "public" && (row1.categories ?? []).length === 0 && !!row1.theme_emoji &&
+      live2 && row2?.visibility === "unlisted" && row2.theme_emoji === "📖" && row2.theme_color === BLUE && row2.categories.join() === "Food & Drink,Travel & Places",
+    JSON.stringify({ plain, live1, row1, live2, row2 }),
+  );
+  globalThis.stackId = row2?.id;
+}
+
+// V6-12: editing a published Stack: THEME and CATEGORY only, from the Stack's values; Save & exit saves them; and
+// clearing the categories is kept on the edit draft after a refresh.
+{
+  await page.goto(APP + `/create?edit=${globalThis.stackId}`);
+  await page.getByRole("button", { name: "Finalize" }).click();
+  await tab("theme").waitFor();
+  const tabs = await page.locator("[data-fz-tab]").evaluateAll((els) => els.map((el) => el.getAttribute("data-fz-tab")));
+  const start = [await tabValue("theme"), await tabValue("category")];
+  await openTab("category");
+  await panel().getByRole("button", { name: "Travel & Places", exact: true }).click();
+  await openTab("theme");
+  await panel().getByRole("button", { name: "Theme colour 5" }).click();
+  await panel().getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Save & exit" }).click();
+  await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
+  const row = JSON.parse(sql(`select row_to_json(x) from (select categories, theme_color, visibility from public.stacks where id = '${globalThis.stackId}') x`));
+  // Clear the last category on a new edit, go back to Build (saved as the edit's draft), refresh: still None.
+  await page.goto(APP + `/create?edit=${globalThis.stackId}`);
+  await page.getByRole("button", { name: "Finalize" }).click();
+  await openTab("category");
+  await panel().getByRole("button", { name: "Food & Drink", exact: true }).click();
+  await page.waitForTimeout(1600);
+  await page.reload();
+  await page.getByRole("button", { name: "Finalize" }).click().catch(() => {});
+  await tab("category").waitFor({ timeout: 10000 });
+  const cleared = await tabValue("category");
+  check(
+    "V6-12. Editing a published Stack shows only THEME and CATEGORY, starting from 📖 Blue and Food +1; Save & exit saves Pink and Food & Drink (privacy untouched); clearing the categories is kept after a refresh (None)",
+    tabs.join() === "theme,category" && start.join("|") === "📖 Blue|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "oklch(85% 0.1 340)" && row.visibility === "unlisted" && cleared === "None",
+    JSON.stringify({ tabs, start, row, cleared }),
+  );
+}
+
+// V6-2: a long, expanded card scrolls behind the bar, which stays just above Edit and Publish and works.
+{
+  await openDraft(`Long ${RUN}`, [["", tacos(9)]]);
+  await page.locator("[data-preview-card] [class*=previewSeeAll]").click();
+  const scroller = page.locator("[class*=fzScroll]");
+  const at = async () => {
+    const bar = await rect(page.locator("[class*=fzBar]"));
+    const footer = await rect(page.locator("footer").last());
+    return { gap: Math.round(footer.top - bar.bottom), top: Math.round(bar.top) };
+  };
+  const a = await at();
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight / 3));
+  await page.waitForTimeout(200);
+  const b = await at();
+  const scrolled = await scroller.evaluate((el) => el.scrollTop > 0 && el.scrollHeight > el.clientHeight);
+  await shot("v6-long");
+  await tab("category").click();
+  await page.waitForTimeout(350);
+  const works = await isOpen();
+  await page.keyboard.press("Escape");
+  check(
+    "V6-2. With a long card expanded, the card scrolls behind the bar, which stays just above Edit and Publish in the same place, and its tabs still open their panels",
+    scrolled && a.gap >= 8 && a.gap <= 20 && a.top === b.top && b.gap === a.gap && works,
+    JSON.stringify({ a, b, scrolled, works }),
+  );
+}
+
+// V6-14: 320 wide: the tabs fit, Entertainment +1 doesn't overflow, and the panel's rows scroll sideways.
+{
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openDraft(`Narrow ${RUN}`, [["", tacos(3)]], { categories: ["Entertainment & Culture", "Games & Hobbies"], theme: { emoji: "🎧", color: "oklch(88% 0.12 110)" } });
+  const fit = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const bar = document.querySelector("[class*=fzBar]").getBoundingClientRect();
+    const tabs = [...document.querySelectorAll("[data-fz-tab]")].map((t) => {
+      const r = t.getBoundingClientRect(), v = t.querySelector("[class*=fzTabValue]").getBoundingClientRect();
+      return v.left >= r.left - 0.5 && v.right <= r.right + 0.5;
+    });
+    return { page: document.documentElement.scrollWidth <= vw, bar: bar.left >= 0 && bar.right <= vw, tabs };
+  });
+  const value = await tabValue("category");
+  await openTab("category");
+  const rows = await panel().locator("[class*=fzCats]").evaluate((el) => {
+    const before = el.scrollLeft;
+    el.scrollLeft = 200;
+    return el.scrollWidth > el.clientWidth && el.scrollLeft > before;
+  });
+  await shot("v6-narrow-category");
+  await openTab("theme");
+  const emojiRow = await panel().locator("[class*=fzRow]").nth(1).evaluate((el) => el.scrollWidth > el.clientWidth);
+  await shot("v6-narrow-theme");
+  await page.setViewportSize({ width: 390, height: 844 });
+  check(
+    "V6-14. At 320 wide the bar and its three tabs fit, Entertainment +1 stays inside its tab, and the Category and emoji rows scroll sideways",
+    fit.page && fit.bar && fit.tabs.every(Boolean) && value === "Entertainment +1" && rows && emojiRow,
+    JSON.stringify({ fit, value, rows, emojiRow }),
+  );
+}
+
+await browser.close();
+cleanup();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+process.exit(failed.length ? 1 : 0);
