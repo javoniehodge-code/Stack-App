@@ -236,12 +236,13 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - N-2: at 320 px the tab's 🔗 Invite Only stays inside its tab (settings-panels V6-14).
   - N-3: an Invite Only Stack's share sheet says "Invite Only · only people with this link can view", and no "Unlisted" shows on the Published screen, the share sheet, the Stack page or Manage stacks (published V10-6).
   - The database still stores `unlisted` (edit-publish V8-3, settings-panels V6-5).
-- [ ] Invite Only says plainly that anyone with the link can view (Nov 30; "only people with the link" read as restricted, and the toast said "link only"). Checks, written before coding:
+- [x] Browser and phone Back in the editor (Q8, decided Nov 30: the handoff's proposal): Build is Exit, Finalize is ‹ Edit, panels and sheets close first, nothing mid-publish. `back.e2e.mjs` 13/13; full set: back 13/13, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 7 database tests. Real phones pending (phone checklist section 7).
+- [x] Invite Only says plainly that anyone with the link can view (Nov 30; "only people with the link" read as restricted, and the toast said "link only"). Checks, written before coding:
   - W-1: Finalize's Invite Only option: "Hidden from your profile and discovery. Anyone with the link can view." (unchanged).
   - W-2: the "Who can see this stack?" sheet's Invite Only row: "Anyone with the link can view. Hidden from your profile, the feed and search"; choosing it toasts "Now invite only · anyone with the link can view" (the spec's wording).
   - W-3: the share sheet for an Invite Only Stack: "Invite Only · anyone with this link can view".
   - W-4: Manage stacks' Invite Only explanation starts "Anyone with the link can view."; no "only people with the link" left in the app.
-  - Checked in published V10-6 (W-2, W-3) and by a search of `web/src` (W-4).
+  - Checked in published V10-6 (W-2, W-3) and by a search of `web/src` (W-4): published 9/9; in the full set above.
 - [ ] Real-device validation of the whole create/edit flow (iOS Safari, Android Chrome): **pending**. Not done for any of V1–V10, which were verified in Chromium phone emulation only. Use `docs/phone-testing-checklist.md` and record results in its table. It includes the production two-device check for the edit-conflict fix.
 
 ## Finalize › Preview (agreed Nov 29, replaced by V5 on Nov 30)

@@ -472,6 +472,13 @@ Acceptance is AC-12.1–12.2, new and edited success paths, and all previously a
 - B-10: after a refresh on Finalize, Back still goes to Build; Exit's button behaves as B-1 and B-2.
 - Real phones (Android back gesture and button, iPhone swipe back): pending with the phone checklist.
 
+**Status: delivered Nov 30** (app only; no database change).
+
+- The editor keeps one guard entry in the browser's history while it's open; `onBack` acts on what's showing; Exit and Published step back over the guard first; Exit from Build replaces the editor's entry. The reaction runs just after Next.js handles the same Back event (it restores the entry), or Next.js undid the navigation (B-2 failed until then).
+- `back.e2e.mjs` 13/13 (B-1 to B-10 and B-7b, the conflict dialog). On the app before this change B-1, B-2 and B-5 failed (Back left to Profile and lost the last typed change). Three first expectations were corrected, not the app: Exit from an edit returns to where Edit was opened (B-3), an empty Build's Exit is the feed (B-9b), and a closed panel stays in the page hidden (B-5).
+- Full set on the final code, with production's PostgREST (14.5): back 13/13, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 7 database tests. Build, tsc and eslint (0 errors, 3 earlier warnings).
+- Not run: real phones (phone checklist section 7).
+
 ## Verification and release discipline
 
 - Write the outcome and acceptance checks before editing a slice. Use existing runners where possible, adding a focused regression only for a changed behavior or meaningful failure.
