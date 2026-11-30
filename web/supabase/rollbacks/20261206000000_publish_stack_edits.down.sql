@@ -1,7 +1,7 @@
 -- Rollback of migrations/20261206000000_publish_stack_edits.sql (create flow v4, V8). Run it only after the app has
 -- been rolled back to a version before V8 (that app saves edits with apply_stack_edit and doesn't call the functions
 -- dropped here). It restores apply_stack_edit as in 20261202000000_easier_publish_edit_finalize (with Save & share)
--- and drops what V8 added. The new columns go too: they hold only version stamps, no content.
+-- and drops what V8 added. The new columns and the stopped-attempts table go too: they hold only version stamps and attempt ids, no content.
 
 begin;
 
@@ -9,6 +9,7 @@ drop function if exists public.publish_stack_edit(uuid, timestamptz, text, text,
 drop function if exists public.edit_status(uuid, uuid);
 drop trigger if exists stacks_edited_at on public.stacks;
 drop function if exists public.stacks_edited_at();
+drop table if exists public.stopped_edit_attempts;
 alter table public.stacks drop column if exists stopped_edit_attempt;
 alter table public.stacks drop column if exists edit_attempt;
 alter table public.stacks drop column if exists edited_at;

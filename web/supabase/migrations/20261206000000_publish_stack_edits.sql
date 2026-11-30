@@ -11,7 +11,8 @@
 --   address and its place in feeds and on the profile. It removes the edit draft. The same attempt again returns
 --   without writing; a stopped attempt (edit_status) is refused.
 -- * edit_status(): after a lost reply, waits for an edit of this Stack that's still running, then says whether this
---   attempt was applied; if not, it's stopped, so it can't arrive later and overwrite.
+--   attempt was applied; if not, it's stopped, so it can't arrive later and overwrite. Every stopped attempt is kept
+--   (stopped_edit_attempts), so stopping a second one never lets the first through; they're cleared after 30 days.
 -- * apply_stack_edit() (older app versions): p_share is ignored. Sharing an update would resurface the Stack, which
 --   editing no longer does (agreed Nov 29): it saves the edit like any other.
 -- Release: this migration first, then the app. Rollback: docs/v8-release.md.
@@ -20,7 +21,15 @@ begin;
 
 alter table public.stacks add column if not exists edited_at timestamptz;
 alter table public.stacks add column if not exists edit_attempt uuid;
-alter table public.stacks add column if not exists stopped_edit_attempt uuid;
+-- Attempts edit_status stopped: refused for good, however many are stopped after them. Only these functions use it.
+create table if not exists public.stopped_edit_attempts (
+  stack_id   uuid not null references public.stacks (id) on delete cascade,
+  attempt    uuid not null,
+  stopped_at timestamptz not null default now(),
+  primary key (stack_id, attempt)
+);
+alter table public.stopped_edit_attempts enable row level security;
+revoke all on public.stopped_edit_attempts from public, anon, authenticated;
 update public.stacks set edited_at = updated_at where edited_at is null;
 alter table public.stacks alter column edited_at set default now();
 
@@ -86,7 +95,7 @@ begin
   if p_attempt is not null and st.edit_attempt = p_attempt then
     return st.edited_at;
   end if;
-  if p_attempt is not null and st.stopped_edit_attempt = p_attempt then
+  if p_attempt is not null and exists (select 1 from stopped_edit_attempts x where x.stack_id = p_id and x.attempt = p_attempt) then
     raise exception 'this save was stopped: publish again' using errcode = '55000';
   end if;
   if not coalesce(p_force, false) and (p_base_version is null or st.edited_at is distinct from p_base_version) then
@@ -168,7 +177,10 @@ begin
   if p_attempt is not null and st.edit_attempt = p_attempt then
     return 'applied';
   end if;
-  update stacks set stopped_edit_attempt = p_attempt where id = p_id;
+  if p_attempt is not null then
+    insert into stopped_edit_attempts (stack_id, attempt) values (p_id, p_attempt) on conflict do nothing;
+    delete from stopped_edit_attempts where stack_id = p_id and stopped_at < now() - interval '30 days';
+  end if;
   return 'not_applied';
 end;
 $$;

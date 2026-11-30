@@ -368,6 +368,63 @@ await toFinalize();
   );
 }
 
+// V8-13: two stopped attempts: A's and then B's requests never arrive (each check stops it). Replaying A, then B, is
+// refused, and a status check of A again leaves it refused; the Stack is unchanged; the third try publishes.
+{
+  await editFromStack(sid);
+  await page.getByLabel("Description").fill("Two stopped tries.");
+  await page.waitForTimeout(1600);
+  await toFinalize();
+  const before = row(sid);
+  const held = [];
+  await page.route("**/rest/v1/rpc/publish_stack_edit*", sendOnAndDrop((req) => held.push(req)), { times: 2 });
+  await publish();
+  await sheet.getByRole("button", { name: "Try again" }).waitFor({ timeout: 15000 });
+  await sheet.getByRole("button", { name: "Try again" }).click();
+  await page.getByText("Couldn't save your changes.").waitFor({ timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  const attempts = held.map((r) => JSON.parse(r.body).p_attempt);
+  const replayA = held[0] ? await replay(held[0]) : { status: 0, text: "not held" };
+  const replayB = held[1] ? await replay(held[1]) : { status: 0, text: "not held" };
+  // A status check of A again, then A once more.
+  const statusA = asUser(uid, `select public.edit_status('${sid}', '${attempts[0]}')`);
+  const againA = held[0] ? await replay(held[0]) : { status: 0, text: "not held" };
+  const unchanged = row(sid).edited_at === before.edited_at && row(sid).description === before.description;
+  await sheet.getByRole("button", { name: "Try again" }).click();
+  const shown = await live();
+  check(
+    "V8-13. Two attempts stopped in turn (A, then B): replaying A and then B is refused (this save was stopped), A stays refused after another status check, the Stack is unchanged, and the third try publishes",
+    held.length === 2 && attempts[0] !== attempts[1] && replayA.status >= 400 && replayA.text.includes("this save was stopped") && replayB.status >= 400 &&
+      replayB.text.includes("this save was stopped") && statusA.endsWith("not_applied") && againA.status >= 400 && unchanged && shown && row(sid).description === "Two stopped tries.",
+    JSON.stringify({ held: held.length, a: `${replayA.status} ${replayA.text.slice(0, 60)}`, b: `${replayB.status} ${replayB.text.slice(0, 60)}`, statusA, again: againA.status, unchanged, shown }),
+  );
+}
+
+// V8-14: a settings change made just before Publish (before autosave would run) survives a conflict, Cancel and a
+// refresh: it's saved to the edit draft before publishing.
+{
+  await editFromStack(sid);
+  await toFinalize();
+  // Another device changes the Stack, so this Publish will be a conflict.
+  psql(`update public.stacks set theme_emoji = '✈️' where id = '${sid}'`, false);
+  await openTab("theme");
+  await page.getByRole("button", { name: "Theme colour 4" }).click();
+  await page.keyboard.press("Escape");
+  await publish();
+  const conflict = await page.getByText("This stack changed on another device").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  await sheet.getByRole("button", { name: "Cancel and keep editing" }).click();
+  const draft = JSON.parse(sql(`select content from public.drafts where edit_of = '${sid}'`) || "null");
+  await page.goto(page.url());
+  await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(async () => toFinalize());
+  const value = await tabValue("theme");
+  const live8 = row(sid);
+  check(
+    "V8-14. Picking a colour and tapping Publish at once, then a conflict and Cancel: the colour is in the edit draft, a refresh shows it on the Theme tab (Mint), and the live Stack is unchanged",
+    conflict && draft?.theme?.color === "oklch(85% 0.1 160)" && value.endsWith("Mint") && live8.theme_emoji === "✈️" && live8.theme_color !== "oklch(85% 0.1 160)",
+    JSON.stringify({ conflict, draft: draft?.theme, value, live: [live8.theme_emoji, live8.theme_color] }),
+  );
+}
+
 // V8-11 (database): owner-only, version-checked, atomic; the old apply_stack_edit can't resurface; counts don't move
 // the version. Each call is rolled back.
 {

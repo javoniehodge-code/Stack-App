@@ -1608,9 +1608,20 @@ export default function CreateScreen({
     if (title !== work.title) edit((w) => ({ ...w, title }));
     setBusy(true);
     setConflict(null);
-    // Let any autosave finish first, so it can't recreate the edit draft after publishing removes it.
+    // Save what's on screen to the edit draft first, in the save queue (after any autosave on its way), so a conflict
+    // or a failure below keeps it, through a refresh too; publishing removes the draft only once it's live.
     dirty.current = false;
-    await queue.current;
+    const saveErr = await persist("draft", title);
+    if (saveErr) {
+      setBusy(false);
+      if (saveErr.includes("sign in")) return toast("Sign in to continue.");
+      if (failCode.current === "P0002") return toast("This Stack was deleted, so these edits can't be published.");
+      // Nothing was sent to publish: the edits are still here, and "Not saved · Retry" shows.
+      setSave("error");
+      focusId.current = "retry";
+      return setPublishFailed({ title, kind: "save" });
+    }
+    settle(null);
     const w = { ...workRef.current, title };
     const c = finalChoices(w);
     attempt.current = crypto.randomUUID();

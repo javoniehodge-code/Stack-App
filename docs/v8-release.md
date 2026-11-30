@@ -1,7 +1,10 @@
 # Releasing create flow v4, V8 (publishing an edit)
 
-V8 needs one database migration, `web/supabase/migrations/20261206000000_publish_stack_edits.sql`. It's additive: three
-new columns on `stacks`, a trigger, two new functions, and `apply_stack_edit` redefined with the same signature.
+V8 needs one database migration, `web/supabase/migrations/20261206000000_publish_stack_edits.sql`. It's additive:
+- two new columns on `stacks` (`edited_at`, `edit_attempt`);
+- a new table, `stopped_edit_attempts`, with row-level security on and no access for users (only the functions use it);
+- a trigger and two new functions;
+- `apply_stack_edit` redefined with the same signature.
 
 ## Order
 
@@ -23,21 +26,25 @@ the columns and fills `edited_at`.
 - `select count(*) from public.stacks where edited_at is null;` gives 0.
 - `select to_regproc('public.publish_stack_edit') is not null, to_regproc('public.edit_status') is not null;` gives `t | t`.
 - `select tgname from pg_trigger where tgname = 'stacks_edited_at';` gives one row.
+- `select to_regclass('public.stopped_edit_attempts') is not null, has_table_privilege('authenticated', 'public.stopped_edit_attempts', 'select');` gives `t | f`.
 
 ## Rolling back
 
 1. **Roll the app back first**, to the version before V8.
 2. **Then run `web/supabase/rollbacks/20261206000000_publish_stack_edits.down.sql`.**
-   - It drops the two functions, the trigger and the three columns.
+   - It drops the two functions, the trigger, the `stopped_edit_attempts` table and the new columns.
    - It restores `apply_stack_edit` as in `20261202000000_easier_publish_edit_finalize` (Save & share resurfacing again).
-   - Edits published with V8 stay as they are. The dropped columns hold only version stamps and attempt ids.
+   - Edits published with V8 stay as they are. What's dropped holds only version stamps and attempt ids.
 
 ## Verified on the disposable test database (not production)
 
-- **Upgrade:** applied to a database at `main`. Every Stack got `edited_at` equal to its `updated_at`, and both functions
-  exist.
-- **Rollback:** the down script ran cleanly. The functions, trigger and columns are gone, and `apply_stack_edit` has
-  Save & share again.
+Re-checked after the PR #78 review fixes, which replaced the single stopped-attempt column with the table. Starting
+from the earlier version of this migration, the rollback removed it (and its old column) cleanly.
+
+- **Upgrade:** applied to a database at `main`. Every Stack got `edited_at` equal to its `updated_at`. Both functions
+  and the table exist, and users have no direct access to the table.
+- **Rollback:** the down script ran cleanly. The functions, trigger, table and columns are gone, and `apply_stack_edit`
+  has Save & share again.
 - **Re-apply:** applying the migration again after the rollback worked, and so did a third application (it's
   re-runnable).
 - **All e2e suites:** they ran against the upgraded database (see the plan's V8 status).
