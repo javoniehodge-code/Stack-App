@@ -212,15 +212,18 @@ const saved6 = await untilDraft(id, (c) => c?.location === long);
 const chip6 = await chip(long).isVisible();
 await page.getByRole("button", { name: "Done", exact: true }).click();
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.locator("[class*=fixBox]").waitFor({ timeout: 10000 }).catch(() => {});
-const box6 = (await page.locator("[class*=fixBox]").innerText().catch(() => "")).replace(/\s+/g, " ");
+await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+// Since V7 Finalize lists nothing: the faded Publish says the problem when tapped.
+await page.getByRole("button", { name: "Publish", exact: true }).click({ force: true });
+await page.waitForTimeout(400);
+const box6 = (await page.locator("[role=status], [class*=toast]").allInnerTexts().catch(() => [])).join(" | ");
 const blocked6 = (await page.getByRole("button", { name: "Publish", exact: true }).getAttribute("aria-disabled")) === "true";
 await page.reload();
 await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 await page.getByRole("button", { name: "Edit", exact: true }).click();
 const chipAfterReload = await chip(long).isVisible();
 check(
-  "V3-6. An 85-character city is kept in full with 85/80 · 5 over. Shorten it to publish.; the chip shows; Finalize lists City is 5 over 80 characters. and won't publish; a refresh keeps it",
+  "V3-6. An 85-character city is kept in full with 85/80 · 5 over. Shorten it to publish.; the chip shows; Publish on Finalize says City is 5 over 80 characters. and won't publish; a refresh keeps it",
   counter6 === "85/80 · 5 over. Shorten it to publish." && saved6 && chip6 && box6.includes("City is 5 over 80 characters.") && blocked6 && chipAfterReload,
   JSON.stringify({ counter6, saved6, chip6, box6, blocked6, chipAfterReload }),
 );

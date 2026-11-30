@@ -137,9 +137,15 @@ async function setCity(page, city) {
   if (await done.count()) await done.first().click();
 }
 
-const boxText = async () => (await page.locator("[class*=fixBox]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 const publishBtn = () => page.getByRole("button", { name: "Publish", exact: true });
-const why = async () => (await page.locator("#publish-why").innerText().catch(() => "")).trim();
+/** Since V7 Finalize lists nothing (no red box, no reason under Publish): the faded Publish toasts the first problem. */
+const noList = async () => !(await page.locator("[class*=fixBox]").count()) && !(await page.locator("#publish-why").count()) && !(await page.getByText(/to publish\.$/).count());
+async function tapPublish() {
+  await page.locator("[class*=toast]").waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+  await publishBtn().click({ force: true });
+  await page.waitForTimeout(400);
+  return toastText();
+}
 const stackCount = () => Number(sql(`select count(*) from public.stacks where author_id = '${uid}'`));
 
 // A draft with a description over the limit and a titled section with no items. It's a place Stack (tacos) with no
@@ -156,21 +162,13 @@ await page.getByRole("textbox", { name: "Item heading" }).last().press("Enter");
 const id = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await untilDraft(id, (c) => (c.sections ?? []).some((s) => s.label === "Roma Norte"));
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.locator("[class*=fixBox]").waitFor({ timeout: 10000 }).catch(() => {});
-await page.locator("[class*=fixBox]").scrollIntoViewIfNeeded().catch(() => {});
+await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "checks-box");
-const box1 = await boxText();
-const want1 = ["Fix 2 things before publishing:", "Description is 12 over 160 characters.", "“Roma Norte” has no items. Add one or remove the section."].join(" ");
-check("1. Finalize's red box lists each problem, in order, with Fix 2 things before publishing:; no category or city is asked for", box1 === want1, box1);
-check(
-  "2. Publish looks off, with the reason under it",
-  (await publishBtn().getAttribute("aria-disabled")) === "true" && (await why()) === "Fix 2 things on this page to publish." &&
-    (await publishBtn().getAttribute("aria-describedby")) === "publish-why",
-  await why(),
-);
-await publishBtn().click({ force: true });
-await page.waitForTimeout(400);
-const t3 = await toastText();
+const list1 = await noList();
+check("1. Finalize lists no problems (no red box since V7) and asks for no category or city", list1 && !(await page.getByLabel("City").count()));
+const opacity2 = await publishBtn().evaluate((el) => getComputedStyle(el).opacity);
+check("2. Publish looks faded (40%) and has no reason line under it", (await publishBtn().getAttribute("aria-disabled")) === "true" && opacity2 === "0.4" && list1, opacity2);
+const t3 = await tapPublish();
 check("3. Tapping it anyway publishes nothing and says the first problem (+1 more)", t3.includes("Description is 12 over 160 characters. (+1 more)") && stackCount() === 0, t3);
 
 // 4. Fixing them: back to Build to remove the empty section's heading and shorten the description.
@@ -186,8 +184,8 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "checks-city");
 check(
-  "4. With those fixed, nothing is left to fix, though it's a place Stack with no city and no category: no box, Publish looks on, Finalize asks nothing about a place or a city (Location is on Build, V3), and categories are optional",
-  !(await page.locator("[class*=fixBox]").count()) && !(await why()) && (await publishBtn().getAttribute("aria-disabled")) !== "true" &&
+  "4. With those fixed, nothing is left to fix, though it's a place Stack with no city and no category: Publish looks on, Finalize asks nothing about a place or a city (Location is on Build, V3), and categories are optional",
+  (await noList()) && (await publishBtn().getAttribute("aria-disabled")) !== "true" &&
     !(await page.getByLabel("City").count()) && !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByText("Add a city to publish.").count()) &&
     (await page.locator("[data-fz-tab=category]").innerText()).includes("None"),
@@ -197,19 +195,19 @@ await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "M".repeat(85));
 await untilDraft(id, (c) => (c.location ?? "").length === 85);
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.locator("[class*=fixBox]").waitFor({ timeout: 10000 }).catch(() => {});
-const box4c = await boxText();
+await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+const t4c = await tapPublish();
 check(
-  "4b. A city over 80 characters is listed: City is 5 over 80 characters., and Publish stays off",
-  box4c === "Fix this before publishing: City is 5 over 80 characters." && (await publishBtn().getAttribute("aria-disabled")) === "true" && (await why()) === "Fix 1 thing on this page to publish.",
-  `${box4c} / ${await why()}`,
+  "4b. A city over 80 characters: Publish stays faded, and a tap says City is 5 over 80 characters. and publishes nothing",
+  t4c.includes("City is 5 over 80 characters.") && !t4c.includes("more)") && (await publishBtn().getAttribute("aria-disabled")) === "true" && stackCount() === 0,
+  t4c,
 );
 await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
-check("5. With the city shortened, the box and the reason go, and Publish looks on", !(await page.locator("[class*=fixBox]").count()) && !(await why()) && (await publishBtn().getAttribute("aria-disabled")) !== "true");
+check("5. With the city shortened, Publish looks on (full strength)", (await noList()) && (await publishBtn().getAttribute("aria-disabled")) !== "true" && (await publishBtn().evaluate((el) => getComputedStyle(el).opacity)) === "1");
 
 const sheet = page.getByRole("alertdialog");
 const sheetNow = async () => (await sheet.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
@@ -225,23 +223,26 @@ const pill =
   (await page.locator("header").first().innerText().catch(() => "")).trim() === "2/2 · Finalize";
 check(
   "5b. A draft save that fails while publishing: Your latest changes couldn't be saved, so nothing was published., Not saved · Retry above Edit and Publish (the top still only 2/2 · Finalize), and no Stack",
-  saveFail === "Couldn't publish Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again. Try again Keep editing" &&
+  saveFail === "📡 Couldn't publish Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again. Try again Keep editing" &&
     pill && stackCount() === 0,
   `${saveFail} / pill ${pill}`,
 );
 await page.getByRole("button", { name: "Keep editing" }).click();
 
 // 6. The publish doesn't arrive (the connection drops on the way), and the status check says it's still a draft:
-//    no sheet, a toast, and editing goes on with everything kept.
+//    the Couldn't publish sheet (V7, screenshot 29) says it's safe as a draft, with Try again and Keep editing; Keep
+//    editing goes on with everything kept.
 const STACK_CHECK = /\/rest\/v1\/rpc\/publish_status/;
 await page.route("**/rest/v1/rpc/publish_draft*", (r) => r.abort("internetdisconnected"));
 await publishBtn().click({ force: true });
-await page.getByText("Your stack is still a draft").waitFor({ timeout: 10000 }).catch(() => {});
-const t6 = await toastText();
+await sheet.waitFor({ timeout: 10000 }).catch(() => {});
+await shot(page, "checks-draft-sheet");
+const t6 = await sheetNow();
+await page.getByRole("button", { name: "Keep editing" }).click().catch(() => {});
 check(
-  "6. Not published and confirmed a draft: no sheet, the toast Couldn't publish. Your stack is still a draft. Check your connection and try again., the draft kept and editable (Finalize's choices still work)",
-  !(await sheet.count()) && t6.includes("Couldn't publish. Your stack is still a draft. Check your connection and try again.") && stackCount() === 0 &&
-    sql(`select count(*) from public.drafts where id = '${id}'`) === "1" && (await page.locator("[data-fz-tab=theme]").isEnabled()),
+  "6. Not published and confirmed a draft: Couldn't publish · Your stack is safe as a draft. Check your connection and try again. with Try again and Keep editing; Keep editing keeps the draft and Finalize's choices",
+  t6 === "📡 Couldn't publish Your stack is safe as a draft. Check your connection and try again. Try again Keep editing" && stackCount() === 0 &&
+    !(await sheet.count()) && sql(`select count(*) from public.drafts where id = '${id}'`) === "1" && (await page.locator("[data-fz-tab=theme]").isEnabled()),
   t6,
 );
 
@@ -261,10 +262,14 @@ await page.getByText("Still couldn't check. Try again in a moment.").waitFor({ t
 const again6 = await page.getByText("Still couldn't check. Try again in a moment.").isVisible();
 await page.unroute(STACK_CHECK);
 await page.getByRole("button", { name: "Check again" }).click();
+// A check that finds it's still a draft says so (Couldn't publish · safe as a draft, V7); Keep editing goes back.
+await page.getByText("Your stack is safe as a draft").waitFor({ timeout: 10000 }).catch(() => {});
+const safe6 = await page.getByText("Your stack is safe as a draft").isVisible();
+await page.getByRole("button", { name: "Keep editing" }).click().catch(() => {});
 await sheet.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
-const resumed = !(await sheet.count()) && (await page.locator("[data-fz-tab=theme]").isEnabled()) && stackCount() === 0;
+const resumed = safe6 && !(await sheet.count()) && (await page.locator("[data-fz-tab=theme]").isEnabled()) && stackCount() === 0;
 check(
-  "6b. Unknown: Publish status unknown … check again., only Check again, tapping outside doesn't close it; a failed check says Still couldn't check.; a check finding a draft goes back to editing",
+  "6b. Unknown: Publish status unknown … check again., only Check again, tapping outside doesn't close it; a failed check says Still couldn't check.; a check finding a draft says it's safe as a draft, and Keep editing goes back to editing",
   unknown6 === "Publish status unknown Your connection dropped before we heard back, so we can't tell yet whether your stack was published. It won't be published twice. Check your connection, then check again. Check again" &&
     onlyCheck && stays && again6 && resumed,
   `${unknown6} / only ${onlyCheck} / stays ${stays} / again ${again6} / resumed ${resumed}`,
@@ -379,11 +384,12 @@ const id7d = await newDraft("Night markets", "Mercado de Coyoacán");
 let late;
 await page.route("**/rest/v1/rpc/publish_draft*", sendOnAndDrop((req) => (late = req)), { times: 1 });
 await publishBtn().click({ force: true });
-await page.getByText("Your stack is still a draft").waitFor({ timeout: 15000 }).catch(() => {});
-const draftSaid = await page.getByText("Your stack is still a draft").isVisible();
+await page.getByText("Your stack is safe as a draft").waitFor({ timeout: 15000 }).catch(() => {});
+const draftSaid = await page.getByText("Your stack is safe as a draft").isVisible();
 const lateReply = late ? await replay(late) : { status: 0, text: "not sent" };
 const stillDraft = sql(`select count(*) from public.stacks where id = '${id7d}'`) === "0" && sql(`select count(*) from public.drafts where id = '${id7d}'`) === "1";
-await publishBtn().click({ force: true });
+// Publishing again: the sheet's Try again (V7).
+await page.getByRole("button", { name: "Try again" }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 check(
   "7d. A publish arriving after the check said still a draft is refused (this publish was stopped), the draft stays; publishing again works",
@@ -448,8 +454,8 @@ await page.route("**/rest/v1/rpc/publish_draft*", (r) => r.abort("internetdiscon
 await publishBtn().click({ force: true });
 await page.getByLabel("Title").fill("Quiet cafés");
 await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
-await page.getByText("Your stack is still a draft").waitFor({ timeout: 10000 }).catch(() => {});
-const failed10 = (await toastText()).includes("Your stack is still a draft");
+await page.getByText("Your stack is safe as a draft").waitFor({ timeout: 10000 }).catch(() => {});
+const failed10 = await page.getByText("Your stack is safe as a draft").isVisible();
 const saved10 = await untilDraft(id10, (c) => c.title === "Quiet cafés");
 await page.unroute("**/rest/v1/rpc/publish_draft*");
 await page.reload();
