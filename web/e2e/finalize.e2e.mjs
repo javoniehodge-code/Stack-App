@@ -45,14 +45,12 @@ process.on("uncaughtException", (e) => {
   }
 });
 
-/** Picks Food & Drink when no category is picked, and answers No to the place question when the city is empty, so the
- *  Stacks below are published as they were when categories and the city were required (Task 3; optional since Nov 27). */
+/** Picks Food & Drink when no category is picked, so the Stacks below are published as they were when categories were
+ *  required (Task 3; optional since Nov 27). Finalize has no place question since V3. */
 async function readyToPublish(page) {
   const cat = page.getByRole("button", { name: "Food & Drink" });
   await cat.waitFor({ timeout: 5000 }).catch(() => {});
   if ((await cat.count()) && !(await page.locator("button[class*=catChip][aria-pressed=true]").count())) await cat.click();
-  const city = page.getByLabel("City");
-  if ((await city.isVisible().catch(() => false)) && !(await city.inputValue())) await page.getByRole("radio", { name: "No" }).click();
 }
 
 const results = [];
@@ -117,6 +115,22 @@ const bandRight = (page) =>
     const b = band.getBoundingClientRect(), p = pill.getBoundingClientRect();
     return b.right - p.right < 24 && p.left - b.left > b.width / 2 && band.innerText.replace(/\s+/g, " ").trim().endsWith("picks");
   }).catch(() => false);
+/** Sets the Stack's city on Build with Location (create flow v4, V3): from its chip, or a pick's toolbar. Then Done, so
+ *  Finalize shows. */
+async function setCity(page, city) {
+  const chip = page.getByRole("button", { name: /^Location: / });
+  if (await chip.count()) await chip.click();
+  else {
+    if (!(await page.locator("[role=toolbar]").count())) await page.locator("[class*=__line]").first().click();
+    await page.locator("[role=toolbar]").getByRole("button", { name: "Location", exact: true }).click();
+  }
+  const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
+  await sheet.getByRole("textbox", { name: "City" }).fill(city);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  const done = page.getByRole("button", { name: "Done", exact: true });
+  if (await done.count()) await done.first().click();
+}
+
 /** The small row after the last pick. */
 const metaText = async (page) => {
   await page.locator("[class*=pmMeta]").scrollIntoViewIfNeeded().catch(() => {});
@@ -138,16 +152,15 @@ await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const id = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await page.getByRole("button", { name: "Finalize" }).click();
 
-// 1. The theme is suggested from the title, and so is the place question's answer.
+// 1. The theme is suggested from the title. Finalize has no place question: the city is set on Build (V3).
 await page.getByText("Suggested from your title. Tap to change.").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "finalize-arrange");
 check(
-  "1. The theme is suggested from the title (🌮), and Is this about a place? starts at Yes with the city field",
+  "1. The theme is suggested from the title (🌮); Finalize has no Is this Stack about a place? and no City field (Location is on Build, V3)",
   (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true" &&
     (await page.getByText("Suggested from your title. Tap to change.").isVisible()) &&
-    (await page.getByRole("radio", { name: "Yes" }).getAttribute("aria-checked")) === "true" &&
-    (await page.getByLabel("City").isVisible()) &&
-    (await page.getByText("Looks like a place stack. Adding the city helps people find it.").isVisible()),
+    !(await page.getByText("Is this Stack about a place?").count()) &&
+    !(await page.getByLabel("City").count()),
 );
 
 // 2. Picking a theme: the hint changes, and the draft keeps it through a refresh (and reopens at Finalize).
@@ -165,13 +178,16 @@ check(
     sql(`select step from public.drafts where id = '${id}'`) === "review",
 );
 
-// 3. The place question: No hides the city; Yes brings it back, and the city is kept.
-await page.getByRole("radio", { name: "No" }).click();
-const noShown = (await page.getByText("Not about a place. No city needed.").isVisible()) && !(await page.getByLabel("City").isVisible());
-await page.getByRole("radio", { name: "Yes" }).click();
-await page.getByLabel("City").fill("Mexico\nCity");
+// 3. The city: set on Build with Location (V3), saved as a place; back on Finalize, the choices are kept.
+await page.getByRole("button", { name: "Back", exact: true }).click();
+await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.isPlace === true && c.location === "Mexico City");
-check("3. No says no city is needed and hides the field; Yes brings it back, and the city saves (line breaks become spaces)", noShown && content(id).location === "Mexico City");
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByRole("button", { name: "Theme emoji 📖" }).waitFor({ timeout: 10000 }).catch(() => {});
+check(
+  "3. The city set on Build with Location saves as a place with Mexico City, and Finalize keeps the picked theme",
+  content(id).location === "Mexico City" && content(id).isPlace === true && (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true",
+);
 
 // 4. Categories: up to 2; a third is off and says why; tapping one removes it.
 await page.getByRole("button", { name: "Food & Drink" }).click();
@@ -254,20 +270,21 @@ check(
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Books I loved");
 await page.getByRole("textbox", { name: "Item heading" }).fill("The Dispossessed");
-await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const id9 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
+// Not a place title: Location offers no place hint, and Cancel keeps no city.
+await page.locator("[role=toolbar]").getByRole("button", { name: "Location", exact: true }).click();
+const loc9 = page.getByRole("dialog", { name: "Where is this Stack?" });
+await loc9.getByRole("textbox", { name: "City" }).fill("Oakland");
+const noAtFirst = !(await loc9.getByText("Looks like a place Stack.", { exact: false }).count());
+await loc9.getByRole("button", { name: "Cancel" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.getByRole("button", { name: "Finalize" }).click();
-const noAtFirst = (await page.getByRole("radio", { name: "No" }).getAttribute("aria-checked")) === "true";
-await page.getByRole("radio", { name: "Yes" }).click();
-await page.getByLabel("City").fill("Oakland");
-await page.getByRole("radio", { name: "No" }).click();
-await untilDraft(id9, (c) => c.isPlace === false);
 await readyToPublish(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const r9 = stackRow(id9);
 check(
-  "9. A title with no place starts at No; the suggested theme (📖) is published; answered No, the typed city isn't kept",
+  "9. A title with no place gets no place hint in Location; the suggested theme (📖) is published; a city typed then cancelled isn't kept",
   noAtFirst && r9?.theme_emoji === "📖" && ["oklch(86% 0.13 85)", "oklch(84% 0.12 40)", "oklch(84% 0.09 260)", "oklch(85% 0.1 160)", "oklch(85% 0.1 340)", "oklch(88% 0.12 110)"].includes(r9.theme_color) && r9.is_place === false && r9.location === "" && r9.categories.join() === "Food & Drink",
   JSON.stringify({ ...r9, sections: undefined }),
 );
@@ -309,7 +326,6 @@ check(
     (await page.getByRole("button", { name: "Move section Condesa up" }).isDisabled()),
   `${moved} · rows: ${rows}`,
 );
-await page.getByRole("radio", { name: "No" }).click();
 await readyToPublish(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
@@ -323,14 +339,15 @@ const before11 = updatedOf(id);
 await page.goto(APP + `/create?edit=${id}`);
 await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 10000 }).catch(() => {});
 const buildFooter = (await page.locator("footer").last().getByRole("button").allInnerTexts()).map((t) => t.trim()).join(",");
+// The Stack's city shows on Build, as its Location chip (V3).
+const chip11 = await page.getByRole("button", { name: "Location: Mexico City" }).isVisible();
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByRole("button", { name: "Theme emoji 📖" }).waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "edit-finalize");
 const startsFrom =
   (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("radio", { name: "Yes" }).getAttribute("aria-checked")) === "true" &&
-  (await page.getByLabel("City").inputValue()) === "Mexico City" &&
+  chip11 &&
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByRole("button", { name: "Travel & Places" }).getAttribute("aria-pressed")) === "true";
 const actions =
@@ -346,10 +363,13 @@ check(
   `footer: ${buildFooter} / starts from ${startsFrom} / actions ${actions}`,
 );
 
-// 11b. Changing only the Finalize choices saves them, and the Stack stays "Published" (no Updated date).
+// 11b. Changing only the Stack's settings (theme and categories on Finalize, the city on Build) saves them, and the
+//      Stack stays "Published" (no Updated date).
 await page.getByRole("button", { name: "Theme emoji 🌮" }).click();
 await page.getByRole("button", { name: "Travel & Places" }).click();
-await page.getByLabel("City").fill("Oaxaca");
+await page.getByRole("button", { name: "Back", exact: true }).click();
+await setCity(page, "Oaxaca");
+await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByRole("button", { name: "Save & exit" }).click();
 // Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.
 await page.getByText("Changes published").waitFor({ timeout: 15000 }).catch(() => {});
@@ -358,7 +378,7 @@ await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {
 const r11 = stackRow(id);
 const meta11 = await metaText(page);
 check(
-  "11b. Saving only Finalize choices: the theme, city and categories change, the edit date doesn't, and the row says 📍 Oaxaca · Published today · Food & Drink",
+  "11b. Saving only the settings: the theme, city and categories change, the edit date doesn't, and the row says 📍 Oaxaca · Published today · Food & Drink",
   r11?.theme_emoji === "🌮" && r11.theme_color === C3 && r11.location === "Oaxaca" && r11.categories.join() === "Food & Drink" && updatedOf(id) === before11 &&
     meta11 === `📍 Oaxaca · Published ${TODAY} · Food & Drink` && sql(`select count(*) from public.drafts where edit_of = '${id}'`) === "0",
   `${JSON.stringify({ ...r11, sections: undefined })} / ${meta11}`,
@@ -400,14 +420,14 @@ psql(
 await page.goto(APP + `/create?edit=${id}`);
 await page.getByText("Orinoco (old draft)").waitFor({ timeout: 10000 }).catch(() => {});
 const keptPick = await page.getByText("Orinoco (old draft)").isVisible();
+const chip12 = await page.getByRole("button", { name: "Location: Oaxaca" }).isVisible();
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByRole("button", { name: "Theme emoji 🌮" }).waitFor({ timeout: 10000 }).catch(() => {});
 const inherited =
   (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByText("You picked this theme.").isVisible()) &&
-  (await page.getByRole("radio", { name: "Yes" }).getAttribute("aria-checked")) === "true" &&
-  (await page.getByLabel("City").inputValue()) === "Oaxaca" &&
+  chip12 &&
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true";
 await page.getByRole("button", { name: "Save & exit" }).click();
 // Save & exit goes back to where the editor was opened from (agreed Nov 27); the Stack page is checked directly.

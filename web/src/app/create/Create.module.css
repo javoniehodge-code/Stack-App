@@ -391,10 +391,28 @@
   box-shadow: 4px 4px 0 oklch(22% 0.04 300);
 }
 
-/* The toolbar sits 8px under the card, inset to the text column as in the design; the tags tray under it. */
+/* The toolbar sits 8px under the card, inset as in the design; the tags tray under it. With Location and Undo it
+   has seven buttons, so they're a little narrower and the inset a little smaller than the design's six, to fit on
+   phones 375px and wider (narrower ones scroll it sideways). */
 .lineEdit > .toolbar,
 .lineEdit > .toolbar[data-list] {
-  margin: 8px 12px 0;
+  margin: 8px 8px 0;
+}
+
+.lineEdit > .toolbar .tool {
+  min-width: 41px;
+}
+
+.lineEdit > .toolbar .toolTags {
+  min-width: 51px;
+}
+
+.lineEdit > .toolbar .toolDivider {
+  margin: 10px 0;
+}
+
+.lineEdit > .toolbar .toolbarRow {
+  padding: 4px 1px;
 }
 
 .lineEdit > .tagsPanel {
@@ -1750,67 +1768,6 @@ button.tagChip {
   color: oklch(41.5% 0.035 300);
   margin-top: 1px;
 }
-.fzPlaceRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.fzPlaceTitle {
-  font-size: 15px;
-  font-weight: 700;
-  color: oklch(19.4% 0.035 300);
-}
-.fzSwitch {
-  display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: oklch(95% 0.025 95);
-  border: 2px solid oklch(22% 0.04 300);
-  flex-shrink: 0;
-}
-.fzSwitchBtn {
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: none;
-  cursor: pointer;
-  font-family: Inter, sans-serif;
-  font-size: 12.5px;
-  font-weight: 700;
-  background: transparent;
-  color: oklch(30% 0.035 300);
-}
-.fzSwitchBtn[data-on] {
-  background: oklch(22% 0.04 300);
-  color: oklch(98% 0.02 95);
-}
-.fzPlaceHint {
-  font-size: 12.5px;
-  color: oklch(41.5% 0.035 300);
-  line-height: 1.45;
-  margin-top: 6px;
-}
-.fzCity {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 44px;
-  padding: 0 14px;
-  border: 2px solid oklch(22% 0.04 300);
-  border-radius: 999px;
-  background: oklch(99.5% 0.01 95);
-}
-.fzCityInput {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: Inter, sans-serif;
-  font-size: 14px;
-  color: oklch(19.4% 0.035 300);
-}
 /* Design: emoji tiles ring in ink when picked, light otherwise. */
 .emojiBtn {
   height: 40px;
@@ -2322,4 +2279,82 @@ button.tagChip {
 /* Publish: black with a pink offset shadow (spec, design tokens: primary dark buttons). */
 .pm .fzPublish {
   box-shadow: 3px 3px 0 oklch(55% 0.22 350);
+}
+
+/* ── Location (create flow v4, V3; screenshots 07–09) ── */
+/* The 📍 city chip under the description; tapping it reopens the sheet. */
+.cityChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 30px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+
+.cityChipText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The toolbar's Location once a city is set: filled ink with a light icon. */
+.tool[data-filled] {
+  background: oklch(22% 0.04 300);
+  color: oklch(98% 0.02 95);
+  border-radius: 12px;
+}
+
+.locHelp {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: oklch(42% 0.035 300);
+}
+
+.locField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  margin-top: 16px;
+  padding: 0 14px;
+  border: 2px solid var(--pm-pink);
+  border-radius: 16px;
+  background: oklch(100% 0 0);
+}
+
+.locInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  color: oklch(22% 0.04 300);
+}
+
+.locHint {
+  margin-top: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: oklch(42% 0.035 300);
+}
+
+.locNot {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 800;
+  color: var(--pm-pink);
+  text-decoration: underline;
 }

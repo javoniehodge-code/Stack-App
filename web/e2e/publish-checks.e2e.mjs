@@ -46,14 +46,12 @@ process.on("uncaughtException", (e) => {
   }
 });
 
-/** Picks Food & Drink when no category is picked, and answers No to the place question when the city is empty, so the
- *  Stacks below are published as they were when categories and the city were required (Task 3; optional since Nov 27). */
+/** Picks Food & Drink when no category is picked, so the Stacks below are published as they were when categories were
+ *  required (Task 3; optional since Nov 27). Finalize has no place question since V3. */
 async function readyToPublish(page) {
   const cat = page.getByRole("button", { name: "Food & Drink" });
   await cat.waitFor({ timeout: 5000 }).catch(() => {});
   if ((await cat.count()) && !(await page.locator("button[class*=catChip][aria-pressed=true]").count())) await cat.click();
-  const city = page.getByLabel("City");
-  if ((await city.isVisible().catch(() => false)) && !(await city.inputValue())) await page.getByRole("radio", { name: "No" }).click();
 }
 
 /** A published Stack's readable address, /{username}/{slug} (agreed Nov 27). */
@@ -118,6 +116,22 @@ async function untilDraft(id, ok) {
 
 
 const toastText = async () => (await page.locator("[role=status], [class*=toast]").allInnerTexts().catch(() => [])).join(" | ");
+/** Sets the Stack's city on Build with Location (create flow v4, V3): from its chip, or a pick's toolbar. Then Done, so
+ *  Finalize shows. */
+async function setCity(page, city) {
+  const chip = page.getByRole("button", { name: /^Location: / });
+  if (await chip.count()) await chip.click();
+  else {
+    if (!(await page.locator("[role=toolbar]").count())) await page.locator("[class*=__line]").first().click();
+    await page.locator("[role=toolbar]").getByRole("button", { name: "Location", exact: true }).click();
+  }
+  const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
+  await sheet.getByRole("textbox", { name: "City" }).fill(city);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  const done = page.getByRole("button", { name: "Done", exact: true });
+  if (await done.count()) await done.first().click();
+}
+
 const boxText = async () => (await page.locator("[class*=fixBox]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 const publishBtn = () => page.getByRole("button", { name: "Publish", exact: true });
 const why = async () => (await page.locator("#publish-why").innerText().catch(() => "")).trim();
@@ -162,28 +176,32 @@ await page.getByRole("button", { name: "Done", exact: true }).last().click().cat
 await untilDraft(id, (c) => !(c.sections ?? []).some((s) => s.label === "Roma Norte"));
 await page.getByLabel("Description").fill("x".repeat(150));
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByLabel("City").waitFor({ timeout: 10000 }).catch(() => {});
+await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "checks-city");
-const city = page.getByLabel("City");
 check(
-  "4. With those fixed, nothing is left to fix, though it's a place Stack with no city and no category: no box, Publish looks on, and the city says (optional)",
+  "4. With those fixed, nothing is left to fix, though it's a place Stack with no city and no category: no box, Publish looks on, Finalize asks nothing about a place or a city (Location is on Build, V3), and categories are optional",
   !(await page.locator("[class*=fixBox]").count()) && !(await why()) && (await publishBtn().getAttribute("aria-disabled")) !== "true" &&
-    (await city.getAttribute("placeholder")) === "City (optional), e.g. Mexico City" && (await city.getAttribute("aria-required")) === null &&
-    (await page.getByText("Looks like a place stack. Adding the city helps people find it.").isVisible()) &&
+    !(await page.getByLabel("City").count()) && !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByText("Add a city to publish.").count()) &&
     (await page.getByText("Optional. Pick up to 2 to help people find your Stack in Explore and search.").isVisible()),
 );
-// 4b. The city's 80-character limit is still listed.
-await city.fill("M".repeat(85));
+// 4b. The city's 80-character limit is still listed, for a city set on Build.
+await page.getByRole("button", { name: "Back", exact: true }).click();
+await setCity(page, "M".repeat(85));
 await untilDraft(id, (c) => (c.location ?? "").length === 85);
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.locator("[class*=fixBox]").waitFor({ timeout: 10000 }).catch(() => {});
 const box4c = await boxText();
 check(
   "4b. A city over 80 characters is listed: City is 5 over 80 characters., and Publish stays off",
   box4c === "Fix this before publishing: City is 5 over 80 characters." && (await publishBtn().getAttribute("aria-disabled")) === "true" && (await why()) === "Fix 1 thing on this page to publish.",
   `${box4c} / ${await why()}`,
 );
-await city.fill("Mexico City");
+await page.getByRole("button", { name: "Back", exact: true }).click();
+await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.location === "Mexico City");
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 check("5. With the city shortened, the box and the reason go, and Publish looks on", !(await page.locator("[class*=fixBox]").count()) && !(await why()) && (await publishBtn().getAttribute("aria-disabled")) !== "true");
 
 const sheet = page.getByRole("alertdialog");
@@ -212,9 +230,9 @@ await publishBtn().click({ force: true });
 await page.getByText("Your stack is still a draft").waitFor({ timeout: 10000 }).catch(() => {});
 const t6 = await toastText();
 check(
-  "6. Not published and confirmed a draft: no sheet, the toast Couldn't publish. Your stack is still a draft. Check your connection and try again., the draft kept and editable",
+  "6. Not published and confirmed a draft: no sheet, the toast Couldn't publish. Your stack is still a draft. Check your connection and try again., the draft kept and editable (Finalize's choices still work)",
   !(await sheet.count()) && t6.includes("Couldn't publish. Your stack is still a draft. Check your connection and try again.") && stackCount() === 0 &&
-    sql(`select count(*) from public.drafts where id = '${id}'`) === "1" && (await page.getByLabel("City").isEditable()),
+    sql(`select count(*) from public.drafts where id = '${id}'`) === "1" && (await page.getByRole("button", { name: "Theme emoji 🌮" }).isEnabled()),
   t6,
 );
 
@@ -235,7 +253,7 @@ const again6 = await page.getByText("Still couldn't check. Try again in a moment
 await page.unroute(STACK_CHECK);
 await page.getByRole("button", { name: "Check again" }).click();
 await sheet.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
-const resumed = !(await sheet.count()) && (await page.getByLabel("City").isEditable()) && stackCount() === 0;
+const resumed = !(await sheet.count()) && (await page.getByRole("button", { name: "Theme emoji 🌮" }).isEnabled()) && stackCount() === 0;
 check(
   "6b. Unknown: Publish status unknown … check again., only Check again, tapping outside doesn't close it; a failed check says Still couldn't check.; a check finding a draft goes back to editing",
   unknown6 === "Publish status unknown Your connection dropped before we heard back, so we can't tell yet whether your stack was published. It won't be published twice. Check your connection, then check again. Check again" &&
