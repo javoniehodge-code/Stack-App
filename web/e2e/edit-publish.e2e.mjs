@@ -425,6 +425,51 @@ await toFinalize();
   );
 }
 
+// V8-15: a successful attempt stays done. Forced attempt A (Replace with my version) succeeds; edit B publishes newer
+// changes; A's request is replayed exactly (its payload and force flag): it returns without writing, and B stays.
+{
+  // The edit draft left by V8-14 began before the Stack changed, so publishing it is a conflict: Replace (force).
+  await editFromStack(sid);
+  await page.getByLabel("Description").fill("Forced A.");
+  await page.waitForTimeout(1600);
+  await toFinalize();
+  const sent = [];
+  await page.route(
+    "**/rest/v1/rpc/publish_stack_edit*",
+    async (route) => {
+      const q = route.request();
+      sent.push({ url: q.url(), headers: q.headers(), body: q.postData() });
+      await route.continue();
+    },
+    { times: 2 },
+  );
+  await publish();
+  await sheet.getByRole("button", { name: "Replace with my version" }).click();
+  const liveA = await live();
+  const a = sent.find((r) => JSON.parse(r.body).p_force === true);
+  const afterA = row(sid);
+  // Edit B: newer changes, published normally.
+  await editFromStack(sid);
+  await page.getByLabel("Description").fill("Newer B.");
+  await page.waitForTimeout(1600);
+  await toFinalize();
+  await openTab("theme");
+  await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
+  await page.keyboard.press("Escape");
+  await publish();
+  const liveB = await live();
+  const b = row(sid);
+  // Replay A exactly as it was sent.
+  const replayed = a ? await replay(a) : { status: 0, text: "A not captured" };
+  const after = row(sid);
+  check(
+    "V8-15. Forced attempt A (Replace with my version) publishes; B then publishes newer changes; replaying A with its original payload and force flag returns without writing, and B's description, theme and version stay",
+    liveA && afterA.description === "Forced A." && !!a && liveB && b.description === "Newer B." && b.theme_emoji === "🎨" && replayed.status === 200 &&
+      after.description === "Newer B." && after.theme_emoji === "🎨" && after.edited_at === b.edited_at && after.updated_at === b.updated_at,
+    JSON.stringify({ liveA, forced: !!a, liveB, replay: `${replayed.status} ${replayed.text.slice(0, 60)}`, after: [after.description, after.theme_emoji, after.edited_at === b.edited_at] }),
+  );
+}
+
 // V8-11 (database): owner-only, version-checked, atomic; the old apply_stack_edit can't resurface; counts don't move
 // the version. Each call is rolled back.
 {

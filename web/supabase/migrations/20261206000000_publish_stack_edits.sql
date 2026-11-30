@@ -1,5 +1,5 @@
--- Publishing an edit safely (create flow v4, V8). Additive: new columns and functions; apply_stack_edit keeps its
--- signature for older app versions.
+-- Publishing an edit safely (create flow v4, V8). Additive: a new column, table and functions; apply_stack_edit keeps
+-- its signature for older app versions.
 --
 -- * stacks.edited_at: when the Stack's title, description, picks, theme, place, city, categories or privacy last
 --   changed (a trigger; counts and other columns don't move it). The editor keeps it as the version an edit began
@@ -8,11 +8,12 @@
 --   then does the Stack say Updated), theme, place, city, categories and privacy. It refuses when the Stack changed
 --   since the edit began ("this stack changed on another device", 40001) unless p_force (Replace with my version). It
 --   never touches the slug, published_at, shared_at, update_note, profile_position or counts, so the Stack keeps its
---   address and its place in feeds and on the profile. It removes the edit draft. The same attempt again returns
---   without writing; a stopped attempt (edit_status) is refused.
+--   address and its place in feeds and on the profile. It removes the edit draft.
+-- * edit_attempts: every attempt's outcome, applied or stopped, kept for 30 days. An attempt that already went
+--   through returns without writing again, even after later edits (so a replayed "Replace with my version" can't undo
+--   them); a stopped one is refused, however many are stopped after it.
 -- * edit_status(): after a lost reply, waits for an edit of this Stack that's still running, then says whether this
---   attempt was applied; if not, it's stopped, so it can't arrive later and overwrite. Every stopped attempt is kept
---   (stopped_edit_attempts), so stopping a second one never lets the first through; they're cleared after 30 days.
+--   attempt was applied; if not, it's stopped, so it can't arrive later and overwrite.
 -- * apply_stack_edit() (older app versions): p_share is ignored. Sharing an update would resurface the Stack, which
 --   editing no longer does (agreed Nov 29): it saves the edit like any other.
 -- Release: this migration first, then the app. Rollback: docs/v8-release.md.
@@ -20,16 +21,17 @@
 begin;
 
 alter table public.stacks add column if not exists edited_at timestamptz;
-alter table public.stacks add column if not exists edit_attempt uuid;
--- Attempts edit_status stopped: refused for good, however many are stopped after them. Only these functions use it.
-create table if not exists public.stopped_edit_attempts (
-  stack_id   uuid not null references public.stacks (id) on delete cascade,
-  attempt    uuid not null,
-  stopped_at timestamptz not null default now(),
+-- Each edit attempt's outcome: applied (a repeat returns without writing) or stopped by edit_status (refused for
+-- good). Only the functions below use it.
+create table if not exists public.edit_attempts (
+  stack_id uuid not null references public.stacks (id) on delete cascade,
+  attempt  uuid not null,
+  outcome  text not null check (outcome in ('applied', 'stopped')),
+  at       timestamptz not null default now(),
   primary key (stack_id, attempt)
 );
-alter table public.stopped_edit_attempts enable row level security;
-revoke all on public.stopped_edit_attempts from public, anon, authenticated;
+alter table public.edit_attempts enable row level security;
+revoke all on public.edit_attempts from public, anon, authenticated;
 update public.stacks set edited_at = updated_at where edited_at is null;
 alter table public.stacks alter column edited_at set default now();
 
@@ -83,6 +85,7 @@ declare
   cats    text[] := coalesce(p_categories, '{}');
   changed boolean;
   version timestamptz;
+  seen    text;
 begin
   if uid is null then
     raise exception 'sign in required' using errcode = '42501';
@@ -91,11 +94,13 @@ begin
   if not found then
     raise exception 'stack not found' using errcode = 'P0002';
   end if;
-  -- This attempt already went through (its reply was lost): nothing more to do.
-  if p_attempt is not null and st.edit_attempt = p_attempt then
+  -- This attempt already went through (its reply was lost, or it's a replay): nothing more to write, even if the
+  -- Stack changed since. A stopped one is refused.
+  select a.outcome into seen from edit_attempts a where a.stack_id = p_id and a.attempt = p_attempt;
+  if seen = 'applied' then
     return st.edited_at;
   end if;
-  if p_attempt is not null and exists (select 1 from stopped_edit_attempts x where x.stack_id = p_id and x.attempt = p_attempt) then
+  if seen = 'stopped' then
     raise exception 'this save was stopped: publish again' using errcode = '55000';
   end if;
   if not coalesce(p_force, false) and (p_base_version is null or st.edited_at is distinct from p_base_version) then
@@ -142,10 +147,13 @@ begin
          is_place = place,
          location = loc,
          categories = cats,
-         visibility = p_visibility,
-         edit_attempt = p_attempt
+         visibility = p_visibility
    where id = p_id
   returning edited_at into version;
+  if p_attempt is not null then
+    insert into edit_attempts (stack_id, attempt, outcome) values (p_id, p_attempt, 'applied');
+    delete from edit_attempts where stack_id = p_id and at < now() - interval '30 days';
+  end if;
 
   delete from drafts where edit_of = p_id and owner_id = uid;
   delete from stacks where edit_of = p_id and author_id = uid;
@@ -164,8 +172,9 @@ security definer
 set search_path = public
 as $$
 declare
-  uid uuid := auth.uid();
-  st  stacks;
+  uid  uuid := auth.uid();
+  st   stacks;
+  seen text;
 begin
   if uid is null then
     raise exception 'sign in required' using errcode = '42501';
@@ -174,12 +183,13 @@ begin
   if not found then
     return 'gone';
   end if;
-  if p_attempt is not null and st.edit_attempt = p_attempt then
+  select a.outcome into seen from edit_attempts a where a.stack_id = p_id and a.attempt = p_attempt;
+  if seen = 'applied' then
     return 'applied';
   end if;
-  if p_attempt is not null then
-    insert into stopped_edit_attempts (stack_id, attempt) values (p_id, p_attempt) on conflict do nothing;
-    delete from stopped_edit_attempts where stack_id = p_id and stopped_at < now() - interval '30 days';
+  if p_attempt is not null and seen is null then
+    insert into edit_attempts (stack_id, attempt, outcome) values (p_id, p_attempt, 'stopped');
+    delete from edit_attempts where stack_id = p_id and at < now() - interval '30 days';
   end if;
   return 'not_applied';
 end;
