@@ -587,8 +587,8 @@ export default function CreateScreen({
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
   const [lastRemoval, setLastRemoval] = useState<Removal | null>(null);
-  // Each section heading's words before they were deleted, so Undo after clearing it and pressing Backspace brings
-  // them back too.
+  // Each section heading's name for Undo after clearing it and pressing Backspace: the name it had when it was opened
+  // or last finished (Done, or the caret leaving it), updated by typing or replacing but not by the steps of deleting.
   const lastLabel = useRef(new Map<string, string>());
   const [ownTag, setOwnTag] = useState("");
   // The description shows a light box while it's being edited on the Build step.
@@ -2003,8 +2003,14 @@ export default function CreateScreen({
                                   edit((w) => ({ ...w, sections: w.sections.map((x) => (x.id === sec.id ? { ...x, label: v } : x)) }));
                                 }}
                                 onFocus={() => {
-                                  if (sec.label.trim() && !lastLabel.current.has(sec.id)) lastLabel.current.set(sec.id, sec.label);
+                                  // The name as it is now, opening it, is what Undo brings back if it's cleared this time.
+                                  if (sec.label.trim()) lastLabel.current.set(sec.id, sec.label);
                                   if (!arranging && !secSel) select({ kind: "sec", id: sec.id });
+                                }}
+                                onBlur={(e) => {
+                                  // A finished rename (even one made by deleting words) becomes the name Undo remembers.
+                                  const v = oneLine(e.currentTarget.value);
+                                  if (v.trim()) lastLabel.current.set(sec.id, v);
                                 }}
                                 onKeyDown={(e) => {
                                   if (isReturnKey(e)) {

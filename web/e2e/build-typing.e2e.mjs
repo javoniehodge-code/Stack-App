@@ -422,6 +422,34 @@ check(
   JSON.stringify({ clearedWest, westGone, westBack }),
 );
 
+// V2-8c: a finished rename is what Undo remembers, even one made by deleting words: "Centro West" → "Centro" (by
+// deleting " West"), Done; reopen, clear, Backspace, Undo → Centro.
+const heading = page.getByRole("textbox", { name: "Section title" });
+await heading.click();
+await heading.fill("Centro West");
+await page.getByRole("button", { name: "Done", exact: true }).click();
+await page.waitForTimeout(150);
+await heading.click();
+await press("End");
+for (let i = 0; i < 5; i++) await press("Backspace");
+const renamed = await heading.inputValue();
+await page.getByRole("button", { name: "Done", exact: true }).click();
+await page.waitForTimeout(150);
+await heading.click();
+await press("End");
+for (let i = 0; i < 6; i++) await press("Backspace");
+const clearedCentro = await heading.inputValue();
+await press("Backspace");
+const centroGone = await heading.count();
+await page.getByRole("button", { name: "Undo", exact: true }).click();
+await page.waitForTimeout(200);
+const centroBack = await heading.inputValue().catch(() => "");
+check(
+  "V2-8c. A finished rename becomes the name Undo remembers: Centro West → Centro (deleting words), Done, reopen, clear, Backspace, Undo → Centro",
+  renamed === "Centro" && clearedCentro === "" && centroGone === 0 && centroBack === "Centro",
+  JSON.stringify({ renamed, clearedCentro, centroGone, centroBack }),
+);
+
 // V2-5c: on a new Stack, Backspace on the empty first pick removes it and the caret goes to the description.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").waitFor();
