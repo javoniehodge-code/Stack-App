@@ -1153,10 +1153,15 @@ export default function CreateScreen({
 
   // ── Drag to reorder (V4, agreed Nov 30) ──
   // Press and hold a pick or a section heading for 0.3 s, then drag: the rows it passes slide aside to make room and a
-  // pink line shows where it will land. Moving more than 8px before the hold is a scroll, not a drag. Escape cancels.
+  // pink line shows where it will land. Moving more than 8px before the hold is a scroll, not a drag. Escape, a cancelled
+  // touch or pointer, leaving the window or the page cancel it, and nothing moves.
   const scrollRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  // Each gesture has a number; ending or cancelling it (or leaving the page) moves the number on, so a hold timer or an
+  // animation frame left over from an old gesture can never start a drag.
+  const gesture = useRef(0);
+  const frames = useRef<number[]>([]);
   const dragNow = useRef<Drag | null>(null);
   const pointer = useRef({ x: 0, y: 0 });
   // The tap that ends a drag isn't a tap on the row (it doesn't select it).
@@ -1173,18 +1178,25 @@ export default function CreateScreen({
     // Buttons, links and the toolbar inside a row keep their own taps.
     const hit = (e.target as HTMLElement).closest("button, a, input, [role=toolbar], [role=menu], [role=button]");
     if (hit && hit !== e.currentTarget) return;
-    if (press.current) clearTimeout(press.current.timer);
+    // Anything left from an earlier gesture ends first.
+    stopGesture();
+    const g = gesture.current;
     pointer.current = { x: e.clientX, y: e.clientY };
-    press.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => beginDrag(id), 300) };
+    press.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => beginDrag(id, g), 300) };
   }
 
-  function beginDrag(id: string) {
+  function beginDrag(id: string, g: number) {
+    if (g !== gesture.current) return;
     press.current = null;
     (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
-    // Measure once the rows have settled without a selection.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
+    const frame = (fn: () => void) => frames.current.push(requestAnimationFrame(fn));
+    // Measure once the rows have settled without a selection, unless the gesture ended meanwhile (released,
+    // cancelled, or the page left).
+    frame(() =>
+      frame(() => {
+        frames.current = [];
+        if (g !== gesture.current) return;
         const sc = scrollRef.current;
         const body = bodyRef.current;
         if (!sc || !body) return;
@@ -1221,24 +1233,44 @@ export default function CreateScreen({
     setDrag(next);
   }
 
-  /** Lets go: the row moves to where the line was (or, cancelled, stays). Nothing is selected by the drop. */
-  function endDrag(drop: boolean) {
+  /**
+   * Ends whatever gesture is under way: a hold still counting, a drag still being set up (its queued frames) and an
+   * active drag (its lifted row and line; auto-scroll stops with it). Returns the active drag, if there was one, and
+   * whether a drag was being set up.
+   */
+  function stopGesture(): { d: Drag | null; settingUp: boolean } {
+    gesture.current++;
+    const settingUp = frames.current.length > 0;
     if (press.current) {
       clearTimeout(press.current.timer);
       press.current = null;
     }
+    frames.current.forEach(cancelAnimationFrame);
+    frames.current = [];
     const d = dragNow.current;
-    if (!d) return;
     dragNow.current = null;
-    setDrag(null);
+    if (d) setDrag(null);
+    return { d, settingUp };
+  }
+
+  /** Lets go: the row moves to where the line was (or, cancelled, stays). Nothing is selected by the drop. */
+  function endDrag(drop: boolean) {
+    const { d, settingUp } = stopGesture();
+    if (!d && !settingUp) return;
+    // A hold that lifted (or was about to) isn't a tap: the click after it doesn't select the row.
     swallowClick.current = true;
     setTimeout(() => (swallowClick.current = false), 400);
+    if (!d) return;
     if (drop && d.to !== d.from) edit((w) => reorderRows(w, d.id, d.to));
   }
 
   // Window-wide pointer and touch handlers, so the drag keeps going outside the row. They call the latest render's
   // functions through this ref.
-  const dragHandlers = useRef<{ move: (x: number, y: number) => void; end: (drop: boolean) => void }>({ move: () => {}, end: () => {} });
+  const dragHandlers = useRef<{ move: (x: number, y: number) => void; end: (drop: boolean) => void; active: () => boolean }>({
+    move: () => {},
+    end: () => {},
+    active: () => false,
+  });
   useEffect(() => {
     dragHandlers.current = {
       move: (x, y) => {
@@ -1254,6 +1286,8 @@ export default function CreateScreen({
         dragTo(y);
       },
       end: (drop) => endDrag(drop),
+      // A press counting, a drag being set up, or an active drag.
+      active: () => !!(press.current || frames.current.length || dragNow.current),
     };
   });
   useEffect(() => {
@@ -1265,21 +1299,37 @@ export default function CreateScreen({
       if (t) dragHandlers.current.move(t.clientX, t.clientY);
     };
     const up = () => dragHandlers.current.end(true);
-    const cancel = () => !dragNow.current && dragHandlers.current.end(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && dragNow.current && dragHandlers.current.end(false);
+    const cancel = () => dragHandlers.current.end(false);
+    // A cancelled pointer ends the gesture without moving anything: a hold before it lifts (the browser took the touch
+    // for scrolling), a mouse or pen drag. During a touch drag some browsers cancel the pointer while the touch goes
+    // on; the touch events end it then (touchend drops it, touchcancel cancels it).
+    const pointerCancel = (e: PointerEvent) => {
+      if (e.pointerType === "touch" && dragNow.current) return;
+      cancel();
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && dragHandlers.current.active() && cancel();
+    const hidden = () => document.visibilityState === "hidden" && cancel();
     window.addEventListener("pointermove", move);
     window.addEventListener("touchmove", touch, { passive: false });
     window.addEventListener("pointerup", up);
     window.addEventListener("touchend", up);
-    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("touchcancel", cancel);
+    window.addEventListener("pointercancel", pointerCancel);
     window.addEventListener("keydown", key);
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("touchmove", touch);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("touchend", up);
-      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("touchcancel", cancel);
+      window.removeEventListener("pointercancel", pointerCancel);
       window.removeEventListener("keydown", key);
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", hidden);
+      // Leaving the page: nothing left over may start a drag.
+      dragHandlers.current.end(false);
     };
   }, []);
   // Near the top or bottom edge of the scroll area, the list scrolls by itself while dragging.
