@@ -312,7 +312,7 @@ check(
   await page.getByRole("button", { name: "Share your Stack" }).click();
   const sheetU = await page.getByRole("dialog", { name: "Share stack" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   // One name on screen (Nov 30): Invite Only, never Unlisted.
-  const noteU = sheetU && (await page.getByRole("dialog", { name: "Share stack" }).getByText("Invite Only · only people with this link can view").isVisible());
+  const noteU = sheetU && (await page.getByRole("dialog", { name: "Share stack" }).getByText("Invite Only · anyone with this link can view").isVisible());
   const screensU = [clean(await page.locator("body").innerText())];
   await page.keyboard.press("Escape");
   for (const path of [readable(idOf(TU)), "/settings/stacks"]) {
@@ -334,8 +334,20 @@ check(
   await shot(page, "v10-6-private");
   const outP = await sees(pageOut, readable(uidP), TP);
   const bP = await sees(pageB, readable(uidP), TP);
+  // W-2: the privacy sheet's Invite Only row, and the toast for choosing it (the Private Stack becomes Invite Only).
+  await page.goto(APP + readable(uidP));
+  await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
+  const row = page.getByRole("button", { name: /^Invite Only/ }).first();
+  const rowText = clean(await row.innerText().catch(() => ""));
+  await row.click();
+  const toastW = await page.getByText("Now invite only · anyone with the link can view").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   check(
-    "V10-6. An Invite Only Stack's Share opens the share sheet, which says Invite Only · only people with this link can view (no Unlisted on the Published screen, share sheet, Stack page or Manage stacks), and its link works signed out; a Private one asks to change its privacy instead of sharing, and its address shows nothing to a signed-out visitor or a second account",
+    "W-2. The Who can see this stack? sheet's Invite Only row says Anyone with the link can view. Hidden from your profile, the feed and search; choosing it toasts Now invite only · anyone with the link can view",
+    rowText.includes("Invite Only") && rowText.includes("Anyone with the link can view. Hidden from your profile, the feed and search") && toastW,
+    JSON.stringify({ rowText, toastW }),
+  );
+  check(
+    "V10-6. An Invite Only Stack's Share opens the share sheet, which says Invite Only · anyone with this link can view (no Unlisted on the Published screen, share sheet, Stack page or Manage stacks), and its link works signed out; a Private one asks to change its privacy instead of sharing, and its address shows nothing to a signed-out visitor or a second account",
     okU && visU === "unlisted" && sheetU && noteU && !unlistedShown && outU === "stack" && okP && visP === "private" && asked && noSheetP && outP === "nothing" && bP === "nothing",
     JSON.stringify({ okU, visU, sheetU, noteU, unlistedShown, outU, okP, visP, asked, noSheetP, outP, bP }),
   );

@@ -236,6 +236,12 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - N-2: at 320 px the tab's 🔗 Invite Only stays inside its tab (settings-panels V6-14).
   - N-3: an Invite Only Stack's share sheet says "Invite Only · only people with this link can view", and no "Unlisted" shows on the Published screen, the share sheet, the Stack page or Manage stacks (published V10-6).
   - The database still stores `unlisted` (edit-publish V8-3, settings-panels V6-5).
+- [ ] Invite Only says plainly that anyone with the link can view (Nov 30; "only people with the link" read as restricted, and the toast said "link only"). Checks, written before coding:
+  - W-1: Finalize's Invite Only option: "Hidden from your profile and discovery. Anyone with the link can view." (unchanged).
+  - W-2: the "Who can see this stack?" sheet's Invite Only row: "Anyone with the link can view. Hidden from your profile, the feed and search"; choosing it toasts "Now invite only · anyone with the link can view" (the spec's wording).
+  - W-3: the share sheet for an Invite Only Stack: "Invite Only · anyone with this link can view".
+  - W-4: Manage stacks' Invite Only explanation starts "Anyone with the link can view."; no "only people with the link" left in the app.
+  - Checked in published V10-6 (W-2, W-3) and by a search of `web/src` (W-4).
 - [ ] Real-device validation of the whole create/edit flow (iOS Safari, Android Chrome): **pending**. Not done for any of V1–V10, which were verified in Chromium phone emulation only. Use `docs/phone-testing-checklist.md` and record results in its table. It includes the production two-device check for the edit-conflict fix.
 
 ## Finalize › Preview (agreed Nov 29, replaced by V5 on Nov 30)

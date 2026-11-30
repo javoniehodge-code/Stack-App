@@ -46,7 +46,10 @@ what emulation can't show: the real keyboard, touch dragging, the system share s
    the Stack on another phone, signed out.
 3. **Save image(s)** saves the story picture(s) to Photos (iPhone) or Downloads/Gallery (Android).
 4. Make a Stack **Private**, then Share: it asks you to change who can see it instead of sharing. (V10-6)
-5. **Start another stack**: a blank Build, with the caret in the title. **Done**: Profile › Stacks, with the new Stack
+5. Choose **Invite Only** there. The row says "Anyone with the link can view…", the toast says "Now invite only · anyone
+   with the link can view", and Share's sheet says "Invite Only · anyone with this link can view". The link opens on
+   another phone, signed out. Finalize's Privacy tab reads 🔗 Invite Only. (W-2, W-3, V10-6, settings-panels V6-5)
+6. **Start another stack**: a blank Build, with the caret in the title. **Done**: Profile › Stacks, with the new Stack
    first. (V10-3, V10-4)
 
 ## 5. Edit a published Stack
@@ -72,9 +75,22 @@ Use Airplane mode, or turn off Wi-Fi and mobile data.
 5. **Phone only:** switch to another app for a minute mid-edit, and lock and unlock the phone. Coming back keeps
    everything, and a refresh reopens the draft where you were. (drafts 8c)
 
+## 7. Back (browser Back, Android's back button and gesture, iPhone's swipe from the left edge)
+Do each on both phones. On Android try both the button (or gesture) and Chrome's own back.
+1. Build with something typed, then Back: "Draft saved" and Profile › Drafts, with the last thing you typed. Back
+   again: where you were before the editor, not back into it. (back B-1)
+2. A new, empty Build, then Back: the feed, with no draft. (B-2)
+3. Finalize, then Back: Build, with everything kept. With a Theme, Privacy or Category panel open, the first Back only
+   closes the panel. (B-4, B-5)
+4. With the Location, Link or Name your Stack sheet open, Back closes it and keeps nothing typed in it. (B-6)
+5. Editing a published Stack, Back on Build: to where you opened Edit; with a change, "Changes saved as a draft". (B-3)
+6. Tap Publish and Back straight away: nothing happens, and it ends on "Your Stack is live" with one Stack. (B-8)
+7. **Phone only:** iPhone's swipe-back shows the previous page sliding in while you swipe. Check it settles on what's
+   listed above (for example Build after a swipe on Finalize), with no flash of another page and the keyboard closed.
+
 ## Results
 
-| Phone | OS and browser | Date | 1 | 2 | 3 | 4 | 5 | 6 | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| iPhone | iOS …, Safari | | | | | | | | |
-| Android | Android …, Chrome | | | | | | | | |
+| Phone | OS and browser | Date | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| iPhone | iOS …, Safari | | | | | | | | | |
+| Android | Android …, Chrome | | | | | | | | | |
