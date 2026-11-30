@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V10 are delivered (see their status below).
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V10 are delivered (see their status below). Real-device validation (iOS Safari, Android Chrome) is pending, tracked separately: [phone testing checklist](phone-testing-checklist.md).
 
 ## Start here
 
@@ -446,7 +446,8 @@ Acceptance is AC-12.1–12.2, new and edited success paths, and all previously a
 
 - Full set on the final code, in Chromium set up as a phone, on the disposable test environment with production's PostgREST (14.5): published 8/8, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45 (AC-12.2's links: checks 12–15), location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the guard, callback, old-draft recovery and reconcile-guard tests, and the 7 database tests.
 - Viewports checked in Chromium only: 320×640, 390×844, 430×932 (phones, touch) and 1280×800 (desktop).
-- Not run: real iOS Safari and Android Chrome, and their keyboards (no devices here); `legacy-draft old|new` (drafts unchanged).
+- Not run: `legacy-draft old|new` (drafts unchanged).
+- **Real-device validation: pending** (separate from this delivery). iOS Safari and Android Chrome, keyboards, touch dragging, the system share sheet and real connection loss: [phone testing checklist](phone-testing-checklist.md).
 - Found, not changed (outside V10): the `unlisted` setting is "Unlisted" in the spec and Finalize but "Invite Only" on the privacy sheet, share sheet, profile and Manage stacks.
 
 ## Verification and release discipline
