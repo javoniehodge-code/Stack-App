@@ -8,7 +8,7 @@
 2. **Delete stack** changes to **Tap again to delete**. The second tap submits the deletion. Leaving the sheet before confirming leaves the Stack in place.
 3. After server success, show **Stack deleted** and return to the previous screen if deletion started from Stack detail.
 
-The Stack disappears from the profile, featured slot, Manage stacks, feeds, search, Saved and Reposts. Its old URL shows the same unavailable state used for inaccessible content. Comments and reposts can no longer expose the Stack. Other users' pins keep their last pick text and done state, without a Stack to open.
+The Stack disappears from the profile, featured slot, Manage stacks, feeds, search, Saved and Reposts. Its old URL shows the same unavailable state used for inaccessible content. Comments and reposts can no longer expose the Stack.
 
 ## Draft
 
