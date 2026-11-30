@@ -1227,8 +1227,8 @@ export default function CreateScreen({
 
   /**
    * The Location sheet's answers (Q5, resolved Nov 30): Save sets the city and marks the Stack a place; Remove (or
-   * saving an emptied field) clears the city only; "It's not about a place" clears it and marks it not a place. A city
-   * over 80 characters is kept as typed; it only blocks publishing.
+   * saving an emptied field) clears the city only. The sheet is just the title, one line and the city (agreed Nov 30:
+   * no place hint). A city over 80 characters is kept as typed; it only blocks publishing.
    */
   function saveLocation() {
     const v = oneLine(locSheet?.value ?? "").trim();
@@ -1241,12 +1241,6 @@ export default function CreateScreen({
   function removeLocation() {
     edit((w) => ({ ...w, location: "" }));
     toast("Location removed");
-    closeLocation();
-  }
-
-  function notAPlace() {
-    edit((w) => ({ ...w, location: "", isPlace: false }));
-    toast("Marked as not about a place");
     closeLocation();
   }
 
@@ -2720,7 +2714,7 @@ export default function CreateScreen({
                 </button>
               )}
             </div>
-            <div className={s.locHelp}>One city for the whole Stack. It shows under the title and helps people find it in search.</div>
+            <div className={s.locHelp}>Location shows under the title and helps people find it in search.</div>
             <label className={s.locField}>
               <span aria-hidden>📍</span>
               <input
@@ -2752,14 +2746,6 @@ export default function CreateScreen({
                 </div>
               ) : null;
             })()}
-            {!fin.city && work.isPlace !== false && PLACE_EMOJIS.includes(fin.emoji) && (
-              <div className={s.locHint}>
-                Looks like a place Stack. Adding a city is optional but helps people find it.{" "}
-                <button className={s.locNot} onClick={notAPlace}>
-                  It&apos;s not about a place
-                </button>
-              </div>
-            )}
             <div className={s.lsButtons}>
               <button className={s.lsCancel} onClick={closeLocation}>
                 Cancel

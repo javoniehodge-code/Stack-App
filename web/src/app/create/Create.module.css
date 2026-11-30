@@ -2343,18 +2343,4 @@ button.tagChip {
   color: oklch(22% 0.04 300);
 }
 
-.locHint {
-  margin-top: 10px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: oklch(42% 0.035 300);
-}
 
-.locNot {
-  display: inline;
-  padding: 0;
-  font-size: inherit;
-  font-weight: 800;
-  color: var(--pm-pink);
-  text-decoration: underline;
-}

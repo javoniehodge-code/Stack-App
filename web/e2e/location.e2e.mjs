@@ -1,5 +1,5 @@
 // End-to-end checks for create flow v4, slice V3 (docs/create-flow-v4-plan.md): Location on Build. The toolbar's
-// Location and the "Where is this Stack?" sheet, the 📍 city chip, "It's not about a place", Cancel and Remove, an
+// Location and the "Where is this Stack?" sheet (title and one line, no place hint), the 📍 city chip, Cancel and Remove, an
 // over-limit city, Finalize without the place question, publishing with and without a city, draft recovery, and an
 // edit that keeps the city change in its draft until it's published. Storage as resolved for Q5 (Nov 30). Runs only
 // against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the other
@@ -131,7 +131,7 @@ const before1 = { stamp: stamp(id), writes: writes.length };
 await locationTool().click();
 await sheet.waitFor();
 const open1 = {
-  help: await sheet.getByText("One city for the whole Stack. It shows under the title and helps people find it in search.").isVisible(),
+  help: await sheet.getByText("Location shows under the title and helps people find it in search.").isVisible(),
   focused: await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
   placeholder: await cityField.getAttribute("placeholder"),
   cancel: await sheet.getByRole("button", { name: "Cancel" }).isVisible(),
@@ -145,20 +145,15 @@ check(
   JSON.stringify({ tools, open1 }),
 );
 
-// V3-2 (AC-4.2)
-const hint = sheet.getByText("Looks like a place Stack. Adding a city is optional but helps people find it.");
-const hint2 = { hint: await hint.isVisible(), link: await sheet.getByRole("button", { name: "It's not about a place" }).isVisible() };
-await sheet.getByRole("button", { name: "It's not about a place" }).click();
-const closed2 = !(await sheet.isVisible());
-const toast2 = await toastText();
-const saved2 = await untilDraft(id, (c) => c?.isPlace === false && (c?.location ?? "") === "");
-await locationTool().click();
-const hintAgain = await hint.isVisible();
+// V3-2 (AC-4.2 as changed Nov 30): the sheet is just its title, one line and the city, even for a taco title: no place
+// hint and no "It's not about a place".
+const words2 = (await sheet.innerText()).replace(/\s+/g, " ").trim();
+const noHint = !(await sheet.getByText("Looks like a place Stack", { exact: false }).count()) && !(await sheet.getByRole("button", { name: "It's not about a place" }).count());
 await sheet.getByRole("button", { name: "Cancel" }).click();
 check(
-  "V3-2. A taco title shows the place hint and It's not about a place; tapping it closes the sheet, toasts Marked as not about a place and saves no city, not a place; the hint doesn't show again (AC-4.2)",
-  hint2.hint && hint2.link && closed2 && /Marked as not about a place/.test(toast2) && saved2 && !hintAgain,
-  JSON.stringify({ hint2, closed2, toast2, saved2, hintAgain }),
+  "V3-2. Even for a taco title the sheet is only Where is this Stack?, Location shows under the title and helps people find it in search., the City field, Cancel and Save: no place hint, no It's not about a place (agreed Nov 30)",
+  noHint && words2 === "Where is this Stack? Location shows under the title and helps people find it in search. 📍 Cancel Save",
+  words2,
 );
 
 // V3-3 (AC-4.3)

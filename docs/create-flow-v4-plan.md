@@ -137,7 +137,7 @@ Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remo
 **Q5 resolved (Nov 30, as recommended above):** `is_place` stays as a column and API parameter (`publish_draft`, `apply_stack_edit`) for compatibility; no schema change. The draft keeps `location` and `isPlace`.
 
 - **Save** (or Enter) with a city: `location` = the trimmed city, `isPlace` = true.
-- **It's not about a place:** `location` = "", `isPlace` = false.
+- **It's not about a place:** dropped (agreed Nov 30, below), so nothing sets `isPlace` to false any more; older drafts and Stacks keep theirs.
 - **Remove:** `location` = "" only; `isPlace` is left as it was.
 - **Save with the field emptied:** the same as Remove.
 - Nothing else shows or sets `isPlace`. Finalize's "Is this Stack about a place?" question and city field go.
@@ -146,7 +146,7 @@ Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remo
 **Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone:
 
 - V3-1 (AC-4.1): the toolbar reads Section, Numbered, Bulleted, Link, Tags, Location, Undo. Location opens "Where is this Stack?" with its help line, the 📍 field ("City, e.g. Mexico City") focused, and Cancel and Save, but no Remove while there's no city. Opening writes nothing to the draft.
-- V3-2 (AC-4.2): for a taco title with no city, the hint "Looks like a place Stack. Adding a city is optional but helps people find it." and "It's not about a place" show. The link closes the sheet, toasts "Marked as not about a place", and saves `location` "" and `isPlace` false. The hint doesn't show again.
+- V3-2 (AC-4.2, changed Nov 30): even for a taco title, the sheet is only its title, the line "Location shows under the title and helps people find it in search.", the City field, Cancel and Save. There's no place hint and no "It's not about a place" (agreed Nov 30: Location is just an optional button, with as few words as possible).
 - V3-3 (AC-4.3): "Mexico City", Save → toast "Location set to Mexico City"; a 📍 Mexico City chip under the description; Location filled ink. The draft has `location` "Mexico City" and `isPlace` true. Tapping the chip reopens the sheet with the city and Remove.
 - V3-4: Cancel (and a tap outside) after typing "Oaxaca" changes nothing: same chip, same draft, no write.
 - V3-5: Remove clears the city only (`isPlace` unchanged): chip gone, Location not filled.
@@ -159,8 +159,8 @@ Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remo
 
 **Status: delivered Nov 30.**
 
-- The toolbar has **Location** after Tags (then Undo). It opens "Where is this Stack?": help line, a 📍 City field ("City, e.g. Mexico City"), Cancel and Save, plus Remove once a city is set. For a place-like title or emoji with no city, and not already marked not a place, it shows "Looks like a place Stack. Adding a city is optional but helps people find it." and **It's not about a place**.
-- Save or Enter stores the trimmed city and toasts "Location set to {city}". Remove toasts "Location removed". The not-a-place link toasts "Marked as not about a place". Cancel, a tap outside and Escape change nothing.
+- The toolbar has **Location** after Tags (then Undo). It's optional: nothing asks for it and a Stack publishes without one. It opens "Where is this Stack?" with one line, "Location shows under the title and helps people find it in search.", a 📍 City field ("City, e.g. Mexico City"), Cancel and Save, plus Remove once a city is set. The design's place hint and "It's not about a place" were dropped (agreed Nov 30).
+- Save or Enter stores the trimmed city and toasts "Location set to {city}". Remove toasts "Location removed". Cancel, a tap outside and Escape change nothing.
 - With a city set, a 📍 chip shows under the description (tapping it reopens the sheet) and Location is filled ink.
 - Over 80 characters, the sheet says "N/80 · N over. Shorten it to publish."; the city is kept as typed and Finalize lists it, as before.
 - Storage as in Q5. It reuses the draft's `location` and `isPlace`, `MAX_CITY`, `counter`, `finalChoices`, `publishProblems`, the link sheet's styles and `edit()` autosave. No schema or API change.

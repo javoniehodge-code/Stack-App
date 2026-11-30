@@ -194,7 +194,8 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - Automated, in Chromium set up as a phone, on the test environment: build-typing 15/15 (new), drafts 32/32, picks 48/48, Finalize 23/23, publish checks 18/18, links 9/9.
   - Not checked on a real phone: the iOS and Gboard return keys (an input-event return is emulated). The Edit button and trash icons stay until V4.
 - [x] V3 Optional Location sheet and city chip.
-  - Q5 resolved: Save sets the city and marks the Stack a place; "It's not about a place" clears the city and marks it not a place; Remove clears the city only. `is_place` stays for compatibility. Finalize has no place question.
+  - Location is optional and just a button: the sheet is its title, one line ("Location shows under the title and helps people find it in search.") and the city (agreed Nov 30: no place hint, no "It's not about a place").
+  - Q5 resolved: Save sets the city and marks the Stack a place; Remove clears the city only. `is_place` stays for compatibility. Finalize has no place question.
   - Automated, in Chromium set up as a phone, on the test environment: location 11/11 (new; a city on its own makes a recoverable draft), Finalize 23/23, publish checks 18/18, build-typing 15/15, drafts 32/32, picks 48/48, links 9/9.
   - Not checked on a real phone. The city on Finalize's card waits for V5 (today it's in Finalize › Preview).
 - [ ] V4 Drag, selected-section arrows and keyboard reorder; retire old controls together.
