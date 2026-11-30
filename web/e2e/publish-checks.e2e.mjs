@@ -169,7 +169,7 @@ const t3 = await toastText();
 check("3. Tapping it anyway publishes nothing and says the first problem (+1 more)", t3.includes("Description is 12 over 160 characters. (+1 more)") && stackCount() === 0, t3);
 
 // 4. Fixing them: back to Build to remove the empty section's heading and shorten the description.
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 // No trash since V4: the empty section's heading is cleared and removed with Backspace.
 await page.getByRole("textbox", { name: "Section title" }).click();
 await page.getByRole("textbox", { name: "Section title" }).fill("");
@@ -188,7 +188,7 @@ check(
     (await page.getByText("Optional. Pick up to 2 to help people find your Stack in Explore and search.").isVisible()),
 );
 // 4b. The city's 80-character limit is still listed, for a city set on Build.
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "M".repeat(85));
 await untilDraft(id, (c) => (c.location ?? "").length === 85);
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -199,7 +199,7 @@ check(
   box4c === "Fix this before publishing: City is 5 over 80 characters." && (await publishBtn().getAttribute("aria-disabled")) === "true" && (await why()) === "Fix 1 thing on this page to publish.",
   `${box4c} / ${await why()}`,
 );
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();

@@ -1,5 +1,5 @@
 // End-to-end checks for the Finalize step (Task 2c): the theme suggested from the title and picked by hand, "Is this
-// about a place?" with its city, who can see it, up to 2 categories, reordering, the Preview, and publishing all of
+// about a place?" with its city, who can see it, up to 2 categories, reordering, the card, and publishing all of
 // them onto the Stack. Runs only against the disposable test environment (web/e2e/README.md), after the same
 // read-only target checks as the other runners (test-target.mjs). It writes only to the account it creates
 // (finalize.<run>.*@stack.test) and removes it at the end, with its drafts and stacks.
@@ -179,7 +179,7 @@ check(
 );
 
 // 3. The city: set on Build with Location (V3), saved as a place; back on Finalize, the choices are kept.
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.isPlace === true && c.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -205,7 +205,7 @@ check("4b. Tapping a picked category removes it, and it can be picked again", co
 
 // 5. Order: Finalize has no Order card since V4; a pick is moved up on Build (Alt+↑ here), and Finalize keeps it.
 const noOrderCard = !(await page.getByText("Order", { exact: true }).count());
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 await page.getByText("Los Cocuyos", { exact: true }).click();
 await page.keyboard.press("Alt+ArrowUp");
 await untilDraft(id, (c) => c.sections?.[0]?.lines?.[1]?.text === "Los Cocuyos");
@@ -220,28 +220,21 @@ await page.getByRole("button", { name: /^Unlisted/ }).click();
 await untilDraft(id, (c) => c.visibility === "unlisted");
 check("6. Privacy saves the choice", content(id).visibility === "unlisted");
 
-// 7. Preview, as in the design: full screen in the theme colour with Edit and "Preview · Unlisted", then the card
-//    with the slim band (only "📖 3 picks", on the right), the title, the picks in their new order, and at the very
-//    bottom the city and date (agreed Nov 26).
-await page.getByRole("button", { name: /Preview your Stack/ }).click();
-await page.getByText("3 picks").waitFor({ timeout: 5000 }).catch(() => {});
+// 7. The card (create flow v4, V5): Finalize shows the Stack as its feed card, with "📖 3 picks" and "Just now" in
+//    the band, the title, the 📍 city and the picks in their new order. The Preview page is gone.
+const card7 = page.locator("[data-preview-card]");
+await card7.waitFor({ timeout: 5000 }).catch(() => {});
 await shot(page, "finalize-preview");
-const screenBg = await page.locator("[class*=pmScreen]").evaluate((el) => getComputedStyle(el).backgroundColor).catch(() => "");
-const bandH = await page.locator("[class*=pmBand]").evaluate((el) => el.getBoundingClientRect().height).catch(() => 0);
+const band7 = (await card7.locator("[class*=pmFeedBand]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 check(
-  "7. Preview: theme background, Edit and Preview · Unlisted, a 52px band with only 📖 3 picks on the right, the picks in order, and 📍 Mexico City · Published today · Food & Drink, Travel & Places at the bottom",
-  !!screenBg && screenBg !== "rgba(0, 0, 0, 0)" &&
-    (await page.getByRole("button", { name: "Edit", exact: true }).isVisible()) &&
-    (await page.getByText("👀 Preview · Unlisted").isVisible()) &&
-    Math.round(bandH) === 52 &&
-    (await page.locator("[class*=pmPicks]").innerText()).replace(/\s+/g, " ").trim() === "📖 3 picks" &&
-    (await bandRight(page)) &&
-    (await metaText(page)) === `📍 Mexico City · Published ${TODAY} · Food & Drink, Travel & Places` &&
-    (await page.locator("[class*=pmHead]").allInnerTexts()).join() === "Orinoco,Los Cocuyos,El Huequito" &&
-    !(await page.getByText("Saved just now").isVisible()),
-  `${screenBg} · band ${bandH}px`,
+  "7. Finalize shows the feed card: 📖 3 picks and Just now in the band, the title, 📍 Mexico City and the picks in order, and no Preview your Stack",
+  band7.includes("📖 3 picks") && band7.includes("Just now") &&
+    (await card7.getByText("Late-night tacos in CDMX").isVisible()) &&
+    (await card7.getByText("📍 Mexico City").isVisible()) &&
+    (await card7.locator("[class*=pmHead]").allInnerTexts()).join() === "Orinoco,Los Cocuyos,El Huequito" &&
+    !(await page.getByRole("button", { name: /Preview your Stack/ }).count()),
+  band7,
 );
-await page.getByRole("button", { name: "Edit", exact: true }).click();
 
 // 8. Publishing keeps every choice on the Stack.
 await readyToPublish(page);
@@ -356,14 +349,14 @@ const startsFrom =
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByRole("button", { name: "Travel & Places" }).getAttribute("aria-pressed")) === "true";
 const actions =
-  (await page.getByRole("button", { name: "Back", exact: true }).isVisible()) &&
+  (await page.getByRole("button", { name: "Edit", exact: true }).isVisible()) &&
   (await page.getByRole("button", { name: "Save & exit" }).isVisible()) &&
   (await page.getByRole("button", { name: "Save & share" }).isVisible()) &&
   !(await page.getByRole("button", { name: "Publish", exact: true }).count()) &&
   // Who can see it stays in the Stack's ⋯ menu.
   !(await page.getByText("Privacy", { exact: true }).count());
 check(
-  "11a. Editing: the picks screen has only Finalize; Finalize starts from the Stack's theme, place, city and categories, has no Privacy, with Back, Save & exit and Save & share",
+  "11a. Editing: the picks screen has only Finalize; Finalize starts from the Stack's theme, place, city and categories, has no Privacy, with ‹ Edit, Save & exit and Save & share",
   buildFooter === "Finalize" && startsFrom && actions,
   `footer: ${buildFooter} / starts from ${startsFrom} / actions ${actions}`,
 );
@@ -372,7 +365,7 @@ check(
 //      Stack stays "Published" (no Updated date).
 await page.getByRole("button", { name: "Theme emoji 🌮" }).click();
 await page.getByRole("button", { name: "Travel & Places" }).click();
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Oaxaca");
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByRole("button", { name: "Save & exit" }).click();
@@ -495,14 +488,14 @@ check(
 );
 
 // 14. iPhone fit: the narrowest iPhone (320 wide) with Safari's toolbar showing (460 tall). The Stack page and
-//     Finalize › Preview fit without zooming out: nothing wider than the screen, Follow inside the card, the bottom
+//     Finalize's card (V5) fit without zooming out: nothing wider than the screen, Follow inside the card, the bottom
 //     bar fully on screen, the picks scroll inside the card, and the tag filter stays pinned while they do.
 const phone = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: 320, height: 460 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
 const iphone = await phone.newPage();
 const fit = (pg) =>
   pg.evaluate(() => {
     const vw = document.documentElement.clientWidth;
-    const card = document.querySelector("[class*=pmCard]")?.getBoundingClientRect();
+    const card = (document.querySelector("[data-preview-card]") ?? document.querySelector("[class*=pmCard]"))?.getBoundingClientRect();
     const inCard = (sel) => {
       const b = document.querySelector(sel)?.getBoundingClientRect();
       return !b || !card || (b.left >= card.left - 0.5 && b.right <= card.right + 0.5);
@@ -550,13 +543,12 @@ for (const path of pages14) {
 }
 await iphone.goto(APP + `/create?edit=${id}`);
 await iphone.getByRole("button", { name: "Finalize" }).click();
-await iphone.getByRole("button", { name: /Preview your Stack/ }).click();
-await iphone.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+await iphone.locator("[data-preview-card] [class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
 const fp = await fit(iphone);
 const saveShown = await iphone.getByRole("button", { name: "Save & exit" }).evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight).catch(() => false);
 await shot(iphone, "iphone-320-preview");
 check(
-  "14. On a 320-wide iPhone with Safari's toolbar showing, the Stack page (own and a visitor's) and Finalize › Preview fit at default zoom: nothing wider than the screen, Follow inside the card, the bottom bar and Save & exit on screen, the picks scroll and the tag filter stays pinned",
+  "14. On a 320-wide iPhone with Safari's toolbar showing, the Stack page (own and a visitor's) and Finalize's card fit at default zoom: nothing wider than the screen, Follow inside the card, the bottom bar and Save & exit on screen, the picks scroll and the tag filter stays pinned",
   ok14 && !fp.wide && fp.follow && fp.card && fp.scale === 1 && saveShown,
   `${notes14.join(" | ")} | preview ${JSON.stringify(fp)} save ${saveShown}`,
 );

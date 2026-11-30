@@ -1115,3 +1115,49 @@
   font-weight: 800;
   color: oklch(22% 0.04 300);
 }
+
+/* ── Finalize's preview of the feed card (create flow v4, V5; screenshots 14–15) ── */
+.previewFeedCard {
+  width: 100%;
+}
+
+/* The Stack's city, under the description (on this preview only; screenshot 14). */
+.previewCity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 30px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "See all N picks ↓" / "Show less ↑": grows or shrinks this same card. */
+.previewSeeAll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 44px;
+  margin-top: 14px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: oklch(95% 0.03 95);
+  font-family: var(--font-outfit, inherit);
+  font-size: 15px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+
+/* The action row, drawn only. */
+.previewActions {
+  pointer-events: none;
+}

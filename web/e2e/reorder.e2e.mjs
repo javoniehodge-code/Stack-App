@@ -347,7 +347,7 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   await page.getByRole("button", { name: "Finalize" }).click();
   await page.getByText("2/2 · Finalize").waitFor();
   const order = await page.getByText("Order", { exact: true }).count();
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   check(
     "V4-10. No Edit button, no Reorder or Delete modes, no trash on picks or headings, no Finalize › Order; a pick is still removed by clearing it and Backspace, and Undo brings it back (AC-3.3)",
     build.edit === 0 && build.trash === 0 && build.modes === 0 && order === 0 && removed && back,
@@ -356,7 +356,7 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
 }
 
 // V4-11: draft recovery. The first draft, refreshed, has the dropped order, ids, subheading, link and tags, and
-// Finalize › Preview shows the same order.
+// the Finalize card shows the same order.
 {
   const first = sql(`select id from public.drafts where owner_id = '${uid}' and content->>'title' = 'Reorder ${RUN}'`);
   await page.goto(APP + `/drafts/${first}`);
@@ -365,11 +365,10 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   const c11 = content(first)?.sections?.[0]?.lines ?? [];
   const ids = c11.map((l) => l.id).join(",") === [C.id, A.id, B.id, D.id].join(",");
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByRole("button", { name: /Preview your Stack/ }).click();
-  await page.locator("[class*=pmHead]").first().waitFor({ timeout: 10000 }).catch(() => {});
-  const preview = (await page.locator("[class*=pmHead]").allInnerTexts()).join("|");
+  await page.locator("[data-preview-card] [class*=pmHead]").first().waitFor({ timeout: 10000 }).catch(() => {});
+  const preview = (await page.locator("[data-preview-card] [class*=pmHead]").allInnerTexts()).join("|");
   check(
-    "V4-11. After a refresh the dropped order is back with the same ids, subheading, link and tags, and Finalize › Preview lists the picks in that order",
+    "V4-11. After a refresh the dropped order is back with the same ids, subheading, link and tags, and the Finalize card lists the picks in that order",
     r11.join("|") === "Los Cocuyos|El Vilsito|Taquería Orinoco|Tacos Los Alexis" && ids && c11[0].note === "Suadero since 1953" && c11[0].links?.[0]?.url === "https://loscocuyos.mx" && (c11[0].tags ?? []).join() === "$,Hidden gem" &&
       preview === "Los Cocuyos|El Vilsito|Taquería Orinoco|Tacos Los Alexis",
     `${r11.join("|")} / ids ${ids} / preview ${preview}`,
