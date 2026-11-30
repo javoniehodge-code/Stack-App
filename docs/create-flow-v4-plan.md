@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V8 are delivered (see their status below); V9's code is in review with its browser checks still to run; V10 is pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V9 are delivered (see their status below); V10 is pending.
 
 ## Start here
 
@@ -401,12 +401,13 @@ Acceptance is absence of the old controls, cooldown/note copy and banners across
 - V9-4: the same three edits through the app (browser): For you, Following (with the repost) and the profile (manual order, featured first) keep their order.
 - Existing suites keep passing.
 
-**Status (Nov 30): code done; browser checks not yet run.**
+**Status: delivered Nov 30** (app only; no database change, so no release order: roll back by reverting the app).
 
-- Removed: `UpdateBanner` and its 7-day window (`StackCards.tsx`), its use on feed cards and the Stack page, `ThemedStack`'s `banner` slot, the two CSS blocks, `shared_at`/`update_note` on the `StackRow` type, and the editor's unused `EditTarget.sharedAt`. Comments that named Share update or `apply_stack_edit` as current now name `publish_stack_edit`, and explain that `feed_at` keeps older shares' places. No migration; the database is unchanged.
-- V9-3: new `web/supabase/tests/share_update_retired.test.sql` passes on the test database. It fails on the pre-V8 `apply_stack_edit` (For you changed from Three, One, Two to Two, Three, One), so it catches resurfacing.
-- V9-2 (source): no `update_note`, `shared_at`, `UpdateBanner`, `sharedAt`, Share update or cooldown left in `web/src`. Production build, tsc and eslint (0 errors, 3 earlier warnings) pass.
-- Not run: V9-1, V9-2's browser part, V9-4 and the existing e2e suites. The disposable test environment's Auth, PostgREST and Mailpit couldn't be started in this session (Docker Hub and ECR rate limits; running the binaries fetched another way wasn't permitted). Only Postgres ran. These must pass before V9 is ticked.
+- Removed: `UpdateBanner` and its 7-day window (`StackCards.tsx`), its use on feed cards and the Stack page, `ThemedStack`'s `banner` slot, the two CSS blocks, `shared_at`/`update_note` on the `StackRow` type, and the editor's unused `EditTarget.sharedAt`. Comments that named Share update or `apply_stack_edit` as current now name `publish_stack_edit`, and explain that `feed_at` keeps older shares' places.
+- New checks: `web/e2e/share-update.e2e.mjs` (V9-1, V9-2, V9-4, 4/4) and `web/supabase/tests/share_update_retired.test.sql` (V9-3). V9-3 fails on the pre-V8 `apply_stack_edit` (For you went from Three, One, Two to Two, Three, One), so it catches resurfacing. Others see a profile in its manual order; only the author's own profile puts the featured Stack first (as before), and the suite checks both.
+- Full set on the final code, in Chromium set up as a phone on the disposable test environment: share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79 (with the Google stand-in), the guard, callback and old-draft recovery tests, reconcile-guard, and the database tests (share_update_retired, drafts, pick_model, finalize, email_code_sign_in, gmail_alias_accounts, reconcile_email_keys). Production build, tsc and eslint (0 errors, 3 earlier warnings).
+- Test environment: PostgREST must be v16.6. On v13.0.4 the "changed on another device" reply (`40001`) never arrives and V8-6 times out (see `web/e2e/README.md`).
+- Not run: `legacy-draft.e2e.mjs old|new` (needs a build of the previous app; V9 doesn't touch drafts), the Gmail race scripts (`gmail_alias_*.sh`, older migrations), real phones and production.
 
 ### V10 — Published completion and verification
 
