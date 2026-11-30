@@ -375,13 +375,30 @@
   color: var(--link);
 }
 
+/* The selected pick (create flow v4, 03 › Build screen): a white card with an ink outline and offset shadow, ending
+   just below Done. Its toolbar and tags tray sit under it, outside the card. */
 .lineEdit {
   position: relative;
-  margin: 4px -12px;
+  margin: 4px -12px 8px;
+}
+
+.pickCard {
+  position: relative;
   padding: 10px 12px 8px;
-  border-radius: 14px;
-  background: oklch(97.6% 0.025 95);
-  border: 1px solid oklch(90% 0.025 95);
+  border-radius: 16px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+}
+
+/* The toolbar sits 8px under the card, inset to the text column as in the design; the tags tray under it. */
+.lineEdit > .toolbar,
+.lineEdit > .toolbar[data-list] {
+  margin: 8px 12px 0;
+}
+
+.lineEdit > .tagsPanel {
+  margin-left: 0;
 }
 
 .lineDelete {
@@ -2051,10 +2068,6 @@ button.tagChip {
 }
 
 /* The pick being edited. */
-.pm .lineEdit {
-  background: oklch(97.6% 0.025 95);
-  border: 1px solid oklch(90% 0.025 95);
-}
 .pm .lineInput {
   font-weight: 600;
   color: oklch(14.8% 0.035 300);

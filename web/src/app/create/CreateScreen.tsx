@@ -75,6 +75,19 @@ type Work = {
   categories: string[];
 };
 type Sel = { kind: "line" | "sec"; id: string } | null;
+/** Where a removed pick was, so Undo can put it back there. */
+type LineSpot = { secId: string; si: number; prevId: string | null; nextId: string | null };
+/** The last thing removed on Build, for the toolbar's Undo (Q3, agreed Nov 29): a pick, or a section heading. */
+type Removal = { kind: "line"; line: Line; at: LineSpot } | { kind: "heading"; head: { id: string; label: string }; lineIds: string[]; si: number };
+/** Return, from a key press or from a phone keyboard's input event, but not while composing (IME). */
+const isReturnKey = (e: React.KeyboardEvent) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229;
+const isReturnInput = (e: React.ChangeEvent) => {
+  const t = (e.nativeEvent as InputEvent).inputType;
+  return t === "insertParagraph" || t === "insertLineBreak";
+};
+/** Backspace with the caret at the very start of an empty field. */
+const isBackspaceOnEmpty = (e: React.KeyboardEvent<HTMLTextAreaElement>) =>
+  e.key === "Backspace" && !e.nativeEvent.isComposing && e.currentTarget.value === "" && e.currentTarget.selectionStart === 0;
 type Pick = ListFormat | "section";
 type SaveState = "idle" | "saving" | "saved" | "error" | "over";
 /** The Add link / Edit link sheet for a pick: `index` is the link being edited, or null to add one. */
@@ -278,7 +291,7 @@ const leftoverUrls = (l: Line) => (l.legacyUrls?.length ? textLinks(l.text).link
  * Undo for a deleted pick: puts back just that pick, after the pick that was above it (or before the one that was
  * below it, or in its section), into the stack as it is now, so edits made since are kept.
  */
-function restoreLine(w: Work, line: Line, at: { secId: string; si: number; prevId: string | null; nextId: string | null }): Work {
+function restoreLine(w: Work, line: Line, at: LineSpot): Work {
   if (w.sections.some((sec) => sec.lines.some((l) => l.id === line.id))) return w;
   const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
   const find = (id: string | null) => {
@@ -318,6 +331,17 @@ function restoreHeading(w: Work, head: { id: string; label: string }, lineIds: s
     }
   }
   secs.splice(Math.min(si, secs.length), 0, { id: head.id, headed: true, label: head.label, lines: [] });
+  return { ...w, sections: secs };
+}
+
+/** Removes a section's heading: its picks join the section above, or stay at the top without a heading. */
+function mergeHeading(w: Work, id: string): Work {
+  const i = w.sections.findIndex((x) => x.id === id);
+  if (i < 0) return w;
+  if (i === 0) return { ...w, sections: w.sections.map((x, k) => (k === 0 ? { ...x, headed: false, label: "" } : x)) };
+  const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
+  secs[i - 1].lines.push(...secs[i].lines);
+  secs.splice(i, 1);
   return { ...w, sections: secs };
 }
 
@@ -559,6 +583,10 @@ export default function CreateScreen({
   const [toolsHidden, setToolsHidden] = useState(false);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
+  const [lastRemoval, setLastRemoval] = useState<Removal | null>(null);
+  // Each section heading's words before they were deleted, so Undo after clearing it and pressing Backspace brings
+  // them back too.
+  const lastLabel = useRef(new Map<string, string>());
   const [ownTag, setOwnTag] = useState("");
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
@@ -897,18 +925,105 @@ export default function CreateScreen({
   /** Done on a pick: leaves it (an empty pick goes away). */
   function doneLine(l: Line) {
     finishLinks(l.id);
+    (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
     if (isEmpty(l)) setWork((w) => prune(w, null));
   }
 
-  /** Return on a pick: the next pick starts, in the same format. On an empty pick it leaves it instead. */
-  function enterLine(secId: string, l: Line) {
+  /** Puts the caret at the end of a field that's on screen now (by its data-fid). */
+  function caretTo(fid: string) {
+    const el = document.querySelector<HTMLTextAreaElement>(`[data-fid="${fid}"]`);
+    if (!el) return false;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+    return true;
+  }
+
+  /** Selects a pick with the caret at the end of its heading (or its subheading). */
+  function goToLine(id: string, field: "text" | "sub" = "text") {
+    select({ kind: "line", id });
+    focusId.current = field === "sub" ? `${id}-sub` : id;
+  }
+
+  /** Closes the selected pick or section: nothing selected, keyboard down; an empty pick goes. */
+  function closeSel() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    select(null);
+  }
+
+  /**
+   * Return in a pick (create flow v4, 02 › 1.2): from a heading with text, on to its subheading; from the
+   * subheading, to the end of the next pick in the section, adding one only after the section's last pick. Return
+   * on an empty pick closes it (it goes).
+   */
+  function enterLine(secId: string, l: Line, field: "text" | "sub") {
     finishLinks(l.id);
-    if (isEmpty(l)) {
-      (document.activeElement as HTMLElement | null)?.blur?.();
-      return select(null);
-    }
+    if (isEmpty(l)) return closeSel();
+    if (field === "text") return void caretTo(`${l.id}-sub`);
+    const lines = work.sections.find((x) => x.id === secId)?.lines ?? [];
+    const next = lines[lines.findIndex((x) => x.id === l.id) + 1];
+    if (next) return goToLine(next.id);
     addLine(secId, l.id, l.format);
+  }
+
+  /** Where a pick is, for Undo. */
+  function spotOf(id: string): LineSpot | null {
+    const si = work.sections.findIndex((sec) => sec.lines.some((x) => x.id === id));
+    if (si < 0) return null;
+    const lines = work.sections[si].lines;
+    const i = lines.findIndex((x) => x.id === id);
+    return { secId: work.sections[si].id, si, prevId: lines[i - 1]?.id ?? null, nextId: lines[i + 1]?.id ?? null };
+  }
+
+  /** The caret after something above it went: the end of this pick (its subheading if it has one), or the description. */
+  function caretAfterRemoval(prev: Line | undefined) {
+    if (prev) goToLine(prev.id, prev.sub.trim() ? "sub" : "text");
+    else {
+      select(null);
+      focusId.current = "desc";
+    }
+  }
+
+  /** Backspace on an empty pick: it goes, and the caret moves to the end of the pick above (or the description). */
+  function backspaceLine(l: Line) {
+    const at = spotOf(l.id);
+    if (!at) return;
+    const flat = work.sections.flatMap((sec) => sec.lines);
+    const prev = flat[flat.findIndex((x) => x.id === l.id) - 1];
+    setLastRemoval({ kind: "line", line: l, at });
+    if (tagFor === l.id) setTagFor(null);
+    edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) })) }));
+    caretAfterRemoval(prev);
+  }
+
+  /** Backspace on an empty section heading: the heading goes and its picks join the section above (or are ungrouped). */
+  function backspaceHeading(sec: Sec) {
+    const si = work.sections.findIndex((x) => x.id === sec.id);
+    if (si < 0) return;
+    const prev = work.sections.slice(0, si).flatMap((x) => x.lines).at(-1);
+    setLastRemoval({ kind: "heading", head: { id: sec.id, label: lastLabel.current.get(sec.id) ?? sec.label }, lineIds: sec.lines.map((l) => l.id), si });
+    edit((w) => mergeHeading(w, sec.id));
+    caretAfterRemoval(prev);
+  }
+
+  /** The toolbar's Undo: brings back the last pick or section heading removed, where it was. */
+  function undoRemoval() {
+    const r = lastRemoval;
+    if (!r) return;
+    setLastRemoval(null);
+    if (r.kind === "line") {
+      edit((w) => restoreLine(w, r.line, r.at));
+      return goToLine(r.line.id);
+    }
+    edit((w) => restoreHeading(w, r.head, r.lineIds, r.si));
+    select({ kind: "sec", id: r.head.id });
+  }
+
+  /** A tap on the title, the description or the page: an empty selected pick goes (taps on its tools don't count). */
+  function tapAway() {
+    if (sel?.kind !== "line") return;
+    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === sel.id);
+    if (l && isEmpty(l)) select(null);
   }
 
   /**
@@ -969,19 +1084,11 @@ export default function CreateScreen({
     return work.sections.slice(0, i).flatMap((x) => x.lines).at(-1)?.format ?? "num";
   };
 
-  /** Done on a heading: a new section gets its first line; one that has lines is just left. */
-  function doneSec(sec: Sec) {
-    const first = sec.lines[0];
-    if (first && isEmpty(first)) return select({ kind: "line", id: first.id });
-    if (first) return select(null);
-    addLine(sec.id, null, prevFormat(sec), true);
-  }
-
-  /** Return on a heading: a new line right under it (continuing the list below, if there is one). */
+  /** Return on a heading: into its first pick, or a new one when it has none (02 › 1.2). */
   function enterSec(sec: Sec) {
     const first = sec.lines[0];
-    if (first && isEmpty(first)) return select({ kind: "line", id: first.id });
-    addLine(sec.id, null, first?.format ?? prevFormat(sec), true);
+    if (first) return goToLine(first.id);
+    addLine(sec.id, null, prevFormat(sec), true);
   }
 
   /**
@@ -1013,6 +1120,7 @@ export default function CreateScreen({
     const i = sec.lines.findIndex((l) => l.id === id);
     const line = sec.lines[i];
     const at = { secId: sec.id, si, prevId: sec.lines[i - 1]?.id ?? null, nextId: sec.lines[i + 1]?.id ?? null };
+    setLastRemoval({ kind: "line", line, at });
     edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((l) => l.id !== id) })) }));
     setSel(null);
     toast("Item deleted", { label: "Undo", run: () => edit((w) => restoreLine(w, line, at)) });
@@ -1076,15 +1184,8 @@ export default function CreateScreen({
     if (si < 0) return;
     const head = { id, label: work.sections[si].label };
     const lineIds = work.sections[si].lines.map((l) => l.id);
-    edit((w) => {
-      const i = w.sections.findIndex((x) => x.id === id);
-      if (i < 0) return w;
-      if (i === 0) return { ...w, sections: w.sections.map((x, k) => (k === 0 ? { ...x, headed: false, label: "" } : x)) };
-      const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
-      secs[i - 1].lines.push(...secs[i].lines);
-      secs.splice(i, 1);
-      return { ...w, sections: secs };
-    });
+    setLastRemoval({ kind: "heading", head, lineIds, si });
+    edit((w) => mergeHeading(w, id));
     setSel(null);
     toast("Section header removed", { label: "Undo", run: () => edit((w) => restoreHeading(w, head, lineIds, si)) });
   }
@@ -1622,6 +1723,15 @@ export default function CreateScreen({
             </span>
           </button>
         )}
+        <span className={s.toolDivider} />
+        {/* Brings back the last pick or section heading removed (Q3, agreed Nov 29); greyed out with nothing to undo. */}
+        <button className={s.tool} disabled={!lastRemoval} onMouseDown={keep} onClick={undoRemoval} title={lastRemoval?.kind === "heading" ? "Bring back the section heading" : lastRemoval ? "Bring back the removed item" : "Nothing to undo"}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M9 14L4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+          <span className={s.toolLabel}>Undo</span>
+        </button>
       </div>
       <button className={s.toolHide} onMouseDown={keep} onClick={() => setToolsHidden(true)} aria-label="Hide toolbar">
         {arrow("down")}
@@ -1751,7 +1861,14 @@ export default function CreateScreen({
 
       {step !== "review" && (
         <>
-          <div className={s.scroll} data-writing={writing || undefined}>
+          <div
+            className={s.scroll}
+            data-writing={writing || undefined}
+            onPointerDown={(e) => {
+              // The page itself (not a field, a pick, its tools or a button) counts as tapping away.
+              if (!(e.target as HTMLElement).closest("textarea, input, button, a, [role=button], [data-line-box], [role=menu], [role=toolbar]")) tapAway();
+            }}
+          >
             <div className={s.composeSpacer} style={{ height: 6 }} />
             <textarea
               autoComplete="off"
@@ -1760,6 +1877,7 @@ export default function CreateScreen({
               rows={1}
               value={work.title}
               onChange={(e) => {
+                if (isReturnInput(e)) return void caretTo("desc");
                 const v = oneLine(e.target.value);
                 edit((w) => ({ ...w, title: v }));
               }}
@@ -1767,8 +1885,9 @@ export default function CreateScreen({
                 if (e.key !== "Enter") return;
                 e.preventDefault();
                 // On to the description (AC-1.2).
-                document.querySelector<HTMLTextAreaElement>('[data-fid="desc"]')?.focus();
+                if (isReturnKey(e)) caretTo("desc");
               }}
+              onPointerDown={tapAway}
               onFocus={leavePick}
               placeholder="Name your Stack"
               aria-label="Title"
@@ -1786,14 +1905,16 @@ export default function CreateScreen({
               rows={1}
               value={work.description}
               onChange={(e) => {
+                if (isReturnInput(e)) return toPicks();
                 const v = oneLine(e.target.value);
                 edit((w) => ({ ...w, description: v }));
               }}
               onKeyDown={(e) => {
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                toPicks();
+                if (isReturnKey(e)) toPicks();
               }}
+              onPointerDown={tapAway}
               onFocus={() => {
                 setDescFocus(true);
                 leavePick();
@@ -1867,14 +1988,23 @@ export default function CreateScreen({
                                 readOnly={arranging}
                                 value={sec.label}
                                 onChange={(e) => {
+                                  if (isReturnInput(e)) return enterSec(sec);
                                   const v = oneLine(e.target.value);
+                                  // Remember the words as typed, not as they're deleted, so Undo brings back the whole heading.
+                                  if (v.trim() && v.length >= sec.label.length) lastLabel.current.set(sec.id, v);
                                   edit((w) => ({ ...w, sections: w.sections.map((x) => (x.id === sec.id ? { ...x, label: v } : x)) }));
                                 }}
-                                onFocus={() => !arranging && !secSel && select({ kind: "sec", id: sec.id })}
+                                onFocus={() => {
+                                  if (sec.label.trim() && !lastLabel.current.has(sec.id)) lastLabel.current.set(sec.id, sec.label);
+                                  if (!arranging && !secSel) select({ kind: "sec", id: sec.id });
+                                }}
                                 onKeyDown={(e) => {
-                                  if (e.key === "Enter") {
+                                  if (isReturnKey(e)) {
                                     e.preventDefault();
                                     enterSec(sec);
+                                  } else if (isBackspaceOnEmpty(e) && !arranging) {
+                                    e.preventDefault();
+                                    backspaceHeading(sec);
                                   }
                                 }}
                                 placeholder="Section heading"
@@ -1921,7 +2051,7 @@ export default function CreateScreen({
                             {secSel && (
                               <>
                                 <div className={s.headDoneRow}>
-                                  <button className={s.doneBtn} onMouseDown={keep} onClick={() => doneSec(sec)}>
+                                  <button className={s.doneBtn} onMouseDown={keep} onClick={closeSel}>
                                     Done
                                   </button>
                                 </div>
@@ -2002,15 +2132,34 @@ export default function CreateScreen({
                         }
                         const hc = counter("heading", l.text.trim().length, MAX_HEADING);
                         const sc = counter("subheading", l.sub.trim().length, MAX_SUBHEADING);
-                        const enter = (e: React.KeyboardEvent) => {
-                          if (e.key !== "Enter") return;
-                          e.preventDefault();
-                          // Shift+Enter does nothing: picks have no line breaks.
-                          if (e.shiftKey) return;
-                          enterLine(sec.id, l);
+                        const keys = (field: "text" | "sub") => (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+                          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                            e.preventDefault();
+                            // Shift+Enter does nothing: picks have no line breaks.
+                            if (e.shiftKey || !isReturnKey(e)) return;
+                            return enterLine(sec.id, l, field);
+                          }
+                          if (!isBackspaceOnEmpty(e)) return;
+                          // An empty subheading: back to the end of the heading. An empty pick: it goes.
+                          if (field === "sub") {
+                            e.preventDefault();
+                            return void caretTo(l.id);
+                          }
+                          if (isEmpty(l)) {
+                            e.preventDefault();
+                            backspaceLine(l);
+                          }
+                        };
+                        // A phone keyboard's return can arrive only as an input event: same rules, no line break kept.
+                        const change = (field: "text" | "sub") => (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+                          if (isReturnInput(e)) return enterLine(sec.id, l, field);
+                          writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste");
                         };
                         return (
                           <div key={l.id} className={s.lineEdit} data-line-box>
+                            {/* The selected pick is a white card ending just below Done; its toolbar and tags tray sit
+                                under it, outside (create flow v4, 03 › Build screen). */}
+                            <div className={s.pickCard} data-pick-card>
                             <button className={s.lineDelete} onMouseDown={keep} onClick={() => deleteLine(l.id)} aria-label="Delete item">
                               {trashIcon("var(--muted-66)")}
                             </button>
@@ -2023,9 +2172,9 @@ export default function CreateScreen({
                                   className={s.lineInput}
                                   rows={1}
                                   value={l.text}
-                                  onChange={(e) => writeText(l.id, "text", e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste")}
+                                  onChange={change("text")}
                                   onBlur={() => finishLinks(l.id)}
-                                  onKeyDown={enter}
+                                  onKeyDown={keys("text")}
                                   placeholder="Item (required)"
                                   aria-label="Item heading"
                                 />
@@ -2035,9 +2184,9 @@ export default function CreateScreen({
                                   className={s.subInput}
                                   rows={1}
                                   value={l.sub}
-                                  onChange={(e) => writeText(l.id, "sub", e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste")}
+                                  onChange={change("sub")}
                                   onBlur={() => finishLinks(l.id)}
-                                  onKeyDown={enter}
+                                  onKeyDown={keys("sub")}
                                   placeholder="Add a short reason or useful context (optional)"
                                   aria-label="Item subheading"
                                 />
@@ -2074,9 +2223,10 @@ export default function CreateScreen({
                                   Done
                                 </button>
                               </div>
-                              {toolbar}
-                              {tagFor === l.id && tagsPanel(l)}
                             </div>
+                            </div>
+                            {toolbar}
+                            {tagFor === l.id && tagsPanel(l)}
                           </div>
                         );
                       })}

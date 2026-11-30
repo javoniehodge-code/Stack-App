@@ -192,8 +192,10 @@ await heading.fill("Taquería Orinoco");
 await until(page, id, (ls) => ls[0]?.text === "Taquería Orinoco");
 check("4b. Once it fits, the counter goes and the pick keeps its id", !(await page.getByText(/^heading \d+\/80 · \d+ over$/).isVisible()) && lines(id)[0]?.id === pickId);
 
-// 5. Enter adds the next pick in the same format; a link shows its domain.
+// 5. Return goes to the subheading, and Return there adds the next pick in the same format (create flow v4, V2);
+//    a link shows its domain.
 await heading.press("Enter");
+await page.getByRole("textbox", { name: "Item subheading" }).press("Enter");
 await page.getByRole("textbox", { name: "Item heading" }).fill("El Huequito");
 await page.getByRole("button", { name: "Link", exact: true }).click();
 await page.getByLabel("Link", { exact: true }).fill("elhuequito.com.mx/menu");
@@ -227,12 +229,12 @@ check("5c. Removing a link from its pill leaves the other; it can be added back"
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await shot(page, "build");
 
-// 6. Delete has a 5-second Undo; reorder keeps every pick's id.
+// 6. Delete has a 5-second Undo (in the message; the toolbar has its own Undo since V2); reorder keeps every pick's id.
 await page.getByRole("button", { name: "Edit", exact: true }).click();
 await page.getByRole("menuitem", { name: "Delete" }).click();
 await page.getByRole("button", { name: "Delete item" }).first().click();
 await until(page, id, (ls) => ls.length === 1);
-const undo = page.getByRole("button", { name: "Undo" });
+const undo = page.locator("[role=status]").getByRole("button", { name: "Undo" });
 check("6a. Deleting a pick shows Item deleted with Undo", (await page.getByText("Item deleted").isVisible()) && (await undo.isVisible()));
 await undo.click();
 await until(page, id, (ls) => ls.length === 2);
@@ -466,6 +468,7 @@ await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Ramen ${RUN}`);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Ramen at fuunji.jp");
 await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
+await page.getByRole("textbox", { name: "Item subheading" }).press("Enter");
 await page.getByRole("textbox", { name: "Item heading" }).fill("Tsuta, see tsuta.jp");
 await page.getByRole("button", { name: "Link", exact: true }).click();
 await page.getByLabel("Link", { exact: true }).fill("https://example.com/tsuta-menu");
@@ -543,7 +546,7 @@ await page.getByRole("button", { name: "Delete item" }).nth(1).click();
 await page.getByRole("button", { name: "Done", exact: true }).click();
 await page.getByText("C", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("C edited");
-await page.getByRole("button", { name: "Undo" }).click();
+await page.locator("[role=status]").getByRole("button", { name: "Undo" }).click();
 await until(page, three, (ls) => ls.length === 3 && ls[2].text === "C edited");
 const after14 = lines(three);
 check(
@@ -567,7 +570,7 @@ await page.getByRole("button", { name: "Remove heading" }).click();
 await page.getByRole("button", { name: "Done", exact: true }).click();
 await page.getByText("First", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("First edited");
-await page.getByRole("button", { name: "Undo" }).click();
+await page.locator("[role=status]").getByRole("button", { name: "Undo" }).click();
 const secsOf = () => JSON.parse(sql(`select content->'sections' from public.drafts where id = '${headed}'`) || "[]").map((x) => `${x.label}:${x.lines.map((l) => l.text).join("+")}`).join(" | ");
 for (let i = 0; i < 60 && secsOf() !== ":First edited | Area 2:Second"; i++) await page.waitForTimeout(250);
 check("14b. Remove a section title → edit a pick → Undo: the title is back over its pick, and the edit is kept", secsOf() === ":First edited | Area 2:Second", secsOf());

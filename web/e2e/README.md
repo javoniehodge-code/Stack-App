@@ -57,6 +57,7 @@ node web/e2e/target-guard.test.mjs   # invalid targets are refused before any wr
 node web/e2e/sign-in.e2e.mjs         # the browser checks
 node web/e2e/callback-redirect.test.mjs   # /auth/callback only returns to the app's own origin
 node web/e2e/drafts.e2e.mjs          # drafts: autosave, own address, retries, leaving, publish once, edits
+node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Return/Backspace/Done/tap-away, the toolbar's Undo, phone return keys
 node web/e2e/picks.e2e.mjs           # the pick editor: subheadings, tags, counters, limits, Undo, older content, the create flow's small details (SHOTS=<dir> saves screenshots)
 node web/e2e/finalize.e2e.mjs        # the Finalize step: theme, place and city, visibility, categories, order, preview, publish
 node web/e2e/publish-checks.e2e.mjs  # the publish checks: the red box, Publish off with its reason, the city, the Couldn't publish sheet, slugs, the server's checks

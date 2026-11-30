@@ -127,7 +127,11 @@ const metaText = async (page) => {
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Late-night tacos in CDMX");
 for (const [i, t] of ["Orinoco", "El Huequito", "Los Cocuyos"].entries()) {
-  if (i) await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
+  if (i) {
+    // Return to the subheading, Return again for the next pick (create flow v4, V2).
+    await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
+    await page.getByRole("textbox", { name: "Item subheading" }).press("Enter");
+  }
   await page.getByRole("textbox", { name: "Item heading" }).fill(t);
 }
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
@@ -281,6 +285,7 @@ await page.getByRole("textbox", { name: "Section title" }).fill("Roma Norte");
 await page.getByRole("textbox", { name: "Section title" }).press("Enter");
 await page.getByRole("textbox", { name: "Item heading" }).fill("Licorería Limantour");
 await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
+await page.getByRole("textbox", { name: "Item subheading" }).press("Enter");
 await page.getByRole("textbox", { name: "Item heading" }).fill("Baltra");
 await page.getByRole("button", { name: "Section", exact: true }).click();
 await page.getByRole("textbox", { name: "Section title" }).last().fill("Condesa");
