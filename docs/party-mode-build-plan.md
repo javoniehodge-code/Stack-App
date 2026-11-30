@@ -2,6 +2,10 @@
 
 Revision Nov 29, 2026. The [create-flow v4 plan](create-flow-v4-plan.md) now supplies the next create/edit delivery sequence V1–V10. The original plan below supplies wider product outcomes. Its numbered tasks are not a completion ledger; use the [current checklist](create-flow-checklist.md) and code to identify remaining work. Share update (Task 13) is retired by the confirmed v4 decision.
 
+## Queued profile revision — Nov 30
+
+After current create-flow work (including the Back/history follow-up) is complete, the user may start a named slice from [Profile v2](profile-v2-plan.md). Its [checklist](profile-v2-checklist.md) is the delivery ledger. Profile v2 supersedes Task 9's single Featured Stack/full-profile Reorder/Manage stacks controls and retires Task 19 Asks. Three Public profile pins, atomic bulk delete, new tabs and the shared tile design replace those paths. Read the integration notes for missing settings/Bucket prerequisites and preserve the latest Invite Only naming. Source archives remain historical references.
+
 ## Give this to Claude Code
 
 > Read this plan, `docs/stack-spec.md`, the relevant files in `docs/user-flows/`, and the Party Mode references in `project/party-mode/`. The functional spec defines behavior. The prototypes show the intended design. This plan sets the build order. Start from current `main` on a new branch. For the create-flow redesign, start with V1 in `docs/create-flow-v4-plan.md` and its checkpoint. The original Task 0 audit has its own report; do not restart it by default. For other work, implement only the task I name. If a task has independently reviewable work, split it into separate diffs and demonstrate each outcome in sequence.
@@ -45,9 +49,9 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 ## Phase 3 · Let people find and follow useful Stacks
 
-**9. Open and manage a creator profile.** Use the [owner profile handoff](https://github.com/javoniehodge-code/Stack-App/pull/35). On the owner’s profile, the Stacks tab defaults to Public and opens a menu with Public, Private & unlisted, Reorder and Manage stacks. Use the stack. wordmark and Share in the top bar. The owner can find all their own content through the profile tabs and menu. Keep the public profile at `/{handle}`, with Public Stacks and Public buckets only, and no owner preview toggle. Add Edit profile and links, featuring one eligible Stack and handle redirects. Add the photo crop/upload in its own diff, with authenticated ownership and file type, size and image validation. Keep the change private until the profile save is confirmed.
+**9. Open and manage a creator profile.** Follow the queued [Profile v2 plan](profile-v2-plan.md), implementing only the user-named slice after create-flow completion. It supersedes the earlier owner-profile handoff: ⋯ menu, Stacks/Buckets/Saved/Reposts/Drafts/Connect, up to three Public pins, first-published ordering, shared tiles, owner actions, atomic bulk delete and visitor-only Public content. Featured, full-profile Reorder, Manage stacks and Asks retire in the plan's dependency order. Photo crop/upload remains its separate existing outcome, not a prerequisite for moving the header controls. Preserve handle redirects and server-side access.
 
-**Task 9 acceptance checks.** Use 2 Public, 1 Unlisted and 1 Private Stack. Confirm the owner starts with 2 Public tiles and can switch to the 2 labeled private and unlisted tiles. Reorder and save each list separately. Use a list without a featured Stack for the reorder test. Confirm the other list’s order and all visibilities stay the same. In a separate check, verify the featured Stack stays first in Public. Verify a signed-out visitor and another signed-in account see only Public content, with no owner-only tabs or counts. Verify old handle URLs still work.
+**Task 9 acceptance checks.** Use the Profile v2 AC mapping and delivery checklist. Include three-pin concurrency/eligibility, old-feature migration, pin-only Move, Private/Invite Only isolation, search-scoped Select all, all-or-nothing delete, edit-draft recovery/return, direct-route/second-account/blocked access and existing shared URLs. Record actual iOS/Android checks separately.
 
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
@@ -77,7 +81,7 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.
 
-**19. Ask for a recommendation and receive an answer.** Add asks to the profile, expiry/close behavior and linking the answer on publication. Verify an abandoned draft does not count, and the Private-answer choices behave as specified. Ensure answer counts and metadata respect the viewer’s access.
+**19. Asks — retired Nov 30 (Profile v2 Q1).** Do not build Ask records, AskCard, Ask sheet, Past asks, answering entry points, private-answer warning, ask Activity or answer-notification settings. Verify their absence in Profile v2 P13 and retire any implementation that has landed since the integration trace.
 
 **20. Send a pick or message.** Start with the text thread and participant-only read/write access, then add pick cards and Pin it in a separate diff. Verify recipient eligibility, blocking, unread sync, and an unavailable card when access to the original changes. Test with a third account that cannot read the thread.
 

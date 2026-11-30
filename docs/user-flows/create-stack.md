@@ -2,7 +2,7 @@
 
 [Functional spec — Flow 1](../stack-spec.md#flow-1-create-and-publish-a-stack) defines the editor, validation, and publish behavior for Party Mode.
 
-1. Start from **Create**, an existing draft, **Remix**, or **Answer with a stack**. Sign in before entering the editor.
+1. Start from **Create**, an existing draft, or **Remix**. Asks and answering an Ask are retired by Profile v2 (Agreed Nov 30). Sign in before entering the editor.
 2. **Build:** opens with the caret in the title (60), optional description (160) and one empty selected numbered pick. Up to five sections (title 40) and 15 picks; each heading 80, optional subheading 100, up to three tags (20 each), and two links. Enter moves heading → its subheading → next existing pick, adding only at a section's end. Done closes; empty picks are pruned. Backspace removes blank picks and section headings. Long-press drag preserves stable IDs and a selected section has ↑/↓. Location sets one optional city (80) for the Stack.
 3. **Finalize:** an expanding feed-card preview on cream, with theme only on its band and badge. Theme, Privacy (Public default) and Category (optional, up to two) open attached panels. ‹ Edit keeps all content and returns to Build.
 4. **Publish:** requires a title, at least one pick, valid section titles/content and valid limits. The server enforces those rules. Build marks problems; faded Publish explains the first on tap. Missing title opens the title sheet. Confirmed publication consumes the draft and shows Share your Stack, Start another stack and Done.
