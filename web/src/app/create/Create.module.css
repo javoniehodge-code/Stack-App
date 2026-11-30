@@ -2209,3 +2209,15 @@ button.tagChip {
   font-weight: 800;
   color: oklch(22% 0.04 300);
 }
+
+/* Finalize's "Not saved · Retry", just above Edit and Publish; takes no room until a save fails. */
+.fzSaveRow {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  background: oklch(99.5% 0.01 95);
+}
+.fzSaveRow:not(:empty) {
+  padding: 8px 20px 0;
+  border-top: 1px solid oklch(91.8% 0.025 95);
+}

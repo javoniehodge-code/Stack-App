@@ -305,6 +305,44 @@ await shot("v5-finalize");
   );
 }
 
+// V5-11: a failed autosave on Finalize shows Not saved · Retry by Edit and Publish (the top stays step-only); Retry
+// saves it without leaving Finalize or publishing, and a refresh has the setting.
+{
+  const before = content(id)?.theme?.color ?? null;
+  const writes = [];
+  const onReq = (r) => /\/rest\/v1\/(rpc\/publish|stacks)/.test(r.url()) && r.method() !== "GET" && writes.push(r.url());
+  page.on("request", onReq);
+  let failed = 0;
+  await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? (failed++, r.abort("internetdisconnected")) : r.fallback()), { times: 1 });
+  await page.getByRole("button", { name: "Theme colour 2" }).click();
+  const retry = page.getByRole("button", { name: /Not saved · Retry/ });
+  const shown = await retry.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  const notSaved = (content(id)?.theme?.color ?? null) === before;
+  const where = await page.evaluate(() => {
+    const b = [...document.querySelectorAll("button")].find((x) => x.textContent.includes("Not saved · Retry"));
+    const f = [...document.querySelectorAll("footer")].pop();
+    const rb = b?.getBoundingClientRect(), fb = f?.getBoundingClientRect();
+    return { above: !!rb && !!fb && rb.bottom <= fb.top + 0.5 && fb.top - rb.bottom < 24, inView: !!rb && rb.bottom <= innerHeight };
+  });
+  const header = clean(await page.locator("header").first().innerText());
+  await shot("v5-not-saved");
+  if (shown) await retry.click();
+  const savedNow = await untilDraft(id, (c) => c?.theme?.color && c.theme.color !== before);
+  const gone = await retry.waitFor({ state: "detached", timeout: 10000 }).then(() => true).catch(() => false);
+  const stillFinalize = (await card().count()) === 1 && page.url().includes(`/drafts/${id}`);
+  page.off("request", onReq);
+  const pressedColour = async () => page.getByRole("button", { name: "Theme colour 2" }).getAttribute("aria-pressed");
+  const bandBefore = await card().locator("[class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page.reload();
+  await card().waitFor({ timeout: 10000 });
+  const afterReload = (await pressedColour()) === "true" && (await card().locator("[class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor)) === bandBefore;
+  check(
+    "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows just above Edit and Publish (the top stays 2/2 · Finalize) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has colour 2 on the card",
+    failed === 1 && shown && notSaved && where.above && where.inView && header === "2/2 · Finalize" && savedNow && gone && stillFinalize && writes.length === 0 && afterReload,
+    JSON.stringify({ before, failed, shown, notSaved, where, header, savedNow, gone, stillFinalize, writes, afterReload }),
+  );
+}
+
 // V5-9: until V6 the theme, privacy and category controls are on Finalize; a new colour recolours only the band.
 {
   const bg = () =>

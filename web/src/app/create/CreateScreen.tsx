@@ -1775,7 +1775,16 @@ export default function CreateScreen({
     </svg>
   );
 
+  // A failed autosave: tapping it saves again (the same flush as Save draft and Exit use).
+  const retryButton = (
+    <button className={s.retry} onClick={() => requireAuth(() => void flush(), "Sign in to keep this draft.")}>
+      <span aria-hidden>⚠️</span>
+      Not saved · Retry
+    </button>
+  );
+
   // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
+  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
   const header = step === "review" ? (
     <header className={`${s.header} ${s.fzTop}`}>
       <span className={s.stepPill}>2/2 · Finalize</span>
@@ -1793,10 +1802,7 @@ export default function CreateScreen({
         </div>
         <div className={s.status} role="status" aria-live="polite">
           {save === "error" ? (
-            <button className={s.retry} onClick={() => requireAuth(() => void flush(), "Sign in to keep this draft.")}>
-              <span aria-hidden>⚠️</span>
-              Not saved · Retry
-            </button>
+            retryButton
           ) : (
             <>
               <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
@@ -2606,6 +2612,10 @@ export default function CreateScreen({
                 )}
               </>
             )}
+          </div>
+          {/* Finalize has no save status at the top (AC-7.1), so a failed save shows here, by Edit and Publish. */}
+          <div className={s.fzSaveRow} role="status" aria-live="polite">
+            {save === "error" && retryButton}
           </div>
           <footer className={`${s.footer} ${s.fzFooter}`} data-edit={target ? "" : undefined}>
             <button
