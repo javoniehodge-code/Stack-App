@@ -1,0 +1,29 @@
+# Profile v2 delivery checklist
+
+**Queued after create-flow completion.** The [plan](profile-v2-plan.md) defines scope, order, dependencies and security checks. [Source acceptance checks](../project/party-mode/profile-v2/04-ACCEPTANCE-CHECKS.md) retain their original AC IDs. Check a slice only after implementation and relevant verification. Record real-device validation separately.
+
+- [x] Versioned handoff imported, source assets preserved, code traced, target spec/flow docs reconciled, task dependencies and starter prompt prepared.
+- [x] User decisions recorded: Select replaces bottom nav; Select all with a query selects matches only, including below the fold.
+- [ ] P13 Asks retirement verified against current main; remove any reachable implementation found at that time.
+- [ ] P1a Owner header/menu and existing destinations.
+- [ ] P1b Missing settings foundations and completed menu destinations.
+- [ ] P2/P3 Tabs and Connect with real data.
+- [ ] P4a Tiles/list rows for existing Stack, Saved, Repost and draft data.
+- P4b removed: buckets are removed for now (decided Nov 30), so there is nothing to build.
+- [ ] P5a Three Public pins, legacy-feature migration, atomic eligibility and profile-only ordering.
+- [ ] P5b Stacks dropdown, visibility lists and per-device layout.
+- [ ] P6 Hold/right-click/keyboard menu and pinned-only Move.
+- [ ] P8 Draft tiles, profile-to-Build entry and correct editor return.
+- [ ] P7 Atomic Select/delete for Stacks and drafts, navigation replacement and confirmed search scope.
+- [ ] P12 Search, unsave and selection integration.
+- [ ] P9 Visitor profile, access roles, Follow/Share/Block/Report.
+- [ ] P10 Manage stacks retired after replacements; old bookmarks/fallbacks handled.
+- [ ] P11 Final docs/test reconciliation against completed code.
+- [ ] Real iOS Safari validation recorded with device/browser/version.
+- [ ] Real Android Chrome validation recorded with device/browser/version.
+
+## Verification log
+
+| Slice | Commit/environment | Checks and results | Device gaps |
+| --- | --- | --- | --- |
+| Handoff integration | main `c5b7ca2`; documentation branch | Source hash/count, document links and diff checks recorded in PR | No app code changed; implementation/device checks pending |

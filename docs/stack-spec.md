@@ -4,6 +4,8 @@ Nov 24, 2026 · @Jay
 
 Create-flow revision agreed Nov 29, 2026. The [v4 implementation plan](create-flow-v4-plan.md) tracks delivery against the imported [handoff](../project/party-mode/create-flow-v4/README.md). These are target requirements; pending tasks are not shipped behavior. Open design decisions and source conflicts are recorded in the plan.
 
+Profile revision agreed Nov 30, 2026. The [Profile v2 plan](profile-v2-plan.md) and [versioned handoff](../project/party-mode/profile-v2/README.md) define the queued profile work, including retirement of Asks, Manage stacks and Featured. Create-flow work remains the active priority until completed. Profile requirements below are target behavior, not a claim that the UI has shipped.
+
 This spec defines what Stack v1 (Party Mode) does from each user's point of view, so a coding agent can build it without the design thread. It covers the creator and visitor journeys, the full Stack lifecycle, and every screen in the current mockups.
 
 ## Scope and how to read this
@@ -17,7 +19,7 @@ This spec defines what Stack v1 (Party Mode) does from each user's point of view
 - **Decision needed (D-n):** a choice about publishing, privacy, access or someone's work. All are now decided; see Decisions for me.
 - **Conflict (C-n):** the mockup does something an agreed decision or another rule contradicts. See Conflicts.
 
-**In scope for v1.** Creating, editing, publishing and deleting Stacks; visibility (Public, Unlisted, Private); per-pick micro-tags and themes; Home feed, Explore and search; profiles (your own, and the public profile everyone else sees); Save, Like, Repost, Comment, Follow; sharing as a Reels/TikTok video and a link-in-bio web page; asks on profiles; Inbox (Activity and Messages); sign-in with Google or an email code; profile photos; settings, blocking and reporting; the content rules for every Stack.
+**In scope for v1.** Creating, editing, publishing and deleting Stacks; visibility (Public, Unlisted, Private); per-pick micro-tags and themes; Home feed, Explore and search; profiles (your own, and the public profile everyone else sees); Save, Like, Repost, Comment, Follow; sharing as a Reels/TikTok video and a link-in-bio web page; Inbox (Activity and Messages); sign-in with Google or an email code; profile photos; settings, blocking and reporting; the content rules for every Stack.
 
 **Out of scope for v1 (Agreed).** Quarterly Wrapped (designed but hidden; keep the code path off). Per-pick replies. Changes ported from Project Louie.
 
@@ -29,16 +31,15 @@ Every object below needs a server-side record. The mockup keeps everything in br
 
 | Object | Key fields | Rules |
 | --- | --- | --- |
-| User | id, verified email, sign-in methods (Google, email code), name, handle (unique, past handles reserved), bio, photo (400×400 crop), socials (X, Instagram, TikTok, Facebook, email), contact button (type + URL), up to 2 featured websites, show follower counts (bool), featured stack id + caption | Handle is the public URL segment. Past handles are kept, redirect, and can't be taken by anyone else (Agreed, D-1). Proposed default: 3–30 characters, letters, numbers, dot and underscore, case-insensitive unique. |
+| User | id, verified email, sign-in methods (Google, email code), name, handle (unique, past handles reserved), bio, photo (400×400 crop), socials (X, Instagram, TikTok, Facebook, email), contact button (type + URL), up to 2 featured websites, show follower counts (bool), up to 3 ordered Public Stack pins (Profile v2; replaces featured Stack/caption) | Handle is the public URL segment. Past handles are kept, redirect, and can't be taken by anyone else (Agreed, D-1). Proposed default: 3–30 characters, letters, numbers, dot and underscore, case-insensitive unique. |
 | Stack | id, owner, title (≤60), description (≤160), theme (emoji + color), is place stack (yes/no), city (optional, ≤80), categories (0–2 from the 12 below; optional), visibility, sections, publishedAt, updatedAt, remixedFrom | Permanent id is its identity; slug is fixed at first publish (Agreed, D-1). No total-character limit; see Content rules. |
 | Section | id, title (≤40, required when the section exists), ordered items (≥1 to publish); no description | Up to 5 per Stack. Items may also sit outside any section. |
 | Pick (line) | **stable id**, format (numbered or bulleted), heading (≤80, required, plain text), subheading (≤100, optional), up to 2 links stored separately (each a URL ≤2,048 + optional display name ≤40; not counted toward limits; Agreed Nov 26), tags (≤3) | Sends and messages point at the pick's permanent id, never at its position (Agreed, C-1). |
 | Micro-tag | fixed set in 5 groups: Highlight (Must-do, Hidden gem, New), Price (Free, `$`, `$$`, `$$$`; pick one), Good for (Kid-friendly, Date night, Solo-friendly, Groups, Veg options), Know before (Cash only, Book ahead, Go early, Walk-in, Expect a line, Quick read, Dense, Great on audio), When (Brunch, Late night, Sunset) | Written from the creator's point of view, not as reactions (Agreed). Creators can also type their own tag (≤20 characters), e.g. "Outdoor seating"; a typed tag has a neutral color. |
 | Draft | id, owner, all Stack fields, step reached, editOf (stack id or null), remixedFrom | Only the owner can see drafts. |
 | Social records | like, save, repost (+ note), comment, follow, block | Each is per user per stack (or per user pair). |
-| Ask | id, author, text, expiresAt, answers (stack ids) | Shown on the asker's profile (D-9). Text ≤100, open 1 or 3 days. |
 | Message | thread, sender, either text or a pick card | Inbox › Messages. |
-| Activity | recipient, actor, type (like, comment, remix, save, repost, ask, follow), stack, read | Inbox › Activity. A follow has no stack; one per follower per person (Agreed). |
+| Activity | recipient, actor, type (like, comment, remix, save, repost, follow), stack, read | Inbox › Activity. A follow has no stack; one per follower per person (Agreed). |
 
 **Categories (Agreed).** A Stack can have up to 2 of these 12 categories; they are optional (Agreed Nov 27). They power Explore tiles, topic chips and search; creators can't type their own.
 
@@ -93,7 +94,7 @@ Example item: **Café Regina** · "Excellent iced coffee and a small patio." · 
 | Unlisted | Anyone with the link; people who have it can pass it on | No |
 | Private | Only the owner | No |
 
-**On screen it's called Invite Only (Agreed Nov 30).** Every label for the Unlisted visibility reads **Invite Only**: Finalize's Privacy panel and tab, the "Who can see this stack?" sheet, the share sheet, Manage stacks and the profile. This spec says "Unlisted" for the same setting, and the stored value stays `unlisted`. Sentences use lower case ("Now invite only · link only").
+**On screen it's called Invite Only (Agreed Nov 30).** Every label for the Unlisted visibility reads **Invite Only**: Finalize's Privacy panel and tab, the "Who can see this stack?" sheet, the share sheet and the profile. The combined owner list is labelled **Private & Invite Only**. This spec says "Unlisted" for the same setting, and the stored value stays `unlisted`. Sentences use lower case ("Now invite only · anyone with the link can view").
 
 A creator's public profile shows only Public Stacks and gives no sign of anything else: no Unlisted or Private titles, thumbnails or counts. The stack count visitors see counts Public Stacks only. There is no "Private view / Public view" toggle (Agreed, removed): the owner always sees their own profile with everything they own, and everyone else always gets the public profile at /{handle}.
 
@@ -101,7 +102,7 @@ Known limit: v1 can't do "only my friends can view this." Unlisted links can spr
 
 **No XP or levels (Agreed).** There are no points, levels or level-up moments anywhere in v1.
 
-**Other records (Agreed through the new screens).** Ask: owner, text (≤100), duration (1 or 3 days), createdAt, closedAt, answer Stack ids; up to 3 open per user. Report: reporter, kind (stack, comment, account), target, reason (one of 7), details (≤500; required for Something else), createdAt, status; one per reporter per target. Message thread: two participants, messages (text ≤1,000 or a pick card), read state per participant.
+**Other records (Agreed through the new screens).** Report: reporter, kind (stack, comment, account), target, reason (one of 7), details (≤500; required for Something else), createdAt, status; one per reporter per target. Message thread: two participants, messages (text ≤1,000 or a pick card), read state per participant.
 
 ## Global rules
 
@@ -109,7 +110,7 @@ These apply to every flow unless a flow says otherwise.
 
 **Navigation (Agreed).** A floating bottom bar with five items, left to right: Home, Explore, Create (centre, yellow +), Profile, Inbox. Inbox shows an unread badge (Activity unread + unread message threads, capped at "9+"). Opening Inbox clears the badge; it counts again what arrives after that (Agreed Nov 29, like Instagram). Tapping a bar item resets the back history and opens that tab's root. The bar is hidden on Stack detail and inside Create. Everywhere else it stays fixed at the bottom, full size, while scrolling (see Bottom navigation on mobile below).
 
-**Back.** Every pushed screen (Stack detail, another user's profile, Manage stacks, Settings, Blocked accounts) has a Back control that returns to the exact previous screen, scroll position and tab. Back must sit below the device status bar and stay tappable (Agreed fix). With no history (for example a deep link), Back goes to Home.
+**Back.** Every pushed screen (Stack detail, another user's profile, Settings, Blocked accounts) has a Back control that returns to the exact previous screen, scroll position and tab. Back must sit below the device status bar and stay tappable (Agreed fix). With no history (for example a deep link), Back goes to Home.
 
 **URLs (Agreed).** Every screen has a URL so refresh and shared links work:
 
@@ -122,7 +123,7 @@ These apply to every flow unless a flow says otherwise.
 | Own profile tabs | `/me`, `/me/saved`, `/me/reposts`, `/me/drafts` |
 | Create / edit | `/new`, `/drafts/{id}`, `/{handle}/{slug}/edit` |
 | Inbox | `/inbox`, `/inbox/messages` |
-| Settings | `/settings`, `/settings/blocked`, `/settings/stacks` |
+| Settings | `/settings`, `/settings/blocked`; retired `/settings/stacks` bookmarks redirect to the relevant owner-profile list |
 
 **URL rules (Agreed).**
 
@@ -140,7 +141,6 @@ Link rules (Agreed, D-1): every Stack has a permanent internal id, and the URL i
 | Publish, Save draft, keep draft on exit | Sign in to publish / save / keep this draft. |
 | Like, Save, Repost, Comment, Follow | Action-specific line, e.g. "Sign in to save stacks to your profile." |
 | Send a pick | Sign in to send picks. |
-| Answer an ask | Sign in to answer with a stack. |
 | Profile tab | Profile shows "Sign in to see your profile" with a Sign in / Create account button. |
 
 The modal offers **Sign in / Create account** and **Not now**. After a successful sign-in, the action the user tried runs automatically (Agreed behaviour in the mockup). Not now closes the modal and changes nothing.
@@ -185,7 +185,7 @@ The modal offers **Sign in / Create account** and **Not now**. After a successfu
 | 1024 px and up (desktop) | Left rail, 232 px: logo, Home, Explore, Inbox (badge), Profile, yellow **Create a stack** button, your account at the bottom | Main column plus a right sidebar where listed below |
 
 - **Stack page:** theme banner across the top with the emoji wallpaper and Back; the Stack card (max 680 px) overlaps the banner; a 300 px right sidebar stays in view while scrolling, holding Share, Remix and the Like / Save / Repost / Comments counts, the author card with Follow, and "More from {name}". The left rail shows on Stack pages on desktop (it's hidden on phones).
-- **Profile:** large photo, name, handle, counts, bio, Follow / Connect / Share in one header row; the Asking card sits to the right; tabs below; Stacks in a 3-column grid of cards.
+- **Profile:** Follow (visitor) and ⋯ in the header, tabs below, 3–4 tiles per row on tablet/desktop, tabs fitting without arrows, right-click opening the tile menu. Profile v2 supplies the phone visuals; a fuller desktop design pass is later.
 - **Home:** feed column (max 640 px) with For you / Following at the top; the right sidebar holds People to follow.
 - **Explore:** search bar, Trending as 3 cards across, Categories as a 4-column grid showing 8 tiles plus "More categories · 4 more" (phones show 6 plus 6).
 - **Sheets become centered dialogs** (max 480 px wide) on tablet and desktop. The share sheet, sign-in, report and confirm sheets open as dialogs over the current page. The Create flow is a full page on every size (see Build handoff).
@@ -212,7 +212,7 @@ A Stack is private to its owner until Publish. After that, every saved change is
 
 A signed-in user turns an idea into a published Stack in two steps: Build and Finalize. Nothing is visible to anyone else until Publish succeeds.
 
-**Who and where.** Any signed-in user. Entry points: Create (+) in the nav bar; "Answer with a stack" on an ask (Flow 9); opening a draft from Profile › Drafts or Manage stacks › Drafts; Remix (see C-4). Signed-out users get the sign-in modal first and land on Build after signing in.
+**Who and where.** Any signed-in user. Entry points: Create (+) in the nav bar; opening a draft from Profile › Drafts; Remix (see C-4). Signed-out users get the sign-in modal first and land on Build after signing in.
 
 **Start (Agreed Nov 29).** Create opens directly into Build. The caret is in the title field ("Name your Stack", 60 characters, one line). Below it are the optional description (160 characters) and one empty selected numbered pick. Enter moves title → description → first pick. The title may stay empty while building; the preview uses "Untitled Stack" until Publish asks for a title. Progress reads "1/2 · Build". There are no separate Title or Description screens. Older drafts at those steps reopen on Build, with their content preserved.
 
@@ -271,8 +271,7 @@ The owner can edit, change visibility or delete a Stack at any time. Saved edits
 **Who and where.** The owner only. Entry points:
 
 - On their own Stack detail, the visibility pill ("Public ▾") opens the Stack settings sheet.
-- In Manage stacks, each row's visibility pill opens the same sheet. The row's share icon opens Flow 4.
-- A saved edit draft in Profile › Drafts or Manage stacks › Drafts reopens the editor with those edits.
+- A saved edit draft in Profile › Drafts reopens the editor with those edits.
 
 **Stack settings sheet.** Title of the Stack; **Edit stack**; "Who can see this stack?" with Public, Unlisted and Private; **Delete stack**.
 
@@ -280,7 +279,7 @@ The owner can edit, change visibility or delete a Stack at any time. Saved edits
 
 **Edit stack (Agreed Nov 29).** Editing mirrors creation: Build → Finalize → **Publish**. Load published content, location, links and tags on Build with "Editing a published stack" and "No changes yet" / "Unsaved changes". Finalize starts from the saved theme, privacy and categories. Publish validates the same rules and atomically applies the owner's changes to the existing Stack and slug, then shows Published. It does not resurface the Stack in feeds or change profile order. Only title, description or pick changes mark it Updated; metadata-only changes do not. Save, Save changes, Save & exit, Save & share and Share update are removed from the editor. The note sheet, seven-day cooldown and update-note banners are removed. Previously stored activity and sort timestamps must not be rewritten merely to remove this feature. Conflict confirmation is required before replacing a newer version; see the v4 plan's implementation prerequisites.
 
-**Backing out.** Closing the editor with no changes returns to Manage stacks. Closing with changes keeps them as an edit draft ("Unsaved edits to a published stack") and toasts "Changes saved as a draft". The published Stack does not change until Publish succeeds. Refreshing restores the edit draft (same autosave as Flow 1).
+**Backing out.** Closing an edit opened from the Stack page with no changes returns to that Stack page. Closing with changes keeps an owner-only edit draft. Profile v2 shows it as an ordinary Draft tile; opening it from Profile › Drafts and exiting returns to Drafts. Preserve the create-flow save/error/history behavior, with Profile-entry draft return copy "Draft saved". The published Stack does not change until Publish succeeds. Refreshing restores the edit draft (same autosave as Flow 1).
 
 **What other people see after a save.**
 
@@ -311,16 +310,16 @@ When the user tries to share a Private Stack from anywhere, the settings sheet o
 
 ### Delete
 
-**Delete stack** changes to "Tap again to delete" on the first tap; the second tap deletes. If the user is on that Stack's detail, they go back one screen. Toast "Stack deleted". The Stack disappears from the profile, Manage stacks, feeds, search, other people's Saved and Reposts, and featured status is cleared. Its link shows the unavailable page.
+**Delete stack** changes to "Tap again to delete" on the first tap; the second tap deletes. If the user is on that Stack's detail, they go back one screen. Toast "Stack deleted". The Stack disappears from the profile (including profile pins), feeds, search, other people's Saved and Reposts. Profile v2 also offers confirmed Delete stack from a tile action sheet and confirmed bulk Delete N; bulk deletion is atomic (all or nothing). Its link shows the unavailable page.
 
-Drafts are deleted from Profile › Drafts or Manage stacks › Drafts with **Delete**. Proposed default: show a 5-second Undo toast, because today it is instant and has no undo.
+Drafts are deleted from Profile › Drafts by press and hold › Delete draft, or Select drafts › Delete N, after confirmation (Profile v2). Deleting an edit draft leaves the live Stack unchanged. Bulk deletion is all or nothing.
 
 **Test examples.**
 
 - Edit a Public Stack's third pick, Finalize, Publish. A visitor reloading the shared link sees the new text. The Stack and its surviving picks keep their IDs and the Stack keeps its profile/feed position.
 - Change only theme, privacy or categories on Finalize and Publish. The shared link shows the new choices, Updated is not added, and Published offers Share your Stack, Start another stack and Done.
 - Make a Stack Private. Its link in a signed-out browser shows the unavailable page, and it is gone from Explore search.
-- Edit, then close without saving. The live Stack is unchanged and Manage stacks › Drafts shows "Unsaved edits to a published stack".
+- Edit, then close without saving. The live Stack is unchanged and Profile › Drafts shows the unpublished edit as an ordinary Draft tile.
 
 ## Flow 3: Open a Stack as a visitor (shared link or in-app)
 
@@ -373,7 +372,7 @@ Visiting never requires an account. Every action that writes data triggers the s
 
 Share turns a Stack into either a vertical video for Reels/TikTok or a link-in-bio web page, both in the platform's style (Agreed). Sharing never changes the Stack or its visibility.
 
-**Who and where.** Anyone who can see a Public or Unlisted Stack; sharing doesn't require sign-in (Proposed default). Entry points: Share on a feed or Explore card, Share on Stack detail, Share on the Published screen, the share icon in Manage stacks, "Share the whole stack instead" in the send sheet. For a Private Stack the owner gets the Stack settings sheet with "This stack is private. Make it public or unlisted to share it."; nobody else can reach a Private Stack.
+**Who and where.** Anyone who can see a Public or Unlisted Stack; sharing doesn't require sign-in (Proposed default). Entry points: Share on a feed or Explore card, Share on Stack detail, Share on the Published screen, Share in the Profile v2 tile action menu, "Share the whole stack instead" in the send sheet. For a Private Stack the owner gets the Stack settings sheet with "This stack is private. Make it public or unlisted to share it."; nobody else can reach a Private Stack.
 
 The share sheet opens on **🎬 Reels / TikTok**; a segmented control switches to **🔗 Link page**. Close (×) dismisses it.
 
@@ -445,7 +444,7 @@ Tapping the card body or "See all" opens the Stack detail. **Like** toggles and 
 
 The bucket list (pinning picks, statuses, check-offs, Home's bucket list) and bucket management (bucket pages, the bucket editor, Profile › Buckets) are removed for now (decided Nov 30). Flow numbers after them are kept so references stay valid.
 
-## Flow 8: Profiles, remix, settings and Manage stacks
+## Flow 8: Profiles, remix and settings
 
 A user's own profile shows everything they own. Everyone else sees the public profile: the other-user layout with Public content only (Agreed). There is no switch between the two.
 
@@ -453,24 +452,31 @@ A user's own profile shows everything they own. Everyone else sees the public pr
 
 **Who and where.** The signed-in owner, from Profile in the nav bar. Signed out, the tab shows "Sign in to see your profile · Create a free account to save your lists, follow people, and track your remixes." with **Sign in / Create account**.
 
-- **Top bar:** the stack. wordmark and a share icon that opens the profile share sheet. No view toggle (Agreed, removed).
-- **Header:** photo, name, @handle, "N Stacks · N Followers · N Following", bio, **Edit profile**, **Connect ▾** (dropdown of their links, "No links added yet", **Edit links**).
-- **Tabs:** Stacks, Saved, Reposts, Drafts (with a count badge).
-- **Stacks (Agreed: no "All stacks" view; designed):** the Stacks tab itself is a dropdown. It opens on Public and reads **Stacks ▾**; tapping it again opens a menu: **🌐 Public** ("What visitors see", count, ✓ when selected), **🔒 Private & unlisted** ("Only you see this list", count), a divider, **Reorder** and **Manage stacks**. Choosing Private & unlisted changes the tab to **🔒 Private ▾** and shows one note above the grid: "Only you see this list. Unlisted stacks open for anyone with the link." Its tiles are labelled Unlisted or Private; Public tiles carry no label. There is no extra row of buttons. Reorder shows a yellow bar "↕ Reordering public stacks" (or private) with **Done**. The arrows change the order of the list on screen without changing the other list or any Stack’s visibility. The star features a Public Stack, which stays first in the Public list. Tapping outside the menu closes it. Empty: "No public stacks yet. Visitors see an empty profile until you publish one." / "No private or unlisted stacks."
-- **Feature sheet (Agreed rename from "pin"):** "Feature a stack · Shows at the top of your profile. Change it anytime." Choose a Stack, add a one-line caption ("One line on why this one"), **Save**. Only one featured Stack. Proposed default: only a Public Stack can be featured; if it later becomes Unlisted, Private or deleted, it stops being featured.
-- **Saved:** "Filter saved stacks" box and rows; the ◆ button unsaves. Empty: "Nothing saved yet." / "No saved stacks match."
-- **Reposts:** each row shows the note, title and "Originally curated by @handle · N lines". Empty: "No reposts yet. Tap ↻ on any stack to share it here."
-- **Drafts:** title, "Draft · N lines", **Delete**. Tapping opens the editor. Empty: "No drafts yet."
+- **Top bar (Profile v2, Agreed Nov 30):** stack. wordmark and a ⋯ circle. The profile menu contains Edit profile and Share profile; Account and sign-in and Notifications with a real summary; Allow others to remix your stacks and Blocked accounts; Help center and Terms/privacy; then a separate red Log out button.
+- **Header:** photo, name, @handle, Stack count (all owned published Stacks for the owner; Public only for visitors) and optional follower/following counts, bio. No Edit profile or Connect button and no Asking card.
+- **Tabs:** Stacks ▾, Saved, Reposts, Drafts ▾ (no count), Connect. The pill bar scrolls with edge fades and ‹/› arrows; tapped tabs slide into view. Switching tabs closes menus and ends Select/Move.
+- **Stacks:** two tiles per row on phones, up to 3 Public pins first in the owner's pin order, then first-published date newest first. Edits do not change order. Public pins automatically disappear when a Stack becomes Private, Invite Only or deleted. Existing eligible featured Stack becomes pin 1; caption and Feature sheet retire.
+- **Stacks ▾:** Public (default, count), Private & Invite Only (count), Show as list/grid, Select stacks. The private list reads 🔒 Private ▾ and explains that only the owner sees the list and anyone with an Invite Only link can view that Stack. Use Private/Invite Only tile labels. No Reorder or Manage stacks entry after replacements ship.
+- **Tile actions:** hold ~450ms, right-click or keyboard More actions opens Move (pinned only), Pin to top/Unpin (Public only, max 3), Share and confirmed Delete stack. Move drags only pins; Done persists their order. New pins append; a fourth shows "You can pin up to 3. Unpin one first."
+- **Select:** select current Stacks visibility list or Drafts; check tiles, Select all/Deselect all, Delete N and confirm. With a search, Select all selects matching results only, including below the fold (user decision at integration). Delete is all or nothing; failure keeps selection and says "Couldn't delete. Try again." The red Delete bar temporarily replaces bottom navigation during Select (user decision at integration); exiting restores the existing fixed nav.
+- **Drafts:** same tiles/list, Draft badge, title or Untitled Stack, line count/No items yet and Edited time, newest edited first. Edit drafts of live Stacks are ordinary Draft tiles. Tapping deliberately opens Build with existing content, IDs and edit base version; refresh/direct-link saved-step recovery remains intact. Exit returns to Drafts. Hold offers Edit/Delete draft. Drafts ▾ offers layout and Select drafts.
+- **Saved, Reposts:** matching tiles. Saved bookmark unsaves with "Removed from Saved" without opening. Repost tiles show maker @handle without the note.
+- **Search:** Stacks and Saved show search above the tiles when the current unfiltered list has >6 items. Search matches titles and pick text; clear on tab switch. Hide in Move and for visitors. List/grid preference is per device and per tab (Stacks/Drafts).
+- **Keyboard:** focused tile shows a ⋯ labelled "More actions for {title}"; Enter/Space opens tile, Menu or Shift+F10 opens the menu. Saved bookmark is an independently accessible button. Preserve focus and Reduce Motion.
+- **Desktop/tablet:** 3–4 tiles per row, tabs fitting without arrows, header ⋯ at right, right-click tile menu; fuller design pass later.
+- **Connect:** actual profile links with owner Edit links and no Message button. Owner with no links sees No links yet/Edit links; visitors have no Connect tab when there are no links.
+
+See the [Profile v2 implementation plan](profile-v2-plan.md) for source reconciliation, missing real settings foundations, permission checks, migrations and safe retirement order.
 
 ### Public profile: what everyone else sees (Agreed)
 
-Anyone other than the owner who opens `/{handle}` (signed out, or signed in as someone else) gets the other-user layout: only Public Stacks, the featured Stack, Stacks and Reposts tabs, and follower counts only if the user allows them. Unlisted and Private Stacks, Saved and Drafts never appear. The owner has no preview toggle (Agreed, removed); this public profile exists for everyone else regardless, and the share sheet's Copy link gives the owner the same URL visitors use.
+Anyone other than the owner opening `/{handle}` gets Public Stacks only (Public pins first, then first publication), Public Stack count and follower counts only if allowed. Tabs are Stacks, and Connect only with links. No private titles, previews, counts, Drafts, Saved, Reposts tab, owner dropdown, hold actions or Select. Handle redirects, signed-out behavior and bilateral blocking remain enforced.
 
 ### Another user's profile
 
-Back, share icon, name, handle, counts (if shown), **Follow {first name}** / **Following**, **Connect ▾**, featured Stack, and Stacks / Reposts tabs. Stack cards use the same preview style as the user's own profile (Agreed). Only that user's Public Stacks appear; Reposts show only Stacks the viewer can open (Agreed, C-5). Follow requires sign-in.
+Back, ⋯ (More options), photo, name, handle, permitted counts, bio and Follow {first name}/Following. Follow requires sign-in. Stack tiles match the owner's visual style with Public-only data; no visitor search box (source rules override screenshot 26).
 
-**Profile share sheet.** A profile card ("Find @handle on Stack") with **Copy link**, **Share**, **Save image**, **More**. On one's own profile it also lists **Settings and privacy** and **Log out**. On someone else's it lists **Block**, which asks "Block @handle? They won't be able to see your stacks or find your profile, and you won't see theirs. They won't be notified." with **Block** and **Cancel**. Blocking also unfollows both ways and returns to the previous screen.
+**Profile menu (⋯).** Owner uses the menu above. Visitors see Share profile, Block and Report. Share profile opens the existing Copy link/Share/Save image/More card; account settings and logout belong in the owner's profile menu. Block keeps its existing confirmation, unfollows both ways and returns to the previous screen. Reporting retains the flow below.
 
 ### Edit profile and Edit links
 
@@ -483,7 +489,7 @@ Back, share icon, name, handle, counts (if shown), **Follow {first name}** / **F
 
 Anyone signed in can report a Stack, a comment or an account. Signed-out users get the sign-in sheet first.
 
-- **Entry points:** a ⋯ button at the top of someone else's Stack opens "Report this stack" and "Block @handle". Each comment that isn't your own has a small flag button. Another user's profile share sheet has **Report** next to Block.
+- **Entry points:** a ⋯ button at the top of someone else's Stack opens "Report this stack" and "Block @handle". Each comment that isn't your own has a small flag button. Another user's ⋯ profile menu has **Report** next to Block.
 - **Report sheet:** "Report this stack / comment / account", the item and "@handle won't know who reported it.", and one reason: Spam or scam; Harassment or hate; Nudity or sexual content; Violence or dangerous acts; False or misleading; Copyright or trademark; Something else. Details are optional (up to 500 characters) except for Something else, where they're required. **Send report** is disabled until the form is complete.
 - **After sending:** "Thanks for telling us. We review reports within 24 hours and you'll get an Inbox update. @handle won't know it was you." with **Also block @handle** and **Done**.
 - **Reporting the same thing again** shows "You already reported this. We're reviewing it."
@@ -500,7 +506,7 @@ Agreed: a remix starts with a freshly suggested theme, not the original's. Entry
 
 ### Settings and privacy
 
-Edit profile; Account and sign-in (renamed from "Email and password", Agreed D-8: shows the account email and linked sign-in methods); **Allow others to remix your stacks** (shown as "fork" in the mockup; rename to remix); Manage stack visibility; Blocked accounts (list with **Unblock**; empty: "You haven't blocked anyone. Block someone from the share menu on their profile."); Help center and Terms and privacy policy (designed, in-app screens; the same pages also live on the web at stack.app/help and stack.app/terms so they work signed out). Help center: "How can we help?", a search box (searches every question and answer, shows "N answers", or "No answers for …" when empty), topic chips (Basics, Sharing, Remix, Account, Safety), questions that expand on tap, a "Still stuck?" card with Email support@stack.app (reply within 2 business days), and links to Terms and Privacy. Terms and privacy: a Terms / Privacy switch, title, last-updated date, a short intro, "On this page" links that jump to each numbered section, and legal@stack.app at the end. The prototype wording is placeholder and must be replaced with lawyer-reviewed text before launch. The sign-in sheet's "Terms" and "Privacy Policy" words are links to these pages. **Log out** (back to Home, signed out, toast "Logged out").
+Reached from the ⋯ profile menu (Profile v2). Edit profile; Account and sign-in (renamed from "Email and password", Agreed D-8: shows the account email and linked sign-in methods); **Allow others to remix your stacks** (shown as "fork" in the mockup; rename to remix); Blocked accounts (list with **Unblock**; empty: "You haven't blocked anyone. Block someone from the share menu on their profile."); Help center and Terms and privacy policy (designed, in-app screens; the same pages also live on the web at stack.app/help and stack.app/terms so they work signed out). Help center: "How can we help?", a search box (searches every question and answer, shows "N answers", or "No answers for …" when empty), topic chips (Basics, Sharing, Remix, Account, Safety), questions that expand on tap, a "Still stuck?" card with Email support@stack.app (reply within 2 business days), and links to Terms and Privacy. Terms and privacy: a Terms / Privacy switch, title, last-updated date, a short intro, "On this page" links that jump to each numbered section, and legal@stack.app at the end. The prototype wording is placeholder and must be replaced with lawyer-reviewed text before launch. The sign-in sheet's "Terms" and "Privacy Policy" words are links to these pages. **Log out** (back to Home, signed out, toast "Logged out").
 
 **Delete account (Agreed, designed).** Settings › Account and sign-in › Danger zone › **Delete account** ("Removes your profile and stacks after 30 days").
 
@@ -515,39 +521,26 @@ Edit profile; Account and sign-in (renamed from "Email and password", Agreed D-8
 - **Push notifications:** one switch, off by default. Sent right away for the types switched on below. While off, a note explains that on iPhone, Stack must first be added to the Home Screen (Share › Add to Home Screen), because iPhone Safari only allows web push for Home Screen apps. Turning it on asks the browser for permission; if the user declines, the switch goes back to off with a toast.
 - **Activity emails:** Off / Daily / Weekly (default Weekly). One digest email of everything new for the types switched on; Daily is sent each evening, Weekly on Sunday, and nothing is sent when there's nothing new.
 - **News from Stack:** product-news emails, off by default.
-- **What to notify me about** (applies to push and email): Comments, Messages, New followers, Answers to your asks, Remixes and Likes are on by default; Reposts and Saves are off by default (Agreed).
+- **What to notify me about** (applies to push and email): Comments, Messages, New followers, Remixes and Likes are on by default; Reposts and Saves are off by default (Agreed).
 - **Always sent, can't be turned off:** sign-in codes, account emails (like deletion) and safety emails.
 - Every email has a one-tap unsubscribe link that turns off that email type.
 
-### Manage stacks
-
-Tabs All, Public, Unlisted, Private, Drafts, each with a count and a one-line hint. Stack rows show title, "N lines · visibility · Updated date", a visibility pill (opens Stack settings, Flow 2) and a share icon (hidden for Private). Draft rows show DRAFT, "N lines · publishes as public" or "Unsaved edits to a published stack", and **Delete**. Tapping a row opens the Stack or the draft.
+**Manage stacks: retired by Profile v2.** Remove the screen and its links after the replacement profile/Stack actions and editor return paths work. Existing bookmarks get a safe owner-profile destination. Do not remove functioning actions early.
 
 **Test examples.**
 
-- With 2 Public, 1 Unlisted and 1 Private Stack, open your own profile. Expect the Public list by default. Switch to **Private & unlisted** and expect two tiles labeled Unlisted and Private.
-- Reorder the Private & unlisted list and tap **Done**. Expect the Public order and every Stack’s visibility to stay the same. Repeat from Public with no featured Stack in the test list and verify the Private & unlisted order stays the same. A featured Stack stays first in Public.
-- With 3 Public, 1 Unlisted and 1 Private Stack, open the profile signed out and as another signed-in user. Expect 3 Stacks and no Saved or Drafts tabs.
-- Feature a Stack, then make it Private. Expect it to stop being featured on the public profile.
-- Block a user from their profile. Expect to return to the previous screen and their Stacks to disappear from Home and Explore.
+- Pin three Public Stacks, try a fourth and expect the limit message. Move pins, Done, refresh and expect their order; the remaining Stacks are first-published newest first.
+- Make a pin Private or Invite Only; it is unpinned and disappears from visitor profiles and counts.
+- With 3 Public, 1 Invite Only and 1 Private, owner defaults to 3 Public; visitors see only those 3 and Connect.
+- Search Stacks, Select all, confirm deletion: only matching IDs are removed, atomically. A failed deletion keeps all and retains selection.
+- Open a draft (including edit draft) from Profile at Build; exit to Drafts with the saved content. Direct-link/refresh recovery still works.
+- Block a user from ⋯ and verify bilateral hidden profiles/content.
 
-## Flow 9: Asks, send picks, Inbox
+## Flow 9: Send picks and Inbox
 
-These are the social loops: friends ask for recommendations, people answer with Stacks, send single picks to each other, and see activity on their own Stacks in Inbox.
+People send single picks to each other and see activity on their own Stacks in Inbox.
 
-### Asks (on profiles)
-
-**Where (Agreed, D-9).** Asks live on the asker's profile, not on Home, so people visit each other's pages. An **Asking** card sits under the profile header, above the tabs, on the owner's own profile and on the public profile everyone else sees. Home no longer has an Ask the group section.
-
-**Posting an ask (Agreed).** On their own profile, the owner taps **＋ Ask**. A sheet takes the question (up to 100 characters) and how long it stays open (1 day or 3 days), then **Post**. Proposed default: up to 3 open asks at once. With no open ask, the owner sees a dashed "Need a rec? Ask your followers." card that opens the sheet. Each open ask the owner sees has **Close** (moves it to Past asks if it has answers) and **Delete** (asks for a second tap).
-
-**Who sees it.** Profiles are public, so anyone who opens the profile sees open asks. Proposed default: when someone posts an ask, their followers get an Inbox › Activity item ("Kenji asked: Coffee in San Juan?") that opens Kenji's profile at the ask. That is the only place it's announced; it doesn't appear in feeds.
-
-**The card** shows the question, time left ("⏳ 3h left"), answer count, and the answering Stacks the viewer can open. Visitors see **Answer with a stack** (sign-in required). Proposed default: when an ask expires, it stays on the profile under "Past asks" if it got answers, and disappears if it didn't.
-
-- **Answer with a stack** opens Create at step 1 with the toast "Answering Kenji: name your stack". Agreed (C-6): the draft remembers the ask. Publishing attaches the Stack to the ask, the card changes to "Answered ✓", and the asker gets an Activity item "Dani answered your ask with {Stack}". Abandoning the draft leaves the ask unanswered.
-- **Private answer warning (Agreed; designed).** When the answering Stack is set to Private, tapping Publish first shows a sheet: "Kenji can't see private stacks. Your answer won't show on Kenji's ask, and Kenji won't be notified." Buttons: **Make it Unlisted and publish** (Kenji and anyone with the link can see it; it stays off profiles and discovery), **Make it Public and publish**, **Publish as private anyway** (it isn't attached to the ask), and **Back to editing**. Public and Unlisted answers publish without the warning. Test: answer Kenji's ask with a Private Stack, choose Make it Unlisted, and expect the Stack to appear under Kenji's ask and Kenji to get a notification.
-- Answering your own ask isn't allowed (Proposed default).
+**Asks: removed (Agreed Nov 30, Profile v2 Q1).** No Ask record, AskCard, Ask sheet, Asking card, Past asks, Answer with a stack, private-answer warning, ask Activity type or answer-notification setting is part of the product. Historical references in decision logs/archived sources are retained only as superseded history.
 
 ### Send a pick
 
@@ -567,7 +560,6 @@ These are the social loops: friends ask for recommendations, people answer with 
 
 - Kenji likes a user's Stack. Expect a New Activity item, the Inbox badge +1, and after **Mark all read** both badges cleared.
 - Send "Fuunji" to Kenji. Expect a pick card in Kenji's Messages; Kenji taps Open in stack and lands on Fuunji in its Stack.
-- Tap Answer with a stack on June's ask, then close the editor without content. Expect the ask still unanswered.
 
 ## Flow 10: Sign in, sign up, log out
 
@@ -669,7 +661,7 @@ Build these once; screens are compositions of them. States listed must all exist
 - **SectionHeading:** 4 px ink bar + Outfit 800 label + 2 px rule.
 - **LinkChip:** link icon + custom name or domain.
 - **Avatar:** photo or initials; sizes 16–112 px.
-- **CommentRow** (with inline delete confirm), **NotificationRow**, **AskCard**, **ProgressBar**, **Skeleton** (card and detail shapes), **EmptyState**, **InlineErrorBox** ("Fix N things before publishing"), **SaveStatusPill** (Saving… / Saved just now / Not saved · Retry / No changes yet / Unsaved changes).
+- **CommentRow** (with inline delete confirm), **NotificationRow**, **ProgressBar**, **Skeleton** (card and detail shapes), **EmptyState**, **InlineErrorBox** ("Fix N things before publishing"), **SaveStatusPill** (Saving… / Saved just now / Not saved · Retry / No changes yet / Unsaved changes).
 - **Editor parts:** reuse the existing editor, toolbar, tags, links, draft and publish helpers where they fit. The v4 surfaces are a Location sheet, drag reorder, section arrows, a feed-card preview and attached Theme/Privacy/Category panels. These describe responsibilities, not a requirement to create a component for every name.
 - **Pages built from these:** LinkPage, UnavailablePage, Published screen, and the link preview image renderer.
 
@@ -707,7 +699,7 @@ The example data is made up for testing; use it as seed data and in end-to-end t
 
 **10. A signed-in visitor (desktop).** Kenji opens the same URL on his laptop and gets the **Stack page** layout: banner, Stack card, and a right sidebar with Share, Remix, counts, the author card and More from Renata.
 
-**11. Edit after publication (one week later, phone).** Renata opens Manage stacks › Edit stack. The editor opens at Build with the status "No changes yet". She adds "Tacos Los Alexis" / "Best suadero north of Centro" to Centro and drags El Vilsito to the top. She changes the title to "Late-Night Tacos in Mexico City". The status reads "Unsaved changes".
+**11. Edit after publication (one week later, phone).** Renata opens the Stack from her profile and taps Edit stack. The editor opens at Build with the status "No changes yet". She adds "Tacos Los Alexis" / "Best suadero north of Centro" to Centro and drags El Vilsito to the top. She changes the title to "Late-Night Tacos in Mexico City". The status reads "Unsaved changes".
 
 - The live Stack is replaced. The URL **does not change**: `.../late-night-tacos-in-cdmx` stays (the slug is fixed at first publish, D-1). She taps Finalize and Publish, then sees Published. The Stack keeps its position in feeds and on her profile.
 - The link preview image is regenerated with the new title, and its URL carries the new version so chat apps fetch it fresh.
@@ -745,7 +737,7 @@ Ten places where the current mockup contradicted an agreed decision or a rule ab
 | C-3 | Settings says "Allow others to fork", Activity has a Forks filter, the signed-out profile says "track your forks". | Agreed term is remix ("remix gets a fresh theme"). | Decided: say remix everywhere ("Allow others to remix your stacks", "Remixes", "track your remixes"). |
 | C-4 | Remix logic exists but no button reaches it. | Agreed: remix is in, with a freshly suggested theme. | **Decided: add a Remix button to the Stack detail bottom bar, next to Repost, for non-owners when the owner allows remixing (Flow 8). Remix is in v1.** |
 | C-5 | The Following feed includes followed users' Unlisted and Private Stacks. Explore's Recently added, category samples and featured category include non-public Stacks. Another user's Reposts tab can list Stacks the viewer can't open. | Agreed visibility: Unlisted and Private never appear in feeds or discovery. | Decided: every feed, Explore section, search result and profile list shows only Public Stacks, and never lists a Stack the viewer can't open. |
-| C-6 | "Answer with a stack" marks the ask "Answered ✓" as soon as it's tapped. | An unpublished draft isn't an answer. | Decided: mark answered only on publish, and notify the asker then (Flow 9). |
+| C-6 | "Answer with a stack" marks the ask "Answered ✓" as soon as it's tapped. | An unpublished draft isn't an answer. | Decided: mark answered only on publish, and notify the asker then (Flow 9). Superseded Nov 30: Asks removed from Stack (Profile v2 Q1). |
 | C-7 | The original's remix count goes up when the remix editor opens. | Counts should reflect real remixes. | Decided: count the remix and notify the owner only on publish. |
 | C-8 | The private profile shows a fixed 128 followers; the public view shows 142. | Agreed: public view must look like what visitors see. | Decided: show the real count in both. If the owner hides counts, visitors don't see them; the owner always does. |
 | C-9 | Hidden leftovers: an old public-profile screen ("Previewing your public profile · Done"), the old create editor, a "Contact button" sheet that duplicates Edit links, the Wrapped overlay and banner. | Agreed: public view uses the other-user layout; Wrapped is off; the new create flow replaces the old. | Decided: remove the old public-profile screen, old create editor and Contact button sheet; nothing reaches them. The public profile reuses the other-user layout; the owner's Public view toggle was later removed (Agreed). Keep Wrapped behind a flag that stays off. |
@@ -765,7 +757,7 @@ All ten are decided (latest answers below); every flow above is written to match
 | D-6 | How does "Next time I'm in {city}" work? (Flow 6, removed Nov 30) | A) No location tracking in v1: the pin is grouped under Trips with no automatic reminder. B) Ask for browser location and check it when the app opens. C) Drop the option. | Decided: C. Remove the option; no location use in v1. |
 | D-7 | Are buckets private or public? | — | **Retired Nov 30: buckets were removed.** |
 | D-8 | How do people create accounts and sign in? (Flow 10) | A) Email one-time code. B) Email and password (Settings mentions it). C) Google or Apple sign-in. | Decided: Continue with Google and Continue with email (6-digit code) on one screen; one account per verified email (Flow 10). |
-| D-9 | Who can post an ask, and who sees it? (Flow 9) | A) Any user can post an ask; asks last 1 or 3 days; a simple post sheet gets designed. B) Leave asks out of v1. | **A.** Decided: A, with asks on the asker's profile instead of Home, to drive profile visits (Flow 9). |
+| D-9 | Who can post an ask, and who sees it? (Flow 9) | A) Any user can post an ask; asks last 1 or 3 days; a simple post sheet gets designed. B) Leave asks out of v1. | **A.** Decided: A, with asks on the asker's profile instead of Home, to drive profile visits (Flow 9). Superseded Nov 30: Asks removed from Stack (Profile v2 Q1). |
 | D-10 | Is Like in v1? (Flow 5) Remix is decided: yes (C-4). | A) Yes, as in the current design. B) No; an earlier MVP plan removed likes. | **A.** Decided: keep Likes in v1; they rank Trending in Explore. |
 
 ## Screen-by-screen coverage
@@ -788,14 +780,12 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Repost sheet | Flow 5 | None |
 | Remix sheet | Flow 8 | None |
 | Send sheet | Flow 9 | Who appears as a recipient (Proposed default: mutual follows). |
-| Own profile (Asking card, Stacks, Saved, Reposts, Drafts) | Flows 8, 9 | Follower and following counts aren't tappable; Proposed default keeps them that way in v1. Draft Delete has no undo; Proposed default adds one. |
-| Public profile (with asks) | Flows 8, 9 | None |
-| Another user's profile (Asking card, Stacks, Reposts) | Flows 8, 9 | None |
-| Ask sheet, Asking card, Past asks | Flow 9 | None |
+| Own profile (⋯ menu, Stacks ▾, Saved, Reposts, Drafts ▾, Connect, hold/Select/confirm) | Flow 8; Profile v2 | Implementation queued; see profile-v2-plan.md |
+| Public profile (Public Stacks, Connect) | Flow 8 | Profile v2 queued |
+| Another user's profile (⋯, Follow, Stacks, Connect) | Flow 8 | Profile v2 queued |
 | Private-answer warning sheet | Flow 9 | None |
-| Connect dropdown | Flow 8 | None |
-| Feature sheet | Flow 8 | None |
-| Profile share sheet (own: Copy link, Share, Save image, More, Settings, Log out; other: plus Report and Block) | Flow 8 | Copy link, Share, Save image and More only show toasts. Proposed default: copy the URL, open the device share sheet, download a PNG profile card, open the device share sheet. |
+| Connect tab | Flow 8 | Profile v2 queued |
+| Profile menu ⋯ and separate share card (owner settings/logout; visitor Share/Block/Report) | Flow 8 | Profile v2 queued |
 | Block confirm | Flow 8 | None |
 | Report menu and Report sheet (form, sent, already reported) | Flow 8 | Review and moderation tools are out of scope for v1. |
 | Edit profile, photo menu, Move and scale | Flow 8 | None |
@@ -803,8 +793,7 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Settings and privacy | Flow 8 | Help center and Terms and privacy: designed (in-app screens; placeholder legal wording). |
 | Account and sign-in | Flows 8, 10 | None |
 | Blocked accounts | Flow 8 | None |
-| Manage stacks | Flows 2, 8 | None |
-| Inbox: Activity (incl. ask notifications) | Flow 9 | None |
+| Inbox: Activity | Flow 9 | None |
 | Inbox: Messages thread list, thread with composer | Flow 9 | None |
 | Sign-in sheet (start, email, code, profile setup) | Flow 10 | None |
 | Create: Start (title and description on Build) | Flow 1 | None |
@@ -813,9 +802,9 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Create: title sheet | Flow 1 | None |
 | Create: Published screen | Flow 1 | None |
 | Edit mode: Build → Finalize → Publish | Flow 2 | Existing conflict/recovery protections required |
-| Removed: Home Ask the group, Contact button sheet, old public-profile screen, old create editor, standalone Drafts step, Private account switch, Bold and Paragraph tools | C-9, D-5, D-9, Content rules | Not to be built. Wrapped stays built but switched off. |
+| Removed: Home Ask the group, all Asks, Manage stacks screen, Feature sheet, Contact button sheet, old public-profile screen, old create editor, standalone Drafts step, Private account switch, Bold and Paragraph tools | C-9, D-5, D-9, Content rules | Not to be built. Wrapped stays built but switched off. |
 
-**Required screens and states the design still doesn't show.** Everything listed as missing in the first draft has now been designed (sign-in, Remix, asks, link and unavailable pages, Messages, Private-answer warning, photo picker, reporting, content-rule validation). What remains:
+**Required screens and states the design still doesn't show.** Everything listed as missing in the first draft has now been designed (sign-in, Remix, link and unavailable pages, Messages, photo picker, reporting, content-rule validation). What remains:
 
 - Review tools behind reports (Agreed for v1: simplest option). Every report is sent to a shared support inbox and logged in a spreadsheet (reporter, item, reason, details, time). The team reviews by hand and removes content or suspends accounts directly in the database. No admin screen and no auto-hiding in v1; a light admin page (list of reports with Dismiss, Remove content and Suspend, plus hiding an item after 3 reports) is the planned next step.
 - Done: every sample Stack now uses heading + subheading items ("Name — note" lines were split into the two fields). Older "Name — note" lines, in saved data or when opened in the editor, are converted the same way and never become paragraphs. Item headings show semi-bold everywhere (Stack page, editor, previews), with subheadings regular and gray.
