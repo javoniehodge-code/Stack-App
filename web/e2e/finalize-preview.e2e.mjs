@@ -366,7 +366,7 @@ await shot("v5-finalize");
   const b = await bg();
   let controls = (await page.getByRole("button", { name: "Theme emoji 🌮" }).count()) > 0;
   await fin("privacy");
-  controls &&= (await page.getByRole("button", { name: /^Unlisted/ }).count()) > 0;
+  controls &&= (await page.getByRole("button", { name: /^Invite Only/ }).count()) > 0;
   await fin("category");
   controls &&= (await page.getByRole("button", { name: "Food & Drink" }).count()) > 0;
   check(
@@ -379,7 +379,7 @@ await shot("v5-finalize");
 // V5-8: a refresh on Finalize reopens it with the card; Publish from it publishes with the choices.
 {
   await fin("privacy");
-  await page.getByRole("button", { name: /^Unlisted/ }).click();
+  await page.getByRole("button", { name: /^Invite Only/ }).click();
   await fin("category");
   await page.getByRole("button", { name: "Food & Drink" }).click();
   await untilDraft(id, (c) => c.visibility === "unlisted" && (c.categories ?? []).length === 1);
@@ -392,7 +392,7 @@ await shot("v5-finalize");
     sql(`select row_to_json(x) from (select id, theme_emoji, theme_color, visibility, categories, location from public.stacks where author_id = '${uid}' and title = 'Tacos ${RUN}') x`) || "null",
   );
   check(
-    "V5-8. A refresh on Finalize reopens Finalize with the card (5 picks); Publish publishes it (Your Stack is live) with the 🌮 theme, colour 3, Unlisted, Food & Drink and Mexico City",
+    "V5-8. A refresh on Finalize reopens Finalize with the card (5 picks); Publish publishes it (Your Stack is live) with the 🌮 theme, colour 3, Invite Only, Food & Drink and Mexico City",
     back && headsAfter.length === 5 && live && row?.theme_emoji === "🌮" && row.theme_color === "oklch(84% 0.09 260)" && row.visibility === "unlisted" && row.categories?.join() === "Food & Drink" && row.location === "Mexico City",
     JSON.stringify({ back, heads: headsAfter.length, live, row }),
   );

@@ -197,7 +197,7 @@ await toFinalize();
   await openTab("theme");
   await page.getByRole("button", { name: "Theme colour 3" }).click();
   await openTab("privacy");
-  await page.getByRole("button", { name: /^Unlisted/ }).click();
+  await page.getByRole("button", { name: /^Invite Only/ }).click();
   await openTab("category");
   await page.getByRole("button", { name: "Travel & Places", exact: true }).click();
   await page.keyboard.press("Escape");
@@ -209,7 +209,7 @@ await toFinalize();
   await page.goto(APP + `/s/${sid}`);
   const meta = clean(await page.locator("[class*=pmMeta]").innerText().catch(() => ""));
   check(
-    "V8-3. Publishing theme, privacy and category changes shows Your Stack is live on the Stack's own address; the Stack keeps its id, slug, likes, saves, pick ids, published and updated dates and profile place, has Blue, Unlisted and Food & Drink, Travel & Places, and still says Published; the edit draft is gone",
+    "V8-3. Publishing theme, privacy and category changes shows Your Stack is live on the Stack's own address; the Stack keeps its id, slug, likes, saves, pick ids, published and updated dates and profile place, has Blue, Invite Only and Food & Drink, Travel & Places, and still says Published; the edit draft is gone",
     shown && !!start.slug && path.endsWith(`/${start.slug}`) && r.slug === start.slug && r.likes_count === 1 && r.saves_count === 1 && pickIds(r) === pickIds(start) &&
       r.published_at === start.published_at && r.updated_at === start.updated_at && r.profile_position === start.profile_position && r.shared_at === null &&
       r.theme_color === "oklch(84% 0.09 260)" && r.visibility === "unlisted" && r.categories.join() === "Food & Drink,Travel & Places" && meta.includes("Published") && !meta.includes("Updated") &&
@@ -299,7 +299,7 @@ await toFinalize();
   const shown = await live();
   const r = row(sid);
   check(
-    "V8-7. Privacy changed in the Stack's ⋯ menu after the edit began: Publish shows the conflict and writes nothing; Replace publishes the edit with the edit's privacy (Unlisted)",
+    "V8-7. Privacy changed in the Stack's ⋯ menu after the edit began: Publish shows the conflict and writes nothing; Replace publishes the edit with the edit's privacy (Invite Only)",
     conflict && untouched && shown && r.description === "Where I eat after midnight." && r.visibility === "unlisted",
     JSON.stringify({ conflict, untouched, shown, desc: r.description, vis: r.visibility }),
   );

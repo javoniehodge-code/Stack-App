@@ -232,7 +232,7 @@ check("5. Finalize has no Order card; a pick moved up on Build keeps its new pla
 
 // 6. Who can see this stack.
 await fin(page, "privacy");
-await page.getByRole("button", { name: /^Unlisted/ }).click();
+await page.getByRole("button", { name: /^Invite Only/ }).click();
 await untilDraft(id, (c) => c.visibility === "unlisted");
 check("6. Privacy saves the choice", content(id).visibility === "unlisted");
 

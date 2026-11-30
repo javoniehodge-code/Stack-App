@@ -135,7 +135,7 @@ const UNTITLED = "Untitled draft";
 /** Finalize › Privacy, worded as in the design. */
 const FINAL_PRIVACY: [Visibility, string, string][] = [
   ["public", "Public", "Anyone can find it on your profile and in search"],
-  ["unlisted", "Unlisted", "Hidden from your profile and discovery. Anyone with the link can view."],
+  ["unlisted", "Invite Only", "Hidden from your profile and discovery. Anyone with the link can view."],
   ["private", "Private", "Only you can view it"],
 ];
 /** Finalize's settings bar (create flow v4, V6): the tabs, the colour names its Theme tab shows (as in the design) and
@@ -149,7 +149,7 @@ const COLOUR_NAMES: Record<string, string> = {
   "oklch(85% 0.1 340)": "Pink",
   "oklch(88% 0.12 110)": "Lime",
 };
-const PRIVACY_TAB: Record<Visibility, string> = { public: "🌐 Public", unlisted: "🔗 Unlisted", private: "🔒 Private" };
+const PRIVACY_TAB: Record<Visibility, string> = { public: "🌐 Public", unlisted: "🔗 Invite Only", private: "🔒 Private" };
 const PANEL_TITLES: Record<FinTab, string> = { theme: "Theme", privacy: "Who can see this", category: "Category" };
 const FULL_CATEGORIES = "Pick up to 2 categories. Remove one first.";
 const FULL_ITEMS = `${MAX_ITEMS} of ${MAX_ITEMS} items · remove one to add another`;

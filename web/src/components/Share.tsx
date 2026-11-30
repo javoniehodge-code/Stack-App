@@ -101,7 +101,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
         {unlisted && (
           <div className={sh.unlisted}>
             <VisIcon value="unlisted" size={14} color="oklch(54% 0.16 45)" />
-            Invite only · only people with this link can view
+            Invite Only · only people with this link can view
           </div>
         )}
         <button className={sh.copyRow} onClick={copy}>

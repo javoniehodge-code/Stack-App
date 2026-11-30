@@ -215,7 +215,7 @@ const stackId = sql(`select id from public.stacks where author_id = '${uid}' and
   const id6 = await openDraft(`Save fails ${RUN}`, [pick("Orinoco")]);
   // A change waiting to be saved, so publishing saves the draft first.
   await page.locator("[data-fz-tab=privacy]").click();
-  await page.getByRole("button", { name: /^Unlisted/ }).click();
+  await page.getByRole("button", { name: /^Invite Only/ }).click();
   await page.keyboard.press("Escape");
   await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? r.abort("internetdisconnected") : r.fallback()));
   await publishBtn().click();
@@ -229,7 +229,7 @@ const stackId = sql(`select id from public.stacks where author_id = '${uid}' and
   const live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   const row = sql(`select visibility from public.stacks where author_id = '${uid}' and title = 'Save fails ${RUN}'`);
   check(
-    "V7-6. A draft save that fails: Couldn't publish with the save wording, Try again and Keep editing, Not saved · Retry, no Stack; Try again publishes exactly one Stack (Unlisted kept)",
+    "V7-6. A draft save that fails: Couldn't publish with the save wording, Try again and Keep editing, Not saved · Retry, no Stack; Try again publishes exactly one Stack (Invite Only kept)",
     text === "📡 Couldn't publish Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again. Try again Keep editing" &&
       retryPill && none && live && stacksTitled(`Save fails ${RUN}`) === 1 && row === "unlisted" && !draftExists(id6),
     JSON.stringify({ text, retryPill, none, live, row }),

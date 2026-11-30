@@ -231,6 +231,11 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - The Published screen already met V10 (new and edit paths, Share's address and privacy, Start another, Done); `published.e2e.mjs` 8/8 covers it with signed-out, second and blocked accounts and at 320–430 px and a desktop.
   - Full set on the final code: published 8/8, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45 (AC-12.2's links: checks 12–15), location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the guard, callback, old-draft recovery and reconcile-guard tests, and the 7 database tests.
   - Not checked on real iOS Safari or Android Chrome (no devices); Chromium emulation only.
+- [x] One name for the `unlisted` setting on screen: **Invite Only** (decided Nov 30; it was "Unlisted" in Finalize and "Invite only" on the share sheet). The stored value stays `unlisted`. Checks, written before coding:
+  - N-1: Finalize's Privacy panel offers Public, Invite Only and Private, and its tab reads 🔗 Invite Only (settings-panels V6-5, V6-8, V6-10, V6-12; the other suites that pick it).
+  - N-2: at 320 px the tab's 🔗 Invite Only stays inside its tab (settings-panels V6-14).
+  - N-3: an Invite Only Stack's share sheet says "Invite Only · only people with this link can view", and no "Unlisted" shows on the Published screen, the share sheet, the Stack page or Manage stacks (published V10-6).
+  - The database still stores `unlisted` (edit-publish V8-3, settings-panels V6-5).
 - [ ] Real-device validation of the whole create/edit flow (iOS Safari, Android Chrome): **pending**. Not done for any of V1–V10, which were verified in Chromium phone emulation only. Use `docs/phone-testing-checklist.md` and record results in its table. It includes the production two-device check for the edit-conflict fix.
 
 ## Finalize › Preview (agreed Nov 29, replaced by V5 on Nov 30)

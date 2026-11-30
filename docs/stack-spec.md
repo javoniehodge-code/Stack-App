@@ -95,6 +95,8 @@ Example item: **Café Regina** · "Excellent iced coffee and a small patio." · 
 | Unlisted | Anyone with the link; people who have it can pass it on | No |
 | Private | Only the owner | No |
 
+**On screen it's called Invite Only (Agreed Nov 30).** Every label for the Unlisted visibility reads **Invite Only**: Finalize's Privacy panel and tab, the "Who can see this stack?" sheet, the share sheet, Manage stacks and the profile. This spec says "Unlisted" for the same setting, and the stored value stays `unlisted`. Sentences use lower case ("Now invite only · link only").
+
 A creator's public profile shows only Public Stacks and gives no sign of anything else: no Unlisted or Private titles, thumbnails or counts. The stack count visitors see counts Public Stacks only. There is no "Private view / Public view" toggle (Agreed, removed): the owner always sees their own profile with everything they own, and everyone else always gets the public profile at /{handle}.
 
 Known limit: v1 can't do "only my friends can view this." Unlisted links can spread, and Private is owner-only. If sharing with chosen people becomes a common request, that justifies adding restricted sharing later.
