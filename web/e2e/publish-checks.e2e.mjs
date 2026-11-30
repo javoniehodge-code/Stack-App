@@ -170,9 +170,11 @@ check("3. Tapping it anyway publishes nothing and says the first problem (+1 mor
 
 // 4. Fixing them: back to Build to remove the empty section's heading and shorten the description.
 await page.getByRole("button", { name: "Back", exact: true }).click();
+// No trash since V4: the empty section's heading is cleared and removed with Backspace.
 await page.getByRole("textbox", { name: "Section title" }).click();
-await page.getByRole("button", { name: "Remove heading" }).click();
-await page.getByRole("button", { name: "Done", exact: true }).last().click().catch(() => {});
+await page.getByRole("textbox", { name: "Section title" }).fill("");
+await page.keyboard.press("Backspace");
+await page.getByRole("button", { name: "Done", exact: true }).last().click({ timeout: 3000 }).catch(() => {});
 await untilDraft(id, (c) => !(c.sections ?? []).some((s) => s.label === "Roma Norte"));
 await page.getByLabel("Description").fill("x".repeat(150));
 await page.getByRole("button", { name: "Finalize" }).click();

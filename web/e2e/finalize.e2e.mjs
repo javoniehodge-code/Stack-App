@@ -203,14 +203,17 @@ await page.getByRole("button", { name: "Travel & Places" }).click();
 await untilDraft(id, (c) => (c.categories ?? []).length === 2);
 check("4b. Tapping a picked category removes it, and it can be picked again", content(id).categories.join() === "Food & Drink,Travel & Places");
 
-// 5. Order: move a pick up from Finalize.
-await page.getByRole("button", { name: "Move Los Cocuyos up" }).click();
+// 5. Order: Finalize has no Order card since V4; a pick is moved up on Build (Alt+↑ here), and Finalize keeps it.
+const noOrderCard = !(await page.getByText("Order", { exact: true }).count());
+await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByText("Los Cocuyos", { exact: true }).click();
+await page.keyboard.press("Alt+ArrowUp");
 await untilDraft(id, (c) => c.sections?.[0]?.lines?.[1]?.text === "Los Cocuyos");
-await page.getByText("Move sections (with their picks) and picks up or down.").scrollIntoViewIfNeeded();
-await page.mouse.wheel(0, -260);
-await page.waitForTimeout(300);
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "finalize-cats-order");
-check("5. Order moves a pick up, and the draft keeps the new order", content(id).sections[0].lines.map((l) => l.text).join() === "Orinoco,Los Cocuyos,El Huequito");
+check("5. Finalize has no Order card; a pick moved up on Build keeps its new place in the draft", noOrderCard && content(id).sections[0].lines.map((l) => l.text).join() === "Orinoco,Los Cocuyos,El Huequito");
 
 // 6. Who can see this stack.
 await page.getByRole("button", { name: /^Unlisted/ }).click();
@@ -293,8 +296,8 @@ await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {
 const meta9 = await metaText(page);
 check("9b. A Stack that isn't about a place shows the date and its category at the bottom, no city", meta9 === `Published ${TODAY} · Food & Drink`, meta9);
 
-// 10. Order with two populated sections: a section's arrow moves the whole section, its title and its picks. The new
-//     order survives a refresh and publishing.
+// 10. Two populated sections: the selected Condesa heading's ↑ moves only the heading, past Baltra (agreed Nov 30: a
+//     heading moves by itself; Finalize › Order is gone). The new grouping survives a refresh and publishing.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Two areas");
 await page.getByRole("button", { name: "Section", exact: true }).click();
@@ -313,24 +316,26 @@ const id10 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 const shape = (secs) => (secs ?? []).filter((x) => x.label || x.lines?.length).map((x) => `${x.label}:${x.lines.map((l) => l.text).join("+")}`).join(" | ");
 await untilDraft(id10, (c) => shape(c.sections) === "Roma Norte:Licorería Limantour+Baltra | Condesa:Departamento");
 const before10 = shape(content(id10).sections);
-await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByRole("button", { name: "Move section Condesa up" }).click();
-await untilDraft(id10, (c) => shape(c.sections) === "Condesa:Departamento | Roma Norte:Licorería Limantour+Baltra");
+await page.getByRole("textbox", { name: "Section title" }).last().click();
+await page.getByRole("button", { name: "Move heading up" }).click();
+await untilDraft(id10, (c) => shape(c.sections) === "Roma Norte:Licorería Limantour | Condesa:Baltra+Departamento");
 const moved = shape(content(id10).sections);
 await page.reload();
-await page.getByRole("button", { name: "Move section Condesa up" }).waitFor({ timeout: 10000 }).catch(() => {});
-const rows = (await page.locator("[class*=orderText]").allInnerTexts()).join(",");
+await page.getByText("Departamento", { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+const rows = await page.evaluate(() =>
+  [...document.querySelectorAll("[data-row-id]")].map((el) => el.querySelector("textarea[aria-label='Section title']")?.value ?? (el.querySelector("[class*=__head]")?.textContent ?? "").trim()).join(","),
+);
 check(
-  "10a. With two populated sections, Condesa's up arrow moves the section with its pick above Roma Norte and its two picks; a refresh keeps the order",
-  before10 === "Roma Norte:Licorería Limantour+Baltra | Condesa:Departamento" && moved === "Condesa:Departamento | Roma Norte:Licorería Limantour+Baltra" && rows === "Condesa,Departamento,Roma Norte,Licorería Limantour,Baltra" &&
-    (await page.getByRole("button", { name: "Move section Condesa up" }).isDisabled()),
+  "10a. With two populated sections, Condesa's ↑ moves only its heading up past Baltra (Baltra joins Condesa, the picks keep their order); a refresh keeps it",
+  before10 === "Roma Norte:Licorería Limantour+Baltra | Condesa:Departamento" && moved === "Roma Norte:Licorería Limantour | Condesa:Baltra+Departamento" && rows === "Roma Norte,Licorería Limantour,Condesa,Baltra,Departamento",
   `${moved} · rows: ${rows}`,
 );
+await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const pub10 = shape(stackRow(id10)?.sections);
-check("10b. Publishing keeps the new section order, each with its picks", pub10 === "Condesa:Departamento | Roma Norte:Licorería Limantour+Baltra", pub10);
+check("10b. Publishing keeps the new grouping, each section with its picks", pub10 === "Roma Norte:Licorería Limantour | Condesa:Baltra+Departamento", pub10);
 
 // 11. Editing a published Stack follows the same steps as creating (agreed Nov 27): the picks, then Finalize, which
 //     starts from the Stack's choices and has Back, Save & exit, and Save & share.

@@ -138,6 +138,19 @@ export function editDraftToDraft(r: DraftRecord, live: Draft): Draft {
 }
 
 /** A drafts row → the editor's starting point. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Gives every line saved before picks had ids a `pendingId`, on the server, before the editor opens. The editor would
+ * otherwise make a new id for such a line both while the server renders the page and again in the browser, and the
+ * page would point at the server's (so the line couldn't be found to focus or drag). It isn't the line's `id`, so the
+ * editor still sees an older line and converts it as before. Lines that have an id keep it.
+ */
+export function withPickIds(d: Draft): Draft {
+  if (d.sections.every((sec) => sec.lines.every((l) => typeof l.id === "string" && UUID_RE.test(l.id)))) return d;
+  return { ...d, sections: d.sections.map((sec) => ({ ...sec, lines: sec.lines.map((l) => (typeof l.id === "string" && UUID_RE.test(l.id) ? l : { ...l, pendingId: crypto.randomUUID() })) })) };
+}
+
 export function recordToDraft(r: DraftRecord): Draft {
   const c = r.content ?? {};
   const style = c.style === "bulleted" ? "bulleted" : "numbered";

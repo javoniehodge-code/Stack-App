@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1, V2 and V3 are delivered (see their status below); V4–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V4 are delivered (see their status below); V5–V10 are pending.
 
 ## Start here
 
@@ -175,6 +175,38 @@ Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remo
 Implement long-press drag, the scroll-cancel threshold, edge auto-scroll, drop feedback, section grouping rules and Alt+↑/↓. Confirm IDs, links, tags and text travel with the pick across sections. Reuse current movement helpers where their semantics match. Decide whether a dependency is required only after that trace.
 
 Acceptance is AC-5.1–5.3, AC-6.1–6.3 and AC-3.3. Check the first/last positions, ungrouped picks, whole-section moves, scroll without drag, cancellation and refresh. Remove Edit/reorder/delete modes and Finalize Arrange only once their replacement paths are present. Document how keyboard and assistive users perform the same moves without a long-press gesture.
+
+**Decisions (Nov 30), replacing the design where they differ:**
+
+- **Drag shows the result as it happens.** While a pick or heading is dragged, the rows it passes slide up or down to make room, so the list looks as it will after the drop. A pink line marks exactly where it will land. The design's prototype overlapped rows and left a stray gap; that isn't copied.
+- **A section heading moves by itself**, by drag and by its ↑/↓ arrows. Its picks never move with it: the picks below a heading belong to it, so moving the heading changes which picks it holds. This replaces AC-6.2's whole-section swap and the plan's "sections carry their picks" (and Finalize › Order, which moved whole sections, goes).
+
+**Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone:
+
+- V4-1 (AC-5.1): press and hold pick 03 for about 0.3 s: it lifts (a white card with a shadow). Dragging it up, the picks it passes slide down to make room and a pink line shows where it will land. Releasing at the top makes it 01 and the others renumber. The drop leaves nothing selected; its id, text, link and tags are unchanged; the new order autosaves.
+- V4-2 (AC-5.2): moving more than 8px before the hold completes starts no drag (nothing lifts, the order is unchanged), so the page can scroll. A plain tap still selects the pick.
+- V4-3 (AC-5.3): a pick dragged below a section heading joins that section, and one dragged above the first heading becomes ungrouped.
+- V4-4: dragging a section heading moves only the heading. Every pick keeps its place in the list, and the picks now below the heading are its picks.
+- V4-5: dragging near the bottom edge of a long list scrolls it, and the drop lands where the line shows.
+- V4-6: Alt+↑ / Alt+↓ moves a focused pick one place, across a heading at a section's edge, and moves a focused heading by itself one pick. This is the keyboard and assistive path; the selected heading's buttons are another.
+- V4-7 (AC-6.1): a selected heading shows ↑ and ↓ (32px, 2px ink outline) and no trash. With ungrouped picks above, ↑ moves the heading up past one pick, which joins its section. ↓ on the last section moves it down past its first pick, which leaves the section.
+- V4-8 (AC-6.2, changed): with two headed sections, ↑ on the second moves only its heading up past the first section's last pick. No whole-section swap.
+- V4-9 (AC-6.3): ↑ is faded (30%) and does nothing on a heading at the very top; ↓ is faded on a last section with no picks.
+- V4-10 (AC-3.3): no Edit button, no Reorder or Delete modes, no trash on any pick or heading, and no Finalize › Order. Removing still works by clearing and Backspace, with the toolbar's Undo (V2).
+- V4-11: draft recovery. After a refresh, the dropped order, headings, ids, text, links and tags are as they were, and so is the Finalize › Preview order.
+- Existing suites keep passing. Steps that used Edit › Reorder/Delete, trash or Finalize › Order move to the replacements.
+
+**Status: delivered Nov 30.**
+
+- **Drag:** press and hold an unselected pick or a section heading for 0.3 s (a light haptic where supported); moving more than 8px first is a scroll. The lifted row is a white card with an ink outline and shadow, and stays within the list. The other rows slide aside (160 ms; none with Reduce Motion) and a 3px pink line marks the landing gap. The landing place follows the finger even past the ends of the list. Near the scroll area's top or bottom edge the list scrolls by itself. The drop selects nothing.
+- **Cancelling and the drag's lifecycle:** Escape, a cancelled touch (`touchcancel`), a cancelled mouse or pen pointer, the window losing focus, the page being hidden and leaving the page all end the gesture without moving anything: no lifted row, line or shifted rows, and auto-scroll stops. A cancelled touch pointer during a touch drag is left to the touch events (some browsers cancel the pointer while the touch goes on). Each gesture has a number, and ending one cancels its hold timer and queued measuring frames, so nothing left over can start a drag after a release, a cancel or leaving the page. A hold that completed isn't a tap, so letting go doesn't select the row. Normal touch scrolling is untouched: scrolling is only blocked while a drag is active.
+- **A heading moves by itself.** `reorderRows` treats picks and headings as one list of rows and regroups: the picks below each heading are its picks; picks above the first heading are ungrouped. Ids, text, links and tags travel untouched.
+- **Keyboard and assistive path:** Alt+↑/↓ on a pick (selected, or a focused row) uses `moveLine`; on a heading it uses `moveHeading`. The selected heading's ↑/↓ buttons (32px, 2px ink outline) use `moveHeading` too, and fade at 30% when no move is possible.
+- **Retired:** the Edit button and its Reorder and Delete modes, the trash on picks and headings, Finalize › Order (`moveSection`, `deleteLine`, `removeSection`, `toggleArrange`, `pickEditMode` and their styles). Removing is by clearing and Backspace with the toolbar's Undo (V2).
+- **Hydration ids:** sections loaded from a draft now get position-based ids (`sec-0`, …), and lines saved before picks had ids get a `pendingId` from the server page (`withPickIds`). Before, both were made separately on the server and in the browser, so the page pointed at ids the editor didn't have, and those rows couldn't be dragged or focused.
+- Reused: `moveLine`, `moveHeading`, `select`/`prune`, `edit()` autosave, the existing focus effect and the selection rules.
+- Checks: new `reorder.e2e.mjs`, V4-1 to V4-13, 13/13. V4-12 cancels an active, auto-scrolling drag by Escape, `touchcancel` and a mouse `pointercancel`. V4-13 lets go, or cancels the touch, while the measuring frames are held, then lets them run. Both check no lifted row, line or scrolling remains, the order is unchanged, and the next drag works. `picks` 45/45 (its Edit-menu delete and reorder checks now use Alt+↓, Backspace and the toolbar's Undo), `finalize` 23/23 (Order now on Build; section step uses the heading's ↑), `publish-checks` 18/18 (heading removed with Backspace), `drafts` 32/32, `build-typing` 15/15, `location` 11/11, `links` 9/9, and the three unit tests.
+- Not verified: real phones (long-press against iOS text selection and the scroll gesture, the haptic). Touch drag is handled through pointer and touch events but was tested with a mouse pointer in Chromium.
 
 ### V5 — Finalize preview and bottom actions
 

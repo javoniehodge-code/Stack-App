@@ -198,7 +198,11 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - Q5 resolved: Save sets the city and marks the Stack a place; Remove clears the city only. `is_place` stays for compatibility. Finalize has no place question.
   - Automated, in Chromium set up as a phone, on the test environment: location 11/11 (new; a city on its own makes a recoverable draft), Finalize 23/23, publish checks 18/18, build-typing 15/15, drafts 32/32, picks 48/48, links 9/9.
   - Not checked on a real phone. The city on Finalize's card waits for V5 (today it's in Finalize › Preview).
-- [ ] V4 Drag, selected-section arrows and keyboard reorder; retire old controls together.
+- [x] V4 Drag, selected-section arrows and keyboard reorder; retire old controls together.
+  - Drag shows the result as it happens: the rows it passes slide aside and a pink line marks where it lands (agreed Nov 30). A section heading moves by itself, by drag, Alt+↑/↓ and its ↑/↓ (agreed Nov 30).
+  - The Edit button, Reorder and Delete modes, trash icons and Finalize › Order are gone.
+  - Automated, in Chromium set up as a phone (mouse pointer), on the test environment: reorder 13/13 (new; includes cancelling an active drag and letting go during setup), picks 45/45, Finalize 23/23, publish checks 18/18, drafts 32/32, build-typing 15/15, location 11/11, links 9/9.
+  - Not checked on a real phone: long-press and drag with a finger, alongside iOS text selection and scrolling.
 - [ ] V5 Expanding Finalize preview and bottom actions.
 - [ ] V6 Theme, Privacy and Category attached panels.
 - [ ] V7 Publish feedback and recovery through the new UI.
