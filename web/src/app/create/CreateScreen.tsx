@@ -153,6 +153,12 @@ const savedLinks = (l: DraftLine): EditLink[] =>
   (Array.isArray(l.links) ? l.links : l.link ? [{ url: l.link, name: l.linkName ?? "" }] : [])
     .filter((k: PickLink) => typeof k?.url === "string" && k.url)
     .map((k: PickLink) => ({ url: k.url, name: k.name ?? "" }));
+/** The selected heading's ↑ / ↓ (V4, screenshot 12). */
+const secArrow = (d: "up" | "down") => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={d === "up" ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"} />
+  </svg>
+);
 const pinIcon = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
@@ -163,11 +169,6 @@ const linkIcon = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
     <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
-  </svg>
-);
-const trashIcon = (stroke: string) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
   </svg>
 );
 
@@ -204,7 +205,8 @@ function toPick(l: DraftLine): Line {
   }
   const legacyUrls = textLinks(text).links;
   return {
-    id: crypto.randomUUID(),
+    // An older line's id is given by the server page (withPickIds), so the server and the browser agree on it.
+    id: l.id && UUID.test(l.id) ? l.id : crypto.randomUUID(),
     text,
     sub: oneLine(l.note ?? "").trim(),
     links,
@@ -343,6 +345,51 @@ function restoreHeading(w: Work, head: { id: string; label: string }, lineIds: s
   return { ...w, sections: secs };
 }
 
+/** A drag in progress (V4): the row being dragged (a pick or a section heading), its place and the place it would
+ *  land among the rows (picks and headings, top to bottom), how far it has moved, and every row's place and height
+ *  (in the scroll area's content) when the drag started. */
+type Drag = {
+  id: string;
+  from: number;
+  to: number;
+  dy: number;
+  h: number;
+  rows: { id: string; top: number; height: number }[];
+  startY: number;
+  bodyTop: number;
+};
+
+/**
+ * Moves one row, a pick or a section heading, to a new place among all the rows (V4, agreed Nov 30). A heading moves by
+ * itself: the picks below each heading are its picks, so moving it changes which picks it holds. Picks above the first
+ * heading are ungrouped. Ids, text, links and tags are untouched.
+ */
+function reorderRows(w: Work, id: string, to: number): Work {
+  type Row = { kind: "sec"; sec: Sec } | { kind: "line"; line: Line };
+  const rows: Row[] = [];
+  for (const sec of w.sections) {
+    if (sec.headed) rows.push({ kind: "sec", sec });
+    for (const line of sec.lines) rows.push({ kind: "line", line });
+  }
+  const from = rows.findIndex((r) => (r.kind === "sec" ? r.sec.id : r.line.id) === id);
+  if (from < 0 || from === to) return w;
+  const [moved] = rows.splice(from, 1);
+  rows.splice(Math.max(0, Math.min(to, rows.length)), 0, moved);
+  const first = w.sections[0];
+  const secs: Sec[] = [];
+  let cur: Sec = { id: first.headed ? uid() : first.id, headed: false, label: "", lines: [] };
+  for (const r of rows) {
+    if (r.kind === "sec") {
+      secs.push(cur);
+      cur = { ...r.sec, lines: [] };
+    } else cur.lines.push(r.line);
+  }
+  secs.push(cur);
+  // The ungrouped part at the top goes when it has no picks (there's always at least one section).
+  const out = secs.filter((x, i) => x.headed || x.lines.length || (i === 0 && secs.length === 1));
+  return { ...w, sections: out.length ? out : [{ id: first.id, headed: false, label: "", lines: [] }] };
+}
+
 /** Removes a section's heading: its picks join the section above, or stay at the top without a heading. */
 function mergeHeading(w: Work, id: string): Work {
   const i = w.sections.findIndex((x) => x.id === id);
@@ -355,8 +402,10 @@ function mergeHeading(w: Work, id: string): Work {
 }
 
 function fromDraft(d: Draft): Work {
-  const sections: Sec[] = d.sections.map((sec, i) => ({ id: uid(), headed: i > 0 || !!sec.label.trim(), label: oneLine(sec.label), lines: sec.lines.map(toPick) }));
-  if (!sections.length) sections.push({ id: uid(), headed: false, label: "", lines: [] });
+  // Ids by position, so the server's HTML and the browser agree on them (a counter runs separately in each, and a
+  // section the page knew by another id couldn't be dragged). Sections added later get uid()'s k-ids.
+  const sections: Sec[] = d.sections.map((sec, i) => ({ id: `sec-${i}`, headed: i > 0 || !!sec.label.trim(), label: oneLine(sec.label), lines: sec.lines.map(toPick) }));
+  if (!sections.length) sections.push({ id: "sec-0", headed: false, label: "", lines: [] });
   return {
     title: d.title === UNTITLED ? "" : oneLine(d.title),
     description: oneLine(d.description),
@@ -585,11 +634,8 @@ export default function CreateScreen({
   const [step, setStep] = useState<Step>(() => editorStep(start));
   const [preview, setPreview] = useState(false);
   const [sel, setSel] = useState<Sel>(opening.line ? { kind: "line", id: opening.line } : null);
-  // Edit mode on the Build step: every line and heading in a box with move buttons, nothing editable.
-  const [arranging, setArranging] = useState(false);
-  // Edit opens a menu: Reorder (move buttons) or Delete (a delete button on each line and heading).
-  const [editMode, setEditMode] = useState<"reorder" | "delete">("reorder");
-  const [editMenu, setEditMenu] = useState(false);
+  // A drag in progress (V4): see startPress / beginDrag.
+  const [drag, setDrag] = useState<Drag | null>(null);
   // The formatting toolbar under the selected line or heading can be tucked away (and brought back).
   const [toolsHidden, setToolsHidden] = useState(false);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
@@ -1071,26 +1117,6 @@ export default function CreateScreen({
     addLine(last.id, null, prev?.format ?? "num");
   }
 
-  /** Edit opens the Reorder / Delete menu (it needs something to edit); Done leaves edit mode. */
-  function toggleArrange() {
-    if (arranging) return setArranging(false);
-    if (!work.sections.some((sec) => sec.headed || sec.lines.some((l) => !isEmpty(l)))) return;
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    setWork((w) => prune(w, null));
-    setSel(null);
-    setEditMenu((m) => !m);
-  }
-
-  /** Enters edit mode for moving or for deleting; it leaves the line being written. */
-  function pickEditMode(mode: "reorder" | "delete") {
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    setWork((w) => prune(w, null));
-    setSel(null);
-    setEditMenu(false);
-    setEditMode(mode);
-    setArranging(true);
-  }
-
   /** The format of the last pick before this section, for its first pick (numbered if there's none). */
   const prevFormat = (sec: Sec): ListFormat => {
     const i = work.sections.findIndex((x) => x.id === sec.id);
@@ -1125,20 +1151,176 @@ export default function CreateScreen({
     });
   }
 
-  /** Deletes a line, with Undo. */
-  function deleteLine(id: string) {
-    const si = work.sections.findIndex((sec) => sec.lines.some((l) => l.id === id));
-    if (si < 0) return;
-    const sec = work.sections[si];
-    const i = sec.lines.findIndex((l) => l.id === id);
-    const line = sec.lines[i];
-    const at = { secId: sec.id, si, prevId: sec.lines[i - 1]?.id ?? null, nextId: sec.lines[i + 1]?.id ?? null };
-    setLastRemoval({ kind: "line", line, at });
-    edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((l) => l.id !== id) })) }));
-    setSel(null);
-    toast("Item deleted", { label: "Undo", run: () => edit((w) => restoreLine(w, line, at)) });
-    if (tagFor === id) setTagFor(null);
+  // ── Drag to reorder (V4, agreed Nov 30) ──
+  // Press and hold a pick or a section heading for 0.3 s, then drag: the rows it passes slide aside to make room and a
+  // pink line shows where it will land. Moving more than 8px before the hold is a scroll, not a drag. Escape cancels.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const dragNow = useRef<Drag | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  // The tap that ends a drag isn't a tap on the row (it doesn't select it).
+  const swallowClick = useRef(false);
+
+  /** A point on screen, as a place in the scroll area's content. */
+  const contentY = (clientY: number) => {
+    const sc = scrollRef.current;
+    return sc ? clientY - sc.getBoundingClientRect().top + sc.scrollTop : clientY;
+  };
+
+  function startPress(e: React.PointerEvent, id: string) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Buttons, links and the toolbar inside a row keep their own taps.
+    const hit = (e.target as HTMLElement).closest("button, a, input, [role=toolbar], [role=menu], [role=button]");
+    if (hit && hit !== e.currentTarget) return;
+    if (press.current) clearTimeout(press.current.timer);
+    pointer.current = { x: e.clientX, y: e.clientY };
+    press.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => beginDrag(id), 300) };
   }
+
+  function beginDrag(id: string) {
+    press.current = null;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    select(null);
+    // Measure once the rows have settled without a selection.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const sc = scrollRef.current;
+        const body = bodyRef.current;
+        if (!sc || !body) return;
+        const top0 = sc.getBoundingClientRect().top;
+        const rows = [...body.querySelectorAll<HTMLElement>("[data-row-id]")].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { id: el.dataset.rowId ?? "", top: r.top - top0 + sc.scrollTop, height: r.height };
+        });
+        const from = rows.findIndex((r) => r.id === id);
+        if (from < 0) return;
+        navigator.vibrate?.(8);
+        const d: Drag = { id, from, to: from, dy: 0, h: rows[from].height, rows, startY: contentY(pointer.current.y), bodyTop: body.getBoundingClientRect().top - top0 + sc.scrollTop };
+        dragNow.current = d;
+        setDrag(d);
+      }),
+    );
+  }
+
+  /** The finger (or pointer) moved: the dragged row follows it, and its landing place is where its middle is. */
+  function dragTo(clientY: number) {
+    const d = dragNow.current;
+    if (!d) return;
+    // The lifted row stays within the list: from the first row's top to the last row's bottom.
+    const first = d.rows[0];
+    const last = d.rows[d.rows.length - 1];
+    const own = d.rows[d.from];
+    const raw = contentY(clientY) - d.startY;
+    const dy = Math.max(first.top - own.top, Math.min(last.top + last.height - own.top - own.height, raw));
+    // Where it lands follows the finger, even past the ends of the list (so the first and last places can be reached).
+    const middle = own.top + d.h / 2 + raw;
+    const to = d.rows.filter((r, i) => i !== d.from && r.top + r.height / 2 < middle).length;
+    const next = { ...d, dy, to };
+    dragNow.current = next;
+    setDrag(next);
+  }
+
+  /** Lets go: the row moves to where the line was (or, cancelled, stays). Nothing is selected by the drop. */
+  function endDrag(drop: boolean) {
+    if (press.current) {
+      clearTimeout(press.current.timer);
+      press.current = null;
+    }
+    const d = dragNow.current;
+    if (!d) return;
+    dragNow.current = null;
+    setDrag(null);
+    swallowClick.current = true;
+    setTimeout(() => (swallowClick.current = false), 400);
+    if (drop && d.to !== d.from) edit((w) => reorderRows(w, d.id, d.to));
+  }
+
+  // Window-wide pointer and touch handlers, so the drag keeps going outside the row. They call the latest render's
+  // functions through this ref.
+  const dragHandlers = useRef<{ move: (x: number, y: number) => void; end: (drop: boolean) => void }>({ move: () => {}, end: () => {} });
+  useEffect(() => {
+    dragHandlers.current = {
+      move: (x, y) => {
+        pointer.current = { x, y };
+        const p = press.current;
+        if (p) {
+          if (Math.hypot(x - p.x, y - p.y) > 8) {
+            clearTimeout(p.timer);
+            press.current = null;
+          }
+          return;
+        }
+        dragTo(y);
+      },
+      end: (drop) => endDrag(drop),
+    };
+  });
+  useEffect(() => {
+    const move = (e: PointerEvent) => dragHandlers.current.move(e.clientX, e.clientY);
+    // While dragging, a finger moving doesn't scroll the page.
+    const touch = (e: TouchEvent) => {
+      if (dragNow.current) e.preventDefault();
+      const t = e.touches[0];
+      if (t) dragHandlers.current.move(t.clientX, t.clientY);
+    };
+    const up = () => dragHandlers.current.end(true);
+    const cancel = () => !dragNow.current && dragHandlers.current.end(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && dragNow.current && dragHandlers.current.end(false);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("touchmove", touch, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("touchend", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("touchmove", touch);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("touchend", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
+  // Near the top or bottom edge of the scroll area, the list scrolls by itself while dragging.
+  const dragging = !!drag;
+  useEffect(() => {
+    if (!dragging) return;
+    let raf = 0;
+    const tick = () => {
+      const sc = scrollRef.current;
+      if (sc && dragNow.current) {
+        const r = sc.getBoundingClientRect();
+        const { x, y } = pointer.current;
+        const v = y > r.bottom - 60 ? Math.min(14, (y - r.bottom + 60) / 3) : y < r.top + 60 ? -Math.min(14, (r.top + 60 - y) / 3) : 0;
+        const before = sc.scrollTop;
+        if (v) sc.scrollTop += v;
+        if (sc.scrollTop !== before) dragHandlers.current.move(x, y);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [dragging]);
+
+  /** A row's place while something is dragged: the dragged row follows the finger, the others slide to make room. */
+  function shiftOf(d: Drag, i: number) {
+    if (i === d.from) return d.dy;
+    const j = i < d.from ? i : i - 1;
+    return ((j < d.to ? j : j + 1) - i) * d.h;
+  }
+  const rowStyle = (id: string): React.CSSProperties | undefined => {
+    const i = drag ? drag.rows.findIndex((r) => r.id === id) : -1;
+    return drag && i >= 0 ? { transform: `translateY(${shiftOf(drag, i)}px)` } : undefined;
+  };
+  /** The pink line: the top of the gap the dragged row would fill, in the picks area. */
+  const dropLineTop = (() => {
+    if (!drag) return 0;
+    const others = drag.rows.map((r, i) => ({ ...r, i })).filter((r) => r.i !== drag.from);
+    if (!others.length) return drag.rows[drag.from].top - drag.bodyTop;
+    const y = drag.to === 0 ? others[0].top + shiftOf(drag, others[0].i) - drag.h : others[drag.to - 1].top + others[drag.to - 1].height + shiftOf(drag, others[drag.to - 1].i);
+    return y - drag.bodyTop;
+  })();
 
   /**
    * Moves a section heading one line up or down, so the line it passes changes section. Past an empty headed
@@ -1174,33 +1356,6 @@ export default function CreateScreen({
       }
       return { ...w, sections: secs };
     });
-  }
-
-  /**
-   * Finalize › Order: moves a whole section, its title and its picks, past the next section up or down. Picks
-   * outside any section stay at the top, so a section doesn't move above them.
-   */
-  function moveSection(id: string, dir: -1 | 1) {
-    edit((w) => {
-      const i = w.sections.findIndex((x) => x.id === id);
-      const j = i + dir;
-      if (i < 0 || !w.sections[i].headed || j < 0 || j >= w.sections.length || !w.sections[j].headed) return w;
-      const secs = [...w.sections];
-      [secs[i], secs[j]] = [secs[j], secs[i]];
-      return { ...w, sections: secs };
-    });
-  }
-
-  /** Removes a section's heading (its lines join the section above), with Undo. */
-  function removeSection(id: string) {
-    const si = work.sections.findIndex((x) => x.id === id);
-    if (si < 0) return;
-    const head = { id, label: work.sections[si].label };
-    const lineIds = work.sections[si].lines.map((l) => l.id);
-    setLastRemoval({ kind: "heading", head, lineIds, si });
-    edit((w) => mergeHeading(w, id));
-    setSel(null);
-    toast("Section header removed", { label: "Undo", run: () => edit((w) => restoreHeading(w, head, lineIds, si)) });
   }
 
   /** Opens the link sheet to edit one of a pick's links (`index`), or to add one (up to 2). */
@@ -1583,7 +1738,6 @@ export default function CreateScreen({
   }
 
   const [stepNum, stepName] = STEPS[step];
-  const allIds = work.sections.flatMap((sec) => sec.lines.map((l) => l.id));
   const clearSel = () => select(null);
   // Moving to the title or description deselects the pick, except an empty one, which stays selected so Enter
   // from the description lands in it (AC-1.2). Removing blank picks on tap-away is V2's.
@@ -1665,8 +1819,7 @@ export default function CreateScreen({
   const keep = (e: React.MouseEvent) => e.preventDefault();
   // While writing, the page gets room to scroll the line up above the keyboard; the footer steps aside while the
   // caret is in the picks.
-  const writing = step === "build" && !!sel && !arranging;
-  const canArrange = arranging || work.sections.some((sec) => sec.headed || sec.lines.some((l) => !isEmpty(l)));
+  const writing = step === "build" && !!sel;
   const fullSections = headedCount(work) >= MAX_SECTIONS;
   const fullItems = lineCount(prune(work, null)) >= MAX_ITEMS;
   const titleCount = counter("", work.title.trim().length, MAX_TITLE);
@@ -1909,6 +2062,7 @@ export default function CreateScreen({
       {step !== "review" && (
         <>
           <div
+            ref={scrollRef}
             className={s.scroll}
             data-writing={writing || undefined}
             onPointerDown={(e) => {
@@ -1986,53 +2140,30 @@ export default function CreateScreen({
 
             {step === "build" && (
               <div
+                ref={bodyRef}
                 className={s.buildBody}
+                data-drag={drag ? "" : undefined}
                 onFocus={() => setInPicks(true)}
                 onBlur={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInPicks(false);
                 }}
               >
-                {canArrange ? (
-                  <div className={s.arrangeRow}>
-                    {editMenu && !arranging && (
-                      <>
-                        <div className={s.editMenuScrim} onClick={() => setEditMenu(false)} aria-hidden />
-                        <div className={s.editMenu} role="menu" aria-label="Edit">
-                          <button role="menuitem" className={s.editMenuItem} onMouseDown={keep} onClick={() => pickEditMode("reorder")}>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(30% 0.006 80)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                              <path d="M8 9.5l4-4 4 4" />
-                              <path d="M8 14.5l4 4 4-4" />
-                            </svg>
-                            Reorder
-                          </button>
-                          <button role="menuitem" className={`${s.editMenuItem} ${s.editMenuDanger}`} onMouseDown={keep} onClick={() => pickEditMode("delete")}>
-                            {trashIcon("oklch(48% 0.16 30)")}
-                            Delete
-                          </button>
-                        </div>
-                      </>
-                    )}
-                    <button className={s.arrangeBtn} data-on={arranging || undefined} onMouseDown={keep} onClick={toggleArrange} aria-haspopup={arranging ? undefined : "menu"} aria-expanded={arranging ? undefined : editMenu}>
-                      {!arranging && (
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <path d="M4.5 19.5h4l10-10-4-4-10 10v4z" />
-                          <path d="M13 7l4 4" />
-                        </svg>
-                      )}
-                      {arranging ? "Done" : "Edit"}
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ height: 4 }} />
-                )}
+                <div style={{ height: 4 }} />
+                {drag && <div className={s.dropLine} style={{ top: dropLineTop - 1.5 }} data-drop-line aria-hidden />}
 
                 {work.sections.map((sec, si) => {
                   const secSel = sel?.kind === "sec" && sel.id === sec.id;
                   return (
                     <div key={sec.id} className={s.section}>
                       {sec.headed && (
-                        <div className={s.sectionHead}>
-                          <div className={s.sectionBox} data-arranging={arranging || undefined}>
+                        <div
+                          className={s.sectionHead}
+                          data-row-id={sec.id}
+                          data-dragging={drag?.id === sec.id || undefined}
+                          style={rowStyle(sec.id)}
+                          onPointerDown={(e) => startPress(e, sec.id)}
+                        >
+                          <div className={s.sectionBox}>
                             <div className={s.sectionRule}>
                               <span className={s.sectionBar} />
                               <textarea
@@ -2040,7 +2171,6 @@ export default function CreateScreen({
                                 data-fid={sec.id}
                                 className={s.sectionInput}
                                 rows={1}
-                                readOnly={arranging}
                                 value={sec.label}
                                 onChange={(e) => {
                                   const r = returnInput(e);
@@ -2055,7 +2185,7 @@ export default function CreateScreen({
                                 onFocus={() => {
                                   // The name as it is now, opening it, is what Undo brings back if it's cleared this time.
                                   if (sec.label.trim()) lastLabel.current.set(sec.id, sec.label);
-                                  if (!arranging && !secSel) select({ kind: "sec", id: sec.id });
+                                  if (!secSel) select({ kind: "sec", id: sec.id });
                                 }}
                                 onBlur={(e) => {
                                   // A finished rename (even one made by deleting words) becomes the name Undo remembers.
@@ -2063,10 +2193,14 @@ export default function CreateScreen({
                                   if (v.trim()) lastLabel.current.set(sec.id, v);
                                 }}
                                 onKeyDown={(e) => {
-                                  if (isReturnKey(e)) {
+                                  // Alt+↑ / Alt+↓: the heading moves by itself, one pick at a time (V4).
+                                  if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                                    e.preventDefault();
+                                    moveHeading(sec.id, e.key === "ArrowUp" ? -1 : 1);
+                                  } else if (isReturnKey(e)) {
                                     e.preventDefault();
                                     enterSec(sec);
-                                  } else if (isBackspaceOnEmpty(e) && !arranging) {
+                                  } else if (isBackspaceOnEmpty(e)) {
                                     e.preventDefault();
                                     backspaceHeading(sec);
                                   }
@@ -2075,30 +2209,25 @@ export default function CreateScreen({
                                 aria-label="Section title"
                               />
                               {secSel && (
-                                <button className={s.headDelete} onMouseDown={keep} onClick={() => removeSection(sec.id)} aria-label="Remove heading">
-                                  {trashIcon("oklch(48% 0.16 30)")}
-                                </button>
-                              )}
-                              {arranging && editMode === "delete" && (
-                                <span className={s.moveBtns}>
-                                  <button className={s.moveBtn} onMouseDown={keep} onClick={() => removeSection(sec.id)} aria-label="Remove heading">
-                                    {trashIcon("oklch(48% 0.16 30)")}
-                                  </button>
-                                </span>
-                              )}
-                              {arranging && editMode === "reorder" && (
-                                <span className={s.moveBtns}>
-                                  <button className={s.moveBtn} onMouseDown={keep} onClick={() => moveHeading(sec.id, -1)} disabled={si === 0} aria-label="Move heading up">
-                                    {arrow("up")}
+                                // ↑ / ↓ move the heading by itself past one pick (agreed Nov 30); faded when it can't move.
+                                <span className={s.secArrows}>
+                                  <button
+                                    className={s.secArrow}
+                                    aria-disabled={si === 0 || undefined}
+                                    onMouseDown={keep}
+                                    onClick={() => si > 0 && moveHeading(sec.id, -1)}
+                                    aria-label="Move heading up"
+                                  >
+                                    {secArrow("up")}
                                   </button>
                                   <button
-                                    className={s.moveBtn}
+                                    className={s.secArrow}
+                                    aria-disabled={(!sec.lines.length && si === work.sections.length - 1) || undefined}
                                     onMouseDown={keep}
-                                    onClick={() => moveHeading(sec.id, 1)}
-                                    disabled={!sec.lines.length && si === work.sections.length - 1}
+                                    onClick={() => (sec.lines.length || si < work.sections.length - 1) && moveHeading(sec.id, 1)}
                                     aria-label="Move heading down"
                                   >
-                                    {arrow("down")}
+                                    {secArrow("down")}
                                   </button>
                                 </span>
                               )}
@@ -2129,18 +2258,29 @@ export default function CreateScreen({
                       {sec.lines.map((l) => {
                         if (l.format === "num") num++;
                         const n2 = String(num).padStart(2, "0");
-                        const isSel = !arranging && sel?.kind === "line" && sel.id === l.id;
+                        const isSel = sel?.kind === "line" && sel.id === l.id;
                         const lastInSec = l.id === sec.lines[sec.lines.length - 1].id;
                         if (!isSel) {
                           return (
                             <div
                               key={l.id}
-                              className={`${s.line} ${lastInSec || arranging ? "" : s.lineDivided}`}
-                              data-arranging={arranging || undefined}
-                              role={arranging ? undefined : "button"}
-                              tabIndex={arranging ? undefined : 0}
-                              onClick={() => !arranging && select({ kind: "line", id: l.id })}
-                              onKeyDown={(e) => !arranging && e.key === "Enter" && select({ kind: "line", id: l.id })}
+                              className={`${s.line} ${lastInSec ? "" : s.lineDivided}`}
+                              data-row-id={l.id}
+                              data-fid={`row-${l.id}`}
+                              data-dragging={drag?.id === l.id || undefined}
+                              style={rowStyle(l.id)}
+                              role="button"
+                              tabIndex={0}
+                              onPointerDown={(e) => startPress(e, l.id)}
+                              onClick={() => !swallowClick.current && select({ kind: "line", id: l.id })}
+                              onKeyDown={(e) => {
+                                // Alt+↑ / Alt+↓ moves the pick one place (V4), keeping it focused.
+                                if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                                  e.preventDefault();
+                                  moveLine(l.id, e.key === "ArrowUp" ? -1 : 1);
+                                  focusId.current = `row-${l.id}`;
+                                } else if (e.key === "Enter") select({ kind: "line", id: l.id });
+                              }}
                             >
                               {marker(l, n2)}
                               <div className={s.lineBody}>
@@ -2160,9 +2300,8 @@ export default function CreateScreen({
                                       <span
                                         key={k.url}
                                         className={s.visit}
-                                        role={arranging ? undefined : "button"}
+                                        role="button"
                                         onClick={(e) => {
-                                          if (arranging) return;
                                           e.stopPropagation();
                                           openLinkSheet(l.id, i);
                                         }}
@@ -2174,29 +2313,17 @@ export default function CreateScreen({
                                   </div>
                                 )}
                               </div>
-                              {arranging && editMode === "delete" && (
-                                <span className={s.moveBtns}>
-                                  <button className={s.moveBtn} onClick={() => deleteLine(l.id)} aria-label="Delete item">
-                                    {trashIcon("oklch(48% 0.16 30)")}
-                                  </button>
-                                </span>
-                              )}
-                              {arranging && editMode === "reorder" && (
-                                <span className={s.moveBtns}>
-                                  <button className={s.moveBtn} onClick={() => moveLine(l.id, -1)} disabled={l.id === allIds[0] && !sec.headed} aria-label="Move item up">
-                                    {arrow("up")}
-                                  </button>
-                                  <button className={s.moveBtn} onClick={() => moveLine(l.id, 1)} disabled={l.id === allIds[allIds.length - 1]} aria-label="Move item down">
-                                    {arrow("down")}
-                                  </button>
-                                </span>
-                              )}
                             </div>
                           );
                         }
                         const hc = counter("heading", l.text.trim().length, MAX_HEADING);
                         const sc = counter("subheading", l.sub.trim().length, MAX_SUBHEADING);
                         const keys = (field: "text" | "sub") => (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+                          // Alt+↑ / Alt+↓ moves the pick one place (V4): the keyboard way to reorder.
+                          if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                            e.preventDefault();
+                            return moveLine(l.id, e.key === "ArrowUp" ? -1 : 1);
+                          }
                           if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                             e.preventDefault();
                             // Shift+Enter does nothing: picks have no line breaks.
@@ -2221,13 +2348,10 @@ export default function CreateScreen({
                           writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste");
                         };
                         return (
-                          <div key={l.id} className={s.lineEdit} data-line-box>
+                          <div key={l.id} className={s.lineEdit} data-line-box data-row-id={l.id}>
                             {/* The selected pick is a white card ending just below Done; its toolbar and tags tray sit
                                 under it, outside (create flow v4, 03 › Build screen). */}
                             <div className={s.pickCard} data-pick-card>
-                            <button className={s.lineDelete} onMouseDown={keep} onClick={() => deleteLine(l.id)} aria-label="Delete item">
-                              {trashIcon("var(--muted-66)")}
-                            </button>
                             <div className={s.lineEditRow}>
                               {marker(l, n2)}
                               <div className={s.lineInputs}>
@@ -2298,7 +2422,7 @@ export default function CreateScreen({
                     </div>
                   );
                 })}
-                {!sel && !arranging && (
+                {!sel && (
                   <button className={s.addItem} aria-disabled={fullItems || undefined} onClick={() => (fullItems ? toast(FULL_ITEMS) : addItem())}>
                     <span className={s.addItemIcon}>
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
@@ -2321,7 +2445,6 @@ export default function CreateScreen({
                 aria-disabled={!n}
                 onClick={() => {
                   if (!n) return toast("Add an item first.");
-                  setArranging(false);
                   setStep("review");
                   clearSel();
                 }}
@@ -2447,62 +2570,6 @@ export default function CreateScreen({
                   </div>
                 </section>
 
-                <section className={s.fzCard} style={{ marginTop: 14 }} aria-labelledby="order-title">
-                  <div id="order-title" className={s.fzLabel}>
-                    Order
-                  </div>
-                  <div className={s.placeHelp}>Move sections (with their picks) and picks up or down.</div>
-                  {(() => {
-                    let k = 0;
-                    const ids = work.sections.flatMap((sec) => sec.lines.filter((l) => !isEmpty(l)).map((l) => l.id));
-                    return work.sections.map((sec, si) => (
-                      <div key={sec.id}>
-                        {sec.headed && (
-                          <div className={s.orderRow} data-section>
-                            <span className={s.orderText}>{sec.label.trim() || "Untitled section"}</span>
-                            <span className={s.moveBtns}>
-                              <button
-                                className={s.moveBtn}
-                                onClick={() => moveSection(sec.id, -1)}
-                                disabled={!work.sections[si - 1]?.headed}
-                                aria-label={`Move section ${sec.label.trim() || si + 1} up`}
-                              >
-                                {arrow("up")}
-                              </button>
-                              <button
-                                className={s.moveBtn}
-                                onClick={() => moveSection(sec.id, 1)}
-                                disabled={!work.sections[si + 1]?.headed}
-                                aria-label={`Move section ${sec.label.trim() || si + 1} down`}
-                              >
-                                {arrow("down")}
-                              </button>
-                            </span>
-                          </div>
-                        )}
-                        {sec.lines
-                          .filter((l) => !isEmpty(l))
-                          .map((l) => {
-                            const label = l.format === "num" ? String(++k).padStart(2, "0") : "•";
-                            return (
-                              <div key={l.id} className={s.orderRow}>
-                                <span className={s.orderNum}>{label}</span>
-                                <span className={s.orderText}>{l.text.trim() || "Untitled item"}</span>
-                                <span className={s.moveBtns}>
-                                  <button className={s.moveBtn} onClick={() => moveLine(l.id, -1)} disabled={l.id === ids[0] && !sec.headed} aria-label={`Move ${l.text.trim() || "item"} up`}>
-                                    {arrow("up")}
-                                  </button>
-                                  <button className={s.moveBtn} onClick={() => moveLine(l.id, 1)} disabled={l.id === ids[ids.length - 1]} aria-label={`Move ${l.text.trim() || "item"} down`}>
-                                    {arrow("down")}
-                                  </button>
-                                </span>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    ));
-                  })()}
-                </section>
                 {problems.length > 0 && (
                   <div className={s.fixBox} role="alert">
                     <div className={s.fixTitle}>{problems.length === 1 ? "Fix this before publishing:" : `Fix ${problems.length} things before publishing:`}</div>

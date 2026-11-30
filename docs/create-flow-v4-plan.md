@@ -176,6 +176,26 @@ Implement long-press drag, the scroll-cancel threshold, edge auto-scroll, drop f
 
 Acceptance is AC-5.1–5.3, AC-6.1–6.3 and AC-3.3. Check the first/last positions, ungrouped picks, whole-section moves, scroll without drag, cancellation and refresh. Remove Edit/reorder/delete modes and Finalize Arrange only once their replacement paths are present. Document how keyboard and assistive users perform the same moves without a long-press gesture.
 
+**Decisions (Nov 30), replacing the design where they differ:**
+
+- **Drag shows the result as it happens.** While a pick or heading is dragged, the rows it passes slide up or down to make room, so the list looks as it will after the drop. A pink line marks exactly where it will land. The design's prototype overlapped rows and left a stray gap; that isn't copied.
+- **A section heading moves by itself**, by drag and by its ↑/↓ arrows. Its picks never move with it: the picks below a heading belong to it, so moving the heading changes which picks it holds. This replaces AC-6.2's whole-section swap and the plan's "sections carry their picks" (and Finalize › Order, which moved whole sections, goes).
+
+**Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone:
+
+- V4-1 (AC-5.1): press and hold pick 03 for about 0.3 s: it lifts (a white card with a shadow). Dragging it up, the picks it passes slide down to make room and a pink line shows where it will land. Releasing at the top makes it 01 and the others renumber. The drop leaves nothing selected; its id, text, link and tags are unchanged; the new order autosaves.
+- V4-2 (AC-5.2): moving more than 8px before the hold completes starts no drag (nothing lifts, the order is unchanged), so the page can scroll. A plain tap still selects the pick.
+- V4-3 (AC-5.3): a pick dragged below a section heading joins that section, and one dragged above the first heading becomes ungrouped.
+- V4-4: dragging a section heading moves only the heading. Every pick keeps its place in the list, and the picks now below the heading are its picks.
+- V4-5: dragging near the bottom edge of a long list scrolls it, and the drop lands where the line shows.
+- V4-6: Alt+↑ / Alt+↓ moves a focused pick one place, across a heading at a section's edge, and moves a focused heading by itself one pick. This is the keyboard and assistive path; the selected heading's buttons are another.
+- V4-7 (AC-6.1): a selected heading shows ↑ and ↓ (32px, 2px ink outline) and no trash. With ungrouped picks above, ↑ moves the heading up past one pick, which joins its section. ↓ on the last section moves it down past its first pick, which leaves the section.
+- V4-8 (AC-6.2, changed): with two headed sections, ↑ on the second moves only its heading up past the first section's last pick. No whole-section swap.
+- V4-9 (AC-6.3): ↑ is faded (30%) and does nothing on a heading at the very top; ↓ is faded on a last section with no picks.
+- V4-10 (AC-3.3): no Edit button, no Reorder or Delete modes, no trash on any pick or heading, and no Finalize › Order. Removing still works by clearing and Backspace, with the toolbar's Undo (V2).
+- V4-11: draft recovery. After a refresh, the dropped order, headings, ids, text, links and tags are as they were, and so is the Finalize › Preview order.
+- Existing suites keep passing. Steps that used Edit › Reorder/Delete, trash or Finalize › Order move to the replacements.
+
 ### V5 — Finalize preview and bottom actions
 
 Build the preview/caption, same-card expand/collapse and fixed Edit/Publish slot. Reuse theme/line presentation while isolating live actions. Keep the current theme/category/privacy choices reachable during this intermediate slice until V6 replaces their controls.

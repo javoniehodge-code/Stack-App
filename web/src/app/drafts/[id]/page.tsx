@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { blankDraft, fetchDraft, recordToDraft } from "@/lib/drafts";
+import { blankDraft, fetchDraft, recordToDraft, withPickIds } from "@/lib/drafts";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import CreateScreen from "../../create/CreateScreen";
 
@@ -17,5 +17,5 @@ export default async function DraftPage({ params }: PageProps<"/drafts/[id]">) {
   const draft = await fetchDraft(sb, viewerId, id);
   if (!draft) notFound();
   if (draft.edit_of) redirect(`/create?edit=${draft.edit_of}`);
-  return <CreateScreen key={`draft-${draft.id}`} initial={recordToDraft(draft)} start={draft.step} startPick={crypto.randomUUID()} />;
+  return <CreateScreen key={`draft-${draft.id}`} initial={withPickIds(recordToDraft(draft))} start={draft.step} startPick={crypto.randomUUID()} />;
 }

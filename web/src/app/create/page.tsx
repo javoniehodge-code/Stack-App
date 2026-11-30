@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { editDraftToDraft, fetchEditDraft, fetchEditTarget } from "@/lib/drafts";
+import { editDraftToDraft, fetchEditDraft, fetchEditTarget, withPickIds } from "@/lib/drafts";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import CreateScreen from "./CreateScreen";
 
@@ -23,5 +23,5 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   const pending = await fetchEditDraft(sb, viewerId, found.target.stackId);
   const initial = pending ? editDraftToDraft(pending, found.live) : found.live;
   const target = pending?.base_version ? { ...found.target, baseVersion: pending.base_version } : found.target;
-  return <CreateScreen key={`edit-${target.stackId}`} initial={initial} start="build" edit={target} />;
+  return <CreateScreen key={`edit-${target.stackId}`} initial={withPickIds(initial)} start="build" edit={target} />;
 }

@@ -229,25 +229,22 @@ check("5c. Removing a link from its pill leaves the other; it can be added back"
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await shot(page, "build");
 
-// 6. Delete has a 5-second Undo (in the message; the toolbar has its own Undo since V2); reorder keeps every pick's id.
-await page.getByRole("button", { name: "Edit", exact: true }).click();
-await page.getByRole("menuitem", { name: "Delete" }).click();
-await page.getByRole("button", { name: "Delete item" }).first().click();
-await until(page, id, (ls) => ls.length === 1);
-const undo = page.locator("[role=status]").getByRole("button", { name: "Undo" });
-check("6a. Deleting a pick shows Item deleted with Undo", (await page.getByText("Item deleted").isVisible()) && (await undo.isVisible()));
-await undo.click();
-await until(page, id, (ls) => ls.length === 2);
-check("6b. Undo brings the pick back with the same id and tags", lines(id)[0]?.id === pickId && lines(id)[0]?.tags?.length === 3);
-await page.getByRole("button", { name: "Done", exact: true }).click();
-await page.getByRole("button", { name: "Edit", exact: true }).click();
-await page.getByRole("menuitem", { name: "Reorder" }).click();
-await page.getByRole("button", { name: "Move item down" }).first().click();
+// 6. Reordering (V4: the Edit menu's Reorder and Delete modes are gone): Alt+↓ on the first pick moves it down, and it
+//    keeps its id, subheading and tags. (Removing a pick, with Undo, is in build-typing.e2e.mjs and reorder.e2e.mjs.)
+await page.getByText("Taquería Orinoco", { exact: true }).click();
+await page.keyboard.press("Alt+ArrowDown");
 await until(page, id, (ls) => ls[1]?.id === pickId);
-check("6c. Reordering moves the pick and keeps its id", lines(id)[1]?.id === pickId && lines(id)[0]?.text === "El Huequito");
-await page.getByRole("button", { name: "Done", exact: true }).click();
-await page.waitForTimeout(5500);
-check("6d. The Undo message is gone after 5 seconds", !(await page.getByText("Item deleted").isVisible()));
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
+check(
+  "6. Alt+↓ moves the pick down and it keeps its id, subheading and tags; there's no Edit button",
+  lines(id)[1]?.id === pickId && lines(id)[0]?.text === "El Huequito" && lines(id)[1]?.note === "Trompo tacos until 3am." && lines(id)[1]?.tags?.length === 3 &&
+    !(await page.getByRole("button", { name: "Edit", exact: true }).count()),
+);
+// Back in the original order for the checks below.
+await page.getByText("Taquería Orinoco", { exact: true }).click();
+await page.keyboard.press("Alt+ArrowUp");
+await until(page, id, (ls) => ls[0]?.id === pickId);
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 
 // 7. Publishing: the stack keeps each pick's id, subheading and tags, and its page shows them.
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -533,29 +530,31 @@ await page.getByRole("textbox", { name: "Item heading" }).fill("Menus");
 await until(page, twoUrls, (ls) => ls[0]?.text === "Menus");
 check("13b. Once the owner removes it, it's no longer listed", !(await page.getByText(leftover).isVisible()) && !lines(twoUrls)[0]?.legacyUrls);
 
-// 14. Delete a pick, edit another, then Undo: only the deleted pick comes back, in its place, and the edit stays.
+// 14. Remove a pick (cleared, then Backspace), edit another, then the toolbar's Undo: only the removed pick comes back,
+//     in its place, and the edit stays (V2/V4: no trash, Undo is in the toolbar).
 const three = await seed(page, uid, {
   title: "Undo",
   sections: [{ label: "", lines: ["A", "B", "C"].map((t) => ({ id: sql("select gen_random_uuid()"), text: t, link: null, format: "num" })) }],
 });
 const ids14 = lines(three).map((l) => l.id);
 await page.getByText("C", { exact: true }).waitFor({ timeout: 10000 });
-await page.getByRole("button", { name: "Edit", exact: true }).click();
-await page.getByRole("menuitem", { name: "Delete" }).click();
-await page.getByRole("button", { name: "Delete item" }).nth(1).click();
+await page.getByText("B", { exact: true }).click();
+await page.getByRole("textbox", { name: "Item heading" }).fill("");
+await page.keyboard.press("Backspace");
+await until(page, three, (ls) => ls.length === 2);
 await page.getByRole("button", { name: "Done", exact: true }).click();
 await page.getByText("C", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("C edited");
-await page.locator("[role=status]").getByRole("button", { name: "Undo" }).click();
+await page.getByRole("button", { name: "Undo", exact: true }).click();
 await until(page, three, (ls) => ls.length === 3 && ls[2].text === "C edited");
 const after14 = lines(three);
 check(
-  "14a. Delete → edit another pick → Undo: the deleted pick is back in its place with its id, and the edit is kept",
-  after14.map((l) => l.text).join() === "A,B,C edited" && after14.map((l) => l.id).join() === ids14.join(),
+  "14a. Remove a pick → edit another pick → Undo: the removed pick is back in its place with its id, and the edit is kept",
+  after14.map((l) => l.text).join() === "A,,C edited" && after14.map((l) => l.id).join() === ids14.join(),
   after14.map((l) => l.text).join(),
 );
 
-// 14b. The same for a removed section title.
+// 14b. The same for a removed section title (cleared, then Backspace).
 const headed = await seed(page, uid, {
   title: "Undo title",
   sections: [
@@ -564,13 +563,13 @@ const headed = await seed(page, uid, {
   ],
 });
 await page.getByText("Second", { exact: true }).waitFor({ timeout: 10000 });
-await page.getByRole("button", { name: "Edit", exact: true }).click();
-await page.getByRole("menuitem", { name: "Delete" }).click();
-await page.getByRole("button", { name: "Remove heading" }).click();
-await page.getByRole("button", { name: "Done", exact: true }).click();
+await page.getByRole("textbox", { name: "Section title" }).click();
+await page.getByRole("textbox", { name: "Section title" }).fill("");
+await page.keyboard.press("Backspace");
+await page.getByRole("button", { name: "Done", exact: true }).first().click().catch(() => {});
 await page.getByText("First", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("First edited");
-await page.locator("[role=status]").getByRole("button", { name: "Undo" }).click();
+await page.getByRole("button", { name: "Undo", exact: true }).click();
 const secsOf = () => JSON.parse(sql(`select content->'sections' from public.drafts where id = '${headed}'`) || "[]").map((x) => `${x.label}:${x.lines.map((l) => l.text).join("+")}`).join(" | ");
 for (let i = 0; i < 60 && secsOf() !== ":First edited | Area 2:Second"; i++) await page.waitForTimeout(250);
 check("14b. Remove a section title → edit a pick → Undo: the title is back over its pick, and the edit is kept", secsOf() === ":First edited | Area 2:Second", secsOf());
