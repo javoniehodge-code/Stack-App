@@ -89,7 +89,7 @@ const page = await ctx.newPage(); // A, the author
 const uid = await signUp(page, "a");
 const ctxB = await browser.newContext(phone);
 const pageB = await ctxB.newPage(); // B, a second account
-const uidB = await signUp(pageB, "b");
+await signUp(pageB, "b");
 const ctxX = await browser.newContext(phone);
 const pageX = await ctxX.newPage(); // X, an account A blocked
 const uidX = await signUp(pageX, "x");
@@ -278,7 +278,7 @@ check(
   );
 }
 
-// V10-6 (privacy): Unlisted shares; Private asks first and stays hidden.
+// V10-6 (privacy): Invite Only (unlisted) shares; Private asks first and stays hidden.
 {
   const setVis = async (v) => {
     await page.getByRole("button", { name: "Finalize" }).click();
@@ -306,11 +306,21 @@ check(
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     return live();
   };
-  const TU = `Unlisted ${RUN}`;
-  const okU = await publishAs(TU, "Unlisted");
+  const TU = `Link only ${RUN}`;
+  const okU = await publishAs(TU, "Invite Only");
   const uidU = idOf(TU);
   await page.getByRole("button", { name: "Share your Stack" }).click();
   const sheetU = await page.getByRole("dialog", { name: "Share stack" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  // One name on screen (Nov 30): Invite Only, never Unlisted.
+  const noteU = sheetU && (await page.getByRole("dialog", { name: "Share stack" }).getByText("Invite Only · only people with this link can view").isVisible());
+  const screensU = [clean(await page.locator("body").innerText())];
+  await page.keyboard.press("Escape");
+  for (const path of [readable(idOf(TU)), "/settings/stacks"]) {
+    await page.goto(APP + path);
+    await page.getByText(TU, { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+    screensU.push(clean(await page.locator("body").innerText()));
+  }
+  const unlistedShown = screensU.some((t) => /Unlisted/.test(t.replaceAll(TU, "")));
   const visU = sql(`select visibility from public.stacks where id = '${uidU}'`);
   const outU = await sees(pageOut, readable(uidU), TU);
   const TP = `Private ${RUN}`;
@@ -325,9 +335,9 @@ check(
   const outP = await sees(pageOut, readable(uidP), TP);
   const bP = await sees(pageB, readable(uidP), TP);
   check(
-    "V10-6. An Unlisted Stack's Share opens the share sheet and its link works signed out; a Private one asks to change its privacy instead of sharing, and its address shows nothing to a signed-out visitor or a second account",
-    okU && visU === "unlisted" && sheetU && outU === "stack" && okP && visP === "private" && asked && noSheetP && outP === "nothing" && bP === "nothing",
-    JSON.stringify({ okU, visU, sheetU, outU, okP, visP, asked, noSheetP, outP, bP }),
+    "V10-6. An Invite Only Stack's Share opens the share sheet, which says Invite Only · only people with this link can view (no Unlisted on the Published screen, share sheet, Stack page or Manage stacks), and its link works signed out; a Private one asks to change its privacy instead of sharing, and its address shows nothing to a signed-out visitor or a second account",
+    okU && visU === "unlisted" && sheetU && noteU && !unlistedShown && outU === "stack" && okP && visP === "private" && asked && noSheetP && outP === "nothing" && bP === "nothing",
+    JSON.stringify({ okU, visU, sheetU, noteU, unlistedShown, outU, okP, visP, asked, noSheetP, outP, bP }),
   );
 }
 

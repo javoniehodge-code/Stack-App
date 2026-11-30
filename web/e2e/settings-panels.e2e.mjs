@@ -186,7 +186,7 @@ await shot("v6-bar");
   );
 }
 
-// V6-5: PRIVACY while Theme is open swaps the panel without closing; Unlisted stays in the draft (nothing published).
+// V6-5: PRIVACY while Theme is open swaps the panel without closing; Invite Only stays in the draft (nothing published).
 {
   await tab("privacy").click();
   await page.waitForTimeout(150);
@@ -194,12 +194,12 @@ await shot("v6-bar");
   await page.waitForTimeout(250);
   const title = clean(await panel().locator("[class*=fzPanelTitle]").innerText());
   await shot("v6-privacy");
-  await panel().getByRole("button", { name: /^Unlisted/ }).click();
+  await panel().getByRole("button", { name: /^Invite Only/ }).click();
   const saved = await untilDraft(id, (c) => c?.visibility === "unlisted");
   check(
-    "V6-5. Tapping PRIVACY with Theme open swaps the panel to Who can see this without closing; Unlisted saves to the draft only (no Stack written) and the tab reads 🔗 Unlisted",
+    "V6-5. Tapping PRIVACY with Theme open swaps the panel to Who can see this without closing; Invite Only saves to the draft only (as unlisted) (no Stack written) and the tab reads 🔗 Invite Only",
     midway && (await isOpen()) && title === "Who can see this" && (await tab("theme").getAttribute("aria-expanded")) === "false" && (await tab("privacy").getAttribute("aria-expanded")) === "true" &&
-      saved && (await tabValue("privacy")) === "🔗 Unlisted" && stackCount() === 0,
+      saved && (await tabValue("privacy")) === "🔗 Invite Only" && stackCount() === 0,
     JSON.stringify({ midway, title, saved, tab: await tabValue("privacy"), stacks: stackCount() }),
   );
 }
@@ -291,8 +291,8 @@ await shot("v6-bar");
   await page.waitForTimeout(350);
   const after = await active();
   check(
-    "V6-8. With the keyboard, opening Privacy puts the focus on its current choice (Unlisted), Tab moves to the next choice, Escape closes it and returns the focus to the tab, and Done (reached by Shift+Tab) does the same",
-    first.inPanel && /^Unlisted/.test(first.label) && next.inPanel && /^Private/.test(next.label) && back.tab === "privacy" && done.done && after.tab === "privacy" && !(await isOpen()),
+    "V6-8. With the keyboard, opening Privacy puts the focus on its current choice (Invite Only), Tab moves to the next choice, Escape closes it and returns the focus to the tab, and Done (reached by Shift+Tab) does the same",
+    first.inPanel && /^Invite Only/.test(first.label) && next.inPanel && /^Private/.test(next.label) && back.tab === "privacy" && done.done && after.tab === "privacy" && !(await isOpen()),
     JSON.stringify({ first, next, back, done, after }),
   );
 }
@@ -331,8 +331,8 @@ await shot("v6-bar");
   const old = await openDraft(`Reading list ${RUN}`, [["", tacos(2)]], { theme: { emoji: "📖", color: BLUE }, categories: [], isPlace: false }, "review");
   const oldValues = [await tabValue("theme"), await tabValue("category")];
   check(
-    "V6-10. A refresh on Finalize keeps 📖 Blue, 🔗 Unlisted and Food +1 and opens with no panel; an older draft with a picked theme and cleared categories opens with 📖 Blue and None",
-    values.join("|") === "📖 Blue|🔗 Unlisted|Food +1" && closed && oldValues.join("|") === "📖 Blue|None",
+    "V6-10. A refresh on Finalize keeps 📖 Blue, 🔗 Invite Only and Food +1 and opens with no panel; an older draft with a picked theme and cleared categories opens with 📖 Blue and None",
+    values.join("|") === "📖 Blue|🔗 Invite Only|Food +1" && closed && oldValues.join("|") === "📖 Blue|None",
     JSON.stringify({ values, closed, oldValues }),
   );
   globalThis.oldDraft = old;
@@ -371,7 +371,7 @@ await shot("v6-bar");
   const live2 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   const row2 = JSON.parse(sql(`select row_to_json(x) from (select id, visibility, categories, theme_emoji, theme_color from public.stacks where author_id = '${uid}' and title = 'Late-night tacos ${RUN}') x`) || "null");
   check(
-    "V6-11. Publishing with theme, privacy and categories untouched works (Public, no categories, a suggested theme); publishing with them set saves 📖 Blue, Unlisted and Food & Drink, Travel & Places on the Stack",
+    "V6-11. Publishing with theme, privacy and categories untouched works (Public, no categories, a suggested theme); publishing with them set saves 📖 Blue, Invite Only and Food & Drink, Travel & Places on the Stack",
     live1 && row1?.visibility === "public" && (row1.categories ?? []).length === 0 && !!row1.theme_emoji &&
       live2 && row2?.visibility === "unlisted" && row2.theme_emoji === "📖" && row2.theme_color === BLUE && row2.categories.join() === "Food & Drink,Travel & Places",
     JSON.stringify({ plain, live1, row1, live2, row2 }),
@@ -406,8 +406,8 @@ await shot("v6-bar");
   await tab("category").waitFor({ timeout: 10000 });
   const cleared = await tabValue("category");
   check(
-    "V6-12. Editing a published Stack shows THEME, PRIVACY and CATEGORY, starting from 📖 Blue, 🔗 Unlisted and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
-    tabs.join() === "theme,privacy,category" && start.join("|") === "📖 Blue|🔗 Unlisted|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "oklch(85% 0.1 340)" && row.visibility === "unlisted" && cleared === "None",
+    "V6-12. Editing a published Stack shows THEME, PRIVACY and CATEGORY, starting from 📖 Blue, 🔗 Invite Only and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
+    tabs.join() === "theme,privacy,category" && start.join("|") === "📖 Blue|🔗 Invite Only|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "oklch(85% 0.1 340)" && row.visibility === "unlisted" && cleared === "None",
     JSON.stringify({ tabs, start, row, cleared }),
   );
 }
@@ -442,7 +442,7 @@ await shot("v6-bar");
 // V6-14: 320 wide: the tabs fit, Entertainment +1 doesn't overflow, and the panel's rows scroll sideways.
 {
   await page.setViewportSize({ width: 320, height: 640 });
-  await openDraft(`Narrow ${RUN}`, [["", tacos(3)]], { categories: ["Entertainment & Culture", "Games & Hobbies"], theme: { emoji: "🎧", color: "oklch(88% 0.12 110)" } });
+  await openDraft(`Narrow ${RUN}`, [["", tacos(3)]], { categories: ["Entertainment & Culture", "Games & Hobbies"], theme: { emoji: "🎧", color: "oklch(88% 0.12 110)" }, visibility: "unlisted" });
   const fit = await page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const bar = document.querySelector("[class*=fzBar]").getBoundingClientRect();
@@ -453,6 +453,7 @@ await shot("v6-bar");
     return { page: document.documentElement.scrollWidth <= vw, bar: bar.left >= 0 && bar.right <= vw, tabs };
   });
   const value = await tabValue("category");
+  const privacy = await tabValue("privacy");
   await openTab("category");
   const rows = await panel().locator("[class*=fzCats]").evaluate((el) => {
     const before = el.scrollLeft;
@@ -465,9 +466,9 @@ await shot("v6-bar");
   await shot("v6-narrow-theme");
   await page.setViewportSize({ width: 390, height: 844 });
   check(
-    "V6-14. At 320 wide the bar and its three tabs fit, Entertainment +1 stays inside its tab, and the Category and emoji rows scroll sideways",
-    fit.page && fit.bar && fit.tabs.every(Boolean) && value === "Entertainment +1" && rows && emojiRow,
-    JSON.stringify({ fit, value, rows, emojiRow }),
+    "V6-14. At 320 wide the bar and its three tabs fit, Entertainment +1 and 🔗 Invite Only stay inside their tabs, and the Category and emoji rows scroll sideways",
+    fit.page && fit.bar && fit.tabs.every(Boolean) && value === "Entertainment +1" && privacy === "🔗 Invite Only" && rows && emojiRow,
+    JSON.stringify({ fit, value, privacy, rows, emojiRow }),
   );
 }
 
