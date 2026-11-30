@@ -5,7 +5,7 @@
 - [x] Versioned handoff imported, source assets preserved, code traced, target spec/flow docs reconciled, task dependencies and starter prompt prepared.
 - [x] User decisions recorded: Select replaces bottom nav; Select all with a query selects matches only, including below the fold.
 - [ ] P13 Asks retirement verified against current main; remove any reachable implementation found at that time.
-- [x] P1a Owner header/menu and existing destinations: the ⋯ menu with Edit profile, Share profile, Account and sign-in, Blocked accounts and Log out; the share card's Public count. `profile-menu.e2e.mjs` 11/11; full set passes. Connect ▾ stays until P2/P3; Notifications, remix, Help and Terms are P1b.
+- [x] P1a Owner header/menu and existing destinations: the ⋯ menu with Edit profile, Share profile, Account and sign-in, Blocked accounts and Log out; the share card's Public count. `profile-menu.e2e.mjs` 12/12 (with P1a-4b, Tab kept inside the menu); full set passed before that fix. Connect ▾ stays until P2/P3; Notifications, remix, Help and Terms are P1b.
 - [ ] P1b Missing settings foundations and completed menu destinations.
 - [ ] P2/P3 Tabs and Connect with real data.
 - [ ] P4a Tiles/list rows for existing Stack, Saved, Repost and draft data.

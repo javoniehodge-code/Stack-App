@@ -170,6 +170,40 @@ await more().waitFor();
   );
 }
 
+// P1a-4b: Tab and Shift+Tab stay inside the open menu (its first row is Edit profile, its last Log out), both ways round.
+{
+  await openMenu();
+  const where = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return { inside: !!el?.closest("[role=dialog]"), text: (el?.innerText || el?.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim() };
+    });
+  const start = await where();
+  await page.keyboard.press("Shift+Tab");
+  const back = await where();
+  await page.keyboard.press("Tab");
+  const fwd = await where();
+  // All the way round forwards, then backwards: focus never leaves the menu.
+  const steps = [];
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press("Tab");
+    steps.push(await where());
+  }
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press("Shift+Tab");
+    steps.push(await where());
+  }
+  const open = await isOpen();
+  await page.keyboard.press("Escape");
+  await settle();
+  const returned = (await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "Profile menu";
+  check(
+    "P1a-4b. Tab and Shift+Tab stay inside the open menu: Shift+Tab on the first row (Edit profile) goes to Log out, Tab on Log out goes back to Edit profile, and seven Tabs each way never leave it; Escape then closes it and focus returns to ⋯",
+    /Edit profile/.test(start.text) && back.inside && back.text === "Log out" && fwd.inside && /Edit profile/.test(fwd.text) && steps.every((x) => x.inside) && open && returned,
+    JSON.stringify({ start, back, fwd, left: steps.filter((x) => !x.inside).map((x) => x.text), open, returned }),
+  );
+}
+
 // P1a-3: each row opens what it opened before.
 {
   const out = {};

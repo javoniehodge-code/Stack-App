@@ -81,6 +81,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - Log out: a failed sign-out request still ends the session on this device (Supabase clears it locally), so it's a normal log out; "Couldn't log out. Try again." shows only if a session remains (P1a-5 revised).
 - `profile-menu.e2e.mjs` 11/11; it can't start on the old profile (no ⋯). Full set on the final code, with production's PostgREST (14.5): profile-menu 11/11, back 15/15, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 7 database tests. Build, tsc and eslint (0 errors, 3 earlier warnings).
 - Not changed (outside P1a): the Stack page's ⋯ turns square when focused (the app's focus style rounds corners to 4px); the profile's ⋯ keeps its circle.
+- Review fix (PR #86): Tab and Shift+Tab could leave the open menu for the page behind it (Shift+Tab from Edit profile reached ⋯; Tabs reached Connect and the tabs). The menu now keeps focus inside, with AuthSheet's pattern and its `FOCUSABLE` list (exported for this). New check P1a-4b (both directions) failed before the fix and passes now; profile-menu 12/12 (Escape, Back, backdrop and focus return unchanged in P1a-4). The full set wasn't re-run for this fix.
 - Not run: real phones.
 
 ### P1b — Complete settings dependencies

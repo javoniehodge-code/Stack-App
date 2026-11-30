@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/AppProviders";
+import { FOCUSABLE } from "@/components/AuthSheet";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { fetchMyBlocks } from "@/lib/blocks";
 import { createClient } from "@/lib/supabase/client";
@@ -55,10 +56,24 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
     const onPop = () => {
       if (!window.history.state?.[MENU]) dismiss();
     };
+    // Escape closes; Tab and Shift+Tab stay inside the menu (as in AuthSheet).
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      close();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        return close();
+      }
+      if (e.key !== "Tab" || !sheet.current) return;
+      const items = [...sheet.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const inside = sheet.current.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("popstate", onPop);
     document.addEventListener("keydown", onKey);
