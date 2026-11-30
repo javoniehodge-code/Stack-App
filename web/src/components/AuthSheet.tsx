@@ -18,7 +18,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RESEND_AFTER_MS = 30_000;
 const MAX_TRIES = 5;
 const NAME_MAX = 40;
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/** What can take focus, for keeping Tab inside a sheet (also the profile menu's). */
+export const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Posts JSON to one of Stack's own routes. */
 const postJson = (url: string, body: unknown) =>

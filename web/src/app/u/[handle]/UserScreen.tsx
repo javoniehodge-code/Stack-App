@@ -50,7 +50,6 @@ export default function UserScreen({
           <ProfileShareButton
             profile={profile}
             stackCount={stacks.length}
-            own={false}
             onBlock={() => requireAuth(() => setBlocking(true), "Sign in to block accounts.", `block:${profile.id}`)}
           />
         }

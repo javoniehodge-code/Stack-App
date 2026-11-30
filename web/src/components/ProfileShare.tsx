@@ -1,9 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { initials, plural } from "@/lib/format";
-import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { ShareIcon } from "./icons";
@@ -12,8 +10,8 @@ import ps from "./ProfileShare.module.css";
 import sh from "./Share.module.css";
 import { profilePath } from "@/lib/links";
 
-/** The share arrow in a profile's top bar. Opens the profile share sheet. */
-export function ProfileShareButton(props: { profile: Profile; stackCount: number; own: boolean; onBlock?: () => void }) {
+/** The share arrow in someone else's profile top bar (your own has the ⋯ menu). Opens the profile share sheet. */
+export function ProfileShareButton(props: { profile: Profile; stackCount: number; onBlock?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -25,20 +23,18 @@ export function ProfileShareButton(props: { profile: Profile; stackCount: number
   );
 }
 
-function ProfileShareSheet({
+/** The profile share card and its actions. `stackCount` is shown on the card, so it must be the Public count. */
+export function ProfileShareSheet({
   profile,
   stackCount,
-  own,
   onBlock,
   onClose,
 }: {
   profile: Profile;
   stackCount: number;
-  own: boolean;
   onBlock?: () => void;
   onClose: () => void;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const url = `${window.location.origin}${profilePath(profile.handle)}`;
   const shortUrl = url.replace(/^https?:\/\//, "");
@@ -74,13 +70,6 @@ function ProfileShareSheet({
     } catch {
       toast("Couldn't save the image");
     }
-  }
-
-  async function logOut() {
-    await createClient().auth.signOut();
-    onClose();
-    router.push("/");
-    router.refresh();
   }
 
   return (
@@ -138,33 +127,7 @@ function ProfileShareSheet({
             </svg>
           </Action>
         </div>
-        {own && (
-          <>
-            <div className={ps.rule} />
-            <button
-              className={ps.row}
-              onClick={() => {
-                onClose();
-                router.push("/settings");
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="oklch(19.4% 0.006 80)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M12 3.5l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9v-5z" />
-              </svg>
-              <span className={ps.rowLabel}>Settings and privacy</span>
-              <Chevron />
-            </button>
-            <button className={`${ps.row} ${ps.rowDivided}`} onClick={logOut}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M14 4.5H6.5v15H14" />
-                <path d="M10.5 12H20" />
-                <path d="M16.5 8.5L20 12l-3.5 3.5" />
-              </svg>
-              <span className={`${ps.rowLabel} ${ps.danger}`}>Log out</span>
-            </button>
-          </>
-        )}
-        {!own && onBlock && (
+        {onBlock && (
           <>
             <div className={ps.rule} style={{ margin: "18px 4px 16px" }} />
             <div className={ps.blockRow}>

@@ -58,6 +58,32 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 **Checks:** AC-1.1–1.2 for the completed destinations; Back/Escape/backdrop, keyboard focus return, successful and failed logout/save, current follow-count preference. No private Stack count may leak into shared profile images or visitor metadata.
 
+**Trace (Nov 30, at `3d02fb7`).** The owner's top bar has a share arrow (`ProfileShareButton`, `components/ProfileShare.tsx`) whose sheet holds the share card and actions plus, for the owner, "Settings and privacy" (`/settings`) and Log out. The header has Edit profile and Connect ▾ (links and Edit links). `/settings` lists Edit profile, Account and sign-in, Manage stack visibility, Blocked accounts and Log out; Manage stacks is also reachable from the Stacks tab. Log out signs out and goes Home with no toast. The share card is given `data.mine.length`, which for the owner counts Invite Only and Private Stacks too, so a saved profile image showed the private total. The visitor profile (`UserScreen`) uses the same share button and is P9's.
+
+**Decisions for P1a (Nov 30):** the ⋯ circle replaces the share arrow; its sheet shows only rows that work today: Edit profile, Share profile; Account: Account and sign-in; Privacy: Blocked accounts (with the count, as `/settings` shows it); then Log out. Notifications, the remix switch, Help center and Terms are P1b's (no dead rows). The header's Edit profile button goes (the menu replaces it); Connect ▾ stays until the Connect tab replaces it (P2/P3). `/settings` stays reachable by address for now (P10). Browser Back with the sheet open closes it first, as in the editor (Q8).
+
+**Checks (written before coding):**
+
+- P1a-1 (AC-1.1, part): the owner's top bar shows the stack. wordmark and a ⋯ circle (36 px, white, 2 px ink border, offset ink shadow, "Profile menu"); no share arrow; no Edit profile button in the header. Connect ▾ still works.
+- P1a-2 (AC-1.2, part; screenshot 24): ⋯ opens a bottom sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Blocked accounts (count when any); then a separate red Log out card. Group labels uppercase, groups white cards (radius 18, 2 px ink) of 50 px rows with ›. No Notifications, remix, Help or Terms row yet.
+- P1a-3: each row opens the same thing as today: Edit profile opens the Edit profile sheet and a change saves (name shows in the header); Share profile opens the share sheet (Copy link copies the profile address); Account and sign-in and Blocked accounts open their screens, and Back returns to Profile with the sheet closed.
+- P1a-4: the sheet closes by tapping the backdrop, Escape and browser Back (Back leaves Profile only when pressed again); focus moves into the sheet on open and back to ⋯ on close.
+- P1a-5: Log out signs out, goes to Home and toasts "Logged out". (Revised during P1a: when the sign-out request fails, Supabase still ends the session on this device, so that's the same log out; "Couldn't log out. Try again." shows only if a session is still there afterwards.)
+- P1a-6: a failed Edit profile save (a taken username) keeps the sheet and the typed values with the error.
+- P1a-7: privacy: with 2 Public, 1 Invite Only and 1 Private Stack, the share card says "2 stacks" (Public only) and the visitor profile says 2; the owner's own header count is unchanged.
+- P1a-8: the follow-count preference still works: off hides Followers/Following in the header, on shows them.
+- P1a-9: at 320, 390, 430 px and a 1280 px desktop the sheet fits with nothing cut off; the bottom navigation is unchanged and stays in place.
+- Visitor profiles are unchanged (P9): their share arrow, share sheet and Block still work.
+
+**Status: P1a delivered Nov 30** (app only; no database change).
+
+- New `web/src/app/profile/ProfileMenu.tsx` (the ⋯ circle and sheet, reusing `EditProfileSheet`, the share sheet and `fetchMyBlocks`). `ProfileShareSheet` is exported and no longer holds the owner's Settings and Log out rows; the visitor keeps the share arrow. The header's Edit profile button is gone; Connect ▾ stays (P2/P3). The share card gets the Public count.
+- Log out: a failed sign-out request still ends the session on this device (Supabase clears it locally), so it's a normal log out; "Couldn't log out. Try again." shows only if a session remains (P1a-5 revised).
+- `profile-menu.e2e.mjs` 11/11; it can't start on the old profile (no ⋯). Full set on the final code, with production's PostgREST (14.5): profile-menu 11/11, back 15/15, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 7 database tests. Build, tsc and eslint (0 errors, 3 earlier warnings).
+- Not changed (outside P1a): the Stack page's ⋯ turns square when focused (the app's focus style rounds corners to 4px); the profile's ⋯ keeps its circle.
+- Review fix (PR #86): Tab and Shift+Tab could leave the open menu for the page behind it (Shift+Tab from Edit profile reached ⋯; Tabs reached Connect and the tabs). The menu now keeps focus inside, with AuthSheet's pattern and its `FOCUSABLE` list (exported for this). New check P1a-4b (both directions) failed before the fix and passes now; profile-menu 12/12 (Escape, Back, backdrop and focus return unchanged in P1a-4). The full set wasn't re-run for this fix.
+- Not run: real phones.
+
 ### P1b — Complete settings dependencies
 
 **Outcome:** every menu row shown in screenshot 24 reaches a working destination and reflects persisted settings. Deliver separate outcomes as needed for Notifications with a real summary, the remix-permission switch with server enforcement, Help/Terms and report dependencies for P9. Reuse implementations if they have since landed. The export's weekly-email sample is not a default value to hard-code.

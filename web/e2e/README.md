@@ -64,6 +64,7 @@ node web/e2e/drafts.e2e.mjs          # drafts: autosave, own address, retries, l
 node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Return/Backspace/Done/tap-away, the toolbar's Undo, phone return keys
 node web/e2e/location.e2e.mjs        # create flow v4 V3: Location on Build, the city chip, not a place, Remove, publishing with and without a city
 node web/e2e/reorder.e2e.mjs         # create flow v4 V4: drag to reorder (rows make room, a line shows the spot), headings move alone, Alt+arrows, heading ↑/↓
+node web/e2e/profile-menu.e2e.mjs       # Profile v2 P1a: your profile's ⋯ menu (Edit profile, Share profile, Account and sign-in, Blocked accounts, Log out), Back/Escape/backdrop, the Public count on the share card; run it alone (it logs out)
 node web/e2e/back.e2e.mjs       # browser and phone Back in the editor (Q8): Build is Exit, Finalize is ‹ Edit, panels and sheets close first, nothing while publishing; run it alone (it publishes public Stacks)
 node web/e2e/published.e2e.mjs       # create flow v4 V10: the Published screen after a new Stack and an edit (Share's address and privacy, signed out, a second and a blocked account; Start another; Done), at 320–430 px and on a desktop. Run it alone: it publishes public Stacks
 node web/e2e/share-update.e2e.mjs       # create flow v4 V9: no Updated: banner or Share update copy anywhere (a Stack shared before the feature was retired included), and edits never move a Stack in For you, Following (with a repost) or the profile (manual order, featured)
