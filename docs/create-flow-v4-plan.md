@@ -30,7 +30,7 @@ The source ZIP is archived unchanged under [create-flow-v4](../project/party-mod
 | Q3, section deletion Undo | The handoff leaves Undo unresolved. Current deletion includes Undo. | Resolve before V2 changes section deletion. Recommendation is the handoff's five-second section-removed Undo, but it is not yet an agreed decision. Preserve existing behavior until then. Other V2 card/typing work can proceed. |
 | Q5, city and `is_place` | Drafts use `location` and `isPlace`; the DB uses `location` and `is_place`. The handoff calls the value `city` and leaves Remove semantics proposed. | Reuse the existing fields and keep schema compatibility. Confirm Save/Remove/not-a-place mapping before V3. Recommend Save sets `is_place=true`; not-a-place clears location and sets false. Do not remove the column or change older data for this layout work. |
 | Q7, Remix and Answer entries | Current Remix/ask work is deferred in the wider plan. The new entry focus/prefill is undesigned. | Preserve any reachable existing prefill and attribution. Do not add either feature in this redesign. Get its design when that feature is built. |
-| Q8, browser/OS Back | The raw handoff proposes Exit/Build/panel-close behavior without a decision. Shipped navigation and draft safeguards already exist. | Keep current safe Back/Exit behavior during early slices. Confirm panel-first and Build/Finalize history behavior before changing it in V6/V10. Do not add a history framework speculatively. |
+| Q8, browser/OS Back (decided Nov 30: the handoff's proposal; see B below) | The raw handoff proposes Exit/Build/panel-close behavior without a decision. Shipped navigation and draft safeguards already exist. | Keep current safe Back/Exit behavior during early slices. Confirm panel-first and Build/Finalize history behavior before changing it in V6/V10. Do not add a history framework speculatively. |
 | Q9, tablet and desktop | The handoff designs phones. The old spec's two-column Finalize uses the retired settings screen. | Preserve a usable responsive flow at existing widths. Defer new desktop layout/hover treatments until designed. No new trash buttons. |
 | Q10, preview cutoff | Handoff preview says three picks and says it matches the feed. `StackCards.tsx` currently uses `FEED_MAX=5`. | Resolve three versus five before finalizing V5's cutoff. Reuse rendering where it matches. Do not change the actual feed's cutoff or visual design as an incidental preview refactor. V5 shell/expansion work can proceed independently. |
 | Q11/Q12 | The old spec required a city in one test and used theme hint copy. Both conflict with confirmed decisions. | Spec test now permits no city/category. Omit compact-picker hint copy while preserving automatic theme suggestions. |
@@ -449,6 +449,28 @@ Acceptance is AC-12.1–12.2, new and edited success paths, and all previously a
 - Not run: `legacy-draft old|new` (drafts unchanged).
 - **Real-device validation: pending** (separate from this delivery). iOS Safari and Android Chrome, keyboards, touch dragging, the system share sheet and real connection loss: [phone testing checklist](phone-testing-checklist.md).
 - Found, not changed (outside V10): the `unlisted` setting is "Unlisted" in the spec and Finalize but "Invite Only" on the privacy sheet, share sheet, profile and Manage stacks.
+
+### B — Browser and phone Back in the editor (Q8, decided Nov 30)
+
+**Decision (Nov 30): the handoff's proposal.** Back on Build is the same as × Exit; Back on Finalize is the same as ‹ Edit; an open panel or sheet closes first. (Android's back button and gesture, and iPhone Safari's swipe back, are the browser's Back.)
+
+**Trace (Nov 30).** Build and Finalize are one page: moving between them adds no history entry, so Back left the editor from either step, past any open panel or sheet, without Exit's save, toast or Drafts. The app tracks its own history for its Back-style exits (`useBack`, `useLeave` in `AppProviders.tsx`); the editor's departures are `exit()` and the publish/edit success paths (which rewrite the address to the Stack's).
+
+**Design.** While the editor is open (not on the Published screen) one guard history entry sits on top of the editor's own. Back lands on the editor's entry and the editor acts on what's showing, then puts the guard back (unless it left). When the editor leaves by itself (Exit, Published), it first steps back over the guard, so history is as before and the app's own Back logic is unchanged. Exit from Build replaces the editor's entry instead of adding one, so Back from Drafts doesn't return into the editor.
+
+**Checks (written before coding):**
+
+- B-1: Build with content, Back: "Draft saved", Profile › Drafts lists it with everything typed (the latest change too). Back again goes to where you were before the editor (not into it).
+- B-2: Build with nothing in it, Back: leaves with no draft, to the feed (as Exit).
+- B-3: editing a published Stack, Build: Back is Exit for an edit. With no change it returns to where Edit was opened; with a change: "Changes saved as a draft", back to where Edit was opened, the edit saved (Manage stacks › Drafts lists "Unsaved edits to a published stack"), and the live Stack unchanged.
+- B-4: Finalize, Back: Build, with the title, picks and Finalize choices kept and the draft's address in the address bar. Back again exits as B-1.
+- B-5: Finalize with the Theme panel open, Back: the panel closes and Finalize stays; a choice made in it is kept. Back again: Build.
+- B-6: Build with the Location, Link or Title sheet open, Back: the sheet closes with nothing saved, and Build stays.
+- B-7: the conflict dialog: Back is Cancel and keep editing; Couldn't publish (save, draft or edit): Back is Keep editing; Publish status unknown: Back does nothing and the sheet stays.
+- B-8: Back while a publish is in flight does nothing; it finishes on the Published screen, with one Stack.
+- B-9: Published screen: Back goes to where you were before the editor, as before. After Start another, Back on its empty Build is Exit (the feed), and Back again is the published Stack's page.
+- B-10: after a refresh on Finalize, Back still goes to Build; Exit's button behaves as B-1 and B-2.
+- Real phones (Android back gesture and button, iPhone swipe back): pending with the phone checklist.
 
 ## Verification and release discipline
 
