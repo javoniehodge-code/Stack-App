@@ -60,8 +60,9 @@ node web/e2e/drafts.e2e.mjs          # drafts: autosave, own address, retries, l
 node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Return/Backspace/Done/tap-away, the toolbar's Undo, phone return keys
 node web/e2e/location.e2e.mjs        # create flow v4 V3: Location on Build, the city chip, not a place, Remove, publishing with and without a city
 node web/e2e/reorder.e2e.mjs         # create flow v4 V4: drag to reorder (rows make room, a line shows the spot), headings move alone, Alt+arrows, heading ↑/↓
+node web/e2e/finalize-preview.e2e.mjs   # create flow v4 V5: Finalize's feed card (5 picks, See all), its actions not live, ‹ Edit and Publish, long content
 node web/e2e/picks.e2e.mjs           # the pick editor: subheadings, tags, counters, limits, Undo, older content, the create flow's small details (SHOTS=<dir> saves screenshots)
-node web/e2e/finalize.e2e.mjs        # the Finalize step: theme, place and city, visibility, categories, order, preview, publish
+node web/e2e/finalize.e2e.mjs        # the Finalize step: theme, place and city, visibility, categories, the card, publish
 node web/e2e/publish-checks.e2e.mjs  # the publish checks: the red box, Publish off with its reason, the city, the Couldn't publish sheet, slugs, the server's checks
 node web/e2e/legacy-draft.e2e.mjs old|new   # a draft from the previous app build is recovered by this one (run old, then new)
 node --experimental-strip-types web/e2e/legacy-adopt.test.mjs   # old-draft recovery is safe to retry (no network or database)

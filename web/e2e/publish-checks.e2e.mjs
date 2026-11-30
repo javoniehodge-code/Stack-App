@@ -169,7 +169,7 @@ const t3 = await toastText();
 check("3. Tapping it anyway publishes nothing and says the first problem (+1 more)", t3.includes("Description is 12 over 160 characters. (+1 more)") && stackCount() === 0, t3);
 
 // 4. Fixing them: back to Build to remove the empty section's heading and shorten the description.
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 // No trash since V4: the empty section's heading is cleared and removed with Backspace.
 await page.getByRole("textbox", { name: "Section title" }).click();
 await page.getByRole("textbox", { name: "Section title" }).fill("");
@@ -188,7 +188,7 @@ check(
     (await page.getByText("Optional. Pick up to 2 to help people find your Stack in Explore and search.").isVisible()),
 );
 // 4b. The city's 80-character limit is still listed, for a city set on Build.
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "M".repeat(85));
 await untilDraft(id, (c) => (c.location ?? "").length === 85);
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -199,7 +199,7 @@ check(
   box4c === "Fix this before publishing: City is 5 over 80 characters." && (await publishBtn().getAttribute("aria-disabled")) === "true" && (await why()) === "Fix 1 thing on this page to publish.",
   `${box4c} / ${await why()}`,
 );
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -210,14 +210,16 @@ const sheet = page.getByRole("alertdialog");
 const sheetNow = async () => (await sheet.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 
 // 5b. The draft can't be saved on the way to publishing: nothing was sent to publish, and the sheet says so (not
-//     "safe as a draft"); the save status says Not saved.
+//     "safe as a draft"). Finalize's top is only its step (V5), and Not saved · Retry shows above Edit and Publish.
 await page.route("**/rest/v1/drafts*", (r) => (r.request().method() === "POST" ? r.abort("internetdisconnected") : r.fallback()), { times: 1 });
 await publishBtn().click({ force: true });
 await sheet.waitFor({ timeout: 10000 }).catch(() => {});
 const saveFail = await sheetNow();
-const pill = (await page.getByText("Not saved").isVisible().catch(() => false));
+const pill =
+  (await page.getByRole("button", { name: /Not saved · Retry/ }).isVisible().catch(() => false)) &&
+  (await page.locator("header").first().innerText().catch(() => "")).trim() === "2/2 · Finalize";
 check(
-  "5b. A draft save that fails while publishing: Your latest changes couldn't be saved, so nothing was published., Not saved in the status, and no Stack",
+  "5b. A draft save that fails while publishing: Your latest changes couldn't be saved, so nothing was published., Not saved · Retry above Edit and Publish (the top still only 2/2 · Finalize), and no Stack",
   saveFail === "Couldn't publish Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again. Try again Keep editing" &&
     pill && stackCount() === 0,
   `${saveFail} / pill ${pill}`,

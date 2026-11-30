@@ -653,49 +653,6 @@
   margin: 16px 0;
 }
 
-.previewCard {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: oklch(96.5% 0.02 60);
-  border: 1px solid oklch(90% 0.04 60);
-  margin-bottom: 14px;
-  text-align: left;
-}
-
-.previewIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.previewText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.previewTitle {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.previewSub {
-  font-size: 12.5px;
-  color: var(--muted-66);
-  margin-top: 1px;
-}
-
 .card {
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -1703,32 +1660,6 @@ button.tagChip {
   opacity: 0.6;
 }
 
-/* Finalize's "Preview your Stack" card, in the design's colours. */
-.previewCard {
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: oklch(96.5% 0.02 60);
-  border: 1px solid oklch(90% 0.04 60);
-}
-.previewIcon {
-  width: 36px;
-  height: 36px;
-  background: oklch(22% 0.04 300);
-}
-.previewIcon svg {
-  stroke: oklch(99.5% 0.01 95);
-}
-.previewTitle {
-  font-size: 15px;
-  font-weight: 700;
-  color: oklch(19.4% 0.035 300);
-}
-.previewSub {
-  font-size: 12.5px;
-  color: oklch(41.5% 0.035 300);
-}
-
-
 /* ── 2d: the create flow in the design's palette (Create Flow prototype) ──
    Scoped to the create screens: pink accent, plum ink, cream paper. Other screens keep theirs for now. */
 .pm {
@@ -2237,4 +2168,56 @@ button.tagChip {
 
 .secArrow[aria-disabled="true"] {
   opacity: 0.3;
+}
+
+/* ── Finalize (create flow v4, V5; screenshots 14–15) ── */
+/* The top is only the step, as a pill. */
+.fzTop {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 10px;
+}
+
+.stepPill {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: oklch(93.5% 0.03 95);
+  font-size: 13px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+
+/* Under the card. */
+.previewCaption {
+  margin: 12px 0 18px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: oklch(42% 0.035 300);
+}
+
+/* ‹ Edit: an outlined pill beside Publish, where Build's Finalize button was. */
+.fzBack {
+  height: 48px;
+  padding: 0 18px 0 12px;
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+
+/* Finalize's "Not saved · Retry", just above Edit and Publish; takes no room until a save fails. */
+.fzSaveRow {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  background: oklch(99.5% 0.01 95);
+}
+.fzSaveRow:not(:empty) {
+  padding: 8px 20px 0;
+  border-top: 1px solid oklch(91.8% 0.025 95);
 }

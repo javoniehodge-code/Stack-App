@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V4 are delivered (see their status below); V5–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1–V5 are delivered (see their status below); V6–V10 are pending.
 
 ## Start here
 
@@ -168,7 +168,7 @@ Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remo
 - The toolbar now has seven buttons, so under the card they're slightly narrower than the design's six. They fit on phones 375px and wider; narrower ones scroll sideways.
 - A city counts as draft content on its own (`hasContent`): on a fresh Stack, saving only a city makes a draft that autosave, a refresh, Exit and the leave-page warning all keep. An untouched editor still makes none.
 - Checks: new `location.e2e.mjs`, V3-1 to V3-11, 11/11. V3-11 is a city-only draft: saved, refreshed, exited and reopened, while an untouched editor makes none. It fails on the code before that fix. `finalize` 23/23 and `publish-checks` 18/18, with their city steps moved to Location via a `setCity` helper, and Finalize checked for no place question. `build-typing` 15/15, `drafts` 32/32, `picks` 48/48, `links` 9/9.
-- Not verified: real phones (the sheet with an on-screen keyboard). AC-4.4's city on the Finalize *card* waits for V5's card; today it's in Finalize › Preview.
+- Not verified: real phones (the sheet with an on-screen keyboard). AC-4.4's city on the Finalize card came with V5.
 
 ### V4 — Drag, section arrows and removal of old controls
 
@@ -193,7 +193,7 @@ Acceptance is AC-5.1–5.3, AC-6.1–6.3 and AC-3.3. Check the first/last positi
 - V4-8 (AC-6.2, changed): with two headed sections, ↑ on the second moves only its heading up past the first section's last pick. No whole-section swap.
 - V4-9 (AC-6.3): ↑ is faded (30%) and does nothing on a heading at the very top; ↓ is faded on a last section with no picks.
 - V4-10 (AC-3.3): no Edit button, no Reorder or Delete modes, no trash on any pick or heading, and no Finalize › Order. Removing still works by clearing and Backspace, with the toolbar's Undo (V2).
-- V4-11: draft recovery. After a refresh, the dropped order, headings, ids, text, links and tags are as they were, and so is the Finalize › Preview order.
+- V4-11: draft recovery. After a refresh, the dropped order, headings, ids, text, links and tags are as they were, and so is the Finalize › Preview order (the Finalize card since V5).
 - Existing suites keep passing. Steps that used Edit › Reorder/Delete, trash or Finalize › Order move to the replacements.
 
 **Status: delivered Nov 30.**
@@ -213,6 +213,38 @@ Acceptance is AC-5.1–5.3, AC-6.1–6.3 and AC-3.3. Check the first/last positi
 Build the preview/caption, same-card expand/collapse and fixed Edit/Publish slot. Reuse theme/line presentation while isolating live actions. Keep the current theme/category/privacy choices reachable during this intermediate slice until V6 replaces their controls.
 
 Acceptance is AC-7.1–7.3 and AC-9.1/9.6, with Q10 resolved for the cutoff. Check title length 60, 15 picks, five sections, three tags and two links, narrow widths, safe areas, scrolling, and no social writes when preview icons are tapped. Keep actual feed styling outside this slice.
+
+**Decisions (Nov 30):**
+
+- **Finalize opens on the feed card** (the v4 design). This replaces PR #69's decision that Preview shows only the opened Stack. The separate "Preview your Stack" page goes, along with its visitor's-view wording.
+- **Q10: the card shows 5 picks before "See all N picks"**, the feed card's own number (`FEED_MAX` in `StackCards.tsx`), so the preview always matches the feed, not the design's 3.
+- The settings bar (THEME / PRIVACY / CATEGORY) is V6. Until then the existing theme, privacy and category cards stay on Finalize under the caption, so nothing becomes unreachable. AC-7.3's equal gaps around that bar, and the bar staying pinned in AC-7.2, come with V6.
+
+**Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone:
+
+- V5-1 (AC-7.1): Finalize opens on a cream page with the Stack as a feed card. The band is in the theme colour with the emoji wallpaper, the "🌮 N picks" badge and "Just now". Then the author's name and @handle, the title, the description, the 📍 city chip, and the caption "This is how your Stack looks in feeds". The page background isn't the theme colour. The top has only "2/2 · Finalize" (no Exit, save status or Save draft), and there's no "Preview your Stack".
+- V5-2 (Q10, AC-7.2): with 7 picks the card shows the first 5 and "See all 7 picks". Tapping it grows the same card to all 7, with no navigation, and the button reads "Show less", which shrinks it back. With 5 picks or fewer there's no button.
+- V5-3: the card shows section headings and each pick's number (running across sections), heading, subheading, links and tags, in order.
+- V5-4: the card's heart, bookmark, comment and Share aren't live. Tapping them writes nothing (no like, save or comment request), opens nothing and doesn't navigate.
+- V5-5 (AC-9.1): the bottom bar holds an outlined ‹ Edit and a black Publish, where Build's Finalize button was (same bottom edge and height).
+- V5-6 (AC-9.6): ‹ Edit returns to Build with everything kept: title, description, city, sections, picks and their ids. Finalize again shows the same card.
+- V5-7: a 60-character title, 15 picks in 5 sections, picks with 3 tags and 2 links: the card wraps everything with no sideways overflow at 320px and 390px. Expanded, it lists all 15. The bottom bar keeps the safe area below it.
+- V5-8: a refresh on Finalize reopens Finalize with the card (draft recovery), and Publish from it publishes ("Your Stack is live") with the chosen theme, privacy and categories.
+- V5-9: until V6, the theme, privacy and category controls are still on Finalize. Changing the theme recolours only the card's band, not the page.
+- V5-10: editing a published Stack, Finalize shows the same card and keeps its edit actions (Save & exit; V8 changes them), and ‹ Edit returns to Build.
+- V5-11 (added Nov 30, review of PR #75): one autosave fails after a theme change on Finalize. "Not saved · Retry" shows just above ‹ Edit and Publish while the top stays only "2/2 · Finalize". Retry saves it without Edit or Publish, and after a refresh Finalize has the new colour.
+- Existing suites keep passing. Steps that used the "Preview your Stack" page move to the card.
+
+**Status: delivered Nov 30.**
+
+- Finalize opens on the Stack's feed card: the theme band (🌮 N picks, Just now), the author, title, description, 📍 city chip and the picks, then "This is how your Stack looks in feeds". The top is only the "2/2 · Finalize" pill. The "Preview your Stack" page and its visitor's view (PR #69) are gone.
+- The card shows 5 picks (`FEED_MAX`, Q10) and "See all N picks", which grows the same card; "Show less" shrinks it. Its heart, bookmark, comment and Share are drawn but not live.
+- A failed autosave shows "Not saved · Retry" just above ‹ Edit and Publish (the same button and retry as Build's header), since Finalize's top is only its step.
+- The bottom bar is an outlined ‹ Edit (was "Back") and Publish; editing a published Stack keeps ‹ Edit, Save & exit and Save & share until V8.
+- Reused: `FeedPickRows` is taken out of the feed card (`FeedCardBody`) and used by both, with `ThemeBand`, `flatten` and `FEED_MAX`, so the preview can't drift from the feed. The real feed card is unchanged. New: `FeedCardPreview` in `StackCards.tsx`.
+- Until V6, the theme, privacy and category cards stay under the caption; their old "This is how your card looks in feeds" line went with the new caption.
+- Checks: new `finalize-preview.e2e.mjs`, V5-1 to V5-11 plus V5-2b (5 picks, no See all), 12/12. V5-11 fails on the code without Finalize's Retry. finalize 23/23 (its Preview check 7 now reads the card; ‹ Edit replaces Back), picks 45/45 (7f now checks the card says "You say"), publish-checks 18/18 (5b: Not saved · Retry shows above Edit and Publish), location 11/11 (V3-7 reads the card's city), reorder 13/13 (V4-11 reads the card), drafts 32/32, build-typing 15/15, links 9/9, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
+- Not verified: real phones (the safe area is checked by setting `--safe-bottom`, since Chromium has no notch). AC-7.3's equal gaps and the pinned settings bar come with V6.
 
 ### V6 — Attached settings panels
 

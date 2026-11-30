@@ -197,24 +197,27 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - Location is optional and just a button: the sheet is its title, one line ("Location shows under the title and helps people find it in search.") and the city (agreed Nov 30: no place hint, no "It's not about a place").
   - Q5 resolved: Save sets the city and marks the Stack a place; Remove clears the city only. `is_place` stays for compatibility. Finalize has no place question.
   - Automated, in Chromium set up as a phone, on the test environment: location 11/11 (new; a city on its own makes a recoverable draft), Finalize 23/23, publish checks 18/18, build-typing 15/15, drafts 32/32, picks 48/48, links 9/9.
-  - Not checked on a real phone. The city on Finalize's card waits for V5 (today it's in Finalize › Preview).
+  - Not checked on a real phone. The city on Finalize's card came with V5.
 - [x] V4 Drag, selected-section arrows and keyboard reorder; retire old controls together.
   - Drag shows the result as it happens: the rows it passes slide aside and a pink line marks where it lands (agreed Nov 30). A section heading moves by itself, by drag, Alt+↑/↓ and its ↑/↓ (agreed Nov 30).
   - The Edit button, Reorder and Delete modes, trash icons and Finalize › Order are gone.
   - Automated, in Chromium set up as a phone (mouse pointer), on the test environment: reorder 13/13 (new; includes cancelling an active drag and letting go during setup), picks 45/45, Finalize 23/23, publish checks 18/18, drafts 32/32, build-typing 15/15, location 11/11, links 9/9.
   - Not checked on a real phone: long-press and drag with a finger, alongside iOS text selection and scrolling.
-- [ ] V5 Expanding Finalize preview and bottom actions.
+- [x] V5 Expanding Finalize preview and bottom actions.
+  - Finalize opens on the Stack's feed card with "This is how your Stack looks in feeds" (agreed Nov 30, replacing the Nov 29 visitor's-view Preview). It shows 5 picks, the feed's own number (Q10), and See all grows the same card. ‹ Edit and Publish at the bottom, with "Not saved · Retry" just above them when an autosave fails.
+  - Automated, in Chromium set up as a phone, on the test environment: finalize-preview 12/12 (V5-11: a failed autosave on Finalize, Retry, refresh), finalize 23/23 (its Preview check 7 now reads the card; ‹ Edit replaces Back), picks 45/45 (7f now checks the card says "You say"), publish-checks 18/18 (5b: Not saved · Retry shows above Edit and Publish), location 11/11 (V3-7 reads the card's city), reorder 13/13 (V4-11 reads the card), drafts 32/32, build-typing 15/15, links 9/9, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
+  - Not checked on a real phone.
 - [ ] V6 Theme, Privacy and Category attached panels.
 - [ ] V7 Publish feedback and recovery through the new UI.
 - [ ] V8 Publish edits with atomic settings, conflicts, stable identity and stable chronology.
 - [ ] V9 Share update removed across editor, banners and reachable backend paths.
 - [ ] V10 Published screen, entry-point checks and real-device validation.
 
-## Finalize › Preview (agreed Nov 29)
+## Finalize › Preview (agreed Nov 29, replaced by V5 on Nov 30)
 
-- [x] Preview shows only the opened Stack, as a visitor sees it: Follow, "{first name} says" before the tags (it said "You say"), and "Filter by tag, or tap any tag on a pick". The feed card preview from the earlier spec is dropped (PR #69).
+- [x] ~~Preview shows only the opened Stack, as a visitor sees it: Follow, "{first name} says" before the tags (it said "You say"), and "Filter by tag, or tap any tag on a pick". The feed card preview from the earlier spec is dropped (PR #69).~~
   - Automated, on the test environment: picks check 7f passed (48/48), and all 23 Finalize checks.
-  - Open: the v4 handoff's V5 makes Finalize a feed card preview, which conflicts with this. To be confirmed before V5.
+  - Decided Nov 30: Finalize opens on the feed card (V5); the Preview page is gone.
 
 ## Later tasks
 
@@ -231,6 +234,5 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
   - the link and tags as popovers;
   - wide-screen publish placement awaits Q9.
 - **Link titles:** "Fetching link…", then the page title and site icon, falling back to the domain after 6 seconds.
-- **Preview of the feed card:** in v4 slice V5 above; conflicts with the Nov 29 Preview decision, to be confirmed before V5.
 - **Editing a published Stack:** "This stack changed on another device".
 - **Remix:** a freshly suggested theme, and remixedFrom.

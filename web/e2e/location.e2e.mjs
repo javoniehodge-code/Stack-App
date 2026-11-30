@@ -217,7 +217,7 @@ const box6 = (await page.locator("[class*=fixBox]").innerText().catch(() => ""))
 const blocked6 = (await page.getByRole("button", { name: "Publish", exact: true }).getAttribute("aria-disabled")) === "true";
 await page.reload();
 await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
-await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.getByRole("button", { name: "Edit", exact: true }).click();
 const chipAfterReload = await chip(long).isVisible();
 check(
   "V3-6. An 85-character city is kept in full with 85/80 · 5 over. Shorten it to publish.; the chip shows; Finalize lists City is 5 over 80 characters. and won't publish; a refresh keeps it",
@@ -229,18 +229,16 @@ await cityField.fill("Mexico City");
 await sheet.getByRole("button", { name: "Save" }).click();
 await untilDraft(id, (c) => c?.location === "Mexico City");
 
-// V3-7 (AC-4.4): Finalize has no place question; its preview shows the city.
+// V3-7 (AC-4.4): Finalize has no place question; its card shows the city.
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByText("2/2 · Finalize").waitFor();
 const noQuestion = !(await page.getByText("Is this Stack about a place?").count()) && !(await page.getByLabel("City").count());
-await page.getByRole("button", { name: /Preview your Stack/ }).click();
-const meta7 = await metaText();
+const city7 = (await page.locator("[data-preview-card] [class*=previewCityName]").innerText().catch(() => "")).trim();
 check(
-  "V3-7. Finalize has no Is this Stack about a place? and no City field; Finalize › Preview shows 📍 Mexico City in its last row (AC-4.4)",
-  noQuestion && meta7.startsWith("📍 Mexico City · Published"),
-  meta7,
+  "V3-7. Finalize has no Is this Stack about a place? and no City field; its card shows 📍 Mexico City (AC-4.4, V5)",
+  noQuestion && city7 === "Mexico City",
+  city7,
 );
-await page.getByRole("button", { name: "Edit", exact: true }).click();
 
 // V3-8 (AC-4.5): publish with the city, then a Stack with no city.
 await page.getByRole("button", { name: "Publish", exact: true }).click();

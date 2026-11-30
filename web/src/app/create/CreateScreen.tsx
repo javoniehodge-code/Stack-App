@@ -6,12 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
+import { FeedCardPreview } from "@/components/StackCards";
 import { DRAFT_VERSION, type DraftStep, type EditorStep, editorStep } from "@/lib/drafts";
-import { dateLabel, metaLabel, TagChips, type ViewLine } from "@/components/StackView";
-import { themed as t, ThemedStack, type ThemedSection } from "@/components/ThemedStack";
+import { TagChips } from "@/components/StackView";
 import {
   firstTextLink,
-  initials,
   linkDomain,
   oneLine,
   plainText,
@@ -436,29 +435,6 @@ const counts = (w: Work) => {
   w.sections.forEach((sec) => sec.lines.forEach((l) => (!isEmpty(l) && n++, (k += l.links.length))));
   return { n, k };
 };
-/** The draft's picks as the Stack page shows them (numbers run across sections; empty picks are left out). */
-function previewSections(w: Work): ThemedSection[] {
-  let num = 0;
-  return w.sections
-    .map((sec) => {
-      const lines: ViewLine[] = sec.lines
-        .filter((l) => !isEmpty(l))
-        .map((l) => ({
-          num: l.format === "num" ? String(++num).padStart(2, "0") : "•",
-          label: null,
-          head: l.text.trim(),
-          note: l.sub.trim(),
-          link: l.links[0]?.url ?? null,
-          linkLabel: l.links[0] ? linkLabel(l.links[0]) : "",
-          links: l.links.slice(1).map((k) => ({ href: k.url, label: linkLabel(k) })),
-          format: l.format === "num" ? "num" : "bullet",
-          tags: l.tags,
-          plain: true,
-        }));
-      return { key: sec.id, label: sec.headed ? sec.label.trim() || "Untitled section" : null, lines };
-    })
-    .filter((sec) => sec.lines.length || sec.label);
-}
 const headedCount = (w: Work) => w.sections.filter((sec) => sec.headed).length;
 const over = (len: number, max: number) => len - max;
 
@@ -632,7 +608,6 @@ export default function CreateScreen({
   });
   const [work, setWork] = useState<Work>(opening.w);
   const [step, setStep] = useState<Step>(() => editorStep(start));
-  const [preview, setPreview] = useState(false);
   const [sel, setSel] = useState<Sel>(opening.line ? { kind: "line", id: opening.line } : null);
   // A drag in progress (V4): see startPress / beginDrag.
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -1580,7 +1555,6 @@ export default function CreateScreen({
     // The same checks as publishing; anything to fix shows on Finalize, with the first problem in a toast.
     const problems = publishProblems(w);
     if (problems.length) {
-      setPreview(false);
       setStep("review");
       return toast(problems[0] + (problems.length > 1 ? ` (+${problems.length - 1} more)` : ""));
     }
@@ -1703,7 +1677,6 @@ export default function CreateScreen({
     // toast.
     const problems = publishProblems(work);
     if (problems.length) {
-      setPreview(false);
       setStep("review");
       return toast(problems[0] + (problems.length > 1 ? ` (+${problems.length - 1} more)` : ""));
     }
@@ -1802,7 +1775,21 @@ export default function CreateScreen({
     </svg>
   );
 
-  const header = !(step === "review" && preview) && (
+  // A failed autosave: tapping it saves again (the same flush as Save draft and Exit use).
+  const retryButton = (
+    <button className={s.retry} onClick={() => requireAuth(() => void flush(), "Sign in to keep this draft.")}>
+      <span aria-hidden>⚠️</span>
+      Not saved · Retry
+    </button>
+  );
+
+  // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
+  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
+  const header = step === "review" ? (
+    <header className={`${s.header} ${s.fzTop}`}>
+      <span className={s.stepPill}>2/2 · Finalize</span>
+    </header>
+  ) : (
     <header className={s.header}>
       <div className={s.headerRow}>
         <div>
@@ -1815,10 +1802,7 @@ export default function CreateScreen({
         </div>
         <div className={s.status} role="status" aria-live="polite">
           {save === "error" ? (
-            <button className={s.retry} onClick={() => requireAuth(() => void flush(), "Sign in to keep this draft.")}>
-              <span aria-hidden>⚠️</span>
-              Not saved · Retry
-            </button>
+            retryButton
           ) : (
             <>
               <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
@@ -2506,25 +2490,22 @@ export default function CreateScreen({
         </>
       )}
 
-      {step === "review" && !preview && (
+      {step === "review" && (
         <>
           <div className={s.scroll} style={{ paddingTop: 10 }}>
-            <h1 className={s.finalHeading}>Finalize</h1>
-            <button className={s.previewCard} onClick={() => setPreview(true)}>
-              <span className={s.previewIcon}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--on-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              </span>
-              <span className={s.previewText}>
-                <span className={s.previewTitle}>Preview your Stack</span>
-                <span className={s.previewSub}>See exactly what visitors will see</span>
-              </span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-66)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M9.5 5.5L16 12l-6.5 6.5" />
-              </svg>
-            </button>
+            {/* The Stack as its feed card (V5, agreed Nov 30), with See all / Show less in place. */}
+            <FeedCardPreview
+              emoji={fin.emoji}
+              color={fin.color}
+              name={viewer.name}
+              handle={viewer.handle}
+              title={shownTitle}
+              description={work.description.trim()}
+              city={fin.city}
+              sections={sectionsArg(prune(work, null))}
+              style={initial.style}
+            />
+            <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 
             {(
               <>
@@ -2536,7 +2517,6 @@ export default function CreateScreen({
                     </span>
                     <div style={{ minWidth: 0 }}>
                       <div className={s.fzThemeTitle}>{shownTitle}</div>
-                      <div className={s.fzThemeSub}>This is how your card looks in feeds</div>
                     </div>
                   </div>
                   <div className={s.fzThemeBody}>
@@ -2633,95 +2613,21 @@ export default function CreateScreen({
               </>
             )}
           </div>
+          {/* Finalize has no save status at the top (AC-7.1), so a failed save shows here, by Edit and Publish. */}
+          <div className={s.fzSaveRow} role="status" aria-live="polite">
+            {save === "error" && retryButton}
+          </div>
           <footer className={`${s.footer} ${s.fzFooter}`} data-edit={target ? "" : undefined}>
             <button
               className={`${s.back} ${s.fzBack}`}
               onClick={() => {
-                setPreview(false);
                 setStep("build");
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M14.5 5.5L8 12l6.5 6.5" />
               </svg>
-              Back
-            </button>
-            {publishButton}
-          </footer>
-          {target && shareRow}
-        </>
-      )}
-
-      {step === "review" && preview && (
-        <>
-          {/* Preview, as in the design: the Stack's page in its theme, with Edit to go back. It shows what a visitor sees
-              (agreed Nov 29): Follow, "{first name} says" and the visitor's tag filter note. */}
-          <ThemedStack
-            emoji={fin.emoji}
-            color={fin.color}
-            top={
-              <>
-                <button className={t.pmEdit} onClick={() => setPreview(false)}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-                    <path d="M14.5 5.5L8 12l6.5 6.5" />
-                  </svg>
-                  Edit
-                </button>
-                <span className={t.pmBadge}>👀 Preview · {{ public: "Public", unlisted: "Unlisted", private: "Private" }[work.visibility]}</span>
-              </>
-            }
-            author={
-              <div className={t.pmAuthor}>
-                <span className={t.pmAvatar}>{initials(viewer.name)}</span>
-                <span className={t.pmName}>{viewer.name}</span>
-                <span className={t.pmHandle}>@{viewer.handle}</span>
-                <span style={{ flex: 1 }} />
-                <span className={t.pmFollow} aria-hidden>
-                  Follow
-                </span>
-              </div>
-            }
-            title={shownTitle}
-            description={work.description.trim()}
-            sections={previewSections(work)}
-            ownerFirst={viewer.name.trim().split(/\s+/)[0] || viewer.handle}
-            mine={false}
-            preview
-            meta={metaLabel(fin.city, dateLabel(new Date().toISOString()), work.categories)}
-            footer={
-              <span style={{ display: "contents" }} aria-hidden>
-                <span className={t.pmBarIcon} style={{ fontSize: 18 }}>
-                  ♡
-                </span>
-                <span className={t.pmBarIcon}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-                    <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
-                  </svg>
-                </span>
-                <span className={t.pmBarIcon}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17 2l4 4-4 4" />
-                    <path d="M3 11V9a3 3 0 0 1 3-3h15" />
-                    <path d="M7 22l-4-4 4-4" />
-                    <path d="M21 13v2a3 3 0 0 1-3 3H3" />
-                  </svg>
-                </span>
-                <span style={{ flex: 1 }} />
-                <span className={t.pmShare}>
-                  Share
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round">
-                    <path d="M13.5 4.5v4.2C7 9.3 3.6 13.4 3 19.5c2.4-3.4 5.6-4.9 10.5-5v4.3L21 11.6z" />
-                  </svg>
-                </span>
-              </span>
-            }
-          />
-          <footer className={`${s.footer} ${s.fzFooter}`} data-edit={target ? "" : undefined}>
-            <button className={`${s.back} ${s.fzBack}`} onClick={() => setPreview(false)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M14.5 5.5L8 12l6.5 6.5" />
-              </svg>
-              Back
+              Edit
             </button>
             {publishButton}
           </footer>

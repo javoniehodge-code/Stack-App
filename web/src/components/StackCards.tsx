@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { postComment, thread, threadRoot } from "@/lib/comments";
-import { flatten, fmtCount, initials, plural, stackTheme, tagInfo, timeAgo } from "@/lib/format";
+import { type FlatLine, flatten, fmtCount, initials, plural, stackTheme, tagInfo, timeAgo } from "@/lib/format";
 import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
@@ -102,8 +102,57 @@ export function UpdateBanner({ stack, className }: { stack: Pick<Stack, "shared_
   );
 }
 
+/** A feed card's picks, in the Stack page's style: section headings, numbers or bullets, heading, subheading, links and
+ *  tags ("{says}" before them). Shared by the feed card and Finalize's preview of it. */
+function FeedPickRows({ lines, says }: { lines: FlatLine[]; says: string }) {
+  return (
+    <>
+      {lines.map((l, i) => {
+              // A rule under each pick, except at the end of a section and after the last one shown.
+              const last = i === lines.length - 1 || !!lines[i + 1].label;
+              return (
+                <div key={i}>
+                  {l.label && (
+                    <div className={themed.pmSecHead} data-first={i === 0 || undefined}>
+                      <span className={themed.pmSecBar} />
+                      <div className={themed.pmSecLabel}>{l.label}</div>
+                    </div>
+                  )}
+                  <div className={themed.pmLine} data-last={last || undefined}>
+                    <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />
+                    <div className={themed.pmLineBody}>
+                      {l.head && <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>{l.plain ? l.head : <RichText text={l.head} />}</div>}
+                      {l.note && <div className={themed.pmSub}>{l.note}</div>}
+                      {(l.link || l.links.length > 0) && (
+                        <div className={themed.pmLinks}>
+                          {l.link && <LinkPill href={l.link} label={l.linkLabel} className={themed.pmLink} />}
+                          {l.links.map((u) => (
+                            <LinkPill key={u.href} href={u.href} label={u.label} className={themed.pmLink} />
+                          ))}
+                        </div>
+                      )}
+                      {!!l.tags?.length && (
+                        <div className={themed.pmTags}>
+                          <span className={themed.pmYouSay}>{says}</span>
+                          {sortTags(l.tags).map((tag) => (
+                            <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
+                              {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
+                              {tagInfo(tag).name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+    </>
+  );
+}
+
 /** How many picks a feed card shows before "See all N lines" (agreed Nov 27, as in the design). */
-const FEED_MAX = 5;
+export const FEED_MAX = 5;
 
 /**
  * A feed card, as in the design (Party Mode): the theme band ("{emoji} N picks" and the time), the author with
@@ -207,46 +256,7 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
             <div className={s.pmTitle}>{stack.title}</div>
             {stack.description && <div className={s.pmDesc}>{stack.description}</div>}
             <div style={{ height: 16 }} />
-            {shown.map((l, i) => {
-              // A rule under each pick, except at the end of a section and after the last one shown.
-              const last = i === shown.length - 1 || !!shown[i + 1].label;
-              return (
-                <div key={i}>
-                  {l.label && (
-                    <div className={themed.pmSecHead} data-first={i === 0 || undefined}>
-                      <span className={themed.pmSecBar} />
-                      <div className={themed.pmSecLabel}>{l.label}</div>
-                    </div>
-                  )}
-                  <div className={themed.pmLine} data-last={last || undefined}>
-                    <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />
-                    <div className={themed.pmLineBody}>
-                      {l.head && <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>{l.plain ? l.head : <RichText text={l.head} />}</div>}
-                      {l.note && <div className={themed.pmSub}>{l.note}</div>}
-                      {(l.link || l.links.length > 0) && (
-                        <div className={themed.pmLinks}>
-                          {l.link && <LinkPill href={l.link} label={l.linkLabel} className={themed.pmLink} />}
-                          {l.links.map((u) => (
-                            <LinkPill key={u.href} href={u.href} label={u.label} className={themed.pmLink} />
-                          ))}
-                        </div>
-                      )}
-                      {!!l.tags?.length && (
-                        <div className={themed.pmTags}>
-                          <span className={themed.pmYouSay}>{mine ? "You say" : `${stack.author.name.trim().split(/\s+/)[0] || stack.author.handle} says`}</span>
-                          {sortTags(l.tags).map((tag) => (
-                            <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
-                              {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
-                              {tagInfo(tag).name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            <FeedPickRows lines={shown} says={mine ? "You say" : `${stack.author.name.trim().split(/\s+/)[0] || stack.author.handle} says`} />
             {more && <div className={s.pmFade} aria-hidden />}
           </div>
           {more && (
@@ -454,5 +464,91 @@ export function FollowButton({
     >
       {following ? "Following" : label}
     </button>
+  );
+}
+
+/**
+ * Finalize's preview of the Stack as its feed card (create flow v4, V5): the same band, author, title, picks and tags
+ * as the feed card, from the draft, with its city. It shows FEED_MAX picks (Q10, agreed Nov 30: the feed's own number),
+ * then "See all N picks", which grows this same card; "Show less" shrinks it. Nothing on it is live: the heart,
+ * bookmark, comment and Share are drawings, so a draft can't be liked, saved or shared.
+ */
+export function FeedCardPreview({
+  emoji,
+  color,
+  name,
+  handle,
+  title,
+  description,
+  city,
+  sections,
+  style,
+}: {
+  emoji: string;
+  color: string;
+  name: string;
+  handle: string;
+  title: string;
+  description: string;
+  city: string;
+  sections: Stack["sections"];
+  style: Stack["style"];
+}) {
+  const [all, setAll] = useState(false);
+  const lines = flatten({ sections, style });
+  const more = lines.length > FEED_MAX;
+  const shown = all ? lines : lines.slice(0, FEED_MAX);
+  return (
+    <article className={`${s.pmFeedCard} ${s.previewFeedCard}`} data-preview-card>
+      <div className={s.pmFeedBand}>
+        <ThemeBand emoji={emoji} color={color} count={lines.length} end="Just now" />
+      </div>
+      <div className={s.pmFeedBody}>
+        <div className={s.pmAuthorRow}>
+          <span className={s.pmAuthorLink}>
+            <span className={s.pmAvatar}>{initials(name)}</span>
+            <span className={s.pmName}>{name}</span>
+            <span className={s.pmHandle}>@{handle}</span>
+          </span>
+        </div>
+        <div className={s.pmTitle}>{title}</div>
+        {description && <div className={s.pmDesc}>{description}</div>}
+        {city && (
+          <span className={s.previewCity}>
+            <span aria-hidden>📍</span>
+            <span className={s.previewCityName}>{city}</span>
+          </span>
+        )}
+        <div style={{ height: 16 }} />
+        <FeedPickRows lines={shown} says="You say" />
+        {more && (
+          <button type="button" className={s.previewSeeAll} aria-expanded={all} onClick={() => setAll((v) => !v)}>
+            {all ? "Show less" : `See all ${lines.length} picks`}
+            <span aria-hidden>{all ? "↑" : "↓"}</span>
+          </button>
+        )}
+        <div style={{ height: 14 }} />
+      </div>
+      {/* The feed's action row, drawn only: a draft can't be liked, saved, commented on or shared. */}
+      <div className={`${s.actions} ${s.previewActions}`} aria-hidden data-preview-actions>
+        <span className={s.action}>
+          <span className={s.heart}>♡</span>
+        </span>
+        <span className={s.action}>
+          <BookmarkIcon size={16} color="var(--muted-66)" filled={false} />
+        </span>
+        <span className={s.action}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-66)" strokeWidth="2" strokeLinejoin="round">
+            <path d="M4 5h16v11H9l-5 4z" />
+          </svg>
+        </span>
+        <span className={s.copy}>
+          Share
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 17L17 7M9 7h8v8" />
+          </svg>
+        </span>
+      </div>
+    </article>
   );
 }
