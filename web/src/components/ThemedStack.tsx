@@ -38,7 +38,6 @@ export function ThemedStack({
   footer,
   atBottom,
   preview,
-  onPin,
   onSend,
 }: {
   emoji: string;
@@ -59,7 +58,6 @@ export function ThemedStack({
   /** The card sits at the bottom of the screen, with nothing under it (the Stack page). */
   atBottom?: boolean;
   preview?: boolean;
-  onPin?: (ln: ViewLine) => void;
   onSend?: (ln: ViewLine) => void;
 }) {
   const [filter, setFilter] = useState<string | null>(null);
@@ -152,12 +150,6 @@ export function ThemedStack({
                       )}
                     </div>
                     <div className={t.pmPickActions} aria-hidden={preview || undefined}>
-                      <button type="button" className={t.pmRound} aria-label="Add to your bucket list" title="Add to your bucket list" tabIndex={preview ? -1 : undefined} onClick={() => onPin?.(ln)}>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <path d="M9 3h6l-1 6 4 4H6l4-4z" />
-                          <path d="M12 13v8" />
-                        </svg>
-                      </button>
                       <button type="button" className={t.pmRound} aria-label="Send this pick" title="Send this pick" tabIndex={preview ? -1 : undefined} onClick={() => onSend?.(ln)}>
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                           <path d="M21 3L10 14" />

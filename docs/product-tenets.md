@@ -116,7 +116,7 @@ A successful visit may be brief. Someone can open a restaurant guide, recognize 
 
 ### 5.2 Easy to control access
 
-- Make Public, Unlisted, Private and draft states understandable. Profiles are public. Access is set per Stack or bucket.
+- Make Public, Unlisted, Private and draft states understandable. Profiles are public. Access is set per Stack.
 - Explain who can view a stack before the owner shares it.
 - Respect those settings across profiles, feeds, search, and sharing.
 

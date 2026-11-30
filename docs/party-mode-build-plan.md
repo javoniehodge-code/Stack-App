@@ -39,13 +39,13 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **6. Edit an existing Stack without changing its link.** Follow V8–V10. Editing mirrors Build → Finalize → Publish, applies owner-authorized settings atomically, uses the existing Stack/slug and ends on Published. Include the missing two-device conflict path and confirmed failure recovery. Keep engagement, surviving pick IDs, content-only Updated and feed/profile chronology. Exiting retains an edit draft.
 
-**7. Delete a draft or published Stack.** Implement the respective confirm or undo behavior specified for each. Verify a removed draft leaves its live Stack intact, a removed Stack disappears from its surfaces and cannot be revived by a stale tab, and retries remain consistent. Add the cross-user pin snapshot checks in the bucket tasks when pins exist.
+**7. Delete a draft or published Stack.** Implement the respective confirm or undo behavior specified for each. Verify a removed draft leaves its live Stack intact, a removed Stack disappears from its surfaces and cannot be revived by a stale tab, and retries remain consistent.
 
 **8. Share a working link.** Add Copy, Open page and Add to bio. Verify signed-out link-page rendering, signed-in detail, tag filtering and Private share messaging. Then add social preview images as a separate diff under this task. Verify Public and Unlisted previews, a generic fallback for Private or deleted Stacks, and cache invalidation for changes. Verify eligibility on the image route itself. Confirm the server-side emoji format before image work (G-4).
 
 ## Phase 3 · Let people find and follow useful Stacks
 
-**9. Open and manage a creator profile.** Use the [owner profile handoff](https://github.com/javoniehodge-code/Stack-App/pull/35). On the owner’s profile, the Stacks tab defaults to Public and opens a menu with Public, Private & unlisted, Reorder and Manage stacks. Use the stack. wordmark and Share in the top bar. The owner can find all their own content through the profile tabs and menu. Keep the public profile at `/{handle}`, with Public Stacks and Public buckets only, and no owner preview toggle. Add Edit profile and links, featuring one eligible Stack and handle redirects. Add the photo crop/upload in its own diff, with authenticated ownership and file type, size and image validation. Keep the change private until the profile save is confirmed.
+**9. Open and manage a creator profile.** Use the [owner profile handoff](https://github.com/javoniehodge-code/Stack-App/pull/35). On the owner’s profile, the Stacks tab defaults to Public and opens a menu with Public, Private & unlisted, Reorder and Manage stacks. Use the stack. wordmark and Share in the top bar. The owner can find all their own content through the profile tabs and menu. Keep the public profile at `/{handle}`, with Public Stacks only, and no owner preview toggle. Add Edit profile and links, featuring one eligible Stack and handle redirects. Add the photo crop/upload in its own diff, with authenticated ownership and file type, size and image validation. Keep the change private until the profile save is confirmed.
 
 **Task 9 acceptance checks.** Use 2 Public, 1 Unlisted and 1 Private Stack. Confirm the owner starts with 2 Public tiles and can switch to the 2 labeled private and unlisted tiles. Reorder and save each list separately. Use a list without a featured Stack for the reorder test. Confirm the other list’s order and all visibilities stay the same. In a separate check, verify the featured Stack stays first in Public. Verify a signed-out visitor and another signed-in account see only Public content, with no owner-only tabs or counts. Verify old handle URLs still work.
 
@@ -65,13 +65,20 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **14. Remix an eligible Stack.** Respect the creator’s toggle on the server. Copy supported fields into an independent draft with a freshly suggested theme and attribution. Count and notify only after publishing. Verify blocked, disabled and inaccessible originals cannot be remixed and attribution does not leak a source the viewer cannot open.
 
-## Phase 4 · Make the bucket list useful
+## Phase 4 · Bucket list — removed Nov 30
 
-**15. Create and organize a private bucket.** Add creation, rename, theme, pin-to-top and bucket ordering on Home and Profile. A new bucket is Private. Verify a second user cannot list it or change it.
+**Buckets are removed for now (decided Nov 30).** Do not build tasks 15–17 (create and organize a bucket, pin a pick and check it off, share a bucket by link), or any bucket list, Home bucket view, Profile › Buckets tab or bucket page. Where something of them existed it was removed:
 
-**16. Pin a pick and check it off.** Save a pick to a bucket, reopen it from Home, change status, check it off and undo. Build the Home views and counts as the actions become real. Verify one pin per person per pick, stable IDs across reorder, and saved text after source deletion or loss of access. When deleting a bucket, verify pins move to Unsorted and Done history survives where specified. Deliver item reorder/removal in a separate diff after the basic pin path works.
+- The Stack page's per-pick "Add to your bucket list" button (it only said "coming soon") is gone; "Send this pick" stays.
+- The spec's bucket flows (Flow 6, Flow 7), bucket visibility, Home's bucket list and bucket references elsewhere are removed; the visibility and auth guides no longer mention buckets.
+- Kept on purpose: "buckets" stays a reserved username (in the app and the database's reserved list). Reserving a word costs nothing, and un-reserving it would be a production database change.
 
-**17. Share a bucket by link.** Add Public and Unlisted bucket pages, public profile listings and read-only statuses. A visitor may see saved pick snapshots as defined by the spec. Check source authorization for that viewer before including a source link or fetching live source data. Resolve the spec’s differing source-label copy for unavailable Stacks before building that case. Verify Private and Unsorted buckets do not leak through share URLs, previews, listing APIs or counts.
+Checks (written before the change):
+
+- R-1: a Stack page's picks show no "Add to your bucket list" button and no bucket toast; "Send this pick" still shows (picks check 7c updated).
+- R-2: no "bucket" left in `web/src` except the reserved-username list.
+- R-3: the spec, this plan, the tenets and the flow guides don't describe buckets as planned; this note records the removal.
+- Side effect: without the second round button each pick's text wraps less, so picks check 7e's page (two picks, a 560px-high screen) could no longer scroll the sticky tag filter all the way up (5px short). Its screen is now 500px high; the filter itself is unchanged.
 
 ## Phase 5 · Conversation, sharing and account controls
 

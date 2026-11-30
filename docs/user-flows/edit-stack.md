@@ -9,6 +9,6 @@
 
 ## Identity and errors
 
-- The Stack ID, first-publish slug, social activity and references to surviving pick IDs persist through edits and reorder. Pins for removed picks keep their text snapshot and lose the link to the pick.
+- The Stack ID, first-publish slug, social activity and references to surviving pick IDs persist through edits and reorder.
 - Failed saves keep edits available for retry. If another device updated the Stack since editing began, show the conflict dialog and replace the newer version only after explicit confirmation.
 - Verify an unauthorized user or a stale editor for a deleted Stack cannot publish changes. See [Delete a Stack or draft](delete-stack.md).
