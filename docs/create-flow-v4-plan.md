@@ -1,6 +1,6 @@
 # Create flow v4 implementation plan
 
-Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1 and V2 are delivered (see their status below); V3–V10 are pending.
+Prepared Nov 29, 2026 against `main` at `9815dff` (PR #68). This is a documentation handoff. V1, V2 and V3 are delivered (see their status below); V4–V10 are pending.
 
 ## Start here
 
@@ -133,6 +133,42 @@ Acceptance is AC-2.0–2.8 and AC-3.1–3.2 on iOS Safari and Android/Gboard, wi
 Implement the sheet, saved chip, toolbar fill and copy from screenshots 07–09. Reuse `location`/`isPlace` and the existing 80-character validation after Q5 is recorded. Opening a sheet and Cancel must not alter a draft. Draft edits never change the live Stack before Publish.
 
 Acceptance is AC-4.1–4.5, no-city publication, saved-draft reopen, Cancel/Remove, and an over-limit city preserved with a clear error. Move the existing Finalize place/city inputs only when this complete path works. No schema cleanup in this slice.
+
+**Q5 resolved (Nov 30, as recommended above):** `is_place` stays as a column and API parameter (`publish_draft`, `apply_stack_edit`) for compatibility; no schema change. The draft keeps `location` and `isPlace`.
+
+- **Save** (or Enter) with a city: `location` = the trimmed city, `isPlace` = true.
+- **It's not about a place:** dropped (agreed Nov 30, below), so nothing sets `isPlace` to false any more; older drafts and Stacks keep theirs.
+- **Remove:** `location` = "" only; `isPlace` is left as it was.
+- **Save with the field emptied:** the same as Remove.
+- Nothing else shows or sets `isPlace`. Finalize's "Is this Stack about a place?" question and city field go.
+- Publishing keeps today's rule (`finalChoices`): an unanswered `isPlace` counts as a place when there's a city or the theme's emoji is a place emoji, and only a place keeps its city. The Stack page shows the city only for a place, as now.
+
+**Checks for this delivery (written before coding, Nov 30).** Automated in Chromium set up as a phone:
+
+- V3-1 (AC-4.1): the toolbar reads Section, Numbered, Bulleted, Link, Tags, Location, Undo. Location opens "Where is this Stack?" with its help line, the 📍 field ("City, e.g. Mexico City") focused, and Cancel and Save, but no Remove while there's no city. Opening writes nothing to the draft.
+- V3-2 (AC-4.2, changed Nov 30): even for a taco title, the sheet is only its title, the line "Location shows under the title and helps people find it in search.", the City field, Cancel and Save. There's no place hint and no "It's not about a place" (agreed Nov 30: Location is just an optional button, with as few words as possible).
+- V3-3 (AC-4.3): "Mexico City", Save → toast "Location set to Mexico City"; a 📍 Mexico City chip under the description; Location filled ink. The draft has `location` "Mexico City" and `isPlace` true. Tapping the chip reopens the sheet with the city and Remove.
+- V3-4: Cancel (and a tap outside) after typing "Oaxaca" changes nothing: same chip, same draft, no write.
+- V3-5: Remove clears the city only (`isPlace` unchanged): chip gone, Location not filled.
+- V3-6: an 85-character city is kept in full, with "85/80 · 5 over. Shorten it to publish." in the sheet; the chip shows; Finalize lists "City is 5 over 80 characters." and doesn't publish; a refresh keeps it.
+- V3-7 (AC-4.4): Finalize has no "Is this Stack about a place?" and no City field; Finalize › Preview shows 📍 the city in its last row.
+- V3-8 (AC-4.5): a Stack with no city publishes. One with a city publishes with `is_place` true and its `location`, and its page shows 📍 the city.
+- V3-9: draft recovery: a refresh shows the chip and the filled button; a draft saved before V3 with a city and an unanswered `isPlace` shows its chip.
+- V3-10: editing a published Stack, a Location change stays in the edits draft (the live Stack keeps its city) until it's published.
+- Existing suites keep passing. Finalize and publish-checks steps that used Finalize's place question move to the Location sheet.
+
+**Status: delivered Nov 30.**
+
+- The toolbar has **Location** after Tags (then Undo). It's optional: nothing asks for it and a Stack publishes without one. It opens "Where is this Stack?" with one line, "Location shows under the title and helps people find it in search.", a 📍 City field ("City, e.g. Mexico City"), Cancel and Save, plus Remove once a city is set. The design's place hint and "It's not about a place" were dropped (agreed Nov 30).
+- Save or Enter stores the trimmed city and toasts "Location set to {city}". Remove toasts "Location removed". Cancel, a tap outside and Escape change nothing.
+- With a city set, a 📍 chip shows under the description (tapping it reopens the sheet) and Location is filled ink.
+- Over 80 characters, the sheet says "N/80 · N over. Shorten it to publish."; the city is kept as typed and Finalize lists it, as before.
+- Storage as in Q5. It reuses the draft's `location` and `isPlace`, `MAX_CITY`, `counter`, `finalChoices`, `publishProblems`, the link sheet's styles and `edit()` autosave. No schema or API change.
+- Finalize's "Is this Stack about a place?" question and City field are gone (AC-4.4). The city still shows in Finalize › Preview and on the Stack page, as before.
+- The toolbar now has seven buttons, so under the card they're slightly narrower than the design's six. They fit on phones 375px and wider; narrower ones scroll sideways.
+- A city counts as draft content on its own (`hasContent`): on a fresh Stack, saving only a city makes a draft that autosave, a refresh, Exit and the leave-page warning all keep. An untouched editor still makes none.
+- Checks: new `location.e2e.mjs`, V3-1 to V3-11, 11/11. V3-11 is a city-only draft: saved, refreshed, exited and reopened, while an untouched editor makes none. It fails on the code before that fix. `finalize` 23/23 and `publish-checks` 18/18, with their city steps moved to Location via a `setCity` helper, and Finalize checked for no place question. `build-typing` 15/15, `drafts` 32/32, `picks` 48/48, `links` 9/9.
+- Not verified: real phones (the sheet with an on-screen keyboard). AC-4.4's city on the Finalize *card* waits for V5's card; today it's in Finalize › Preview.
 
 ### V4 — Drag, section arrows and removal of old controls
 

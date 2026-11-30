@@ -153,6 +153,12 @@ const savedLinks = (l: DraftLine): EditLink[] =>
   (Array.isArray(l.links) ? l.links : l.link ? [{ url: l.link, name: l.linkName ?? "" }] : [])
     .filter((k: PickLink) => typeof k?.url === "string" && k.url)
     .map((k: PickLink) => ({ url: k.url, name: k.name ?? "" }));
+const pinIcon = (size: number) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+    <circle cx="12" cy="10" r="2.4" />
+  </svg>
+);
 const linkIcon = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
@@ -531,7 +537,9 @@ function shareInfo(t: EditTarget, now: number, changed: boolean) {
   return { can: true, hint: "Puts your stack back in the feed. You can share an update once every 7 days.", blocked: "" };
 }
 
-const hasContent = (w: Work) => !!(w.title.trim() || w.description.trim() || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l))));
+/** Whether there's anything worth keeping as a draft: a title, a description, a pick, or a city set with Location (V3).
+ *  Autosave, leaving the page, Exit and Save draft all go by this, so an untouched editor never makes a draft. */
+const hasContent = (w: Work) => !!(w.title.trim() || w.description.trim() || w.location.trim() || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l))));
 
 function caretEnd(el: HTMLElement) {
   const r = document.createRange();
@@ -597,6 +605,8 @@ export default function CreateScreen({
   // until a pick has text, while the title or description is being written (AC-1.1).
   const [inPicks, setInPicks] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
+  // The Location sheet (create flow v4, V3): the city being typed; the pick or section to go back to when it closes.
+  const [locSheet, setLocSheet] = useState<{ value: string; back: string | null } | null>(null);
   const [sheet, setSheet] = useState(false);
   // A publish that failed, while its sheet is open: its title, and whether the draft couldn't be saved ("save", so
   // nothing was published) or the publish's outcome is unknown ("unknown": no answer, and the check failed too;
@@ -1204,6 +1214,36 @@ export default function CreateScreen({
     setLinkSheet({ lineId, index: k ? index : null, url: k?.url ?? "", name: k?.name ?? "", reselect });
   }
 
+  /** Location (toolbar or the city chip) opens "Where is this Stack?" with the Stack's city. Opening changes nothing. */
+  function openLocation() {
+    setLocSheet({ value: finalChoices(work).city, back: sel?.id ?? null });
+    focusId.current = "loc";
+  }
+
+  function closeLocation() {
+    if (locSheet?.back) focusId.current = locSheet.back;
+    setLocSheet(null);
+  }
+
+  /**
+   * The Location sheet's answers (Q5, resolved Nov 30): Save sets the city and marks the Stack a place; Remove (or
+   * saving an emptied field) clears the city only. The sheet is just the title, one line and the city (agreed Nov 30:
+   * no place hint). A city over 80 characters is kept as typed; it only blocks publishing.
+   */
+  function saveLocation() {
+    const v = oneLine(locSheet?.value ?? "").trim();
+    if (!v) return finalChoices(work).city ? removeLocation() : closeLocation();
+    edit((w) => ({ ...w, location: v, isPlace: true }));
+    toast(`Location set to ${v}`);
+    closeLocation();
+  }
+
+  function removeLocation() {
+    edit((w) => ({ ...w, location: "" }));
+    toast("Location removed");
+    closeLocation();
+  }
+
   function closeLinkSheet() {
     if (linkSheet?.reselect) focusId.current = linkSheet.lineId;
     setLinkSheet(null);
@@ -1637,7 +1677,6 @@ export default function CreateScreen({
   const blockedWhy = !problems.length
     ? ""
     : `Fix ${problems.length === 1 ? "1 thing" : `${problems.length} things`} on this page to publish.`;
-  const cityCount = counter("", work.location.trim().length, MAX_CITY);
   // Finalize's main button: Publish, or Save when editing a published Stack (agreed Nov 27: editing goes through
   // Finalize too), with the reason under it while something needs fixing.
   const publishButton = (
@@ -1726,6 +1765,11 @@ export default function CreateScreen({
             </span>
           </button>
         )}
+        {/* One optional city for the whole Stack (V3); filled dark once it's set. */}
+        <button className={s.tool} data-filled={fin.city ? "" : undefined} onMouseDown={keep} onClick={openLocation} title={fin.city ? `Location: ${fin.city}` : "Add a city"}>
+          {pinIcon(16)}
+          <span className={s.toolLabel}>Location</span>
+        </button>
         <span className={s.toolDivider} />
         {/* Brings back the last pick or section heading removed (Q3, agreed Nov 29); greyed out with nothing to undo. */}
         <button className={s.tool} disabled={!lastRemoval} onMouseDown={keep} onClick={undoRemoval} title={lastRemoval?.kind === "heading" ? "Bring back the section heading" : lastRemoval ? "Bring back the removed item" : "Nothing to undo"}>
@@ -1932,6 +1976,12 @@ export default function CreateScreen({
               <div className={s.fieldCount} data-full={descCount.full || undefined}>
                 {descCount.text}
               </div>
+            )}
+            {fin.city && (
+              <button className={s.cityChip} onClick={openLocation} aria-label={`Location: ${fin.city}`}>
+                <span aria-hidden>📍</span>
+                <span className={s.cityChipText}>{fin.city}</span>
+              </button>
             )}
 
             {step === "build" && (
@@ -2369,52 +2419,6 @@ export default function CreateScreen({
                   </section>
                 )}
 
-                <section className={s.fzCard} style={{ marginTop: 14 }}>
-                  <div className={s.fzPlaceRow}>
-                    <div id="place-title" className={s.fzPlaceTitle}>
-                      Is this Stack about a place?
-                    </div>
-                    <div className={s.fzSwitch} role="radiogroup" aria-labelledby="place-title">
-                      {([true, false] as const).map((v) => (
-                        <button key={String(v)} role="radio" aria-checked={fin.isPlace === v} className={s.fzSwitchBtn} data-on={fin.isPlace === v || undefined} onClick={() => edit((w) => ({ ...w, isPlace: v }))}>
-                          {v ? "Yes" : "No"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className={s.fzPlaceHint}>
-                    {fin.isPlace ? (work.isPlace === null ? "Looks like a place stack. Adding the city helps people find it." : "Adding the city helps people find it.") : "Not about a place. No city needed."}
-                  </div>
-                  {fin.isPlace && (
-                    <>
-                      <div style={{ height: 12 }} />
-                      <label className={s.fzCity}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(55% 0.22 350)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden>
-                          <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-                          <circle cx="12" cy="10" r="2.4" />
-                        </svg>
-                        <input
-                          autoComplete="off"
-                          className={s.fzCityInput}
-                          value={work.location}
-                          data-fid="city"
-                          onChange={(e) => {
-                            const v = oneLine(e.target.value);
-                            edit((w) => ({ ...w, location: v }));
-                          }}
-                          placeholder="City (optional), e.g. Mexico City"
-                          aria-label="City"
-                        />
-                      </label>
-                      {cityCount.text && (
-                        <div className={s.fieldCount} data-full={cityCount.full || undefined}>
-                          {cityCount.text}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </section>
-
                 <section className={s.fzCard} style={{ marginTop: 14 }} aria-labelledby="cats-title">
                   <div id="cats-title" className={s.fzLabel}>
                     Categories
@@ -2690,6 +2694,64 @@ export default function CreateScreen({
               </button>
               <button className={s.lsSubmit} aria-disabled={!(linkSheet.url.trim() || linkSheet.index !== null) || undefined} onClick={submitLinkSheet}>
                 {linkSheet.index === null ? "Add" : "Save"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {locSheet && (
+        <div className={s.scrim} data-light onMouseDown={closeLocation}>
+          <div className={s.sheet} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="loc-title">
+            <div className={s.grabber} />
+            <div className={s.lsHead}>
+              <span id="loc-title" className={s.sheetTitle}>
+                Where is this Stack?
+              </span>
+              {fin.city && (
+                <button className={s.lsRemove} onClick={removeLocation}>
+                  Remove
+                </button>
+              )}
+            </div>
+            <div className={s.locHelp}>Location shows under the title and helps people find it in search.</div>
+            <label className={s.locField}>
+              <span aria-hidden>📍</span>
+              <input
+                autoComplete="off"
+                data-fid="loc"
+                className={s.locInput}
+                value={locSheet.value}
+                onChange={(e) => {
+                  const v = oneLine(e.target.value);
+                  setLocSheet((ls) => ls && { ...ls, value: v });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    saveLocation();
+                  }
+                  if (e.key === "Escape") closeLocation();
+                }}
+                placeholder="City, e.g. Mexico City"
+                aria-label="City"
+              />
+            </label>
+            {(() => {
+              const c = counter("", locSheet.value.trim().length, MAX_CITY);
+              return c.text ? (
+                <div className={s.fieldCount} data-full={c.full || undefined}>
+                  {c.text}
+                  {c.full ? ". Shorten it to publish." : ""}
+                </div>
+              ) : null;
+            })()}
+            <div className={s.lsButtons}>
+              <button className={s.lsCancel} onClick={closeLocation}>
+                Cancel
+              </button>
+              <button className={s.lsSubmit} onClick={saveLocation}>
+                Save
               </button>
             </div>
           </div>
