@@ -390,6 +390,68 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   check("B-10. After a refresh on Finalize, Back goes to Build; then Exit goes to Drafts, and Back from there doesn't return into the editor", build && exited && leftEditor, JSON.stringify({ build, exited, at: path() }));
 }
 
+// B-11, B-12: repeated refreshes keep one guard relationship. Nothing behind the page reached afterwards may be an editor
+// address (/new, /drafts/…, /create…): Back must never reopen an obsolete editor or a deleted draft.
+const entries = () =>
+  page.evaluate(() => {
+    const nav = window.navigation;
+    return nav ? { at: nav.currentEntry.index, urls: nav.entries().map((e) => new URL(e.url).pathname + new URL(e.url).search) } : null;
+  });
+const editorAddr = (u) => /^\/(new|drafts\/|create)/.test(u);
+/** Editor addresses from `start` (the page the editor was opened from) up to the current entry. */
+const editorsBehind = (h, start) => (h ? h.urls.slice(start, h.at + 1).filter(editorAddr) : ["no Navigation API"]);
+/** The index of the page openDraft opened the editor from: its entry, then the editor's, then the guard. */
+const fromIndex = async () => ((await entries())?.at ?? 2) - 2;
+const refreshTwice = async (ready) => {
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await page.locator(ready).first().waitFor({ timeout: 10000 });
+    await settle();
+  }
+};
+{
+  // B-11: refresh twice on Build, then Exit, then Back.
+  const T = `Refresh exit ${RUN}`;
+  await openDraft(T, { step: "build" });
+  const start = await fromIndex();
+  await refreshTwice("[data-row-id]");
+  const beforeExit = await entries();
+  await page.getByRole("button", { name: "Exit" }).click();
+  await page.waitForURL(/\/profile\?tab=drafts/, { timeout: 10000 }).catch(() => {});
+  const exited = path().startsWith("/profile?tab=drafts");
+  const afterExit = await entries();
+  await back();
+  const at = path();
+  const noEditor = !editorAddr(at) && !(await page.getByText("Nothing here").isVisible().catch(() => false)) && !(await page.getByLabel("Title", { exact: true }).count());
+  const afterBack = await entries();
+  check(
+    "B-11. Refresh twice on Build, then Exit, then Back: Exit goes to Drafts; Back goes to where you were before (Profile), not an obsolete editor; no editor entry is left behind",
+    exited && at === "/profile" && noEditor && editorsBehind(afterBack, start).length === 0 && editorsBehind(afterExit, start).length === 0,
+    JSON.stringify({ exited, at, start, beforeExit: beforeExit?.urls.slice(start), afterExit: afterExit?.urls.slice(start), afterBack: afterBack?.urls.slice(start) }),
+  );
+}
+{
+  // B-12: refresh twice on Finalize, then Publish, then Back.
+  const T = `Refresh publish ${RUN}`;
+  const id = await openDraft(T, { step: "review" });
+  const start = await fromIndex();
+  await refreshTwice("[data-fz-tab]");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  const live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(800);
+  const afterPublish = await entries();
+  const draftGone = sql(`select count(*) from public.drafts where id = '${id}'`) === "0";
+  await back();
+  const at = path();
+  const noEditor = !editorAddr(at) && !(await page.getByText("Nothing here").isVisible().catch(() => false)) && !(await page.getByLabel("Title", { exact: true }).count());
+  const afterBack = await entries();
+  check(
+    "B-12. Refresh twice on Finalize, then Publish, then Back: the Published screen, the draft gone; Back goes to where you were before (Profile), not the deleted draft or an editor; no editor entry is left behind",
+    live && draftGone && at === "/profile" && noEditor && editorsBehind(afterPublish, start).length === 0,
+    JSON.stringify({ live, draftGone, at, start, afterPublish: afterPublish?.urls.slice(start), afterBack: afterBack?.urls.slice(start) }),
+  );
+}
+
 await browser.close();
 cleanup();
 const failed = results.filter((ok) => !ok).length;

@@ -630,12 +630,17 @@ export default function CreateScreen({
   // editor's own in the browser's history: Back lands on the editor's entry, and onBack decides, then puts the guard
   // back unless it left. Leaving by itself (Exit, Published) the editor first steps back over the guard (unguard), so
   // history is as it was before and the app's own Back logic (useBack, useLeave) is unchanged.
+  // There is only ever one pair. A refresh keeps the guard it lands on (Next.js keeps custom history fields on a first
+  // load) instead of adding another, and the editor's own entry holds no Next.js state, so Next.js ignores a Back onto
+  // it: what that entry once held (say /new before the first save) can't reopen an older editor. Leaving to the
+  // Published screen gives the entry Next.js's state back, with the Stack's address.
   const address = useRef("");
+  const nextState = useRef<Record<string, unknown>>({});
   const ignorePop = useRef(false);
   const onBack = useRef<() => void>(() => {});
   const guarded = () => window.history.state?.[GUARD] === true;
   const guard = useCallback(() => {
-    if (!window.history.state?.[GUARD]) window.history.pushState({ ...window.history.state, [GUARD]: true }, "", address.current);
+    if (!window.history.state?.[GUARD]) window.history.pushState({ ...nextState.current, [GUARD]: true }, "", address.current);
   }, []);
   const unguard = useCallback((then: () => void) => {
     if (!window.history.state?.[GUARD]) return then();
@@ -646,9 +651,14 @@ export default function CreateScreen({
   useEffect(() => {
     if (!viewer) return;
     address.current = window.location.pathname + window.location.search;
-    // After a refresh the guard can be this page's own entry: it becomes the editor's entry, with a new guard on top.
-    if (window.history.state?.[GUARD]) window.history.replaceState({ ...window.history.state, [GUARD]: false }, "");
-    guard();
+    const { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE } = window.history.state ?? {};
+    nextState.current = { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE };
+    // A refresh lands on the guard: keep it (the editor's entry is still under it). Otherwise this entry becomes the
+    // editor's: no Next.js state (History.prototype's own replaceState, which Next.js doesn't patch), then the guard.
+    if (!window.history.state?.[GUARD]) {
+      History.prototype.replaceState.call(window.history, null, "", address.current);
+      guard();
+    }
     const onPop = (e: PopStateEvent) => {
       if (ignorePop.current) {
         ignorePop.current = false;
@@ -1742,7 +1752,7 @@ export default function CreateScreen({
     setPublished(target.stackId);
     const path = target.slug && viewer ? stackPath({ id: target.stackId, slug: target.slug, author: viewer }) : `/s/${target.stackId}`;
     // Published leaves the editor: no guard behind it, so Back goes where it did before (Q8).
-    unguard(() => window.history.replaceState(window.history.state, "", path));
+    unguard(() => window.history.replaceState({ ...nextState.current }, "", path));
     fetchStack(createClient(), viewer?.id ?? null, target.stackId).then((st) => setPublishedStack(st));
   }
 
@@ -1792,7 +1802,7 @@ export default function CreateScreen({
     // when coming back to the app, would show "Nothing here".)
     // Published leaves the editor: no guard behind it, so Back goes where it did before (Q8).
     unguard(() => {
-      window.history.replaceState(window.history.state, "", `/s/${id}`);
+      window.history.replaceState({ ...nextState.current }, "", `/s/${id}`);
       // Then its readable address, /{username}/{slug}, once the published Stack (with its slug) is loaded.
       if (id)
         fetchStack(createClient(), viewer?.id ?? null, id).then((st) => {
