@@ -262,10 +262,14 @@ await page.getByText("Still couldn't check. Try again in a moment.").waitFor({ t
 const again6 = await page.getByText("Still couldn't check. Try again in a moment.").isVisible();
 await page.unroute(STACK_CHECK);
 await page.getByRole("button", { name: "Check again" }).click();
+// A check that finds it's still a draft says so (Couldn't publish · safe as a draft, V7); Keep editing goes back.
+await page.getByText("Your stack is safe as a draft").waitFor({ timeout: 10000 }).catch(() => {});
+const safe6 = await page.getByText("Your stack is safe as a draft").isVisible();
+await page.getByRole("button", { name: "Keep editing" }).click().catch(() => {});
 await sheet.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
-const resumed = !(await sheet.count()) && (await page.locator("[data-fz-tab=theme]").isEnabled()) && stackCount() === 0;
+const resumed = safe6 && !(await sheet.count()) && (await page.locator("[data-fz-tab=theme]").isEnabled()) && stackCount() === 0;
 check(
-  "6b. Unknown: Publish status unknown … check again., only Check again, tapping outside doesn't close it; a failed check says Still couldn't check.; a check finding a draft goes back to editing",
+  "6b. Unknown: Publish status unknown … check again., only Check again, tapping outside doesn't close it; a failed check says Still couldn't check.; a check finding a draft says it's safe as a draft, and Keep editing goes back to editing",
   unknown6 === "Publish status unknown Your connection dropped before we heard back, so we can't tell yet whether your stack was published. It won't be published twice. Check your connection, then check again. Check again" &&
     onlyCheck && stays && again6 && resumed,
   `${unknown6} / only ${onlyCheck} / stays ${stays} / again ${again6} / resumed ${resumed}`,

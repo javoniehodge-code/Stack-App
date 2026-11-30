@@ -322,10 +322,10 @@ Acceptance is AC-9.2–9.6, a title-sheet value surviving failure/refresh, loss 
 **Status: delivered Nov 30.**
 
 - Finalize's red "Fix this before publishing" box and the "Fix N things on this page to publish." line under Publish are gone. Publish (and Save & exit when editing) stays faded at 40% but tappable, and a tap toasts the first problem with "(+N more)", as before.
-- A publish whose reply is lost and that the server confirms is still a draft now shows "Couldn't publish · Your stack is safe as a draft. Check your connection and try again." with Try again and Keep editing (screenshot 29; it was a toast). The failed-save sheet keeps its own wording and gets the same 📡 tile. "Publish status unknown" is unchanged.
+- A publish whose reply is lost and that the server confirms is still a draft now shows "Couldn't publish · Your stack is safe as a draft. Check your connection and try again." with Try again and Keep editing (screenshot 29; it was a toast). The failed-save sheet keeps its own wording and gets the same 📡 tile. "Publish status unknown" is unchanged; when its Check again finds a draft, it now shows the same safe-as-a-draft sheet.
 - One publish at a time: a guard in `doPublish` ignores taps that land before the button shows it's busy. Without it, three taps in one moment sent three publish requests (the server's draft and attempt checks still kept it to one Stack).
 - Reused unchanged: `publishProblems`, the title sheet, the save queue, `publish_status`, attempt ids, `settlePublish` and its unknown state. No server change: the server already refuses every rule the app checks (V7-11 proves it).
-- Checks: new `publish-feedback.e2e.mjs`, V7-1 to V7-4, V7-6, V7-7 and V7-10 to V7-12, 9/9; V7-5, V7-8 and V7-9 are publish-checks 10, 6b, 7b, 7c and 7d. RESULTS
+- Checks: new `publish-feedback.e2e.mjs`, V7-1 to V7-4, V7-6, V7-7 and V7-10 to V7-12, 9/9; V7-5, V7-8 and V7-9 are publish-checks 10, 6b, 7b, 7c and 7d. publish-feedback 9/9, publish-checks 18/18 (checks 1–5 read the faded Publish and its toast instead of the red box; 6, 6b, 7d and 10 read the new safe-as-a-draft sheet), settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11 (V3-6 reads the toast), reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
 - Not verified: real phones and a real airplane mode (the browser's connection is cut per request instead).
 
 ### V8 — Publish an edit safely

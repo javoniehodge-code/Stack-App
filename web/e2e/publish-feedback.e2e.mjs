@@ -88,7 +88,6 @@ const ctx = await browser.newContext(phone);
 const page = await ctx.newPage();
 const uid = await signUp(page, "a");
 
-const content = (id) => JSON.parse(sql(`select content from public.drafts where id = '${id}'`) || "null");
 const uuid = () => sql("select gen_random_uuid()");
 const SHOTS = process.env.SHOTS || "";
 const shot = async (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png` });
@@ -102,13 +101,6 @@ async function openDraft(title, picks, extra = {}) {
   await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 });
   await page.waitForTimeout(300);
   return id;
-}
-async function until(ok, tries = 60) {
-  for (let i = 0; i < tries; i++) {
-    if (await ok()) return true;
-    await page.waitForTimeout(250);
-  }
-  return false;
 }
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 const publishBtn = () => page.getByRole("button", { name: "Publish", exact: true }).last();

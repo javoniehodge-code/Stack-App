@@ -215,7 +215,7 @@ The [v4 plan](create-flow-v4-plan.md) is the active sequence for create/edit wor
 - [x] V7 Publish feedback and recovery through the new UI.
   - No red box: Publish is faded while something needs fixing and a tap toasts the first problem "(+N more)". A publish confirmed still a draft now shows the "Couldn't publish · safe as a draft" sheet with Try again and Keep editing; a failed save and an unknown status keep their own sheets. One publish at a time, however many taps.
   - The server already refused everything the app checks; V7 adds a check proving it (no migration).
-  - Automated, in Chromium set up as a phone, on the test environment: RESULTS
+  - Automated, in Chromium set up as a phone, on the test environment: publish-feedback 9/9, publish-checks 18/18 (checks 1–5 read the faded Publish and its toast instead of the red box; 6, 6b, 7d and 10 read the new safe-as-a-draft sheet), settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11 (V3-6 reads the toast), reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, the three unit tests, tsc, and eslint (0 errors, 3 earlier warnings).
   - Not checked on a real phone or with a real airplane mode (the connection is cut in the browser).
 - [ ] V8 Publish edits with atomic settings, conflicts, stable identity and stable chronology.
 - [ ] V9 Share update removed across editor, banners and reachable backend paths.
