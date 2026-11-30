@@ -427,6 +427,21 @@ Reuse the current three-action Published screen, changing only what the new path
 
 Acceptance is AC-12.1–12.2, new and edited success paths, and all previously agreed draft/status/slug protections. Use signed-out, owner, second-account and blocked-account roles for changed access paths. Record phone/browser/width and real-device keyboard results separately from Chromium emulation. The source QA includes both iOS Safari and Android Chrome. Report unavailable device checks explicitly.
 
+**Trace (Nov 30).** The three-action Published screen exists ("Your Stack is live", title · count, Share your Stack, Start another stack, Done) and is reached by both paths: `finishPublish` (new) and `finishEdit` (V8). Share uses the loaded Stack's readable address (`stackPath`), opening the share sheet, or the system share / copy link before it loads. A private Stack asks to change its privacy first. Start another is a full load of `/new` (a blank draft, new id, caret in the title). Done is `router.replace("/profile")`, whose default tab is Stacks. AC-12.2 (two links, the third refused, auto-links) is already covered by picks checks 12–15. The only existing Published-screen check is picks 18d (the three buttons exist).
+
+**Checks (written before coding, Nov 30).** A new suite, `published.e2e.mjs`, in Chromium set up as a phone:
+
+- V10-1 (AC-12.1, new): publishing a new Stack shows Your Stack is live with its title and count, and the three actions. The address is the Stack's `/{username}/{slug}`.
+- V10-2 (Share, public): Share your Stack opens the share sheet with that address. A signed-out visitor and a second account open it and see the Stack.
+- V10-3 (Start another): a fresh Build with an empty title holding the caret. Nothing from the published Stack. No draft until something is typed; the first save makes a new draft (new id) and leaves the published Stack alone.
+- V10-4 (Done, new): Profile › Stacks, with the new Stack first.
+- V10-5 (edit): publishing an edit shows the same screen. Share uses the same address (slug unchanged). Done shows the Stack in the same place as before, not moved first. Start another opens a fresh Build, not the edit.
+- V10-6 (privacy): an Unlisted Stack's Share opens the sheet, and the link works signed out. A Private one asks to change its privacy instead of sharing, and its address shows nothing to a signed-out visitor or a second account.
+- V10-7 (blocked): an account the author blocked opens the shared address and doesn't see the Stack.
+- V10-8 (widths): at 320, 390 and 430 px wide and on a 1280 px desktop, the three actions are visible and tappable, with nothing cut off or scrolling sideways.
+- Real phones (iOS Safari, Android Chrome), and their keyboards: not available here; listed as not run.
+- Existing suites keep passing (full set on the final commit).
+
 ## Verification and release discipline
 
 - Write the outcome and acceptance checks before editing a slice. Use existing runners where possible, adding a focused regression only for a changed behavior or meaningful failure.
