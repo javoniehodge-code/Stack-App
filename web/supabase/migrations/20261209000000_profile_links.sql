@@ -5,7 +5,8 @@
 -- portfolio), so at most six. The heading is 1–40 characters. The url is a web address as typed, usually without
 -- https:// (the app adds it when linking): no spaces, no scheme other than http(s), a dotted host, at most 2,048
 -- characters. Only the owner may change it (the "update own profile" policy plus a column grant).
--- An existing single custom link (featured_link_label/url) is copied in as the first item; those columns are kept.
+-- An existing single custom link (featured_link_label/url) is copied in as the first item, to the same destination
+-- (query, fragment and an explicit http:// kept); those columns are kept.
 -- Additive and re-runnable. Rollback: rollbacks/20261209000000_profile_links.down.sql. Release: database first.
 
 begin;
@@ -52,7 +53,10 @@ grant update (links) on public.profiles to authenticated;
 -- copied (say a mailto: address) stays in the old columns only.
 with old as (
   select id, btrim(featured_link_label) as label,
-         regexp_replace(regexp_replace(btrim(featured_link_url), '^https?://', '', 'i'), '/$', '') as url
+         -- Pointing at the same place: https:// dropped (the app adds it back), an explicit http:// kept, and a trailing
+         -- "/" dropped only when there's no query or fragment.
+         case when btrim(featured_link_url) ~ '[?#]' then regexp_replace(btrim(featured_link_url), '^https://', '', 'i')
+              else regexp_replace(regexp_replace(btrim(featured_link_url), '^https://', '', 'i'), '/$', '') end as url
     from public.profiles
    where featured_link_label is not null and featured_link_url is not null and links = '[]'::jsonb
 )

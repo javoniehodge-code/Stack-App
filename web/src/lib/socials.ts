@@ -39,8 +39,14 @@ export function linkAddressOk(v: string) {
   return s.length <= 2048 && /^(https?:\/\/)?[^\s./:@]+\.[^\s]{2,}$/i.test(s);
 }
 
-/** A custom link's address as stored: without https:// or a trailing slash. */
-export const cleanLinkAddress = (v: string) => v.trim().replace(/^https?:\/\//i, "").replace(/\/$/, "");
+/**
+ * A custom link's address as stored, pointing at the same place: https:// is dropped (links add it back), but an
+ * explicit http:// is kept. A trailing "/" is dropped only when there's no query or fragment, which it could be part of.
+ */
+export function cleanLinkAddress(v: string) {
+  const s = v.trim().replace(/^https:\/\//i, "");
+  return /[?#]/.test(s) ? s : s.replace(/\/$/, "");
+}
 
 /** Guesses a custom link's type from its address (Substack → Newsletter and so on), or null. */
 export function guessLinkType(v: string): LinkType | null {
@@ -54,19 +60,19 @@ export function guessLinkType(v: string): LinkType | null {
 }
 
 /**
- * What a social field holds: a handle without "@". A pasted profile link becomes its handle (x.com/you_stacks →
- * you_stacks). YouTube channel links (/channel/…, /c/…) have no handle, so they're kept as typed.
+ * What a social field holds: a handle without "@". A pasted profile link becomes its handle, the first part of its
+ * path, ignoring any query or fragment (x.com/you_stacks?s=20 → you_stacks; tiktok.com/@you/video/1 → you). Links that
+ * name no handle (YouTube /channel/… and /c/…, Facebook profile.php?id=…) are kept as typed.
  */
 export function toHandle(key: SocialKey, v: string) {
-  let t = v.trim();
+  const t = v.trim();
   if (key === "email" || !t) return t;
   if (key === "youtube" && /^(https?:\/\/)?(www\.|m\.)?youtube\.com\/(channel|c)\//i.test(t)) return t;
-  t = t.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
-  if (/\//.test(t)) {
-    const parts = t.split(/[/?#]/).filter(Boolean);
-    t = parts.length > 1 ? parts[parts.length - 1] : "";
-  }
-  return t.replace(/^@/, "").replace(/\s/g, "");
+  if (key === "facebook" && /^(https?:\/\/)?(www\.|m\.)?facebook\.com\/profile\.php\?/i.test(t)) return t;
+  const noScheme = t.replace(/^https?:\/\//i, "");
+  if (!noScheme.includes("/")) return noScheme.split(/[?#]/)[0].replace(/^@/, "").replace(/\s/g, "");
+  const [, ...path] = noScheme.split(/[?#]/)[0].split("/").filter(Boolean);
+  return (path[0] ?? "").replace(/^@/, "").replace(/\s/g, "");
 }
 
 const PROFILE_BASE: Partial<Record<SocialKey, string>> = {
@@ -91,6 +97,8 @@ export function socialUrl(key: SocialKey, value: string | undefined) {
   const base = PROFILE_BASE[key];
   // YouTube channels can also be /channel/… or /c/… links, so pasted URLs are kept as they are.
   if (key === "youtube" && /^(https?:\/\/)?(www\.|m\.)?youtube\.com\//i.test(v)) return toUrl(v);
+  // Facebook profiles without a username are profile.php?id=… links, kept as they are.
+  if (key === "facebook" && /^(https?:\/\/)?(www\.|m\.)?facebook\.com\/profile\.php\?/i.test(v)) return toUrl(v);
   if (base) {
     // Accept "@name", "name" or a pasted profile URL.
     const name = v.replace(/^@/, "").replace(/^https?:\/\/[^/]+\/@?/i, "").replace(/\/+$/, "");

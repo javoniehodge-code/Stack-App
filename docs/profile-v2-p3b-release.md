@@ -8,7 +8,7 @@ P3b needs one database migration, `web/supabase/migrations/20261209000000_profil
   - a web address: no spaces, no scheme other than http(s), a dotted host, at most 2,048 characters.
 - **It copies the old single custom link** (`featured_link_label/url`) into the list.
   - The type comes from the label (Newsletter, Bookings…); any other label is Website. The heading is the label.
-  - `https://` and a trailing `/` are dropped from the address, as the new app stores them.
+  - The address keeps its destination: `https://` is dropped (the app adds it back), an explicit `http://`, a query and a fragment are kept, and a trailing `/` is dropped only when there's no query or fragment.
   - A link it can't copy (say a `mailto:` address) stays only in the old columns. Before applying, the preflight counts these.
   - The old columns are kept, so the live app keeps showing the link until the new app is deployed.
 
@@ -34,8 +34,9 @@ P3b needs one database migration, `web/supabase/migrations/20261209000000_profil
 
 ## Verified on the disposable test database (not production)
 - **`supabase/tests/profile_links_copy.test.sql`** runs on a database before the migration and applies it. It shows:
-  - a Shop link is copied as shop, with `https://` and `/` dropped;
-  - a free label ("My blog") is copied as website;
+  - a Shop link is copied as shop, with `https://` and the trailing `/` dropped;
+  - a free label ("My blog") is copied as website, keeping its `http://`;
+  - a query and fragment are kept, including a `/` at the end of a query;
   - a `mailto:` link is skipped;
   - the old columns are kept.
 - **Upgrade, rollback, re-apply twice:** the column and both functions went 0 → 1 → 0 → 1.

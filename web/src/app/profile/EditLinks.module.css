@@ -126,13 +126,14 @@
   gap: 1px;
 }
 .at {
-  font-size: 13px;
+  font-size: 12.5px;
   color: oklch(47.1% 0.035 300);
 }
+/* The same sizes as the Connect card's (name 14.5, handle 12.5). */
 .value {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   color: oklch(40% 0.035 300);
 }
 .value::placeholder,
@@ -214,7 +215,7 @@
   background: oklch(99% 0.01 95);
   outline: none;
   font: inherit;
-  font-size: 16px;
+  font-size: 14px;
   color: inherit;
 }
 .addInput[data-bad] {
@@ -251,10 +252,3 @@
   color: oklch(45% 0.035 300);
 }
 
-/* iPhone Safari zooms the page into any field under 16 px when it's tapped; there the fields use 16 px instead. */
-@supports (-webkit-touch-callout: none) {
-  .value,
-  .nameInput {
-    font-size: 16px;
-  }
-}

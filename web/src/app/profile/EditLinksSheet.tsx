@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
+import { FOCUSABLE } from "@/components/AuthSheet";
 import { fetchProfile } from "@/lib/queries";
 import { cleanLinkAddress, guessLinkType, LINK_TYPES, linkAddressOk, linkType, profileLinkList, SOCIAL_FIELDS, toHandle } from "@/lib/socials";
 import { createClient } from "@/lib/supabase/client";
@@ -37,8 +38,43 @@ export default function EditLinksSheet({ onClose }: { onClose: () => void }) {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Whose links these are, while the sheet is on screen: a save that finishes after Log out, a change of account or
+  // the sheet going away (unmount) is ignored, so it can't put the old profile back, close or toast (as in ProfileMenu).
+  const owner = useRef<string | null>(viewer?.id ?? null);
   useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && close();
+    if (owner.current !== null && owner.current !== (viewer?.id ?? null)) owner.current = null;
+  }, [viewer]);
+  useEffect(() => () => void (owner.current = null), []);
+
+  // Focus (as in AuthSheet and ProfileMenu): it starts on Cancel, Tab and Shift+Tab stay inside the sheet, Escape
+  // cancels, and when the sheet goes away focus returns to what opened it (Edit links).
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    sheetRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    return () => {
+      if (opener?.isConnected) requestAnimationFrame(() => opener.focus({ preventScroll: true }));
+    };
+  }, []);
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        return close();
+      }
+      if (ev.key !== "Tab" || !sheetRef.current) return;
+      const items = [...sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const inside = sheetRef.current.contains(document.activeElement);
+      if (ev.shiftKey && (!inside || document.activeElement === first)) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && (!inside || document.activeElement === last)) {
+        ev.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [close]);
@@ -81,11 +117,14 @@ export default function EditLinksSheet({ onClose }: { onClose: () => void }) {
     if (JSON.stringify(nextSocials) !== JSON.stringify(viewer!.socials ?? {})) changes.socials = nextSocials;
     // Only sent when changed, so socials still save before the profile_links migration.
     if (JSON.stringify(nextLinks) !== JSON.stringify(savedLinks(viewer!))) changes.links = nextLinks;
+    const me = viewer!.id;
     if (Object.keys(changes).length) {
       setBusy(true);
       const sb = createClient();
-      const { error } = await sb.from("profiles").update(changes).eq("id", viewer!.id);
-      const data = error ? null : await fetchProfile(sb, "id", viewer!.id);
+      const { error } = await sb.from("profiles").update(changes).eq("id", me);
+      const data = error ? null : await fetchProfile(sb, "id", me);
+      // Logged out, another account, or the sheet gone since: not this sheet's answer any more.
+      if (owner.current !== me) return;
       setBusy(false);
       if (error) {
         if (error.code === "23514") {
@@ -96,6 +135,7 @@ export default function EditLinksSheet({ onClose }: { onClose: () => void }) {
       }
       if (data) setViewer(data);
     }
+    owner.current = null;
     close(() => router.refresh());
     toast("Links updated");
   }
@@ -104,7 +144,7 @@ export default function EditLinksSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <div className={e.scrim} onClick={() => close()}>
-      <div className={e.sheet} role="dialog" aria-modal="true" aria-labelledby="edit-links-title" onClick={(ev) => ev.stopPropagation()}>
+      <div ref={sheetRef} className={e.sheet} role="dialog" aria-modal="true" aria-labelledby="edit-links-title" onClick={(ev) => ev.stopPropagation()}>
         <div className={e.head}>
           <button type="button" className={e.cancel} onClick={() => close()}>
             Cancel

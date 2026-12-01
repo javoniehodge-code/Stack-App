@@ -1,6 +1,6 @@
 // Profile v2, P2 + P3 (docs/profile-v2-plan.md, checks P2-1 to P2-6 and P3-1 to P3-3): your profile's six tabs in a
 // sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
-// Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-11), and a visitor's unchanged Connect ▾.
+// Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's unchanged Connect ▾.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
 // Stacks and drafts, and removes them at the end.
@@ -289,7 +289,7 @@ await settle();
   check("V. A visitor's view of A keeps Connect ▾ (it lists A's links) and has no Buckets tab", listed && pill === 0 && buckets === 0, JSON.stringify({ listed, pill, buckets }));
 }
 
-// P3b: the Edit links sheet (EL-1 to EL-11; the Dec 1 handoff's acceptance checks are EL-1 to EL-8), as B.
+// P3b: the Edit links sheet (EL-1 to EL-15; the Dec 1 handoff's acceptance checks are EL-1 to EL-8), as B.
 {
   const pg = pageB;
   const sheetB = () => pg.getByRole("dialog", { name: "Edit links" });
@@ -432,6 +432,113 @@ await settle();
   await page.getByRole("button", { name: /^Connect/ }).click();
   const visitor = await page.getByRole("menu", { name: "Connect" }).innerText();
   check("EL-11. A visitor's Connect ▾ lists X, The Sunday Stack and Shop", /X[\s\S]*The Sunday Stack[\s\S]*Shop/.test(visitor) && !/Website/.test(visitor), JSON.stringify(visitor));
+
+  // EL-12 (review fix): handles come from the path, never the query or fragment; links without a handle are kept.
+  await pg.goto(APP + "/profile?tab=connect");
+  await tabs(pg).waitFor();
+  await open();
+  const pasted = {};
+  for (const [label, v] of [
+    ["Instagram username", "https://www.instagram.com/you.stacks/?igsh=abc123"],
+    ["TikTok username", "https://www.tiktok.com/@you/video/123?lang=en"],
+    ["YouTube username", "youtube.com/@you/videos#top"],
+    ["Facebook username", "https://facebook.com/profile.php?id=42"],
+  ]) {
+    await sheetB().getByLabel(label).fill(v);
+    await pg.keyboard.press("Tab");
+    pasted[label.split(" ")[0]] = await sheetB().getByLabel(label).inputValue();
+  }
+  check(
+    "EL-12. Pasted profile links keep only the handle from the path (no ?igsh=, ?lang=, #top); a Facebook profile.php?id= link is kept whole",
+    JSON.stringify(pasted) === JSON.stringify({ Instagram: "you.stacks", TikTok: "you", YouTube: "you", Facebook: "https://facebook.com/profile.php?id=42" }),
+    JSON.stringify(pasted),
+  );
+
+  // EL-13 (review fix): custom links keep their destination: query, fragment and an explicit http://.
+  await typeSelect().selectOption("website");
+  await addField().fill("https://you.com/page/?ref=stack#top");
+  await addBtn().click();
+  await typeSelect().selectOption("bookings");
+  await addField().fill("http://calendly.com/you/");
+  await addBtn().click();
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await sheetB().waitFor({ state: "detached" });
+  await settle(pg);
+  const stored = sql(`select string_agg(l ->> 'url', ' ' order by o) from public.profiles, jsonb_array_elements(links) with ordinality as x(l, o) where id = '${uidB}'`);
+  const hrefs = await pg.locator("main a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => /you\.com|calendly|facebook/.test(h)));
+  check(
+    "EL-13. Saved custom links keep their query, fragment and explicit http:// (stored and linked), and the kept Facebook link opens as typed",
+    stored === "you.substack.com etsy.com/shop/you you.com/page/?ref=stack#top http://calendly.com/you" &&
+      JSON.stringify(hrefs) === JSON.stringify(["https://facebook.com/profile.php?id=42", "https://you.com/page/?ref=stack#top", "http://calendly.com/you"]),
+    JSON.stringify({ stored, hrefs }),
+  );
+
+  // EL-14 (review fix): focus starts in the sheet, Tab and Shift+Tab stay inside, and it returns to Edit links.
+  await pg.getByRole("button", { name: "Edit links" }).focus();
+  await pg.keyboard.press("Enter");
+  await sheetB().waitFor();
+  await settle(pg);
+  const inSheet = () => pg.evaluate(() => !!document.activeElement?.closest("[role=dialog]"));
+  const focusName = () => pg.evaluate(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent?.trim());
+  const first = await focusName();
+  await pg.keyboard.press("Shift+Tab");
+  const wrapped = await focusName();
+  const backInside = await inSheet();
+  await pg.keyboard.press("Tab");
+  const toFirst = await focusName();
+  let stayed = true;
+  for (let i = 0; i < 40; i++) {
+    await pg.keyboard.press("Tab");
+    if (!(await inSheet())) stayed = false;
+  }
+  await pg.keyboard.press("Escape");
+  await sheetB().waitFor({ state: "detached" });
+  await settle(pg);
+  const returned = await focusName();
+  check(
+    "EL-14. Edit links opens with focus on Cancel; Shift+Tab wraps to the last control and Tab back to Cancel; 40 Tabs stay inside; Escape returns focus to Edit links",
+    first === "Cancel" && wrapped === "＋ Add" && backInside && toFirst === "Cancel" && stayed && returned === "Edit links",
+    JSON.stringify({ first, wrapped, backInside, toFirst, stayed, returned }),
+  );
+
+  // EL-15 (review fix): a save that finishes after the sheet has gone and you've logged out changes nothing: you stay
+  // logged out, with no "Links updated" and no extra navigation.
+  let release;
+  const held = new Promise((r) => (release = r));
+  let caught = false;
+  await pg.route("**/rest/v1/profiles*", async (route) => {
+    if (route.request().method() === "PATCH" && !caught) {
+      caught = true;
+      await held;
+    }
+    await route.continue().catch(() => {});
+  });
+  await open();
+  await sheetB().getByLabel("X username").fill("later");
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await pg.waitForTimeout(300);
+  await pg.goBack({ waitUntil: "commit" }); // the sheet goes away while the save is held
+  await settle(pg);
+  const goneWhileHeld = !(await sheetB().isVisible().catch(() => false));
+  await pg.getByRole("button", { name: "Profile menu" }).click();
+  await pg.getByRole("button", { name: "Log out" }).click();
+  await pg.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  await settle(pg);
+  const before = pg.url();
+  release();
+  // Watch for the stale completion's toast while it lands (a toast only stays a couple of seconds).
+  const toast15 = await pg.getByText("Links updated").waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  await settle(pg);
+  const after = pg.url();
+  // Still signed out on this page, without reloading: Create asks you to sign in instead of opening the editor.
+  await pg.getByRole("link", { name: "Create a stack" }).click();
+  const signedOut = await pg.getByText("Sign in or create an account to start a stack.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await pg.unroute("**/rest/v1/profiles*");
+  check(
+    "EL-15. A save held until after the sheet closed and you logged out: you stay logged out, no Links updated, and the page doesn't move",
+    caught && goneWhileHeld && !toast15 && before === after && signedOut,
+    JSON.stringify({ caught, goneWhileHeld, toast15, before, after, signedOut }),
+  );
 }
 
 // P2-7 (Back, Q8): Back closes the Edit links and Edit profile sheets and stays on the tab; a Stack opened from a tab
