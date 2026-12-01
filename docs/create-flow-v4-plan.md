@@ -480,6 +480,8 @@ Acceptance is AC-12.1–12.2, new and edited success paths, and all previously a
 - Not run: real phones (phone checklist section 7).
 - Review fix (PR #83): each refresh turned the guard into another editor entry and added a guard, so after two refreshes Back from Drafts (after Exit) or from the Published screen reopened an old `/drafts/…` editor. Now a refresh keeps the guard it lands on (Next.js keeps custom history fields on a first load), and the editor's own entry holds no Next.js state, so Next.js ignores a Back onto it and only the editor decides; Published gives the entry Next.js's state back with the Stack's address. New checks B-11 (refresh twice, Exit, Back) and B-12 (refresh twice, Publish, Back) failed before the fix (Back landed on `/drafts/…`) and pass now; back 15/15 and published 9/9. The full set wasn't re-run for this fix (focused suites only, as asked).
 
+- **iPhone return fix (Dec 1, after phone testing):** on an iPhone, the first return in an empty pick subheading only turned caps off; a second return moved on. iOS sends that return's keydown as key 229, which the editor blocked, so its input event never came. A pick's heading and subheading now let a non-composing key-229 return through to the input-event path (IME composing returns are still ignored). New check V2-10c failed before the fix and passes now; build-typing 16/16, picks 45/45, reorder 13/13, back 15/15, drafts 32/32. Not run: real phones.
+
 ## Verification and release discipline
 
 - Write the outcome and acceptance checks before editing a slice. Use existing runners where possible, adding a focused regression only for a changed behavior or meaningful failure.

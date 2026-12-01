@@ -2505,9 +2505,12 @@ export default function CreateScreen({
                             return moveLine(l.id, e.key === "ArrowUp" ? -1 : 1);
                           }
                           if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                            // An iPhone's return in a just-opened empty field (caps on) can arrive as key 229: let it
+                            // through, so its input event (below) moves on, instead of only turning caps off.
+                            if (!isReturnKey(e) && !e.shiftKey) return;
                             e.preventDefault();
                             // Shift+Enter does nothing: picks have no line breaks.
-                            if (e.shiftKey || !isReturnKey(e)) return;
+                            if (e.shiftKey) return;
                             return enterLine(sec.id, l, field);
                           }
                           if (!isBackspaceOnEmpty(e)) return;
