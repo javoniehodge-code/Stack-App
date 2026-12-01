@@ -1,0 +1,260 @@
+/* Edit links (Profile v2 P3b; project/party-mode/profile-v2/edit-links-handoff): a full-height sheet over the profile. */
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet {
+  width: 100%;
+  height: calc(100% - 48px);
+  display: flex;
+  flex-direction: column;
+  background: oklch(98% 0.02 95);
+  border-top: 2px solid oklch(22% 0.04 300);
+  border-radius: 26px 26px 0 0;
+  overflow: hidden;
+  color: oklch(22% 0.04 300);
+}
+
+/* Cancel · Edit links · Save */
+.head {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 56px;
+  padding: 0 18px;
+  border-bottom: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+}
+.cancel {
+  justify-self: start;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: oklch(41.5% 0.035 300);
+}
+.title {
+  font-family: Outfit, Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+}
+.save {
+  justify-self: end;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 800;
+  color: oklch(55% 0.22 350);
+}
+.save:disabled {
+  opacity: 0.5;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 18px calc(40px + var(--safe-bottom));
+}
+
+.label {
+  margin: 0 4px 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: oklch(45% 0.04 300);
+}
+
+/* The card looks like Connect's. */
+.card {
+  border-radius: 20px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 16px;
+}
+.row + .row {
+  border-top: 1px solid oklch(92% 0.02 95);
+}
+.row[data-empty] {
+  background: oklch(98.5% 0.01 95);
+}
+.rowBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.name,
+.nameInput {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.nameInput,
+.value {
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.nameInput {
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.valueLine {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.at {
+  font-size: 13px;
+  color: oklch(47.1% 0.035 300);
+}
+.value {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: oklch(40% 0.035 300);
+}
+.value::placeholder,
+.nameInput::placeholder {
+  color: oklch(60% 0.02 300);
+}
+.rowError {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: oklch(50% 0.2 25);
+}
+.arrow {
+  font-size: 15px;
+  color: oklch(47.1% 0.035 300);
+}
+.row[data-empty] .arrow {
+  color: oklch(85% 0.02 300);
+}
+
+.hint {
+  margin: 8px 6px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: oklch(45% 0.035 300);
+}
+
+/* ADD A LINK: a type dropdown (a native select over a pill in the type's colour) and the address. */
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.typePill {
+  position: relative;
+  flex-shrink: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 30px 0 8px;
+  border-radius: 14px;
+  border: 2px solid oklch(22% 0.04 300);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.typePill:focus-within {
+  outline: 2px solid oklch(55% 0.22 350);
+  outline-offset: 2px;
+}
+.typeIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: oklch(100% 0 0 / 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.chevron {
+  position: absolute;
+  right: 10px;
+}
+.select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.addInput {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(99% 0.01 95);
+  outline: none;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+}
+.addInput[data-bad] {
+  border-color: oklch(55% 0.21 25);
+}
+.addError {
+  margin: 6px 2px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: oklch(50% 0.2 25);
+}
+.addButton {
+  width: 100%;
+  height: 44px;
+  margin-top: 10px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(95% 0.02 95);
+  opacity: 0.6;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  color: inherit;
+}
+.addButton[data-ready] {
+  background: oklch(92% 0.17 100);
+  opacity: 1;
+}
+
+.allUsed {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: oklch(45% 0.035 300);
+}
+
+/* iPhone Safari zooms the page into any field under 16 px when it's tapped; there the fields use 16 px instead. */
+@supports (-webkit-touch-callout: none) {
+  .value,
+  .nameInput {
+    font-size: 16px;
+  }
+}

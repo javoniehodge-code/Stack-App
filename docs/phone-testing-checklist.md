@@ -106,9 +106,13 @@ Signed in, on your own Profile, with at least a website and one social link in E
 7. **Back:** from the feed, open Profile › Connect › Edit links, then Back: the sheet closes and you're on Connect; Back
    again: the feed. Open a Stack from Saved, then Back: Saved again. Switch tabs a few times, then Back: the page you
    came from. (P2-7)
-8. **Edit links › Links:** tap Newsletter. Its field appears with the cursor in it, and the keyboard doesn't cover it.
-   Type an address, tap Website and type another, then Save. Connect shows Newsletter, then Website, after your socials
-   and email, and each opens in a new tab. Back in Edit links, ✕ removes one. (L-2, L-3)
+8. **Edit links (Connect › Edit links):**
+   - Tap a username field: the page doesn't zoom in, and the keyboard doesn't cover the field.
+   - Paste a profile link (say your Instagram) and tap away: it becomes @yourname.
+   - In ADD A LINK, tap the type: the phone's own picker opens, listing only the types not used yet.
+   - Paste a link and tap ＋ Add, or Return on the keyboard: the row appears in the card.
+   - Rename a heading, then Save: Connect shows the new name, and each link opens. Email opens your mail app.
+   - Cancel, and Back, after an edit: nothing changes. (EL-1 to EL-8)
 
 ## Results
 

@@ -158,34 +158,44 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - **Back fix (Dec 1, after phone testing):** Back from Edit links went to the feed instead of closing the sheet on Connect. The sheet (Edit profile and Edit links) now uses the new `useBackClose`. The tab is kept in the address (`?tab=`, replaced, not added), so Back from a Stack opened in Saved returns to Saved, and switching tabs adds no Back steps. New check P2-7 (five Back traces) failed on the old build (Back from Edit links: the feed; from a Stack: Stacks) and passes now. profile-tabs 12/12, profile-menu 17/17, back 15/15, drafts 32/32.
 - Not run: real phones (steps in `docs/phone-testing-checklist.md` §8).
 
-### P3b — More links in Edit links (requested Dec 1)
+### P3b — Edit links redesign (handoff Dec 1)
 
-**Outcome:** Edit links lists X, Instagram, TikTok, Facebook, YouTube and Email together (Email is no longer under "Other links"). Below them, **Links**: tap Newsletter, Bookings, Website, Shop, Portfolio or Podcast to add that kind's link, then another kind, and so on. Each kind can be added once (up to six); a ✕ removes one. Connect (and a visitor's Connect ▾) lists socials, then email, then these links in the order added.
+**Source:** `project/party-mode/profile-v2/edit-links-handoff/` (README, prototype, screenshots 1–6). It replaces the first P3b build (a Links chip row with ✕), which the user rejected after trying the preview: "I can't add multiple custom links."
 
-**Decisions (Dec 1):** one link of each kind; only the six kinds (no own names); after socials and email on Connect.
+**Outcome:** Edit links is a full-height sheet: Cancel · **Edit links** · Save.
+- One **LINKS** card that looks like the Connect tab: Instagram, TikTok, X, YouTube, Facebook, Email, then custom links in the order added.
+  - Social rows have an "@" and a `username` placeholder; a pasted profile link becomes the handle when the field loses focus.
+  - Custom rows have an editable heading (up to 40 characters, starting as the type name) and an address; deleting the address removes the link on Save. No ✕.
+  - Empty rows are greyed and never show on Connect.
+- An **ADD A LINK** box: a type dropdown (only unused types; Website first when free) and "Paste the link". Typing guesses the type (Substack → Newsletter and so on) until you pick one yourself. **＋ Add** (yellow when the address looks like one, or Enter) appends the row and moves to the next free type. When all six types are used it says "You've added one of each link type."
+- **Save** checks the email and every custom address, shows errors under the rows with the toast "Check the highlighted links", and saves nothing. Otherwise it saves socials as handles and addresses without `https://` or a trailing `/`, closes, and toasts "Links updated". **Cancel** discards. Back is Cancel (Back rule 1).
+- Connect (and a visitor's Connect ▾): socials in the new order, Email, then custom links under their headings.
 
-**Trace (at `2ae1448`).** One custom link is stored in `profiles.featured_link_label/url` (one kind chip and a URL). `socials` is a jsonb object whose keys the `profiles_before_update` trigger limits (it allows newsletter, booking and shop but not website, portfolio or podcast) and which can't keep the order links were added. So the links get their own column.
+**Data:** `profiles.links jsonb`, an ordered list of `{type, heading, url}`, at most one per type. The migration copies an existing single custom link into it (type from its label, else Website; heading = its label) and keeps the old columns. The database checks the types, one per type, a heading of 1–40 characters, and the address (a web address, no spaces, no other scheme, at most 2,048 characters). Only the owner can change it.
 
-**Migration `20261209000000_profile_links.sql` (additive):** `profiles.links jsonb not null default '[]'`, an ordered list of `{kind, url}`, with a check: a list of at most six, each kind one of the six and used once, each URL `http(s)://`, no spaces, at most 2,048 characters. An owner-only column grant. Rollback drops the column, check and function. The old single link stays where it is; the app shows it as its kind (an older free-text label shows as Website) until the owner next saves Edit links, which moves it into the list and clears the old fields. Reads are tolerant: before the migration everything shows as now and only saving new links fails.
+**Checks (written before coding; EL-1 to EL-8 are the handoff's acceptance checks):**
 
-**Checks (written before coding):**
+- EL-1: Edit links shows one LINKS card in the order Instagram, TikTok, X, YouTube, Facebook, Email, then custom links; filled rows look like Connect rows.
+- EL-2: paste `https://x.com/you_stacks` into X and leave the field: it shows `@you_stacks`.
+- EL-3: type `you.substack.com` in the add box: the dropdown switches to Newsletter. ＋ Add: a Newsletter row appears, the field clears, and Newsletter is gone from the dropdown.
+- EL-4: pick Shop, paste `etsy.com/shop/you`, press Enter: a Shop row appears.
+- EL-5: rename Newsletter to "The Sunday Stack" and clear Website's address. Save: Connect shows The Sunday Stack and Shop and no Website, and the toast says "Links updated".
+- EL-6: `not-an-email` as the email, Save: an inline error and the toast "Check the highlighted links"; nothing is saved.
+- EL-7: with all six types added, the add box is replaced by "You've added one of each link type."
+- EL-8: Cancel after edits: Connect is unchanged. Back does the same (and stays on Connect).
+- EL-9: a bad address in the add box shows "Paste a web address, like yoursite.com" and adds nothing.
+- EL-10 (database): the check refuses a seventh link, a repeated type, an unknown type, `javascript:`, spaces, a heading over 40 characters or empty, a URL over 2,048 characters, extra fields and non-lists. Another account and a signed-out request can't change someone's links. The migration copies an old single link (and skips one it can't copy); upgrade, rollback and re-apply.
+- EL-11: a visitor's Connect ▾ shows the custom headings. The P2/P3 checks (with P3-1's new order) and P2-7's Back paths keep passing.
+- The new app on the database before the migration: profiles and Connect show as before (the old single link included); only saving custom links fails.
 
-- L-1: Edit links has one Social links group: X, Instagram, TikTok, Facebook, YouTube, Email; no "Other links" heading.
-- L-2: Links shows the six kinds. Tapping Newsletter adds a Newsletter field (focused); its kind then shows as added and can't be added again. Add Newsletter, then Website, Save: Connect lists socials, email, then Newsletter and Website, in that order, opening in a new tab; a visitor's Connect ▾ lists them too.
-- L-3: ✕ removes a link; after Save it's gone from Connect. An empty field isn't saved. A link that isn't a web address ("not a link", or with spaces) shows a message and saves nothing.
-- L-4: a profile with the old single custom link (say Shop) shows it as Shop in Edit links and on Connect; after Save it's in the list once and the old fields are empty.
-- L-5 (database): the check rejects a seventh link, a repeated kind, an unknown kind, a non-http(s) URL (`javascript:`), a URL with spaces and one over 2,048 characters. Another account and a signed-out request can't change someone's links; the owner can. Upgrade, rollback and re-apply on the test database.
-- L-6: Back closes Edit links on Connect (P2-7 keeps passing); the earlier P2/P3 and P1 checks keep passing.
-- The new app on the database before the migration: profiles and Connect show as before.
+**Status: P3b redesign built Dec 1; needs the production migration before its app deploy** (`docs/profile-v2-p3b-release.md`).
 
-**Status: P3b built Dec 1; needs the production migration before its app deploy** (`docs/profile-v2-p3b-release.md`).
-
-- Reused: `SOCIAL_FIELDS`, `SocialIcon` (three icons added), the Edit links sheet with its Back handling, `profileLinks()` (now socials, email, then the list) and the Connect card (six icons added).
-- Added: migration `20261209000000_profile_links.sql` and its rollback; `LINK_KINDS`, `profileLinkList()` (the older single link as its kind) and `webAddress()` in `lib/socials.ts`; the Links section in Edit links. `CONTACT_TYPES` and the one-link field are gone.
-- Database: upgrade, rollback and two re-applies on a fresh test database; `profile_links.test.sql` passes, and fails with the check dropped (it accepts a seventh link).
-- New app on the database before the migration: P2-1 to P3-1 passed; saving Edit links failed (now with "Couldn't save right now. Try again later."), as the release doc says.
-- `profile-tabs.e2e.mjs` 16/16 with the migration (L-1 to L-4 added; P3-1 now expects socials, email, then links). L-2 first failed on the test's own timing (it typed before the field had the cursor); fixed in the test.
-- Full set on `9fbbd47` (test database with the migration, production's PostgREST 14.5): profile-tabs 16/16, profile-menu 17/17, back 15/15, published 9/9, share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 9 database tests (with profile_links). Build, tsc and eslint clean.
+- Reused: `useBackClose` (Back is Cancel), `SOCIAL_FIELDS` (reordered, with the handoff's tile colours), `SocialIcon` glyphs, `socialLinks()`, `profileLinks()` and the Connect card (shared `LinkTile`), `fetchProfile`, `useToast`.
+- Added: `EditLinksSheet.tsx` and `EditLinks.module.css`; `LINK_TYPES`, `profileLinkList()`, `linkAddressOk()`, `cleanLinkAddress()`, `guessLinkType()` and `toHandle()` in `lib/socials.ts`; the migration, its rollback and two database tests. Edit profile lost its links mode (it was only reachable from Connect).
+- Removed from the first P3b build: the chip row, ✕ buttons and `kind`-only list.
+- Changed: toasts sit above sheets (z-index 45), so "Check the highlighted links" shows over Edit links. On iPhone the row fields use 16 px text (the handoff's 13 px makes Safari zoom in when a field is tapped).
+- Found while testing before the migration: the old single link's `https://` counted as a change, so a socials-only save also wrote links and failed. Addresses now load as stored.
+- Checks run: `profile-tabs.e2e.mjs` 22/22 (EL-1 to EL-9, EL-11, and EL-8's Back; P3-1 now in the new order). The new app on the database before the migration (probe): the old link shows, socials save, a custom-link change fails with the message. Database: the copy test, `profile_links.test.sql` (fails with the check dropped), upgrade, rollback and two re-applies. Screens at 390 px compared with handoff screenshots 1–6.
 - Not run: real phones; production (no migration applied).
 
 ### P4a — Profile tiles and list rows for existing data

@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@700;800;900&display=swap">
+  <style>
+    [role="button"]:focus-visible, button:focus-visible { outline: 3px solid oklch(55% 0.22 350) !important; outline-offset: 2px; }
+    html, body { margin: 0; height: 100%; background: oklch(98% 0.02 95); }
+    .pvTabs { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    .pvKbd { opacity: 0; pointer-events: none; }
+    .pvTile:focus-visible .pvKbd, .pvTile:has(.pvKbd:focus-visible) .pvKbd { opacity: 1; pointer-events: auto; }
+    .pvTile:focus-visible { outline: 3px solid oklch(55% 0.22 350) !important; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { .pvTabs { scroll-behavior: auto; } }
+    * { box-sizing: border-box; }
+    button { font: inherit; border: none; background: none; padding: 0; cursor: pointer; color: inherit; }
+    .pvNoScroll::-webkit-scrollbar { display: none; }
+    .pvNoScroll { scrollbar-width: none; }
+    @keyframes pvSheet { from { transform: translateY(100%); } to { transform: none; } }
+    .pvSheet { animation: pvSheet 260ms cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes pvPop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+    .pvPop { animation: pvPop 180ms cubic-bezier(.2,.8,.2,1) both; transform-origin: top left; }
+    @keyframes pvWiggle { 0%,100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+    .pvWiggle { animation: pvWiggle 260ms ease-in-out infinite; }
+    @keyframes pvFade { from { opacity: 0; } to { opacity: 1; } }
+    .pvFade { animation: pvFade 200ms ease both; }
+    @media (prefers-reduced-motion: reduce) { .pvSheet, .pvPop, .pvWiggle, .pvFade { animation: none; } }
+  </style>
+</helmet>
+<div style="height:100vh;min-height:100%;display:flex;flex-direction:column;background:oklch(98% 0.02 95);position:relative;font-family:Inter,-apple-system,sans-serif;color:oklch(22% 0.04 300);overflow:hidden;">
+
+  <!-- top bar -->
+  <div style="padding:56px 20px 0;flex-shrink:0;border-bottom:2px solid oklch(22% 0.04 300);background:oklch(98% 0.02 95);">
+    <div style="display:flex;align-items:center;justify-content:space-between;height:48px;">
+      <span style="font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:19px;color:oklch(14.8% 0.035 300);letter-spacing:-0.6px;">stack<span style="color:oklch(55% 0.22 350);">.</span></span>
+      <button type="button" onClick="{{ openMore }}" aria-label="{{ moreAria }}" aria-haspopup="dialog" style="width:36px;height:36px;border-radius:50%;background:oklch(100% 0 0);border:2px solid oklch(22% 0.04 300);box-shadow:2px 2px 0 oklch(22% 0.04 300);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="oklch(22% 0.04 300)" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+    </div>
+  </div>
+
+  <div style="flex:1;min-height:0;overflow-y:auto;padding-bottom:{{ scrollPadB }};" class="pvNoScroll">
+    <!-- identity -->
+    <div style="padding:18px 20px 4px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-family:Outfit,Inter,sans-serif;width:64px;height:64px;border-radius:50%;border:3px solid oklch(98% 0.02 95);box-shadow:0 0 0 2px oklch(22% 0.04 300),4px 4px 0 2px oklch(22% 0.04 300);background:{{ avatarBg }};color:oklch(98% 0.02 95);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex-shrink:0;">{{ initial }}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-family:Outfit,Inter,sans-serif;font-weight:800;font-size:18px;color:oklch(14.8% 0.035 300);letter-spacing:-0.3px;line-height:1.2;">{{ name }}</div>
+          <div style="font-size:12.5px;color:oklch(47.1% 0.035 300);margin-top:1px;">{{ handle }}</div>
+          <div style="display:flex;gap:12px;margin-top:6px;font-size:12px;color:oklch(41.5% 0.035 300);"><span><strong style="color:oklch(19.4% 0.035 300);font-weight:700;">{{ stackCount }}</strong> Stacks</span><span><strong style="color:oklch(19.4% 0.035 300);font-weight:700;">128</strong> Followers</span><span><strong style="color:oklch(19.4% 0.035 300);font-weight:700;">74</strong> Following</span></div>
+        </div>
+      </div>
+      <div style="font-size:13.5px;color:oklch(24.9% 0.035 300);line-height:1.5;margin-top:12px;text-wrap:pretty;">Collecting the small decisions so I don't have to remember them twice.</div>
+      <sc-if value="{{ isVisitor }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button type="button" onClick="{{ toggleFollow }}" style="flex:1;height:38px;border-radius:999px;border:2px solid oklch(22% 0.04 300);background:{{ followBg }};color:{{ followFg }};font-size:13.5px;font-weight:800;">{{ followLabel }}</button>
+        </div>
+      </sc-if>
+    </div>
+
+    <!-- tabs -->
+    <div style="position:relative;padding:16px 20px 0;border-bottom:1px solid oklch(91.8% 0.025 95);">
+      <div style="position:relative;margin-bottom:14px;">
+      <div role="tablist" aria-label="Profile sections" ref="{{ tabsRef }}" onScroll="{{ onTabsScroll }}" class="pvNoScroll pvTabs" style="display:flex;gap:4px;overflow-x:auto;padding:3px;border-radius:999px;background:oklch(93% 0.04 95);border:2px solid oklch(22% 0.04 300);max-width:100%;">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+          <button type="button" role="tab" aria-selected="{{ t.on }}" aria-haspopup="{{ t.popup }}" aria-expanded="{{ t.expanded }}" onClick="{{ t.pick }}" style="flex-shrink:0;height:30px;padding:0 11px;border-radius:999px;display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;color:{{ t.fg }};background:{{ t.bg }};white-space:nowrap;">{{ t.label }}<sc-if value="{{ t.hasMenu }}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style="transform:rotate({{ t.rot }});transition:transform 180ms;"><path d="M6 9l6 6 6-6"></path></svg></sc-if></button>
+        </sc-for>
+      </div>
+      <sc-if value="{{ fadeL }}" hint-placeholder-val="{{ false }}"><button type="button" tabIndex="-1" aria-hidden="true" onClick="{{ tabsBack }}" style="position:absolute;left:2px;top:2px;bottom:2px;width:40px;border-radius:999px 0 0 999px;background:linear-gradient(90deg, oklch(93% 0.04 95) 55%, oklch(93% 0.04 95 / 0));display:flex;align-items:center;justify-content:flex-start;padding-left:8px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button></sc-if>
+      <sc-if value="{{ fadeR }}" hint-placeholder-val="{{ true }}"><button type="button" tabIndex="-1" aria-hidden="true" onClick="{{ tabsMore }}" style="position:absolute;right:2px;top:2px;bottom:2px;width:44px;border-radius:0 999px 999px 0;background:linear-gradient(270deg, oklch(93% 0.04 95) 55%, oklch(93% 0.04 95 / 0));display:flex;align-items:center;justify-content:flex-end;padding-right:9px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button></sc-if>
+      </div>
+      <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ closeMenu }}" style="position:fixed;inset:0;z-index:24;"></div>
+        <div role="menu" aria-label="{{ menuAria }}" class="pvPop" style="position:absolute;left:{{ menuLeft }};top:54px;z-index:25;width:250px;border-radius:20px;border:2px solid oklch(22% 0.04 300);background:oklch(100% 0 0);box-shadow:4px 4px 0 oklch(22% 0.04 300);padding:6px;">
+          <sc-for list="{{ menuVis }}" as="mi" hint-placeholder-count="2">
+            <button type="button" role="menuitemradio" aria-checked="{{ mi.on }}" onClick="{{ mi.pick }}" style="width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:{{ mi.bg }};text-align:left;">
+              <span aria-hidden="true" style="font-size:16px;width:22px;text-align:center;">{{ mi.icon }}</span>
+              <span style="flex:1;min-width:0;font-size:14px;font-weight:800;">{{ mi.label }}</span>
+              <span style="font-size:12px;font-weight:800;color:oklch(45% 0.035 300);">{{ mi.count }}</span>
+              <span aria-hidden="true" style="width:14px;font-size:14px;font-weight:900;color:oklch(55% 0.22 350);">{{ mi.check }}</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{ menuHasVis }}" hint-placeholder-val="{{ true }}"><div style="height:1px;background:oklch(91% 0.02 95);margin:6px 8px;"></div></sc-if>
+          <button type="button" role="menuitem" onClick="{{ toggleLayout }}" style="width:100%;display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;text-align:left;font-size:14px;font-weight:700;">
+            <span aria-hidden="true" style="width:22px;display:flex;justify-content:center;">{{ layoutIcon }}</span>{{ layoutLabel }}
+          </button>
+          <button type="button" role="menuitem" onClick="{{ startSelect }}" style="width:100%;display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;text-align:left;font-size:14px;font-weight:700;">
+            <span aria-hidden="true" style="width:22px;display:flex;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect><path d="M8 12.5l3 3 5-6"></path></svg></span>{{ selectLabel }}
+          </button>
+        </div>
+      </sc-if>
+    </div>
+
+    <!-- mode bars -->
+    <sc-if value="{{ selecting }}" hint-placeholder-val="{{ false }}">
+      <div style="position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:8px;padding:10px 20px;background:oklch(98% 0.02 95);border-bottom:1px solid oklch(91.8% 0.025 95);">
+        <button type="button" onClick="{{ cancelSelect }}" style="height:32px;padding:0 12px;border-radius:999px;border:2px solid oklch(22% 0.04 300);background:oklch(100% 0 0);font-size:12.5px;font-weight:800;">Cancel</button>
+        <span style="flex:1;text-align:center;font-size:13.5px;font-weight:800;">{{ selCountLabel }}</span>
+        <button type="button" onClick="{{ selectAll }}" style="height:32px;padding:0 12px;border-radius:999px;background:oklch(92% 0.17 100);border:2px solid oklch(22% 0.04 300);font-size:12.5px;font-weight:800;">{{ selectAllLabel }}</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ moving }}" hint-placeholder-val="{{ false }}">
+      <div style="position:sticky;top:0;z-index:12;margin:10px 20px 0;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;border:2px solid oklch(22% 0.04 300);background:oklch(92% 0.17 100);">
+        <span style="flex:1;font-size:12.5px;font-weight:800;">↕ Drag pinned stacks to reorder</span>
+        <button type="button" onClick="{{ doneMoving }}" style="height:30px;padding:0 14px;border-radius:999px;background:oklch(22% 0.04 300);color:oklch(98% 0.02 95);font-size:12.5px;font-weight:800;">Done</button>
+      </div>
+    </sc-if>
+
+    <!-- STACKS / DRAFTS -->
+    <sc-if value="{{ showCollection }}" hint-placeholder-val="{{ true }}">
+      <div style="padding:14px 20px 28px;">
+        <sc-if value="{{ showSearch }}" hint-placeholder-val="{{ false }}"><label style="display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;margin-bottom:14px;border-radius:999px;background:oklch(100% 0 0);border:2px solid oklch(22% 0.04 300);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg><input type="search" value="{{ query }}" onChange="{{ onQuery }}" placeholder="{{ searchPh }}" aria-label="{{ searchPh }}" style="flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:14px;color:oklch(22% 0.04 300);"></label></sc-if>
+        <sc-if value="{{ privateNote }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:oklch(94.5% 0.025 95);font-size:12px;color:oklch(38% 0.035 300);margin-bottom:12px;">🔒 Only you see this list. Unlisted stacks open for anyone with the link.</div></sc-if>
+        <sc-if value="{{ isGrid }}" hint-placeholder-val="{{ true }}">
+          <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:14px;">
+            <sc-for list="{{ items }}" as="g" hint-placeholder-count="4">
+              <div role="button" tabIndex="0" data-pv-id="{{ g.id }}" aria-pressed="{{ g.ariaSel }}" aria-label="{{ g.aria }}" onClick="{{ g.onTap }}" onPointerDown="{{ g.onDown }}" onContextMenu="{{ g.onCtx }}" onKeyDown="{{ g.onKey }}" class="pvTile {{ g.cls }}" style="position:relative;aspect-ratio:1 / 1;border-radius:20px;background:oklch(99.5% 0.01 95);box-shadow:{{ g.shadow }};border:2px solid oklch(22% 0.04 300);padding:12px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:{{ g.touch }};opacity:{{ g.op }};outline:{{ g.outline }};outline-offset:2px;">
+                <div style="margin:-12px -12px 10px;height:46px;background:{{ g.band }};border-bottom:2px solid oklch(22% 0.04 300);display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 12px;font-size:22px;" aria-hidden="true"><span>{{ g.sig }}</span><span style="display:flex;gap:4px;align-items:center;"><sc-if value="{{ g.pinned }}" hint-placeholder-val="{{ false }}"><span style="height:20px;padding:0 6px;border-radius:999px;background:oklch(100% 0 0);border:1.5px solid oklch(22% 0.04 300);font-size:10px;font-weight:800;display:flex;align-items:center;gap:3px;">📌 Pinned</span></sc-if><sc-if value="{{ g.isDraft }}" hint-placeholder-val="{{ false }}"><span style="height:20px;padding:0 7px;border-radius:999px;background:oklch(100% 0 0);border:1.5px dashed oklch(22% 0.04 300);font-size:10px;font-weight:800;display:flex;align-items:center;">Draft</span></sc-if><sc-if value="{{ g.canUnsave }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ g.unsave }}" onPointerDown="{{ g.stop }}" aria-label="{{ g.unsaveAria }}" aria-pressed="true" style="width:32px;height:32px;border-radius:50%;background:oklch(100% 0 0);border:2px solid oklch(22% 0.04 300);display:flex;align-items:center;justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="oklch(22% 0.04 300)" stroke="oklch(22% 0.04 300)" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"></path></svg></button></sc-if></span></div>
+                <sc-if value="{{ g.hasMore }}" hint-placeholder-val="{{ false }}"><button type="button" class="pvKbd" onClick="{{ g.openMore }}" aria-label="{{ g.moreAria }}" style="position:absolute;top:7px;right:8px;z-index:3;width:32px;height:32px;border-radius:50%;background:oklch(100% 0 0);border:2px solid oklch(22% 0.04 300);font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;">⋯</button></sc-if>
+                <sc-if value="{{ selecting }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;border:2px solid oklch(22% 0.04 300);background:{{ g.checkBg }};display:flex;align-items:center;justify-content:center;z-index:2;"><sc-if value="{{ g.sel }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="oklch(98% 0.02 95)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if></span></sc-if>
+                <div style="font-size:13.5px;font-weight:600;color:oklch(14.8% 0.035 300);line-height:1.3;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ g.title }}</div>
+                <div style="flex:1;min-height:0;overflow:hidden;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:oklch(36% 0.035 300);line-height:1.85;">
+                  <sc-for list="{{ g.lines }}" as="pl" hint-placeholder-count="3"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="color:oklch(55% 0.22 350);font-weight:700;">{{ pl.num }}</span> {{ pl.text }}</div></sc-for>
+                  <sc-if value="{{ g.noLines }}" hint-placeholder-val="{{ false }}"><div style="font-family:Inter,sans-serif;font-style:italic;color:oklch(55% 0.03 300);">No items yet</div></sc-if>
+                </div>
+                <sc-if value="{{ g.hasProgress }}" hint-placeholder-val="{{ false }}"><div style="height:6px;border-radius:999px;background:oklch(93% 0.02 95);margin-top:6px;overflow:hidden;"><div style="height:100%;width:{{ g.pct }};background:oklch(80% 0.2 145);"></div></div></sc-if>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid oklch(91.8% 0.025 95);font-size:10.5px;color:oklch(41.5% 0.035 300);">
+                  <span style="font-weight:600;color:oklch(36% 0.035 300);white-space:nowrap;flex-shrink:0;">{{ g.count }}</span>
+                  <span style="margin-left:auto;color:{{ g.metaFg }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ g.meta }}</span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{ items }}" as="r" hint-placeholder-count="4">
+            <div role="button" tabIndex="0" data-pv-id="{{ r.id }}" aria-pressed="{{ r.ariaSel }}" aria-label="{{ r.aria }}" onClick="{{ r.onTap }}" onPointerDown="{{ r.onDown }}" onContextMenu="{{ r.onCtx }}" onKeyDown="{{ r.onKey }}" class="pvTile {{ r.cls }}" style="position:relative;display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid oklch(91.8% 0.025 95);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:{{ r.touch }};opacity:{{ r.op }};background:{{ r.rowBg }};">
+              <sc-if value="{{ selecting }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:24px;height:24px;border-radius:50%;flex-shrink:0;border:2px solid oklch(22% 0.04 300);background:{{ r.checkBg }};display:flex;align-items:center;justify-content:center;"><sc-if value="{{ r.sel }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="oklch(98% 0.02 95)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if></span></sc-if>
+              <span aria-hidden="true" style="width:42px;height:42px;border-radius:12px;flex-shrink:0;background:{{ r.band }};border:2px solid oklch(22% 0.04 300);display:flex;align-items:center;justify-content:center;font-size:20px;">{{ r.sig }}</span>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:14.5px;font-weight:600;color:oklch(17.5% 0.035 300);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.title }}</div>
+                <div style="font-size:12px;color:oklch(47.1% 0.035 300);margin-top:3px;">{{ r.count }} · <span style="color:{{ r.metaFg }};">{{ r.meta }}</span></div>
+              </div>
+              <sc-if value="{{ r.pinned }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;border:1.5px solid oklch(22% 0.04 300);">📌 Pinned</span></sc-if>
+              <sc-if value="{{ r.isDraft }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;border:1.5px dashed oklch(22% 0.04 300);">Draft</span></sc-if>
+              <sc-if value="{{ r.hasMore }}" hint-placeholder-val="{{ false }}"><button type="button" class="pvKbd" onClick="{{ r.openMore }}" aria-label="{{ r.moreAria }}" style="flex-shrink:0;width:32px;height:32px;border-radius:50%;background:oklch(100% 0 0);border:2px solid oklch(22% 0.04 300);font-size:14px;font-weight:900;">⋯</button></sc-if>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding:36px 10px;text-align:center;font-size:13px;color:oklch(41.5% 0.035 300);line-height:1.5;">{{ emptyLabel }}</div></sc-if>
+        <sc-if value="{{ hintLine }}" hint-placeholder-val="{{ true }}"><div style="margin-top:16px;text-align:center;font-size:11.5px;color:oklch(50% 0.03 300);">{{ hintLine }}</div></sc-if>
+      </div>
+    </sc-if>
+
+    <!-- CONNECT -->
+    <sc-if value="{{ isConnect }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:16px 20px 28px;">
+        <sc-if value="{{ noLinks }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:20px;border:2px dashed oklch(70% 0.04 300);padding:26px 18px;text-align:center;font-size:14px;font-weight:700;color:oklch(38% 0.035 300);">No links yet</div>
+        </sc-if>
+        <sc-if value="{{ hasLinks }}" hint-placeholder-val="{{ true }}">
+        <div style="border-radius:20px;border:2px solid oklch(22% 0.04 300);background:oklch(100% 0 0);box-shadow:4px 4px 0 oklch(22% 0.04 300);overflow:hidden;">
+          <sc-for list="{{ links }}" as="ci" hint-placeholder-count="3">
+            <a href="{{ ci.url }}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;min-height:60px;padding:0 16px;text-decoration:none;color:inherit;border-top:{{ ci.divider }};">
+              <span aria-hidden="true" style="width:36px;height:36px;border-radius:12px;background:{{ ci.bg }};border:2px solid oklch(22% 0.04 300);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;">{{ ci.icon }}</span>
+              <span style="flex:1;min-width:0;"><span style="display:block;font-size:14.5px;font-weight:800;">{{ ci.label }}</span><span style="display:block;font-size:12.5px;color:oklch(47.1% 0.035 300);margin-top:1px;">{{ ci.sub }}</span></span>
+              <span aria-hidden="true" style="font-size:15px;color:oklch(47.1% 0.035 300);">↗</span>
+            </a>
+          </sc-for>
+        </div>
+        </sc-if>
+        <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{ editLinks }}" style="width:100%;height:44px;margin-top:14px;border-radius:999px;border:2px solid oklch(22% 0.04 300);background:oklch(100% 0 0);font-size:14px;font-weight:800;">Edit links</button>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- OTHER TABS (unchanged) -->
+
+  </div>
+
+    <sc-if value="{{ showNav }}" hint-placeholder-val="{{ true }}">
+      <div style="flex-shrink:0;padding:8px 14px 24px;background:oklch(98% 0.02 95);">
+        <nav aria-label="Main" style="height:64px;border-radius:999px;background:oklch(22% 0.04 300);display:flex;align-items:center;gap:2px;padding:0 6px;box-shadow:0 10px 26px oklch(22% 0.04 300 / 0.28);">
+          <sc-for list="{{ navItems }}" as="t" hint-placeholder-count="5">
+            <button type="button" onClick="{{ t.go }}" aria-label="{{ t.aria }}" aria-current="{{ t.cur }}" style="flex:1;min-width:0;height:52px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:{{ t.bg }};color:{{ t.fg }};position:relative;">
+              <sc-if value="{{ t.isCreate }}" hint-placeholder-val="{{ false }}"><span style="width:40px;height:30px;border-radius:12px;background:oklch(92% 0.17 100);display:flex;align-items:center;justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span></sc-if>
+              <sc-if value="{{ t.isHome }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20h-5v-6h-6v6H4z"></path></svg></sc-if>
+              <sc-if value="{{ t.isExplore }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg></sc-if>
+              <sc-if value="{{ t.isProfile }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"></circle><path d="M5 19.5c1.4-3.2 4-4.6 7-4.6s5.6 1.4 7 4.6"></path></svg></sc-if>
+              <sc-if value="{{ t.isInbox }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 13l2.5-7h11L20 13v5.5H4z"></path><path d="M4 13h5l1 2.5h4l1-2.5h5"></path></svg></sc-if>
+              <sc-if value="{{ t.notCreate }}" hint-placeholder-val="{{ true }}"><span style="font-size:10px;font-weight:800;letter-spacing:0.01em;">{{ t.label }}</span></sc-if>
+              <sc-if value="{{ t.badge }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:oklch(55% 0.22 350);color:oklch(99% 0 0);border:2px solid oklch(22% 0.04 300);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">{{ t.badge }}</span></sc-if>
+            </button>
+          </sc-for>
+        </nav>
+      </div>
+    </sc-if>
+
+  <!-- select delete bar -->
+  <sc-if value="{{ selecting }}" hint-placeholder-val="{{ false }}">
+    <div class="pvFade" style="position:absolute;left:0;right:0;bottom:0;z-index:30;padding:10px 20px 30px;background:oklch(99.5% 0.01 95);border-top:2px solid oklch(22% 0.04 300);">
+      <button type="button" onClick="{{ askDeleteSelected }}" aria-disabled="{{ noneSelected }}" style="width:100%;height:48px;border-radius:999px;background:oklch(55% 0.21 25);color:oklch(99% 0.01 95);font-size:15px;font-weight:800;opacity:{{ delOp }};">{{ deleteLabel }}</button>
+    </div>
+  </sc-if>
+
+
+
+  <!-- ⋯ sheet -->
+  <sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeMore }}" class="pvFade" style="position:absolute;inset:0;z-index:40;background:oklch(22% 0.04 300 / 0.35);"></div>
+    <div role="dialog" aria-label="Profile options" class="pvSheet" style="position:absolute;left:0;right:0;bottom:0;z-index:41;max-height:86%;overflow-y:auto;background:oklch(98% 0.02 95);border-radius:28px 28px 0 0;border-top:2px solid oklch(22% 0.04 300);padding:10px 16px 30px;">
+      <div style="width:40px;height:5px;border-radius:3px;background:oklch(85% 0.02 95);margin:0 auto 12px;"></div>
+      <sc-for list="{{ moreGroups }}" as="mg" hint-placeholder-count="3">
+        <sc-if value="{{ mg.title }}" hint-placeholder-val="{{ true }}"><div style="font-size:10.5px;font-weight:800;letter-spacing:0.07em;text-transform:uppercase;color:oklch(45% 0.04 300);margin:16px 6px 6px;">{{ mg.title }}</div></sc-if><sc-if value="{{ mg.gap }}" hint-placeholder-val="{{ false }}"><div style="height:20px;"></div></sc-if>
+        <div style="border-radius:18px;background:{{ mg.bg }};border:2px solid {{ mg.bd }};box-shadow:{{ mg.sh }};overflow:hidden;">
+          <sc-for list="{{ mg.rows }}" as="mr" hint-placeholder-count="2">
+            <button type="button" onClick="{{ mr.pick }}" style="width:100%;display:flex;align-items:center;justify-content:{{ mr.justify }};gap:12px;min-height:50px;padding:0 14px;text-align:left;border-top:{{ mr.divider }};">
+              <sc-if value="{{ mr.icon }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width:22px;text-align:center;font-size:16px;">{{ mr.icon }}</span></sc-if>
+              <span style="flex:{{ mr.grow }};font-size:14.5px;font-weight:{{ mr.weight }};color:{{ mr.fg }};">{{ mr.label }}</span>
+              <span style="font-size:12.5px;color:oklch(47.1% 0.035 300);">{{ mr.value }}</span>
+              <sc-if value="{{ mr.chev }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="color:oklch(55% 0.03 300);">›</span></sc-if>
+              <sc-if value="{{ mr.isToggle }}" hint-placeholder-val="{{ false }}"><span role="switch" aria-checked="{{ mr.on }}" style="flex-shrink:0;width:48px;height:28px;border-radius:999px;background:{{ mr.tBg }};position:relative;transition:background 180ms;"><span style="position:absolute;top:3px;left:{{ mr.tLeft }};width:22px;height:22px;border-radius:50%;background:oklch(100% 0 0);box-shadow:0 1px 3px oklch(22% 0.04 300 / 0.35);transition:left 180ms;"></span></span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <!-- long-press action sheet -->
+  <sc-if value="{{ actOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeAct }}" class="pvFade" style="position:absolute;inset:0;z-index:40;background:oklch(22% 0.04 300 / 0.35);"></div>
+    <div role="dialog" aria-label="{{ actTitle }}" class="pvSheet" style="position:absolute;left:0;right:0;bottom:0;z-index:41;background:oklch(98% 0.02 95);border-radius:28px 28px 0 0;border-top:2px solid oklch(22% 0.04 300);padding:10px 16px 30px;">
+      <div style="width:40px;height:5px;border-radius:3px;background:oklch(85% 0.02 95);margin:0 auto 12px;"></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:0 4px 14px;">
+        <span aria-hidden="true" style="width:42px;height:42px;border-radius:12px;background:{{ actBand }};border:2px solid oklch(22% 0.04 300);display:flex;align-items:center;justify-content:center;font-size:20px;">{{ actSig }}</span>
+        <div style="min-width:0;"><div style="font-family:Outfit,Inter,sans-serif;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ actTitle }}</div><div style="font-size:12px;color:oklch(47.1% 0.035 300);">{{ actMeta }}</div></div>
+      </div>
+      <div style="border-radius:18px;background:oklch(100% 0 0);border:2px solid oklch(22% 0.04 300);overflow:hidden;">
+        <sc-for list="{{ actRows }}" as="ar" hint-placeholder-count="4">
+          <button type="button" onClick="{{ ar.pick }}" aria-disabled="{{ ar.disabled }}" style="width:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;text-align:left;border-top:{{ ar.divider }};opacity:{{ ar.op }};">
+            <span aria-hidden="true" style="width:22px;text-align:center;font-size:17px;">{{ ar.icon }}</span>
+            <span style="flex:1;"><span style="display:block;font-size:15px;font-weight:800;color:{{ ar.fg }};">{{ ar.label }}</span><sc-if value="{{ ar.sub }}" hint-placeholder-val="{{ false }}"><span style="display:block;font-size:11.5px;color:oklch(47.1% 0.035 300);margin-top:1px;">{{ ar.sub }}</span></sc-if></span>
+          </button>
+        </sc-for>
+      </div>
+      <button type="button" onClick="{{ closeAct }}" style="width:100%;height:46px;margin-top:10px;font-size:14px;font-weight:700;color:oklch(36% 0.035 300);">Cancel</button>
+    </div>
+  </sc-if>
+
+  <!-- delete confirm -->
+  <sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ cancelConfirm }}" class="pvFade" style="position:absolute;inset:0;z-index:50;background:oklch(22% 0.04 300 / 0.4);"></div>
+    <div role="alertdialog" aria-label="{{ confirmTitle }}" class="pvSheet" style="position:absolute;left:0;right:0;bottom:0;z-index:51;background:oklch(98% 0.02 95);border-radius:28px 28px 0 0;border-top:2px solid oklch(22% 0.04 300);padding:22px 20px 30px;text-align:center;">
+      <div style="font-family:Outfit,Inter,sans-serif;font-size:19px;font-weight:800;">{{ confirmTitle }}</div>
+      <div style="font-size:13.5px;color:oklch(41.5% 0.035 300);margin-top:6px;line-height:1.45;text-wrap:balance;">{{ confirmBody }}</div>
+      <button type="button" onClick="{{ doDelete }}" style="width:100%;height:48px;margin-top:18px;border-radius:999px;background:oklch(55% 0.21 25);color:oklch(99% 0.01 95);font-size:15px;font-weight:800;">{{ confirmCta }}</button>
+      <button type="button" onClick="{{ cancelConfirm }}" style="width:100%;height:46px;margin-top:6px;font-size:14px;font-weight:700;color:oklch(36% 0.035 300);">Cancel</button>
+    </div>
+  </sc-if>
+
+
+  <!-- Edit links -->
+  <sc-if value="{{ el }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:55;background:rgba(0,0,0,0.5);display:flex;flex-direction:column;justify-content:flex-end;">
+      <div role="dialog" aria-label="Edit links" class="pvSheet" style="height:calc(100% - 48px);display:flex;flex-direction:column;background:oklch(98% 0.02 95);border-top:2px solid oklch(22% 0.04 300);border-radius:26px 26px 0 0;overflow:hidden;">
+        <div style="flex-shrink:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:56px;padding:0 18px;border-bottom:2px solid oklch(22% 0.04 300);background:oklch(100% 0 0);">
+          <button type="button" onClick="{{ el.cancel }}" style="justify-self:start;font-size:14px;font-weight:600;color:oklch(41.5% 0.035 300);height:44px;">Cancel</button>
+          <span style="font-family:Outfit,Inter,sans-serif;font-size:17px;font-weight:800;">Edit links</span>
+          <button type="button" onClick="{{ el.save }}" style="justify-self:end;font-size:14px;font-weight:800;color:oklch(55% 0.22 350);height:44px;">Save</button>
+        </div>
+        <div class="pvNoScroll" style="flex:1;min-height:0;overflow-y:auto;padding:18px 18px 40px;">
+
+          <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:oklch(45% 0.04 300);margin:0 4px 8px;">Links</div>
+          <div style="border-radius:20px;border:2px solid oklch(22% 0.04 300);background:oklch(100% 0 0);box-shadow:4px 4px 0 oklch(22% 0.04 300);overflow:hidden;">
+            <sc-for list="{{ el.rows }}" as="r" hint-placeholder-count="6">
+              <div style="display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 16px;border-top:{{ r.divider }};background:{{ r.rowBg }};">
+                <span aria-hidden="true" style="width:36px;height:36px;border-radius:12px;background:{{ r.bg }};border:2px solid oklch(22% 0.04 300);display:flex;align-items:center;justify-content:center;font-size:{{ r.iconSize }};font-weight:900;flex-shrink:0;">{{ r.icon }}</span>
+                <span style="flex:1;min-width:0;display:flex;flex-direction:column;">
+                  <sc-if value="{{ r.fixedName }}" hint-placeholder-val="{{ true }}"><span style="font-size:14.5px;font-weight:800;line-height:1.3;">{{ r.name }}</span></sc-if>
+                  <sc-if value="{{ r.editName }}" hint-placeholder-val="{{ false }}"><input value="{{ r.name }}" onChange="{{ r.onName }}" placeholder="{{ r.type }}" aria-label="{{ r.nameAria }}" maxLength="40" style="width:100%;height:22px;padding:0;border:none;outline:none;background:transparent;font:inherit;font-size:14.5px;font-weight:800;color:oklch(22% 0.04 300);"></sc-if>
+                  <span style="display:flex;align-items:center;gap:1px;">
+                    <sc-if value="{{ r.at }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font-size:13px;color:oklch(47.1% 0.035 300);">@</span></sc-if>
+                    <input type="{{ r.inputType }}" value="{{ r.value }}" onChange="{{ r.onInput }}" onBlur="{{ r.onBlur }}" placeholder="{{ r.ph }}" aria-label="{{ r.aria }}" autoCapitalize="off" autoCorrect="off" spellCheck="false" style="flex:1;min-width:0;height:22px;padding:0;border:none;outline:none;background:transparent;font:inherit;font-size:13px;color:oklch(40% 0.035 300);">
+                  </span>
+                  <sc-if value="{{ r.err }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:12px;font-weight:700;color:oklch(50% 0.2 25);margin-top:2px;">{{ r.err }}</span></sc-if>
+                </span>
+                <span aria-hidden="true" style="font-size:15px;color:{{ r.arrow }};">↗</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="font-size:12px;color:oklch(45% 0.035 300);margin:8px 6px 0;line-height:1.45;">This is how your Connect tab will look. Empty ones don't show. To remove a link, delete its address. Tap a link's heading to rename it.</div>
+
+          <sc-if value="{{ el.canAdd }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:oklch(45% 0.04 300);margin:22px 4px 8px;">Add a link</div>
+            <div style="border-radius:20px;border:2px solid oklch(22% 0.04 300);background:oklch(100% 0 0);box-shadow:4px 4px 0 oklch(22% 0.04 300);padding:12px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="position:relative;flex-shrink:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 30px 0 8px;border-radius:14px;border:2px solid oklch(22% 0.04 300);background:{{ el.addBg }};font-size:13.5px;font-weight:800;">
+                  <span aria-hidden="true" style="width:28px;height:28px;border-radius:9px;background:oklch(100% 0 0 / 0.7);display:flex;align-items:center;justify-content:center;font-size:15px;">{{ el.addIcon }}</span>{{ el.addType }}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style="position:absolute;right:10px;"><path d="M6 9l6 6 6-6"></path></svg>
+                  <select value="{{ el.addType }}" onChange="{{ el.onType }}" aria-label="Link type" style="position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px;">
+                    <sc-for list="{{ el.types }}" as="ty" hint-placeholder-count="6"><option value="{{ ty.label }}">{{ ty.label }}</option></sc-for>
+                  </select>
+                </label>
+                <input value="{{ el.addUrl }}" onChange="{{ el.onAddUrl }}" onKeyDown="{{ el.onAddKey }}" placeholder="Paste the link" aria-label="Link address" autoCapitalize="off" spellCheck="false" inputMode="url" style="flex:1;min-width:0;height:44px;padding:0 12px;border-radius:14px;border:2px solid {{ el.addBorder }};background:oklch(99% 0.01 95);outline:none;font:inherit;font-size:14px;color:oklch(22% 0.04 300);">
+              </div>
+              <sc-if value="{{ el.addErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size:12.5px;font-weight:700;color:oklch(50% 0.2 25);margin:6px 2px 0;">{{ el.addErr }}</div></sc-if>
+              <button type="button" onClick="{{ el.confirmAdd }}" aria-disabled="{{ el.addOff }}" style="width:100%;height:44px;margin-top:10px;border-radius:999px;border:2px solid oklch(22% 0.04 300);background:{{ el.addBtnBg }};opacity:{{ el.addOp }};font-size:14px;font-weight:800;color:oklch(22% 0.04 300);">＋ Add</button>
+            </div>
+            <div style="font-size:12px;color:oklch(45% 0.035 300);margin:8px 6px 0;line-height:1.45;">One of each: Newsletter, Bookings, Website, Shop, Podcast, Portfolio. {{ el.leftNote }}</div>
+          </sc-if>
+          <sc-if value="{{ el.allUsed }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:oklch(45% 0.035 300);text-align:center;margin-top:16px;">You've added one of each link type.</div></sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- draft editor (embedded create flow) -->
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:60;background:oklch(99.5% 0.01 95);">
+      <dc-import name="Create Flow Screen Party" start="build" initial="{{ editInitial }}" on-exit="{{ editExit }}" on-save="{{ editSave }}" on-publish="{{ editPublish }}" hint-size="100%,100%" style="position:absolute;inset:0;"></dc-import>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" class="pvFade" style="position:absolute;left:20px;right:20px;bottom:{{ toastBottom }};z-index:70;min-height:44px;padding:10px 16px;border-radius:999px;background:oklch(22% 0.04 300);color:oklch(98% 0.02 95);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;">{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:402,&quot;height&quot;:874},&quot;viewer&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;owner&quot;,&quot;visitor&quot;],&quot;default&quot;:&quot;owner&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;stacks&quot;,&quot;drafts&quot;,&quot;connect&quot;],&quot;default&quot;:&quot;stacks&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  INK = 'oklch(22% 0.04 300)';
+  DAY = 86400000;
+  NOW = Date.UTC(2026, 10, 30, 15, 0);
+  constructor(props) {
+    super(props);
+    const D = (m, d) => Date.UTC(2026, m - 1, d, 12);
+    const L = (...a) => a.map(t => ({ text: t }));
+    this.state = {
+      tab: (props && props.tab) || 'stacks', vis: 'public', layout: { stacks: 'grid', drafts: 'grid' }, menu: null,
+      selecting: false, sel: [], moving: false, act: null, confirm: null, more: false, toast: '', remix: true, following: false, editing: null,
+      pins: ['s1'], edge: null, query: '',
+      myLinks: { socials: { instagram: 'you.stacks', tiktok: 'you', x: '', youtube: '', facebook: '' }, email: 'you@example.com', extras: [{ type: 'Website', heading: 'Website', url: 'you.com' }] },
+      el: null,
+      buckets: [
+        { id: 'b1', title: 'CDMX in March', sig: '🌮', bg: 'oklch(84% 0.12 40)', done: 3, total: 8, lines: ['El Vilsito', 'Museo Frida Kahlo', 'Contramar', 'Lucha libre'] },
+        { id: 'b2', title: 'Summer in San Juan', sig: '☀️', bg: 'oklch(86% 0.13 85)', done: 1, total: 5, lines: ['El Yunque', 'Bioluminescent bay', 'La Factoría'] },
+        { id: 'b3', title: 'Books to read', sig: '📚', bg: 'oklch(84% 0.09 260)', done: 4, total: 12, lines: ['Piranesi', 'Klara and the Sun', 'Stoner'] },
+        { id: 'b4', title: 'Date nights', sig: '🍷', bg: 'oklch(85% 0.1 340)', done: 2, total: 4, lines: ['Jazz at Nuyorican', 'Cooking class'] },
+      ],
+      saved: [
+        { id: 'v1', title: 'Ramen Worth the Wait', sig: '🍜', bg: 'oklch(84% 0.12 40)', by: '@kenji.sato', date: Date.UTC(2026, 10, 27, 12), lines: ['Fuunji', 'Ichiran', 'Afuri'] },
+        { id: 'v2', title: 'Rooftop Bars in CDMX', sig: '🍸', bg: 'oklch(85% 0.1 300)', by: '@renata.diaz', date: Date.UTC(2026, 10, 22, 12), lines: ['Supra', 'Terraza Cha Cha Chá'] },
+        { id: 'v3', title: 'Hikes Near San Juan', sig: '🥾', bg: 'oklch(85% 0.1 160)', by: '@luis.m', date: Date.UTC(2026, 10, 19, 12), lines: ['Charco Azul', 'La Mina Falls'] },
+        { id: 'v5', title: 'Best Pizza in Brooklyn', sig: '🍕', bg: 'oklch(84% 0.12 40)', by: '@tony.b', date: Date.UTC(2026, 10, 5, 12), lines: ['Lucali', 'Di Fara', 'L&B Spumoni'] },
+        { id: 'v6', title: 'Podcasts About Design', sig: '🎙️', bg: 'oklch(85% 0.1 340)', by: '@ana.k', date: Date.UTC(2026, 10, 2, 12), lines: ['99% Invisible', 'Design Matters'] },
+        { id: 'v7', title: 'Quiet Cafés to Work From', sig: '💻', bg: 'oklch(86% 0.13 85)', by: '@sam.r', date: Date.UTC(2026, 9, 28, 12), lines: ['Hacienda San Pedro', 'Café Cuatro Sombras'] },
+        { id: 'v4', title: 'Gear for Long Flights', sig: '🎒', bg: 'oklch(88% 0.12 110)', by: '@maya', date: Date.UTC(2026, 10, 9, 12), lines: ['Neck pillow', 'Noise-cancelling buds', 'Compression socks'] },
+      ],
+      reposts: [
+        { id: 'r1', title: 'Tokyo Coffee Crawl', sig: '☕', bg: 'oklch(86% 0.13 85)', by: '@aiko', date: Date.UTC(2026, 10, 25, 12), lines: ['Glitch', 'Koffee Mameya', 'Onibus'] },
+        { id: 'r2', title: 'Best Sci-Fi of 2025', sig: '🚀', bg: 'oklch(84% 0.09 260)', by: '@dev.k', date: Date.UTC(2026, 10, 14, 12), lines: ['Project Hail Mary', 'Children of Time'] },
+      ],
+      stacks: [
+        { id: 's1', title: 'Late-Night Tacos in CDMX', sig: '🌮', bg: 'oklch(84% 0.12 40)', vis: 'public', date: D(11, 24), lines: L('El Vilsito', 'Taquería Orinoco', 'Los Cocuyos', 'Tacos Los Alexis') },
+        { id: 's2', title: 'Best Coffee in San Juan', sig: '☕', bg: 'oklch(86% 0.13 85)', vis: 'public', date: D(11, 28), lines: L('Café Cuatro Sombras', 'Gustos Coffee', 'Hacienda San Pedro') },
+        { id: 's3', title: 'Desk Setup Under $50', sig: '🖥️', bg: 'oklch(88% 0.12 110)', vis: 'public', date: D(11, 20), lines: L('Laptop stand', 'Clip-on lamp', 'Cable tray') },
+        { id: 's4', title: 'Podcasts for Long Drives', sig: '🎧', bg: 'oklch(85% 0.1 340)', vis: 'private', date: D(11, 18), lines: L('Hardcore History', 'Search Engine') },
+        { id: 's5', title: 'My Favorite Spots in Old San Juan', sig: '🌴', bg: 'oklch(85% 0.1 160)', vis: 'unlisted', date: D(11, 15), lines: L('El Morro at sunset', 'La Factoría', 'Calle Fortaleza') },
+        { id: 's6', title: 'Books That Changed How I Think', sig: '📖', bg: 'oklch(84% 0.09 260)', vis: 'public', date: D(11, 12), lines: L('Meditations', 'The Selfish Gene', "Man's Search for Meaning", 'Thinking, Fast and Slow') },
+        { id: 's8', title: 'Rainy Day Board Games', sig: '🎲', bg: 'oklch(88% 0.1 60)', vis: 'public', date: D(10, 22), lines: L('Wingspan', 'Codenames', 'Azul') },
+        { id: 's9', title: 'Best Beaches Near San Juan', sig: '🏖️', bg: 'oklch(85% 0.1 160)', vis: 'public', date: D(10, 12), lines: L('Playa Flamenco', 'Crash Boat', 'Ocean Park') },
+        { id: 's7', title: 'Weekend in Mexico City', sig: '✈️', bg: 'oklch(84% 0.09 260)', vis: 'public', date: D(10, 30), lines: L('Museo Frida Kahlo', 'Mercado de Coyoacán') },
+      ],
+      drafts: [
+        { id: 'd1', title: 'Rainy Day Reads', sig: '📚', bg: 'oklch(84% 0.09 260)', edited: this.NOW - 2 * 3600000, lines: L('The Remains of the Day', 'Piranesi', 'A Gentleman in Moscow') },
+        { id: 'd2', title: 'Gift Ideas for Dad', sig: '🎁', bg: 'oklch(87% 0.08 20)', edited: this.NOW - this.DAY, lines: L('Leatherman Wave') },
+        { id: 'd3', title: '', sig: '✨', bg: 'oklch(85% 0.1 300)', edited: this.NOW - 3 * this.DAY, lines: L('Night market in Taipei', 'Din Tai Fung') },
+      ],
+    };
+    this._lp = null; this._suppress = false; this._drag = null;
+  }
+  componentDidMount() { this._scrollTab(); setTimeout(() => this._edges(), 300); }
+  _scrollTab() { requestAnimationFrame(() => { const c = this._tabsEl; const el = c && c.querySelector('[aria-selected="true"]'); if (!c || !el) return; const to = Math.max(0, Math.min(c.scrollWidth - c.clientWidth, el.offsetLeft - (c.clientWidth - el.offsetWidth) / 2)), from = c.scrollLeft, t0 = performance.now(), dur = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0 : 320; cancelAnimationFrame(this._tabAnim); const step = (t) => { const k = dur ? Math.min(1, (t - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); c.scrollLeft = from + (to - from) * e; if (k < 1) this._tabAnim = requestAnimationFrame(step); else this._edges(); }; this._tabAnim = requestAnimationFrame(step); }); }
+  _nudgeTabs(dir) { const c = this._tabsEl; if (!c) return; const to = Math.max(0, Math.min(c.scrollWidth - c.clientWidth, c.scrollLeft + dir * c.clientWidth * 0.6)), from = c.scrollLeft, t0 = performance.now(); cancelAnimationFrame(this._tabAnim); const step = (t) => { const k = Math.min(1, (t - t0) / 280), e = 1 - Math.pow(1 - k, 3); c.scrollLeft = from + (to - from) * e; if (k < 1) this._tabAnim = requestAnimationFrame(step); else this._edges(); }; this._tabAnim = requestAnimationFrame(step); }
+  _edges() { const c = this._tabsEl; if (!c) return; const l = c.scrollLeft > 4, r = c.scrollLeft + c.clientWidth < c.scrollWidth - 4; const e = this.state.edge || {}; if (e.l !== l || e.r !== r) this.setState({ edge: { l, r } }); }
+  componentDidUpdate(pp, ps) { if (ps && ps.tab !== this.state.tab) this._scrollTab(); if (pp && this.props && pp.tab !== this.props.tab && this.props.tab) this.setState({ tab: this.props.tab, selecting: false, sel: [], menu: null }); }
+  get owner() { return (this.props && this.props.viewer) !== 'visitor'; }
+  SOC = [['instagram', 'Instagram', 'IG', 'oklch(85% 0.1 340)', 'instagram.com/'], ['tiktok', 'TikTok', '♪', 'oklch(85% 0.1 160)', 'tiktok.com/@'], ['x', 'X', '𝕏', 'oklch(90% 0.02 95)', 'x.com/'], ['youtube', 'YouTube', '▶', 'oklch(84% 0.12 25)', 'youtube.com/@'], ['facebook', 'Facebook', 'f', 'oklch(85% 0.08 255)', 'facebook.com/']];
+  TYPES = [['Newsletter', '📰', 'oklch(88% 0.08 250)'], ['Bookings', '📅', 'oklch(88% 0.1 150)'], ['Website', '🌐', 'oklch(86% 0.13 85)'], ['Shop', '🛍️', 'oklch(86% 0.1 340)'], ['Podcast', '🎙️', 'oklch(86% 0.1 300)'], ['Portfolio', '🎨', 'oklch(86% 0.12 45)']];
+  _handle(v) { let t = (v || '').trim(); t = t.replace(/^https?:\/\//i, '').replace(/^www\./i, ''); if (/\//.test(t)) { const parts = t.split(/[/?#]/).filter(Boolean); t = parts.length > 1 ? parts[parts.length - 1] : ''; } return t.replace(/^@/, '').replace(/\s/g, ''); }
+  _guess(u) { const t = (u || '').toLowerCase(); if (/substack|beehiiv|buttondown|convertkit|mailchimp|newsletter/.test(t)) return 'Newsletter'; if (/calendly|cal\.com|booksy|acuity|opentable|resy|book/.test(t)) return 'Bookings'; if (/shopify|etsy|shop|store|gumroad/.test(t)) return 'Shop'; if (/podcast|spotify\.com\/show|apple\.com\/.*podcast|anchor\.fm/.test(t)) return 'Podcast'; if (/behance|dribbble|portfolio|cargo\.site|format\.com/.test(t)) return 'Portfolio'; return null; }
+  _okUrl(u) { return /^(https?:\/\/)?[^\s.\/]+\.[^\s]{2,}$/i.test((u || '').trim()); }
+  _openLinks() { const m = this.state.myLinks; this.setState({ el: { socials: { ...m.socials }, email: m.email, extras: m.extras.map(x => ({ ...x })), addUrl: '', addType: null, addTypeTouched: false, addTried: false, tried: false } }); }
+  _setEl(fn) { this.setState(st => ({ el: { ...st.el, ...fn(st.el) } })); }
+  _saveLinks() {
+    const d = this.state.el; const emailBad = d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim()); const urlBad = d.extras.some(x => x.url.trim() && !this._okUrl(x.url));
+    if (emailBad || urlBad) { this._setEl(() => ({ tried: true })); this.toastMsg('Check the highlighted links'); return; }
+    const socials = {}; for (const k of Object.keys(d.socials)) socials[k] = this._handle(d.socials[k]);
+    this.setState({ myLinks: { socials, email: d.email.trim(), extras: d.extras.filter(x => x.url.trim()).map(x => ({ ...x, heading: x.heading.trim() || x.type, url: x.url.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '') })) }, el: null });
+    this.toastMsg('Links updated');
+  }
+  toastMsg(t) { clearTimeout(this._tt); this.setState({ toast: t }); this._tt = setTimeout(() => this.setState({ toast: '' }), 2400); }
+  _fmtDate(ms) { const d = new Date(ms); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()] + ' ' + d.getUTCDate(); }
+  _ago(ms) { const h = Math.round((this.NOW - ms) / 3600000); if (h < 1) return 'just now'; if (h < 24) return h + 'h ago'; const d = Math.round(h / 24); return d === 1 ? 'yesterday' : d + ' days ago'; }
+  _sortedStacks() {
+    const s = this.state, vis = this.owner ? s.vis : 'public';
+    const pool = s.stacks.filter(x => vis === 'public' ? x.vis === 'public' : x.vis !== 'public');
+    const pinned = s.pins.map(id => pool.find(x => x.id === id)).filter(Boolean);
+    const rest = pool.filter(x => !s.pins.includes(x.id)).sort((a, b) => b.date - a.date);
+    return [...pinned, ...rest];
+  }
+  _sortedDrafts() { return [...this.state.drafts].sort((a, b) => b.edited - a.edited); }
+  _current() { return this.state.tab === 'drafts' ? this._sortedDrafts() : this._sortedStacks(); }
+  _find(id) { return this.state.stacks.find(x => x.id === id) || this.state.drafts.find(x => x.id === id); }
+  _isDraft(id) { return this.state.drafts.some(x => x.id === id); }
+
+  // long press
+  _down(id, e) {
+    const s = this.state;
+    if (e.button != null && e.button > 0) return;
+    if (s.moving) { if (s.pins.includes(id)) this._startDrag(id, e); return; }
+    if (s.selecting) return;
+    const sx = e.clientX, sy = e.clientY;
+    clearTimeout(this._lp);
+    const cancel = () => { clearTimeout(this._lp); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel); };
+    const mv = (ev) => { if (Math.abs(ev.clientX - sx) > 8 || Math.abs(ev.clientY - sy) > 8) cancel(); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', cancel); window.addEventListener('pointercancel', cancel);
+    this._lp = setTimeout(() => { cancel(); this._suppress = true; const clr = () => { window.removeEventListener('pointerup', clr); setTimeout(() => { this._suppress = false; }, 350); }; window.addEventListener('pointerup', clr); try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} this.setState({ act: id }); }, 450);
+  }
+  _tap(id) {
+    if (this._suppress) { this._suppress = false; return; }
+    const s = this.state;
+    if (s.moving) return;
+    if (s.selecting) { this.setState(st => ({ sel: st.sel.includes(id) ? st.sel.filter(x => x !== id) : [...st.sel, id] })); return; }
+    if (this._isDraft(id)) { this._openDraft(id); return; }
+    this.toastMsg('Opens “' + this._find(id).title + '”');
+  }
+  _startDrag(id, e) {
+    e.preventDefault();
+    this._drag = id;
+    const mv = (ev) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY); const t = el && el.closest && el.closest('[data-pv-id]'); if (!t) return;
+      const over = t.getAttribute('data-pv-id'); if (!over || over === this._drag || !this.state.pins.includes(over)) return;
+      this.setState(st => { const p = st.pins.filter(x => x !== this._drag); const i = p.indexOf(over); const j = st.pins.indexOf(this._drag) < st.pins.indexOf(over) ? i + 1 : i; p.splice(j, 0, this._drag); return { pins: p }; });
+    };
+    const up = () => { this._drag = null; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); this.setState({}); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    this.setState({});
+  }
+  _openDraft(id) {
+    const d = this.state.drafts.find(x => x.id === id); if (!d) return;
+    this.setState({ editing: { id, initial: { step: 'build', title: d.title, description: '', tags: [], visibility: 'public', sig: d.sig, bg: d.bg, sections: [{ label: '', lines: d.lines.map(l => ({ text: l.text, sub: '', fmt: 'num' })) }] } }, act: null });
+  }
+  _askDelete(ids) {
+    const items = ids.map(id => this._find(id)).filter(Boolean); if (!items.length) return;
+    const draft = this._isDraft(ids[0]), n = items.length, noun = draft ? (n === 1 ? 'draft' : 'drafts') : (n === 1 ? 'stack' : 'stacks');
+    const t = n === 1 ? 'Delete “' + (items[0].title || 'Untitled Stack') + '”?' : 'Delete ' + n + ' ' + noun + '?';
+    const body = draft ? 'Drafts can’t be recovered after deleting.' : 'This removes ' + (n === 1 ? 'it' : 'them') + ' from your profile, feeds and search, and shared links stop working. This can’t be undone.';
+    this.setState({ confirm: { ids, title: t, body, cta: n === 1 ? 'Delete ' + noun : 'Delete ' + n + ' ' + noun }, act: null });
+  }
+  _doDelete() {
+    const c = this.state.confirm; if (!c) return; const draft = this._isDraft(c.ids[0]); const n = c.ids.length;
+    this.setState(st => ({ stacks: st.stacks.filter(x => !c.ids.includes(x.id)), drafts: st.drafts.filter(x => !c.ids.includes(x.id)), pins: st.pins.filter(x => !c.ids.includes(x)), confirm: null, selecting: false, sel: [] }));
+    this.toastMsg(n === 1 ? (draft ? 'Draft deleted' : 'Stack deleted') : n + (draft ? ' drafts deleted' : ' stacks deleted'));
+  }
+  _togglePin(id) {
+    const s = this.state;
+    if (s.pins.includes(id)) { this.setState({ pins: s.pins.filter(x => x !== id), act: null }); this.toastMsg('Unpinned'); return; }
+    if (s.pins.length >= 3) { this.setState({ act: null }); this.toastMsg('You can pin up to 3. Unpin one first.'); return; }
+    this.setState({ pins: [...s.pins, id], act: null }); this.toastMsg('Pinned to the top of your profile');
+  }
+
+  renderVals() {
+    const s = this.state, INK = this.INK, owner = this.owner;
+    const hasAnyLink = Object.values(s.myLinks.socials).some(Boolean) || !!s.myLinks.email || s.myLinks.extras.length > 0;
+    const tabKeys = owner ? ['stacks', 'buckets', 'saved', 'reposts', 'drafts', 'connect'] : ['stacks', 'buckets', ...(hasAnyLink ? ['connect'] : [])];
+    const tab = tabKeys.includes(s.tab) ? s.tab : 'stacks';
+    const isCol = tab === 'stacks' || tab === 'drafts', isDrafts = tab === 'drafts';
+    const LBL = { stacks: 'Stacks', buckets: 'Buckets', saved: 'Saved', reposts: 'Reposts', drafts: 'Drafts', connect: 'Connect' };
+    const tabs = tabKeys.map(k => { const on = k === tab, hasMenu = owner && (k === 'stacks' || k === 'drafts');
+      return { label: (k === 'stacks' && owner && s.vis === 'private') ? '🔒 Private' : LBL[k], on, hasMenu, popup: hasMenu ? 'menu' : 'false', expanded: hasMenu ? String(s.menu === k) : 'false', rot: s.menu === k ? '180deg' : '0deg',
+        fg: on ? 'oklch(98% 0.02 95)' : INK, bg: on ? INK : 'transparent',
+        pick: () => { if (on && hasMenu) { this.setState(st => ({ menu: st.menu === k ? null : k })); return; } this.setState({ tab: k, menu: null, selecting: false, sel: [], moving: false, query: '' }, () => this._scrollTab()); } }; });
+    const layout = s.layout[isDrafts ? 'drafts' : 'stacks'];
+    const list = isCol ? this._current() : [];
+    const pubN = s.stacks.filter(x => x.vis === 'public').length, privN = s.stacks.length - pubN;
+    const rows = list.map(x => { const draft = isDrafts, pinned = !draft && s.pins.includes(x.id), sel = s.sel.includes(x.id);
+      const n = x.lines.length, moveable = s.moving && pinned;
+      const visTxt = x.vis === 'private' ? '🔒 Private' : x.vis === 'unlisted' ? '🔗 Unlisted' : this._fmtDate(x.date);
+      return { id: x.id, title: x.title || 'Untitled Stack', sig: x.sig, band: x.bg, pinned, isDraft: draft, sel,
+        lines: x.lines.slice(0, 3).map((l, i) => ({ num: String(i + 1).padStart(2, '0'), text: l.text })), noLines: !n,
+        count: n + (n === 1 ? ' line' : ' lines'), meta: draft ? 'Edited ' + this._ago(x.edited) : visTxt, metaFg: (!draft && x.vis !== 'public') ? 'oklch(55% 0.22 350)' : 'oklch(41.5% 0.035 300)',
+        aria: (x.title || 'Untitled Stack') + (pinned ? ', pinned' : '') + (draft ? ', draft' : ''), ariaSel: s.selecting ? String(sel) : 'false',
+        checkBg: sel ? 'oklch(55% 0.22 350)' : 'oklch(100% 0 0)', rowBg: sel ? 'oklch(95% 0.04 350)' : 'transparent',
+        shadow: this._drag === x.id ? '8px 8px 0 ' + INK : '4px 4px 0 ' + INK, badge: pinned ? '📌' : (draft ? 'Draft' : ''), badgeLine: draft ? 'dashed' : 'solid', hasProgress: false, pct: '0%', outline: sel ? '3px solid oklch(55% 0.22 350)' : 'none',
+        op: s.moving && !pinned ? 0.4 : 1, cls: moveable ? 'pvWiggle' : '', touch: moveable ? 'none' : 'auto',
+        hasMore: owner, moreAria: 'More actions for ' + (x.title || 'Untitled Stack'), openMore: (e) => { if (e) e.stopPropagation(); this.setState({ act: x.id }); }, canUnsave: false,
+        onKey: (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this._tap(x.id); } else if (owner && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); this.setState({ act: x.id }); } },
+        onTap: () => this._tap(x.id), onDown: (e) => this._down(x.id, e), onCtx: (e) => { if (!owner) return; e.preventDefault(); this.setState({ act: x.id }); } }; });
+    if (!owner) rows.forEach(r => { r.onDown = () => {}; r.onCtx = () => {}; r.hasMore = false; });
+    const gal = (xs, metaOf, extra) => xs.map(x => ({ id: x.id, title: x.title, sig: x.sig, band: x.bg, sel: false, pinned: false, isDraft: false, noLines: false,
+      lines: (x.lines || []).slice(0, 3).map((t, i) => ({ num: String(i + 1).padStart(2, '0'), text: t })), count: (x.total || (x.lines || []).length) + (((x.total || (x.lines || []).length) === 1) ? ' line' : ' lines'), meta: metaOf(x), metaFg: 'oklch(41.5% 0.035 300)',
+      aria: x.title, ariaSel: 'false', checkBg: '', rowBg: 'transparent', shadow: '4px 4px 0 ' + INK, outline: 'none', op: 1, cls: '', touch: 'auto', badge: '', badgeLine: 'solid', hasProgress: false, pct: '0%',
+      hasMore: false, moreAria: '', openMore: () => {}, canUnsave: false, unsave: () => {}, unsaveAria: '', stop: (e) => e.stopPropagation(),
+      onKey: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.toastMsg('Opens “' + x.title + '”'); } },
+      onTap: () => this.toastMsg('Opens “' + x.title + '”'), onDown: () => {}, onCtx: () => {}, ...(extra ? extra(x) : {}) }));
+    if (tab === 'buckets') rows.push(...gal(s.buckets, x => x.done + ' of ' + x.total + ' done', x => ({ count: x.total + ' picks', hasProgress: true, pct: Math.round(100 * x.done / x.total) + '%' })));
+    if (tab === 'saved') rows.push(...gal(s.saved, x => x.by, x => ({ canUnsave: owner, unsaveAria: 'Unsave ' + x.title, unsave: (e) => { if (e) e.stopPropagation(); this.setState(st => ({ saved: st.saved.filter(y => y.id !== x.id) })); this.toastMsg('Removed from Saved'); } })));
+    if (tab === 'reposts') rows.push(...gal(s.reposts, x => x.by));
+    const curIds = list.map(x => x.id), allSel = curIds.length > 0 && curIds.every(id => s.sel.includes(id));
+    const nSel = s.sel.length, noun = isDrafts ? 'draft' : 'stack';
+    // action sheet
+    const a = s.act ? this._find(s.act) : null, aDraft = a && this._isDraft(a.id), aPinned = a && s.pins.includes(a.id);
+    const actRows = !a ? [] : (aDraft ? [
+      { icon: '✏️', label: 'Edit', pick: () => this._openDraft(a.id) },
+      { icon: '🗑️', label: 'Delete draft', fg: 'oklch(50% 0.2 25)', pick: () => this._askDelete([a.id]) },
+    ] : [
+      { icon: '↕', label: 'Move', sub: aPinned ? 'Drag it among your pinned stacks' : 'Only pinned stacks can be moved. The rest go by date.', disabled: !aPinned, pick: () => { if (!aPinned) return; this.setState({ moving: true, act: null }); } },
+      ...(a.vis === 'public' || aPinned ? [{ icon: '📌', label: aPinned ? 'Unpin' : 'Pin to top', sub: aPinned ? '' : 'Up to 3 pinned stacks', pick: () => this._togglePin(a.id) }] : []),
+      { icon: '↗', label: 'Share', pick: () => { this.setState({ act: null }); this.toastMsg('Share sheet opens for “' + a.title + '”'); } },
+      { icon: '🗑️', label: 'Delete stack', fg: 'oklch(50% 0.2 25)', pick: () => this._askDelete([a.id]) },
+    ]).map((r, i) => ({ sub: '', fg: INK, disabled: false, ...r, divider: i ? '1px solid oklch(92% 0.02 95)' : 'none', op: r.disabled ? 0.45 : 1 }));
+    const moreGroups = owner ? [
+      { title: '', rows: [ { icon: '✏️', label: 'Edit profile', pick: () => this._moreToast('Edit profile opens') }, { icon: '↗', label: 'Share profile', pick: () => this._moreToast('Share sheet opens') } ] },
+      { title: 'Account', rows: [ { icon: '👤', label: 'Account and sign-in', pick: () => this._moreToast('Account and sign-in opens') }, { icon: '🔔', label: 'Notifications', value: 'Weekly email', pick: () => this._moreToast('Notifications opens') } ] },
+      { title: 'Privacy', rows: [ { icon: '🔁', label: 'Allow others to remix your stacks', isToggle: true, chev: false, on: String(!!s.remix), tBg: s.remix ? 'oklch(55% 0.22 350)' : 'oklch(84% 0.02 300)', tLeft: s.remix ? '23px' : '3px', pick: () => this.setState(st => ({ remix: !st.remix })) }, { icon: '🚫', label: 'Blocked accounts', pick: () => this._moreToast('Blocked accounts opens') } ] },
+      { title: 'Support', rows: [ { icon: '❓', label: 'Help center', pick: () => this._moreToast('Help center opens') }, { icon: '📄', label: 'Terms and privacy policy', pick: () => this._moreToast('Terms and privacy opens') } ] },
+      { title: '', gap: true, bg: 'oklch(95.5% 0.035 25)', bd: 'oklch(50% 0.2 25)', sh: '3px 3px 0 oklch(50% 0.2 25)', rows: [ { icon: '', label: 'Log out', fg: 'oklch(48% 0.2 25)', weight: 800, chev: false, justify: 'center', grow: '0 0 auto', pick: () => this._moreToast('Logged out') } ] },
+    ] : [
+      { title: '', rows: [ { icon: '↗', label: 'Share profile', pick: () => this._moreToast('Share sheet opens') }, { icon: '🚫', label: 'Block', fg: 'oklch(50% 0.2 25)', chev: false, pick: () => this._moreToast('Blocked') }, { icon: '⚑', label: 'Report', fg: 'oklch(50% 0.2 25)', chev: false, pick: () => this._moreToast('Report sheet opens') } ] },
+    ];
+    moreGroups.forEach(g => { g.bg = g.bg || 'oklch(100% 0 0)'; g.bd = g.bd || INK; g.sh = g.sh || 'none'; g.gap = !!g.gap; g.rows = g.rows.map((r, i) => ({ value: '', fg: INK, weight: 700, chev: true, isToggle: false, tBg: '', tLeft: '', on: 'false', justify: 'flex-start', grow: '1', ...r, divider: i ? '1px solid oklch(92% 0.02 95)' : 'none' })); });
+    const c = s.confirm;
+    const ML = s.myLinks;
+    const LINKS = [
+      ...this.SOC.filter(([k]) => ML.socials[k]).map(([k, name, icon, bg, base]) => [icon, name, '@' + ML.socials[k], 'https://' + base + ML.socials[k], bg]),
+      ...(ML.email ? [['✉️', 'Email', ML.email, 'mailto:' + ML.email, 'oklch(88% 0.08 250)']] : []),
+      ...ML.extras.map(x => { const t = this.TYPES.find(y => y[0] === x.type); return [t[1], x.heading || x.type, x.url, 'https://' + x.url, t[2]]; }),
+    ];
+    const E = s.el;
+    const elVM = E ? (() => {
+      const used = E.extras.map(x => x.type), avail = this.TYPES.filter(t => !used.includes(t[0]));
+      const addType = avail.some(t => t[0] === E.addType) ? E.addType : (avail.find(t => t[0] === 'Website') || avail[0] || [''])[0];
+      const tAdd = this.TYPES.find(t => t[0] === addType) || ['', '', ''];
+      const addOk = this._okUrl(E.addUrl);
+      const emailBad = E.tried && E.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(E.email.trim());
+      const doAdd = () => { if (!addOk) { this._setEl(() => ({ addTried: true })); return; } this._setEl(d => ({ extras: [...d.extras, { type: addType, heading: addType, url: d.addUrl.trim() }], addUrl: '', addType: null, addTried: false, addTypeTouched: false })); };
+      const rows = [
+        ...this.SOC.map(([k, name, icon, bg]) => ({ name, icon, bg, iconSize: '14px', fixedName: true, editName: false, at: true, inputType: 'text', value: E.socials[k], ph: 'username', aria: name + ' username', err: '',
+          onInput: (e) => { const v = e.target.value; this._setEl(d => ({ socials: { ...d.socials, [k]: v } })); },
+          onBlur: (e) => { const v = this._handle(e.target.value); this._setEl(d => ({ socials: { ...d.socials, [k]: v } })); }, filled: !!E.socials[k] })),
+        { name: 'Email', icon: '✉️', bg: 'oklch(88% 0.08 250)', iconSize: '16px', fixedName: true, editName: false, at: false, inputType: 'email', value: E.email, ph: 'you@example.com', aria: 'Contact email', err: emailBad ? 'Enter an email like you@example.com' : '',
+          onInput: (e) => { const v = e.target.value; this._setEl(() => ({ email: v })); }, onBlur: () => {}, filled: !!E.email.trim() },
+        ...E.extras.map((x, i) => { const t = this.TYPES.find(y => y[0] === x.type); const bad = E.tried && x.url.trim() && !this._okUrl(x.url);
+          return { name: x.heading, type: x.type, icon: t[1], bg: t[2], iconSize: '16px', fixedName: false, editName: true, at: false, inputType: 'text', value: x.url, ph: 'Delete to remove', aria: x.type + ' address', nameAria: x.type + ' heading', err: bad ? 'Enter a web address, like yoursite.com' : '',
+            onName: (e) => { const v = e.target.value; this._setEl(d => ({ extras: d.extras.map((y, j) => j === i ? { ...y, heading: v } : y) })); },
+            onInput: (e) => { const v = e.target.value; this._setEl(d => ({ extras: d.extras.map((y, j) => j === i ? { ...y, url: v } : y) })); }, onBlur: () => {}, filled: !!x.url.trim() }; }),
+      ].map((r, i) => ({ ...r, divider: i ? '1px solid oklch(92% 0.02 95)' : 'none', rowBg: r.filled ? 'transparent' : 'oklch(98.5% 0.01 95)', arrow: r.filled ? 'oklch(47.1% 0.035 300)' : 'oklch(85% 0.02 300)' }));
+      return {
+        cancel: () => this.setState({ el: null }), save: () => this._saveLinks(), rows,
+        canAdd: avail.length > 0, allUsed: !avail.length, leftNote: avail.length === 1 ? '1 type left.' : avail.length + ' types left.',
+        types: avail.map(([label]) => ({ label })), addType, addIcon: tAdd[1], addBg: tAdd[2],
+        onType: (e) => { const v = e.target.value; this._setEl(() => ({ addType: v, addTypeTouched: true })); },
+        addUrl: E.addUrl, onAddUrl: (e) => { const v = e.target.value; this._setEl(d => { const g = this._guess(v); return { addUrl: v, addTried: false, addType: g && !used.includes(g) && !d.addTypeTouched ? g : d.addType }; }); },
+        onAddKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } },
+        addErr: E.addTried ? 'Paste a web address, like yoursite.com' : '', addBorder: E.addTried ? 'oklch(55% 0.21 25)' : INK,
+        addOff: String(!addOk), addBtnBg: addOk ? 'oklch(92% 0.17 100)' : 'oklch(95% 0.02 95)', addOp: addOk ? 1 : 0.6,
+        confirmAdd: doAdd,
+      };
+    })() : null;
+    const searchable = (tab === 'stacks' || tab === 'saved') && rows.length > 6 && !s.moving;
+    const q = (s.query || '').trim().toLowerCase();
+    if (searchable && q) { const keep = rows.filter(r => r.title.toLowerCase().includes(q) || (r.meta || '').toLowerCase().includes(q)); rows.length = 0; rows.push(...keep); }
+    const emptyLabel = (searchable && q) ? 'Nothing matches “' + s.query.trim() + '”.' : tab === 'buckets' ? 'No buckets yet.' : tab === 'saved' ? 'Nothing saved yet.' : tab === 'reposts' ? 'No reposts yet.' : isDrafts ? 'No drafts. Anything you start and leave lands here.' : (owner && s.vis === 'private' ? 'No private or unlisted stacks.' : 'No stacks yet.');
+    const hint = isCol && owner && !s.selecting && !s.moving && list.length ? (isDrafts ? 'Tap a draft to keep editing · press and hold for options' : 'Press and hold a stack for Move, Pin, Share, Delete') : '';
+    return {
+      initial: owner ? 'Y' : 'R', name: owner ? 'You' : 'Renata Díaz', handle: owner ? '@you' : '@renata.diaz', firstName: owner ? 'you' : 'Renata', avatarBg: owner ? INK : 'oklch(55% 0.22 350)',
+      stackCount: String(s.stacks.filter(x => owner || x.vis === 'public').length), isVisitor: !owner, isOwner: owner,
+      followLabel: s.following ? 'Following' : 'Follow', followBg: s.following ? 'oklch(100% 0 0)' : 'oklch(92% 0.17 100)', followFg: INK, toggleFollow: () => this.setState(st => ({ following: !st.following })),
+      moreAria: owner ? 'Profile options and settings' : 'More options', openMore: () => this.setState({ more: true, menu: null }), closeMore: () => this.setState({ more: false }), moreOpen: s.more, moreGroups,
+      tabs, menuOpen: owner && isCol && s.menu === tab, menuAria: isDrafts ? 'Drafts options' : 'Stacks options', menuLeft: isDrafts ? '96px' : '20px', closeMenu: () => this.setState({ menu: null }),
+      menuHasVis: !isDrafts, menuVis: isDrafts ? [] : [['public', '🌐', 'Public', pubN], ['private', '🔒', 'Private & unlisted', privN]].map(([k, icon, label, count]) => { const on = s.vis === k; return { icon, label, count: String(count), on, check: on ? '✓' : '', bg: on ? 'oklch(95% 0.04 350)' : 'transparent', pick: () => this.setState({ vis: k, menu: null, sel: [] }) }; }),
+      layoutLabel: layout === 'grid' ? 'Show as list' : 'Show as grid', layoutIcon: layout === 'grid' ? '☰' : '▦',
+      toggleLayout: () => this.setState(st => ({ layout: { ...st.layout, [isDrafts ? 'drafts' : 'stacks']: layout === 'grid' ? 'list' : 'grid' }, menu: null })),
+      selectLabel: isDrafts ? 'Select drafts' : 'Select stacks', startSelect: () => this.setState({ selecting: true, sel: [], menu: null, moving: false }),
+      selecting: s.selecting && isCol, cancelSelect: () => this.setState({ selecting: false, sel: [] }), selCountLabel: nSel ? nSel + ' selected' : 'Select ' + noun + 's',
+      selectAllLabel: allSel ? 'Deselect all' : 'Select all', selectAll: () => this.setState({ sel: allSel ? [] : curIds }),
+      noneSelected: String(!nSel), delOp: nSel ? 1 : 0.4, deleteLabel: nSel ? 'Delete ' + nSel + ' ' + noun + (nSel === 1 ? '' : 's') : 'Select ' + noun + 's to delete', askDeleteSelected: () => { if (nSel) this._askDelete(s.sel); },
+      moving: s.moving && tab === 'stacks', doneMoving: () => { this.setState({ moving: false }); this.toastMsg('Pinned order saved'); },
+      showCollection: tab !== 'connect', isGrid: tab !== 'connect' && (!isCol || layout === 'grid') && rows.length > 0, isList: isCol && layout === 'list' && rows.length > 0, items: rows, empty: tab !== 'connect' && !rows.length, emptyLabel, hintLine: hint,
+      privateNote: owner && tab === 'stacks' && s.vis === 'private',
+      showSearch: searchable, query: s.query || '', onQuery: (e) => this.setState({ query: e.target.value }), searchPh: tab === 'saved' ? 'Search saved stacks' : 'Search your stacks',
+      isConnect: tab === 'connect', links: LINKS.map(([icon, label, sub, url, bg], i) => ({ icon, label, sub, url, bg, divider: i ? '1px solid oklch(92% 0.02 95)' : 'none' })),
+      editLinks: () => this._openLinks(), el: elVM, noLinks: !LINKS.length, hasLinks: LINKS.length > 0, message: () => this.toastMsg('Opens a chat with Renata'),
+      tabsRef: (el) => { this._tabsEl = el; }, tabsMore: () => this._nudgeTabs(1), tabsBack: () => this._nudgeTabs(-1), onTabsScroll: () => this._edges(), fadeL: !!(s.edge && s.edge.l), fadeR: !s.edge || !!s.edge.r,
+      actOpen: !!a, closeAct: () => this.setState({ act: null }), actTitle: a ? (a.title || 'Untitled Stack') : '', actSig: a ? a.sig : '', actBand: a ? a.bg : '', actMeta: a ? (aDraft ? 'Draft · edited ' + this._ago(a.edited) : (aPinned ? '📌 Pinned · ' : '') + this._fmtDate(a.date)) : '', actRows,
+      confirmOpen: !!c, confirmTitle: c ? c.title : '', confirmBody: c ? c.body : '', confirmCta: c ? c.cta : '', cancelConfirm: () => this.setState({ confirm: null }), doDelete: () => this._doDelete(),
+      editing: !!s.editing, editInitial: s.editing ? s.editing.initial : null,
+      editExit: (out, has) => { if (this._published) { this._published = false; this.setState({ editing: null, tab: 'stacks', vis: 'public' }); this.toastMsg('Published'); return; } const id = s.editing && s.editing.id; if (out && id) this.setState(st => ({ drafts: st.drafts.map(d => d.id !== id ? d : { ...d, title: out.title || '', edited: this.NOW, lines: (out.sections || []).flatMap(sec => (sec.lines || []).filter(l => (l.text || '').trim()).map(l => ({ text: l.text }))) }) })); this.setState({ editing: null }); this.toastMsg('Draft saved'); },
+      editSave: () => {},
+      editPublish: (out) => { this._published = true; const id = s.editing && s.editing.id; this.setState(st => ({ drafts: st.drafts.filter(d => d.id !== id), stacks: [{ id: 'n' + Date.now(), title: out.title || 'Untitled Stack', sig: out.sig || '✨', bg: out.bg || 'oklch(86% 0.13 85)', vis: out.visibility || 'public', date: this.NOW, lines: (out.sections || []).flatMap(sec => (sec.lines || []).filter(l => (l.text || '').trim()).map(l => ({ text: l.text }))) }, ...st.stacks] })); },
+      showNav: !(this.props && this.props.embedded),
+      navItems: [['home', 'Home'], ['explore', 'Explore'], ['create', 'Create'], ['profile', 'Profile'], ['inbox', 'Inbox']].map(([k, label]) => { const on = k === 'profile'; return { label, aria: k === 'inbox' ? 'Inbox, 5 unread' : (k === 'create' ? 'Create a stack' : label), cur: on ? 'page' : 'false', go: () => {}, isHome: k === 'home', isExplore: k === 'explore', isCreate: k === 'create', notCreate: k !== 'create', isProfile: k === 'profile', isInbox: k === 'inbox', bg: on ? 'oklch(92% 0.17 100)' : 'transparent', fg: on ? 'oklch(22% 0.04 300)' : 'oklch(90% 0.02 95)', badge: k === 'inbox' ? '5' : '' }; }),
+      scrollPadB: s.selecting ? '96px' : '28px', toast: s.toast, toastBottom: s.selecting ? '96px' : '104px',
+    };
+  }
+  _moreToast(t) { this.setState({ more: false }); this.toastMsg(t); }
+}
+</script>
+</body>
+</html>

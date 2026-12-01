@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { deleteDraft, type DraftSummary } from "@/lib/drafts";
 import type { MyRepost, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
+import EditLinksSheet from "./EditLinksSheet";
 import EditProfileSheet from "./EditProfileSheet";
 import MyStacks from "./MyStacks";
 import ProfileMenu from "./ProfileMenu";
@@ -82,7 +83,8 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
         </div>
         <ProfileFooter />
       </div>
-      {editing && <EditProfileSheet mode={editing} onClose={() => setEditing(null)} />}
+      {editing === "profile" && <EditProfileSheet onClose={() => setEditing(null)} />}
+      {editing === "links" && <EditLinksSheet onClose={() => setEditing(null)} />}
     </main>
   );
 }

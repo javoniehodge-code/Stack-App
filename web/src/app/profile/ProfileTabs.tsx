@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile } from "@/lib/types";
+import { SocialIcon } from "@/components/SocialLinks";
+import { LINK_TYPES, SOCIAL_FIELDS } from "@/lib/socials";
 import { profileLinks } from "./ProfileHead";
 import t from "./ProfileTabs.module.css";
 
@@ -107,21 +109,17 @@ function Chevron({ left }: { left?: boolean }) {
   );
 }
 
-/** Each link's icon tile (03: a coloured 36 px tile). */
-const ICONS: Record<string, { icon: string; bg: string }> = {
-  x: { icon: "𝕏", bg: "oklch(90% 0.01 80)" },
-  instagram: { icon: "📸", bg: "oklch(85% 0.1 340)" },
-  tiktok: { icon: "🎵", bg: "oklch(85% 0.1 160)" },
-  facebook: { icon: "👥", bg: "oklch(84% 0.09 260)" },
-  youtube: { icon: "▶️", bg: "oklch(84% 0.12 40)" },
-  email: { icon: "✉️", bg: "oklch(88% 0.12 110)" },
-  newsletter: { icon: "📰", bg: "oklch(90% 0.08 95)" },
-  bookings: { icon: "📅", bg: "oklch(86% 0.08 200)" },
-  website: { icon: "🌐", bg: "oklch(86% 0.13 85)" },
-  shop: { icon: "🛍️", bg: "oklch(86% 0.1 20)" },
-  portfolio: { icon: "🎨", bg: "oklch(86% 0.1 300)" },
-  podcast: { icon: "🎙️", bg: "oklch(85% 0.09 140)" },
-};
+/** A link's 36 px icon tile (03; the Edit links handoff's colours): platform glyphs for socials, emoji for the rest. */
+export function LinkTile({ k }: { k: string }) {
+  const social = SOCIAL_FIELDS.find((f) => f.key === k);
+  const custom = LINK_TYPES.find((t) => t.key === k);
+  return (
+    <span className={t.icon} style={{ background: social?.bg ?? custom?.bg ?? LINK_TYPES[2].bg }} aria-hidden>
+      {social && k !== "email" ? <SocialIcon name={social.key} size={17} /> : k === "email" ? "✉️" : (custom?.icon ?? "🌐")}
+    </span>
+  );
+}
+
 /** Your profile's Connect tab (P3; 02 §1.10, screenshot 23): your links in a card, then Edit links. No Message button. */
 export function ConnectTab({ profile, onEditLinks }: { profile: Profile; onEditLinks: () => void }) {
   const links = profileLinks(profile);
@@ -130,13 +128,10 @@ export function ConnectTab({ profile, onEditLinks }: { profile: Profile; onEditL
       {links.length ? (
         <div className={t.card}>
           {links.map((l) => {
-            const look = ICONS[l.key] ?? ICONS.website;
             const web = l.key !== "email";
             return (
               <a key={l.key} className={t.link} href={l.href} target={web ? "_blank" : undefined} rel={web ? "noopener noreferrer nofollow" : undefined}>
-                <span className={t.icon} style={{ background: look.bg }} aria-hidden>
-                  {look.icon}
-                </span>
+                <LinkTile k={l.key} />
                 <span className={t.names}>
                   <span className={t.name}>{l.label}</span>
                   <span className={t.handle}>{l.sub}</span>

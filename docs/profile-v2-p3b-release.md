@@ -1,34 +1,45 @@
-# Releasing Profile v2 P3b (more links in Edit links)
+# Releasing Profile v2 P3b (Edit links redesign)
 
 P3b needs one database migration, `web/supabase/migrations/20261209000000_profile_links.sql`. It's additive:
-- **New column:** `profiles.links`, an ordered list of `{kind, url}`, empty by default. The owner can change it (a column grant, like `allow_remix`).
-- **New check** `profiles_links_valid`, with its function `profile_links_valid`. It allows:
-  - at most six links;
-  - each kind (newsletter, bookings, website, shop, portfolio, podcast) only once;
-  - only `http(s)://` URLs, with no spaces and at most 2,048 characters.
-- **Nothing is moved.** The old single custom link (`featured_link_label/url`) stays where it is.
-  - The new app shows it as its kind. An older free-text label shows as Website.
-  - It's moved into the list, and the old fields cleared, the next time its owner saves Edit links.
+- **New column:** `profiles.links`, the owner's custom links in the order added, `[{type, heading, url}]`, empty by default. The owner can change it (a column grant, like `allow_remix`).
+- **New check** `profiles_links_valid`, with the functions `profile_links_valid` and `profile_link_url_valid`. It allows:
+  - one link per type (newsletter, bookings, website, shop, podcast, portfolio), so at most six;
+  - a heading of 1–40 characters;
+  - a web address: no spaces, no scheme other than http(s), a dotted host, at most 2,048 characters.
+- **It copies the old single custom link** (`featured_link_label/url`) into the list.
+  - The type comes from the label (Newsletter, Bookings…); any other label is Website. The heading is the label.
+  - `https://` and a trailing `/` are dropped from the address, as the new app stores them.
+  - A link it can't copy (say a `mailto:` address) stays only in the old columns. Before applying, the preflight counts these.
+  - The old columns are kept, so the live app keeps showing the link until the new app is deployed.
 
 ## Order
-1. **Apply the migration to production first.** The app that's live now doesn't read the column; nothing changes for it.
+1. **Apply the migration to production first.** The live app doesn't read the new column; nothing changes for it.
 2. **Then deploy the app** (the PR merged, then Vercel).
-   - Vercel's preview of the PR uses the production database. Until the migration is applied, saving Edit links on the preview fails with a message. Profiles and Connect still show as before.
+   - Vercel's preview of the PR uses the production database. Until the migration is applied there, the preview shows the old single link and saves socials, but saving custom links fails with "Couldn't save right now. Try again later." (checked on the test database).
+
+## Preflight (read-only, before applying)
+- `select count(*) from public.profiles where featured_link_url is not null;` is how many links will be copied or skipped.
+- Of those, the ones that won't copy: `featured_link_url !~* '^https?://'`, or an address that fails `profile_link_url_valid` once the scheme and trailing `/` are stripped.
 
 ## Checking it worked (read-only)
-- `select count(*) from public.profiles where links is null or links <> '[]'::jsonb;` gives 0 right after the release.
+- `select count(*) from public.profiles where featured_link_url is not null and links = '[]'::jsonb;` equals the skipped count from the preflight.
 - `select conname from pg_constraint where conname = 'profiles_links_valid';` gives one row.
 - `select has_column_privilege('authenticated', 'public.profiles', 'links', 'UPDATE');` gives true.
 
 ## Rolling back
 1. Roll the app back first.
-2. Then run `web/supabase/rollbacks/20261209000000_profile_links.down.sql`. It drops the check, the column (and with it the grant) and the function.
-   - Links saved in the list are lost.
-   - A profile whose old single link was moved into the list is left with no custom link.
+2. Then run `web/supabase/rollbacks/20261209000000_profile_links.down.sql`. It drops the check, the column (and with it the grant) and both functions.
+   - Custom links saved in the list are lost.
+   - The old single link was never removed, so the older app shows it again.
 
 ## Verified on the disposable test database (not production)
-- **Upgrade, rollback, re-apply twice:** the column and function went 0 → 1 → 0 → 1. Updating the other profile columns still works after the rollback.
+- **`supabase/tests/profile_links_copy.test.sql`** runs on a database before the migration and applies it. It shows:
+  - a Shop link is copied as shop, with `https://` and `/` dropped;
+  - a free label ("My blog") is copied as website;
+  - a `mailto:` link is skipped;
+  - the old columns are kept.
+- **Upgrade, rollback, re-apply twice:** the column and both functions went 0 → 1 → 0 → 1.
 - **`supabase/tests/profile_links.test.sql`:**
-  - The check refuses 10 bad lists: a seventh link, a repeated kind, an unknown kind, `javascript:`, a space, over 2,048 characters, an extra field, no URL, not an object, not a list.
+  - The check refuses 15 bad lists, including a seventh link, a repeated or unknown type, `javascript:` (also with a dot), spaces, no dotted host, too long, an empty or over-long heading, extra or missing fields, and non-lists.
   - Another account and a signed-out request can't change someone's links. The owner can, and the order is kept.
   - With the check dropped, the test fails: it accepts a seventh link.

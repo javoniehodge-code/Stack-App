@@ -1,47 +1,72 @@
-import type { LinkKind, Profile, ProfileLink, SocialKey, Socials } from "./types";
+import type { LinkType, Profile, ProfileLink, SocialKey, Socials } from "./types";
 
-export const SOCIAL_FIELDS: { key: SocialKey; label: string; placeholder: string }[] = [
-  { key: "x", label: "X", placeholder: "@handle" },
-  { key: "instagram", label: "Instagram", placeholder: "@handle" },
-  { key: "tiktok", label: "TikTok", placeholder: "@handle" },
-  { key: "facebook", label: "Facebook", placeholder: "username" },
-  { key: "youtube", label: "YouTube", placeholder: "@channel" },
-  { key: "email", label: "Email", placeholder: "you@example.com" },
+/** Social links in Edit links and Connect order (P3b handoff): Instagram, TikTok, X, YouTube, Facebook, then Email. */
+export const SOCIAL_FIELDS: { key: SocialKey; label: string; placeholder: string; bg: string }[] = [
+  { key: "instagram", label: "Instagram", placeholder: "username", bg: "oklch(85% 0.1 340)" },
+  { key: "tiktok", label: "TikTok", placeholder: "username", bg: "oklch(85% 0.1 160)" },
+  { key: "x", label: "X", placeholder: "username", bg: "oklch(90% 0.02 95)" },
+  { key: "youtube", label: "YouTube", placeholder: "username", bg: "oklch(84% 0.12 25)" },
+  { key: "facebook", label: "Facebook", placeholder: "username", bg: "oklch(85% 0.08 255)" },
+  { key: "email", label: "Email", placeholder: "you@example.com", bg: "oklch(88% 0.08 250)" },
 ];
 
-/** The other links a profile can add in Edit links, each once, shown on Connect after socials and email (P3b). */
-export const LINK_KINDS: { key: LinkKind; label: string }[] = [
-  { key: "newsletter", label: "Newsletter" },
-  { key: "bookings", label: "Bookings" },
-  { key: "website", label: "Website" },
-  { key: "shop", label: "Shop" },
-  { key: "portfolio", label: "Portfolio" },
-  { key: "podcast", label: "Podcast" },
+/** The custom link types, each with its emoji and tile colour (P3b handoff). A profile has at most one of each. */
+export const LINK_TYPES: { key: LinkType; label: string; icon: string; bg: string }[] = [
+  { key: "newsletter", label: "Newsletter", icon: "📰", bg: "oklch(88% 0.08 250)" },
+  { key: "bookings", label: "Bookings", icon: "📅", bg: "oklch(88% 0.1 150)" },
+  { key: "website", label: "Website", icon: "🌐", bg: "oklch(86% 0.13 85)" },
+  { key: "shop", label: "Shop", icon: "🛍️", bg: "oklch(86% 0.1 340)" },
+  { key: "podcast", label: "Podcast", icon: "🎙️", bg: "oklch(86% 0.1 300)" },
+  { key: "portfolio", label: "Portfolio", icon: "🎨", bg: "oklch(86% 0.12 45)" },
 ];
-export const linkLabel = (k: LinkKind) => LINK_KINDS.find((l) => l.key === k)?.label ?? "Link";
+export const linkType = (k: LinkType) => LINK_TYPES.find((t) => t.key === k) ?? LINK_TYPES[2];
 
 /**
- * A profile's other links, in order. The older single custom link (featured_link_label/url, from before P3b) is
- * included as its kind (an unknown label counts as Website) until Edit links is next saved, which moves it into the list.
+ * A profile's custom links, in order. Before the profile_links migration (no `links` column) the older single custom
+ * link stands in, as its type (an unknown label is Website), under its label.
  */
 export function profileLinkList(profile: Profile): ProfileLink[] {
-  const list = [...(profile.links ?? [])];
-  if (profile.featured_link_label && profile.featured_link_url) {
-    const kind = LINK_KINDS.find((l) => l.label.toLowerCase() === profile.featured_link_label!.trim().toLowerCase())?.key ?? "website";
-    if (!list.some((l) => l.kind === kind)) list.push({ kind, url: profile.featured_link_url });
-  }
-  return list;
+  if (profile.links) return profile.links;
+  const label = profile.featured_link_label?.trim(), url = profile.featured_link_url;
+  if (!label || !url) return [];
+  const type = LINK_TYPES.find((t) => t.label.toLowerCase() === label.toLowerCase())?.key ?? "website";
+  return [{ type, heading: label, url }];
 }
 
-/** A link typed in Edit links as a full web address, or null if it isn't one (no spaces, http(s), a dotted host). */
-export function webAddress(v: string) {
-  const u = toUrl(v);
-  if (!u || /\s/.test(u) || !/^https?:\/\//i.test(u)) return null;
-  try {
-    return new URL(u).hostname.includes(".") ? u : null;
-  } catch {
-    return null;
+/** Whether a custom link's address looks like a web address (the database checks the same). */
+export function linkAddressOk(v: string) {
+  const s = v.trim();
+  return s.length <= 2048 && /^(https?:\/\/)?[^\s./:@]+\.[^\s]{2,}$/i.test(s);
+}
+
+/** A custom link's address as stored: without https:// or a trailing slash. */
+export const cleanLinkAddress = (v: string) => v.trim().replace(/^https?:\/\//i, "").replace(/\/$/, "");
+
+/** Guesses a custom link's type from its address (Substack → Newsletter and so on), or null. */
+export function guessLinkType(v: string): LinkType | null {
+  const t = v.toLowerCase();
+  if (/substack|beehiiv|buttondown|convertkit|mailchimp|newsletter/.test(t)) return "newsletter";
+  if (/calendly|cal\.com|booksy|acuity|opentable|resy|book/.test(t)) return "bookings";
+  if (/shopify|etsy|shop|store|gumroad/.test(t)) return "shop";
+  if (/podcast|spotify\.com\/show|apple\.com\/.*podcast|anchor\.fm/.test(t)) return "podcast";
+  if (/behance|dribbble|portfolio|cargo\.site|format\.com/.test(t)) return "portfolio";
+  return null;
+}
+
+/**
+ * What a social field holds: a handle without "@". A pasted profile link becomes its handle (x.com/you_stacks →
+ * you_stacks). YouTube channel links (/channel/…, /c/…) have no handle, so they're kept as typed.
+ */
+export function toHandle(key: SocialKey, v: string) {
+  let t = v.trim();
+  if (key === "email" || !t) return t;
+  if (key === "youtube" && /^(https?:\/\/)?(www\.|m\.)?youtube\.com\/(channel|c)\//i.test(t)) return t;
+  t = t.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
+  if (/\//.test(t)) {
+    const parts = t.split(/[/?#]/).filter(Boolean);
+    t = parts.length > 1 ? parts[parts.length - 1] : "";
   }
+  return t.replace(/^@/, "").replace(/\s/g, "");
 }
 
 const PROFILE_BASE: Partial<Record<SocialKey, string>> = {

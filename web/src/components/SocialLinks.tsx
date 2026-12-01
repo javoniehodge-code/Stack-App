@@ -1,14 +1,14 @@
-import type { LinkKind, SocialKey } from "@/lib/types";
+import type { SocialKey } from "@/lib/types";
 
-export function SocialIcon({ name, size = 15 }: { name: SocialKey | LinkKind; size?: number }) {
+export function SocialIcon({ name, size = 15 }: { name: SocialKey; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="oklch(28.6% 0.006 80)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {ICONS[name === "bookings" ? "booking" : name]}
+      {ICONS[name]}
     </svg>
   );
 }
 
-const ICONS: Record<Exclude<SocialKey | LinkKind, "bookings">, React.ReactNode> = {
+const ICONS: Record<SocialKey, React.ReactNode> = {
   x: (
     <>
       <path d="M4 4l16 16" />
@@ -62,27 +62,6 @@ const ICONS: Record<Exclude<SocialKey | LinkKind, "bookings">, React.ReactNode> 
     <>
       <path d="M5.5 8.5h13l-1 11h-11z" />
       <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
-    </>
-  ),
-  website: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M3.5 12h17" />
-      <path d="M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5z" />
-    </>
-  ),
-  portfolio: (
-    <>
-      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
-      <circle cx="9" cy="10" r="1.8" />
-      <path d="M20.5 16l-5-5-8.5 8.5" />
-    </>
-  ),
-  podcast: (
-    <>
-      <rect x="9" y="3.5" width="6" height="10.5" rx="3" />
-      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" />
-      <path d="M12 18v2.5" />
     </>
   ),
 };

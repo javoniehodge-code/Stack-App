@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fmtCount, initials } from "@/lib/format";
-import { linkLabel, profileLinkList, socialLinks, toUrl } from "@/lib/socials";
+import { profileLinkList, socialLinks, toUrl } from "@/lib/socials";
 import type { Profile } from "@/lib/types";
 import p from "./Profile.module.css";
 
@@ -64,7 +64,7 @@ export function ProfileHero({
   );
 }
 
-/** A profile's links, in Edit links order: socials, email, then other links in the order added (Connect ▾ and the Connect tab). */
+/** A profile's links, in Edit links order: socials, email, then custom links under their headings, in the order added (Connect ▾ and the Connect tab). */
 export function profileLinks(profile: Profile) {
   const items: { key: string; label: string; sub: string; href: string }[] = [];
   for (const l of socialLinks(profile.socials)) {
@@ -73,7 +73,7 @@ export function profileLinks(profile: Profile) {
     items.push({ key: l.key, label: l.label, sub, href: l.href });
   }
   for (const l of profileLinkList(profile))
-    items.push({ key: l.kind, label: linkLabel(l.kind), sub: l.url.replace(/^(https?:\/\/(www\.)?|mailto:)/i, ""), href: toUrl(l.url) });
+    items.push({ key: l.type, label: l.heading, sub: l.url.replace(/^(https?:\/\/(www\.)?|mailto:)/i, ""), href: toUrl(l.url) });
   return items;
 }
 

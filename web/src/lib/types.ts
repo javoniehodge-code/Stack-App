@@ -98,9 +98,10 @@ export type MyRepost = { stack: Stack; note: string };
 
 export type SocialKey = "x" | "instagram" | "tiktok" | "facebook" | "youtube" | "email" | "newsletter" | "booking" | "shop";
 export type Socials = Partial<Record<SocialKey, string>>;
-/** The kinds of other link a profile can add in Edit links, each once (P3b). */
-export type LinkKind = "newsletter" | "bookings" | "website" | "shop" | "portfolio" | "podcast";
-export type ProfileLink = { kind: LinkKind; url: string };
+/** The custom link types (P3b): one link of each at most. */
+export type LinkType = "newsletter" | "bookings" | "website" | "shop" | "podcast" | "portfolio";
+/** A custom link: its type, the heading shown on Connect (1–40 characters) and its address, usually without https://. */
+export type ProfileLink = { type: LinkType; heading: string; url: string };
 
 export type Profile = {
   id: string;
@@ -116,7 +117,7 @@ export type Profile = {
   show_follow_counts?: boolean;
   /** "Allow others to remix your stacks" (P1b). Missing (allowed) before the allow_remix migration. */
   allow_remix?: boolean;
-  /** Other links, in the order added (P3b). Missing (none) before the profile_links migration. */
+  /** Custom links in the order added (P3b). Missing before the profile_links migration (the single featured link shows instead). */
   links?: ProfileLink[];
 };
 
