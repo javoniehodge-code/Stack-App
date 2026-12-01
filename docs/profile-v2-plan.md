@@ -112,12 +112,14 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - C-3: a failed save puts the switch back and says so inside the menu (as the remix switch does); a save that finishes after Log out is ignored.
 - The P1a/P1b, P2/P3/P3b and Back checks keep passing.
 
-**Status: P1c built Dec 1 (PR pending review).** No migration: `show_follow_counts` already existed, off by default, and no production profile has it on, so everyone starts hidden.
+**Status: P1c built Dec 1 (PR #91, pending review).** No migration: `show_follow_counts` already existed, off by default, and no production profile has it on, so everyone starts hidden.
 
 - Reused: `ProfileBar`/`ProfileHero` (restyled, so someone else's profile matches too), the remix switch's save, revert, in-menu error and late-save guard (now `toggleSetting`, shared by both switches), `show_follow_counts`, `--display` (Outfit).
 - Changed: the counts switch left Edit profile (with its styles); the share card shows "N stacks" only when counts are on; Edit links' title now uses `--display` (it named Outfit directly, which isn't how the app loads the font).
 - Checks: `profile-tabs.e2e.mjs` 32/32 with H-1 to H-3 and C-1 to C-3 (on the build before P1c, H-1 and H-2 failed and C-1 timed out with no switch); `profile-menu.e2e.mjs` 17/17 (its account turns counts on for the share-card and Public-count checks; P1a-2 expects the new row). Screens at 390 px against screenshots 01 and 23.
 - Background fix (phone feedback, Dec 1): behind the header and below the content the page was the app's off-white (`#fffef6`) while the bar and Stacks area were the design's cream; profile pages (yours, someone else's, signed out) are now cream throughout (`.page`). New check H-4 failed before and passes; every sampled point matches screenshot 01 (252, 249, 234). `profile-tabs.e2e.mjs` 33/33.
+- Full set on `cb98a30` (production's PostgREST 14.5): profile-tabs 33/33, profile-menu 17/17, back 15/15, published 9/9, share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 9 database tests. All passed.
+- Real phone (Dec 1, on the preview): the user confirmed the background fix works. The rest of §8 step 9 is pending.
 - Not changed here: someone else's profile keeps its Follow and Connect ▾ buttons and underlined tabs until P9; "All stacks · Manage · Reorder" stays until P5/P10.
 - Not run: real phones.
 
