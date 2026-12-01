@@ -493,7 +493,8 @@ check(
 
 // 13. An edit from Profile › the Stack › ⋯ › Edit stack › Finalize › Publish shows the Published screen (V8), and its
 //     Done lands on the profile, with the change saved.
-await page.goto(APP + "/profile");
+// The Stack is Invite Only (step 6), so it's in Stacks ▾ › Private & Invite Only (P5b), opened by its address.
+await page.goto(APP + "/profile?list=private");
 await page.getByText("Late-night tacos in CDMX").first().click();
 await page.waitForURL(new RegExp(`/s/${id}$`), { timeout: 15000 }).catch(() => {});
 await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
