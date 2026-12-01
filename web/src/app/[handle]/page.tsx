@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { profilePath } from "@/lib/links";
-import { fetchAuthorStacks, fetchCurrentHandle, fetchFollowCounts, fetchFollowing, fetchProfileByHandle, fetchReposts } from "@/lib/queries";
+import { fetchCurrentHandle, fetchFollowCounts, fetchFollowing, fetchProfileByHandle, fetchProfileLists } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import UserScreen from "../u/[handle]/UserScreen";
 
@@ -20,6 +20,8 @@ export default async function ProfilePage({ params }: PageProps<"/[handle]">) {
   const { handle } = await params;
   const sb = await createClient();
   const viewerId = await getViewerId(sb);
+  // Who the viewer follows doesn't depend on the profile: started now, not after it.
+  const followingP = fetchFollowing(sb, viewerId);
   const profile = await fetchProfileByHandle(sb, clean(handle));
   if (!profile) {
     const current = await fetchCurrentHandle(sb, clean(handle));
@@ -27,11 +29,6 @@ export default async function ProfilePage({ params }: PageProps<"/[handle]">) {
     notFound();
   }
   if (profile.id === viewerId) redirect("/profile");
-  const [stacks, reposts, counts, following] = await Promise.all([
-    fetchAuthorStacks(sb, viewerId, profile.id),
-    fetchReposts(sb, viewerId, profile.id),
-    fetchFollowCounts(sb, profile.id),
-    fetchFollowing(sb, viewerId),
-  ]);
+  const [{ stacks, reposts }, counts, following] = await Promise.all([fetchProfileLists(sb, viewerId, profile.id), fetchFollowCounts(sb, profile.id), followingP]);
   return <UserScreen profile={profile} stacks={stacks} reposts={reposts} counts={counts} following={following.includes(profile.id)} />;
 }

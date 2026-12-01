@@ -17,10 +17,11 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   if (typeof edit !== "string") redirect("/new");
   const sb = await createClient();
   const viewerId = await getViewerId(sb);
-  const found = viewerId ? await fetchEditTarget(sb, viewerId, edit) : null;
-  if (!viewerId || !found) redirect("/new");
-  // Pick up edits saved earlier, if any; otherwise start from the stack as it is.
-  const pending = await fetchEditDraft(sb, viewerId, found.target.stackId);
+  if (!viewerId || !/^[0-9a-f-]{36}$/i.test(edit)) redirect("/new");
+  // The Stack and any edits saved earlier, read at the same time (both only ever the viewer's own). The edits are used
+  // only when the Stack is theirs and published; otherwise start from the stack as it is.
+  const [found, pending] = await Promise.all([fetchEditTarget(sb, viewerId, edit), fetchEditDraft(sb, viewerId, edit)]);
+  if (!found) redirect("/new");
   const initial = pending ? editDraftToDraft(pending, found.live) : found.live;
   const target = pending?.base_version ? { ...found.target, baseVersion: pending.base_version } : found.target;
   return <CreateScreen key={`edit-${target.stackId}`} initial={withPickIds(initial)} start="build" edit={target} />;

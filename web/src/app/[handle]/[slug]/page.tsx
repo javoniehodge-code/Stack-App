@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { plainText } from "@/lib/format";
 import { stackPath } from "@/lib/links";
-import { fetchCurrentHandle, fetchFollowing, fetchProfileByHandle, fetchStackBySlug } from "@/lib/queries";
+import { fetchCurrentHandle, fetchFollowing, fetchStackByHandle } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import DetailScreen from "../../s/[id]/DetailScreen";
@@ -11,10 +11,9 @@ import DetailScreen from "../../s/[id]/DetailScreen";
 // /s/{id} forwards here.
 const clean = (h: string) => decodeURIComponent(h).replace(/^@/, "").toLowerCase();
 
-async function find(sb: SupabaseClient, viewerId: string | null, handle: string, slug: string) {
-  const profile = await fetchProfileByHandle(sb, clean(handle));
-  if (!profile) return null;
-  return fetchStackBySlug(sb, viewerId, profile.id, decodeURIComponent(slug).toLowerCase());
+// One request for the Stack and its author (fetchStackByHandle), so the page doesn't wait on three in a row.
+function find(sb: SupabaseClient, viewerId: string | null, handle: string, slug: string) {
+  return fetchStackByHandle(sb, viewerId, clean(handle), decodeURIComponent(slug).toLowerCase());
 }
 
 export async function generateMetadata({ params }: PageProps<"/[handle]/[slug]">): Promise<Metadata> {
