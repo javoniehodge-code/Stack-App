@@ -8,6 +8,10 @@
 -- A pin goes automatically when its Stack stops being published and Public (any update: the Stack sheet, publishing an
 -- edit, older app versions) or is deleted; the others close the gap. Making it Public again doesn't re-pin it.
 --
+-- Every change to an owner's pins (pin, unpin, new order, automatic unpinning and closing the gap) holds a lock on the
+-- owner's profile row until it commits, so places stay 1, 2, 3 with no gap under concurrent changes. Locks are always
+-- taken in the same order, the Stack row first and then the owner's profile row, so two changes can't deadlock.
+--
 -- The featured Stack (profiles.pinned_stack_id) becomes pin 1 where it is the owner's own published Public Stack.
 -- pinned_stack_id, pin_note and stacks.profile_position are kept as history but no longer written: their update
 -- grants and set_stack_order are withdrawn, so an older app can't add a fourth or non-Public pin or reorder profiles.
@@ -54,6 +58,9 @@ create trigger profile_pins_check before insert or update of owner_id, stack_id 
 create or replace function public.profile_pins_compact()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  -- The owner lock (already held by unpin_stack and the visibility trigger; taken here for a deleted Stack's pin), so
+  -- the gap is closed over every committed pin, including one added meanwhile.
+  perform 1 from public.profiles where id = old.owner_id for update;
   update public.profile_pins p set position = r.n
     from (select stack_id, row_number() over (order by position, created_at) as n
             from public.profile_pins where owner_id = old.owner_id) r
@@ -68,7 +75,11 @@ create trigger profile_pins_compact after delete on public.profile_pins
 create or replace function public.stacks_unpin_non_public()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if not (new.status = 'published' and new.visibility = 'public') then
+  -- The UPDATE holds this Stack's row, so no new pin of it can start (pin_stack locks it first); if it's pinned, take
+  -- the owner lock (Stack, then owner: pin_stack's order) before removing it, so a pin of another Stack waits or is seen.
+  if not (new.status = 'published' and new.visibility = 'public')
+     and exists (select 1 from public.profile_pins where stack_id = new.id) then
+    perform 1 from public.profiles where id = new.author_id for update;
     delete from public.profile_pins where stack_id = new.id;
   end if;
   return null;
@@ -88,19 +99,20 @@ begin
   if uid is null then
     raise exception 'sign in required' using errcode = '42501';
   end if;
-  -- One pin change at a time per owner, so two at once can't both take the third place.
-  perform 1 from public.profiles where id = uid for update;
-  select position into at from public.profile_pins where owner_id = uid and stack_id = p_stack;
-  if at is not null then
-    return at;
-  end if;
-  -- Locks the Stack too: a visibility change waits for this pin (and then removes it), or this waits for the change
-  -- (and then refuses).
+  -- Locks in the shared order: the Stack, then the owner. The Stack: a visibility change waits for this pin (and then
+  -- removes it), or this waits for the change (and then refuses).
   perform 1 from public.stacks s
    where s.id = p_stack and s.author_id = uid and s.status = 'published' and s.visibility = 'public'
      for share;
   if not found then
     raise exception 'only your own Public stacks can be pinned' using errcode = '22023';
+  end if;
+  -- The owner: one pin change at a time, so two at once can't both take the third place, and the count below sees
+  -- every committed change (including an automatic unpin).
+  perform 1 from public.profiles where id = uid for update;
+  select position into at from public.profile_pins where owner_id = uid and stack_id = p_stack;
+  if at is not null then
+    return at;
   end if;
   select count(*) into n from public.profile_pins where owner_id = uid;
   if n >= 3 then

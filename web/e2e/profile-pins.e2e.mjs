@@ -1,5 +1,6 @@
 // Profile v2, P5a (docs/profile-v2-plan.md): profile order with pins (PIN-1), the featured Stack's caption gone, pins on
-// your profile and visitors' (PIN-7), and a pinned Stack made Invite Only from its Stack page dropping out (PIN-5).
+// your profile and visitors' (PIN-7), pins that can't be read (PIN-8), and a pinned Stack made Invite Only from its
+// Stack page dropping out (PIN-5).
 // The pin functions, limits, races and the featured → pin 1 copy are covered by web/supabase/tests/profile_pins*.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (pins.<run>.*@stack.test) and their Stacks, and removes them.
@@ -158,6 +159,50 @@ check(
   "PIN-1. A new Stack lands right after the pins; an edited older Stack keeps its place and its first-published date",
   same(p1b.order, ["S4", "S2", "S6", "S5", "S3", "S1"]) && p1b.published && p1b.edited === "Edited",
   JSON.stringify(p1b),
+);
+
+// PIN-8: pins that can't be read. Your profile (a strict read) says Couldn't load, never a list without its pins; a
+// visitor's view still shows the Stacks (date order); Try again loads them once the read works. With no pins table
+// (before the migration) your profile loads normally, in date order.
+const p8 = {};
+const reload = () => psql("notify pgrst, 'reload schema'", false);
+try {
+  psql("revoke select on public.profile_pins from anon, authenticated", false);
+  await page.goto(APP + "/profile");
+  await page.getByRole("tablist", { name: "Profile" }).waitFor();
+  await settle();
+  p8.failed = await page.getByText("Couldn't load your stacks.").isVisible();
+  p8.noTiles = (await titles(page)).length === 0;
+  await pageB.goto(APP + `/${handle}`);
+  await pageB.waitForLoadState("networkidle");
+  await settle(pageB);
+  p8.visitor = await titles(pageB);
+  p8.visitorPinned = await pinnedTitles(pageB);
+} finally {
+  psql("grant select on public.profile_pins to anon, authenticated", false);
+}
+await page.getByRole("button", { name: "Try again" }).click();
+await page.locator("[class*=gridTitle]").first().waitFor({ timeout: 10000 }).catch(() => {});
+await settle();
+p8.retried = await titles(page);
+try {
+  psql("alter table public.profile_pins rename to profile_pins_hidden", false);
+  reload();
+  await page.waitForTimeout(1500);
+  await page.goto(APP + "/profile");
+  await page.getByRole("tablist", { name: "Profile" }).waitFor();
+  await settle();
+  p8.noTable = { failed: await page.getByText("Couldn't load your stacks.").isVisible(), order: await titles(page), pinned: await pinnedTitles(page) };
+} finally {
+  psql("alter table public.profile_pins_hidden rename to profile_pins", false);
+  reload();
+  await page.waitForTimeout(1500);
+}
+check(
+  "PIN-8. Pins that can't be read: your profile says Couldn't load your stacks. (no list without its pins), a visitor still sees the Stacks by date, and Try again loads them with pins; with no pins table yet, your profile loads by date",
+  p8.failed && p8.noTiles && same(p8.visitor, ["S6", "S5", "S4", "S3", "S2", "S1"]) && p8.visitorPinned.length === 0 &&
+    same(p8.retried, ["S4", "S2", "S6", "S5", "S3", "S1"]) && !p8.noTable.failed && same(p8.noTable.order, ["S6", "S5", "S4", "S3", "S2", "S1"]) && p8.noTable.pinned.length === 0,
+  JSON.stringify(p8),
 );
 
 // PIN-5: S4 (pin 1) made Invite Only from its Stack page: it leaves the pins and S2 moves up; Public again, no pin.

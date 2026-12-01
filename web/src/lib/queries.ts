@@ -234,16 +234,26 @@ async function authorStackRows(sb: SupabaseClient, viewerId: string | null, auth
     const q = sb.from("stacks").select(STACK_SELECT).eq("author_id", authorId).eq("status", "published");
     return (pub ? q.eq("visibility", "public") : q).order("published_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
   };
-  const [{ data, error }, pins] = await Promise.all([own ? run(false) : publicOnly(run), fetchPins(sb, authorId)]);
+  const [{ data, error }, pins] = await Promise.all([own ? run(false) : publicOnly(run), fetchPins(sb, authorId, strict)]);
   if (error && strict) throw error;
   const rows = ((data ?? []) as unknown as StackRow[]).map((r) => (pins.has(r.id) ? { ...r, pin: pins.get(r.id) } : r));
   // Pins first, in their order; the rest keep the date order (Array sort is stable).
   return rows.sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4));
 }
 
-/** An author's pins: Stack id → place (1–3). Empty before the profile_pins migration, or when they can't be read. */
-async function fetchPins(sb: SupabaseClient, ownerId: string) {
-  const { data } = await sb.from("profile_pins").select("stack_id,position").eq("owner_id", ownerId);
+/**
+ * An author's pins: Stack id → place (1–3). Before the profile_pins migration (no table) there are none. Any other
+ * failure: with `strict` (your own profile) it throws, so the list shows "Couldn't load", never a list without its
+ * pins; otherwise (someone else's profile, other lists) it's logged and the list shows in date order without pins.
+ */
+async function fetchPins(sb: SupabaseClient, ownerId: string, strict = false) {
+  const { data, error } = await sb.from("profile_pins").select("stack_id,position").eq("owner_id", ownerId);
+  if (error) {
+    if (error.code === "PGRST205" || error.code === "42P01") return new Map<string, number>();
+    if (strict) throw error;
+    console.error("profile pins couldn't be read", error.code, error.message);
+    return new Map<string, number>();
+  }
   return new Map(((data ?? []) as { stack_id: string; position: number }[]).map((p) => [p.stack_id, p.position]));
 }
 
