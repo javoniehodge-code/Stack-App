@@ -155,6 +155,30 @@ export async function fetchStackBySlug(sb: SupabaseClient, viewerId: string | nu
   return withRemixSetting(sb, s);
 }
 
+/**
+ * A published Stack by its readable address, /{username}/{slug}, in one request: the author is matched by username in
+ * the same query, which also brings their remix setting (fetchStackBySlug needs the profile first, then the Stack,
+ * then the setting). Same rows and filters, so the same privacy: a Stack whose author's profile can't be read isn't
+ * returned. Before the allow_remix migration it falls back to the older three-step reads.
+ */
+export async function fetchStackByHandle(sb: SupabaseClient, viewerId: string | null, handle: string, slug: string) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+  const { data, error } = await sb
+    .from("stacks")
+    .select(`*,author:profiles!author_id!inner(id,handle,name,allow_remix),${COMMENTS}`)
+    .eq("author.handle", handle.toLowerCase())
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+  if (error) {
+    const profile = await fetchProfileByHandle(sb, handle);
+    return profile ? fetchStackBySlug(sb, viewerId, profile.id, slug) : null;
+  }
+  if (!data) return null;
+  const [s] = await withViewerState(sb, viewerId, [data as unknown as StackRow]);
+  return s;
+}
+
 /** The current username for one someone used to have (their old links forward), or null. */
 export async function fetchCurrentHandle(sb: SupabaseClient, handle: string) {
   const { data } = await sb.rpc("current_handle", { p_handle: handle.toLowerCase() });
@@ -197,6 +221,10 @@ export async function fetchFollowList(sb: SupabaseClient, userId: string, kind: 
 /** An author's published stacks in profile order: all of them for the author, public ones for everyone else. */
 /** `strict`: a failed read throws instead of coming back empty (your profile shows "Couldn't load", not "No stacks"). */
 export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | null, authorId: string, strict = false) {
+  return withViewerState(sb, viewerId, await authorStackRows(sb, viewerId, authorId, strict));
+}
+
+async function authorStackRows(sb: SupabaseClient, viewerId: string | null, authorId: string, strict = false) {
   const own = viewerId === authorId;
   const query = (pub: boolean) => {
     const q = sb.from("stacks").select(STACK_SELECT).eq("author_id", authorId).eq("status", "published");
@@ -216,7 +244,17 @@ export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | n
   };
   const { data, error } = own ? await run(false) : await publicOnly(run);
   if (error && strict) throw error;
-  return withViewerState(sb, viewerId, (data ?? []) as unknown as StackRow[]);
+  return (data ?? []) as unknown as StackRow[];
+}
+
+/**
+ * Someone's profile lists (their Stacks and reposts), with the viewer's likes, saves and reposts read once for both
+ * (reading them per list took six requests instead of three).
+ */
+export async function fetchProfileLists(sb: SupabaseClient, viewerId: string | null, userId: string) {
+  const [stackRows, reposted] = await Promise.all([authorStackRows(sb, viewerId, userId), repostRows(sb, userId)]);
+  const all = await withViewerState(sb, viewerId, [...stackRows, ...reposted.map((r) => r.stack)]);
+  return { stacks: all.slice(0, stackRows.length), reposts: all.slice(stackRows.length) };
 }
 
 async function repostRows(sb: SupabaseClient, userId: string, strict = false) {
@@ -224,11 +262,6 @@ async function repostRows(sb: SupabaseClient, userId: string, strict = false) {
   const { data, error } = await sb.from("reposts").select(`*, stack:stacks(${STACK_SELECT})`).eq("user_id", userId).order("created_at", { ascending: false });
   if (error && strict) throw error;
   return ((data ?? []) as unknown as { note?: string; stack: StackRow | null }[]).filter((r): r is { note?: string; stack: StackRow } => !!r.stack);
-}
-
-export async function fetchReposts(sb: SupabaseClient, viewerId: string | null, userId: string) {
-  const rows = await repostRows(sb, userId);
-  return withViewerState(sb, viewerId, rows.map((r) => r.stack));
 }
 
 /** Your own reposts, newest first, with the notes you added. `strict` as in fetchAuthorStacks. */
