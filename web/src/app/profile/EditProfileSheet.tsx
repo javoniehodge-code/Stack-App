@@ -7,10 +7,10 @@ import sheet from "@/components/Sheet.module.css";
 import { SocialIcon } from "@/components/SocialLinks";
 import { handleProblem, normalizeHandle } from "@/lib/handles";
 import { fetchProfile } from "@/lib/queries";
-import { CONTACT_TYPES, SOCIAL_FIELDS, toUrl } from "@/lib/socials";
+import { LINK_KINDS, linkLabel, profileLinkList, SOCIAL_FIELDS, webAddress } from "@/lib/socials";
 import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
-import type { Profile, Socials } from "@/lib/types";
+import type { LinkKind, Profile, ProfileLink, Socials } from "@/lib/types";
 import p from "./Profile.module.css";
 
 /** "profile" edits name, username and bio (with Sign out); "links" edits socials and the custom link. */
@@ -22,14 +22,19 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
   const [bio, setBio] = useState(viewer?.bio ?? "");
   const [showCounts, setShowCounts] = useState(!!viewer?.show_follow_counts);
   const [socials, setSocials] = useState<Socials>(viewer?.socials ?? {});
-  // An older free-text button label is kept until a type is picked.
-  const [contactLabel, setContactLabel] = useState(viewer?.featured_link_label ?? "");
-  const [contactUrl, setContactUrl] = useState((viewer?.featured_link_url ?? "").replace(/^https?:\/\//, ""));
+  // Other links in the order added, typed without https:// (P3b). The older single custom link comes in as its kind.
+  const [links, setLinks] = useState<ProfileLink[]>(() => (viewer ? profileLinkList(viewer).map((l) => ({ ...l, url: l.url.replace(/^https?:\/\//i, "") })) : []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Back closes the sheet and stays on the page under it (Profile › Connect, Settings).
   const close = useBackClose("editSheet", onClose);
   if (!viewer) return null;
+
+  /** Adds a kind's field (once) and puts the cursor in it; a kind already added just gets the cursor. */
+  function addLink(kind: LinkKind) {
+    if (!links.some((l) => l.kind === kind)) setLinks((ls) => [...ls, { kind, url: "" }]);
+    requestAnimationFrame(() => document.getElementById(`link-${kind}`)?.focus());
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -51,11 +56,21 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
     } else {
       // Only send socials when they changed, so the rest still saves before the profile_featured migration.
       if (JSON.stringify(socials) !== JSON.stringify(viewer!.socials)) changes.socials = socials;
-      const url = toUrl(contactUrl);
-      const label = url ? contactLabel.trim() || "Website" : null;
-      if (label !== viewer!.featured_link_label || (url || null) !== viewer!.featured_link_url) {
-        changes.featured_link_label = label;
-        changes.featured_link_url = url || null;
+      const next: ProfileLink[] = [];
+      for (const l of links) {
+        if (!l.url.trim()) continue;
+        const url = webAddress(l.url);
+        if (!url) {
+          setError(`Check the ${linkLabel(l.kind)} link: it should be a web address, like yoursite.com.`);
+          return;
+        }
+        next.push({ kind: l.kind, url });
+      }
+      // Saving moves an older single custom link into the list, so it's cleared at the same time.
+      if (JSON.stringify(next) !== JSON.stringify(viewer!.links ?? []) || viewer!.featured_link_url) {
+        changes.links = next;
+        changes.featured_link_label = null;
+        changes.featured_link_url = null;
       }
       if (Object.keys(changes).length === 0) return close();
     }
@@ -66,7 +81,15 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
     const data = error ? null : await fetchProfile(sb, "id", viewer!.id);
     setBusy(false);
     if (error) {
-      setError(error.code === "23505" ? "That handle is taken." : error.code === "23514" ? "That username isn’t available. Try another." : error.message);
+      setError(
+        error.code === "23505"
+          ? "That handle is taken."
+          : error.code === "23514"
+            ? mode === "links"
+              ? "Those links couldn’t be saved. Check each is a web address."
+              : "That username isn’t available. Try another."
+            : error.message,
+      );
       return;
     }
     if (data) setViewer(data);
@@ -122,59 +145,73 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
           </>
         ) : (
           <>
-            <div className={sheet.label}>
-              Social links
-            </div>
+            <div className={sheet.label}>Social links</div>
             <div className={p.socialHint}>Only filled-in links show on your profile.</div>
             <div className={p.socialFields}>
-              {SOCIAL_FIELDS.map((f, i) => (
-                <div key={f.key}>
-                  {f.group === "other" && SOCIAL_FIELDS[i - 1]?.group === "social" && <div className={sheet.label} style={{ margin: "8px 0 10px" }}>Other links</div>}
-                  <label className={p.socialField}>
-                    <span className={p.socialIcon}>
-                      <SocialIcon name={f.key} />
-                    </span>
-                    <span className={p.socialBody}>
-                      <span className={p.socialName}>{f.label}</span>
-                      <input
-                        value={socials[f.key] ?? ""}
-                        maxLength={200}
-                        onChange={(e) => setSocials((s) => ({ ...s, [f.key]: e.target.value }))}
-                        placeholder={f.placeholder}
-                        type={f.key === "email" ? "email" : "text"}
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                      />
-                    </span>
-                  </label>
-                </div>
+              {SOCIAL_FIELDS.map((f) => (
+                <label key={f.key} className={p.socialField}>
+                  <span className={p.socialIcon}>
+                    <SocialIcon name={f.key} />
+                  </span>
+                  <span className={p.socialBody}>
+                    <span className={p.socialName}>{f.label}</span>
+                    <input
+                      value={socials[f.key] ?? ""}
+                      maxLength={200}
+                      onChange={(e) => setSocials((s) => ({ ...s, [f.key]: e.target.value }))}
+                      placeholder={f.placeholder}
+                      type={f.key === "email" ? "email" : "text"}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                    />
+                  </span>
+                </label>
               ))}
             </div>
             <div className={sheet.label} style={{ marginTop: 6 }}>
-              Custom link
+              Links
             </div>
             <div className={p.socialHint} style={{ marginBottom: 10 }}>
-              Shows first in Connect.
+              Tap one to add its link. They show on Connect in the order you add them.
             </div>
             <div className={p.typeChips}>
-              {CONTACT_TYPES.map((t) => (
-                <button key={t} type="button" className={`${p.typeChip} ${contactLabel === t ? p.typeChipOn : ""}`} aria-pressed={contactLabel === t} onClick={() => setContactLabel(t)}>
-                  {t}
-                </button>
-              ))}
+              {LINK_KINDS.map((k) => {
+                const added = links.some((l) => l.kind === k.key);
+                return (
+                  <button key={k.key} type="button" className={`${p.typeChip} ${added ? p.typeChipOn : ""}`} aria-pressed={added} onClick={() => addLink(k.key)}>
+                    {added ? "✓ " : "+ "}
+                    {k.label}
+                  </button>
+                );
+              })}
             </div>
-            <label className={p.socialField} style={{ marginBottom: 20 }}>
-              <span className={p.socialIcon}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="oklch(28.6% 0.006 80)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
-                  <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
-                </svg>
-              </span>
-              <span className={p.socialBody}>
-                <span className={p.socialName}>{CONTACT_TYPES.includes(contactLabel) ? contactLabel : "Link"} URL</span>
-                <input value={contactUrl} maxLength={300} inputMode="url" autoCapitalize="none" autoCorrect="off" onChange={(e) => setContactUrl(e.target.value)} placeholder="yoursite.com" />
-              </span>
-            </label>
+            {links.length > 0 && (
+              <div className={p.socialFields}>
+                {links.map((l) => (
+                  <div key={l.kind} className={p.socialField}>
+                    <span className={p.socialIcon}>
+                      <SocialIcon name={l.kind} />
+                    </span>
+                    <label className={p.socialBody}>
+                      <span className={p.socialName}>{linkLabel(l.kind)}</span>
+                      <input
+                        id={`link-${l.kind}`}
+                        value={l.url}
+                        maxLength={2040}
+                        inputMode="url"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        onChange={(e) => setLinks((ls) => ls.map((x) => (x.kind === l.kind ? { ...x, url: e.target.value } : x)))}
+                        placeholder="yoursite.com"
+                      />
+                    </label>
+                    <button type="button" className={p.linkRemove} aria-label={`Remove ${linkLabel(l.kind)} link`} onClick={() => setLinks((ls) => ls.filter((x) => x.kind !== l.kind))}>
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </>
         )}
         {error && <div className={sheet.error}>{error}</div>}

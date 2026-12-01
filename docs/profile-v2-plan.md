@@ -158,6 +158,26 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - **Back fix (Dec 1, after phone testing):** Back from Edit links went to the feed instead of closing the sheet on Connect. The sheet (Edit profile and Edit links) now uses the new `useBackClose`. The tab is kept in the address (`?tab=`, replaced, not added), so Back from a Stack opened in Saved returns to Saved, and switching tabs adds no Back steps. New check P2-7 (five Back traces) failed on the old build (Back from Edit links: the feed; from a Stack: Stacks) and passes now. profile-tabs 12/12, profile-menu 17/17, back 15/15, drafts 32/32.
 - Not run: real phones (steps in `docs/phone-testing-checklist.md` §8).
 
+### P3b — More links in Edit links (requested Dec 1)
+
+**Outcome:** Edit links lists X, Instagram, TikTok, Facebook, YouTube and Email together (Email is no longer under "Other links"). Below them, **Links**: tap Newsletter, Bookings, Website, Shop, Portfolio or Podcast to add that kind's link, then another kind, and so on. Each kind can be added once (up to six); a ✕ removes one. Connect (and a visitor's Connect ▾) lists socials, then email, then these links in the order added.
+
+**Decisions (Dec 1):** one link of each kind; only the six kinds (no own names); after socials and email on Connect.
+
+**Trace (at `2ae1448`).** One custom link is stored in `profiles.featured_link_label/url` (one kind chip and a URL). `socials` is a jsonb object whose keys the `profiles_before_update` trigger limits (it allows newsletter, booking and shop but not website, portfolio or podcast) and which can't keep the order links were added. So the links get their own column.
+
+**Migration `20261209000000_profile_links.sql` (additive):** `profiles.links jsonb not null default '[]'`, an ordered list of `{kind, url}`, with a check: a list of at most six, each kind one of the six and used once, each URL `http(s)://`, no spaces, at most 2,048 characters. An owner-only column grant. Rollback drops the column, check and function. The old single link stays where it is; the app shows it as its kind (an older free-text label shows as Website) until the owner next saves Edit links, which moves it into the list and clears the old fields. Reads are tolerant: before the migration everything shows as now and only saving new links fails.
+
+**Checks (written before coding):**
+
+- L-1: Edit links has one Social links group: X, Instagram, TikTok, Facebook, YouTube, Email; no "Other links" heading.
+- L-2: Links shows the six kinds. Tapping Newsletter adds a Newsletter field (focused); its kind then shows as added and can't be added again. Add Newsletter, then Website, Save: Connect lists socials, email, then Newsletter and Website, in that order, opening in a new tab; a visitor's Connect ▾ lists them too.
+- L-3: ✕ removes a link; after Save it's gone from Connect. An empty field isn't saved. A link that isn't a web address ("not a link", or with spaces) shows a message and saves nothing.
+- L-4: a profile with the old single custom link (say Shop) shows it as Shop in Edit links and on Connect; after Save it's in the list once and the old fields are empty.
+- L-5 (database): the check rejects a seventh link, a repeated kind, an unknown kind, a non-http(s) URL (`javascript:`), a URL with spaces and one over 2,048 characters. Another account and a signed-out request can't change someone's links; the owner can. Upgrade, rollback and re-apply on the test database.
+- L-6: Back closes Edit links on Connect (P2-7 keeps passing); the earlier P2/P3 and P1 checks keep passing.
+- The new app on the database before the migration: profiles and Connect show as before.
+
 ### P4a — Profile tiles and list rows for existing data
 
 **Outcome:** Stacks, Saved, Reposts and draft previews use the same two-up visual language; 3–4 columns on wider screens. Match screenshots 01, 04, 14, 21 and 22. Reuse/extend GridCard when it fits; introduce only the profile variants actually used. Keep feed-card layout scoped separately. Repost tiles omit the note in this surface without deleting stored repost notes or changing Following.

@@ -1,16 +1,48 @@
-import type { SocialKey, Socials } from "./types";
+import type { LinkKind, Profile, ProfileLink, SocialKey, Socials } from "./types";
 
-export const SOCIAL_FIELDS: { key: SocialKey; label: string; placeholder: string; group: "social" | "other" }[] = [
-  { key: "x", label: "X", placeholder: "@handle", group: "social" },
-  { key: "instagram", label: "Instagram", placeholder: "@handle", group: "social" },
-  { key: "tiktok", label: "TikTok", placeholder: "@handle", group: "social" },
-  { key: "facebook", label: "Facebook", placeholder: "username", group: "social" },
-  { key: "youtube", label: "YouTube", placeholder: "@channel", group: "social" },
-  { key: "email", label: "Email", placeholder: "you@example.com", group: "other" },
+export const SOCIAL_FIELDS: { key: SocialKey; label: string; placeholder: string }[] = [
+  { key: "x", label: "X", placeholder: "@handle" },
+  { key: "instagram", label: "Instagram", placeholder: "@handle" },
+  { key: "tiktok", label: "TikTok", placeholder: "@handle" },
+  { key: "facebook", label: "Facebook", placeholder: "username" },
+  { key: "youtube", label: "YouTube", placeholder: "@channel" },
+  { key: "email", label: "Email", placeholder: "you@example.com" },
 ];
 
-/** The custom link's type, shown as its button text. It's stored in the profile's featured_link fields. */
-export const CONTACT_TYPES = ["Newsletter", "Bookings", "Website", "Shop", "Portfolio", "Podcast"];
+/** The other links a profile can add in Edit links, each once, shown on Connect after socials and email (P3b). */
+export const LINK_KINDS: { key: LinkKind; label: string }[] = [
+  { key: "newsletter", label: "Newsletter" },
+  { key: "bookings", label: "Bookings" },
+  { key: "website", label: "Website" },
+  { key: "shop", label: "Shop" },
+  { key: "portfolio", label: "Portfolio" },
+  { key: "podcast", label: "Podcast" },
+];
+export const linkLabel = (k: LinkKind) => LINK_KINDS.find((l) => l.key === k)?.label ?? "Link";
+
+/**
+ * A profile's other links, in order. The older single custom link (featured_link_label/url, from before P3b) is
+ * included as its kind (an unknown label counts as Website) until Edit links is next saved, which moves it into the list.
+ */
+export function profileLinkList(profile: Profile): ProfileLink[] {
+  const list = [...(profile.links ?? [])];
+  if (profile.featured_link_label && profile.featured_link_url) {
+    const kind = LINK_KINDS.find((l) => l.label.toLowerCase() === profile.featured_link_label!.trim().toLowerCase())?.key ?? "website";
+    if (!list.some((l) => l.kind === kind)) list.push({ kind, url: profile.featured_link_url });
+  }
+  return list;
+}
+
+/** A link typed in Edit links as a full web address, or null if it isn't one (no spaces, http(s), a dotted host). */
+export function webAddress(v: string) {
+  const u = toUrl(v);
+  if (!u || /\s/.test(u) || !/^https?:\/\//i.test(u)) return null;
+  try {
+    return new URL(u).hostname.includes(".") ? u : null;
+  } catch {
+    return null;
+  }
+}
 
 const PROFILE_BASE: Partial<Record<SocialKey, string>> = {
   x: "https://x.com/",

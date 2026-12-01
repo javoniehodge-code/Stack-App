@@ -98,6 +98,9 @@ export type MyRepost = { stack: Stack; note: string };
 
 export type SocialKey = "x" | "instagram" | "tiktok" | "facebook" | "youtube" | "email" | "newsletter" | "booking" | "shop";
 export type Socials = Partial<Record<SocialKey, string>>;
+/** The kinds of other link a profile can add in Edit links, each once (P3b). */
+export type LinkKind = "newsletter" | "bookings" | "website" | "shop" | "portfolio" | "podcast";
+export type ProfileLink = { kind: LinkKind; url: string };
 
 export type Profile = {
   id: string;
@@ -113,6 +116,8 @@ export type Profile = {
   show_follow_counts?: boolean;
   /** "Allow others to remix your stacks" (P1b). Missing (allowed) before the allow_remix migration. */
   allow_remix?: boolean;
+  /** Other links, in the order added (P3b). Missing (none) before the profile_links migration. */
+  links?: ProfileLink[];
 };
 
 /** A draft being edited in the create screen. */

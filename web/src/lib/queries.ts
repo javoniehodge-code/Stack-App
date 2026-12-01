@@ -21,6 +21,9 @@ const PROFILE_DEFAULTS = { socials: {}, pinned_stack_id: null, pin_note: "", fea
  * so sign-in keeps working.
  */
 export async function fetchProfile(sb: SupabaseClient, column: "id" | "handle", value: string) {
+  const withLinks = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix,links`).eq(column, value).maybeSingle();
+  if (!withLinks.error) return withLinks.data as Profile | null;
+  // Before the profile_links migration.
   const withRemix = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix`).eq(column, value).maybeSingle();
   if (!withRemix.error) return withRemix.data as Profile | null;
   // Before the allow_remix migration.

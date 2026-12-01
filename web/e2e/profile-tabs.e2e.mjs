@@ -1,6 +1,6 @@
 // Profile v2, P2 + P3 (docs/profile-v2-plan.md, checks P2-1 to P2-6 and P3-1 to P3-3): your profile's six tabs in a
 // sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
-// Motion, the Connect tab and Edit links, and a visitor's unchanged Connect ▾.
+// Motion, the Connect tab and Edit links (with P3b's other links, L-1 to L-4), and a visitor's unchanged Connect ▾.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
 // Stacks and drafts, and removes them at the end.
@@ -88,7 +88,8 @@ const page = await ctx.newPage(); // A, the owner, with links
 const uid = await signUp(page, "a");
 const ctxB = await browser.newContext(phone);
 const pageB = await ctxB.newPage(); // B, with no links; visits A
-await signUp(pageB, "b");
+const uidB = await signUp(pageB, "b");
+const handleB = sql(`select handle from public.profiles where id = '${uidB}'`);
 const handle = sql(`select handle from public.profiles where id = '${uid}'`);
 const shot = async (pg, name) => SHOTS && (await pg.screenshot({ path: `${SHOTS}/${name}.png` }));
 const settle = (pg = page) => pg.waitForTimeout(700);
@@ -237,10 +238,11 @@ await settle();
   );
   const message = await page.getByRole("button", { name: /message/i }).count();
   await shot(page, "p3-1-connect");
+  // Socials, then email, then other links (P3b); the older single link shows as its kind (Website).
   const want = [
-    ["Website", "https://example.com/me", "_blank"],
     ["Instagram", "https://instagram.com/tacoqueen", "_blank"],
     ["Email", "mailto:me@example.com", ""],
+    ["Website", "https://example.com/me", "_blank"],
   ];
   const okRows =
     rows.length === 3 &&
@@ -249,8 +251,8 @@ await settle();
   await page.getByRole("button", { name: "Edit links" }).click();
   const sheet = await page.getByRole("dialog", { name: "Edit links" }).isVisible();
   check(
-    "P3-1. Connect lists the website, Instagram and email (name, handle or address, ↗; 60 px rows); web links open in a new tab with noopener, email with mailto; Edit links opens the Edit links sheet; no Message button",
-    okRows && subs[1].includes("@tacoqueen") && subs[2].includes("me@example.com") && sheet && message === 0,
+    "P3-1. Connect lists Instagram, email, then the website (name, handle or address, ↗; 60 px rows); web links open in a new tab with noopener, email with mailto; Edit links opens the Edit links sheet; no Message button",
+    okRows && subs[0].includes("@tacoqueen") && subs[1].includes("me@example.com") && sheet && message === 0,
     JSON.stringify({ rows, sheet, message }),
   );
 
@@ -261,6 +263,8 @@ await settle();
   await settle();
   const tiktok = await page.locator('main a[href="https://tiktok.com/@tacotok"]').isVisible();
   check("P3-3. A TikTok handle added in Edit links shows in Connect straight away", tiktok);
+  const moved = sql(`select coalesce(featured_link_url, '-') || ' ' || links::text from public.profiles where id = '${uid}'`);
+  check("L-4. Saving Edit links moved the older single link (Website) into the list once and cleared it", moved === '- [{"url": "https://example.com/me", "kind": "website"}]', moved);
 }
 
 // P3-2: no links.
@@ -285,6 +289,80 @@ await settle();
   const pill = await tabs(pageB).count();
   const buckets = await pageB.getByText("Buckets").count();
   check("V. A visitor's view of A keeps Connect ▾ (it lists A's links) and has no Buckets tab", listed && pill === 0 && buckets === 0, JSON.stringify({ listed, pill, buckets }));
+}
+
+// P3b: Edit links (L-1 to L-3), as B.
+{
+  const pg = pageB;
+  const sheetB = () => pg.getByRole("dialog", { name: "Edit links" });
+  const chip = (n) => sheetB().getByRole("button", { name: new RegExp(`^[+✓] ${n}$`) });
+  const linksOf = () => sql(`select links::text from public.profiles where id = '${uidB}'`);
+  await pg.goto(APP + "/profile?tab=connect");
+  await tabs(pg).waitFor();
+  await pg.getByRole("button", { name: "Edit links" }).click();
+  await sheetB().waitFor();
+  const socialNames = await sheetB().locator("[class*=socialName]").allInnerTexts();
+  const other = await sheetB().getByText("Other links").count();
+  await shot(pg, "l-1-edit-links");
+  check(
+    "L-1. Edit links has one Social links group (X, Instagram, TikTok, Facebook, YouTube, Email) and no Other links heading",
+    socialNames.slice(0, 6).map((t) => t.toLowerCase()).join(",") === "x,instagram,tiktok,facebook,youtube,email" && other === 0,
+    JSON.stringify({ socialNames, other }),
+  );
+
+  // L-2: Newsletter, then Website; Newsletter can't be added twice.
+  await chip("Newsletter").click();
+  await settle(pg);
+  const focused = await pg.evaluate(() => document.activeElement?.id);
+  const pressed = await chip("Newsletter").getAttribute("aria-pressed");
+  await chip("Newsletter").click();
+  const fields = await sheetB().locator("#link-newsletter").count();
+  await pg.keyboard.type("news.example.com");
+  await chip("Website").click();
+  await settle(pg);
+  await pg.keyboard.type("example.org/me");
+  await shot(pg, "l-2-two-links");
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await sheetB().waitFor({ state: "detached" });
+  await settle(pg);
+  const rows = await pg.locator("main a[href]").evaluateAll((as) => as.filter((a) => /example\.(com|org)/.test(a.href)).map((a) => [a.getAttribute("href"), a.target]));
+  const saved = linksOf();
+  await shot(pg, "l-2-connect");
+  await page.goto(APP + `/u/${handleB}`);
+  await page.getByRole("button", { name: /^Connect/ }).click();
+  const visitor = await page.getByRole("menu", { name: "Connect" }).innerText();
+  check(
+    "L-2. Tapping Newsletter adds a focused Newsletter field once (shown as added); Newsletter then Website saves both, in that order, on Connect (new tab) and in a visitor's Connect ▾",
+    focused === "link-newsletter" && pressed === "true" && fields === 1 &&
+      JSON.stringify(rows) === JSON.stringify([["https://news.example.com", "_blank"], ["https://example.org/me", "_blank"]]) &&
+      saved === '[{"url": "https://news.example.com", "kind": "newsletter"}, {"url": "https://example.org/me", "kind": "website"}]' &&
+      /Newsletter[\s\S]*Website/.test(visitor),
+    JSON.stringify({ focused, pressed, fields, rows, saved, visitor }),
+  );
+
+  // L-3: ✕ removes; an empty field isn't saved; a non-address shows a message and saves nothing.
+  await pg.getByRole("button", { name: "Edit links" }).click();
+  await sheetB().waitFor();
+  await sheetB().getByRole("button", { name: "Remove Newsletter link" }).click();
+  await chip("Podcast").click();
+  await settle(pg);
+  await pg.keyboard.type("not a link");
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await settle(pg);
+  const message = await sheetB().getByText("Check the Podcast link").isVisible().catch(() => false);
+  const unchanged = linksOf() === saved;
+  await shot(pg, "l-3-message");
+  await sheetB().locator("#link-podcast").fill("");
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await sheetB().waitFor({ state: "detached" });
+  await settle(pg);
+  const after = linksOf();
+  const shown = await pg.locator("main a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => /example\.(com|org)/.test(h)));
+  check(
+    "L-3. A link that isn't a web address shows a message and saves nothing; ✕ removes a link and an empty one isn't saved (Connect shows only Website)",
+    message && unchanged && after === '[{"url": "https://example.org/me", "kind": "website"}]' && JSON.stringify(shown) === '["https://example.org/me"]',
+    JSON.stringify({ message, unchanged, after, shown }),
+  );
 }
 
 // P2-7 (Back, Q8): Back closes the Edit links and Edit profile sheets and stays on the tab; a Stack opened from a tab
