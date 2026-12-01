@@ -23,11 +23,24 @@ const MENU = "profileMenu";
 export default function ProfileMenu({ profile, publicCount }: { profile: Profile; publicCount: number }) {
   const router = useRouter();
   const toast = useToast();
-  const { setViewer } = useAuth();
+  const { viewer, setViewer } = useAuth();
   const [open, setOpen] = useState(false);
   // "Allow others to remix your stacks": on unless you turned it off (P1b).
   const [remix, setRemix] = useState(profile.allow_remix !== false);
   const saving = useRef(false);
+  // Shown inside the open menu when a remix save fails (a toast would sit behind the menu's backdrop).
+  const [remixError, setRemixError] = useState(false);
+  // Whose menu this is, while it's on screen: a save that finishes after Log out, a change of account or the menu
+  // going away (unmount) is ignored, so it can't put the old profile back as the signed-in one.
+  const owner = useRef<string | null>(viewer?.id ?? null);
+  const openNow = useRef(false);
+  useEffect(() => {
+    owner.current = viewer?.id ?? null;
+  }, [viewer]);
+  useEffect(() => () => void (owner.current = null), []);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [blocked, setBlocked] = useState<number | null>(null);
@@ -38,6 +51,7 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
   // Closes without touching history (the entry is already gone, or was never added); focus goes back to ⋯.
   const dismiss = useCallback(() => {
     setOpen(false);
+    setRemixError(false);
     requestAnimationFrame(() => button.current?.focus());
   }, []);
   /** Closes the menu, stepping back over its history entry first, then runs `then` (say, opening a screen). */
@@ -94,12 +108,16 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
   async function toggleRemix() {
     if (saving.current) return;
     saving.current = true;
+    setRemixError(false);
     const next = !remix;
     setRemix(next);
     const { error } = await createClient().from("profiles").update({ allow_remix: next }).eq("id", profile.id);
     saving.current = false;
+    // Logged out, another account, or gone since: not this menu's answer any more.
+    if (owner.current !== profile.id) return;
     if (error) {
       setRemix(!next);
+      if (openNow.current) return setRemixError(true);
       return toast("Couldn't save. Try again.");
     }
     setViewer({ ...profile, allow_remix: next });
@@ -115,6 +133,7 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
     const still = error ? (await sb.auth.getSession()).data.session : null;
     setBusy(false);
     if (still) return toast("Couldn't log out. Try again.");
+    owner.current = null;
     close(() => {
       toast("Logged out");
       router.push("/");
@@ -173,6 +192,11 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
               </button>
               <Row icon="🚫" label="Blocked accounts" value={blocked ? String(blocked) : undefined} onClick={() => close(() => router.push("/settings/blocked"))} />
             </div>
+            {remixError && (
+              <div className={m.error} role="alert">
+                {"Couldn't save. Try again."}
+              </div>
+            )}
             <button type="button" className={m.logOut} onClick={logOut} disabled={busy}>
               Log out
             </button>

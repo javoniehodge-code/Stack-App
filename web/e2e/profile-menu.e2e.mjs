@@ -402,12 +402,28 @@ await more().waitFor();
   await page.route("**/rest/v1/profiles*", (r) => (r.request().method() === "PATCH" ? r.abort("internetdisconnected") : r.fallback()));
   await openMenu();
   await menu().getByText("Allow others to remix your stacks").click();
-  const told = await page.getByText("Couldn't save. Try again.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  const told = await page.getByText("Couldn't save. Try again.").first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await page.waitForTimeout(300);
+  // Visible means on top: at the message's own centre, the topmost element is the message (or inside it), and it's in
+  // the window; not merely present behind the menu's backdrop.
+  const seen = await page.evaluate(() => {
+    const els = [...document.querySelectorAll("body *")].filter((el) => el.childElementCount === 0 && el.textContent.trim() === "Couldn't save. Try again.");
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { inMenu: !!el.closest("[role=dialog]"), onTop: !!top && (el === top || el.contains(top) || top.contains(el)), inView: r.top >= 0 && r.bottom <= window.innerHeight && r.width > 0 };
+    });
+  });
+  const visible = seen.some((x) => x.onTop && x.inView);
+  await shot("p1b-3-failed");
   const back = (await look()).on;
   await page.unroute("**/rest/v1/profiles*");
   await page.keyboard.press("Escape");
-  check("P1b-3. A failed save puts the switch back (still on) and says Couldn't save. Try again.", told && back === "true" && saved() === "t", JSON.stringify({ told, back, saved: saved() }));
+  check(
+    "P1b-3. A failed save puts the switch back (still on) and says Couldn't save. Try again. where it can be seen: on top, in the window, not behind the open menu",
+    told && visible && back === "true" && saved() === "t",
+    JSON.stringify({ told, seen, back, saved: saved() }),
+  );
 }
 
 // P1a-5: Log out goes Home with "Logged out". With the server call failing (offline), Supabase still ends the session on
@@ -450,6 +466,52 @@ await more().waitFor();
   await more().waitFor({ timeout: 15000 });
   const online = await logOut(false);
   check("P1a-5b. Log out: Home, Logged out, and Profile asks to sign in", online.toast && !online.wrong && online.home && online.gate, JSON.stringify(online));
+}
+
+// P1b-8: a remix save that finishes after Log out is ignored: the app stays signed out.
+{
+  const email = created[0];
+  // Auth sends one code per address every 30 s, and P1a-5 just asked for one.
+  await page.waitForTimeout(31000);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await more().waitFor({ timeout: 15000 });
+  let release;
+  const held = new Promise((r) => (release = r));
+  let caught = false;
+  await page.route("**/rest/v1/profiles*", async (r) => {
+    if (r.request().method() !== "PATCH") return r.fallback();
+    caught = true;
+    await held;
+    await r.continue().catch(() => {});
+  });
+  await openMenu();
+  await menu().getByText("Allow others to remix your stacks").click();
+  await page.waitForTimeout(300);
+  await menu().getByRole("button", { name: "Log out" }).click();
+  await page.getByText("Logged out").waitFor({ timeout: 5000 }).catch(() => {});
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  release();
+  await page.waitForTimeout(1500);
+  await page.unroute("**/rest/v1/profiles*");
+  // Signed out, in the app as it is (no reload): + asks to sign in instead of opening the editor, and Profile asks too.
+  await page.getByRole("link", { name: "Create a stack" }).click();
+  const asked = await page.getByRole("button", { name: "Continue with email" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  const editor = await page.getByLabel("Title", { exact: true }).isVisible().catch(() => false);
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Profile", exact: true }).click().catch(() => {});
+  const gate = await page.getByText("Sign in to see your profile").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  await shot("p1b-8-after");
+  check(
+    "P1b-8. A remix save held until after Log out, then released: the app stays signed out (+ asks to sign in instead of opening the editor; Profile asks to sign in)",
+    caught && asked && !editor && gate,
+    JSON.stringify({ caught, asked, editor, gate, at: new URL(page.url()).pathname }),
+  );
 }
 
 await browser.close();

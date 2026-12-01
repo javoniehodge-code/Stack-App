@@ -160,3 +160,11 @@
     transition: none;
   }
 }
+
+/* A failed remix save, inside the open menu (a toast would sit behind its backdrop). */
+.error {
+  margin: 10px 6px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: oklch(48% 0.2 25);
+}
