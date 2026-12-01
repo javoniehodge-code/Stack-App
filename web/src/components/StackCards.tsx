@@ -4,20 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { postComment, thread, threadRoot } from "@/lib/comments";
-import { type FlatLine, flatten, fmtCount, initials, plural, stackTheme, tagInfo, timeAgo } from "@/lib/format";
+import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackTheme, tagInfo, timeAgo } from "@/lib/format";
 import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
 import { useAuth, useResume, useToast } from "./AppProviders";
 import CommentBody from "./CommentBody";
-import { BookmarkIcon, RepostIcon } from "./icons";
+import { BookmarkIcon } from "./icons";
 import { MentionList, useMentions } from "./Mentions";
 import { RepostButton, RepostGlyph } from "./Repost";
 import { ShareButton } from "./Share";
 import { LineMarker, LinkPill, RichText } from "./StackView";
 import { sortTags, ThemeBand, themed } from "./ThemedStack";
-import { VIS, VisIcon } from "./Visibility";
+import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
 import { stackPath } from "@/lib/links";
 
@@ -344,51 +344,140 @@ export function TrendingCard({ stack, category }: { stack: Stack; category?: str
 }
 
 /**
- * Square profile tile, as in the design: a strip in the Stack's theme with its emoji, the title, first 3 lines and line count. On your own profile it shows who can see the stack
- * and a pin on the pinned one; on someone else's it shows a save button, and reposts show the original author.
+ * A square profile tile (Profile v2 P4a; 03 "Tile", screenshots 01, 14, 21, 22): a 46 px band in the theme with its
+ * emoji and badges, the title (2 lines at most), the first 3 lines (mono, pink numbers), then a count and a meta line.
+ * Opens with a tap or Enter. Stacks use GridCard; drafts build one from their summary.
  */
-export function GridCard({ stack, pinned = false, visitor = false, repost = false }: { stack: Stack; pinned?: boolean; visitor?: boolean; repost?: boolean }) {
-  const open = useOpen(stack);
+export function Tile({
+  emoji,
+  color,
+  badge,
+  title,
+  lines,
+  count,
+  meta,
+  metaPink = false,
+  onOpen,
+  dim = false,
+  foot,
+}: {
+  emoji: string;
+  color: string;
+  badge?: React.ReactNode;
+  title: string;
+  lines: { num: string; text: string }[];
+  count: string;
+  meta?: React.ReactNode;
+  metaPink?: boolean;
+  onOpen: () => void;
+  dim?: boolean;
+  /** Replaces the meta (a visitor's save button). */
+  foot?: React.ReactNode;
+}) {
+  return (
+    <div
+      className={s.gridCard}
+      role="link"
+      tabIndex={0}
+      aria-label={title}
+      onClick={onOpen}
+      onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && onOpen()}
+      style={dim ? { opacity: 0.5 } : undefined}
+    >
+      <div className={s.gridStrip} style={{ background: color }}>
+        <span aria-hidden>{emoji}</span>
+        {badge && <span className={s.gridBadges}>{badge}</span>}
+      </div>
+      <div className={s.gridTitle}>{title}</div>
+      <div className={s.gridLines}>
+        {lines.length ? (
+          lines.slice(0, 3).map((l, i) => (
+            <div key={i} className={s.lineClip}>
+              {l.num && <span className={s.gridNum}>{l.num}</span>} {l.text}
+            </div>
+          ))
+        ) : (
+          <div className={s.gridEmpty}>No items yet</div>
+        )}
+      </div>
+      <div className={s.gridStats}>
+        <span className={s.gridCount}>{count}</span>
+        {foot ?? (
+          <span className={s.gridMeta} data-pink={metaPink || undefined}>
+            {meta}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** "📌 Pinned" or a dashed "Draft" on a tile's band. */
+export const TileBadge = ({ kind }: { kind: "pinned" | "draft" }) => (
+  <span className={s.gridBadge} data-kind={kind}>
+    {kind === "pinned" ? "📌 Pinned" : "Draft"}
+  </span>
+);
+
+/**
+ * A Stack's profile tile. Your own: the first-published date, or "🔒 Private" / "🔗 Invite Only" in pink, and
+ * "📌 Pinned" on the featured one. `saved`: the maker's @handle and a bookmark button on the band that unsaves (and
+ * saves again) without opening the Stack. `repost`: the maker's @handle (no note). `visitor`: the save button.
+ */
+export function GridCard({
+  stack,
+  pinned = false,
+  visitor = false,
+  repost = false,
+  saved = false,
+}: {
+  stack: Stack;
+  pinned?: boolean;
+  visitor?: boolean;
+  repost?: boolean;
+  saved?: boolean;
+}) {
+  const router = useRouter();
   const visibility = useVisibility(stack);
   const a = useStackActions();
   const e = useEngagement(stack);
   const lines = flatten(stack);
   const theme = stackTheme(stack);
-  const visColor = visibility === "public" ? "var(--muted-66)" : "var(--warn)";
   const saveColor = e.saved ? "var(--accent)" : "var(--muted-66)";
+  const mine = !visitor && !repost && !saved;
+  const meta = repost || saved ? `@${stack.author.handle}` : visibility === "private" ? "🔒 Private" : visibility === "unlisted" ? `🔗 ${VIS.unlisted.label}` : shortDate(stack.published_at ?? stack.created_at);
   return (
-    <div className={s.gridCard} {...open}>
-      <div className={s.gridStrip} style={{ background: theme.color }} aria-hidden>
-        {theme.emoji}
-      </div>
-      {pinned && (
-        <span className={s.gridPin} title="Pinned" aria-label="Pinned">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="var(--accent)" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M12 17v5" />
-            <path d="M9 10.8V4h6v6.8l3 3.2H6z" />
-          </svg>
-        </span>
-      )}
-      {repost && (
-        <div className={s.gridRepost}>
-          <RepostIcon size={11} />
-          <span>@{stack.author.handle}</span>
-        </div>
-      )}
-      <div className={s.gridTitle} style={pinned ? { paddingRight: 24 } : undefined}>
-        {stack.title}
-      </div>
-      <div className={s.gridLines}>
-        {lines.slice(0, 3).map((l, i) => (
-          <div key={i} className={s.lineClip}>
-            {l.num && <span className={s.num}>{l.num} </span>}
-            {l.text}
-          </div>
-        ))}
-      </div>
-      <div className={s.gridStats}>
-        <span className={s.gridCount}>{plural(lines.length, "line")}</span>
-        {visitor ? (
+    <Tile
+      emoji={theme.emoji}
+      color={theme.color}
+      title={stack.title}
+      lines={lines.map((l) => ({ num: l.num, text: l.text }))}
+      count={plural(lines.length, "line")}
+      meta={meta}
+      metaPink={mine && visibility !== "public"}
+      onOpen={() => router.push(stackPath(stack))}
+      dim={saved && !e.saved}
+      badge={
+        saved ? (
+          <button
+            type="button"
+            className={s.gridBookmark}
+            aria-pressed={e.saved}
+            aria-label={`${e.saved ? "Unsave" : "Save"} ${stack.title}`}
+            onClick={(ev) => {
+              ev.stopPropagation();
+              a.toggleSave(stack.id, e);
+            }}
+            onKeyDown={(ev) => ev.stopPropagation()}
+          >
+            <BookmarkIcon size={15} color="oklch(22% 0.04 300)" filled={e.saved} />
+          </button>
+        ) : pinned ? (
+          <TileBadge kind="pinned" />
+        ) : undefined
+      }
+      foot={
+        visitor ? (
           <button
             className={s.gridSave}
             style={{ color: saveColor }}
@@ -402,14 +491,9 @@ export function GridCard({ stack, pinned = false, visitor = false, repost = fals
             <BookmarkIcon size={12} color={saveColor} filled={e.saved} />
             {fmtCount(e.saves)}
           </button>
-        ) : (
-          <span className={s.gridVis} style={{ color: visColor }}>
-            <VisIcon value={visibility} size={11} color={visColor} />
-            {VIS[visibility].label}
-          </span>
-        )}
-      </div>
-    </div>
+        ) : undefined
+      }
+    />
   );
 }
 

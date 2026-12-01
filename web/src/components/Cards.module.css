@@ -704,6 +704,23 @@
   overflow: hidden;
 }
 
+/* Narrow phones (under 360 px): a square is too small for the title, 3 lines and the footer, so the tile grows to fit
+   them instead (tiles in a row still match heights). */
+@media (max-width: 359px) {
+  .gridCard {
+    aspect-ratio: auto;
+  }
+  .gridCard .gridLines {
+    flex: none;
+  }
+}
+
+/* Keyboard focus (03 #01c): a 3 px pink ring. */
+.gridCard:focus-visible {
+  outline: 3px solid oklch(55% 0.22 350);
+  outline-offset: 2px;
+}
+
 /* The tile's top strip in the Stack's theme, with its emoji (design). */
 .gridStrip {
   flex-shrink: 0;
@@ -712,25 +729,51 @@
   border-bottom: 2px solid oklch(22% 0.04 300);
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  justify-content: space-between;
+  padding: 0 10px 0 12px;
   font-size: 22px;
   line-height: 1;
 }
 
-.gridPin {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 20px;
+/* Badges on the band's right: "📌 Pinned" (solid) or "Draft" (dashed), 20 px pills; or Saved's bookmark button. */
+.gridBadges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gridBadge {
   height: 20px;
-  border-radius: 6px;
-  background: oklch(91.8% 0.03 60);
+  padding: 0 7px;
+  border-radius: 999px;
+  background: oklch(100% 0 0);
+  border: 1.5px solid oklch(22% 0.04 300);
+  font-size: 10px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.gridBadge[data-kind="draft"] {
+  border-style: dashed;
+}
+.gridBookmark {
+  /* The bookmark is filled ink (BookmarkIcon fills with --accent, pink on tiles). */
+  --accent: oklch(22% 0.04 300);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
 }
 
+
 .gridTitle {
+  flex-shrink: 0;
   font-size: 13.5px;
   font-weight: 600;
   color: oklch(14.8% 0.035 300);
@@ -749,8 +792,18 @@
   overflow: hidden;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: var(--muted-72);
+  color: oklch(36% 0.035 300);
   line-height: 1.85;
+}
+.gridNum {
+  font-weight: 700;
+  color: oklch(55% 0.22 350);
+  font-variant-numeric: tabular-nums;
+}
+.gridEmpty {
+  font-family: var(--sans);
+  font-style: italic;
+  color: oklch(55% 0.03 300);
 }
 
 .gridStats {
@@ -759,44 +812,31 @@
   gap: 10px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid oklch(91.8% 0.025 95);
   font-size: 10.5px;
-  color: var(--muted-66);
+  color: oklch(41.5% 0.035 300);
 }
 
 .gridCount {
-  font-weight: 600;
-  color: var(--muted-72);
-}
-
-.gridVis {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Reposts on someone's profile: the original author above the title */
-.gridRepost {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 6px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--muted-66);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.gridRepost svg {
   flex-shrink: 0;
+  white-space: nowrap;
+  font-weight: 600;
+  color: oklch(36% 0.035 300);
 }
 
-.gridRepost span {
+/* Right of the footer: the date, @handle or "Edited …"; Private and Invite Only in pink. */
+.gridMeta {
+  margin-left: auto;
+  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.gridMeta[data-pink] {
+  color: oklch(55% 0.22 350);
+}
+
+
 
 .gridSave {
   margin: -4px -4px -4px auto;

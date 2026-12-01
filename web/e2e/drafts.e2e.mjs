@@ -187,9 +187,12 @@ let uid, draftId;
   await page.waitForURL(/\/profile/);
   await page.getByText("Kept draft").waitFor({ timeout: 10000 }).catch(() => {});
   check("2b. Closing with content keeps one draft and opens Profile › Drafts showing it", draftsOf(uid2) === "1" && (await page.getByText("Kept draft").isVisible()));
+  // Draft tiles have no Delete (P4a, as designed); deleting a draft is in Manage stacks › Drafts until P6/P7.
+  await page.goto(APP + "/settings/stacks?filter=drafts");
+  await page.getByText("Kept draft").waitFor({ timeout: 10000 }).catch(() => {});
   await page.getByRole("button", { name: "Delete" }).first().click();
   await page.waitForTimeout(800);
-  check("2c. Deleting it from Profile › Drafts removes it", draftsOf(uid2) === "0");
+  check("2c. Deleting it from Manage stacks › Drafts removes it", draftsOf(uid2) === "0");
 
   // 2d. A draft that's over a limit (here 18 items, over 15, with 353-character headings, over 80) still
   //     autosaves; limits wait for publishing. The draft is seeded directly (it's this run's own account), then

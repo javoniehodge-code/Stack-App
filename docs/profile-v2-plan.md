@@ -238,6 +238,17 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 **Checks:** AC-4.1–4.2 for existing records, untitled/city-only drafts, legacy lines and safe link/tag text. Three preview lines, bounded/wrapping titles, badges and stable routes. Check 320/390/430 and desktop, loading, genuine empty states and failed reads without falsely showing empty data.
 
+**Decisions (Dec 1):** draft tiles exactly as designed, with no Delete on the tile (deleting a draft stays in Manage stacks until P6/P7 and P10). Saved keeps today's unsave and re-save, now through the tile's bookmark button (P12 adds removal with "Removed from Saved"). The app is one 440 px column, so tiles stay two per row on a desktop too (as with the tab bar). List rows (screenshot 04) arrive with Show as list (P5b); the Pinned badge shows the existing featured Stack until P5a's pins.
+
+**Checks (written before coding):**
+- T-1: Stacks, Saved, Reposts and Drafts show two square tiles per row (14 px gap): radius 20, 2 px ink border, 4 px shadow, a 46 px theme band with the emoji, the title (2 lines at most), the first 3 lines in mono with pink numbers, then "N lines" and the meta.
+- T-2: the meta is the first-published date ("Nov 24") on your Public Stacks, "🔒 Private" or "🔗 Invite Only" in pink on the others, the maker's @handle on Saved and Reposts, and "Edited 2h ago" on drafts. The featured Stack shows "📌 Pinned"; drafts show a dashed "Draft"; Saved shows a bookmark button that unsaves (and re-saves) without opening the Stack. Reposts show no note (stored notes are untouched).
+- T-3: tapping a tile opens the Stack (or the draft in the editor); Enter does the same from the keyboard. An untitled draft says "Untitled Stack"; a draft with no lines says "No items yet". Long titles and lines stay inside the tile; link and tag text shows as plain text.
+- T-4: empty tabs say so ("Nothing saved yet." and so on); a tab whose read failed says "Couldn't load …" with Try again, never the empty message.
+- T-5: 320, 390, 430 px and a desktop: two per row, nothing spills sideways; screens compared with screenshots 01, 14, 21 and 22.
+
+**Status: P4a built Dec 1 (PR #92).** Phone check passed (the user, on the preview). No full set: since the last full run (`cb98a30`) the code changed only in the profile, the tile (also on visitors' profiles) and the draft list (also Manage stacks), with no database change; on `883fc15` the suites that open those screens passed: profile-tabs 38/38, drafts 32/32, edit-publish 14/14, picks 45/45, cards 22/22, links 9/9, published 9/9, share-update 4/4 (profile-menu 17/17 and back 15/15 on the previous build, which differed only in tile CSS). `Tile`/`GridCard` restyled to the spec and used on all four tabs; strict reads on your profile ("Couldn't load … Try again"); draft tiles from the already-fetched content (theme, first 3 lines); tiles grow to fit under 360 px (a square was too small for the title, lines and footer). `profile-tabs.e2e.mjs` 38/38 (T-1 to T-5; T-5's whole-title check failed on the build before that fix), drafts 32/32 (2c now deletes in Manage stacks), profile-menu 17/17, back 15/15.
+
 ### P4b — Removed
 
 Buckets are removed for now (decided Nov 30; decision 9). There is nothing to build here.
@@ -307,6 +318,7 @@ Use the agreed speed workflow: run the regression and affected suites after a sm
 **Faster defaults (agreed Dec 1, after PR #91):**
 - **Small visual or styling changes** (colours, sizes, spacing, copy): run only the affected suites (usually the profile ones); no full set and no fails-on-old-code proof. A screenshot compared with the design is the evidence.
 - **The full set is for changes to data, saving, sign-in or navigation**, run once, after the user's phone check of the preview, so a follow-up fix doesn't restart it.
+- **Before any full set (agreed Dec 1):** list the app and database code changed since the last successful full run. Docs only, or only a phone check: record the results, don't rerun. Code changed: run the suites that reach that code (explain which and why). A full set only when the scope or an unresolved failure justifies it.
 - **Fails-on-old-code proof is for bugs and behaviour** (saving, permissions, late responses, Back), where a test that passes for the wrong reason would hide a broken feature.
 - **Docs:** one status line per change in the plan and the checklist, not a full write-up. Release docs for migrations stay complete.
 - **Send the preview link** whenever something needs a phone check and isn't live yet.

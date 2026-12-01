@@ -46,7 +46,18 @@ export type DraftRecord = {
 };
 
 /** A draft as the Drafts lists show it. */
-export type DraftSummary = { id: string; title: string; lineCount: number; editOf: string | null; visibility: Visibility; updatedAt: string };
+export type DraftSummary = {
+  id: string;
+  title: string;
+  lineCount: number;
+  editOf: string | null;
+  visibility: Visibility;
+  updatedAt: string;
+  /** The theme picked in Finalize, if any (the profile tile's band; P4a). */
+  theme: { emoji: string; color: string } | null;
+  /** The first 3 lines with text, for the profile tile's preview (P4a). */
+  preview: string[];
+};
 
 export const blankDraft = (): Draft => ({
   id: null,
@@ -179,16 +190,43 @@ function lineCount(c: DraftContent) {
   );
 }
 
-export async function fetchDrafts(sb: SupabaseClient, viewerId: string): Promise<DraftSummary[]> {
+/** The first 3 lines with text (older and partial drafts included; anything malformed is skipped). */
+function previewLines(c: DraftContent) {
+  const out: string[] = [];
+  for (const sec of asArray<Section>(c.sections))
+    for (const l of asArray<Section["lines"][number]>(sec?.lines)) {
+      const raw = asString(l?.text).trim() || asString(l?.note).trim() || asString(l?.link).trim();
+      // As on a Stack: a pick (with an id) shows as typed; an older line's ** bold marks are dropped.
+      const t = (typeof l?.id === "string" ? raw : raw.replace(/\*\*/g, "")).replace(/\s+/g, " ");
+      if (t && out.length < 3) out.push(t);
+    }
+  return out;
+}
+
+const draftTheme = (c: DraftContent) =>
+  c.theme && typeof c.theme.emoji === "string" && typeof c.theme.color === "string" && c.theme.emoji && c.theme.color ? { emoji: c.theme.emoji, color: c.theme.color } : null;
+
+/** Your drafts, newest edited first. `strict`: a failed read throws instead of coming back empty (see fetchAuthorStacks). */
+export async function fetchDrafts(sb: SupabaseClient, viewerId: string, strict = false): Promise<DraftSummary[]> {
   await adoptLegacyDrafts(sb, viewerId);
-  const { data } = await sb
+  const { data, error } = await sb
     .from("drafts")
     .select("id, content, edit_of, updated_at")
     .eq("owner_id", viewerId)
     .order("updated_at", { ascending: false });
+  if (error && strict) throw error;
   return (data ?? []).map((r) => {
     const c = (r.content ?? {}) as DraftContent;
-    return { id: r.id, title: asString(c.title), lineCount: lineCount(c), editOf: r.edit_of, visibility: asVisibility(c.visibility), updatedAt: r.updated_at };
+    return {
+      id: r.id,
+      title: asString(c.title),
+      lineCount: lineCount(c),
+      editOf: r.edit_of,
+      visibility: asVisibility(c.visibility),
+      updatedAt: r.updated_at,
+      theme: draftTheme(c),
+      preview: previewLines(c),
+    };
   });
 }
 
