@@ -21,6 +21,13 @@ P3b needs one database migration, `web/supabase/migrations/20261209000000_profil
 - `select count(*) from public.profiles where featured_link_url is not null;` is how many links will be copied or skipped.
 - Of those, the ones that won't copy: `featured_link_url !~* '^https?://'`, or an address that fails `profile_link_url_valid` once the scheme and trailing `/` are stripped.
 
+## Preflight results (production, Dec 1, read-only)
+- **Postgres 17.6.** The last applied migration is `20261208000000`. `20261209000000` isn't recorded, and the `links` column, check and functions don't exist yet.
+- **Profiles:** 2. One has an old single link. It **would be copied** as a newsletter link; none would be skipped. It has no `http://`, query or fragment to keep.
+- **The two update triggers on `profiles`** (`profiles_before_update`, `profiles_handle_history`) match the tested database exactly (md5 `a4cf9f53…`, `ab99d707…`), so the copy's update runs through the same code as in the tests.
+- **Column update grants for `authenticated`** today: allow_remix, bio, featured_link_label, featured_link_url, handle, name, pin_note, pinned_stack_id, show_follow_counts, socials. The migration adds `links`.
+- **Expected after applying:** 1 profile with one item in `links`; 0 profiles with an old link and an empty list.
+
 ## Checking it worked (read-only)
 - `select count(*) from public.profiles where featured_link_url is not null and links = '[]'::jsonb;` equals the skipped count from the preflight.
 - `select conname from pg_constraint where conname = 'profiles_links_valid';` gives one row.
