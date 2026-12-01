@@ -41,3 +41,20 @@ Run in read-only transactions (`transaction_read_only = on`); nothing changed.
 - Stacks triggers: `stacks_before_write`, `stacks_edited_at`, `stacks_fork_notify`, `stacks_forks_count`,
   `stacks_respect_allow_remix`, `stacks_set_slug`; none fires on delete, so the new BEFORE DELETE trigger is the only
   one there.
+
+## Applied (Dec 1, with the owner's go-ahead)
+
+Steps 2 and 3 done on production: the migration ran in one transaction with its `schema_migrations` row
+(`20261210000000`, `profile_pins`) and a PostgREST schema reload. Read-only verification:
+
+- `profile_pins` exists with row security on and its one policy; 0 pins (as the preflight predicted), 0 on anything
+  but the owner's published Public Stacks.
+- Reading: `anon` and `authenticated` may select; neither may insert, update or delete directly.
+- `pin_stack`, `unpin_stack`, `set_pin_order`: `authenticated` only (not `anon`); the trigger functions: nobody.
+- Triggers: `stacks_unpin_non_public`, `stacks_unpin_before_delete` on stacks; `profile_pins_check`,
+  `profile_pins_compact` on pins. Unique rules: `profile_pins_place` (deferred), `profile_pins_stack_once`.
+- Old writers off: `authenticated` can no longer update `pinned_stack_id`/`pin_note` or run `set_stack_order`; other
+  profile fields (e.g. `bio`) still save.
+- 2 profiles and 9 published Stacks, as before.
+
+Next: the owner's phone check on the preview (now reading the pins table), then step 4, merging the app.
