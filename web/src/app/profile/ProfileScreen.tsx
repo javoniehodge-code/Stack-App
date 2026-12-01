@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { SearchIcon } from "@/components/icons";
@@ -34,15 +34,20 @@ const TABS: { key: ProfileTab; label: string }[] = [
 ];
 type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftSummary[]; counts: { followers: number; following: number } };
 
-export default function ProfileScreen({ data, initialTab }: { data: Data | null; initialTab: ProfileTab }) {
+export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
-  const [tab, setTab] = useState<ProfileTab>(initialTab);
   const [editing, setEditing] = useState<null | "profile" | "links">(null);
-  const [prevTab, setPrevTab] = useState(initialTab);
-  if (initialTab !== prevTab) {
-    setPrevTab(initialTab);
-    setTab(initialTab);
-  }
+  // The tab lives in the address (?tab=), so a refresh, or Back from a Stack opened here, comes back to it. Switching
+  // replaces the current history entry instead of adding one, so it never adds steps to Back.
+  const param = useSearchParams().get("tab");
+  const tab = TABS.some((t) => t.key === param) ? (param as ProfileTab) : "mine";
+  const selectTab = (t: ProfileTab) => {
+    const url = new URL(window.location.href);
+    if (t === "mine") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", t);
+    // Null state: Next then records the new address as its own and updates useSearchParams (as in Explore).
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  };
 
   if (!viewer || !data) {
     return (
@@ -66,7 +71,7 @@ export default function ProfileScreen({ data, initialTab }: { data: Data | null;
       </ProfileBar>
       <div className={p.scroll}>
         <ProfileHero profile={viewer} stackCount={data.mine.length} followers={data.counts.followers} following={data.counts.following} />
-        <ProfileTabs tabs={TABS} selected={tab} onSelect={setTab} />
+        <ProfileTabs tabs={TABS} selected={tab} onSelect={selectTab} />
         <div>
           {tab === "drafts" && <Drafts drafts={data.drafts} />}
           {tab === "saved" && <Saved saved={data.saved} />}

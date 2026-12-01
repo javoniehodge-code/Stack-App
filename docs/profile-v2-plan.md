@@ -42,6 +42,15 @@ The outcome is one coherent owner/visitor profile with the supplied visual desig
 
 No Ask model, report flow, notification-preference/digest flow, remix-permission switch or Help/Terms routes were found. Do not claim these are working merely because the export says "unchanged". Use the broader plan's Tasks 14, 22 and 24 for their requirements. Split a missing foundation into a named, reviewable dependency before enabling its profile surface. Keep user outcomes complete and don't add dead menu rows. Active coding starts with a fresh trace because create-flow work may land first.
 
+## Back and navigation rule (every slice, from Dec 1)
+
+Back (browser, Android's button and gesture, iPhone's swipe) must follow the natural flow. A slice isn't done until this holds.
+
+1. **Overlays close first.** Every sheet, menu or dialog uses `useBackClose` (`web/src/lib/useBackClose.ts`): Back closes it and stays on the page under it. Every other way of closing (Cancel, Save, backdrop, Escape) goes through its `close`, so no stale step is left behind.
+2. **Where you were is in the address.** In-page state you'd expect to come back to (the profile tab; later the visibility filter, list/grid, search) is kept in the address with `replaceState`. Back from a page opened there returns to it, and switching never adds Back steps.
+3. **Modes end on Back.** Select and Move modes (P6, P7) end on Back before it leaves the page, the same as overlays.
+4. **Written before coding.** Each slice's checks list a Back trace for every new screen, overlay and mode ("from X, open Y, Back → Z"), with a regression in its suite and a line in the phone checklist.
+
 ## Delivery sequence and acceptance
 
 Source P-n IDs are retained for handoff traceability. The order below repairs missing dependencies in the export. P11's documentation integration is completed by this handoff; verification remains part of every slice. Each task starts with its named user outcome, scope and acceptance checks before editing code.
@@ -138,7 +147,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - P2-6: the tabs work by keyboard (Tab to a tab, Enter selects it and brings it into view); the arrows have labels.
 - Someone else's profile is unchanged (P9): its tabs and Connect ▾ still work. P1a/P1b checks keep passing.
 
-**Status: P2 + P3 built Dec 1 (PR pending review).**
+**Status: P2 + P3 delivered Dec 1 (PR #88).** Back fix in a follow-up PR (below).
 
 - Reused: `ProfileHero`, the links from Connect ▾ (now `profileLinks()` in `ProfileHead.tsx`, shared by both), `socialLinks()`, `EditProfileSheet` mode "links", and the existing Stacks/Saved/Reposts/Drafts panels unchanged.
 - Added: `ProfileTabs.tsx` (the pill bar with ‹ ›, `ConnectTab`, `BucketsSoon`) and its CSS; six tabs with `?tab=buckets|connect`; the header's Connect ▾ removed on your own profile; Drafts lost its count. Removed the unused `.tabBar` style.
@@ -146,6 +155,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - Checks: `profile-tabs.e2e.mjs` 11/11 (P2-1…P2-6, P2-2b Reduce Motion, P3-1…P3-3, V visitor). Before the change it failed at the start (no tab bar). `profile-menu.e2e.mjs` 17/17 (P1a-1 now expects no Connect ▾, and failed on the old build for that reason). Screens checked at 320, 390, 430 and 1280 px against screenshots 01, 20 and 23.
 - Full set on the final code (`1a0666a`), with production's PostgREST (14.5): profile-tabs 11/11, profile-menu 17/17, back 15/15, published 9/9, share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79 (with the fake Google stand-in), the 4 guard and unit tests and the 8 database tests. Build, tsc and eslint clean (0 errors).
 - Phone feedback (Dec 1, on the preview): › left a large gap after Connect, and ‹ one before Stacks. Not reproducible in Chromium (it already stopped flush). Fix: the row now scrolls to an exact position, clamped to its ends (centring a tapped tab is computed, not `scrollIntoView`), with `overscroll-behavior-x: contain`. P2-2 and P2-3 now also check there is no gap at either end; profile-tabs 11/11. These checks passed before the fix too (Chromium), so only a phone can confirm it.
+- **Back fix (Dec 1, after phone testing):** Back from Edit links went to the feed instead of closing the sheet on Connect. The sheet (Edit profile and Edit links) now uses the new `useBackClose`. The tab is kept in the address (`?tab=`, replaced, not added), so Back from a Stack opened in Saved returns to Saved, and switching tabs adds no Back steps. New check P2-7 (five Back traces) failed on the old build (Back from Edit links: the feed; from a Stack: Stacks) and passes now. profile-tabs 12/12, profile-menu 17/17, back 15/15, drafts 32/32.
 - Not run: real phones (steps in `docs/phone-testing-checklist.md` §8).
 
 ### P4a — Profile tiles and list rows for existing data

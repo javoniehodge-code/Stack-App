@@ -9,6 +9,7 @@ import { handleProblem, normalizeHandle } from "@/lib/handles";
 import { fetchProfile } from "@/lib/queries";
 import { CONTACT_TYPES, SOCIAL_FIELDS, toUrl } from "@/lib/socials";
 import { createClient } from "@/lib/supabase/client";
+import { useBackClose } from "@/lib/useBackClose";
 import type { Profile, Socials } from "@/lib/types";
 import p from "./Profile.module.css";
 
@@ -26,6 +27,8 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
   const [contactUrl, setContactUrl] = useState((viewer?.featured_link_url ?? "").replace(/^https?:\/\//, ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Back closes the sheet and stays on the page under it (Profile › Connect, Settings).
+  const close = useBackClose("editSheet", onClose);
   if (!viewer) return null;
 
   async function save(e: React.FormEvent) {
@@ -54,7 +57,7 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
         changes.featured_link_label = label;
         changes.featured_link_url = url || null;
       }
-      if (Object.keys(changes).length === 0) return onClose();
+      if (Object.keys(changes).length === 0) return close();
     }
     setBusy(true);
     setError(null);
@@ -67,19 +70,19 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
       return;
     }
     if (data) setViewer(data);
-    router.refresh();
-    onClose();
+    close(() => router.refresh());
   }
 
   async function signOut() {
     await createClient().auth.signOut();
-    onClose();
-    router.push("/");
-    router.refresh();
+    close(() => {
+      router.push("/");
+      router.refresh();
+    });
   }
 
   return (
-    <div className={sheet.scrim} onClick={onClose}>
+    <div className={sheet.scrim} onClick={() => close()}>
       <form className={sheet.sheet} onClick={(e) => e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="edit-title">
         <div className={sheet.grabber} />
         <div id="edit-title" className={sheet.title} style={{ marginBottom: 18 }}>
@@ -178,7 +181,7 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
         <button type="submit" className={sheet.primary} disabled={busy}>
           {busy ? "Saving…" : "Save"}
         </button>
-        <button type="button" className={sheet.secondary} onClick={onClose}>
+        <button type="button" className={sheet.secondary} onClick={() => close()}>
           Cancel
         </button>
         {mode === "profile" && (
