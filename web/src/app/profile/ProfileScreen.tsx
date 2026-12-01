@@ -1,18 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useAuth, useToast } from "@/components/AppProviders";
+import { useAuth } from "@/components/AppProviders";
 import { SearchIcon } from "@/components/icons";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
-import { plural } from "@/lib/format";
+import { plural, stackTheme, timeAgo } from "@/lib/format";
 import { useEngagement } from "@/lib/store";
-import { createClient } from "@/lib/supabase/client";
-import { deleteDraft, type DraftSummary } from "@/lib/drafts";
+import type { DraftSummary } from "@/lib/drafts";
 import type { MyRepost, Stack } from "@/lib/types";
-import { useStackActions } from "@/lib/useStackActions";
+import { GridCard, Tile, TileBadge } from "@/components/StackCards";
 import EditLinksSheet from "./EditLinksSheet";
 import EditProfileSheet from "./EditProfileSheet";
 import MyStacks from "./MyStacks";
@@ -20,7 +18,6 @@ import ProfileMenu from "./ProfileMenu";
 import { ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
 import { BucketsSoon, ConnectTab, ProfileTabs } from "./ProfileTabs";
 import p from "./Profile.module.css";
-import { stackPath } from "@/lib/links";
 
 export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "connect";
 
@@ -33,7 +30,9 @@ const TABS: { key: ProfileTab; label: string }[] = [
   { key: "drafts", label: "Drafts" },
   { key: "connect", label: "Connect" },
 ];
-type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftSummary[]; counts: { followers: number; following: number } };
+/** A list that couldn't be read shows "Couldn't load", never as empty (P4a). */
+export type ProfileList = "mine" | "saved" | "reposts" | "drafts";
+type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftSummary[]; counts: { followers: number; following: number }; failed: ProfileList[] };
 
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
@@ -74,10 +73,16 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
         <ProfileHero profile={viewer} stackCount={data.mine.length} followers={data.counts.followers} following={data.counts.following} />
         <ProfileTabs tabs={TABS} selected={tab} onSelect={selectTab} />
         <div>
-          {tab === "drafts" && <Drafts drafts={data.drafts} />}
-          {tab === "saved" && <Saved saved={data.saved} />}
-          {tab === "mine" && <MyStacks profile={viewer} stacks={data.mine} />}
-          {tab === "reposts" && <Reposts reposts={data.reposts} />}
+          {(["mine", "saved", "reposts", "drafts"] as const).includes(tab as ProfileList) && data.failed.includes(tab as ProfileList) ? (
+            <ReadFailed what={{ mine: "your stacks", saved: "your saved stacks", reposts: "your reposts", drafts: "your drafts" }[tab as ProfileList]} />
+          ) : (
+            <>
+              {tab === "drafts" && <Drafts drafts={data.drafts} />}
+              {tab === "saved" && <Saved saved={data.saved} />}
+              {tab === "mine" && <MyStacks profile={viewer} stacks={data.mine} />}
+              {tab === "reposts" && <Reposts reposts={data.reposts} />}
+            </>
+          )}
           {tab === "buckets" && <BucketsSoon />}
           {tab === "connect" && <ConnectTab profile={viewer} onEditLinks={() => setEditing("links")} />}
         </div>
@@ -89,79 +94,67 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   );
 }
 
-function Drafts({ drafts }: { drafts: DraftSummary[] }) {
+/** A list that couldn't be read: says so, with Try again (never the empty message). */
+function ReadFailed({ what }: { what: string }) {
   const router = useRouter();
-  const toast = useToast();
-  const [rows, setRows] = useState(drafts);
-  const [prevDrafts, setPrevDrafts] = useState(drafts);
-  if (drafts !== prevDrafts) {
-    setPrevDrafts(drafts);
-    setRows(drafts);
-  }
-
-  async function remove(id: string) {
-    const prev = rows;
-    setRows((r) => r.filter((d) => d.id !== id));
-    const { error } = await deleteDraft(createClient(), id);
-    if (error) {
-      setRows(prev);
-      toast("Couldn't delete the draft.");
-    } else router.refresh();
-  }
-
-  if (rows.length === 0) return <div className={cards.empty}>No drafts yet.</div>;
-  return rows.map((d) => (
-    <div key={d.id} className={p.draftRow} role="link" tabIndex={0} onClick={() => router.push(`/drafts/${d.id}`)} onKeyDown={(e) => e.key === "Enter" && router.push(`/drafts/${d.id}`)}>
-      <div style={{ minWidth: 0 }}>
-        <div className={p.draftTitle}>{d.title || "Untitled draft"}</div>
-        <div className={p.draftMeta}>{d.editOf ? "Unsaved edits to a published stack" : `Draft · ${d.lineCount} lines`}</div>
-      </div>
-      <button
-        className={p.draftDelete}
-        onClick={(e) => {
-          e.stopPropagation();
-          remove(d.id);
-        }}
-      >
-        Delete
+  return (
+    <div className={p.readFailed} role="alert">
+      <div>{`Couldn't load ${what}.`}</div>
+      <button type="button" className={p.retry} onClick={() => router.refresh()}>
+        Try again
       </button>
     </div>
-  ));
+  );
 }
 
+/** Your drafts as tiles (P4a; screenshot 14): the band in the chosen theme, a dashed Draft badge, the first lines and
+ * when it was last edited. Tapping one opens it in the editor. Deleting is in Manage stacks until P6/P7. */
+function Drafts({ drafts }: { drafts: DraftSummary[] }) {
+  const router = useRouter();
+  if (drafts.length === 0) return <div className={cards.empty}>No drafts yet.</div>;
+  return (
+    <div className={p.tileGrid}>
+      {drafts.map((d) => {
+        const theme = d.theme ?? stackTheme({ title: d.title || "Untitled Stack" });
+        const when = timeAgo(d.updatedAt);
+        return (
+          <Tile
+            key={d.id}
+            emoji={theme.emoji}
+            color={theme.color}
+            badge={<TileBadge kind="draft" />}
+            title={d.title || "Untitled Stack"}
+            lines={d.preview.map((text, i) => ({ num: String(i + 1).padStart(2, "0"), text }))}
+            count={plural(d.lineCount, "line")}
+            meta={`Edited ${when === "just now" ? when : `${when} ago`}`}
+            onOpen={() => router.push(`/drafts/${d.id}`)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/** Your reposts as tiles (P4a; screenshot 22): the maker's @handle, no note (the stored note is untouched). */
 function Reposts({ reposts }: { reposts: MyRepost[] }) {
   if (reposts.length === 0) return <div className={cards.empty}>No reposts yet. Tap ↻ on any stack to share it here.</div>;
   return (
-    <div className={p.reposts}>
+    <div className={p.tileGrid}>
       {reposts.map((r) => (
-        <RepostRow key={r.stack.id} repost={r} />
+        <RepostTile key={r.stack.id} stack={r.stack} />
       ))}
     </div>
   );
 }
 
-function RepostRow({ repost: { stack, note } }: { repost: MyRepost }) {
-  const router = useRouter();
+function RepostTile({ stack }: { stack: Stack }) {
   const e = useEngagement(stack);
-  const a = useStackActions();
   // Undone from the stack page in this session.
   if (!e.reposted) return null;
-  const open = () => router.push(stackPath(stack));
-  return (
-    <div className={p.repostRow} role="link" tabIndex={0} onClick={open} onKeyDown={(ev) => ev.target === ev.currentTarget && ev.key === "Enter" && open()}>
-      {note && <div className={p.repostNote}>{note}</div>}
-      <div className={p.repostTitle}>{stack.title} →</div>
-      <div className={p.repostMeta}>
-        Originally curated by{" "}
-        <Link href={a.authorHref(stack.author)} className={p.repostHandle} onClick={(ev) => ev.stopPropagation()}>
-          @{stack.author.handle}
-        </Link>{" "}
-        · {plural(stack.line_count, "line")}
-      </div>
-    </div>
-  );
+  return <GridCard stack={stack} repost />;
 }
 
+/** Your saved stacks as tiles (P4a; screenshot 21), each with a bookmark that unsaves (and saves again). */
 function Saved({ saved }: { saved: Stack[] }) {
   const [filter, setFilter] = useState("");
   const f = filter.trim().toLowerCase();
@@ -176,37 +169,14 @@ function Saved({ saved }: { saved: Stack[] }) {
           </label>
         </div>
       )}
-      {rows.map((st) => (
-        <SavedRow key={st.id} stack={st} />
-      ))}
+      {rows.length > 0 && (
+        <div className={p.tileGrid}>
+          {rows.map((st) => (
+            <GridCard key={st.id} stack={st} saved />
+          ))}
+        </div>
+      )}
       {rows.length === 0 && <div className={cards.empty}>{saved.length === 0 ? "Nothing saved yet." : "No saved stacks match."}</div>}
     </>
-  );
-}
-
-function SavedRow({ stack }: { stack: Stack }) {
-  const router = useRouter();
-  const e = useEngagement(stack);
-  const a = useStackActions();
-  const open = () => router.push(stackPath(stack));
-  return (
-    <div className={p.savedRow} role="link" tabIndex={0} onClick={open} onKeyDown={(ev) => ev.key === "Enter" && open()} style={{ opacity: e.saved ? 1 : 0.5 }}>
-      <div className={p.savedMain}>
-        <div className={p.savedTitle}>{stack.title}</div>
-        <div className={p.savedMeta}>
-          @{stack.author.handle} · {stack.line_count} lines
-        </div>
-      </div>
-      <button
-        className={p.unsave}
-        aria-label={e.saved ? "Unsave" : "Save again"}
-        onClick={(ev) => {
-          ev.stopPropagation();
-          a.toggleSave(stack.id, e);
-        }}
-      >
-        {e.saved ? "◆" : "◇"}
-      </button>
-    </div>
   );
 }

@@ -1,4 +1,4 @@
-// Profile v2, P2 + P3, P3b and P1c (docs/profile-v2-plan.md): the header theme and counts switch (H-, C-), your profile's six tabs in a
+// Profile v2, P2 + P3, P3b, P1c and P4a (docs/profile-v2-plan.md): the header theme and counts switch (H-, C-), the tiles (T-), your profile's six tabs in a
 // sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
 // Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's unchanged Connect ▾.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
@@ -744,6 +744,155 @@ await settle();
   const selected = (await tab("Connect").getAttribute("aria-selected")) === "true" && (await inView("Connect"));
   const labels = (await left().count()) + (await right().count()) >= 1;
   check("P2-6. Tab reaches Connect, Enter selects it and brings it into view; the arrows have labels", reached && selected && labels, JSON.stringify({ reached, selected, labels }));
+}
+
+// P4a: profile tiles (T-1 to T-5), as A.
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  const lineOf = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"format":"num"}`;
+  const addStack = (author, title, vis, lines, extra = "") =>
+    psql(
+      `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color${extra ? ", published_at" : ""}) values ('${author}', '${title}', '[{"label":null,"lines":[${lines.map(lineOf).join(",")}]}]', 'published', '${vis}', ${lines.length}, '🌮', 'oklch(86% 0.13 85)'${extra})`,
+      false,
+    );
+  const tileOf = (title) => page.locator("[class*=gridCard]", { hasText: title }).first();
+  const metaOf = async (title) => (await tileOf(title).locator("[class*=gridMeta]").innerText().catch(() => "")).trim();
+
+  // T-4 (genuine empty) before A has any reposts.
+  await page.goto(APP + "/profile?tab=reposts");
+  await tabs().waitFor();
+  const emptyReposts = await page.getByText("No reposts yet").isVisible();
+
+  addStack(uid, `Secret ${RUN}`, "private", ["Hidden"]);
+  addStack(uid, `Link only ${RUN}`, "unlisted", ["Shared"]);
+  addStack(uid, `Long title that keeps wrapping past two lines here ${RUN}`, "public", ["A link https://example.com/a/really/long/path/overflowing", "Two", "Three", "Four"]);
+  addStack(uidB, `B pick ${RUN}`, "public", ["Uno", "Dos"]);
+  const bId = sql(`select id from public.stacks where title = 'B pick ${RUN}'`);
+  psql(`insert into public.saves (user_id, stack_id) values ('${uid}', '${bId}')`, false);
+  psql(`insert into public.reposts (user_id, stack_id, note) values ('${uid}', '${bId}', 'My repost note ${RUN}')`, false);
+  const themed = crypto.randomUUID(), untitled = crypto.randomUUID();
+  psql(`insert into public.drafts (id, owner_id, content, step) values ('${themed}', '${uid}', '{"v":1,"title":"Gift ideas ${RUN}","theme":{"emoji":"🎁","color":"oklch(86% 0.1 340)"},"sections":[{"label":"","lines":[${lineOf("Leatherman")}]}]}', 'build'), ('${untitled}', '${uid}', '{"v":1,"title":"","sections":[{"label":"","lines":[]}]}', 'build')`, false);
+  const pubDate = sql(`select to_char(published_at at time zone 'UTC', 'Mon FMDD') from public.stacks where title = 'Pub one ${RUN}'`);
+
+  // T-1: the tile's shape, on Stacks.
+  await page.goto(APP + "/profile");
+  await tabs().waitFor();
+  await settle();
+  const shape = await tileOf(`Pub one ${RUN}`).evaluate((el) => {
+    const r = el.getBoundingClientRect(), c = getComputedStyle(el), band = el.firstElementChild.getBoundingClientRect();
+    return { w: Math.round(r.width), h: Math.round(r.height), radius: c.borderTopLeftRadius, border: c.borderTopWidth, shadow: c.boxShadow !== "none", band: Math.round(band.height) };
+  });
+  const cols = await page.locator("[class*=gridCard]").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
+  const gap = cols.length === 2 ? Math.abs(cols[1] - cols[0]) - shape.w : null;
+  const num = await tileOf(`Pub one ${RUN}`).locator("[class*=gridNum]").first().evaluate((el) => getComputedStyle(el).color);
+  await shot(page, "p4a-stacks");
+  check(
+    "T-1. Tiles are square (radius 20, 2 px border, shadow, a 46 px band), two per row 14 px apart, with pink line numbers",
+    Math.abs(shape.w - shape.h) <= 1 && shape.radius === "20px" && shape.border === "2px" && shape.shadow && shape.band === 46 && cols.length === 2 && gap === 14 && num !== "rgb(0, 0, 0)",
+    JSON.stringify({ shape, cols, gap, num }),
+  );
+
+  // T-2: the meta and badges on each tab.
+  const pink = async (title) => (await tileOf(title).locator("[class*=gridMeta]").getAttribute("data-pink")) !== null;
+  const m = { pub: await metaOf(`Pub one ${RUN}`), priv: await metaOf(`Secret ${RUN}`), link: await metaOf(`Link only ${RUN}`) };
+  m.pinkPriv = await pink(`Secret ${RUN}`);
+  m.pinkPub = await pink(`Pub one ${RUN}`);
+  await tab("Saved").click();
+  await settle();
+  m.saved = await metaOf(`B pick ${RUN}`);
+  const bookmark = tileOf(`B pick ${RUN}`).getByRole("button", { name: `Unsave B pick ${RUN}` });
+  m.bookmark = await bookmark.isVisible();
+  await bookmark.click();
+  await settle();
+  m.unsaved = sql(`select count(*) from public.saves where user_id = '${uid}' and stack_id = '${bId}'`) === "0" && new URL(page.url()).pathname === "/profile";
+  await tileOf(`B pick ${RUN}`).getByRole("button", { name: `Save B pick ${RUN}` }).click();
+  await settle();
+  m.resaved = sql(`select count(*) from public.saves where user_id = '${uid}' and stack_id = '${bId}'`) === "1";
+  await shot(page, "p4a-saved");
+  await tab("Reposts").click();
+  await settle();
+  m.repost = await metaOf(`B pick ${RUN}`);
+  m.noNote = !(await page.getByText(`My repost note ${RUN}`).isVisible().catch(() => false)) && sql(`select note from public.reposts where user_id = '${uid}' and stack_id = '${bId}'`) === `My repost note ${RUN}`;
+  await shot(page, "p4a-reposts");
+  await tab("Drafts").click();
+  await settle();
+  m.draftMeta = await metaOf(`Gift ideas ${RUN}`);
+  m.draftBadge = (await tileOf(`Gift ideas ${RUN}`).locator("[data-kind]").innerText()).trim();
+  m.draftBand = await tileOf(`Gift ideas ${RUN}`).locator("[class*=gridStrip]").evaluate((el) => el.textContent.includes("🎁"));
+  m.untitled = (await tileOf("Untitled Stack").locator("[class*=gridEmpty]").innerText().catch(() => "")).trim();
+  await shot(page, "p4a-drafts");
+  check(
+    "T-2. Meta: the first-published date on Public Stacks, 🔒 Private and 🔗 Invite Only in pink, @handle on Saved and Reposts, Edited … on drafts; Saved's bookmark unsaves and re-saves without opening; Reposts show no note (kept); drafts show a dashed Draft badge and their theme",
+    m.pub === pubDate && m.priv === "🔒 Private" && m.link === "🔗 Invite Only" && m.pinkPriv && !m.pinkPub &&
+      m.saved === `@${handleB}` && m.bookmark && m.unsaved && m.resaved && m.repost === `@${handleB}` && m.noNote &&
+      /^Edited (just now|\d+m ago)$/.test(m.draftMeta) && m.draftBadge === "Draft" && m.draftBand && m.untitled === "No items yet",
+    JSON.stringify({ ...m, pubDate }),
+  );
+
+  // T-3: opening, and long text staying inside.
+  await tileOf(`Gift ideas ${RUN}`).click();
+  const toDraft = await page.waitForURL(new RegExp(`/drafts/${themed}`), { timeout: 10000 }).then(() => true).catch(() => false);
+  await page.goto(APP + "/profile");
+  await tabs().waitFor();
+  await settle();
+  await tileOf(`Pub one ${RUN}`).focus();
+  await page.keyboard.press("Enter");
+  const byKey = await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 }).then(() => true).catch(() => false);
+  await page.goto(APP + "/profile");
+  await tabs().waitFor();
+  await settle();
+  const long = await tileOf("Long title that keeps wrapping").evaluate((el) => {
+    const title = el.querySelector("[class*=gridTitle]"), line = el.querySelector("[class*=lineClip]");
+    return { titleLines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)), inside: el.scrollWidth <= el.clientWidth + 1, text: line.textContent, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height };
+  });
+  check(
+    "T-3. A draft tile opens the draft in the editor; Enter on a focused tile opens the Stack; a long title stays at 2 lines and long lines (with a web address) stay inside the square tile",
+    toDraft && byKey && long.titleLines <= 2 && long.inside && Math.abs(long.w - long.h) <= 1,
+    JSON.stringify({ toDraft, byKey, long }),
+  );
+
+  // T-4: a failed read says so (never the empty message); a genuinely empty tab says it's empty.
+  let failedRead = false, noEmpty = false;
+  try {
+    psql("revoke select on public.saves from authenticated", false);
+    await page.goto(APP + "/profile?tab=saved");
+    await tabs().waitFor();
+    failedRead = await page.getByText("Couldn't load your saved stacks.").isVisible();
+    noEmpty = !(await page.getByText("Nothing saved yet.").isVisible());
+    await shot(page, "p4a-failed");
+  } finally {
+    psql("grant select on public.saves to authenticated", false);
+  }
+  await page.getByRole("button", { name: "Try again" }).click();
+  const recovered = await tileOf(`B pick ${RUN}`).waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  check(
+    "T-4. With the saves read failing, Saved says Couldn't load your saved stacks. (not Nothing saved yet.), and Try again loads it once the read works; an empty Reposts says No reposts yet",
+    failedRead && noEmpty && recovered && emptyReposts,
+    JSON.stringify({ failedRead, noEmpty, recovered, emptyReposts }),
+  );
+
+  // T-5: widths: two per row and nothing sideways.
+  const widths = {};
+  for (const w of [320, 430, 1280]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.goto(APP + "/profile");
+    await tabs().waitFor();
+    widths[w] = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll("[class*=gridCard]")];
+      // Each title is whole (not cut part-way) and its first preview line shows inside the tile.
+      const whole = tiles.every((t) => {
+        const title = t.querySelector("[class*=gridTitle]"), line = t.querySelector("[class*=lineClip]"), box = t.getBoundingClientRect();
+        const lineIn = !line || line.getBoundingClientRect().bottom <= Math.min(box.bottom, t.querySelector("[class*=gridStats]").getBoundingClientRect().top) + 1;
+        // Whole lines (a long title ends in "…" after 2, by design), above the footer.
+        const tr = title.getBoundingClientRect(), lines = tr.height / parseFloat(getComputedStyle(title).lineHeight);
+        return Math.abs(lines - Math.round(lines)) < 0.1 && tr.bottom <= t.querySelector("[class*=gridStats]").getBoundingClientRect().top && lineIn;
+      });
+      return { cols: new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().left))).size, sideways: document.scrollingElement.scrollWidth > innerWidth, inside: tiles.every((t) => t.scrollWidth <= t.clientWidth + 1), whole };
+    });
+    if (w === 320) await shot(page, "p4a-320");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  check("T-5. At 320, 430 and 1280 px: two tiles per row, nothing sideways, text inside every tile, whole titles and the first line showing", Object.values(widths).every((x) => x.cols === 2 && !x.sideways && x.inside && x.whole), JSON.stringify(widths));
 }
 
 // P2-5: widths.

@@ -195,7 +195,8 @@ export async function fetchFollowList(sb: SupabaseClient, userId: string, kind: 
 }
 
 /** An author's published stacks in profile order: all of them for the author, public ones for everyone else. */
-export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | null, authorId: string) {
+/** `strict`: a failed read throws instead of coming back empty (your profile shows "Couldn't load", not "No stacks"). */
+export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | null, authorId: string, strict = false) {
   const own = viewerId === authorId;
   const query = (pub: boolean) => {
     const q = sb.from("stacks").select(STACK_SELECT).eq("author_id", authorId).eq("status", "published");
@@ -213,13 +214,15 @@ export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | n
       .order("published_at", { ascending: false });
     return byPublished.error ? await query(pub).order("published_at", { ascending: false }) : byPublished;
   };
-  const { data } = own ? await run(false) : await publicOnly(run);
+  const { data, error } = own ? await run(false) : await publicOnly(run);
+  if (error && strict) throw error;
   return withViewerState(sb, viewerId, (data ?? []) as unknown as StackRow[]);
 }
 
-async function repostRows(sb: SupabaseClient, userId: string) {
+async function repostRows(sb: SupabaseClient, userId: string, strict = false) {
   // "*" so this still works before the reposts migration adds the note column.
-  const { data } = await sb.from("reposts").select(`*, stack:stacks(${STACK_SELECT})`).eq("user_id", userId).order("created_at", { ascending: false });
+  const { data, error } = await sb.from("reposts").select(`*, stack:stacks(${STACK_SELECT})`).eq("user_id", userId).order("created_at", { ascending: false });
+  if (error && strict) throw error;
   return ((data ?? []) as unknown as { note?: string; stack: StackRow | null }[]).filter((r): r is { note?: string; stack: StackRow } => !!r.stack);
 }
 
@@ -228,19 +231,21 @@ export async function fetchReposts(sb: SupabaseClient, viewerId: string | null, 
   return withViewerState(sb, viewerId, rows.map((r) => r.stack));
 }
 
-/** Your own reposts, newest first, with the notes you added. */
-export async function fetchMyReposts(sb: SupabaseClient, viewerId: string): Promise<MyRepost[]> {
-  const rows = await repostRows(sb, viewerId);
+/** Your own reposts, newest first, with the notes you added. `strict` as in fetchAuthorStacks. */
+export async function fetchMyReposts(sb: SupabaseClient, viewerId: string, strict = false): Promise<MyRepost[]> {
+  const rows = await repostRows(sb, viewerId, strict);
   const stacks = await withViewerState(sb, viewerId, rows.map((r) => r.stack));
   return stacks.map((stack, i) => ({ stack, note: rows[i].note ?? "" }));
 }
 
-export async function fetchSaved(sb: SupabaseClient, viewerId: string) {
-  const { data } = await sb
+/** `strict` as in fetchAuthorStacks. */
+export async function fetchSaved(sb: SupabaseClient, viewerId: string, strict = false) {
+  const { data, error } = await sb
     .from("saves")
     .select(`created_at, stack:stacks(${STACK_SELECT})`)
     .eq("user_id", viewerId)
     .order("created_at", { ascending: false });
+  if (error && strict) throw error;
   const rows = (data ?? []).map((r) => (r as unknown as { stack: StackRow | null }).stack).filter((s): s is StackRow => !!s);
   return withViewerState(sb, viewerId, rows);
 }

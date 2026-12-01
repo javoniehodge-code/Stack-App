@@ -44,7 +44,7 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
+  gap: 14px;
   margin: 8px -20px -28px;
   padding: 14px 20px 28px;
   background: oklch(98% 0.02 95);

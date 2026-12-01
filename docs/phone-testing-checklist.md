@@ -118,6 +118,10 @@ Signed in, on your own Profile, with at least a website and one social link in E
    with a shadow). No Stacks, Followers or Following counts show. Turn on ⋯ › Show stack and follower counts: all three
    appear for you and on your public profile (check from another phone or a private window). Turn it off again.
 
+10. **Profile tiles (P4a):** Stacks, Saved, Reposts and Drafts show two square tiles per row like the design. Tap one: it
+    opens (a draft opens in the editor). On Saved, tap the bookmark: the tile fades without opening; tap it again to
+    re-save. Scroll each tab: nothing is cut off or spills sideways.
+
 ## Results
 
 | Phone | OS and browser | Date | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |

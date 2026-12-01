@@ -17,6 +17,10 @@ export function timeAgo(iso: string | null) {
   return Math.floor(s / 31536000) + "y";
 }
 
+/** "Nov 24": a date as the profile tiles show it (UTC, so the server and the browser agree). */
+export const shortDate = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "";
+
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
