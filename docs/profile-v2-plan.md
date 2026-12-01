@@ -144,7 +144,8 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - Added: `ProfileTabs.tsx` (the pill bar with ‹ ›, `ConnectTab`, `BucketsSoon`) and its CSS; six tabs with `?tab=buckets|connect`; the header's Connect ▾ removed on your own profile; Drafts lost its count. Removed the unused `.tabBar` style.
 - **Desktop deviation (P2-5):** the app is one 440 px column on a desktop too, so the six tabs overflow there just as on a phone (› shows). Q12's arrow-free desktop bar comes with its design pass, when the column widens.
 - Checks: `profile-tabs.e2e.mjs` 11/11 (P2-1…P2-6, P2-2b Reduce Motion, P3-1…P3-3, V visitor). Before the change it failed at the start (no tab bar). `profile-menu.e2e.mjs` 17/17 (P1a-1 now expects no Connect ▾, and failed on the old build for that reason). Screens checked at 320, 390, 430 and 1280 px against screenshots 01, 20 and 23.
-- Not run: real phones.
+- Full set on the final code (`1a0666a`), with production's PostgREST (14.5): profile-tabs 11/11, profile-menu 17/17, back 15/15, published 9/9, share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79 (with the fake Google stand-in), the 4 guard and unit tests and the 8 database tests. Build, tsc and eslint clean (0 errors).
+- Not run: real phones (steps in `docs/phone-testing-checklist.md` §8).
 
 ### P4a — Profile tiles and list rows for existing data
 
