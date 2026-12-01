@@ -21,10 +21,24 @@ export function ProfileTabs<K extends string>({ tabs, selected, onSelect }: { ta
     if (!el) return;
     setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
   }, []);
-  const reveal = useCallback((k: string, smooth: boolean) => {
-    const el = row.current?.querySelector<HTMLElement>(`[data-tab="${k}"]`);
-    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: smooth && !reduceMotion() ? "smooth" : "auto" });
+  // Scrolls the row to x, never past either end (some phone browsers overshoot and leave a gap otherwise).
+  const go = useCallback((x: number, smooth: boolean) => {
+    const el = row.current;
+    if (!el) return;
+    const left = Math.round(Math.max(0, Math.min(x, el.scrollWidth - el.clientWidth)));
+    el.scrollTo({ left, behavior: smooth && !reduceMotion() ? "smooth" : "auto" });
   }, []);
+  // Centres a tab where possible; at the ends the row stops flush with the first or last tab.
+  const reveal = useCallback(
+    (k: string, smooth: boolean) => {
+      const el = row.current;
+      const tab = el?.querySelector<HTMLElement>(`[data-tab="${k}"]`);
+      if (!el || !tab) return;
+      const r = tab.getBoundingClientRect(), box = el.getBoundingClientRect();
+      go(r.left - box.left + el.scrollLeft + r.width / 2 - el.clientWidth / 2, smooth);
+    },
+    [go],
+  );
 
   useEffect(() => {
     const el = row.current;
@@ -46,7 +60,7 @@ export function ProfileTabs<K extends string>({ tabs, selected, onSelect }: { ta
 
   const slide = (dir: 1 | -1) => {
     const el = row.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.6, behavior: reduceMotion() ? "auto" : "smooth" });
+    if (el) go(el.scrollLeft + dir * el.clientWidth * 0.6, true);
   };
 
   return (

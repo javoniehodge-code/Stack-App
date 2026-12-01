@@ -18,6 +18,7 @@
   display: flex;
   gap: 4px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 .row::-webkit-scrollbar {

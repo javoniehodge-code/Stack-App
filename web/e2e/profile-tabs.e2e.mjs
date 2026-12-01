@@ -97,6 +97,12 @@ const tab = (name, pg = page) => tabs(pg).getByRole("tab", { name, exact: true }
 const right = (pg = page) => pg.getByRole("button", { name: "Show more tabs" });
 const left = (pg = page) => pg.getByRole("button", { name: "Show earlier tabs" });
 const scrollLeft = (pg = page) => tabs(pg).evaluate((el) => Math.round(el.scrollLeft));
+// The gap between the row's ends and its first and last tabs (0 when the row stops flush at that end).
+const gaps = (pg = page) =>
+  tabs(pg).evaluate((el) => {
+    const box = el.getBoundingClientRect(), first = el.firstElementChild.getBoundingClientRect(), last = el.lastElementChild.getBoundingClientRect();
+    return { start: Math.round(first.left - box.left), end: Math.round(box.right - last.right) };
+  });
 // Whether a tab is wholly inside the visible part of the row.
 const inView = (name, pg = page) =>
   tab(name, pg).evaluate((el) => {
@@ -146,15 +152,16 @@ await settle();
   await right().click();
   const mid = await scrollLeft(); // a smooth slide hasn't finished yet
   await settle();
-  const after = { at: await scrollLeft(), l: await left().isVisible() };
+  const after = { at: await scrollLeft(), l: await left().isVisible(), gap: (await gaps()).end };
   await shot(page, "p2-2-slid");
   await left().click();
   await settle();
   const back = await scrollLeft();
+  const backGap = (await gaps()).start;
   check(
-    "P2-2. At 390 px only › shows; › slides the row about 60% of its width (smoothly) and ‹ appears; ‹ slides back",
-    before.r && !before.l && before.at === 0 && after.l && after.at > 0 && (Math.abs(after.at - Math.round(width * 0.6)) <= 2 || after.at === (await tabs().evaluate((el) => el.scrollWidth - el.clientWidth))) && mid < after.at && back === 0,
-    JSON.stringify({ before, width, mid, after, back }),
+    "P2-2. At 390 px only › shows; › slides the row about 60% of its width (smoothly), at most to Connect, flush with the end, and ‹ appears; ‹ slides back, Stacks flush with the start",
+    before.r && !before.l && before.at === 0 && after.l && after.at > 0 && (Math.abs(after.at - Math.round(width * 0.6)) <= 2 || after.at === (await tabs().evaluate((el) => el.scrollWidth - el.clientWidth))) && mid < after.at && back === 0 && after.gap === 0 && backGap === 0,
+    JSON.stringify({ before, width, mid, after, back, backGap }),
   );
 
   const ctxR = await browser.newContext({ ...phone, reducedMotion: "reduce", storageState: await ctx.storageState() });
@@ -175,12 +182,12 @@ await settle();
   const hidden = !(await inView("Connect"));
   await tab("Connect").click();
   await settle();
-  const shown = (await inView("Connect")) && (await tab("Connect").getAttribute("aria-selected")) === "true";
+  const shown = (await inView("Connect")) && (await tab("Connect").getAttribute("aria-selected")) === "true" && (await gaps()).end === 0;
   const leftHidden = !(await inView("Stacks"));
   await tab("Stacks").click({ force: true }); // under the ‹ zone's fade, as a finger would tap through the label
   await settle();
-  const leftShown = (await inView("Stacks")) && (await tab("Stacks").getAttribute("aria-selected")) === "true";
-  check("P2-3. Tapping the partly hidden Connect selects it and brings it fully into view; the same for Stacks on the left", hidden && shown && leftHidden && leftShown, JSON.stringify({ hidden, shown, leftHidden, leftShown }));
+  const leftShown = (await inView("Stacks")) && (await tab("Stacks").getAttribute("aria-selected")) === "true" && (await gaps()).start === 0;
+  check("P2-3. Tapping the partly hidden Connect selects it and brings it into view, flush with the end (no gap after it); the same for Stacks on the left", hidden && shown && leftHidden && leftShown, JSON.stringify({ hidden, shown, leftHidden, leftShown }));
 }
 
 // P2-4: each tab's content, ?tab= addresses, and the bottom navigation staying put.
