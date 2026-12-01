@@ -1,6 +1,6 @@
 // Profile v2, P5a (docs/profile-v2-plan.md): profile order with pins (PIN-1), the featured Stack's caption gone, pins on
 // your profile and visitors' (PIN-7), pins that can't be read (PIN-8), and a pinned Stack made Invite Only from its
-// Stack page dropping out (PIN-5).
+// Stack page dropping out (PIN-5), and a pinned Stack deleted from its Stack page (PIN-9).
 // The pin functions, limits, races and the featured → pin 1 copy are covered by web/supabase/tests/profile_pins*.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (pins.<run>.*@stack.test) and their Stacks, and removes them.
@@ -225,6 +225,28 @@ check(
   "PIN-5. A pinned Stack made Invite Only from its Stack page leaves the pins (the next moves up); made Public again it isn't re-pinned and sorts by its date",
   p5.pins === `${idOf("S2").slice(-4)}@1` && same(p5.pinned, ["S2"]) && same(p5.order, ["S2", "S6", "S5", "S4", "S3", "S1"]),
   JSON.stringify(p5),
+);
+
+// PIN-9: deleting pin 1 (S2) from its Stack page: the pin goes with it, the next (S3) moves up to place 1.
+psql(`insert into public.profile_pins (owner_id, stack_id, position) values ('${uid}', '${idOf("S3")}', 2)`, false);
+const slug2 = sql(`select slug from public.stacks where id = '${idOf("S2")}'`);
+const s2 = idOf("S2");
+await page.goto(APP + `/${handle}/${slug2}`);
+await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
+await page.getByRole("button", { name: "Delete stack" }).click();
+await page.getByRole("button", { name: "Tap again to delete" }).click();
+await page.waitForURL((u) => !u.pathname.endsWith(slug2), { timeout: 10000 }).catch(() => {});
+await page.waitForTimeout(1000);
+const p9 = { gone: sql(`select count(*) from public.stacks where id = '${s2}'`) === "0", pins: sql(`select string_agg(right(stack_id::text, 4) || '@' || position, ',' order by position) from public.profile_pins where owner_id = '${uid}'`) };
+await page.goto(APP + "/profile");
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await settle();
+p9.pinned = await pinnedTitles(page);
+p9.first = (await titles(page))[0];
+check(
+  "PIN-9. Deleting pin 1 from its Stack page removes its pin; the next pin moves up to place 1 and leads the profile",
+  p9.gone && p9.pins === `${idOf("S3").slice(-4)}@1` && same(p9.pinned, ["S3"]) && p9.first === "S3",
+  JSON.stringify(p9),
 );
 
 await browser.close();

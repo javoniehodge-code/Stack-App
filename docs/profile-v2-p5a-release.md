@@ -20,9 +20,10 @@ Rollback: roll the app back first, then `web/supabase/rollbacks/20261210000000_p
 the featured Stack was never changed).
 
 Locking: every pin change, including automatic unpinning when a Stack stops being Public or is deleted, holds the
-owner's profile row lock until commit, taken after the Stack's row lock, so places stay consecutive and changes can't
+owner's profile row lock until commit, always in the order Stack row, owner, pin rows (a deleted Stack's pin is removed
+by a BEFORE DELETE trigger under the owner lock, before the cascade), so places stay consecutive and changes can't
 deadlock. The app treats a missing pins table as no pins, and any other failure on your own profile as "Couldn't load".
 
 Tests (disposable databases only): `tests/profile_pins.test.sql` (PIN-3 to PIN-6),
 `tests/profile_pins_copy.test.sql` (PIN-2, on a database without the migration), `tests/profile_pins_concurrency.sh`
-(seven races, PIN-3/PIN-5b), `e2e/profile-pins.e2e.mjs` (PIN-1, PIN-5, PIN-7, PIN-8).
+(ten races, PIN-3/PIN-5b/PIN-5c), `e2e/profile-pins.e2e.mjs` (PIN-1, PIN-5, PIN-7, PIN-8, PIN-9).

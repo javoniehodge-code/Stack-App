@@ -8,6 +8,10 @@
 #   5. The same with the pin first (held) and the change second.
 #   6. A new pin order (held) while one of the pins is made Private: places stay consecutive.
 #   7. A pin (held) while a pinned Stack is deleted: places stay consecutive and another Stack can still be pinned.
+#   8–10. Deleting a pinned Stack against: an unpin, a new order, and another pinned Stack's deletion. In each, a session
+#      takes the owner lock, waits a second, then touches the pin rows, while the deletion starts in that window: the
+#      order that deadlocked when a deletion locked its pin row before the owner. No session may fail, places stay
+#      consecutive, and another Stack still pins.
 # Every session must succeed (no deadlock).
 # Disposable stack_test_* database only (local socket); its test account is removed after.
 #   profile_pins_concurrency.sh "host=/tmp port=55433 dbname=stack_test_x user=postgres"
@@ -25,7 +29,7 @@ insert into auth.users (id, email) values ('$uid', 'pinrace.$uid@stack.test');
 insert into public.profiles (id, handle, name) values ('$uid', 'pr' || left(replace('$uid', '-', ''), 12), 'Pin race') on conflict (id) do nothing;
 insert into public.stacks (author_id, title, sections, status, visibility, line_count)
 select '$uid', 'Race ' || n, '[{"label":null,"lines":[{"text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1
-  from generate_series(1, 10) n;
+  from generate_series(1, 20) n;
 SQL
 sid() { "${P[@]}" -c "select id from public.stacks where author_id = '$uid' and title = 'Race $1'"; }
 # Runs SQL as the owner (signed in), inside one transaction; $2 seconds of holding before commit.
@@ -117,5 +121,52 @@ d=$(as_owner "select public.pin_stack('$(sid 4)')" 2>&1 >/dev/null && echo ok ||
 got=$(pins)
 echo "7. pin: $(cat "$tmp/a"); delete: ${b:0:120}; pins: $mid; then pin: ${d:0:120}; pins: $got"
 [[ "$(cat "$tmp/a")" == ok && "$b" == ok && "$mid" == "Race 3@1,Race 10@2" && "$d" == ok && "$got" == "Race 3@1,Race 10@2,Race 4@3" ]] || { echo "FAIL 7"; fail=1; }
+
+# Runs as_owner in the background, writing "ok" or the error to $tmp/$1.
+bg() { local f=$1; shift; ( as_owner "$@" >/dev/null 2>"$tmp/$f.err" && echo ok || echo "failed: $(tr '\n' ' ' < "$tmp/$f.err" | head -c 160)" ) > "$tmp/$f" & }
+
+# 8. Pins: Race 11, 12, 13. Session U: unpin Race 13 (takes the owner lock), wait 1 s, unpin Race 11. Session D deletes
+#    Race 11 meanwhile.
+reset_pins 11 12 13
+s11=$(sid 11)
+bg u "select public.unpin_stack('$(sid 13)'); select pg_sleep(1); select public.unpin_stack('$s11')"
+sleep 0.4
+bg d "delete from public.stacks where id = '$s11'"
+wait
+mid=$(pins)
+e=$(as_owner "select public.pin_stack('$(sid 19)')" 2>&1 >/dev/null && echo ok || true)
+got=$(pins)
+echo "8. unpin: $(cat "$tmp/u"); delete: $(cat "$tmp/d"); pins: $mid; then pin: ${e:0:120}; pins: $got"
+[[ "$(cat "$tmp/u")" == ok && "$(cat "$tmp/d")" == ok && "$mid" == "Race 12@1" && "$e" == ok && "$got" == "Race 12@1,Race 19@2" ]] || { echo "FAIL 8"; fail=1; }
+
+# 9. Pins: Race 14, 15, 16. Session R: unpin unpinned Race 20 (takes the owner lock), wait 1 s, new order 16, 15, 14.
+#    Session D deletes Race 14 meanwhile.
+reset_pins 14 15 16
+s14=$(sid 14)
+bg r "select public.unpin_stack('$(sid 20)'); select pg_sleep(1); select public.set_pin_order(array['$(sid 16)', '$(sid 15)', '$s14']::uuid[])"
+sleep 0.4
+bg d "delete from public.stacks where id = '$s14'"
+wait
+mid=$(pins)
+e=$(as_owner "select public.pin_stack('$(sid 19)')" 2>&1 >/dev/null && echo ok || true)
+got=$(pins)
+echo "9. order: $(cat "$tmp/r"); delete: $(cat "$tmp/d"); pins: $mid; then pin: ${e:0:120}; pins: $got"
+[[ "$(cat "$tmp/r")" == ok && "$(cat "$tmp/d")" == ok && "$mid" == "Race 16@1,Race 15@2" && "$e" == ok && "$got" == "Race 16@1,Race 15@2,Race 19@3" ]] || { echo "FAIL 9"; fail=1; }
+
+# 10. Pins: Race 17, 18, 15. Session H holds the owner lock for 1.2 s (unpinning unpinned Race 20); sessions D1 and D2
+#     delete Race 17 and Race 18 meanwhile, both waiting on it.
+reset_pins 17 18 15
+s17=$(sid 17); s18=$(sid 18)
+bg h "select public.unpin_stack('$(sid 20)')" 1.2
+sleep 0.3
+bg d1 "delete from public.stacks where id = '$s17'"
+sleep 0.3
+bg d2 "delete from public.stacks where id = '$s18'"
+wait
+mid=$(pins)
+e=$(as_owner "select public.pin_stack('$(sid 19)')" 2>&1 >/dev/null && echo ok || true)
+got=$(pins)
+echo "10. hold: $(cat "$tmp/h"); delete 17: $(cat "$tmp/d1"); delete 18: $(cat "$tmp/d2"); pins: $mid; then pin: ${e:0:120}; pins: $got"
+[[ "$(cat "$tmp/h")" == ok && "$(cat "$tmp/d1")" == ok && "$(cat "$tmp/d2")" == ok && "$mid" == "Race 15@1" && "$e" == ok && "$got" == "Race 15@1,Race 19@2" ]] || { echo "FAIL 10"; fail=1; }
 
 [[ $fail == 0 ]] && echo "PASS pin races" || exit 1

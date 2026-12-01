@@ -10,7 +10,8 @@
 --
 -- Every change to an owner's pins (pin, unpin, new order, automatic unpinning and closing the gap) holds a lock on the
 -- owner's profile row until it commits, so places stay 1, 2, 3 with no gap under concurrent changes. Locks are always
--- taken in the same order, the Stack row first and then the owner's profile row, so two changes can't deadlock.
+-- taken in the same order, the Stack row first, then the owner's profile row, then pin rows, so two changes can't
+-- deadlock (a deleted Stack's pin is removed by a BEFORE DELETE trigger under the owner lock, not by the cascade).
 --
 -- The featured Stack (profiles.pinned_stack_id) becomes pin 1 where it is the owner's own published Public Stack.
 -- pinned_stack_id, pin_note and stacks.profile_position are kept as history but no longer written: their update
@@ -58,8 +59,8 @@ create trigger profile_pins_check before insert or update of owner_id, stack_id 
 create or replace function public.profile_pins_compact()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  -- The owner lock (already held by unpin_stack and the visibility trigger; taken here for a deleted Stack's pin), so
-  -- the gap is closed over every committed pin, including one added meanwhile.
+  -- The owner lock: already held on every path (unpin_stack, the visibility and delete triggers, a deleted profile);
+  -- taken again here as a safeguard, so the gap is always closed over every committed pin.
   perform 1 from public.profiles where id = old.owner_id for update;
   update public.profile_pins p set position = r.n
     from (select stack_id, row_number() over (order by position, created_at) as n
@@ -87,6 +88,22 @@ end $$;
 drop trigger if exists stacks_unpin_non_public on public.stacks;
 create trigger stacks_unpin_non_public after update of status, visibility on public.stacks
   for each row execute function public.stacks_unpin_non_public();
+
+-- A pinned Stack being deleted: take the owner lock, then remove its pin (closing the gap), before the deletion's
+-- cascade would touch the pin row. Postgres has locked the Stack's row before BEFORE DELETE triggers run, so this keeps
+-- the shared order (Stack, owner, pin rows); the cascade then finds nothing to delete.
+create or replace function public.stacks_unpin_before_delete()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.profile_pins where stack_id = old.id) then
+    perform 1 from public.profiles where id = old.author_id for update;
+    delete from public.profile_pins where stack_id = old.id;
+  end if;
+  return old;
+end $$;
+drop trigger if exists stacks_unpin_before_delete on public.stacks;
+create trigger stacks_unpin_before_delete before delete on public.stacks
+  for each row execute function public.stacks_unpin_before_delete();
 
 -- Pin one of your Stacks to the end of your pins. Pinning one that's already pinned changes nothing. Returns its place.
 create or replace function public.pin_stack(p_stack uuid)
@@ -157,8 +174,8 @@ end $$;
 
 revoke execute on function public.pin_stack(uuid), public.unpin_stack(uuid), public.set_pin_order(uuid[]) from public, anon;
 grant execute on function public.pin_stack(uuid), public.unpin_stack(uuid), public.set_pin_order(uuid[]) to authenticated;
-revoke execute on function public.profile_pins_check(), public.profile_pins_compact(), public.stacks_unpin_non_public()
-  from public, anon, authenticated;
+revoke execute on function public.profile_pins_check(), public.profile_pins_compact(), public.stacks_unpin_non_public(),
+  public.stacks_unpin_before_delete() from public, anon, authenticated;
 
 -- The featured Stack becomes pin 1, where it's the owner's own published Public Stack.
 insert into public.profile_pins (owner_id, stack_id, position)

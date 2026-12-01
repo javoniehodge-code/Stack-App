@@ -6,6 +6,8 @@ begin;
 
 drop trigger if exists stacks_unpin_non_public on public.stacks;
 drop function if exists public.stacks_unpin_non_public();
+drop trigger if exists stacks_unpin_before_delete on public.stacks;
+drop function if exists public.stacks_unpin_before_delete();
 drop function if exists public.pin_stack(uuid);
 drop function if exists public.unpin_stack(uuid);
 drop function if exists public.set_pin_order(uuid[]);
