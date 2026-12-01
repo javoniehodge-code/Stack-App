@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { FOCUSABLE } from "@/components/AuthSheet";
+import { useBackClose } from "@/lib/useBackClose";
 import type { Profile } from "@/lib/types";
 import { SocialIcon } from "@/components/SocialLinks";
 import { LINK_TYPES, SOCIAL_FIELDS } from "@/lib/socials";
@@ -14,9 +16,31 @@ const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(
  * ‹ or › at an end while tabs are hidden there. An arrow slides the row about 60% of its width; choosing a tab
  * selects it and brings it into view (centred where possible). With Reduce Motion it jumps.
  */
-export function ProfileTabs<K extends string>({ tabs, selected, onSelect }: { tabs: { key: K; label: string }[]; selected: K; onSelect: (k: K) => void }) {
+export function ProfileTabs<K extends string>({
+  tabs,
+  selected,
+  onSelect,
+  menu,
+}: {
+  /** `menu`: the tab has a ▾ menu (Stacks, Drafts), shown while it's selected; tapping it again opens the menu. */
+  tabs: { key: K; label: string; menu?: boolean }[];
+  selected: K;
+  onSelect: (k: K) => void;
+  /** The open menu (a TabMenu), placed under the selected tab. */
+  menu?: React.ReactNode;
+}) {
   const row = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
+  const [anchor, setAnchor] = useState<{ left: number; top: number } | null>(null);
+  // The menu opens under its tab (screenshots 02, 15), kept inside the page's 20 px margins.
+  useLayoutEffect(() => {
+    const tab = row.current?.querySelector<HTMLElement>(`[data-tab="${selected}"]`);
+    const box = wrap.current;
+    if (!menu || !tab || !box) return setAnchor(null);
+    const r = tab.getBoundingClientRect(), b = box.getBoundingClientRect();
+    setAnchor({ left: Math.max(20, Math.min(r.left - b.left - 4, b.width - 20 - MENU_WIDTH)), top: r.bottom - b.top + 10 });
+  }, [menu, selected]);
 
   const measure = useCallback(() => {
     const el = row.current;
@@ -66,25 +90,35 @@ export function ProfileTabs<K extends string>({ tabs, selected, onSelect }: { ta
   };
 
   return (
-    <div className={t.wrap}>
+    <div ref={wrap} className={t.wrap}>
       <div className={t.bar}>
         <div ref={row} className={t.row} role="tablist" aria-label="Profile">
-          {tabs.map(({ key, label }) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              data-tab={key}
-              aria-selected={selected === key}
-              className={t.tab}
-              onClick={() => {
-                onSelect(key);
-                reveal(key, true);
-              }}
-            >
-              {label}
-            </button>
-          ))}
+          {tabs.map(({ key, label, menu: hasMenu }) => {
+            const withMenu = hasMenu && selected === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                data-tab={key}
+                aria-selected={selected === key}
+                aria-haspopup={withMenu ? "menu" : undefined}
+                aria-expanded={withMenu ? !!menu : undefined}
+                className={t.tab}
+                onClick={() => {
+                  onSelect(key);
+                  reveal(key, true);
+                }}
+              >
+                {label}
+                {withMenu && (
+                  <svg className={t.caret} data-open={!!menu || undefined} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
         </div>
         {edges.left && (
           <button type="button" className={`${t.edge} ${t.edgeLeft}`} aria-label="Show earlier tabs" onClick={() => slide(-1)}>
@@ -97,7 +131,99 @@ export function ProfileTabs<K extends string>({ tabs, selected, onSelect }: { ta
           </button>
         )}
       </div>
+      {menu && anchor && (
+        <div className={t.menuAnchor} style={anchor}>
+          {menu}
+        </div>
+      )}
     </div>
+  );
+}
+
+// Stacks ▾ is about 290 px wide (250 in the design, which says "Private & unlisted").
+const MENU_WIDTH = 290;
+
+/**
+ * A tab's ▾ menu (Stacks ▾, Drafts ▾; 02 §1.3–1.4, 03 "Menus"): a 250 px popover. Tapping outside, Escape, Back or
+ * choosing a row closes it (Back rule 1). Focus starts on the first row, stays inside, and goes back to the tab.
+ */
+export function TabMenu({ label, onClose, children }: { label: string; onClose: () => void; children: (close: () => void) => React.ReactNode }) {
+  const close = useBackClose("tabMenu", onClose);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    return () => {
+      if (!document.activeElement || document.activeElement === document.body) opener?.focus();
+    };
+  }, []);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+      return;
+    }
+    const items = Array.from(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const step = e.key === "ArrowDown" || (e.key === "Tab" && !e.shiftKey) ? 1 : e.key === "ArrowUp" || (e.key === "Tab" && e.shiftKey) ? -1 : 0;
+    if (!step || !items.length) return;
+    e.preventDefault();
+    items[(i + step + items.length) % items.length].focus();
+  };
+  return (
+    <>
+      <div className={t.menuScrim} onClick={() => close()} aria-hidden />
+      <div ref={box} className={t.menu} role="menu" aria-label={label} onKeyDown={onKeyDown}>
+        {children(() => close())}
+      </div>
+    </>
+  );
+}
+
+/** A row in a TabMenu: an icon, the label, an optional count and a ✓ when it's the chosen list. */
+export function TabMenuRow({ icon, label, count, checked, onClick }: { icon: React.ReactNode; label: string; count?: number; checked?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      role={checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={checked}
+      className={t.menuRow}
+      data-checked={checked || undefined}
+      onClick={onClick}
+    >
+      <span className={t.menuIcon} aria-hidden>
+        {icon}
+      </span>
+      <span className={t.menuLabel}>{label}</span>
+      {count !== undefined && <span className={t.menuCount}>{count}</span>}
+      {checked !== undefined && (
+        <span className={t.menuCheck} aria-hidden>
+          {checked && (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+        </span>
+      )}
+    </button>
+  );
+}
+
+export const TabMenuDivider = () => <div className={t.menuDivider} role="separator" />;
+
+/** Show as list ☰ / Show as grid ⊞ icons for the menus. */
+export function LayoutIcon({ list }: { list: boolean }) {
+  return list ? (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <path d="M5 7h14M5 12h14M5 17h14" />
+    </svg>
+  ) : (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </svg>
   );
 }
 

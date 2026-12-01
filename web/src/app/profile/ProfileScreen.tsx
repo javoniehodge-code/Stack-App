@@ -3,31 +3,33 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/AppProviders";
-import { SearchIcon } from "@/components/icons";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
 import { plural, stackTheme, timeAgo } from "@/lib/format";
-import { useEngagement } from "@/lib/store";
+import { useEngagement, useEngagementLookup } from "@/lib/store";
 import type { DraftSummary } from "@/lib/drafts";
 import type { MyRepost, Stack } from "@/lib/types";
 import { GridCard, Tile, TileBadge } from "@/components/StackCards";
 import EditLinksSheet from "./EditLinksSheet";
 import EditProfileSheet from "./EditProfileSheet";
-import MyStacks from "./MyStacks";
+import MyStacks, { type StackList, useStackLists } from "./MyStacks";
 import ProfileMenu from "./ProfileMenu";
 import { ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
-import { BucketsSoon, ConnectTab, ProfileTabs } from "./ProfileTabs";
+import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
+import { BucketsSoon, ConnectTab, LayoutIcon, ProfileTabs, TabMenu, TabMenuDivider, TabMenuRow } from "./ProfileTabs";
+import { type Layout, useLayout } from "./useLayout";
 import p from "./Profile.module.css";
 
 export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "connect";
 
-/** Your profile's tabs (P2). Buckets is a "coming soon" tab for now (decision 9, amended Dec 1); Drafts has no count. */
-const TABS: { key: ProfileTab; label: string }[] = [
-  { key: "mine", label: "Stacks" },
+/** Your profile's tabs (P2). Buckets is a "coming soon" tab for now (decision 9, amended Dec 1); Drafts has no count.
+ * Stacks ▾ and Drafts ▾ have menus (P5b, P8). */
+const TABS: { key: ProfileTab; label: string; menu?: boolean }[] = [
+  { key: "mine", label: "Stacks", menu: true },
   { key: "buckets", label: "Buckets" },
   { key: "saved", label: "Saved" },
   { key: "reposts", label: "Reposts" },
-  { key: "drafts", label: "Drafts" },
+  { key: "drafts", label: "Drafts", menu: true },
   { key: "connect", label: "Connect" },
 ];
 /** A list that couldn't be read shows "Couldn't load", never as empty (P4a). */
@@ -37,17 +39,27 @@ type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftS
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
   const [editing, setEditing] = useState<null | "profile" | "links">(null);
+  // Stacks ▾ / Drafts ▾: open while set. The Stacks list (Public, or Private & Invite Only) lasts while you're here.
+  const [menu, setMenu] = useState<null | "mine" | "drafts">(null);
+  const [list, setList] = useState<StackList>("public");
   // The tab lives in the address (?tab=), so a refresh, or Back from a Stack opened here, comes back to it. Switching
   // replaces the current history entry instead of adding one, so it never adds steps to Back.
   const param = useSearchParams().get("tab");
   const tab = TABS.some((t) => t.key === param) ? (param as ProfileTab) : "mine";
   const selectTab = (t: ProfileTab) => {
+    // Tapping the selected Stacks or Drafts tab opens its menu (02 §1.3).
+    if (t === tab && (t === "mine" || t === "drafts")) return setMenu(t);
+    setMenu(null);
     const url = new URL(window.location.href);
     if (t === "mine") url.searchParams.delete("tab");
     else url.searchParams.set("tab", t);
     // Null state: Next then records the new address as its own and updates useSearchParams (as in Explore).
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   };
+
+  const lists = useStackLists(data?.mine ?? []);
+  const [stacksLayout, setStacksLayout] = useLayout(viewer?.id ?? "", "mine");
+  const [draftsLayout, setDraftsLayout] = useLayout(viewer?.id ?? "", "drafts");
 
   if (!viewer || !data) {
     return (
@@ -71,15 +83,49 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       </ProfileBar>
       <div className={p.scroll}>
         <ProfileHero profile={viewer} stackCount={data.mine.length} followers={data.counts.followers} following={data.counts.following} />
-        <ProfileTabs tabs={TABS} selected={tab} onSelect={selectTab} />
+        <ProfileTabs
+          tabs={TABS.map((t) => (t.key === "mine" && list === "hidden" ? { ...t, label: "🔒 Private" } : t))}
+          selected={tab}
+          onSelect={selectTab}
+          menu={
+            menu === "mine" && tab === "mine" ? (
+              <TabMenu label="Stacks" onClose={() => setMenu(null)}>
+                {(close) => (
+                  <>
+                    {(["public", "hidden"] as const).map((l) => (
+                      <TabMenuRow
+                        key={l}
+                        icon={l === "public" ? "🌐" : "🔒"}
+                        label={l === "public" ? "Public" : "Private & Invite Only"}
+                        count={lists[l].length}
+                        checked={list === l}
+                        onClick={() => {
+                          setList(l);
+                          close();
+                        }}
+                      />
+                    ))}
+                    <TabMenuDivider />
+                    <LayoutRow layout={stacksLayout} set={setStacksLayout} close={close} />
+                  </>
+                )}
+              </TabMenu>
+            ) : menu === "drafts" && tab === "drafts" ? (
+              <TabMenu label="Drafts" onClose={() => setMenu(null)}>
+                {(close) => <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />}
+              </TabMenu>
+            ) : null
+          }
+        />
         <div>
           {(["mine", "saved", "reposts", "drafts"] as const).includes(tab as ProfileList) && data.failed.includes(tab as ProfileList) ? (
             <ReadFailed what={{ mine: "your stacks", saved: "your saved stacks", reposts: "your reposts", drafts: "your drafts" }[tab as ProfileList]} />
           ) : (
             <>
-              {tab === "drafts" && <Drafts drafts={data.drafts} />}
+              {tab === "drafts" && <Drafts drafts={data.drafts} layout={draftsLayout} />}
               {tab === "saved" && <Saved saved={data.saved} />}
-              {tab === "mine" && <MyStacks profile={viewer} stacks={data.mine} />}
+              {/* Keyed by list, so switching lists clears the search. */}
+              {tab === "mine" && <MyStacks key={list} profile={viewer} stacks={lists[list]} list={list} layout={stacksLayout} />}
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}
@@ -91,6 +137,21 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       {editing === "profile" && <EditProfileSheet onClose={() => setEditing(null)} />}
       {editing === "links" && <EditLinksSheet onClose={() => setEditing(null)} />}
     </main>
+  );
+}
+
+/** Show as list / Show as grid, in Stacks ▾ and Drafts ▾. */
+function LayoutRow({ layout, set, close }: { layout: Layout; set: (l: Layout) => void; close: () => void }) {
+  const toList = layout === "grid";
+  return (
+    <TabMenuRow
+      icon={<LayoutIcon list={toList} />}
+      label={toList ? "Show as list" : "Show as grid"}
+      onClick={() => {
+        set(toList ? "list" : "grid");
+        close();
+      }}
+    />
   );
 }
 
@@ -109,11 +170,11 @@ function ReadFailed({ what }: { what: string }) {
 
 /** Your drafts as tiles (P4a; screenshot 14): the band in the chosen theme, a dashed Draft badge, the first lines and
  * when it was last edited. Tapping one opens it in the editor. Deleting is in Manage stacks until P6/P7. */
-function Drafts({ drafts }: { drafts: DraftSummary[] }) {
+function Drafts({ drafts, layout }: { drafts: DraftSummary[]; layout: Layout }) {
   const router = useRouter();
-  if (drafts.length === 0) return <div className={cards.empty}>No drafts yet.</div>;
+  if (drafts.length === 0) return <div className={cards.empty}>No drafts. Anything you start and leave lands here.</div>;
   return (
-    <div className={p.tileGrid}>
+    <div className={layout === "list" ? p.rowList : p.tileGrid}>
       {drafts.map((d) => {
         const theme = d.theme ?? stackTheme({ title: d.title || "Untitled Stack" });
         const when = timeAgo(d.updatedAt);
@@ -128,6 +189,7 @@ function Drafts({ drafts }: { drafts: DraftSummary[] }) {
             count={plural(d.lineCount, "line")}
             meta={`Edited ${when === "just now" ? when : `${when} ago`}`}
             onOpen={() => router.push(`/drafts/${d.id}`)}
+            row={layout === "list"}
           />
         );
       })}
@@ -154,29 +216,25 @@ function RepostTile({ stack }: { stack: Stack }) {
   return <GridCard stack={stack} repost />;
 }
 
-/** Your saved stacks as tiles (P4a; screenshot 21), each with a bookmark that unsaves (and saves again). */
+/** Your saved stacks as tiles (P4a; screenshot 21). A tile's bookmark unsaves it and it goes, with "Removed from Saved"
+ * (P12; #21b). Search shows from 7 saved stacks. */
 function Saved({ saved }: { saved: Stack[] }) {
-  const [filter, setFilter] = useState("");
-  const f = filter.trim().toLowerCase();
-  const rows = saved.filter((x) => !f || x.title.toLowerCase().includes(f) || ("@" + x.author.handle).includes(f) || x.author.name.toLowerCase().includes(f));
+  const [query, setQuery] = useState("");
+  const engagementOf = useEngagementLookup();
+  const rows = saved.filter((st) => engagementOf(st).saved);
+  const searching = rows.length >= SEARCH_FROM;
+  const shown = searching ? rows.filter((st) => matchesQuery(st, query)) : rows;
   return (
     <>
-      {saved.length > 0 && (
-        <div className={p.filterWrap}>
-          <label className={p.filter}>
-            <SearchIcon size={14} color="var(--muted-56)" width={2.2} />
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter saved stacks" aria-label="Filter saved stacks" />
-          </label>
-        </div>
-      )}
-      {rows.length > 0 && (
+      {searching && <SearchBox value={query} onChange={setQuery} placeholder="Search saved stacks" />}
+      {shown.length > 0 && (
         <div className={p.tileGrid}>
-          {rows.map((st) => (
+          {shown.map((st) => (
             <GridCard key={st.id} stack={st} saved />
           ))}
         </div>
       )}
-      {rows.length === 0 && <div className={cards.empty}>{saved.length === 0 ? "Nothing saved yet." : "No saved stacks match."}</div>}
+      {shown.length === 0 && (rows.length > 0 ? <NoMatch query={query} /> : <div className={cards.empty}>Nothing saved yet.</div>)}
     </>
   );
 }

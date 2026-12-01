@@ -25,19 +25,26 @@ function subscribe(l: () => void) {
 }
 const getVersion = () => version;
 
+const engagementOf = (stack: Stack): Engagement =>
+  engagement.get(stack.id) ?? {
+    liked: stack.liked,
+    saved: stack.saved,
+    likes: stack.likes_count,
+    saves: stack.saves_count,
+    reposted: !!stack.reposted,
+    reposts: stack.reposts_count ?? 0,
+    repostNote: stack.repost_note ?? "",
+  };
+
 export function useEngagement(stack: Stack): Engagement {
   useSyncExternalStore(subscribe, getVersion, getVersion);
-  return (
-    engagement.get(stack.id) ?? {
-      liked: stack.liked,
-      saved: stack.saved,
-      likes: stack.likes_count,
-      saves: stack.saves_count,
-      reposted: !!stack.reposted,
-      reposts: stack.reposts_count ?? 0,
-      repostNote: stack.repost_note ?? "",
-    }
-  );
+  return engagementOf(stack);
+}
+
+/** Same as useEngagement, for a list of stacks (say, Saved dropping the ones unsaved in this session). */
+export function useEngagementLookup() {
+  useSyncExternalStore(subscribe, getVersion, getVersion);
+  return engagementOf;
 }
 
 export function setEngagement(id: string, e: Engagement) {

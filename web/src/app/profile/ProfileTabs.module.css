@@ -1,6 +1,7 @@
 /* Profile v2 P2/P3: the tab bar, the Connect tab and the Buckets tab (03-VISUAL-SPEC "Tab bar", "Connect card"). */
 
 .wrap {
+  position: relative;
   padding: 14px 20px 14px;
   border-bottom: 1px solid var(--line);
 }
@@ -36,6 +37,18 @@
   color: oklch(22% 0.04 300);
   background: none;
   cursor: pointer;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* The ▾ on Stacks and Drafts (11 px), turned while the menu is open. */
+.caret {
+  transition: transform 0.15s;
+}
+.caret[data-open] {
+  transform: rotate(180deg);
 }
 .tab[aria-selected="true"] {
   background: oklch(22% 0.04 300);
@@ -166,4 +179,72 @@
   margin-top: 6px;
   font-size: 13px;
   color: oklch(45% 0.015 300);
+}
+
+/* Stacks ▾ / Drafts ▾ (03 "Menus"): a 250 px popover (wider when a label needs it), radius 20, 2 px ink border, 4px 4px 0 shadow, 6 px padding.
+   Rows 14/800 with an icon, a count and a ✓; the chosen list's row is pink. */
+/* At least 250 px; wider so "Private & Invite Only" stays on one line. */
+.menuAnchor {
+  position: absolute;
+  z-index: 30;
+  min-width: 250px;
+}
+.menuScrim {
+  position: fixed;
+  inset: 0;
+}
+.menu {
+  position: relative;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 20px;
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.menuRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: none;
+  font-size: 14px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  text-align: left;
+  cursor: pointer;
+}
+.menuRow[data-checked] {
+  background: oklch(95% 0.04 350);
+}
+.menuRow:focus-visible {
+  outline: 3px solid oklch(55% 0.22 350);
+  outline-offset: -3px;
+}
+.menuIcon {
+  width: 22px;
+  display: flex;
+  justify-content: center;
+  font-size: 17px;
+}
+.menuLabel {
+  flex: 1;
+  white-space: nowrap;
+}
+.menuCount {
+  color: oklch(48% 0.02 300);
+}
+.menuCheck {
+  width: 16px;
+  color: oklch(55% 0.22 350);
+  display: flex;
+}
+.menuDivider {
+  height: 1px;
+  margin: 6px 12px;
+  background: var(--line);
 }
