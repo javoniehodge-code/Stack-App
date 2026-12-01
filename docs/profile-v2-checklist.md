@@ -8,7 +8,7 @@
 - [x] P1a Owner header/menu and existing destinations: the ⋯ menu with Edit profile, Share profile, Account and sign-in, Blocked accounts and Log out; the share card's Public count. `profile-menu.e2e.mjs` 12/12 (with P1a-4b, Tab kept inside the menu); full set passed before that fix. Connect ▾ stays until P2/P3; Notifications, remix, Help and Terms are P1b.
 - [x] P1b Settings: the remix switch (migration `20261208000000_allow_remix`, applied to production Dec 1; PR #87 deployed). Notifications, Help center and Terms stay out of the menu until they have real destinations (decided Dec 1).
 - [x] P2/P3 Tabs and Connect with real data (built Dec 1; Buckets is a "coming soon" tab, owner only). `profile-tabs.e2e.mjs` 11/11, `profile-menu.e2e.mjs` 17/17. Real-phone checks pending.
-- [ ] P3b Edit links redesign (handoff Dec 1): in progress. Needs a production migration (your go-ahead). Real-phone checks pending.
+- [x] P3b Edit links redesign (handoff Dec 1): migration `20261209000000_profile_links` applied to production Dec 1; PR #90 merged. `profile-tabs.e2e.mjs` 26/26, `edit-links-strict.e2e.mjs` (next dev) 1/1. Real-phone checks pending (phone checklist §8 step 8).
 - [ ] P4a Tiles/list rows for existing Stack, Saved, Repost and draft data.
 - P4b removed: buckets are removed for now (decided Nov 30), so there is nothing to build.
 - [ ] P5a Three Public pins, legacy-feature migration, atomic eligibility and profile-only ordering.

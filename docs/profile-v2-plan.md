@@ -188,7 +188,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - EL-11: a visitor's Connect ▾ shows the custom headings. The P2/P3 checks (with P3-1's new order) and P2-7's Back paths keep passing.
 - The new app on the database before the migration: profiles and Connect show as before (the old single link included); only saving custom links fails.
 
-**Status: P3b redesign built Dec 1; needs the production migration before its app deploy** (`docs/profile-v2-p3b-release.md`).
+**Status: P3b redesign delivered Dec 1.** Migration `20261209000000_profile_links` applied to production (with the go-ahead, after a read-only preflight; the one old link copied), then PR #90 merged (`docs/profile-v2-p3b-release.md`).
 
 - Reused: `useBackClose` (Back is Cancel), `SOCIAL_FIELDS` (reordered, with the handoff's tile colours), `SocialIcon` glyphs, `socialLinks()`, `profileLinks()` and the Connect card (shared `LinkTile`), `fetchProfile`, `useToast`.
 - Added: `EditLinksSheet.tsx` and `EditLinks.module.css`; `LINK_TYPES`, `profileLinkList()`, `linkAddressOk()`, `cleanLinkAddress()`, `guessLinkType()` and `toHandle()` in `lib/socials.ts`; the migration, its rollback and two database tests. Edit profile lost its links mode (it was only reachable from Connect).
@@ -200,7 +200,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - New checks EL-12 (handles), EL-13 (destinations), EL-14 (focus), EL-15 (save held past closing and Log out: stays logged out, no toast, no navigation). All four failed on the build before the fixes and pass after: `profile-tabs.e2e.mjs` 26/26, `profile-menu.e2e.mjs` 17/17. The copy test gained a query-and-fragment link, an explicit `http://` and a `/` inside a query; it failed on the earlier migration and passes now, with `profile_links.test.sql`, on a fresh test database.
 - Full set: started on `eaaf3f2` (before the review fixes) and stopped after 12 suites, all passing, to rebuild for the fixes; not re-run, as agreed.
 - **Strict Mode fix (PR #90 review, Dec 1):** in development, React Strict Mode runs each effect's setup, cleanup and setup again. The sheet's unmount cleanup cleared its owner guard, and nothing set it again, so every save there counted as stale: the save reached the database, but the sheet stayed open with no toast. The production build runs effects once, so the production-build tests didn't see it. The guard is now set in an effect's setup and cleared in its cleanup, keyed on the account id, so Log out, another account and unmount still clear it. New check EL-16 (`edit-links-strict.e2e.mjs`, run against `next dev`; it refuses a production server) failed before the fix (`closed: false`, no toast, the links saved) and passes after. On the rebuilt production app: `profile-tabs.e2e.mjs` 26/26, with the delayed-save EL-15. Strict Mode stays on (Next's default for the app router).
-- Not run: real phones; production (no migration applied).
+- Not run: real phones.
 
 ### P4a — Profile tiles and list rows for existing data
 

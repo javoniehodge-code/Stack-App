@@ -28,6 +28,14 @@ P3b needs one database migration, `web/supabase/migrations/20261209000000_profil
 - **Column update grants for `authenticated`** today: allow_remix, bio, featured_link_label, featured_link_url, handle, name, pin_note, pinned_stack_id, show_follow_counts, socials. The migration adds `links`.
 - **Expected after applying:** 1 profile with one item in `links`; 0 profiles with an old link and an empty list.
 
+## Applied to production (Dec 1, with the go-ahead)
+- The migration's SQL, exactly as in PR #90, ran in one transaction together with its `supabase_migrations.schema_migrations` record (`20261209000000`, `profile_links`).
+- **Read-only checks afterwards:**
+  - It's recorded, and no profile has a missing or non-list `links`.
+  - 1 profile has links: the old link, copied as a newsletter (a 10-character heading, the address without a scheme).
+  - 0 profiles have an old link but an empty list, and the old columns are kept (1 profile).
+  - The check and both functions exist. `authenticated` may update `links`; `anon` may not.
+
 ## Checking it worked (read-only)
 - `select count(*) from public.profiles where featured_link_url is not null and links = '[]'::jsonb;` equals the skipped count from the preflight.
 - `select conname from pg_constraint where conname = 'profiles_links_valid';` gives one row.
