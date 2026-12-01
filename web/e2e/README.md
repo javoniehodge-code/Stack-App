@@ -143,4 +143,6 @@ It also checks that the real target passes `--verify-only` without writing, and 
 
 The database checks are `supabase/tests/drafts.test.sql`.
 
+`supabase/tests/allow_remix.test.sql` (Profile v2 P1b) checks that turning off "Allow others to remix your stacks" stops remixes being recorded, counted or notified (through `publish_draft` and `save_stack`), and that only the owner can change it. It needs migration `20261208000000_allow_remix` and rolls back.
+
 `supabase/tests/share_update_retired.test.sql` (create flow v4 V9) checks that edits, including an older app's Save & share, never move a Stack in For you, Following or the profile, and leave the stored share history alone. It runs in one transaction and rolls back: `psql "host=/tmp port=55433 dbname=stack_test_x user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/share_update_retired.test.sql`.

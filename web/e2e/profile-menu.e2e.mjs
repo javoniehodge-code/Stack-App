@@ -141,10 +141,10 @@ await more().waitFor();
   const radius = await menu().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   await shot("p1a-2-menu");
   // Group labels are uppercase in CSS (ACCOUNT, PRIVACY); the row icons are emoji or an SVG.
-  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Blocked accounts 1 › Log out";
+  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Allow others to remix your stacks Blocked accounts 1 › Log out";
   check(
-    "P1a-2. ⋯ opens a sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Blocked accounts (1); then Log out; rows at least 50 px; no Notifications, remix, Help or Terms yet",
-    text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/\s+/g, " ").trim() === expected && rows.every((r) => r.h >= 50) && !/Notifications|remix|Help|Terms/.test(text) && radius === "28px" && scrim !== "rgba(0, 0, 0, 0)",
+    "P1a-2. ⋯ opens a sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Allow others to remix your stacks (P1b) and Blocked accounts (1); then Log out; rows at least 50 px; no Notifications, remix, Help or Terms yet",
+    text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/\s+/g, " ").trim() === expected && rows.every((r) => r.h >= 50) && !/Notifications|Help|Terms/.test(text) && radius === "28px" && scrim !== "rgba(0, 0, 0, 0)",
     JSON.stringify({ text, rows, scrim, radius }),
   );
 }
@@ -341,6 +341,91 @@ await more().waitFor();
   await page.keyboard.press("Escape");
 }
 
+// P1b: "Allow others to remix your stacks".
+{
+  const sw = () => menu().getByRole("switch", { name: /Allow others to remix your stacks/ });
+  const look = () => sw().evaluate((el) => ({ on: el.getAttribute("aria-checked"), bg: getComputedStyle(el.querySelector("[data-on]")).backgroundColor, h: Math.round(el.getBoundingClientRect().height) }));
+  const saved = () => sql(`select allow_remix from public.profiles where id = '${uid}'`);
+  const remixShown = async (pg, path) => {
+    await pg.goto(APP + path);
+    await pg.getByText(`Pub one ${RUN}`).first().waitFor({ timeout: 10000 });
+    await pg.waitForTimeout(300);
+    return pg.getByRole("button", { name: /^Remix/ }).isVisible();
+  };
+  const stackPath = `/s/${sql(`select id from public.stacks where author_id = '${uid}' and title = 'Pub one ${RUN}'`)}`;
+  const ctxOut = await browser.newContext(phone);
+  const out = await ctxOut.newPage();
+
+  // P1b-1: on by default (pink); tapping the row turns it off (grey), saved and kept after a refresh; on again.
+  await page.goto(APP + "/profile");
+  await more().waitFor();
+  await openMenu();
+  const first = await look();
+  await shot("p1b-1-on");
+  await menu().getByText("Allow others to remix your stacks").click();
+  await page.waitForTimeout(800);
+  const off = await look();
+  const offSaved = saved();
+  await shot("p1b-1-off");
+  await page.reload();
+  await more().waitFor();
+  await openMenu();
+  const afterRefresh = (await look()).on;
+  // P1b-4 while off: no Remix for B or a signed-out visitor; never on your own Stack.
+  const offB = await remixShown(pageB, stackPath);
+  const offOut = await remixShown(out, stackPath);
+  // P1b-2: the switch by keyboard: focus it, Space turns it back on.
+  await sw().focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(800);
+  const byKey = await look();
+  const onSaved = saved();
+  const onB = await remixShown(pageB, stackPath);
+  const onOut = await remixShown(out, stackPath);
+  const own = await remixShown(page, stackPath);
+  await ctxOut.close();
+  check(
+    "P1b-1. PRIVACY has Allow others to remix your stacks with a switch, on by default (pink, white knob); tapping the row turns it off (grey), it's saved, and a refresh keeps it",
+    first.on === "true" && first.bg !== off.bg && off.on === "false" && offSaved === "f" && afterRefresh === "false" && first.h >= 50,
+    JSON.stringify({ first, off, offSaved, afterRefresh }),
+  );
+  check("P1b-2. The switch is a switch with its state announced; Space turns it back on, and that's saved", byKey.on === "true" && onSaved === "t", JSON.stringify({ byKey, onSaved }));
+  check(
+    "P1b-4. With it off, another account and a signed-out visitor see no Remix on your Stack page; with it on, they do; you never see Remix on your own Stack",
+    !offB && !offOut && onB && onOut && !own,
+    JSON.stringify({ offB, offOut, onB, onOut, own }),
+  );
+
+  // P1b-3: a failed save puts the switch back and says so.
+  await page.goto(APP + "/profile");
+  await more().waitFor();
+  await page.route("**/rest/v1/profiles*", (r) => (r.request().method() === "PATCH" ? r.abort("internetdisconnected") : r.fallback()));
+  await openMenu();
+  await menu().getByText("Allow others to remix your stacks").click();
+  const told = await page.getByText("Couldn't save. Try again.").first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(300);
+  // Visible means on top: at the message's own centre, the topmost element is the message (or inside it), and it's in
+  // the window; not merely present behind the menu's backdrop.
+  const seen = await page.evaluate(() => {
+    const els = [...document.querySelectorAll("body *")].filter((el) => el.childElementCount === 0 && el.textContent.trim() === "Couldn't save. Try again.");
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { inMenu: !!el.closest("[role=dialog]"), onTop: !!top && (el === top || el.contains(top) || top.contains(el)), inView: r.top >= 0 && r.bottom <= window.innerHeight && r.width > 0 };
+    });
+  });
+  const visible = seen.some((x) => x.onTop && x.inView);
+  await shot("p1b-3-failed");
+  const back = (await look()).on;
+  await page.unroute("**/rest/v1/profiles*");
+  await page.keyboard.press("Escape");
+  check(
+    "P1b-3. A failed save puts the switch back (still on) and says Couldn't save. Try again. where it can be seen: on top, in the window, not behind the open menu",
+    told && visible && back === "true" && saved() === "t",
+    JSON.stringify({ told, seen, back, saved: saved() }),
+  );
+}
+
 // P1a-5: Log out goes Home with "Logged out". With the server call failing (offline), Supabase still ends the session on
 // this device, so it's the same log out, and Profile then asks to sign in; never "Couldn't log out" while signed out.
 {
@@ -381,6 +466,52 @@ await more().waitFor();
   await more().waitFor({ timeout: 15000 });
   const online = await logOut(false);
   check("P1a-5b. Log out: Home, Logged out, and Profile asks to sign in", online.toast && !online.wrong && online.home && online.gate, JSON.stringify(online));
+}
+
+// P1b-8: a remix save that finishes after Log out is ignored: the app stays signed out.
+{
+  const email = created[0];
+  // Auth sends one code per address every 30 s, and P1a-5 just asked for one.
+  await page.waitForTimeout(31000);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await more().waitFor({ timeout: 15000 });
+  let release;
+  const held = new Promise((r) => (release = r));
+  let caught = false;
+  await page.route("**/rest/v1/profiles*", async (r) => {
+    if (r.request().method() !== "PATCH") return r.fallback();
+    caught = true;
+    await held;
+    await r.continue().catch(() => {});
+  });
+  await openMenu();
+  await menu().getByText("Allow others to remix your stacks").click();
+  await page.waitForTimeout(300);
+  await menu().getByRole("button", { name: "Log out" }).click();
+  await page.getByText("Logged out").waitFor({ timeout: 5000 }).catch(() => {});
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  release();
+  await page.waitForTimeout(1500);
+  await page.unroute("**/rest/v1/profiles*");
+  // Signed out, in the app as it is (no reload): + asks to sign in instead of opening the editor, and Profile asks too.
+  await page.getByRole("link", { name: "Create a stack" }).click();
+  const asked = await page.getByRole("button", { name: "Continue with email" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  const editor = await page.getByLabel("Title", { exact: true }).isVisible().catch(() => false);
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Profile", exact: true }).click().catch(() => {});
+  const gate = await page.getByText("Sign in to see your profile").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  await shot("p1b-8-after");
+  check(
+    "P1b-8. A remix save held until after Log out, then released: the app stays signed out (+ asks to sign in instead of opening the editor; Profile asks to sign in)",
+    caught && asked && !editor && gate,
+    JSON.stringify({ caught, asked, editor, gate, at: new URL(page.url()).pathname }),
+  );
 }
 
 await browser.close();

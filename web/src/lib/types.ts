@@ -30,7 +30,13 @@ export type Line = {
 export type PickLink = { url: string; name?: string };
 export type Section = { label: string | null; lines: Line[] };
 
-export type Author = { id: string; handle: string; name: string };
+export type Author = {
+  id: string;
+  handle: string;
+  name: string;
+  /** Whether others may remix this author's Stacks (P1b). Read on the Stack page only; missing means allowed. */
+  allow_remix?: boolean;
+};
 
 export type Comment = {
   id: string;
@@ -105,6 +111,8 @@ export type Profile = {
   featured_link_url: string | null;
   /** Whether the profile shows follower and following counts. Missing (hidden) before the edit_published_stacks migration. */
   show_follow_counts?: boolean;
+  /** "Allow others to remix your stacks" (P1b). Missing (allowed) before the allow_remix migration. */
+  allow_remix?: boolean;
 };
 
 /** A draft being edited in the create screen. */
