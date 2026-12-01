@@ -278,6 +278,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - S-2: Saved with 7 or more shows "Search saved stacks" the same way. Tapping a bookmark removes the tile at once and toasts "Removed from Saved"; at 6 the search box goes. A failed unsave brings the tile back.
 - Drafts empty text: "No drafts. Anything you start and leave lands here."
 
+**Status: menus, list view and search built Dec 1 (branch `menus-search`).** Phone check pending. No full set: no database change; the code changed only in the profile, the tile (also on visitors' profiles) and the engagement store. On `ecae5d5`: profile-tabs 44/44 (M-1 to M-4, S-1, S-2 new; T-2 updated for the private list and the tile leaving Saved), profile-menu 17/17, back 15/15, drafts 32/32, cards 22/22, published 9/9, edit-publish 14/14, picks 45/45, share-update 4/4, links 9/9. Stacks ▾ is about 290 px wide (250 in the design), so "Private & Invite Only" stays on one line.
+
 ### P6 — Tile actions and pinned-only Move
 
 **Outcome:** long-press/right-click/keyboard ⋯ opens Move, Pin to top/Unpin, Share and confirmed Delete; only pins can move. Pair the menu with the P5a writes. Ship accessible reorder in the same slice, reusing create-flow gesture lessons without importing editor state/history into profile code.
