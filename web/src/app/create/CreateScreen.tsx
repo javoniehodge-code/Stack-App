@@ -881,6 +881,8 @@ export default function CreateScreen({
   // Focus the field that was just added or selected, with the cursor at the end.
   // A new Stack (or a draft with nothing in it yet) opens with the caret in the title.
   const focusId = useRef<string | null>(opening.fresh ? "title" : null);
+  /** When a pick last acted on a key-229 Return, so the same press's own Enter, if one follows, is ignored. */
+  const lastReturn = useRef(0);
   useEffect(() => {
     const id = focusId.current;
     if (!id) return;
@@ -2505,12 +2507,17 @@ export default function CreateScreen({
                             return moveLine(l.id, e.key === "ArrowUp" ? -1 : 1);
                           }
                           if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                            // An iPhone's return in a just-opened empty field (caps on) can arrive as key 229: let it
-                            // through, so its input event (below) moves on, instead of only turning caps off.
-                            if (!isReturnKey(e) && !e.shiftKey) return;
                             e.preventDefault();
                             // Shift+Enter does nothing: picks have no line breaks.
                             if (e.shiftKey) return;
+                            // Key 229 can be a keyboard finishing a word (IME, iPhone): ignored, as the real Enter
+                            // follows. In an empty field there's no word, so it's Return: an iPhone sends only 229 for
+                            // the first return in a just-opened empty field (caps on).
+                            const k229 = !isReturnKey(e);
+                            if (k229 && e.currentTarget.value !== "") return;
+                            // The same press's own Enter, after a 229 we acted on.
+                            if (!k229 && Date.now() - lastReturn.current < 150) return;
+                            if (k229) lastReturn.current = Date.now();
                             return enterLine(sec.id, l, field);
                           }
                           if (!isBackspaceOnEmpty(e)) return;
