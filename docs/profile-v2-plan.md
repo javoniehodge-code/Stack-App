@@ -304,6 +304,14 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 Use the agreed speed workflow: run the regression and affected suites after a small fix, reuse one healthy environment/build per code version, and run the broader relevant set once on the final version. Start with two independent browser workers when useful. Serialize migrations, rollback and shared fixtures. Before/after proof is focused on non-obvious regressions rather than rebuilding every old version. Preserve owner-access, atomicity, late-response, conflict and duplicate-prevention coverage. Do not rerun create-flow suites for this documentation-only import.
 
+**Faster defaults (agreed Dec 1, after PR #91):**
+- **Small visual or styling changes** (colours, sizes, spacing, copy): run only the affected suites (usually the profile ones); no full set and no fails-on-old-code proof. A screenshot compared with the design is the evidence.
+- **The full set is for changes to data, saving, sign-in or navigation**, run once, after the user's phone check of the preview, so a follow-up fix doesn't restart it.
+- **Fails-on-old-code proof is for bugs and behaviour** (saving, permissions, late responses, Back), where a test that passes for the wrong reason would hide a broken feature.
+- **Docs:** one status line per change in the plan and the checklist, not a full write-up. Release docs for migrations stay complete.
+- **Send the preview link** whenever something needs a phone check and isn't live yet.
+- The user can still ask for the full workflow on anything risky.
+
 Any pin/bulk-delete/settings migration gets local upgrade and rollback verification, exact release order, read-only production verification and a separately authorized rollout. This handoff does not apply migrations, mutate live profiles or start implementation.
 
 ## Prompt when ready to start
