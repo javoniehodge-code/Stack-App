@@ -107,6 +107,13 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - P1b-7: the migration applies to the test database (every profile on), its rollback removes the column, grant and trigger, and it applies again.
 - P1a's checks keep passing (the menu's PRIVACY group now has two rows; Tab still stays inside).
 
+**Status: P1b built Dec 1; needs the production migration before its app deploy** (`docs/profile-v2-p1b-release.md`).
+
+- Migration `20261208000000_allow_remix.sql` and its rollback; upgrade, rollback and two re-applies on the test database. `allow_remix.test.sql` passes, and fails with the trigger dropped (2 links, counts and notifications).
+- The menu's switch (`ProfileMenu.tsx`), the Stack page's Remix hidden when off (`DetailScreen.tsx`), and the setting read tolerantly (`fetchProfile`, `fetchStack`): the new app on the database before the migration passed all of P1a.
+- Full set on the final code, with production's PostgREST (14.5): profile-menu 16/16, allow_remix (database), back 15/15, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the other 7 database tests. Build, tsc and eslint (0 errors, 3 earlier warnings).
+- Not run: real phones; production (no migration applied).
+
 ### P2 + P3 — Tabs and Connect
 
 **Outcome:** five owner tabs (Stacks, Saved, Reposts, Drafts, Connect), reachable by arrows/scroll, with Connect showing actual profile links and Edit links. Deliver the tab shell and Connect together so no new tab is a dead end. Existing Stacks/Saved/Reposts/Drafts keep working while their tiles change later.
