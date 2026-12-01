@@ -381,6 +381,52 @@ check(
   JSON.stringify({ composed, blankForIme, afterIme }),
 );
 
+// V2-10c (Dec 1, iPhone): a return that iOS reports as key 229 (not composing). In a just-opened empty field with caps
+// on, the first return arrives only as 229; from D's empty subheading one such return adds a pick (it used to take two).
+// If the same press's own Enter follows, it's ignored. With text in the field, 229 alone does nothing (a keyboard
+// finishing a word) and the Enter after it acts once: heading → subheading, as before.
+const iphoneReturn = (andEnter) =>
+  page.evaluate((both) => {
+    const el = document.activeElement;
+    const down = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    Object.defineProperty(down, "keyCode", { get: () => 229 });
+    el.dispatchEvent(down);
+    if (both) document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true }));
+  }, andEnter);
+await page.getByText("D", { exact: true }).click();
+await page.waitForTimeout(150);
+await page.getByRole("textbox", { name: "Item subheading" }).click();
+await iphoneReturn(false);
+await page.waitForTimeout(150);
+const ios = { empty: (await picks()).join("|"), emptyCaret: (await caret()).label };
+await press("Enter");
+ios.closed = (await picks()).join("|");
+await page.waitForTimeout(200);
+await page.getByText("D", { exact: true }).click();
+await page.waitForTimeout(150);
+await page.getByRole("textbox", { name: "Item subheading" }).click();
+await iphoneReturn(true);
+await page.waitForTimeout(150);
+ios.emptyBoth = (await picks()).join("|");
+await press("Enter");
+await page.waitForTimeout(200);
+await page.getByText("D", { exact: true }).click();
+await page.waitForTimeout(150);
+await press("End");
+await iphoneReturn(false);
+await page.waitForTimeout(150);
+ios.textOnly = (await caret()).label;
+await iphoneReturn(true);
+await page.waitForTimeout(150);
+ios.textBoth = { caret: (await caret()).label, picks: (await picks()).join("|") };
+await page.getByRole("button", { name: "Done", exact: true }).click();
+check(
+  "V2-10c. iPhone returns (key 229): one on an empty subheading adds a pick (its own Enter after it is ignored); with text, 229 alone does nothing and 229 then Enter moves heading → subheading once",
+  ios.empty === "AX|B|C|D|[]" && ios.emptyCaret === "Item heading" && ios.closed === "AX|B|C|D" && ios.emptyBoth === "AX|B|C|D|[]" &&
+    ios.textOnly === "Item heading" && ios.textBoth.caret === "Item subheading" && ios.textBoth.picks === "AX|B|C|[D]",
+  JSON.stringify(ios),
+);
+
 // V2-11: ids and content are unchanged by moving through picks, and a refresh restores everything (draft recovery).
 await page.waitForTimeout(1500);
 await settle();

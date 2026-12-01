@@ -360,6 +360,7 @@ export function Tile({
   onOpen,
   dim = false,
   foot,
+  row = false,
 }: {
   emoji: string;
   color: string;
@@ -373,7 +374,30 @@ export function Tile({
   dim?: boolean;
   /** Replaces the meta (a visitor's save button). */
   foot?: React.ReactNode;
+  /** Show as list (04): a row with a 42 px theme square, the title, "N lines · meta" and the badge as a tag. */
+  row?: boolean;
 }) {
+  if (row)
+    return (
+      <div className={s.tileRow} role="link" tabIndex={0} aria-label={title} onClick={onOpen} onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && onOpen()}>
+        <span className={s.tileRowSquare} style={{ background: color }} aria-hidden>
+          {emoji}
+        </span>
+        <span className={s.tileRowText}>
+          <span className={s.tileRowTitle}>{title}</span>
+          <span className={s.tileRowMeta}>
+            {count}
+            {meta && (
+              <>
+                {" · "}
+                <span data-pink={metaPink || undefined}>{meta}</span>
+              </>
+            )}
+          </span>
+        </span>
+        {badge && <span className={s.tileRowTag}>{badge}</span>}
+      </div>
+    );
   return (
     <div
       className={s.gridCard}
@@ -421,8 +445,8 @@ export const TileBadge = ({ kind }: { kind: "pinned" | "draft" }) => (
 
 /**
  * A Stack's profile tile. Your own: the first-published date, or "🔒 Private" / "🔗 Invite Only" in pink, and
- * "📌 Pinned" on the featured one. `saved`: the maker's @handle and a bookmark button on the band that unsaves (and
- * saves again) without opening the Stack. `repost`: the maker's @handle (no note). `visitor`: the save button.
+ * "📌 Pinned" on the featured one. `saved`: the maker's @handle and a bookmark button on the band that unsaves
+ * without opening the Stack (Saved then drops the tile). `row`: the list layout. `repost`: the maker's @handle (no note). `visitor`: the save button.
  */
 export function GridCard({
   stack,
@@ -430,14 +454,17 @@ export function GridCard({
   visitor = false,
   repost = false,
   saved = false,
+  row = false,
 }: {
   stack: Stack;
   pinned?: boolean;
   visitor?: boolean;
   repost?: boolean;
   saved?: boolean;
+  row?: boolean;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const visibility = useVisibility(stack);
   const a = useStackActions();
   const e = useEngagement(stack);
@@ -456,7 +483,7 @@ export function GridCard({
       meta={meta}
       metaPink={mine && visibility !== "public"}
       onOpen={() => router.push(stackPath(stack))}
-      dim={saved && !e.saved}
+      row={row}
       badge={
         saved ? (
           <button
@@ -466,6 +493,8 @@ export function GridCard({
             aria-label={`${e.saved ? "Unsave" : "Save"} ${stack.title}`}
             onClick={(ev) => {
               ev.stopPropagation();
+              // Saved drops the tile at once (P12; #21b). A failed unsave puts it back, with the error toast.
+              if (e.saved) toast("Removed from Saved");
               a.toggleSave(stack.id, e);
             }}
             onKeyDown={(ev) => ev.stopPropagation()}

@@ -75,29 +75,7 @@
 
 
 /* Saved */
-.filterWrap {
-  padding: 12px 20px 6px;
-}
 
-.filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  height: 36px;
-  border-radius: 999px;
-  background: var(--surface);
-}
-
-.filter input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 13px;
-  color: var(--text);
-}
 
 
 
@@ -517,4 +495,74 @@
   font-size: 13.5px;
   font-weight: 800;
   color: oklch(22% 0.04 300);
+}
+
+/* Show as list (P5b, P8; screenshot 04): rows across the page between 1 px dividers. */
+.rowList {
+  padding: 4px 20px 24px;
+}
+
+/* Search (03 "Search box"; #01b, #21): a white pill, height 40, 14 px above the tiles. Not sticky. */
+.searchWrap {
+  padding: 16px 20px 0;
+}
+.searchWrap + .tileGrid {
+  padding-top: 14px;
+}
+.searchWrap + .rowList {
+  padding-top: 14px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  color: oklch(22% 0.04 300);
+  appearance: none;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.searchClear {
+  display: flex;
+  padding: 6px;
+  margin-right: -6px;
+  color: oklch(45% 0.12 260);
+  background: none;
+  cursor: pointer;
+}
+.noMatch,
+.listEmpty {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-66);
+}
+
+/* Private & Invite Only (#03): "Only you see this list" on a soft pill above the tiles. */
+.listNote {
+  margin: 16px 20px 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: oklch(94% 0.025 95);
+  font-size: 13px;
+  line-height: 1.4;
+  color: oklch(36% 0.035 300);
+}
+.listNote + .tileGrid,
+.listNote + .rowList {
+  padding-top: 14px;
 }
