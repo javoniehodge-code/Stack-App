@@ -160,7 +160,8 @@ export default function DetailScreen({
         </svg>
         {comments.length > 0 && comments.length}
       </button>
-      {!mine && (
+      {/* Not on your own Stack, nor when its author turned off "Allow others to remix your stacks" (P1b). */}
+      {!mine && stack.author.allow_remix !== false && (
         <button className={s.remix} onClick={() => toast("Remixing is coming soon.")} aria-label={`Remix, ${stack.forks_count}`}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 7h4l8 10h4" />

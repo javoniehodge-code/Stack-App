@@ -21,6 +21,9 @@ const PROFILE_DEFAULTS = { socials: {}, pinned_stack_id: null, pin_note: "", fea
  * so sign-in keeps working.
  */
 export async function fetchProfile(sb: SupabaseClient, column: "id" | "handle", value: string) {
+  const withRemix = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix`).eq(column, value).maybeSingle();
+  if (!withRemix.error) return withRemix.data as Profile | null;
+  // Before the allow_remix migration.
   const withCounts = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts`).eq(column, value).maybeSingle();
   if (!withCounts.error) return withCounts.data as Profile | null;
   const full = await sb.from("profiles").select(PROFILE_SELECT).eq(column, value).maybeSingle();
@@ -130,7 +133,14 @@ export async function fetchStack(sb: SupabaseClient, viewerId: string | null, id
   const { data } = await sb.from("stacks").select(STACK_WITH_COMMENTS).eq("id", id).eq("status", "published").maybeSingle();
   if (!data) return null;
   const [s] = await withViewerState(sb, viewerId, [data as unknown as StackRow]);
-  return s;
+  return withRemixSetting(sb, s);
+}
+
+/** The author's "Allow others to remix your stacks" (P1b), for the Stack page's Remix. Read here only, and quietly
+ *  allowed when it can't be read (say, before the allow_remix migration), so no other screen depends on it. */
+async function withRemixSetting<T extends { author: { id: string; allow_remix?: boolean } }>(sb: SupabaseClient, s: T): Promise<T> {
+  const { data, error } = await sb.from("profiles").select("allow_remix").eq("id", s.author.id).maybeSingle();
+  return !error && data?.allow_remix === false ? { ...s, author: { ...s.author, allow_remix: false } } : s;
 }
 
 /** A published Stack by its readable address: its author's id and its slug. */
@@ -139,7 +149,7 @@ export async function fetchStackBySlug(sb: SupabaseClient, viewerId: string | nu
   const { data } = await sb.from("stacks").select(STACK_WITH_COMMENTS).eq("author_id", authorId).eq("slug", slug).eq("status", "published").maybeSingle();
   if (!data) return null;
   const [s] = await withViewerState(sb, viewerId, [data as unknown as StackRow]);
-  return s;
+  return withRemixSetting(sb, s);
 }
 
 /** The current username for one someone used to have (their old links forward), or null. */

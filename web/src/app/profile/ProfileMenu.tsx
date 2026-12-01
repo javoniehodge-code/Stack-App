@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useToast } from "@/components/AppProviders";
+import { useAuth, useToast } from "@/components/AppProviders";
 import { FOCUSABLE } from "@/components/AuthSheet";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { fetchMyBlocks } from "@/lib/blocks";
@@ -15,14 +15,19 @@ import m from "./ProfileMenu.module.css";
 const MENU = "profileMenu";
 
 /**
- * Your profile's ⋯ circle and its menu (Profile v2, P1a; screenshot 24): Edit profile, Share profile; Account and
- * sign-in; Blocked accounts; then Log out. Each row opens what it opened before. Notifications, the remix switch, Help
- * and Terms join in P1b, when they have real destinations. Back, Escape or the backdrop close it.
+ * Your profile's ⋯ circle and its menu (Profile v2, P1a/P1b; screenshots 24–25): Edit profile, Share profile; Account
+ * and sign-in; Allow others to remix your stacks (a switch) and Blocked accounts; then Log out. Each row opens what it
+ * opened before. Notifications, Help and Terms stay out until they have real destinations (decided Dec 1). Back,
+ * Escape or the backdrop close it.
  */
 export default function ProfileMenu({ profile, publicCount }: { profile: Profile; publicCount: number }) {
   const router = useRouter();
   const toast = useToast();
+  const { setViewer } = useAuth();
   const [open, setOpen] = useState(false);
+  // "Allow others to remix your stacks": on unless you turned it off (P1b).
+  const [remix, setRemix] = useState(profile.allow_remix !== false);
+  const saving = useRef(false);
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [blocked, setBlocked] = useState<number | null>(null);
@@ -85,6 +90,21 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
     };
   }, [open, dismiss, close]);
 
+  /** Turns remixing of your Stacks on or off; a failed save puts the switch back. */
+  async function toggleRemix() {
+    if (saving.current) return;
+    saving.current = true;
+    const next = !remix;
+    setRemix(next);
+    const { error } = await createClient().from("profiles").update({ allow_remix: next }).eq("id", profile.id);
+    saving.current = false;
+    if (error) {
+      setRemix(!next);
+      return toast("Couldn't save. Try again.");
+    }
+    setViewer({ ...profile, allow_remix: next });
+  }
+
   async function logOut() {
     if (busy) return;
     setBusy(true);
@@ -142,6 +162,15 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
             </div>
             <div className={m.groupLabel}>Privacy</div>
             <div className={m.group}>
+              <button type="button" role="switch" aria-checked={remix} className={m.row} onClick={toggleRemix}>
+                <span className={m.icon} aria-hidden>
+                  🔁
+                </span>
+                <span className={m.label}>Allow others to remix your stacks</span>
+                <span className={m.switch} data-on={remix} aria-hidden>
+                  <span className={m.knob} />
+                </span>
+              </button>
               <Row icon="🚫" label="Blocked accounts" value={blocked ? String(blocked) : undefined} onClick={() => close(() => router.push("/settings/blocked"))} />
             </div>
             <button type="button" className={m.logOut} onClick={logOut} disabled={busy}>

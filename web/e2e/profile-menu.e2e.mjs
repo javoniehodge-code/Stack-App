@@ -141,10 +141,10 @@ await more().waitFor();
   const radius = await menu().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   await shot("p1a-2-menu");
   // Group labels are uppercase in CSS (ACCOUNT, PRIVACY); the row icons are emoji or an SVG.
-  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Blocked accounts 1 › Log out";
+  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Allow others to remix your stacks Blocked accounts 1 › Log out";
   check(
-    "P1a-2. ⋯ opens a sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Blocked accounts (1); then Log out; rows at least 50 px; no Notifications, remix, Help or Terms yet",
-    text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/\s+/g, " ").trim() === expected && rows.every((r) => r.h >= 50) && !/Notifications|remix|Help|Terms/.test(text) && radius === "28px" && scrim !== "rgba(0, 0, 0, 0)",
+    "P1a-2. ⋯ opens a sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Allow others to remix your stacks (P1b) and Blocked accounts (1); then Log out; rows at least 50 px; no Notifications, remix, Help or Terms yet",
+    text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/\s+/g, " ").trim() === expected && rows.every((r) => r.h >= 50) && !/Notifications|Help|Terms/.test(text) && radius === "28px" && scrim !== "rgba(0, 0, 0, 0)",
     JSON.stringify({ text, rows, scrim, radius }),
   );
 }
@@ -339,6 +339,75 @@ await more().waitFor();
   const ok = (await sheet.waitFor({ timeout: 5000 }).then(() => true).catch(() => false)) && (await sheet.getByRole("button", { name: "Block" }).isVisible()) && !(await page.getByRole("button", { name: "Profile menu" }).count());
   check("P1a-V. Someone else's profile still has the share arrow; its sheet has Copy link and Block; no ⋯ profile menu there yet (P9)", ok, JSON.stringify({ ok }));
   await page.keyboard.press("Escape");
+}
+
+// P1b: "Allow others to remix your stacks".
+{
+  const sw = () => menu().getByRole("switch", { name: /Allow others to remix your stacks/ });
+  const look = () => sw().evaluate((el) => ({ on: el.getAttribute("aria-checked"), bg: getComputedStyle(el.querySelector("[data-on]")).backgroundColor, h: Math.round(el.getBoundingClientRect().height) }));
+  const saved = () => sql(`select allow_remix from public.profiles where id = '${uid}'`);
+  const remixShown = async (pg, path) => {
+    await pg.goto(APP + path);
+    await pg.getByText(`Pub one ${RUN}`).first().waitFor({ timeout: 10000 });
+    await pg.waitForTimeout(300);
+    return pg.getByRole("button", { name: /^Remix/ }).isVisible();
+  };
+  const stackPath = `/s/${sql(`select id from public.stacks where author_id = '${uid}' and title = 'Pub one ${RUN}'`)}`;
+  const ctxOut = await browser.newContext(phone);
+  const out = await ctxOut.newPage();
+
+  // P1b-1: on by default (pink); tapping the row turns it off (grey), saved and kept after a refresh; on again.
+  await page.goto(APP + "/profile");
+  await more().waitFor();
+  await openMenu();
+  const first = await look();
+  await shot("p1b-1-on");
+  await menu().getByText("Allow others to remix your stacks").click();
+  await page.waitForTimeout(800);
+  const off = await look();
+  const offSaved = saved();
+  await shot("p1b-1-off");
+  await page.reload();
+  await more().waitFor();
+  await openMenu();
+  const afterRefresh = (await look()).on;
+  // P1b-4 while off: no Remix for B or a signed-out visitor; never on your own Stack.
+  const offB = await remixShown(pageB, stackPath);
+  const offOut = await remixShown(out, stackPath);
+  // P1b-2: the switch by keyboard: focus it, Space turns it back on.
+  await sw().focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(800);
+  const byKey = await look();
+  const onSaved = saved();
+  const onB = await remixShown(pageB, stackPath);
+  const onOut = await remixShown(out, stackPath);
+  const own = await remixShown(page, stackPath);
+  await ctxOut.close();
+  check(
+    "P1b-1. PRIVACY has Allow others to remix your stacks with a switch, on by default (pink, white knob); tapping the row turns it off (grey), it's saved, and a refresh keeps it",
+    first.on === "true" && first.bg !== off.bg && off.on === "false" && offSaved === "f" && afterRefresh === "false" && first.h >= 50,
+    JSON.stringify({ first, off, offSaved, afterRefresh }),
+  );
+  check("P1b-2. The switch is a switch with its state announced; Space turns it back on, and that's saved", byKey.on === "true" && onSaved === "t", JSON.stringify({ byKey, onSaved }));
+  check(
+    "P1b-4. With it off, another account and a signed-out visitor see no Remix on your Stack page; with it on, they do; you never see Remix on your own Stack",
+    !offB && !offOut && onB && onOut && !own,
+    JSON.stringify({ offB, offOut, onB, onOut, own }),
+  );
+
+  // P1b-3: a failed save puts the switch back and says so.
+  await page.goto(APP + "/profile");
+  await more().waitFor();
+  await page.route("**/rest/v1/profiles*", (r) => (r.request().method() === "PATCH" ? r.abort("internetdisconnected") : r.fallback()));
+  await openMenu();
+  await menu().getByText("Allow others to remix your stacks").click();
+  const told = await page.getByText("Couldn't save. Try again.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(300);
+  const back = (await look()).on;
+  await page.unroute("**/rest/v1/profiles*");
+  await page.keyboard.press("Escape");
+  check("P1b-3. A failed save puts the switch back (still on) and says Couldn't save. Try again.", told && back === "true" && saved() === "t", JSON.stringify({ told, back, saved: saved() }));
 }
 
 // P1a-5: Log out goes Home with "Logged out". With the server call failing (offline), Supabase still ends the session on

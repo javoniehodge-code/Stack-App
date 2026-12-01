@@ -90,6 +90,23 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 **Checks:** AC-1.2–1.3 and existing functional-spec settings/remix/report contracts. Test another account cannot change preferences and disabled remix is enforced through the real server path. Mark broader product dependencies explicitly if unavailable; do not silently hide required rows and call the full menu delivered. Sending emails, enabling push and preparing legal content follow their own existing product decisions.
 
+**Decisions (Dec 1, the owner's answers):** P1b delivers only the remix switch. **Notifications** stays out of the menu until email or push exist (only in-app Activity exists, and the spec's preferences apply to email and push). **Help center** and **Terms and privacy policy** stay out until their text is provided; they then become pages (also at /help and /terms).
+
+**Trace (Dec 1, at `6ddd7b1`).** Remix itself is still "coming soon" (the Stack page's Remix button only toasts), but the server already records remixes: a draft's `remixed_from` becomes the Stack's `forked_from_id` in `publish_draft` (and the older `save_stack` takes `p_forked_from`); both drop the link when the original can't be opened (`can_open_stack`). A published remix bumps the original's `forks_count` and notifies its author (triggers in `init`, `notifications`). Profiles are updated column by column (`grant update (handle, name, bio)`, later `show_follow_counts`). The Stack page shows Remix to everyone but the owner; stacks are read with `author:profiles!author_id(id,handle,name)`.
+
+**Design.** A migration adds `profiles.allow_remix` (default on, so every existing account stays as it is), lets the owner update it, and adds one trigger on `stacks` that drops `forked_from_id` when the original's author has turned it off: the same as an original you can't open, for `publish_draft`, `save_stack` and any later path. The other person's Stack still publishes; no remix is recorded, counted or notified. The app reads the author's setting with each Stack and hides Remix when it's off. Release: database first (the app reads the new column).
+
+**Checks (written before coding):**
+
+- P1b-1 (AC-1.2 part, AC-1.3; screenshot 25): the menu's PRIVACY group shows "Allow others to remix your stacks" with a switch, then Blocked accounts. It's on for existing and new accounts. On is pink with a white knob, off grey. Tapping the row or the switch toggles it, and it's saved (a refresh keeps it).
+- P1b-2: the switch is a `switch` with its state announced; Space toggles it; Tab still stays inside the menu.
+- P1b-3: a failed save puts the switch back and says "Couldn't save. Try again."
+- P1b-4: with it off, another account (and a signed-out visitor) sees no Remix on your Stack page; with it on, Remix shows. You never see Remix on your own Stack (unchanged).
+- P1b-5 (server): with it off, another account publishing a remix of your Stack (`publish_draft` from a draft with `remixed_from`, and the older `save_stack` with `p_forked_from`) publishes their Stack with no `forked_from_id`; your remix count doesn't move and you get no Remix notification. With it on, the remix is recorded, counted and notified.
+- P1b-6 (server): another account and a signed-out request can't change your setting.
+- P1b-7: the migration applies to the test database (every profile on), its rollback removes the column, grant and trigger, and it applies again.
+- P1a's checks keep passing (the menu's PRIVACY group now has two rows; Tab still stays inside).
+
 ### P2 + P3 — Tabs and Connect
 
 **Outcome:** five owner tabs (Stacks, Saved, Reposts, Drafts, Connect), reachable by arrows/scroll, with Connect showing actual profile links and Edit links. Deliver the tab shell and Connect together so no new tab is a dead end. Existing Stacks/Saved/Reposts/Drafts keep working while their tiles change later.
