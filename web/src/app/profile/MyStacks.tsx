@@ -22,8 +22,23 @@ export function useStackLists(stacks: Stack[]) {
  * Your own Stacks tab (P5b; 02 §1.4, screenshots 01–04): the list chosen in Stacks ▾, as tiles or rows, with the
  * featured Stack first (pins replace it in P5a). Search shows from 7 Stacks.
  */
-export default function MyStacks({ profile, stacks, list, layout }: { profile: Profile; stacks: Stack[]; list: StackList; layout: Layout }) {
-  const [query, setQuery] = useState("");
+export default function MyStacks({
+  profile,
+  stacks,
+  list,
+  layout,
+  query: initial,
+  onQuery,
+}: {
+  profile: Profile;
+  stacks: Stack[];
+  list: StackList;
+  layout: Layout;
+  /** The search from the address (?q=); typing here mirrors it back there. */
+  query: string;
+  onQuery: (q: string) => void;
+}) {
+  const [query, setQuery] = useState(initial);
   // Only a Public Stack shows as pinned.
   const pinned = list === "public" ? profile.pinned_stack_id : null;
   const rows = [...stacks].sort((a, b) => Number(b.id === pinned) - Number(a.id === pinned));
@@ -33,7 +48,14 @@ export default function MyStacks({ profile, stacks, list, layout }: { profile: P
   return (
     <>
       {list === "hidden" && <div className={p.listNote}>🔒 Only you see this list. Invite Only stacks open for anyone with the link.</div>}
-      {searching && <SearchBox value={query} onChange={setQuery} placeholder="Search your stacks" />}
+      {searching && <SearchBox
+          value={query}
+          onChange={(q) => {
+            setQuery(q);
+            onQuery(q);
+          }}
+          placeholder="Search your stacks"
+        />}
       {shown.length > 0 && (
         <div className={layout === "list" ? p.rowList : p.tileGrid}>
           {shown.map((st) => (

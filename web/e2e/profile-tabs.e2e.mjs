@@ -1034,7 +1034,7 @@ await settle();
   await settle();
   m4.draftsGrid = (await tiles().count()) > 0 && (await rows().count()) === 0;
   await tab("Drafts").click();
-  m4.draftItems = (await menuBox().locator("[role^=menuitem]").allInnerTexts()).map((t) => t.trim());
+  m4.draftItems = (await menuBox().locator("[role^=menuitem]").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
   await shot(page, "m-4-drafts-menu");
   await menuBox().getByRole("menuitem", { name: "Show as list" }).click();
   await settle();
@@ -1058,9 +1058,9 @@ await settle();
   m4.gridAgain = (await tiles().count()) === 7 && (await rows().count()) === 0;
   await page.evaluate(() => localStorage.clear());
   check(
-    "M-4. Show as list shows rows (42 px theme square, title 14.5/600, N lines · date, 📌 Pinned tag), kept after a reload; Drafts keeps its own choice (grid, then list; its menu has only Show as list); the choice is stored per account and tab; Enter opens a row; Show as grid goes back",
+    "M-4. Show as list shows rows (42 px theme square, title 14.5/600, N lines · date, 📌 Pinned tag), kept after a reload; Drafts keeps its own choice (grid, then list; its menu has Show as list and Delete drafts); the choice is stored per account and tab; Enter opens a row; Show as grid goes back",
     m4.rows === 7 && m4.tiles === 0 && m4.row.sq === "42x42" && m4.row.title === "14.5px/600" && /^🌮 Pub one .+ 1 line · \w{3} \d+ 📌 Pinned$/.test(m4.row.text) &&
-      m4.afterReload === 7 && m4.draftsGrid && JSON.stringify(m4.draftItems) === JSON.stringify(["Show as list"]) && m4.draftRows === 3 &&
+      m4.afterReload === 7 && m4.draftsGrid && JSON.stringify(m4.draftItems) === JSON.stringify(["Show as list", "🗑️ Delete drafts"]) && m4.draftRows === 3 &&
       /^🎁 Gift ideas .+ 1 line · Edited (just now|\d+m ago) Draft$/.test(m4.draftRow) &&
       JSON.stringify(m4.keys) === JSON.stringify([`stack:profile-layout:${uid}:drafts`, `stack:profile-layout:${uid}:mine`]) && m4.enter && m4.gridAgain,
     JSON.stringify(m4),
@@ -1131,6 +1131,114 @@ await settle();
     "S-2. Saved with 7: Search saved stacks finds by line; a failed unsave keeps the tile (with the error toast); an unsave removes the tile with Removed from Saved, and at 6 the search goes",
     s2.count === 7 && s2.box && JSON.stringify(s2.match) === JSON.stringify([`Pad 2 ${RUN}`]) && s2.failToast && s2.back && s2.toast && s2.after.tiles === 6 && s2.after.search === 0 && s2.db === "0",
     JSON.stringify(s2),
+  );
+
+  // U-1: the Private list is in the address (?list=private) without a Back step; Back from a Stack opened there and a
+  // refresh both come back to it.
+  await page.goto(APP + "/profile");
+  await tabs().waitFor();
+  await settle();
+  const u1 = { len: await page.evaluate(() => navigation.currentEntry.index) };
+  await tab("Stacks").click();
+  await menuBox().getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
+  await settle();
+  u1.url = new URL(page.url()).search;
+  u1.lenAfter = await page.evaluate(() => navigation.currentEntry.index);
+  await tiles().filter({ hasText: `Secret ${RUN}` }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 });
+  await page.goBack();
+  await tabs().waitFor();
+  await settle();
+  const privateShown = async () => ({
+    url: new URL(page.url()).search,
+    tab: (await tabs().getByRole("tab", { selected: true }).innerText()).trim(),
+    titles: (await titles()).sort().join("|"),
+  });
+  u1.back = await privateShown();
+  await page.reload();
+  await tabs().waitFor();
+  await settle();
+  u1.reload = await privateShown();
+  const want = { url: "?list=private", tab: "🔒 Private", titles: `Link only ${RUN}|Secret ${RUN}` };
+  check(
+    "U-1. Private & Invite Only sets ?list=private without adding a Back step; Private → Stack → Back and a refresh both show the Private list",
+    u1.url === "?list=private" && u1.lenAfter === u1.len && JSON.stringify(u1.back) === JSON.stringify(want) && JSON.stringify(u1.reload) === JSON.stringify(want),
+    JSON.stringify(u1),
+  );
+
+  // U-2: the search is in the address (?q=) without Back steps; search → Stack → Back and a refresh keep it; switching
+  // tabs or lists clears it. The same on Saved.
+  // Back to 7 saved (S-2 unsaved Pad 2), so Saved has its search.
+  psql(`insert into public.saves (user_id, stack_id) select '${uid}', id from public.stacks where title = 'Pad 2 ${RUN}'`, false);
+  await page.goto(APP + "/profile");
+  await tabs().waitFor();
+  await settle();
+  const u2 = { len: await page.evaluate(() => navigation.currentEntry.index) };
+  await search("Search your stacks").fill("pad 4");
+  await settle();
+  u2.url = new URL(page.url()).search;
+  u2.lenAfter = await page.evaluate(() => navigation.currentEntry.index);
+  await tiles().filter({ hasText: `Pad 4 ${RUN}` }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 });
+  await page.goBack();
+  await tabs().waitFor();
+  await settle();
+  const searched = async (name) => ({ value: await search(name).inputValue(), titles: (await titles()).join("|") });
+  u2.back = await searched("Search your stacks");
+  await page.reload();
+  await tabs().waitFor();
+  await settle();
+  u2.reload = await searched("Search your stacks");
+  await tab("Saved").click();
+  await settle();
+  u2.tabClears = { url: new URL(page.url()).search, value: await search("Search saved stacks").inputValue() };
+  await search("Search saved stacks").fill("tostones");
+  await settle();
+  await tiles().filter({ hasText: `Pad 1 ${RUN}` }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 });
+  await page.goBack();
+  await tabs().waitFor();
+  await settle();
+  u2.savedBack = await searched("Search saved stacks");
+  await tab("Stacks").click();
+  await settle();
+  await search("Search your stacks").fill("pad");
+  await settle();
+  await tab("Stacks").click();
+  await menuBox().getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
+  await settle();
+  u2.listClears = new URL(page.url()).search;
+  check(
+    "U-2. Search sets ?q= without adding Back steps; search → Stack → Back and a refresh keep the query and its results (Stacks and Saved); switching tabs or lists clears it",
+    u2.url === "?q=pad+4" && u2.lenAfter === u2.len && u2.back.value === "pad 4" && u2.back.titles === `Pad 4 ${RUN}` && u2.reload.value === "pad 4" && u2.reload.titles === `Pad 4 ${RUN}` &&
+      u2.tabClears.url === "?tab=saved" && u2.tabClears.value === "" && u2.savedBack.value === "tostones" && u2.savedBack.titles === `Pad 1 ${RUN}` && u2.listClears === "?list=private",
+    JSON.stringify(u2),
+  );
+
+  // D-1: deleting a draft from Profile without typing an address: Drafts ▾ › Delete drafts opens Manage stacks › Drafts;
+  // Delete removes it; Back returns to Profile › Drafts without it.
+  await page.goto(APP + "/profile?tab=drafts");
+  await tabs().waitFor();
+  await settle();
+  const before = sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
+  await tab("Drafts").click();
+  await menuBox().getByRole("menuitem", { name: /Delete drafts/ }).click();
+  await page.waitForURL(/\/settings\/stacks\?filter=drafts/, { timeout: 10000 });
+  const d1 = { at: new URL(page.url()).pathname + new URL(page.url()).search };
+  await page.locator("[role=link]", { hasText: `Gift ideas ${RUN}` }).getByRole("button", { name: "Delete" }).click();
+  await settle();
+  d1.db = `${before}→${sql(`select count(*) from public.drafts where owner_id = '${uid}'`)}`;
+  await shot(page, "d-1-manage-drafts");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.waitForURL((u) => u.pathname === "/profile", { timeout: 10000 });
+  await tabs().waitFor();
+  await settle();
+  d1.backTo = new URL(page.url()).search;
+  d1.gone = (await page.getByText(`Gift ideas ${RUN}`).count()) === 0;
+  check(
+    "D-1. Drafts ▾ › Delete drafts opens Manage stacks › Drafts; Delete removes the draft; Back returns to Profile › Drafts without it",
+    d1.at === "/settings/stacks?filter=drafts" && d1.db === `${before}→${Number(before) - 1}` && d1.backTo === "?tab=drafts" && d1.gone,
+    JSON.stringify(d1),
   );
 }
 

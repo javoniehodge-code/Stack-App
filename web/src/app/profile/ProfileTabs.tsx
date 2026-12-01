@@ -147,7 +147,7 @@ const MENU_WIDTH = 290;
  * A tab's ▾ menu (Stacks ▾, Drafts ▾; 02 §1.3–1.4, 03 "Menus"): a 250 px popover. Tapping outside, Escape, Back or
  * choosing a row closes it (Back rule 1). Focus starts on the first row, stays inside, and goes back to the tab.
  */
-export function TabMenu({ label, onClose, children }: { label: string; onClose: () => void; children: (close: () => void) => React.ReactNode }) {
+export function TabMenu({ label, onClose, children }: { label: string; onClose: () => void; children: (close: (then?: () => void) => void) => React.ReactNode }) {
   const close = useBackClose("tabMenu", onClose);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -174,7 +174,7 @@ export function TabMenu({ label, onClose, children }: { label: string; onClose: 
     <>
       <div className={t.menuScrim} onClick={() => close()} aria-hidden />
       <div ref={box} className={t.menu} role="menu" aria-label={label} onKeyDown={onKeyDown}>
-        {children(() => close())}
+        {children(close)}
       </div>
     </>
   );

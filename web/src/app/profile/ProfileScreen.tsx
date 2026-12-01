@@ -38,24 +38,37 @@ type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftS
 
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
+  const router = useRouter();
   const [editing, setEditing] = useState<null | "profile" | "links">(null);
-  // Stacks ▾ / Drafts ▾: open while set. The Stacks list (Public, or Private & Invite Only) lasts while you're here.
+  // Stacks ▾ / Drafts ▾: open while set.
   const [menu, setMenu] = useState<null | "mine" | "drafts">(null);
-  const [list, setList] = useState<StackList>("public");
-  // The tab lives in the address (?tab=), so a refresh, or Back from a Stack opened here, comes back to it. Switching
-  // replaces the current history entry instead of adding one, so it never adds steps to Back.
-  const param = useSearchParams().get("tab");
+  // The tab (?tab=), the Stacks list (?list=private) and the search (?q=) live in the address, so a refresh, or Back
+  // from a Stack opened here, comes back to them. Changes replace the current history entry instead of adding one, so
+  // they never add steps to Back.
+  const params = useSearchParams();
+  const param = params.get("tab");
   const tab = TABS.some((t) => t.key === param) ? (param as ProfileTab) : "mine";
+  const list: StackList = params.get("list") === "private" ? "hidden" : "public";
+  const query = params.get("q") ?? "";
+  const replaceParams = (set: Record<string, string | null>) => {
+    const url = new URL(window.location.href);
+    for (const [k, v] of Object.entries(set)) {
+      if (v) url.searchParams.set(k, v);
+      else url.searchParams.delete(k);
+    }
+    // Null state: Next then records the new address as its own and updates useSearchParams (as in Explore).
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  };
   const selectTab = (t: ProfileTab) => {
     // Tapping the selected Stacks or Drafts tab opens its menu (02 §1.3).
     if (t === tab && (t === "mine" || t === "drafts")) return setMenu(t);
     setMenu(null);
-    const url = new URL(window.location.href);
-    if (t === "mine") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", t);
-    // Null state: Next then records the new address as its own and updates useSearchParams (as in Explore).
-    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    // Switching tabs clears the search (02 §1.9a); the Stacks list stays.
+    replaceParams({ tab: t === "mine" ? null : t, q: null });
   };
+  // Switching lists clears the search too.
+  const setList = (l: StackList) => replaceParams({ list: l === "hidden" ? "private" : null, q: null });
+  const setQuery = (q: string) => replaceParams({ q: q || null });
 
   const lists = useStackLists(data?.mine ?? []);
   const [stacksLayout, setStacksLayout] = useLayout(viewer?.id ?? "", "mine");
@@ -99,10 +112,8 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
                         label={l === "public" ? "Public" : "Private & Invite Only"}
                         count={lists[l].length}
                         checked={list === l}
-                        onClick={() => {
-                          setList(l);
-                          close();
-                        }}
+                        // After the menu's own history step is gone, so the change replaces the page's entry.
+                        onClick={() => close(() => setList(l))}
                       />
                     ))}
                     <TabMenuDivider />
@@ -112,7 +123,14 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
               </TabMenu>
             ) : menu === "drafts" && tab === "drafts" ? (
               <TabMenu label="Drafts" onClose={() => setMenu(null)}>
-                {(close) => <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />}
+                {(close) => (
+                  <>
+                    <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />
+                    <TabMenuDivider />
+                    {/* Until press-and-hold and Select (P6/P7): deleting drafts is in Manage stacks › Drafts. */}
+                    <TabMenuRow icon="🗑️" label="Delete drafts" onClick={() => close(() => router.push("/settings/stacks?filter=drafts"))} />
+                  </>
+                )}
               </TabMenu>
             ) : null
           }
@@ -123,9 +141,9 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
           ) : (
             <>
               {tab === "drafts" && <Drafts drafts={data.drafts} layout={draftsLayout} />}
-              {tab === "saved" && <Saved saved={data.saved} />}
-              {/* Keyed by list, so switching lists clears the search. */}
-              {tab === "mine" && <MyStacks key={list} profile={viewer} stacks={lists[list]} list={list} layout={stacksLayout} />}
+              {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} />}
+              {/* Keyed by list: a new list starts with its own (empty) search. */}
+              {tab === "mine" && <MyStacks key={list} profile={viewer} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} />}
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}
@@ -141,7 +159,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
 }
 
 /** Show as list / Show as grid, in Stacks ▾ and Drafts ▾. */
-function LayoutRow({ layout, set, close }: { layout: Layout; set: (l: Layout) => void; close: () => void }) {
+function LayoutRow({ layout, set, close }: { layout: Layout; set: (l: Layout) => void; close: (then?: () => void) => void }) {
   const toList = layout === "grid";
   return (
     <TabMenuRow
@@ -218,15 +236,23 @@ function RepostTile({ stack }: { stack: Stack }) {
 
 /** Your saved stacks as tiles (P4a; screenshot 21). A tile's bookmark unsaves it and it goes, with "Removed from Saved"
  * (P12; #21b). Search shows from 7 saved stacks. */
-function Saved({ saved }: { saved: Stack[] }) {
-  const [query, setQuery] = useState("");
+function Saved({ saved, query: initial, onQuery }: { saved: Stack[]; query: string; onQuery: (q: string) => void }) {
+  // Typed here, mirrored to the address (?q=).
+  const [query, setQuery] = useState(initial);
   const engagementOf = useEngagementLookup();
   const rows = saved.filter((st) => engagementOf(st).saved);
   const searching = rows.length >= SEARCH_FROM;
   const shown = searching ? rows.filter((st) => matchesQuery(st, query)) : rows;
   return (
     <>
-      {searching && <SearchBox value={query} onChange={setQuery} placeholder="Search saved stacks" />}
+      {searching && <SearchBox
+          value={query}
+          onChange={(q) => {
+            setQuery(q);
+            onQuery(q);
+          }}
+          placeholder="Search saved stacks"
+        />}
       {shown.length > 0 && (
         <div className={p.tileGrid}>
           {shown.map((st) => (
