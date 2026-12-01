@@ -6,7 +6,7 @@ import ProfileScreen, { type ProfileTab } from "./ProfileScreen";
 
 export const metadata: Metadata = { title: "Profile" };
 
-const TABS: ProfileTab[] = ["mine", "saved", "reposts", "drafts"];
+const TABS: ProfileTab[] = ["mine", "buckets", "saved", "reposts", "drafts", "connect"];
 
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
   const { tab } = await searchParams;

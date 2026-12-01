@@ -126,8 +126,8 @@ await more().waitFor();
   const wordmark = (await page.locator("header").first().innerText()).includes("stack.");
   await shot("p1a-1-top");
   check(
-    "P1a-1. The owner's top bar has the stack. wordmark and a ⋯ circle (36 px, white, 2 px border, offset shadow, Profile menu); no share arrow and no Edit profile button; Connect ▾ still there",
-    box.w === 36 && box.border === "2px" && box.shadow && /^(rgb\(255, 255, 255\)|lab\(100 0 0\)|oklch\(1 0 0\))$/.test(box.bg) && shareArrow === 0 && editButton === 0 && connect && wordmark,
+    "P1a-1. The owner's top bar has the stack. wordmark and a ⋯ circle (36 px, white, 2 px border, offset shadow, Profile menu); no share arrow, Edit profile button or Connect ▾ (the Connect tab replaced it in P2)",
+    box.w === 36 && box.border === "2px" && box.shadow && /^(rgb\(255, 255, 255\)|lab\(100 0 0\)|oklch\(1 0 0\))$/.test(box.bg) && shareArrow === 0 && editButton === 0 && !connect && wordmark,
     JSON.stringify({ box, shareArrow, editButton, connect, wordmark }),
   );
 }

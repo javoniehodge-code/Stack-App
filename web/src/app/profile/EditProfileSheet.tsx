@@ -151,7 +151,7 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
               Custom link
             </div>
             <div className={p.socialHint} style={{ marginBottom: 10 }}>
-              Shows first in your Connect menu.
+              Shows first in Connect.
             </div>
             <div className={p.typeChips}>
               {CONTACT_TYPES.map((t) => (

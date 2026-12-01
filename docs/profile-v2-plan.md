@@ -21,7 +21,7 @@ The outcome is one coherent owner/visitor profile with the supplied visual desig
 6. **Select all with a search selects every match**, including matches below the fold. With no query it selects the current visibility list. Never include another visibility list or unseen nonmatching records (user answer during integration).
 7. Use **Invite Only** for stored `unlisted` on screen, with the clear anyone-with-the-link explanation. Public/Private/Invite Only remain the existing three modes. No invitations or new access mode.
 8. Bulk deletes are all-or-nothing. Pin order is server-persisted; list/grid preference is local to the device and tab. Drafts keep their existing private storage and edit-target/base-version semantics.
-9. **No buckets (decided Nov 30).** Buckets are removed for now: no Buckets tab, bucket tiles, bucket data or bucket pages, and no bucket prerequisite work. Ignore the handoff's bucket material (screenshots, AC checks and labels); P4b is removed. Visitor profiles show Public Stacks and Connect only.
+9. **No buckets (decided Nov 30).** Buckets are removed for now: no Buckets tab, bucket tiles, bucket data or bucket pages, and no bucket prerequisite work. Ignore the handoff's bucket material (screenshots, AC checks and labels); P4b is removed. Visitor profiles show Public Stacks and Connect only. **Amended Dec 1:** the owner's profile gets the Buckets tab back as a "coming soon" tab (no bucket data, pages or prerequisites); visitors don't see it.
 
 ## Repository trace and reuse
 
@@ -107,19 +107,46 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - P1b-7: the migration applies to the test database (every profile on), its rollback removes the column, grant and trigger, and it applies again.
 - P1a's checks keep passing (the menu's PRIVACY group now has two rows; Tab still stays inside).
 
-**Status: P1b built Dec 1; needs the production migration before its app deploy** (`docs/profile-v2-p1b-release.md`).
+**Status: P1b delivered Dec 1.** Migration `20261208000000_allow_remix` applied to production Dec 1 (with the go-ahead, after a read-only preflight), then PR #87 merged and deployed (`docs/profile-v2-p1b-release.md`).
 
 - Migration `20261208000000_allow_remix.sql` and its rollback; upgrade, rollback and two re-applies on the test database. `allow_remix.test.sql` passes, and fails with the trigger dropped (2 links, counts and notifications).
 - The menu's switch (`ProfileMenu.tsx`), the Stack page's Remix hidden when off (`DetailScreen.tsx`), and the setting read tolerantly (`fetchProfile`, `fetchStack`): the new app on the database before the migration passed all of P1a.
 - Full set on the final code, with production's PostgREST (14.5): profile-menu 16/16, allow_remix (database), back 15/15, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the other 7 database tests. Build, tsc and eslint (0 errors, 3 earlier warnings).
 - Review fixes (PR #87): (1) a remix save that finished after Log out put the old profile back as the signed-in one (+ then opened the editor); the menu now ignores a save that finishes after Log out, a change of account or the menu going away. (2) "Couldn't save. Try again." was a toast under the open menu's backdrop; while the menu is open it now shows inside it (role alert), under the Privacy group. New check P1b-8 (save held, Log out, released: stays signed out) and P1b-3 now checks the message is on top and in the window, not just present; both failed before the fixes and pass now. profile-menu 17/17. The full set wasn't re-run for these fixes.
-- Not run: real phones; production (no migration applied).
+- Not run: real phones.
 
 ### P2 + P3 — Tabs and Connect
 
 **Outcome:** five owner tabs (Stacks, Saved, Reposts, Drafts, Connect), reachable by arrows/scroll, with Connect showing actual profile links and Edit links. Deliver the tab shell and Connect together so no new tab is a dead end. Existing Stacks/Saved/Reposts/Drafts keep working while their tiles change later.
 
 **Checks:** AC-2.1–2.3 and AC-3.1–3.2 for implemented data sources; no Drafts count, tapped tab visible, overflow arrows at both edges, Reduce Motion, tab switch ends modes/closes menus/clears query. Use validated existing URLs and safe external-link behavior. Connect disappears for visitors with no links.
+
+**Decisions (Dec 1):** six owner tabs, with **Buckets** back as a clearly labelled "coming soon" tab (owner only; decision 9 amended). The ▾ on Stacks and Drafts comes with their menus (P5b, P8), so no control shows before it works. Connect replaces the header's Connect ▾ on your own profile; a visitor's profile keeps Connect ▾ until P9.
+
+**Trace (Dec 1, at `35c7290`).** `ProfileScreen` has four underlined text tabs (Stacks, Saved, Reposts, "Drafts · N") with `?tab=mine|saved|reposts|drafts`. The header's `ConnectMenu` (`ProfileHead.tsx`) builds the links from the featured link and `socialLinks()` (`lib/socials.ts`: X, Instagram, TikTok, Facebook, YouTube, email) and opens Edit links (`EditProfileSheet` mode "links"). `UserScreen` (visitors) uses the same `ConnectMenu`.
+
+**Checks (written before coding):**
+
+- P2-1 (AC-2.1, AC-1.1 completed): your tabs read Stacks, Buckets, Saved, Reposts, Drafts, Connect; Drafts has no number; the bar is a pill (2 px ink border) whose selected tab is a dark pill with light text, tabs 30 px tall. The header has no Connect ▾ (nor Edit profile or a share arrow).
+- P2-2 (AC-2.2): at 390 px the bar overflows: its right end fades with a › arrow; tapping › slides the row about 60% of its width and a ‹ appears on the left; ‹ slides back. With Reduce Motion it jumps.
+- P2-3 (AC-2.3): tapping Connect (partly hidden) selects it and slides it fully into view; the same for a tab hidden on the left.
+- P2-4: each tab shows its content: Stacks, Saved, Reposts and Drafts as before; Buckets says buckets are coming soon (no fake data). `?tab=buckets` and `?tab=connect` open those tabs. The bottom navigation doesn't move on any tab (AC-1.4).
+- P3-1 (AC-3.1): Connect lists every link from Edit links (website, socials, email) in a card: icon tile, name, handle or address, ↗. Web links open in a new tab (`noopener`); email opens mail. Edit links below opens the existing Edit links sheet. No Message button.
+- P3-2 (AC-3.2, owner part): with no links, Connect says "No links yet" and shows Edit links. (A visitor's Connect is P9's.)
+- P3-3: adding a link in Edit links shows it in Connect straight away.
+- P2-5: at 320, 390, 430 px and a 1280 px desktop, nothing scrolls sideways outside the bar; on the desktop all six tabs fit with no arrows (Q12).
+- P2-6: the tabs work by keyboard (Tab to a tab, Enter selects it and brings it into view); the arrows have labels.
+- Someone else's profile is unchanged (P9): its tabs and Connect ▾ still work. P1a/P1b checks keep passing.
+
+**Status: P2 + P3 built Dec 1 (PR pending review).**
+
+- Reused: `ProfileHero`, the links from Connect ▾ (now `profileLinks()` in `ProfileHead.tsx`, shared by both), `socialLinks()`, `EditProfileSheet` mode "links", and the existing Stacks/Saved/Reposts/Drafts panels unchanged.
+- Added: `ProfileTabs.tsx` (the pill bar with ‹ ›, `ConnectTab`, `BucketsSoon`) and its CSS; six tabs with `?tab=buckets|connect`; the header's Connect ▾ removed on your own profile; Drafts lost its count. Removed the unused `.tabBar` style.
+- **Desktop deviation (P2-5):** the app is one 440 px column on a desktop too, so the six tabs overflow there just as on a phone (› shows). Q12's arrow-free desktop bar comes with its design pass, when the column widens.
+- Checks: `profile-tabs.e2e.mjs` 11/11 (P2-1…P2-6, P2-2b Reduce Motion, P3-1…P3-3, V visitor). Before the change it failed at the start (no tab bar). `profile-menu.e2e.mjs` 17/17 (P1a-1 now expects no Connect ▾, and failed on the old build for that reason). Screens checked at 320, 390, 430 and 1280 px against screenshots 01, 20 and 23.
+- Full set on the final code (`1a0666a`), with production's PostgREST (14.5): profile-tabs 11/11, profile-menu 17/17, back 15/15, published 9/9, share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79 (with the fake Google stand-in), the 4 guard and unit tests and the 8 database tests. Build, tsc and eslint clean (0 errors).
+- Phone feedback (Dec 1, on the preview): › left a large gap after Connect, and ‹ one before Stacks. Not reproducible in Chromium (it already stopped flush). Fix: the row now scrolls to an exact position, clamped to its ends (centring a tapped tab is computed, not `scrollIntoView`), with `overscroll-behavior-x: contain`. P2-2 and P2-3 now also check there is no gap at either end; profile-tabs 11/11. These checks passed before the fix too (Chromium), so only a phone can confirm it.
+- Not run: real phones (steps in `docs/phone-testing-checklist.md` §8).
 
 ### P4a — Profile tiles and list rows for existing data
 

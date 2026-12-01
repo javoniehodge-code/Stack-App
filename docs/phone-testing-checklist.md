@@ -88,9 +88,25 @@ Do each on both phones. On Android try both the button (or gesture) and Chrome's
 7. **Phone only:** iPhone's swipe-back shows the previous page sliding in while you swipe. Check it settles on what's
    listed above (for example Build after a swipe on Finalize), with no flash of another page and the keyboard closed.
 
+## 8. Profile tabs and Connect (Profile v2 P2 + P3)
+
+Signed in, on your own Profile, with at least a website and one social link in Edit links.
+
+1. **Swipe the tab bar sideways** with a finger. It scrolls smoothly, and the page doesn't move sideways or bounce. A
+   › shows at the right while tabs are hidden there, and a ‹ at the left after you scroll. (P2-2)
+2. **Tap ›, then ‹.** The row slides about half a screen each way. With Reduce Motion on (iPhone: Settings ›
+   Accessibility › Motion; Android: Remove animations), it jumps instead. (P2-2)
+3. **Tap the half-hidden Connect.** It's selected and slides fully into view. Do the same for Stacks at the left end. (P2-3)
+4. **Connect, tap the website row.** It opens in a new browser tab, and Stack stays open in the first tab. Tap a social
+   row: it opens the app (Instagram, TikTok and so on) or its site. Tap Email: your mail app opens with your address
+   filled in. (P3-1)
+5. **Edit links, add a link, Save.** The keyboard doesn't cover the field you're typing in. After Save, the new link
+   shows in Connect straight away. (P3-3)
+6. **Buckets** says "Buckets are coming soon". Someone else's profile has no Buckets tab. (P2-4)
+
 ## Results
 
-| Phone | OS and browser | Date | 1 | 2 | 3 | 4 | 5 | 6 | 7 | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| iPhone | iOS …, Safari | | | | | | | | | |
-| Android | Android …, Chrome | | | | | | | | | |
+| Phone | OS and browser | Date | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| iPhone | iOS …, Safari | | | | | | | | | | |
+| Android | Android …, Chrome | | | | | | | | | | |
