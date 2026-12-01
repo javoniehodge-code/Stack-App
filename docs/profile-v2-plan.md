@@ -185,6 +185,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - Database: upgrade, rollback and two re-applies on a fresh test database; `profile_links.test.sql` passes, and fails with the check dropped (it accepts a seventh link).
 - New app on the database before the migration: P2-1 to P3-1 passed; saving Edit links failed (now with "Couldn't save right now. Try again later."), as the release doc says.
 - `profile-tabs.e2e.mjs` 16/16 with the migration (L-1 to L-4 added; P3-1 now expects socials, email, then links). L-2 first failed on the test's own timing (it typed before the field had the cursor); fixed in the test.
+- Full set on `9fbbd47` (test database with the migration, production's PostgREST 14.5): profile-tabs 16/16, profile-menu 17/17, back 15/15, published 9/9, share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 9 database tests (with profile_links). Build, tsc and eslint clean.
 - Not run: real phones; production (no migration applied).
 
 ### P4a — Profile tiles and list rows for existing data
