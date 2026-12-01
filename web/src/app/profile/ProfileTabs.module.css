@@ -1,0 +1,168 @@
+/* Profile v2 P2/P3: the tab bar, the Connect tab and the Buckets tab (03-VISUAL-SPEC "Tab bar", "Connect card"). */
+
+.wrap {
+  padding: 14px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* A pill bar: 2 px ink border, 3 px padding. */
+.bar {
+  position: relative;
+  border-radius: 999px;
+  background: oklch(93% 0.04 95);
+  border: 2px solid oklch(22% 0.04 300);
+  padding: 3px;
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: oklch(22% 0.04 300);
+  background: none;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  background: oklch(22% 0.04 300);
+  color: var(--pm-cream, oklch(98% 0.02 95));
+}
+
+/* ‹ and ›: zones inside the bar that fade from the bar colour, with an ink chevron. */
+.edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  color: oklch(22% 0.04 300);
+  cursor: pointer;
+}
+.edgeLeft {
+  left: 0;
+  justify-content: flex-start;
+  padding-left: 10px;
+  border-radius: 999px 0 0 999px;
+  background: linear-gradient(to left, oklch(93% 0.04 95 / 0), oklch(93% 0.04 95) 55%);
+}
+.edgeRight {
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 10px;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(to right, oklch(93% 0.04 95 / 0), oklch(93% 0.04 95) 55%);
+}
+
+.panel {
+  padding: 16px 20px 8px;
+}
+
+/* Connect: a white card of 60 px rows (36 px icon tile, name, handle, ↗), then Edit links. */
+.card {
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 20px;
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  overflow: hidden;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 16px;
+  color: oklch(22% 0.04 300);
+}
+.link + .link {
+  border-top: 1px solid oklch(91% 0.006 80);
+}
+.link:focus-visible {
+  outline-offset: -4px;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 2px solid oklch(22% 0.04 300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+
+.names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.name {
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.handle {
+  font-size: 12.5px;
+  color: oklch(45% 0.015 300);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.out {
+  font-size: 16px;
+  color: oklch(40% 0.015 300);
+}
+
+.none {
+  padding: 18px 4px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: oklch(45% 0.015 300);
+  text-align: center;
+}
+
+.editLinks {
+  width: 100%;
+  height: 44px;
+  margin-top: 14px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  color: oklch(22% 0.04 300);
+  font-size: 14.5px;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Buckets: not built yet. */
+.soon {
+  padding: 28px 12px;
+  text-align: center;
+}
+.soonTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.soonText {
+  margin-top: 6px;
+  font-size: 13px;
+  color: oklch(45% 0.015 300);
+}

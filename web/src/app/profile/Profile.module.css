@@ -508,8 +508,7 @@
   border-top-color: transparent;
 }
 
-.connectItem:hover,
-.connectEdit:hover {
+.connectItem:hover {
   background: oklch(96.5% 0.004 80);
 }
 
@@ -544,23 +543,6 @@
   align-items: center;
   font-size: 13.5px;
   color: var(--muted-60);
-}
-
-.connectEdit {
-  min-height: 48px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  border-top: 1px solid oklch(91.2% 0.006 80);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--accent);
-  text-align: left;
-}
-
-.tabBar {
-  padding: 16px 20px 0;
-  border-bottom: 1px solid var(--line);
 }
 
 .footer {

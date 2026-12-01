@@ -16,11 +16,22 @@ import { useStackActions } from "@/lib/useStackActions";
 import EditProfileSheet from "./EditProfileSheet";
 import MyStacks from "./MyStacks";
 import ProfileMenu from "./ProfileMenu";
-import { ConnectMenu, ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
+import { ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
+import { BucketsSoon, ConnectTab, ProfileTabs } from "./ProfileTabs";
 import p from "./Profile.module.css";
 import { stackPath } from "@/lib/links";
 
-export type ProfileTab = "mine" | "saved" | "reposts" | "drafts";
+export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "connect";
+
+/** Your profile's tabs (P2). Buckets is a "coming soon" tab for now (decision 9, amended Dec 1); Drafts has no count. */
+const TABS: { key: ProfileTab; label: string }[] = [
+  { key: "mine", label: "Stacks" },
+  { key: "buckets", label: "Buckets" },
+  { key: "saved", label: "Saved" },
+  { key: "reposts", label: "Reposts" },
+  { key: "drafts", label: "Drafts" },
+  { key: "connect", label: "Connect" },
+];
 type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftSummary[]; counts: { followers: number; following: number } };
 
 export default function ProfileScreen({ data, initialTab }: { data: Data | null; initialTab: ProfileTab }) {
@@ -45,11 +56,6 @@ export default function ProfileScreen({ data, initialTab }: { data: Data | null;
     );
   }
 
-  const tabStyle = (t: ProfileTab) => ({
-    color: tab === t ? "var(--text)" : "var(--muted-56)",
-    borderBottomColor: tab === t ? "var(--accent)" : "transparent",
-  });
-
   return (
     <main className={shell.screen}>
       {/* The share card shows the Public count only (data.mine has your Invite Only and Private Stacks too). */}
@@ -59,31 +65,15 @@ export default function ProfileScreen({ data, initialTab }: { data: Data | null;
         </span>
       </ProfileBar>
       <div className={p.scroll}>
-        <ProfileHero profile={viewer} stackCount={data.mine.length} followers={data.counts.followers} following={data.counts.following}>
-          {/* Edit profile is in the ⋯ menu (P1a). Connect stays until the Connect tab replaces it (P2/P3). */}
-          <ConnectMenu profile={viewer} onEditLinks={() => setEditing("links")} />
-        </ProfileHero>
-        <div className={p.tabBar}>
-          <div className={p.tabs} role="tablist">
-            {(
-              [
-                ["mine", "Stacks"],
-                ["saved", "Saved"],
-                ["reposts", "Reposts"],
-                ["drafts", "Drafts" + (data.drafts.length ? ` · ${data.drafts.length}` : "")],
-              ] as const
-            ).map(([t, label]) => (
-              <button key={t} role="tab" aria-selected={tab === t} className={p.tab} style={tabStyle(t)} onClick={() => setTab(t)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ProfileHero profile={viewer} stackCount={data.mine.length} followers={data.counts.followers} following={data.counts.following} />
+        <ProfileTabs tabs={TABS} selected={tab} onSelect={setTab} />
         <div>
           {tab === "drafts" && <Drafts drafts={data.drafts} />}
           {tab === "saved" && <Saved saved={data.saved} />}
           {tab === "mine" && <MyStacks profile={viewer} stacks={data.mine} />}
           {tab === "reposts" && <Reposts reposts={data.reposts} />}
+          {tab === "buckets" && <BucketsSoon />}
+          {tab === "connect" && <ConnectTab profile={viewer} onEditLinks={() => setEditing("links")} />}
         </div>
         <ProfileFooter />
       </div>

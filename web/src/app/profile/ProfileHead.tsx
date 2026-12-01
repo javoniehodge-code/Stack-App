@@ -31,7 +31,7 @@ export function ProfileHero({
   stackCount: number;
   followers: number;
   following: number;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <div className={p.hero}>
@@ -59,21 +59,13 @@ export function ProfileHero({
         </div>
       </div>
       {profile.bio && <div className={p.heroBio}>{profile.bio}</div>}
-      <div className={p.actions}>{children}</div>
+      {children && <div className={p.actions}>{children}</div>}
     </div>
   );
 }
 
-/** "Connect ▾": the custom link, socials and email in a menu under the action buttons. */
-export function ConnectMenu({ profile, onEditLinks }: { profile: Profile; onEditLinks?: () => void }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
+/** A profile's links, in Edit links order: the custom link, then socials and email (Connect ▾ and the Connect tab). */
+export function profileLinks(profile: Profile) {
   const items: { key: string; label: string; sub: string; href: string }[] = [];
   if (profile.featured_link_label && profile.featured_link_url)
     items.push({ key: "custom", label: profile.featured_link_label, sub: profile.featured_link_url.replace(/^(https?:\/\/|mailto:)/i, ""), href: profile.featured_link_url });
@@ -82,6 +74,20 @@ export function ConnectMenu({ profile, onEditLinks }: { profile: Profile; onEdit
     const sub = l.key === "email" ? raw.replace(/^mailto:/i, "") : /^https?:\/\//i.test(raw) ? raw.replace(/^https?:\/\/(www\.)?/i, "") : "@" + raw.replace(/^@/, "");
     items.push({ key: l.key, label: l.label, sub, href: l.href });
   }
+  return items;
+}
+
+/** "Connect ▾": the custom link, socials and email in a menu under the action buttons (a visitor's profile, until P9). */
+export function ConnectMenu({ profile }: { profile: Profile }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const items = profileLinks(profile);
 
   return (
     <>
@@ -113,18 +119,6 @@ export function ConnectMenu({ profile, onEditLinks }: { profile: Profile; onEdit
               </a>
             ))}
             {items.length === 0 && <div className={p.connectEmpty}>No links added yet</div>}
-            {onEditLinks && (
-              <button
-                role="menuitem"
-                className={p.connectEdit}
-                onClick={() => {
-                  setOpen(false);
-                  onEditLinks();
-                }}
-              >
-                Edit links
-              </button>
-            )}
           </div>
         </>
       )}
