@@ -70,3 +70,12 @@ the first paint.)
 - Pages still wait on 2–3 round trips (sign-in check, data, then the viewer's likes and saves). Same-region that's a
   few milliseconds each.
 - Not measured on real devices or on production; the region change can only be confirmed on the deployed preview.
+
+## Checks
+
+- Preview deployment for this branch runs in `pdx1` (confirmed on Vercel); production stays in iad1 until merged.
+- Suites that reach the changed code, on the final build: published 9/9, links 9/9, cards 22 (check 6b, Trending, only
+  runs when the test Stack reaches Trending, so some runs count 21; none failed), share-update 4/4, picks 45/45,
+  edit-publish 14/14, back 15/15, drafts 32/32, profile-tabs 47/47, profile-menu 17/17 (incl. the remix switch on the
+  Stack page), build-typing 16/16 (incl. the iPhone Return check), publish-checks 18/18, sign-in 79/79. Private and
+  Invite Only addresses for signed-out visitors and other accounts: published V10-6. No database change.
