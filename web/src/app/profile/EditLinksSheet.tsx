@@ -40,11 +40,17 @@ export default function EditLinksSheet({ onClose }: { onClose: () => void }) {
 
   // Whose links these are, while the sheet is on screen: a save that finishes after Log out, a change of account or
   // the sheet going away (unmount) is ignored, so it can't put the old profile back, close or toast (as in ProfileMenu).
-  const owner = useRef<string | null>(viewer?.id ?? null);
+  // Set in the effect's setup and cleared in its cleanup, keyed on the account: Strict Mode's setup → cleanup → setup
+  // (development) ends with it set; Log out or another account runs the cleanup and sets the new id (or none), which
+  // a save started by the old account doesn't match; unmount leaves it cleared.
+  const owner = useRef<string | null>(null);
+  const viewerId = viewer?.id ?? null;
   useEffect(() => {
-    if (owner.current !== null && owner.current !== (viewer?.id ?? null)) owner.current = null;
-  }, [viewer]);
-  useEffect(() => () => void (owner.current = null), []);
+    owner.current = viewerId;
+    return () => {
+      owner.current = null;
+    };
+  }, [viewerId]);
 
   // Focus (as in AuthSheet and ProfileMenu): it starts on Cancel, Tab and Shift+Tab stay inside the sheet, Escape
   // cancels, and when the sheet goes away focus returns to what opened it (Edit links).
