@@ -641,6 +641,20 @@ await settle();
     light(bar.bg) > 0.9 && bar.border === "2px" && word.font && word.size === "19px" && word.weight === "800" && /lab\(|oklch\(|rgb\(/.test(dot.color) && dot.color !== word.color,
     JSON.stringify({ bar, word, dot: dot.color }),
   );
+  // H-4: the page is the design's cream throughout: behind the header, the tabs and the empty space below the content.
+  const pageBg = await page.evaluate(() => {
+    const at = (x, y) => {
+      let el = document.elementFromPoint(x, y);
+      while (el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") el = el.parentElement;
+      return el ? getComputedStyle(el).backgroundColor : "none";
+    };
+    return { hero: at(370, 100), tabsRow: at(5, 178), empty: at(195, 700), bar: getComputedStyle(document.querySelector("main > header")).backgroundColor };
+  });
+  check(
+    "H-4. The page background is the design's cream everywhere (behind the header, the tab row and the empty space), the same as the top bar",
+    pageBg.hero === pageBg.bar && pageBg.tabsRow === pageBg.bar && pageBg.empty === pageBg.bar,
+    JSON.stringify(pageBg),
+  );
   check(
     "H-2. The avatar is a 64 px ink circle with a cream initial, a 3 px cream border, the ring and offset shadow; the name is Outfit 18/800 and the handle 12.5 px",
     avatar.w === 64 && light(avatar.bg) < 0.3 && light(avatar.color) > 0.9 && avatar.ring === "3px" && /,/.test(avatar.shadow) && avatar.font && name.font && name.size === "18px" && name.weight === "800" && handleEl.size === "12.5px",

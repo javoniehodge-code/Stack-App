@@ -320,6 +320,11 @@
   overflow-y: auto;
 }
 
+/* A profile page (yours, someone else's, signed out): the Party Mode cream throughout, as in screenshots 01 and 23. */
+.page {
+  background: oklch(98% 0.02 95);
+}
+
 /* Profile header: avatar beside the names and counts */
 .hero {
   padding: 18px 20px 4px;

@@ -117,6 +117,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - Reused: `ProfileBar`/`ProfileHero` (restyled, so someone else's profile matches too), the remix switch's save, revert, in-menu error and late-save guard (now `toggleSetting`, shared by both switches), `show_follow_counts`, `--display` (Outfit).
 - Changed: the counts switch left Edit profile (with its styles); the share card shows "N stacks" only when counts are on; Edit links' title now uses `--display` (it named Outfit directly, which isn't how the app loads the font).
 - Checks: `profile-tabs.e2e.mjs` 32/32 with H-1 to H-3 and C-1 to C-3 (on the build before P1c, H-1 and H-2 failed and C-1 timed out with no switch); `profile-menu.e2e.mjs` 17/17 (its account turns counts on for the share-card and Public-count checks; P1a-2 expects the new row). Screens at 390 px against screenshots 01 and 23.
+- Background fix (phone feedback, Dec 1): behind the header and below the content the page was the app's off-white (`#fffef6`) while the bar and Stacks area were the design's cream; profile pages (yours, someone else's, signed out) are now cream throughout (`.page`). New check H-4 failed before and passes; every sampled point matches screenshot 01 (252, 249, 234). `profile-tabs.e2e.mjs` 33/33.
 - Not changed here: someone else's profile keeps its Follow and Connect ▾ buttons and underlined tabs until P9; "All stacks · Manage · Reorder" stays until P5/P10.
 - Not run: real phones.
 
