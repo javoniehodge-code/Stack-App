@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fmtCount, initials } from "@/lib/format";
-import { socialLinks } from "@/lib/socials";
+import { profileLinkList, socialLinks, toUrl } from "@/lib/socials";
 import type { Profile } from "@/lib/types";
 import p from "./Profile.module.css";
 
@@ -64,16 +64,16 @@ export function ProfileHero({
   );
 }
 
-/** A profile's links, in Edit links order: the custom link, then socials and email (Connect ▾ and the Connect tab). */
+/** A profile's links, in Edit links order: socials, email, then custom links under their headings, in the order added (Connect ▾ and the Connect tab). */
 export function profileLinks(profile: Profile) {
   const items: { key: string; label: string; sub: string; href: string }[] = [];
-  if (profile.featured_link_label && profile.featured_link_url)
-    items.push({ key: "custom", label: profile.featured_link_label, sub: profile.featured_link_url.replace(/^(https?:\/\/|mailto:)/i, ""), href: profile.featured_link_url });
   for (const l of socialLinks(profile.socials)) {
     const raw = (profile.socials?.[l.key] ?? "").trim();
     const sub = l.key === "email" ? raw.replace(/^mailto:/i, "") : /^https?:\/\//i.test(raw) ? raw.replace(/^https?:\/\/(www\.)?/i, "") : "@" + raw.replace(/^@/, "");
     items.push({ key: l.key, label: l.label, sub, href: l.href });
   }
+  for (const l of profileLinkList(profile))
+    items.push({ key: l.type, label: l.heading, sub: l.url.replace(/^(https?:\/\/(www\.)?|mailto:)/i, ""), href: toUrl(l.url) });
   return items;
 }
 

@@ -1,6 +1,6 @@
 // Profile v2, P2 + P3 (docs/profile-v2-plan.md, checks P2-1 to P2-6 and P3-1 to P3-3): your profile's six tabs in a
 // sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
-// Motion, the Connect tab and Edit links, and a visitor's unchanged Connect ▾.
+// Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's unchanged Connect ▾.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
 // Stacks and drafts, and removes them at the end.
@@ -88,7 +88,8 @@ const page = await ctx.newPage(); // A, the owner, with links
 const uid = await signUp(page, "a");
 const ctxB = await browser.newContext(phone);
 const pageB = await ctxB.newPage(); // B, with no links; visits A
-await signUp(pageB, "b");
+const uidB = await signUp(pageB, "b");
+const handleB = sql(`select handle from public.profiles where id = '${uidB}'`);
 const handle = sql(`select handle from public.profiles where id = '${uid}'`);
 const shot = async (pg, name) => SHOTS && (await pg.screenshot({ path: `${SHOTS}/${name}.png` }));
 const settle = (pg = page) => pg.waitForTimeout(700);
@@ -119,7 +120,7 @@ psql(
 psql(`insert into public.saves (user_id, stack_id) select '${uid}', id from public.stacks where author_id = '${uid}'`, false);
 psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.randomUUID()}', '${uid}', '{"v":1,"title":"Draft one ${RUN}","sections":[{"label":"","lines":[${line}]}]}', 'build')`, false);
 psql(
-  `update public.profiles set featured_link_label = 'Website', featured_link_url = 'https://example.com/me', socials = '{"instagram":"@tacoqueen","email":"me@example.com"}' where id = '${uid}'`,
+  `update public.profiles set links = '[{"type":"website","heading":"Website","url":"example.com/me"}]', socials = '{"instagram":"tacoqueen","email":"me@example.com"}' where id = '${uid}'`,
   false,
 );
 await page.goto(APP + "/profile");
@@ -237,25 +238,26 @@ await settle();
   );
   const message = await page.getByRole("button", { name: /message/i }).count();
   await shot(page, "p3-1-connect");
+  // Socials, then email, then other links (P3b); the older single link shows as its kind (Website).
   const want = [
-    ["Website", "https://example.com/me", "_blank"],
     ["Instagram", "https://instagram.com/tacoqueen", "_blank"],
     ["Email", "mailto:me@example.com", ""],
+    ["Website", "https://example.com/me", "_blank"],
   ];
   const okRows =
     rows.length === 3 &&
-    want.every(([t, h, tg], i) => rows[i].text.includes(` ${t} `) && rows[i].href === h && rows[i].target === tg && rows[i].text.endsWith("↗") && rows[i].h >= 60 && (tg ? /noopener/.test(rows[i].rel) : true));
+    want.every(([t, h, tg], i) => new RegExp(`(^| )${t} `).test(rows[i].text) && rows[i].href === h && rows[i].target === tg && rows[i].text.endsWith("↗") && rows[i].h >= 60 && (tg ? /noopener/.test(rows[i].rel) : true));
   const subs = rows.map((r) => r.text);
   await page.getByRole("button", { name: "Edit links" }).click();
   const sheet = await page.getByRole("dialog", { name: "Edit links" }).isVisible();
   check(
-    "P3-1. Connect lists the website, Instagram and email (name, handle or address, ↗; 60 px rows); web links open in a new tab with noopener, email with mailto; Edit links opens the Edit links sheet; no Message button",
-    okRows && subs[1].includes("@tacoqueen") && subs[2].includes("me@example.com") && sheet && message === 0,
+    "P3-1. Connect lists Instagram, email, then the website (name, handle or address, ↗; 60 px rows); web links open in a new tab with noopener, email with mailto; Edit links opens the Edit links sheet; no Message button",
+    okRows && subs[0].includes("@tacoqueen") && subs[1].includes("me@example.com") && sheet && message === 0,
     JSON.stringify({ rows, sheet, message }),
   );
 
   // P3-3: a link added in Edit links shows straight away.
-  await page.getByPlaceholder("@handle").nth(2).fill("@tacotok"); // TikTok
+  await page.getByLabel("TikTok username").fill("@tacotok");
   await page.getByRole("button", { name: "Save" }).click();
   await page.getByRole("dialog", { name: "Edit links" }).waitFor({ state: "detached" });
   await settle();
@@ -285,6 +287,258 @@ await settle();
   const pill = await tabs(pageB).count();
   const buckets = await pageB.getByText("Buckets").count();
   check("V. A visitor's view of A keeps Connect ▾ (it lists A's links) and has no Buckets tab", listed && pill === 0 && buckets === 0, JSON.stringify({ listed, pill, buckets }));
+}
+
+// P3b: the Edit links sheet (EL-1 to EL-15; the Dec 1 handoff's acceptance checks are EL-1 to EL-8), as B.
+{
+  const pg = pageB;
+  const sheetB = () => pg.getByRole("dialog", { name: "Edit links" });
+  const open = async () => {
+    await pg.getByRole("button", { name: "Edit links" }).click();
+    await sheetB().waitFor();
+    await settle(pg);
+  };
+  const addField = () => sheetB().getByLabel("Link address");
+  const typeSelect = () => sheetB().getByLabel("Link type");
+  const free = () => typeSelect().locator("option").evaluateAll((os) => os.map((o) => o.value));
+  const addBtn = () => sheetB().getByRole("button", { name: "＋ Add" });
+  const linksOf = () => sql(`select links::text from public.profiles where id = '${uidB}'`);
+  const socialsOf = () => sql(`select socials::text from public.profiles where id = '${uidB}'`);
+  const connect = () =>
+    pg.locator("main a[href]").evaluateAll((as) => as.filter((a) => a.closest("[class*=card]")).map((a) => a.innerText.replace(/\s+/g, " ").replace(" ↗", "").trim().replace(/^[^\p{L}@]+/u, "")));
+  await pg.goto(APP + "/profile?tab=connect");
+  await tabs(pg).waitFor();
+  await open();
+
+  // EL-1: one LINKS card, in order, like Connect's card.
+  const order = await sheetB().locator("input[aria-label$=' username'], input[aria-label='Contact email']").evaluateAll((is) => is.map((i) => i.getAttribute("aria-label")));
+  const head = await sheetB().evaluate((el) => [...el.querySelectorAll("button, span")].slice(0, 3).map((x) => x.textContent.trim()));
+  const card = await sheetB().locator("[class*=card]").first().evaluate((el) => { const c = getComputedStyle(el); return c.borderTopWidth + " " + c.borderTopLeftRadius + " " + (c.boxShadow !== "none"); });
+  await shot(pg, "el-1-open");
+  check(
+    "EL-1. Edit links: Cancel · Edit links · Save, one LINKS card (2 px border, 20 px radius, shadow) in the order Instagram, TikTok, X, YouTube, Facebook, Email",
+    order.join(",") === "Instagram username,TikTok username,X username,YouTube username,Facebook username,Contact email" && head.join("|") === "Cancel|Edit links|Save" && card === "2px 20px true",
+    JSON.stringify({ order, head, card }),
+  );
+
+  // EL-2: a pasted profile link becomes the handle when the field loses focus.
+  await sheetB().getByLabel("X username").fill("https://x.com/you_stacks");
+  await pg.keyboard.press("Tab");
+  const handleNow = await sheetB().getByLabel("X username").inputValue();
+  check("EL-2. Pasting https://x.com/you_stacks into X and leaving the field shows @you_stacks", handleNow === "you_stacks", handleNow);
+
+  // EL-3: typing guesses the type; Add appends the row, clears the field and removes the type from the dropdown.
+  const startType = await typeSelect().inputValue();
+  await addField().fill("you.substack.com");
+  const guessed = await typeSelect().inputValue();
+  await shot(pg, "el-3-guess");
+  await addBtn().click();
+  const row3 = await sheetB().getByLabel("Newsletter heading").inputValue().catch(() => null);
+  const cleared = await addField().inputValue();
+  const free3 = await free();
+  check(
+    "EL-3. The type starts as Website; typing you.substack.com switches it to Newsletter; ＋ Add adds a Newsletter row, clears the field and Newsletter leaves the dropdown",
+    startType === "website" && guessed === "newsletter" && row3 === "Newsletter" && cleared === "" && !free3.includes("newsletter") && free3.length === 5,
+    JSON.stringify({ startType, guessed, row3, cleared, free3 }),
+  );
+
+  // EL-4: pick Shop, paste, Enter.
+  await typeSelect().selectOption("shop");
+  await addField().fill("etsy.com/shop/you");
+  await addField().press("Enter");
+  const shop = await sheetB().getByLabel("Shop address").inputValue().catch(() => null);
+  check("EL-4. Picking Shop, pasting etsy.com/shop/you and pressing Enter adds a Shop row", shop === "etsy.com/shop/you", String(shop));
+
+  // EL-9: a bad address shows a message and adds nothing.
+  await addField().fill("not a link");
+  const readyBad = await addBtn().getAttribute("aria-disabled");
+  await addBtn().click({ force: true }); // faded (aria-disabled) but still tappable, to explain why
+  const msg = await sheetB().getByText("Paste a web address, like yoursite.com").isVisible();
+  const rowsNow = await sheetB().locator("input[aria-label$=' heading']").count();
+  await addField().fill("");
+  check("EL-9. A bad address leaves ＋ Add faded; tapping it shows Paste a web address, like yoursite.com and adds nothing", readyBad === "true" && msg && rowsNow === 2, JSON.stringify({ readyBad, msg, rowsNow }));
+
+  // EL-5: add Website, rename Newsletter, clear Website, Save.
+  await typeSelect().selectOption("website");
+  await addField().fill("you.com");
+  await addBtn().click();
+  await sheetB().getByLabel("Newsletter heading").fill("The Sunday Stack");
+  await sheetB().getByLabel("Website address").fill("");
+  await shot(pg, "el-5-before-save");
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await sheetB().waitFor({ state: "detached" });
+  const toasted = await pg.getByText("Links updated").isVisible();
+  await settle(pg);
+  const shown5 = await connect();
+  const saved5 = linksOf();
+  await shot(pg, "el-5-connect");
+  check(
+    "EL-5. Renaming Newsletter to The Sunday Stack and clearing Website, Save: Links updated; Connect shows X, The Sunday Stack and Shop, no Website",
+    toasted && JSON.stringify(shown5) === JSON.stringify(["X @you_stacks", "The Sunday Stack you.substack.com", "Shop etsy.com/shop/you"]) &&
+      saved5 === '[{"url": "you.substack.com", "type": "newsletter", "heading": "The Sunday Stack"}, {"url": "etsy.com/shop/you", "type": "shop", "heading": "Shop"}]' &&
+      socialsOf() === '{"x": "you_stacks"}',
+    JSON.stringify({ toasted, shown5, saved5, socials: socialsOf() }),
+  );
+
+  // EL-6: a bad email: inline error and the toast; nothing saved.
+  await open();
+  await sheetB().getByLabel("Contact email").fill("not-an-email");
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  const inline = await sheetB().getByText("Enter an email like you@example.com").isVisible();
+  // On top of the sheet, not just present.
+  const toast6 = await pg.getByText("Check the highlighted links").evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  }).catch(() => false);
+  const still = await sheetB().isVisible();
+  await shot(pg, "el-6-email");
+  check("EL-6. not-an-email: an inline error and Check the highlighted links; the sheet stays and nothing is saved", inline && toast6 && still && socialsOf() === '{"x": "you_stacks"}', JSON.stringify({ inline, toast6, still }));
+
+  // EL-8: Cancel after edits, and Back after edits, change nothing.
+  await sheetB().getByLabel("Newsletter heading").fill("Changed");
+  await sheetB().getByRole("button", { name: "Cancel" }).click();
+  await sheetB().waitFor({ state: "detached" });
+  await settle(pg);
+  const afterCancel = await connect();
+  await open();
+  await sheetB().getByLabel("Shop address").fill("");
+  await pg.goBack({ waitUntil: "commit" });
+  await settle(pg);
+  const closedByBack = !(await sheetB().isVisible().catch(() => false));
+  const at = new URL(pg.url()).pathname + new URL(pg.url()).search;
+  const afterBack = await connect();
+  check(
+    "EL-8. Cancel after edits leaves Connect unchanged; so does Back, which closes the sheet and stays on Connect",
+    JSON.stringify(afterCancel) === JSON.stringify(shown5) && closedByBack && at === "/profile?tab=connect" && JSON.stringify(afterBack) === JSON.stringify(shown5) && linksOf() === saved5,
+    JSON.stringify({ afterCancel, closedByBack, at, afterBack }),
+  );
+
+  // EL-7: all six types: the add box gives way to the note.
+  await open();
+  for (const [type, url] of [["website", "you.com"], ["bookings", "calendly.com/you"], ["podcast", "open.spotify.com/show/you"], ["portfolio", "behance.net/you"]]) {
+    await typeSelect().selectOption(type);
+    await addField().fill(url);
+    await addBtn().click();
+  }
+  const allUsed = await sheetB().getByText("You've added one of each link type.").isVisible();
+  const boxGone = (await typeSelect().count()) === 0;
+  await shot(pg, "el-7-all");
+  await sheetB().getByRole("button", { name: "Cancel" }).click();
+  await sheetB().waitFor({ state: "detached" });
+  check("EL-7. With all six types added, the add box is replaced by You've added one of each link type.", allUsed && boxGone, JSON.stringify({ allUsed, boxGone }));
+
+  // EL-11: a visitor's Connect ▾ shows the custom headings.
+  await page.goto(APP + `/u/${handleB}`);
+  await page.getByRole("button", { name: /^Connect/ }).click();
+  const visitor = await page.getByRole("menu", { name: "Connect" }).innerText();
+  check("EL-11. A visitor's Connect ▾ lists X, The Sunday Stack and Shop", /X[\s\S]*The Sunday Stack[\s\S]*Shop/.test(visitor) && !/Website/.test(visitor), JSON.stringify(visitor));
+
+  // EL-12 (review fix): handles come from the path, never the query or fragment; links without a handle are kept.
+  await pg.goto(APP + "/profile?tab=connect");
+  await tabs(pg).waitFor();
+  await open();
+  const pasted = {};
+  for (const [label, v] of [
+    ["Instagram username", "https://www.instagram.com/you.stacks/?igsh=abc123"],
+    ["TikTok username", "https://www.tiktok.com/@you/video/123?lang=en"],
+    ["YouTube username", "youtube.com/@you/videos#top"],
+    ["Facebook username", "https://facebook.com/profile.php?id=42"],
+  ]) {
+    await sheetB().getByLabel(label).fill(v);
+    await pg.keyboard.press("Tab");
+    pasted[label.split(" ")[0]] = await sheetB().getByLabel(label).inputValue();
+  }
+  check(
+    "EL-12. Pasted profile links keep only the handle from the path (no ?igsh=, ?lang=, #top); a Facebook profile.php?id= link is kept whole",
+    JSON.stringify(pasted) === JSON.stringify({ Instagram: "you.stacks", TikTok: "you", YouTube: "you", Facebook: "https://facebook.com/profile.php?id=42" }),
+    JSON.stringify(pasted),
+  );
+
+  // EL-13 (review fix): custom links keep their destination: query, fragment and an explicit http://.
+  await typeSelect().selectOption("website");
+  await addField().fill("https://you.com/page/?ref=stack#top");
+  await addBtn().click();
+  await typeSelect().selectOption("bookings");
+  await addField().fill("http://calendly.com/you/");
+  await addBtn().click();
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await sheetB().waitFor({ state: "detached" });
+  await settle(pg);
+  const stored = sql(`select string_agg(l ->> 'url', ' ' order by o) from public.profiles, jsonb_array_elements(links) with ordinality as x(l, o) where id = '${uidB}'`);
+  const hrefs = await pg.locator("main a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => /you\.com|calendly|facebook/.test(h)));
+  check(
+    "EL-13. Saved custom links keep their query, fragment and explicit http:// (stored and linked), and the kept Facebook link opens as typed",
+    stored === "you.substack.com etsy.com/shop/you you.com/page/?ref=stack#top http://calendly.com/you" &&
+      JSON.stringify(hrefs) === JSON.stringify(["https://facebook.com/profile.php?id=42", "https://you.com/page/?ref=stack#top", "http://calendly.com/you"]),
+    JSON.stringify({ stored, hrefs }),
+  );
+
+  // EL-14 (review fix): focus starts in the sheet, Tab and Shift+Tab stay inside, and it returns to Edit links.
+  await pg.getByRole("button", { name: "Edit links" }).focus();
+  await pg.keyboard.press("Enter");
+  await sheetB().waitFor();
+  await settle(pg);
+  const inSheet = () => pg.evaluate(() => !!document.activeElement?.closest("[role=dialog]"));
+  const focusName = () => pg.evaluate(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent?.trim());
+  const first = await focusName();
+  await pg.keyboard.press("Shift+Tab");
+  const wrapped = await focusName();
+  const backInside = await inSheet();
+  await pg.keyboard.press("Tab");
+  const toFirst = await focusName();
+  let stayed = true;
+  for (let i = 0; i < 40; i++) {
+    await pg.keyboard.press("Tab");
+    if (!(await inSheet())) stayed = false;
+  }
+  await pg.keyboard.press("Escape");
+  await sheetB().waitFor({ state: "detached" });
+  await settle(pg);
+  const returned = await focusName();
+  check(
+    "EL-14. Edit links opens with focus on Cancel; Shift+Tab wraps to the last control and Tab back to Cancel; 40 Tabs stay inside; Escape returns focus to Edit links",
+    first === "Cancel" && wrapped === "＋ Add" && backInside && toFirst === "Cancel" && stayed && returned === "Edit links",
+    JSON.stringify({ first, wrapped, backInside, toFirst, stayed, returned }),
+  );
+
+  // EL-15 (review fix): a save that finishes after the sheet has gone and you've logged out changes nothing: you stay
+  // logged out, with no "Links updated" and no extra navigation.
+  let release;
+  const held = new Promise((r) => (release = r));
+  let caught = false;
+  await pg.route("**/rest/v1/profiles*", async (route) => {
+    if (route.request().method() === "PATCH" && !caught) {
+      caught = true;
+      await held;
+    }
+    await route.continue().catch(() => {});
+  });
+  await open();
+  await sheetB().getByLabel("X username").fill("later");
+  await sheetB().getByRole("button", { name: "Save" }).click();
+  await pg.waitForTimeout(300);
+  await pg.goBack({ waitUntil: "commit" }); // the sheet goes away while the save is held
+  await settle(pg);
+  const goneWhileHeld = !(await sheetB().isVisible().catch(() => false));
+  await pg.getByRole("button", { name: "Profile menu" }).click();
+  await pg.getByRole("button", { name: "Log out" }).click();
+  await pg.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  await settle(pg);
+  const before = pg.url();
+  release();
+  // Watch for the stale completion's toast while it lands (a toast only stays a couple of seconds).
+  const toast15 = await pg.getByText("Links updated").waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  await settle(pg);
+  const after = pg.url();
+  // Still signed out on this page, without reloading: Create asks you to sign in instead of opening the editor.
+  await pg.getByRole("link", { name: "Create a stack" }).click();
+  const signedOut = await pg.getByText("Sign in or create an account to start a stack.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await pg.unroute("**/rest/v1/profiles*");
+  check(
+    "EL-15. A save held until after the sheet closed and you logged out: you stay logged out, no Links updated, and the page doesn't move",
+    caught && goneWhileHeld && !toast15 && before === after && signedOut,
+    JSON.stringify({ caught, goneWhileHeld, toast15, before, after, signedOut }),
+  );
 }
 
 // P2-7 (Back, Q8): Back closes the Edit links and Edit profile sheets and stays on the tab; a Stack opened from a tab
@@ -326,7 +580,7 @@ await settle();
   const b = { cancel: path() };
   await fromFeed("Connect");
   await page.getByRole("button", { name: "Edit links" }).click();
-  await page.getByPlaceholder("@handle").nth(0).fill("@tacox"); // X
+  await page.getByLabel("X username").fill("@tacox");
   await page.getByRole("button", { name: "Save" }).click();
   await page.getByRole("dialog", { name: "Edit links" }).waitFor({ state: "detached" });
   await settle();

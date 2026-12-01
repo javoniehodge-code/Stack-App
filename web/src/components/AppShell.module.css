@@ -37,7 +37,8 @@
   font-size: 12.5px;
   font-weight: 600;
   text-align: center;
-  z-index: 30;
+  /* Above sheets (40), so a message about an open sheet (say Edit links' "Check the highlighted links") is seen. */
+  z-index: 45;
 }
 
 /* A toast with a button: message on the left, button on the right. */
