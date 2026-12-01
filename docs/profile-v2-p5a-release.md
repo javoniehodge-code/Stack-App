@@ -27,3 +27,17 @@ deadlock. The app treats a missing pins table as no pins, and any other failure 
 Tests (disposable databases only): `tests/profile_pins.test.sql` (PIN-3 to PIN-6),
 `tests/profile_pins_copy.test.sql` (PIN-2, on a database without the migration), `tests/profile_pins_concurrency.sh`
 (ten races, PIN-3/PIN-5b/PIN-5c), `e2e/profile-pins.e2e.mjs` (PIN-1, PIN-5, PIN-7, PIN-8, PIN-9).
+
+## Preflight results (Dec 1, read-only, production `pgxobjxyqorsdzjdjbtz`, Postgres 17.6)
+
+Run in read-only transactions (`transaction_read_only = on`); nothing changed.
+
+- Not applied yet: no `profile_pins` table, none of the new functions or triggers; last migration `20261209000000`.
+- Old writers present as expected: `set_stack_order(uuid[])` exists and `authenticated` may run it; `authenticated` may
+  update `profiles.pinned_stack_id` and `pin_note` through column grants only (table-wide grants are DELETE, INSERT,
+  REFERENCES, SELECT, TRIGGER, TRUNCATE; no UPDATE), so revoking the two columns does stop old writers.
+- Data: 2 profiles, **0 with a featured Stack**, so the copy makes **no pins** (expected pins after the migration: 0).
+  9 published Stacks (Public and Private), none without a published date (the new order needs one).
+- Stacks triggers: `stacks_before_write`, `stacks_edited_at`, `stacks_fork_notify`, `stacks_forks_count`,
+  `stacks_respect_allow_remix`, `stacks_set_slug`; none fires on delete, so the new BEFORE DELETE trigger is the only
+  one there.
