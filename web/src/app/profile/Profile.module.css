@@ -181,62 +181,12 @@
 }
 
 /* Edit profile: "Show followers and following" switch */
-.countsToggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin: 4px 0 18px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--line-2);
-  text-align: left;
-}
 
-.countsText {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  color: oklch(17.5% 0.006 80);
-}
 
-.countsSub {
-  display: block;
-  font-size: 12px;
-  color: oklch(43.4% 0.006 80);
-  margin-top: 2px;
-  line-height: 1.4;
-}
 
-.switchTrack {
-  position: relative;
-  width: 44px;
-  height: 26px;
-  border-radius: 13px;
-  background: oklch(88.5% 0.006 80);
-  flex-shrink: 0;
-  transition: background 150ms ease;
-}
 
-.switchTrack[data-on] {
-  background: var(--accent);
-}
 
-.switchTrack > span {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: oklch(13.8% 0.006 80);
-  transition: left 150ms ease;
-}
 
-.switchTrack[data-on] > span {
-  left: 21px;
-}
 
 .socialHint {
   font-size: 12.5px;
@@ -336,10 +286,12 @@
 }
 
 /* Profile layout: a fixed bar, then one scrolling column */
+/* Party Mode top bar (Profile v2 P1c; screenshots 01, 23): cream, a 2 px ink rule under it. */
 .bar {
   padding: calc(var(--safe-top) + 12px) 20px 0;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--line);
+  background: oklch(98% 0.02 95);
+  border-bottom: 2px solid oklch(22% 0.04 300);
 }
 
 .barRow {
@@ -350,14 +302,15 @@
 }
 
 .wordmark {
+  font-family: var(--display);
   font-weight: 800;
   font-size: 19px;
-  color: var(--text-bright);
+  color: oklch(14.8% 0.035 300);
   letter-spacing: -0.6px;
 }
 
 .wordmarkDot {
-  color: var(--accent);
+  color: oklch(55% 0.22 350);
 }
 
 
@@ -378,14 +331,18 @@
   gap: 14px;
 }
 
+/* An ink avatar with a cream initial: a 3 px cream border, a 2 px ink ring and a 4 px offset ink shadow. */
 .heroAvatar {
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-  font-size: 21px;
+  border: 3px solid oklch(98% 0.02 95);
+  box-shadow: 0 0 0 2px oklch(22% 0.04 300), 4px 4px 0 2px oklch(22% 0.04 300);
+  background: oklch(22% 0.04 300);
+  color: oklch(98% 0.02 95);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -399,10 +356,11 @@
 
 .heroName {
   margin: 0;
-  font-weight: 700;
+  font-family: var(--display);
+  font-weight: 800;
   font-size: 18px;
   line-height: 1.2;
-  color: var(--text-bright);
+  color: oklch(14.8% 0.035 300);
   letter-spacing: -0.3px;
   white-space: nowrap;
   overflow: hidden;
@@ -411,7 +369,7 @@
 
 .heroHandle {
   font-size: 12.5px;
-  color: var(--muted-60);
+  color: oklch(47.1% 0.035 300);
   margin-top: 1px;
 }
 
@@ -420,17 +378,16 @@
   gap: 12px;
   margin-top: 6px;
   font-size: 12px;
-  color: var(--muted-66);
+  color: oklch(41.5% 0.035 300);
 }
-
 .heroStats strong {
-  color: var(--text);
   font-weight: 700;
+  color: oklch(19.4% 0.035 300);
 }
 
 .heroBio {
   font-size: 13.5px;
-  color: var(--text-2);
+  color: oklch(24.9% 0.035 300);
   line-height: 1.5;
   margin-top: 12px;
   text-wrap: pretty;

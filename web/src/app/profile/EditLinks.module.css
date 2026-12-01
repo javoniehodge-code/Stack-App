@@ -40,7 +40,7 @@
   color: oklch(41.5% 0.035 300);
 }
 .title {
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   font-size: 17px;
   font-weight: 800;
 }

@@ -18,7 +18,6 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState(viewer?.name ?? "");
   const [handle, setHandle] = useState(viewer?.handle ?? "");
   const [bio, setBio] = useState(viewer?.bio ?? "");
-  const [showCounts, setShowCounts] = useState(!!viewer?.show_follow_counts);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Back closes the sheet and stays on the page under it (Profile › Connect, Settings).
@@ -39,8 +38,6 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
       return;
     }
     Object.assign(changes, { name: name.trim(), handle: h, bio: bio.trim() });
-    // Only sent when changed, so the rest still saves before the edit_published_stacks migration.
-    if (showCounts !== !!viewer!.show_follow_counts) changes.show_follow_counts = showCounts;
     setBusy(true);
     setError(null);
     const sb = createClient();
@@ -90,15 +87,6 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
           </span>
         </div>
         <textarea id="ep-bio" className={sheet.input} rows={3} value={bio} maxLength={160} onChange={(e) => setBio(e.target.value)} placeholder="A line about what you collect" />
-        <button type="button" role="switch" aria-checked={showCounts} className={p.countsToggle} onClick={() => setShowCounts((v) => !v)}>
-          <span className={p.countsText}>
-            Show followers and following
-            <span className={p.countsSub}>Your stack count stays visible either way.</span>
-          </span>
-          <span className={p.switchTrack} data-on={showCounts || undefined}>
-            <span />
-          </span>
-        </button>
         {error && <div className={sheet.error}>{error}</div>}
         <button type="submit" className={sheet.primary} disabled={busy}>
           {busy ? "Saving…" : "Save"}

@@ -114,6 +114,10 @@ Signed in, on your own Profile, with at least a website and one social link in E
    - Rename a heading, then Save: Connect shows the new name, and each link opens. Email opens your mail app.
    - Cancel, and Back, after an edit: nothing changes. (EL-1 to EL-8)
 
+9. **Profile header and counts (P1c):** your profile's top looks like the design (cream bar, ink line, pink dot, ink avatar
+   with a shadow). No Stacks, Followers or Following counts show. Turn on ⋯ › Show stack and follower counts: all three
+   appear for you and on your public profile (check from another phone or a private window). Turn it off again.
+
 ## Results
 
 | Phone | OS and browser | Date | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |

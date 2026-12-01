@@ -4,7 +4,8 @@
 
 - [x] Versioned handoff imported, source assets preserved, code traced, target spec/flow docs reconciled, task dependencies and starter prompt prepared.
 - [x] User decisions recorded: Select replaces bottom nav; Select all with a query selects matches only, including below the fold.
-- [ ] P13 Asks retirement verified against current main; remove any reachable implementation found at that time.
+- [x] P13 Asks retirement verified Dec 1 against `e7d8a5e` and production (read-only): nothing reachable; docs already record the removal. No code change.
+- [x] P1c Header theme and the counts switch (requested Dec 1): built; no migration. `profile-tabs.e2e.mjs` 32/32, `profile-menu.e2e.mjs` 17/17. Real-phone checks pending.
 - [x] P1a Owner header/menu and existing destinations: the ⋯ menu with Edit profile, Share profile, Account and sign-in, Blocked accounts and Log out; the share card's Public count. `profile-menu.e2e.mjs` 12/12 (with P1a-4b, Tab kept inside the menu); full set passed before that fix. Connect ▾ stays until P2/P3; Notifications, remix, Help and Terms are P1b.
 - [x] P1b Settings: the remix switch (migration `20261208000000_allow_remix`, applied to production Dec 1; PR #87 deployed). Notifications, Help center and Terms stay out of the menu until they have real destinations (decided Dec 1).
 - [x] P2/P3 Tabs and Connect with real data (built Dec 1; Buckets is a "coming soon" tab, owner only). `profile-tabs.e2e.mjs` 11/11, `profile-menu.e2e.mjs` 17/17. Real-phone checks pending.

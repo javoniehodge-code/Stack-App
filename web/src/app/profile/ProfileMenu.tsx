@@ -16,7 +16,8 @@ const MENU = "profileMenu";
 
 /**
  * Your profile's ⋯ circle and its menu (Profile v2, P1a/P1b; screenshots 24–25): Edit profile, Share profile; Account
- * and sign-in; Allow others to remix your stacks (a switch) and Blocked accounts; then Log out. Each row opens what it
+ * and sign-in; Allow others to remix your stacks and Show stack and follower counts (switches) and Blocked accounts;
+ * then Log out. Each row opens what it
  * opened before. Notifications, Help and Terms stay out until they have real destinations (decided Dec 1). Back,
  * Escape or the backdrop close it.
  */
@@ -27,9 +28,11 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
   const [open, setOpen] = useState(false);
   // "Allow others to remix your stacks": on unless you turned it off (P1b).
   const [remix, setRemix] = useState(profile.allow_remix !== false);
+  // "Show stack and follower counts": off unless you turned it on (P1c). Off hides all three counts from everyone.
+  const [counts, setCounts] = useState(!!profile.show_follow_counts);
   const saving = useRef(false);
-  // Shown inside the open menu when a remix save fails (a toast would sit behind the menu's backdrop).
-  const [remixError, setRemixError] = useState(false);
+  // Shown inside the open menu when a switch's save fails (a toast would sit behind the menu's backdrop).
+  const [switchError, setSwitchError] = useState(false);
   // Whose menu this is, while it's on screen: a save that finishes after Log out, a change of account or the menu
   // going away (unmount) is ignored, so it can't put the old profile back as the signed-in one.
   const owner = useRef<string | null>(viewer?.id ?? null);
@@ -51,7 +54,7 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
   // Closes without touching history (the entry is already gone, or was never added); focus goes back to ⋯.
   const dismiss = useCallback(() => {
     setOpen(false);
-    setRemixError(false);
+    setSwitchError(false);
     requestAnimationFrame(() => button.current?.focus());
   }, []);
   /** Closes the menu, stepping back over its history entry first, then runs `then` (say, opening a screen). */
@@ -104,23 +107,26 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
     };
   }, [open, dismiss, close]);
 
-  /** Turns remixing of your Stacks on or off; a failed save puts the switch back. */
-  async function toggleRemix() {
+  /**
+   * Turns one of the Privacy switches on or off (remixing of your Stacks, or the counts on your profile); a failed
+   * save puts the switch back, and a save that finishes after Log out or another account is ignored.
+   */
+  async function toggleSetting(field: "allow_remix" | "show_follow_counts", now: boolean, set: (v: boolean) => void) {
     if (saving.current) return;
     saving.current = true;
-    setRemixError(false);
-    const next = !remix;
-    setRemix(next);
-    const { error } = await createClient().from("profiles").update({ allow_remix: next }).eq("id", profile.id);
+    setSwitchError(false);
+    const next = !now;
+    set(next);
+    const { error } = await createClient().from("profiles").update({ [field]: next }).eq("id", profile.id);
     saving.current = false;
     // Logged out, another account, or gone since: not this menu's answer any more.
     if (owner.current !== profile.id) return;
     if (error) {
-      setRemix(!next);
-      if (openNow.current) return setRemixError(true);
+      set(now);
+      if (openNow.current) return setSwitchError(true);
       return toast("Couldn't save. Try again.");
     }
-    setViewer({ ...profile, allow_remix: next });
+    setViewer({ ...profile, [field]: next });
   }
 
   async function logOut() {
@@ -181,7 +187,7 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
             </div>
             <div className={m.groupLabel}>Privacy</div>
             <div className={m.group}>
-              <button type="button" role="switch" aria-checked={remix} className={m.row} onClick={toggleRemix}>
+              <button type="button" role="switch" aria-checked={remix} className={m.row} onClick={() => toggleSetting("allow_remix", remix, setRemix)}>
                 <span className={m.icon} aria-hidden>
                   🔁
                 </span>
@@ -190,9 +196,18 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
                   <span className={m.knob} />
                 </span>
               </button>
+              <button type="button" role="switch" aria-checked={counts} className={m.row} onClick={() => toggleSetting("show_follow_counts", counts, setCounts)}>
+                <span className={m.icon} aria-hidden>
+                  🔢
+                </span>
+                <span className={m.label}>Show stack and follower counts</span>
+                <span className={m.switch} data-on={counts} aria-hidden>
+                  <span className={m.knob} />
+                </span>
+              </button>
               <Row icon="🚫" label="Blocked accounts" value={blocked ? String(blocked) : undefined} onClick={() => close(() => router.push("/settings/blocked"))} />
             </div>
-            {remixError && (
+            {switchError && (
               <div className={m.error} role="alert">
                 {"Couldn't save. Try again."}
               </div>
