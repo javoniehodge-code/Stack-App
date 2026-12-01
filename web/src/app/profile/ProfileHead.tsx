@@ -40,22 +40,21 @@ export function ProfileHero({
         <div className={p.heroNames}>
           <h1 className={p.heroName}>{profile.name}</h1>
           <div className={p.heroHandle}>@{profile.handle}</div>
-          <div className={p.heroStats}>
-            <span>
-              <strong>{stackCount}</strong> Stacks
-            </span>
-            {/* Hidden unless the person turned them on in Edit profile. */}
-            {profile.show_follow_counts && (
-              <>
-                <Link href={`/u/${profile.handle}/followers`} className={p.statLink}>
-                  <strong>{fmtCount(followers)}</strong> Followers
-                </Link>
-                <Link href={`/u/${profile.handle}/following`} className={p.statLink}>
-                  <strong>{fmtCount(following)}</strong> Following
-                </Link>
-              </>
-            )}
-          </div>
+          {/* Stack, follower and following counts: hidden from everyone, the owner included, unless they turned on
+              "Show stack and follower counts" in the ⋯ menu (P1c). */}
+          {profile.show_follow_counts && (
+            <div className={p.heroStats}>
+              <span>
+                <strong>{stackCount}</strong> Stacks
+              </span>
+              <Link href={`/u/${profile.handle}/followers`} className={p.statLink}>
+                <strong>{fmtCount(followers)}</strong> Followers
+              </Link>
+              <Link href={`/u/${profile.handle}/following`} className={p.statLink}>
+                <strong>{fmtCount(following)}</strong> Following
+              </Link>
+            </div>
+          )}
         </div>
       </div>
       {profile.bio && <div className={p.heroBio}>{profile.bio}</div>}

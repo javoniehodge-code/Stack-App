@@ -44,7 +44,7 @@ export default function UserScreen({
   });
 
   return (
-    <main className={shell.screen}>
+    <main className={`${shell.screen} ${p.page}`}>
       <ProfileBar
         right={
           <ProfileShareButton

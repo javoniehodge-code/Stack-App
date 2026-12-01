@@ -61,6 +61,8 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 **Checks:** source Q1 and `07` D; a targeted search distinguishes the feature from ordinary English "ask" and schema tasks. Create/Remix/draft entry points and non-ask Activity remain functional. This slice can close with no application diff when the fresh trace confirms absence.
 
+**Status: P13 verified Dec 1 (no code change needed).** At `e7d8a5e`, nothing in `web/src` or the migrations creates, answers or notifies about an Ask (the only matches are ordinary uses of the word). Production (read-only): no table, column or function named for asks; the notifications type check allows comment, reply, mention, like, save, fork, follow and repost only; no ask notifications. `stack-spec.md`, `user-flows/profile.md` and `party-mode-build-plan.md` already record Asks as removed.
+
 ### P1a — Owner header, menu and existing destinations
 
 **Outcome:** owner opens ⋯ for Edit profile, Share profile, Account, Blocked accounts and logout. Match screenshot 24, grouping, shadows and red logout. Reuse real sheets/routes and the existing auth/session handling. Remove old header buttons when their replacements work. Preserve profile/handle/link editing and share image behavior.
@@ -91,6 +93,34 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - `profile-menu.e2e.mjs` 11/11; it can't start on the old profile (no ⋯). Full set on the final code, with production's PostgREST (14.5): profile-menu 11/11, back 15/15, published 9/9, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, share-update 4/4, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 7 database tests. Build, tsc and eslint (0 errors, 3 earlier warnings).
 - Not changed (outside P1a): the Stack page's ⋯ turns square when focused (the app's focus style rounds corners to 4px); the profile's ⋯ keeps its circle.
 - Review fix (PR #86): Tab and Shift+Tab could leave the open menu for the page behind it (Shift+Tab from Edit profile reached ⋯; Tabs reached Connect and the tabs). The menu now keeps focus inside, with AuthSheet's pattern and its `FOCUSABLE` list (exported for this). New check P1a-4b (both directions) failed before the fix and passes now; profile-menu 12/12 (Escape, Back, backdrop and focus return unchanged in P1a-4). The full set wasn't re-run for this fix.
+- Not run: real phones.
+
+### P1c — Header theme and the counts setting (requested Dec 1)
+
+**Outcome:** the top half of every profile matches the Party Mode design (screenshots 01, 23; prototype top bar and identity block), and a ⋯ menu switch decides whether the Stack, follower and following counts show.
+- Top bar: cream (`oklch(98% 0.02 95)`), 2 px ink bottom border, the wordmark "stack." in Outfit 19/800 with a pink dot (`oklch(55% 0.22 350)`).
+- Identity: a 64 px ink avatar with a cream initial (Outfit 24/800), a 3 px cream border, a 2 px ink ring and a 4 px offset ink shadow; the name in Outfit 18/800, the handle 12.5 px, the counts 12 px with bold numbers, and the bio 13.5 px. Padding 18/20/4, gap 14, the bio 12 px below. The same block on someone else's profile (their actions stay as they are until P9).
+- **Counts (decided Dec 1):** one switch, "Show stack and follower counts", in the ⋯ menu's Privacy group under the remix switch. Off by default. Off hides all three counts from everyone, you included; on shows all three (followers and following still open their lists). It uses the existing `show_follow_counts` (off by default; nobody has it on in production), so no migration. The switch leaves Edit profile.
+
+**Checks (written before coding):**
+
+- H-1: the top bar is cream with a 2 px ink bottom border; "stack." is Outfit 19/800 with a pink dot.
+- H-2: the avatar is 64 px, ink, with a cream initial and the ring and offset shadow; the name is Outfit 18/800, the handle 12.5 px, the bio 13.5 px; the tab bar sits 14 px below the bio.
+- H-3: someone else's profile has the same top bar and identity block.
+- C-1: the ⋯ menu's Privacy group has "Show stack and follower counts" (a switch, off for a new account) under the remix switch; Edit profile no longer has a counts switch.
+- C-2: off: no Stacks, Followers or Following on your own profile or on a visitor's view of it. On (saved, kept after a refresh): all three on both, and Followers opens the list.
+- C-3: a failed save puts the switch back and says so inside the menu (as the remix switch does); a save that finishes after Log out is ignored.
+- The P1a/P1b, P2/P3/P3b and Back checks keep passing.
+
+**Status: P1c built Dec 1 (PR #91, pending review).** No migration: `show_follow_counts` already existed, off by default, and no production profile has it on, so everyone starts hidden.
+
+- Reused: `ProfileBar`/`ProfileHero` (restyled, so someone else's profile matches too), the remix switch's save, revert, in-menu error and late-save guard (now `toggleSetting`, shared by both switches), `show_follow_counts`, `--display` (Outfit).
+- Changed: the counts switch left Edit profile (with its styles); the share card shows "N stacks" only when counts are on; Edit links' title now uses `--display` (it named Outfit directly, which isn't how the app loads the font).
+- Checks: `profile-tabs.e2e.mjs` 32/32 with H-1 to H-3 and C-1 to C-3 (on the build before P1c, H-1 and H-2 failed and C-1 timed out with no switch); `profile-menu.e2e.mjs` 17/17 (its account turns counts on for the share-card and Public-count checks; P1a-2 expects the new row). Screens at 390 px against screenshots 01 and 23.
+- Background fix (phone feedback, Dec 1): behind the header and below the content the page was the app's off-white (`#fffef6`) while the bar and Stacks area were the design's cream; profile pages (yours, someone else's, signed out) are now cream throughout (`.page`). New check H-4 failed before and passes; every sampled point matches screenshot 01 (252, 249, 234). `profile-tabs.e2e.mjs` 33/33.
+- Full set on `cb98a30` (production's PostgREST 14.5): profile-tabs 33/33, profile-menu 17/17, back 15/15, published 9/9, share-update 4/4, edit-publish 14/14, publish-feedback 9/9, publish-checks 18/18, settings-panels 14/14, finalize-preview 12/12, finalize 23/23, picks 45/45, location 11/11, reorder 13/13, drafts 32/32, build-typing 15/15, links 9/9, cards 22/22, explore 22/22, sign-in 79/79, the 4 guard and unit tests and the 9 database tests. All passed.
+- Real phone (Dec 1, on the preview): the user confirmed the background fix works. The rest of §8 step 9 is pending.
+- Not changed here: someone else's profile keeps its Follow and Connect ▾ buttons and underlined tabs until P9; "All stacks · Manage · Reorder" stays until P5/P10.
 - Not run: real phones.
 
 ### P1b — Complete settings dependencies
@@ -273,6 +303,14 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 ## Test and release discipline
 
 Use the agreed speed workflow: run the regression and affected suites after a small fix, reuse one healthy environment/build per code version, and run the broader relevant set once on the final version. Start with two independent browser workers when useful. Serialize migrations, rollback and shared fixtures. Before/after proof is focused on non-obvious regressions rather than rebuilding every old version. Preserve owner-access, atomicity, late-response, conflict and duplicate-prevention coverage. Do not rerun create-flow suites for this documentation-only import.
+
+**Faster defaults (agreed Dec 1, after PR #91):**
+- **Small visual or styling changes** (colours, sizes, spacing, copy): run only the affected suites (usually the profile ones); no full set and no fails-on-old-code proof. A screenshot compared with the design is the evidence.
+- **The full set is for changes to data, saving, sign-in or navigation**, run once, after the user's phone check of the preview, so a follow-up fix doesn't restart it.
+- **Fails-on-old-code proof is for bugs and behaviour** (saving, permissions, late responses, Back), where a test that passes for the wrong reason would hide a broken feature.
+- **Docs:** one status line per change in the plan and the checklist, not a full write-up. Release docs for migrations stay complete.
+- **Send the preview link** whenever something needs a phone check and isn't live yet.
+- The user can still ask for the full workflow on anything risky.
 
 Any pin/bulk-delete/settings migration gets local upgrade and rollback verification, exact release order, read-only production verification and a separately authorized rollout. This handoff does not apply migrations, mutate live profiles or start implementation.
 

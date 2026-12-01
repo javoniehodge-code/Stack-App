@@ -52,7 +52,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
 
   if (!viewer || !data) {
     return (
-      <main className={`${shell.screen} ${p.gate}`}>
+      <main className={`${shell.screen} ${p.page} ${p.gate}`}>
         <h1 className={p.gateTitle}>Sign in to see your profile</h1>
         <div className={p.gateText}>Create a free account to save your lists and follow people.</div>
         <button className={p.gateButton} onClick={() => requireAuth(null, "Create a free account to save your lists and follow people.")}>
@@ -63,7 +63,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   }
 
   return (
-    <main className={shell.screen}>
+    <main className={`${shell.screen} ${p.page}`}>
       {/* The share card shows the Public count only (data.mine has your Invite Only and Private Stacks too). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicCount={data.mine.filter((st) => (st.visibility ?? "public") === "public").length} />}>
         <span className={p.wordmark}>

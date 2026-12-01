@@ -111,6 +111,8 @@ for (const [t, v] of [["Pub one", "public"], ["Pub two", "public"], ["Link only"
     false,
   );
 psql(`insert into public.blocks (blocker_id, blocked_id) values ('${uid}', '${uidB}')`, false);
+// A shows their counts (off by default since P1c), so the share card and header counts below can be checked.
+psql(`update public.profiles set show_follow_counts = true where id = '${uid}'`, false);
 await page.goto(APP + "/profile");
 await more().waitFor();
 
@@ -141,7 +143,7 @@ await more().waitFor();
   const radius = await menu().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   await shot("p1a-2-menu");
   // Group labels are uppercase in CSS (ACCOUNT, PRIVACY); the row icons are emoji or an SVG.
-  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Allow others to remix your stacks Blocked accounts 1 › Log out";
+  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Allow others to remix your stacks Show stack and follower counts Blocked accounts 1 › Log out";
   check(
     "P1a-2. ⋯ opens a sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Allow others to remix your stacks (P1b) and Blocked accounts (1); then Log out; rows at least 50 px; no Notifications, remix, Help or Terms yet",
     text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/\s+/g, " ").trim() === expected && rows.every((r) => r.h >= 50) && !/Notifications|Help|Terms/.test(text) && radius === "28px" && scrim !== "rgba(0, 0, 0, 0)",

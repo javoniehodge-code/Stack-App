@@ -1,4 +1,4 @@
-// Profile v2, P2 + P3 (docs/profile-v2-plan.md, checks P2-1 to P2-6 and P3-1 to P3-3): your profile's six tabs in a
+// Profile v2, P2 + P3, P3b and P1c (docs/profile-v2-plan.md): the header theme and counts switch (H-, C-), your profile's six tabs in a
 // sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
 // Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's unchanged Connect ▾.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
@@ -615,6 +615,120 @@ await settle();
       d.at === "/profile?tab=saved" && d.saved && d.address === "/profile?tab=reposts" && d.then === "/",
     JSON.stringify({ a, b, c, d }),
   );
+}
+
+// P1c: the header theme (H-1 to H-3) and the counts switch (C-1 to C-3), as A.
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP + "/profile");
+  await tabs().waitFor();
+  await settle();
+  const style = (sel) =>
+    page.locator(sel).first().evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { font: c.fontFamily.toLowerCase().includes("outfit"), size: c.fontSize, weight: c.fontWeight, color: c.color, bg: c.backgroundColor, border: c.borderBottomWidth, w: Math.round(el.getBoundingClientRect().width), shadow: c.boxShadow, ring: c.borderTopWidth };
+    });
+  const light = (c) => { const m = c.match(/^oklch\(([\d.]+)/); if (m) return +m[1] * (m[1] > 1 ? 0.01 : 1); const l = c.match(/^lab\(([\d.]+)/); if (l) return +l[1] / 100; const r = c.match(/\d+/g).map(Number); return (r[0] + r[1] + r[2]) / 765; };
+  const bar = await style("main > header");
+  const word = await style("[class*=wordmark]");
+  const dot = await style("[class*=wordmarkDot]");
+  const avatar = await style("[class*=heroAvatar]");
+  const name = await style("h1");
+  const handleEl = await style("[class*=heroHandle]");
+  await shot(page, "p1c-header-off");
+  check(
+    "H-1. The top bar is cream with a 2 px ink rule; stack. is Outfit 19/800 with a pink dot",
+    light(bar.bg) > 0.9 && bar.border === "2px" && word.font && word.size === "19px" && word.weight === "800" && /lab\(|oklch\(|rgb\(/.test(dot.color) && dot.color !== word.color,
+    JSON.stringify({ bar, word, dot: dot.color }),
+  );
+  // H-4: the page is the design's cream throughout: behind the header, the tabs and the empty space below the content.
+  const pageBg = await page.evaluate(() => {
+    const at = (x, y) => {
+      let el = document.elementFromPoint(x, y);
+      while (el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") el = el.parentElement;
+      return el ? getComputedStyle(el).backgroundColor : "none";
+    };
+    return { hero: at(370, 100), tabsRow: at(5, 178), empty: at(195, 700), bar: getComputedStyle(document.querySelector("main > header")).backgroundColor };
+  });
+  check(
+    "H-4. The page background is the design's cream everywhere (behind the header, the tab row and the empty space), the same as the top bar",
+    pageBg.hero === pageBg.bar && pageBg.tabsRow === pageBg.bar && pageBg.empty === pageBg.bar,
+    JSON.stringify(pageBg),
+  );
+  check(
+    "H-2. The avatar is a 64 px ink circle with a cream initial, a 3 px cream border, the ring and offset shadow; the name is Outfit 18/800 and the handle 12.5 px",
+    avatar.w === 64 && light(avatar.bg) < 0.3 && light(avatar.color) > 0.9 && avatar.ring === "3px" && /,/.test(avatar.shadow) && avatar.font && name.font && name.size === "18px" && name.weight === "800" && handleEl.size === "12.5px",
+    JSON.stringify({ avatar, name, handle: handleEl.size }),
+  );
+
+  // C-1: the switch is in the ⋯ menu, off for a new account; Edit profile has none.
+  const menu = () => page.getByRole("dialog", { name: "Profile menu" });
+  const sw = () => menu().getByRole("switch", { name: "Show stack and follower counts" });
+  const countsShown = async (pg) => /\d+\s*Stacks/.test(await pg.locator("main").first().innerText()) || (await pg.getByText("Followers").count()) > 0;
+  await page.getByRole("button", { name: "Profile menu" }).click();
+  await menu().waitFor();
+  const order = await menu().getByRole("switch").evaluateAll((ss) => ss.map((x) => x.textContent.trim()));
+  const off = (await sw().getAttribute("aria-checked")) === "false";
+  await menu().getByRole("button", { name: /Edit profile/ }).click();
+  await page.getByLabel("Name", { exact: true }).waitFor();
+  const inEdit = await page.getByRole("dialog").getByRole("switch").count();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await settle();
+  check(
+    "C-1. The ⋯ menu's Privacy group has Show stack and follower counts (off for a new account) under the remix switch; Edit profile has no counts switch",
+    JSON.stringify(order) === JSON.stringify(["🔁Allow others to remix your stacks", "🔢Show stack and follower counts"]) && off && inEdit === 0,
+    JSON.stringify({ order, off, inEdit }),
+  );
+
+  // C-2: off hides all three from the owner and a visitor; on shows them on both, kept after a refresh.
+  const ctxV = await browser.newContext(phone);
+  const visitor = await ctxV.newPage();
+  const visit = async () => {
+    await visitor.goto(APP + `/${handle}`);
+    await visitor.getByRole("heading", { level: 1 }).waitFor();
+  };
+  await visit();
+  const vAvatar = await visitor.locator("[class*=heroAvatar]").first().evaluate((el) => { const c = getComputedStyle(el); return { w: Math.round(el.getBoundingClientRect().width), ring: c.borderTopWidth, shadow: c.boxShadow.includes(",") }; });
+  const vBar = await visitor.locator("main > header").first().evaluate((el) => getComputedStyle(el).borderBottomWidth);
+  check("H-3. Someone else's profile has the same top bar (2 px ink rule) and avatar (64 px, ring and offset shadow)", vAvatar.w === 64 && vAvatar.ring === "3px" && vAvatar.shadow && vBar === "2px", JSON.stringify({ vAvatar, vBar }));
+  const offOwner = await countsShown(page), offVisitor = await countsShown(visitor);
+  await shot(visitor, "p1c-visitor-off");
+  await page.getByRole("button", { name: "Profile menu" }).click();
+  await menu().waitFor();
+  await sw().click();
+  await settle();
+  const saved = sql(`select show_follow_counts from public.profiles where id = '${uid}'`);
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await tabs().waitFor();
+  await settle();
+  const text = await page.locator("main").first().innerText();
+  const onOwner = /1\s*Stacks/.test(text) && /0\s*Followers/.test(text) && /0\s*Following/.test(text);
+  await shot(page, "p1c-header-on");
+  await visit();
+  const onVisitor = /1\s*Stacks/.test(await visitor.locator("main").first().innerText());
+  await visitor.getByRole("link", { name: /Followers/ }).click();
+  const list = await visitor.waitForURL(/\/followers/, { timeout: 10000 }).then(() => true).catch(() => false);
+  await ctxV.close();
+  check(
+    "C-2. Off: no Stacks, Followers or Following for the owner or a visitor. On (saved, kept after a refresh): all three for both, and Followers opens the list",
+    !offOwner && !offVisitor && saved === "t" && onOwner && onVisitor && list,
+    JSON.stringify({ offOwner, offVisitor, saved, onOwner, onVisitor, list }),
+  );
+
+  // C-3: a failed save puts the switch back and says so inside the menu.
+  await page.route("**/rest/v1/profiles*", (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
+  await page.getByRole("button", { name: "Profile menu" }).click();
+  await menu().waitFor();
+  await sw().click();
+  await settle();
+  const back = (await sw().getAttribute("aria-checked")) === "true";
+  const said = await menu().getByText("Couldn't save. Try again.").isVisible();
+  await page.unroute("**/rest/v1/profiles*");
+  await page.keyboard.press("Escape");
+  check("C-3. A failed save puts the switch back (still on) and says Couldn't save. Try again. inside the menu", back && said && sql(`select show_follow_counts from public.profiles where id = '${uid}'`) === "t", JSON.stringify({ back, said }));
+  // Back to the default for the checks after this.
+  psql(`update public.profiles set show_follow_counts = false where id = '${uid}'`, false);
 }
 
 // P2-6: keyboard.

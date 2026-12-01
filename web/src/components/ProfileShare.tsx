@@ -38,7 +38,8 @@ export function ProfileShareSheet({
   const toast = useToast();
   const url = `${window.location.origin}${profilePath(profile.handle)}`;
   const shortUrl = url.replace(/^https?:\/\//, "");
-  const stacksLabel = plural(stackCount, "stack");
+  // The card shows the Public count only when the profile shows its counts (P1c: off hides them everywhere).
+  const handleLine = profile.show_follow_counts ? `@${profile.handle} · ${plural(stackCount, "stack")}` : `@${profile.handle}`;
 
   const done = (message: string) => {
     onClose();
@@ -63,7 +64,7 @@ export function ProfileShareSheet({
 
   async function saveImage() {
     try {
-      const r = await saveImageFile(await renderProfileCard(profile, stacksLabel, shortUrl), `${profile.handle}-on-stack.png`);
+      const r = await saveImageFile(await renderProfileCard(profile, handleLine, shortUrl), `${profile.handle}-on-stack.png`);
       if (r === "downloaded") done("Image saved");
       else if (r === "shared") onClose();
       else if (r === "failed") toast("Couldn't save the image");
@@ -80,7 +81,7 @@ export function ProfileShareSheet({
             <span className={ps.avatar}>{initials(profile.name)}</span>
             <div className={ps.name}>{profile.name}</div>
             <div className={ps.handle}>
-              @{profile.handle} · {stacksLabel}
+              {handleLine}
             </div>
             {profile.bio && <div className={ps.bio}>{profile.bio}</div>}
           </div>
@@ -170,7 +171,7 @@ export function Chevron() {
 }
 
 /** Draws the profile card to a PNG, matching the sheet's card. */
-async function renderProfileCard(profile: Profile, stacksLabel: string, shortUrl: string): Promise<Blob> {
+async function renderProfileCard(profile: Profile, handleLine: string, shortUrl: string): Promise<Blob> {
   const W = 320;
   const scale = 3;
   const font = getComputedStyle(document.body).fontFamily;
@@ -213,7 +214,7 @@ async function renderProfileCard(profile: Profile, stacksLabel: string, shortUrl
   y += 20;
   c.fillStyle = "oklch(41.5% 0.006 80)";
   c.font = `400 12.5px ${font}`;
-  c.fillText(ellipsize(c, `@${profile.handle} · ${stacksLabel}`, W - 40), W / 2, y);
+  c.fillText(ellipsize(c, handleLine, W - 40), W / 2, y);
   y += 10;
   c.fillStyle = "oklch(24.9% 0.006 80)";
   c.font = `400 13px ${font}`;
