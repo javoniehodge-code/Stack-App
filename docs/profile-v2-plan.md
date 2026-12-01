@@ -272,6 +272,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - PIN-6 (old writers): no direct writes to pins; the old featured columns and `set_stack_order` are refused, so a stale app can't add a 4th or non-Public pin or change the order.
 - PIN-7: "📌 Pinned" shows on pinned tiles and rows (yours and visitors'), never in Private & Invite Only. Release: database first (the app reads pins); rollback documented.
 
+**Status: P5a built Dec 1 (branch `p5a-pins`); production migration pending the owner's go-ahead (steps: `docs/profile-v2-p5a-release.md`).** Database: `profile_pins.test.sql` passes (and fails with the auto-unpin trigger removed), `profile_pins_copy.test.sql` passes (it found the copy's ON CONFLICT can't be used with the deferred place rule; fixed), `profile_pins_concurrency.sh` passes (and fails with the Stack lock removed), re-apply and rollback → re-apply clean. App: profile-pins 3/3 (0/3 on the build before), profile-tabs 47/47, profile-menu 17/17, cards 22, share-update 4/4 (V9-4a now expects the date order), published 9/9, edit-publish 14/14, publish-checks 18/18, publish-feedback 9/9, drafts 32/32, back 15/15. Full set after the phone check (a data change).
+
 ### P5b — Stacks dropdown and layout preference
 
 **Outcome:** Public by default; Private & Invite Only switches only the owner's list. Dropdown supplies list/grid and, when P7 is ready, Select. Preserve functioning management actions until P10 closes their replacement path.
