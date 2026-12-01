@@ -1,5 +1,5 @@
 // Profile v2, P2 + P3 (docs/profile-v2-plan.md, checks P2-1 to P2-6 and P3-1 to P3-3): your profile's six tabs in a
-// sideways-scrolling pill bar (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
+// sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
 // Motion, the Connect tab and Edit links, and a visitor's unchanged Connect ▾.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
@@ -116,6 +116,7 @@ psql(
   `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color) values ('${uid}', 'Pub one ${RUN}', '[{"label":null,"lines":[${line}]}]', 'published', 'public', 1, '🌮', 'oklch(86% 0.13 85)')`,
   false,
 );
+psql(`insert into public.saves (user_id, stack_id) select '${uid}', id from public.stacks where author_id = '${uid}'`, false);
 psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.randomUUID()}', '${uid}', '{"v":1,"title":"Draft one ${RUN}","sections":[{"label":"","lines":[${line}]}]}', 'build')`, false);
 psql(
   `update public.profiles set featured_link_label = 'Website', featured_link_url = 'https://example.com/me', socials = '{"instagram":"@tacoqueen","email":"me@example.com"}' where id = '${uid}'`,
@@ -198,7 +199,7 @@ await settle();
   for (const [name, text] of [
     ["Stacks", `Pub one ${RUN}`],
     ["Buckets", "Buckets are coming soon"],
-    ["Saved", "Nothing saved yet."],
+    ["Saved", `Pub one ${RUN}`],
     ["Reposts", "No reposts yet"],
     ["Drafts", `Draft one ${RUN}`],
     ["Connect", "Edit links"],
@@ -284,6 +285,82 @@ await settle();
   const pill = await tabs(pageB).count();
   const buckets = await pageB.getByText("Buckets").count();
   check("V. A visitor's view of A keeps Connect ▾ (it lists A's links) and has no Buckets tab", listed && pill === 0 && buckets === 0, JSON.stringify({ listed, pill, buckets }));
+}
+
+// P2-7 (Back, Q8): Back closes the Edit links and Edit profile sheets and stays on the tab; a Stack opened from a tab
+// comes back to it; switching tabs adds no Back steps.
+{
+  const path = () => new URL(page.url()).pathname + new URL(page.url()).search;
+  const sheetOpen = (name) => page.getByRole("dialog", { name }).isVisible().catch(() => false);
+  const selected = (name) => tab(name).getAttribute("aria-selected").then((v) => v === "true").catch(() => false);
+  const back = async () => {
+    await page.goBack({ waitUntil: "commit" }).catch(() => {});
+    await settle();
+  };
+  const fromFeed = async (q = "") => {
+    await page.goto(APP + "/");
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" }).click();
+    await tabs().waitFor();
+    await settle();
+    if (q) {
+      await tab(q).click();
+      await settle();
+    }
+  };
+
+  // a. Edit links, then Back: the sheet closes on Connect; Back again goes to the feed.
+  await fromFeed("Connect");
+  await page.getByRole("button", { name: "Edit links" }).click();
+  await page.getByRole("dialog", { name: "Edit links" }).waitFor();
+  await back();
+  const a = { closed: !(await sheetOpen("Edit links")), at: path(), connect: await selected("Connect") };
+  await back();
+  a.then = path();
+  // b. Edit links, Cancel, then Back: the feed (no step left behind by the sheet). The same after Save.
+  await fromFeed("Connect");
+  await page.getByRole("button", { name: "Edit links" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await settle();
+  await back();
+  const b = { cancel: path() };
+  await fromFeed("Connect");
+  await page.getByRole("button", { name: "Edit links" }).click();
+  await page.getByPlaceholder("@handle").nth(0).fill("@tacox"); // X
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("dialog", { name: "Edit links" }).waitFor({ state: "detached" });
+  await settle();
+  b.savedShows = await page.locator('main a[href="https://x.com/tacox"]').isVisible();
+  b.savedAt = path();
+  await back();
+  b.save = path();
+  // c. Edit profile from ⋯, then Back: the sheet closes and you're still on your profile.
+  await fromFeed();
+  await page.getByRole("button", { name: "Profile menu" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByRole("dialog", { name: "Edit profile" }).waitFor();
+  await back();
+  const c = { closed: !(await sheetOpen("Edit profile")), at: path() };
+  // d. Saved › a Stack › Back: Saved again. Then switching tabs four times and one Back: the feed.
+  await fromFeed("Saved");
+  await page.getByText(`Pub one ${RUN}`).first().click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/profile"));
+  await settle();
+  await back();
+  const d = { at: path(), saved: await selected("Saved") };
+  for (const n of ["Buckets", "Drafts", "Connect", "Reposts"]) await tab(n).click();
+  await settle();
+  d.address = path();
+  await back();
+  d.then = path();
+  check(
+    "P2-7. Back closes Edit links on Connect (then Back goes to the feed); after Cancel or Save, Back goes to the feed; Back closes Edit profile on your profile; Back from a Stack opened in Saved returns to Saved; switching tabs adds no Back steps",
+    a.closed && a.at === "/profile?tab=connect" && a.connect && a.then === "/" &&
+      b.cancel === "/" && b.savedShows && b.savedAt === "/profile?tab=connect" && b.save === "/" &&
+      c.closed && c.at === "/profile" &&
+      d.at === "/profile?tab=saved" && d.saved && d.address === "/profile?tab=reposts" && d.then === "/",
+    JSON.stringify({ a, b, c, d }),
+  );
 }
 
 // P2-6: keyboard.
