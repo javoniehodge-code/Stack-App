@@ -506,7 +506,7 @@ await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 const live13 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
 await page.getByRole("button", { name: "Done", exact: true }).click();
-await page.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
+await page.waitForURL(/\/profile(\?|$)/, { timeout: 15000 }).catch(() => {});
 check(
   "13. Publishing an edit from Profile › the Stack › Edit shows Your Stack is live, Done lands on the profile, and the change is saved",
   live13 && new URL(page.url()).pathname === "/profile" && stackRow(id)?.theme_emoji === "🎨",
@@ -622,7 +622,17 @@ check(
 //     directly (its address, nothing before it) and publishing lands on the profile too. With the browser's history
 //     list (Navigation API) and without it (the app's own list).
 const pathOf = (pg) => new URL(pg.url()).pathname;
+// The Stack is Invite Only (step 6): on the profile it's in Stacks ▾ › Private & Invite Only (P5b). Choosing the list
+// replaces the history entry, so it adds no Back step.
+async function showPrivateList(pg) {
+  await pg.getByRole("tablist", { name: "Profile" }).waitFor({ timeout: 15000 });
+  if (await pg.getByText("Late-night tacos in CDMX").first().isVisible().catch(() => false)) return;
+  await pg.getByRole("tab", { name: "Stacks" }).click();
+  await pg.getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
+  await pg.getByText("Late-night tacos in CDMX").first().waitFor({ timeout: 10000 });
+}
 async function editTrip(pg, emoji) {
+  await showPrivateList(pg);
   await pg.getByText("Late-night tacos in CDMX").first().click();
   await pg.waitForURL(new RegExp(`/s/${id}$`), { timeout: 15000 }).catch(() => {});
   await pg.getByRole("button", { name: "Edit, visibility and delete" }).click();
@@ -634,7 +644,7 @@ async function editTrip(pg, emoji) {
   await pg.getByRole("button", { name: "Publish", exact: true }).click();
   await pg.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
   await pg.getByRole("button", { name: "Done", exact: true }).click();
-  await pg.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
+  await pg.waitForURL(/\/profile(\?|$)/, { timeout: 15000 }).catch(() => {});
   return pathOf(pg) === "/profile" && stackRow(id)?.theme_emoji === emoji;
 }
 const notes16 = [];
@@ -646,14 +656,15 @@ for (const mode of ["Navigation API", "no Navigation API"]) {
   const hasNav = async () => pg.evaluate(() => !!window.navigation);
   await pg.goto(APP + "/");
   await pg.getByRole("link", { name: "Profile" }).click();
-  await pg.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
+  await pg.waitForURL(/\/profile(\?|$)/, { timeout: 15000 }).catch(() => {});
   const trips = [];
   for (const emoji of ["🎧", "✨", "🌴"]) trips.push(await editTrip(pg, emoji));
   // The Stack page's own Back, after the trips.
+  await showPrivateList(pg);
   await pg.getByText("Late-night tacos in CDMX").first().click();
   await pg.waitForURL(new RegExp(`/s/${id}$`), { timeout: 15000 }).catch(() => {});
   await pg.getByRole("button", { name: "Back", exact: true }).click();
-  await pg.waitForURL(/\/profile$/, { timeout: 10000 }).catch(() => {});
+  await pg.waitForURL(/\/profile(\?|$)/, { timeout: 10000 }).catch(() => {});
   const appBack = pathOf(pg);
   // The editor opened directly: Publish, then Done lands on the profile.
   const direct = await c.newPage();
@@ -664,7 +675,7 @@ for (const mode of ["Navigation API", "no Navigation API"]) {
   await direct.getByRole("button", { name: "Publish", exact: true }).click();
   await direct.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
   await direct.getByRole("button", { name: "Done", exact: true }).click();
-  await direct.waitForURL(/\/profile$/, { timeout: 15000 }).catch(() => {});
+  await direct.waitForURL(/\/profile(\?|$)/, { timeout: 15000 }).catch(() => {});
   const directTo = pathOf(direct);
   const nav = await hasNav();
   const ok = trips.every(Boolean) && appBack === "/profile" && directTo === "/profile" && stackRow(id)?.theme_emoji === "🎨" && nav === (mode === "Navigation API");
