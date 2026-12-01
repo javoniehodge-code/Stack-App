@@ -143,7 +143,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
               {tab === "drafts" && <Drafts drafts={data.drafts} layout={draftsLayout} />}
               {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} />}
               {/* Keyed by list: a new list starts with its own (empty) search. */}
-              {tab === "mine" && <MyStacks key={list} profile={viewer} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} />}
+              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} />}
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}

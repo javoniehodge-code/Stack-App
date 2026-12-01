@@ -218,33 +218,33 @@ export async function fetchFollowList(sb: SupabaseClient, userId: string, kind: 
   return ((data ?? []) as unknown as { person: FollowPerson | null }[]).map((r) => r.person).filter((x): x is FollowPerson => !!x);
 }
 
-/** An author's published stacks in profile order: all of them for the author, public ones for everyone else. */
-/** `strict`: a failed read throws instead of coming back empty (your profile shows "Couldn't load", not "No stacks"). */
+/**
+ * An author's published stacks in profile order (P5a): their pins first, in the order they set, then the rest newest
+ * first by the date each was first published (an edit doesn't move it), then by id. All of them for the author, public
+ * ones for everyone else. Only the profile uses this order; For you, Following and Explore keep their own.
+ * `strict`: a failed read throws instead of coming back empty (your profile shows "Couldn't load", not "No stacks").
+ */
 export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | null, authorId: string, strict = false) {
   return withViewerState(sb, viewerId, await authorStackRows(sb, viewerId, authorId, strict));
 }
 
 async function authorStackRows(sb: SupabaseClient, viewerId: string | null, authorId: string, strict = false) {
   const own = viewerId === authorId;
-  const query = (pub: boolean) => {
+  const run = (pub: boolean) => {
     const q = sb.from("stacks").select(STACK_SELECT).eq("author_id", authorId).eq("status", "published");
-    return pub ? q.eq("visibility", "public") : q;
+    return (pub ? q.eq("visibility", "public") : q).order("published_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
   };
-  const run = async (pub: boolean) => {
-    // Manually ordered stacks keep their place; the rest come first, newest first (by feed_at, as in For you).
-    const ordered = await query(pub)
-      .order("profile_position", { ascending: true, nullsFirst: true })
-      .order("feed_at", { ascending: false });
-    if (!ordered.error) return ordered;
-    // Before the edit_published_stacks migration there is no feed_at; before profile_featured, no profile_position.
-    const byPublished = await query(pub)
-      .order("profile_position", { ascending: true, nullsFirst: true })
-      .order("published_at", { ascending: false });
-    return byPublished.error ? await query(pub).order("published_at", { ascending: false }) : byPublished;
-  };
-  const { data, error } = own ? await run(false) : await publicOnly(run);
+  const [{ data, error }, pins] = await Promise.all([own ? run(false) : publicOnly(run), fetchPins(sb, authorId)]);
   if (error && strict) throw error;
-  return (data ?? []) as unknown as StackRow[];
+  const rows = ((data ?? []) as unknown as StackRow[]).map((r) => (pins.has(r.id) ? { ...r, pin: pins.get(r.id) } : r));
+  // Pins first, in their order; the rest keep the date order (Array sort is stable).
+  return rows.sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4));
+}
+
+/** An author's pins: Stack id → place (1–3). Empty before the profile_pins migration, or when they can't be read. */
+async function fetchPins(sb: SupabaseClient, ownerId: string) {
+  const { data } = await sb.from("profile_pins").select("stack_id,position").eq("owner_id", ownerId);
+  return new Map(((data ?? []) as { stack_id: string; position: number }[]).map((p) => [p.stack_id, p.position]));
 }
 
 /**

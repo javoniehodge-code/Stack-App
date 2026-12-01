@@ -918,7 +918,7 @@ await settle();
     );
   psql(`insert into public.saves (user_id, stack_id) select '${uid}', id from public.stacks where author_id = '${uid}' and title like 'Pad % ${RUN}'`, false);
   const pubId = sql(`select id from public.stacks where title = 'Pub one ${RUN}'`);
-  psql(`update public.profiles set pinned_stack_id = '${pubId}' where id = '${uid}'`, false);
+  psql(`insert into public.profile_pins (owner_id, stack_id, position) values ('${uid}', '${pubId}', 1)`, false);
   const visBefore = sql(`select string_agg(visibility::text, ',' order by id) from public.stacks where author_id = '${uid}'`);
   const tiles = () => page.locator("[class*=gridCard]");
   const rows = () => page.locator("[class*=tileRow][role=link]");

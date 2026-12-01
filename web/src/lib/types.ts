@@ -85,6 +85,8 @@ export type StackRow = {
   published_at: string | null;
   author: Author;
   comments?: Comment[];
+  /** Its place among its author's profile pins (1–3; P5a), on profile lists only. */
+  pin?: number;
 };
 
 /** A stack plus whether the current viewer has liked/saved/reposted it. */

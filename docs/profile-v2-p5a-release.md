@@ -1,0 +1,24 @@
+# P5a release: profile pins (20261210000000_profile_pins)
+
+Database first, then the app. Each production step needs the owner's go-ahead.
+
+1. **Preflight (read-only).** On production, check:
+   - `profile_pins` doesn't exist yet;
+   - `set_stack_order(uuid[])` exists, and `authenticated` may update `profiles.pinned_stack_id` / `pin_note` (column
+     grants, no table-wide UPDATE grant: otherwise revoking the columns wouldn't stop old writers);
+   - how many profiles have a featured Stack, and how many of those are the owner's own, published and Public (those
+     become pin 1; the rest get no pin).
+2. **Apply** `web/supabase/migrations/20261210000000_profile_pins.sql` (one transaction) and record it in
+   `supabase_migrations.schema_migrations`; reload PostgREST's schema (`notify pgrst, 'reload schema'`).
+3. **Verify (read-only):** the pins equal step 1's expected count; every pin is on its owner's published Public Stack;
+   `authenticated` can no longer update `pinned_stack_id`/`pin_note` or run `set_stack_order`; `pin_stack`,
+   `unpin_stack`, `set_pin_order` exist for `authenticated` only.
+4. **Merge the app.** Until it's live, the current app keeps showing its own order (it doesn't read pins) and can no
+   longer write the featured Stack (nothing in it does since PR #93).
+
+Rollback: roll the app back first, then `web/supabase/rollbacks/20261210000000_profile_pins.down.sql` (pins are lost;
+the featured Stack was never changed).
+
+Tests (disposable databases only): `tests/profile_pins.test.sql` (PIN-3 to PIN-6),
+`tests/profile_pins_copy.test.sql` (PIN-2, on a database without the migration), `tests/profile_pins_concurrency.sh`
+(races), `e2e/profile-pins.e2e.mjs` (PIN-1, PIN-5, PIN-7).

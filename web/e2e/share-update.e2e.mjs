@@ -262,7 +262,7 @@ const stored = sql(
 const edited = sql(`select description from public.stacks where id = '${id.a}'`) === "New words." && sql(`select theme_emoji from public.stacks where id = '${id.c}'`) === "🎨" &&
   sql(`select description from public.stacks where id = '${id.b}'`) === "Shared again";
 check(
-  "V9-4. After a content edit and a settings-only edit in the app and an older app's Save & share with a note, For you, Following (with the repost) and A's profile (featured first, manual order) keep their order, and no share date, note or profile position changed",
+  "V9-4. After a content edit and a settings-only edit in the app and an older app's Save & share with a note, For you, Following (with the repost) and A's profile (pins first, then by first-published date; P5a) keep their order, and no share date, note or profile position changed",
   liveA && liveC && edited && after.forYou === before.forYou && after.following === before.following && after.profile === before.profile && after.ownProfile === before.ownProfile &&
     stored.split(" ").filter((s) => s.startsWith("-::")).length === 2 && stored.includes(":Old note:") && !stored.includes("New note"),
   JSON.stringify({ liveA, liveC, edited, before, after, stored }),

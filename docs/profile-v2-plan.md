@@ -261,6 +261,17 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Checks:** AC-5.1, AC-6.2/6.2b; concurrent fourth pins, duplicate/retried requests, cross-owner IDs, featured backfill with null/deleted/private data, visibility change through Stack sheet and editor, Public return does not repin, edit leaves published dates intact. Profile-only sorting must not change For you, Following/repost or Explore ordering. Migration/rollback and database-before-app order are documented when required.
 
+**Decisions (Dec 1):** server and ordering now; the Pin to top / Unpin / Move controls arrive with P6's hold menu (no pin buttons in P5a). Pins live in a new `profile_pins` table (owner, Stack, position 1–3), written only through owner-checked functions; the featured Stack's caption is shown nowhere (`pinned_stack_id`, `pin_note` and `profile_position` are kept as history, no longer written or read for order). Unpinned Stacks sort by first-published date, newest first, then id.
+
+**Checks (written before coding):**
+- PIN-1 (AC-5.1): every profile view (yours, Public list; someone else's) shows pins first in their saved order, then the rest newest first by first-published date. A newly published Stack lands right after the pins; editing and republishing an older one keeps its place and its published date. For you, Following and Explore order is unchanged.
+- PIN-2 (featured → pin 1): an owned, published, Public featured Stack becomes pin 1. A missing, deleted, Private, Invite Only, unpublished or someone else's featured Stack makes no pin. The old columns are kept; the caption appears nowhere.
+- PIN-3 (pin): only your own published Public Stacks; a 4th is refused with "You can pin up to 3. Unpin one first."; pinning again is a no-op that keeps its place; someone else's, Private, Invite Only, draft or unknown ids are refused alike; signed out is refused. Concurrent pins never make a 4th. New pins go to the end.
+- PIN-4 (unpin, order): unpinning closes the gap; a new order must list exactly your current pins (no extras, missing or repeated ids, nobody else's).
+- PIN-5 (auto-unpin, AC-6.2b): making a pinned Stack Private or Invite Only (Stack sheet, editor publish, any update), unpublishing or deleting it removes the pin and closes the gap; making it Public again doesn't re-pin. A pin racing a visibility change can't leave a non-Public pin.
+- PIN-6 (old writers): no direct writes to pins; the old featured columns and `set_stack_order` are refused, so a stale app can't add a 4th or non-Public pin or change the order.
+- PIN-7: "📌 Pinned" shows on pinned tiles and rows (yours and visitors'), never in Private & Invite Only. Release: database first (the app reads pins); rollback documented.
+
 ### P5b — Stacks dropdown and layout preference
 
 **Outcome:** Public by default; Private & Invite Only switches only the owner's list. Dropdown supplies list/grid and, when P7 is ready, Select. Preserve functioning management actions until P10 closes their replacement path.
