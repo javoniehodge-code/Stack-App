@@ -88,7 +88,9 @@ export default function EditProfileSheet({ mode = "profile", onClose }: { mode?:
             ? mode === "links"
               ? "Those links couldn’t be saved. Check each is a web address."
               : "That username isn’t available. Try another."
-            : error.message,
+            : error.code === "PGRST204"
+              ? "Couldn’t save right now. Try again later."
+              : error.message,
       );
       return;
     }

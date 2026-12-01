@@ -106,6 +106,9 @@ Signed in, on your own Profile, with at least a website and one social link in E
 7. **Back:** from the feed, open Profile › Connect › Edit links, then Back: the sheet closes and you're on Connect; Back
    again: the feed. Open a Stack from Saved, then Back: Saved again. Switch tabs a few times, then Back: the page you
    came from. (P2-7)
+8. **Edit links › Links:** tap Newsletter. Its field appears with the cursor in it, and the keyboard doesn't cover it.
+   Type an address, tap Website and type another, then Save. Connect shows Newsletter, then Website, after your socials
+   and email, and each opens in a new tab. Back in Edit links, ✕ removes one. (L-2, L-3)
 
 ## Results
 

@@ -178,6 +178,15 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - L-6: Back closes Edit links on Connect (P2-7 keeps passing); the earlier P2/P3 and P1 checks keep passing.
 - The new app on the database before the migration: profiles and Connect show as before.
 
+**Status: P3b built Dec 1; needs the production migration before its app deploy** (`docs/profile-v2-p3b-release.md`).
+
+- Reused: `SOCIAL_FIELDS`, `SocialIcon` (three icons added), the Edit links sheet with its Back handling, `profileLinks()` (now socials, email, then the list) and the Connect card (six icons added).
+- Added: migration `20261209000000_profile_links.sql` and its rollback; `LINK_KINDS`, `profileLinkList()` (the older single link as its kind) and `webAddress()` in `lib/socials.ts`; the Links section in Edit links. `CONTACT_TYPES` and the one-link field are gone.
+- Database: upgrade, rollback and two re-applies on a fresh test database; `profile_links.test.sql` passes, and fails with the check dropped (it accepts a seventh link).
+- New app on the database before the migration: P2-1 to P3-1 passed; saving Edit links failed (now with "Couldn't save right now. Try again later."), as the release doc says.
+- `profile-tabs.e2e.mjs` 16/16 with the migration (L-1 to L-4 added; P3-1 now expects socials, email, then links). L-2 first failed on the test's own timing (it typed before the field had the cursor); fixed in the test.
+- Not run: real phones; production (no migration applied).
+
 ### P4a — Profile tiles and list rows for existing data
 
 **Outcome:** Stacks, Saved, Reposts and draft previews use the same two-up visual language; 3–4 columns on wider screens. Match screenshots 01, 04, 14, 21 and 22. Reuse/extend GridCard when it fits; introduce only the profile variants actually used. Keep feed-card layout scoped separately. Repost tiles omit the note in this surface without deleting stored repost notes or changing Following.

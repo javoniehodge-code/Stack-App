@@ -316,7 +316,9 @@ await settle();
   const focused = await pg.evaluate(() => document.activeElement?.id);
   const pressed = await chip("Newsletter").getAttribute("aria-pressed");
   await chip("Newsletter").click();
+  await settle(pg);
   const fields = await sheetB().locator("#link-newsletter").count();
+  const refocused = await pg.evaluate(() => document.activeElement?.id); // tapping an added kind goes back to its field
   await pg.keyboard.type("news.example.com");
   await chip("Website").click();
   await settle(pg);
@@ -333,11 +335,11 @@ await settle();
   const visitor = await page.getByRole("menu", { name: "Connect" }).innerText();
   check(
     "L-2. Tapping Newsletter adds a focused Newsletter field once (shown as added); Newsletter then Website saves both, in that order, on Connect (new tab) and in a visitor's Connect ▾",
-    focused === "link-newsletter" && pressed === "true" && fields === 1 &&
+    focused === "link-newsletter" && pressed === "true" && fields === 1 && refocused === "link-newsletter" &&
       JSON.stringify(rows) === JSON.stringify([["https://news.example.com", "_blank"], ["https://example.org/me", "_blank"]]) &&
       saved === '[{"url": "https://news.example.com", "kind": "newsletter"}, {"url": "https://example.org/me", "kind": "website"}]' &&
       /Newsletter[\s\S]*Website/.test(visitor),
-    JSON.stringify({ focused, pressed, fields, rows, saved, visitor }),
+    JSON.stringify({ focused, pressed, fields, refocused, rows, saved, visitor }),
   );
 
   // L-3: ✕ removes; an empty field isn't saved; a non-address shows a message and saves nothing.
