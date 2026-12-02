@@ -250,6 +250,16 @@ function Drafts({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const { viewer } = useAuth();
+  // Answers that arrive after leaving the tab, Log out or a change of account are ignored (no toasts, no refresh for
+  // someone else), as in MyStacks.
+  const owner = useRef<string | null>(null);
+  useEffect(() => {
+    owner.current = viewer?.id ?? null;
+    return () => {
+      owner.current = null;
+    };
+  }, [viewer?.id]);
   const [hold, setHold] = useState<DraftSummary | null>(null);
   const [confirm, setConfirm] = useState<DraftSummary | null>(null);
   const { bind, swallowed } = useHold((id) => {
@@ -265,7 +275,9 @@ function Drafts({
   };
   // One draft, by the same all-or-nothing delete as Select drafts (a fresh request each confirm).
   async function remove(d: DraftSummary) {
+    const me = owner.current;
     const { error } = await createClient().rpc("delete_drafts", { p_ids: [d.id], p_request: crypto.randomUUID() });
+    if (me === null || owner.current !== me) return !error;
     if (error && error.code !== "P0002") {
       toast("Couldn't delete this draft. Try again.");
       return false;

@@ -1,4 +1,4 @@
-// Profile v2, P8 (docs/profile-v2-plan.md): the Drafts tab (DR-1 to DR-6): tiles newest first, a tap opens Build (a
+// Profile v2, P8 (docs/profile-v2-plan.md): the Drafts tab (DR-1 to DR-7): tiles newest first, a tap opens Build (a
 // refresh keeps the saved step), Exit returns to Drafts, edit drafts open in edit mode and return to Drafts, and the
 // draft hold sheet (Edit, Delete draft).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -355,6 +355,91 @@ check(
   "DR-6. Profile › a Stack › Edit › change › Exit (back on the Stack page), then Back to Profile and the Drafts tab: the new edit draft shows without a refresh; the live Stack is unchanged",
   d6.toast && d6.onStack && d6.back === "/profile" && d6.shown && d6.live,
   JSON.stringify(d6),
+);
+
+// DR-7: a single-draft delete whose answer comes late (held here) is ignored after leaving the tab (success, failure),
+// a change of account (failure) and Log out (success): no toast, no refresh.
+const X = ["X1", "X2", "X3"].map((n) => [n, crypto.randomUUID()]);
+for (const [n, id] of X) psql(`insert into public.drafts (id, owner_id, content, step) values ('${id}', '${uid}', '{"v":2,"title":"${n} ${RUN}","sections":[]}', 'build')`, false);
+const late = ["Draft deleted", "Couldn't delete this draft. Try again."];
+async function delayed(pg, name, outcome, during) {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  let sent = false;
+  await pg.route("**/rest/v1/rpc/delete_drafts", async (r) => {
+    sent = true;
+    await gate;
+    if (outcome === "ok") await r.continue();
+    else await r.fulfill({ status: 500, contentType: "application/json", body: "{}" });
+  });
+  await pg.goto(APP + "/profile?tab=drafts");
+  await pg.getByRole("tablist", { name: "Profile" }).waitFor();
+  await pg.waitForTimeout(600);
+  const t = pg.locator("[data-tile-id]", { hasText: name }).first();
+  const b = await t.boundingBox();
+  await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await pg.mouse.down();
+  await pg.waitForTimeout(650);
+  await pg.mouse.up();
+  await pg.getByRole("dialog", { name: `Actions for ${name}` }).getByRole("button", { name: /Delete draft/ }).click();
+  await pg.getByRole("alertdialog").getByRole("button", { name: "Delete 1 draft" }).click();
+  for (let i = 0; i < 40 && !sent; i++) await pg.waitForTimeout(100);
+  await during();
+  await pg.waitForTimeout(800);
+  const refreshes = [];
+  const onReq = (r) => r.headers()["rsc"] === "1" && refreshes.push(r.url());
+  pg.on("request", onReq);
+  release();
+  // Watched for 2.5 s: a toast shown at any moment counts.
+  const toasts = [];
+  for (let i = 0; i < 25; i++) {
+    for (const m of late) if (!toasts.includes(m) && (await pg.getByText(m).count())) toasts.push(m);
+    await pg.waitForTimeout(100);
+  }
+  pg.off("request", onReq);
+  await pg.unroute("**/rest/v1/rpc/delete_drafts");
+  return { sent, toasts, refreshes: refreshes.length, at: new URL(pg.url()).pathname + new URL(pg.url()).search };
+}
+const draftLeft = (id) => sql(`select count(*) from public.drafts where id = '${id}'`);
+const leaveTab = () => page.getByRole("tab", { name: "Saved" }).evaluate((el) => el.click());
+const d7 = {};
+d7.leaveOk = { ...(await delayed(page, `X1 ${RUN}`, "ok", leaveTab)), db: draftLeft(X[0][1]) };
+d7.leaveFail = { ...(await delayed(page, `X2 ${RUN}`, "fail", leaveTab)), db: draftLeft(X[1][1]) };
+// The session cookie is gone (Log out finished).
+const loggedOut = async () => {
+  for (let i = 0; i < 50 && (await ctx.cookies()).some((c) => /auth-token/.test(c.name)); i++) await page.waitForTimeout(200);
+};
+// A change of account in another tab: Log out there, then a new account signs in.
+{
+  const p2 = await ctx.newPage();
+  d7.switchFail = await delayed(page, `X3 ${RUN}`, "fail", async () => {
+    await p2.goto(APP + "/profile");
+    await p2.getByRole("button", { name: "Profile menu" }).click();
+    await p2.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: "Log out" }).click();
+    await loggedOut();
+    d7.uidC = await signUp(p2, "c");
+    await page.waitForTimeout(1500);
+  });
+  d7.switchFail.db = draftLeft(X[2][1]);
+  // Then, as that account, Log out (in the other tab) while its own delete is held; it succeeds.
+  const Y = crypto.randomUUID();
+  psql(`insert into public.drafts (id, owner_id, content, step) values ('${Y}', '${d7.uidC}', '{"v":2,"title":"Y1 ${RUN}","sections":[]}', 'build')`, false);
+  d7.logoutOk = await delayed(page, `Y1 ${RUN}`, "ok", async () => {
+    await p2.goto(APP + "/profile");
+    await p2.getByRole("button", { name: "Profile menu" }).click();
+    await p2.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: "Log out" }).click();
+    await loggedOut();
+    await page.waitForTimeout(1500);
+  });
+  d7.logoutOk.db = draftLeft(Y);
+  await p2.close();
+}
+const quiet = (x) => x.sent && x.toasts.length === 0 && x.refreshes === 0;
+check(
+  "DR-7. A late answer to Delete draft is ignored after leaving the tab (success: deleted, failure: kept), a change of account (failure) and Log out (success): no toast, no refresh",
+  quiet(d7.leaveOk) && d7.leaveOk.at === "/profile?tab=saved" && d7.leaveOk.db === "0" && quiet(d7.leaveFail) && d7.leaveFail.db === "1" &&
+    quiet(d7.switchFail) && d7.switchFail.db === "1" && quiet(d7.logoutOk) && d7.logoutOk.db === "0",
+  JSON.stringify(d7),
 );
 
 await browser.close();
