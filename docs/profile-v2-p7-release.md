@@ -17,3 +17,15 @@ functions and the request log; nothing deleted comes back).
 Tests (disposable databases only): `tests/bulk_delete.test.sql` (SEL-6), `tests/bulk_delete_concurrency.sh` (four
 races: a retry while the first call runs, a pin during a delete, a delete during an unpin and reorder, overlapping
 deletes), `e2e/profile-select.e2e.mjs` (SEL-1 to SEL-5, SEL-7).
+
+## Preflight and apply (Dec 2, with the owner's go-ahead)
+
+- Preflight (read-only): no `delete_stacks`, `delete_drafts` or `private.bulk_deletes`; `private` only usable by its
+  owner; last migration `20261210000000`; 8 Stacks, 2 drafts, 1 pin.
+- Applied in one transaction with its `schema_migrations` row (`20261211000000`, `bulk_delete`) and a PostgREST schema
+  reload.
+- Verified (read-only): both functions exist (security definer), `authenticated` may run them and `anon` may not;
+  `authenticated` can't use the `private` schema or read the request log (0 rows); last migration `20261211000000`;
+  still 8 Stacks, 2 drafts, 1 pin (nothing changed).
+
+Next: the owner's phone check on the preview, the full set, then merging the app.
