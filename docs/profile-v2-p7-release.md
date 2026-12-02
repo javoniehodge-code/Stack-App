@@ -28,4 +28,6 @@ deletes), `e2e/profile-select.e2e.mjs` (SEL-1 to SEL-5, SEL-7).
   `authenticated` can't use the `private` schema or read the request log (0 rows); last migration `20261211000000`;
   still 8 Stacks, 2 drafts, 1 pin (nothing changed).
 
-Next: the owner's phone check on the preview, the full set, then merging the app.
+Phone check (Dec 2, preview, owner): passed — select and delete one and several Stacks, a draft, Select all / Deselect all, Cancel and Back.
+
+Next: the full set on this commit, then merging the app.
