@@ -39,7 +39,7 @@ import {
   PRICE_TAGS,
   TAG_GROUPS,
 } from "@/lib/format";
-import { SHOW_DRAFTS } from "@/lib/navFlags";
+import { PROFILE_STALE, SHOW_DRAFTS } from "@/lib/navFlags";
 import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
@@ -1616,6 +1616,8 @@ export default function CreateScreen({
         // Manage stacks opens on Drafts with fresh data when it sees this.
         try {
           sessionStorage.setItem(SHOW_DRAFTS, "1");
+          // Profile › Drafts then shows the new edit draft, even when reached by Back.
+          sessionStorage.setItem(PROFILE_STALE, "1");
         } catch {}
         back("/settings/stacks?filter=drafts");
       }, "Sign in to keep these changes.");

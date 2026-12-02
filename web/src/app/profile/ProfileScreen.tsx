@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
+import { PROFILE_STALE } from "@/lib/navFlags";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
 import { plural, stackTheme, timeAgo } from "@/lib/format";
@@ -42,6 +43,18 @@ type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftS
 
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
+  const router = useRouter();
+  // Changes kept as a draft elsewhere (P8; an edit left from a Stack page): the lists here may be the browser's earlier
+  // copy (Back), so they reload once.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(PROFILE_STALE) !== "1") return;
+      sessionStorage.removeItem(PROFILE_STALE);
+    } catch {
+      return;
+    }
+    router.refresh();
+  }, [router]);
   const [editing, setEditing] = useState<null | "profile" | "links">(null);
   // Stacks ▾ / Drafts ▾: open while set.
   const [menu, setMenu] = useState<null | "mine" | "drafts">(null);

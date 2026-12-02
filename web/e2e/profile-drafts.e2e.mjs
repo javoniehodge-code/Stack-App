@@ -1,4 +1,4 @@
-// Profile v2, P8 (docs/profile-v2-plan.md): the Drafts tab (DR-1 to DR-5): tiles newest first, a tap opens Build (a
+// Profile v2, P8 (docs/profile-v2-plan.md): the Drafts tab (DR-1 to DR-6): tiles newest first, a tap opens Build (a
 // refresh keeps the saved step), Exit returns to Drafts, edit drafts open in edit mode and return to Drafts, and the
 // draft hold sheet (Edit, Delete draft).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -325,6 +325,36 @@ check(
     d5.right && d5.escape && d5.keys && d5.cancel.gone && d5.cancel.i && d5.edit === `/drafts/${DF}` &&
     d5.confirm.startsWith("Delete 1 draft? Drafts can’t be recovered after deleting. Delete 1 draft") && d5.toast && d5.after.tiles === 2 && d5.after.gone && d5.after.db === "0" && d5.after.live && d5.after.i && d5.after.dialogs === 0,
   JSON.stringify(d5),
+);
+
+// DR-6: Profile › the live Stack › Edit › change › Exit (back on the Stack page), then Back to Profile and the Drafts
+// tab: the new edit draft is there without a refresh.
+await page.goto(APP + "/profile");
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await settle();
+const d6 = {};
+await page.locator("[data-tile-id]", { hasText: `Live ${RUN}` }).first().click();
+await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
+await page.getByRole("button", { name: "Edit stack" }).click();
+await page.waitForURL(/\/create\?edit=/, { timeout: 15000 });
+await page.getByLabel("Title", { exact: true }).fill(`Live edit three ${RUN}`);
+await settle();
+await page.getByRole("button", { name: "Exit" }).click();
+d6.toast = await toast("Changes saved as a draft");
+await page.waitForURL((u) => !u.pathname.startsWith("/create"), { timeout: 10000 });
+await settle();
+d6.onStack = !where().startsWith("/profile");
+await page.goBack({ waitUntil: "commit" }).catch(() => {});
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await settle();
+d6.back = where();
+await page.getByRole("tab", { name: "Drafts" }).click();
+d6.shown = await tile(`Live edit three ${RUN}`).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+d6.live = liveTitle() === live0;
+check(
+  "DR-6. Profile › a Stack › Edit › change › Exit (back on the Stack page), then Back to Profile and the Drafts tab: the new edit draft shows without a refresh; the live Stack is unchanged",
+  d6.toast && d6.onStack && d6.back === "/profile" && d6.shown && d6.live,
+  JSON.stringify(d6),
 );
 
 await browser.close();
