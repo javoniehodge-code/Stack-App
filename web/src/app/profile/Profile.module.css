@@ -566,3 +566,61 @@
 .listNote + .rowList {
   padding-top: 14px;
 }
+
+/* P6: the hint under your Stacks (02 §1.4), and Move mode's yellow bar (screenshot 08). */
+.listHint {
+  padding: 0 20px 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted-66);
+}
+.tileGrid + .listHint,
+.rowList + .listHint {
+  margin-top: -6px;
+}
+.moveBar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 16px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: oklch(92% 0.17 100);
+  border: 2px solid oklch(22% 0.04 300);
+}
+.moveText {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.moveDone {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(98% 0.02 95);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.moveDone:disabled {
+  opacity: 0.6;
+}
+.moveBar + .tileGrid,
+.moveBar + .rowList {
+  padding-top: 14px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

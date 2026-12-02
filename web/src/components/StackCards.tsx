@@ -361,6 +361,10 @@ export function Tile({
   dim = false,
   foot,
   row = false,
+  id,
+  onMore,
+  pressProps,
+  move,
 }: {
   emoji: string;
   color: string;
@@ -376,10 +380,35 @@ export function Tile({
   foot?: React.ReactNode;
   /** Show as list (04): a row with a 42 px theme square, the title, "N lines · meta" and the badge as a tag. */
   row?: boolean;
+  /** The Stack's id, for Move mode's hit-testing (data-tile-id). */
+  id?: string;
+  /** Your own Stacks (P6): the press-and-hold sheet, opened by the Menu key or Shift+F10 on the focused tile, or its ⋯
+   *  button (shown only for keyboard focus). */
+  onMore?: () => void;
+  /** Press-and-hold handlers (useHold). */
+  pressProps?: { onPointerDown: (e: React.PointerEvent) => void; onContextMenu: (e: React.MouseEvent) => void; onKeyDown?: (e: React.KeyboardEvent) => void };
+  /** Move mode (P6): "pin" a pinned tile that can be dragged, "drag" the one being dragged, "rest" faded. */
+  move?: "pin" | "drag" | "rest";
 }) {
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return;
+    if (onMore && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
+      e.preventDefault();
+      onMore();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onOpen();
+    }
+  };
+  const more = onMore && (
+    <button type="button" className={s.tileMore} aria-label={`More actions for ${title}`} onClick={(e) => (e.stopPropagation(), onMore())} onKeyDown={(e) => e.stopPropagation()}>
+      ⋯
+    </button>
+  );
+  const shared = { role: "link", tabIndex: 0, "aria-label": title, onClick: onOpen, onKeyDown: keys, "data-tile-id": id, "data-move": move, "data-hold": onMore ? "" : undefined, ...pressProps };
   if (row)
     return (
-      <div className={s.tileRow} role="link" tabIndex={0} aria-label={title} onClick={onOpen} onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && onOpen()}>
+      <div className={s.tileRow} {...shared}>
         <span className={s.tileRowSquare} style={{ background: color }} aria-hidden>
           {emoji}
         </span>
@@ -396,18 +425,12 @@ export function Tile({
           </span>
         </span>
         {badge && <span className={s.tileRowTag}>{badge}</span>}
+        {more}
       </div>
     );
   return (
-    <div
-      className={s.gridCard}
-      role="link"
-      tabIndex={0}
-      aria-label={title}
-      onClick={onOpen}
-      onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && onOpen()}
-      style={dim ? { opacity: 0.5 } : undefined}
-    >
+    <div className={s.gridCard} {...shared} style={dim ? { opacity: 0.5 } : undefined}>
+      {more}
       <div className={s.gridStrip} style={{ background: color }}>
         <span aria-hidden>{emoji}</span>
         {badge && <span className={s.gridBadges}>{badge}</span>}
@@ -455,6 +478,10 @@ export function GridCard({
   repost = false,
   saved = false,
   row = false,
+  onMore,
+  pressProps,
+  move,
+  onOpen,
 }: {
   stack: Stack;
   pinned?: boolean;
@@ -462,6 +489,12 @@ export function GridCard({
   repost?: boolean;
   saved?: boolean;
   row?: boolean;
+  /** Your own Stacks (P6): see Tile. */
+  onMore?: () => void;
+  pressProps?: { onPointerDown: (e: React.PointerEvent) => void; onContextMenu: (e: React.MouseEvent) => void; onKeyDown?: (e: React.KeyboardEvent) => void };
+  move?: "pin" | "drag" | "rest";
+  /** Replaces opening the Stack (Move mode: nothing; after a hold: nothing). */
+  onOpen?: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -482,8 +515,12 @@ export function GridCard({
       count={plural(lines.length, "line")}
       meta={meta}
       metaPink={mine && visibility !== "public"}
-      onOpen={() => router.push(stackPath(stack))}
+      onOpen={onOpen ?? (() => router.push(stackPath(stack)))}
       row={row}
+      id={stack.id}
+      onMore={onMore}
+      pressProps={pressProps}
+      move={move}
       badge={
         saved ? (
           <button

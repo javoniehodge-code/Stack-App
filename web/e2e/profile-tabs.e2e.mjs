@@ -780,7 +780,7 @@ await settle();
   await tabs().waitFor();
   await settle();
   const shape = await tileOf(`Pub one ${RUN}`).evaluate((el) => {
-    const r = el.getBoundingClientRect(), c = getComputedStyle(el), band = el.firstElementChild.getBoundingClientRect();
+    const r = el.getBoundingClientRect(), c = getComputedStyle(el), band = el.querySelector("[class*=gridStrip]").getBoundingClientRect();
     return { w: Math.round(r.width), h: Math.round(r.height), radius: c.borderTopLeftRadius, border: c.borderTopWidth, shadow: c.boxShadow !== "none", band: Math.round(band.height) };
   });
   const cols = await page.locator("[class*=gridCard]").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
@@ -1022,7 +1022,7 @@ await settle();
     tiles: await tiles().count(),
     row: await rows().first().evaluate((el) => {
       const sq = el.firstElementChild.getBoundingClientRect(), t = el.querySelector("[class*=tileRowTitle]");
-      return { sq: Math.round(sq.width) + "x" + Math.round(sq.height), title: getComputedStyle(t).fontSize + "/" + getComputedStyle(t).fontWeight, text: el.innerText.replace(/\s+/g, " ").trim() };
+      return { sq: Math.round(sq.width) + "x" + Math.round(sq.height), title: getComputedStyle(t).fontSize + "/" + getComputedStyle(t).fontWeight, text: el.innerText.replace("⋯", "").replace(/\s+/g, " ").trim() };
     }),
   };
   await shot(page, "m-4-stacks-list");
