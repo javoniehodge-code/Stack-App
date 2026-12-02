@@ -330,6 +330,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - DR-4 (AC-8.5, INTEGRATION "Edit return"): tapping an edit draft opens the editor in edit mode at Build. Leaving unchanged returns to Drafts; leaving changed saves, says "Draft saved" and returns to Drafts with the tile updated; the live Stack is unchanged either way. Edit opened from the Stack page still returns there.
 - DR-5 (AC-8.3, 02 §1.8, screenshot 17): press and hold a draft (or right-click, or the keyboard ⋯): a sheet with the draft (its theme, title, "Draft · edited …"), Edit and Delete draft only, and Cancel. Edit opens it as a tap does. Delete draft confirms ("Delete 1 draft?", "Drafts can't be recovered after deleting.") and deletes it ("Draft deleted"; an edit draft's live Stack stays). Back, Cancel, the backdrop and Escape close the sheet without leaving Profile; a hold doesn't also open the draft.
 
+**Status: P8 built Dec 2 (branch `p8-drafts`, no database change).** `profile-drafts.e2e.mjs` 5/5 (DR-1 and DR-2 fail on the old code: no hint, and a tapped Finalize draft opens at Finalize); drafts 32/32, edit-publish 14/14, back 16/16, profile-tabs 47/47 (M-4 now ignores the draft rows' keyboard ⋯), profile-select 7/7, profile-hold 9/9. Phone check, then the full set (navigation change).
+
 ### P7 — Select and atomic bulk delete
 
 **Outcome:** select Stacks/drafts in the current list, confirm Delete N and remove all or none. Delete replaces nav only during Select and restores it on cancellation, tab change or completion. Capture stable IDs and the expected resource kind for the confirmation; never expand deletion from a stale search at submit time.
