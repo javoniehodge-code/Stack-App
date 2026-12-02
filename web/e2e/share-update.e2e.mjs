@@ -99,7 +99,8 @@ const OLD_COPY = /Updated:|Old note|Share update|share an update|update note|onc
 
 // A's three Stacks. Alpha was published 3 days ago, Charlie 2 days ago. Bravo was published 10 days ago and shared as
 // an update yesterday with a note, before the feature was retired. C reposted Alpha a day and a half ago. A's profile
-// is ordered by hand (Charlie, then Alpha; Bravo has no position) and features Alpha.
+// was ordered by hand (Charlie, then Alpha; Bravo has no position) and features Alpha: history that P5a's profile order
+// (pins, then first-published date) no longer reads.
 const T = { a: `V9 alpha ${RUN}`, b: `V9 bravo ${RUN}`, c: `V9 charlie ${RUN}` };
 const line = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"format":"num"}`;
 const make = (title, published) =>
@@ -190,8 +191,8 @@ const orders = async () => ({ forYou: await forYou(pageB), following: await foll
 // The orders before any edit (as B).
 const before = await orders();
 check(
-  "V9-4a. Before the edits: For you is Bravo, Charlie, Alpha by the stored history (Bravo's old share is yesterday, so it leads), Following has C's repost of Alpha, A's profile shows Bravo (no position) then the manual Charlie, Alpha, and A's own profile puts the featured Alpha first",
-  before.forYou === "bca" && before.following === "bac (alpha reposted)" && before.profile === "bca" && before.ownProfile === "abc",
+  "V9-4a. Before the edits: For you is Bravo, Charlie, Alpha by the stored history (Bravo's old share is yesterday, so it leads), Following has C's repost of Alpha, A's profile (B's view and A's own) is newest first by first-published date, Charlie, Alpha, Bravo: the old manual order and featured Stack no longer count (P5a; no pins here)",
+  before.forYou === "bca" && before.following === "bac (alpha reposted)" && before.profile === "cab" && before.ownProfile === "cab",
   JSON.stringify(before),
 );
 
@@ -262,7 +263,7 @@ const stored = sql(
 const edited = sql(`select description from public.stacks where id = '${id.a}'`) === "New words." && sql(`select theme_emoji from public.stacks where id = '${id.c}'`) === "🎨" &&
   sql(`select description from public.stacks where id = '${id.b}'`) === "Shared again";
 check(
-  "V9-4. After a content edit and a settings-only edit in the app and an older app's Save & share with a note, For you, Following (with the repost) and A's profile (featured first, manual order) keep their order, and no share date, note or profile position changed",
+  "V9-4. After a content edit and a settings-only edit in the app and an older app's Save & share with a note, For you, Following (with the repost) and A's profile (pins first, then by first-published date; P5a) keep their order, and no share date, note or profile position changed",
   liveA && liveC && edited && after.forYou === before.forYou && after.following === before.following && after.profile === before.profile && after.ownProfile === before.ownProfile &&
     stored.split(" ").filter((s) => s.startsWith("-::")).length === 2 && stored.includes(":Old note:") && !stored.includes("New note"),
   JSON.stringify({ liveA, liveC, edited, before, after, stored }),

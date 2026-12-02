@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { GridCard } from "@/components/StackCards";
 import { useVisibilityLookup } from "@/lib/store";
-import type { Profile, Stack } from "@/lib/types";
+import type { Stack } from "@/lib/types";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
 import type { Layout } from "./useLayout";
 import p from "./Profile.module.css";
@@ -19,18 +19,16 @@ export function useStackLists(stacks: Stack[]) {
 }
 
 /**
- * Your own Stacks tab (P5b; 02 §1.4, screenshots 01–04): the list chosen in Stacks ▾, as tiles or rows, with the
- * featured Stack first (pins replace it in P5a). Search shows from 7 Stacks.
+ * Your own Stacks tab (P5b; 02 §1.4, screenshots 01–04): the list chosen in Stacks ▾, as tiles or rows, pins first
+ * with "📌 Pinned" (P5a). Search shows from 7 Stacks.
  */
 export default function MyStacks({
-  profile,
   stacks,
   list,
   layout,
   query: initial,
   onQuery,
 }: {
-  profile: Profile;
   stacks: Stack[];
   list: StackList;
   layout: Layout;
@@ -39,9 +37,8 @@ export default function MyStacks({
   onQuery: (q: string) => void;
 }) {
   const [query, setQuery] = useState(initial);
-  // Only a Public Stack shows as pinned.
-  const pinned = list === "public" ? profile.pinned_stack_id : null;
-  const rows = [...stacks].sort((a, b) => Number(b.id === pinned) - Number(a.id === pinned));
+  // Already in profile order (pins first, then newest first; P5a). Pins are Public only, so never in the other list.
+  const rows = stacks;
   const searching = rows.length >= SEARCH_FROM;
   const shown = searching ? rows.filter((st) => matchesQuery(st, query)) : rows;
 
@@ -59,7 +56,7 @@ export default function MyStacks({
       {shown.length > 0 && (
         <div className={layout === "list" ? p.rowList : p.tileGrid}>
           {shown.map((st) => (
-            <GridCard key={st.id} stack={st} pinned={st.id === pinned} row={layout === "list"} />
+            <GridCard key={st.id} stack={st} pinned={list === "public" && !!st.pin} row={layout === "list"} />
           ))}
         </div>
       )}

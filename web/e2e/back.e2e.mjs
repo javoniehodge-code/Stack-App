@@ -452,6 +452,44 @@ const refreshTwice = async (ready) => {
   );
 }
 
+// B-13: closing an overlay with Back (the ⋯ profile menu, Stacks ▾) stays on the page, and doesn't confuse where Back
+// goes next: Profile → (menus opened and closed) → a Stack → the Stack page's Back returns to Profile, with the
+// browser's history list (Navigation API) and without it (the app's own list, as on iPhone Safari before iOS 26).
+{
+  const line = `{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}`;
+  psql(`insert into public.stacks (author_id, title, sections, status, visibility, line_count) values ('${uid}', 'Back13 ${RUN}', '[{"label":null,"lines":[${line}]}]', 'published', 'public', 1)`, false);
+  const out = {};
+  for (const mode of ["Navigation API", "no Navigation API"]) {
+    const c = await browser.newContext({ ...phone, storageState: await ctx.storageState() });
+    if (mode === "no Navigation API") await c.addInitScript(() => Object.defineProperty(window, "navigation", { value: undefined, configurable: true }));
+    const pg = await c.newPage();
+    await pg.goto(APP + "/");
+    await pg.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" }).click();
+    await pg.waitForURL((u) => u.pathname === "/profile", { timeout: 15000 });
+    await pg.getByRole("tablist", { name: "Profile" }).waitFor();
+    await pg.getByRole("button", { name: "Profile menu" }).click();
+    await pg.getByRole("dialog", { name: "Profile menu" }).waitFor();
+    await pg.keyboard.press("Escape");
+    await pg.getByRole("dialog", { name: "Profile menu" }).waitFor({ state: "detached" });
+    await pg.getByRole("tab", { name: "Stacks" }).click();
+    await pg.getByRole("menu").waitFor();
+    await pg.keyboard.press("Escape");
+    await pg.getByRole("menu").waitFor({ state: "detached" });
+    await pg.waitForTimeout(300);
+    await pg.getByText(`Back13 ${RUN}`).first().click();
+    await pg.waitForURL((u) => u.pathname !== "/profile", { timeout: 15000 });
+    await pg.getByRole("button", { name: "Back", exact: true }).click();
+    await pg.waitForTimeout(1500);
+    out[mode] = { at: new URL(pg.url()).pathname, nav: await pg.evaluate(() => !!window.navigation) };
+    await c.close();
+  }
+  check(
+    "B-13. After closing the ⋯ menu and Stacks ▾ (Back-style), a Stack opened from Profile goes Back to Profile, with and without the Navigation API",
+    out["Navigation API"].at === "/profile" && out["Navigation API"].nav && out["no Navigation API"].at === "/profile" && !out["no Navigation API"].nav,
+    JSON.stringify(out),
+  );
+}
+
 await browser.close();
 cleanup();
 const failed = results.filter((ok) => !ok).length;

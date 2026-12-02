@@ -81,7 +81,7 @@ export default function UserScreen({
         {list.length > 0 ? (
           <div className={cards.userGrid}>
             {list.map((st) => (
-              <GridCard key={st.id} stack={st} visitor repost={tab === "reposts"} />
+              <GridCard key={st.id} stack={st} visitor repost={tab === "reposts"} pinned={tab !== "reposts" && !!st.pin} />
             ))}
           </div>
         ) : (

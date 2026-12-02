@@ -1,5 +1,5 @@
 -- V9 (create flow v4): Share update is retired. Edits never move a Stack: For you, Following (with a repost) and the
--- profile (manual order and the featured Stack) keep their order after a content edit, a settings-only edit and an
+-- profile (pins, then first-published date; P5a) keep their order after a content edit, a settings-only edit and an
 -- older app's apply_stack_edit with p_share, and the stored share history (shared_at, update_note, feed_at) stays as
 -- it was, so Stacks shared in the past keep their place.
 -- Run only on a disposable test database with every migration applied (never on live). Everything runs in one
@@ -38,11 +38,14 @@ insert into public.follows (follower_id, followee_id) values
 insert into public.reposts (user_id, stack_id, created_at) values
   ('e9e9e9e9-0000-4000-8000-0000000000c1', 'e9e9e9e9-0000-4000-8000-000000000051', now() - interval '36 hours');
 
--- A orders their profile by hand (Three, then One; Two has no position) and features One.
+-- History from before P5a: A ordered their profile by hand (Three, then One; Two has no position) and featured One.
+-- The old writers are retired (P5a), so it's written here as stored data. Then A pins One (P5a's pins).
+update public.stacks set profile_position = 1 where id = 'e9e9e9e9-0000-4000-8000-000000000053';
+update public.stacks set profile_position = 2 where id = 'e9e9e9e9-0000-4000-8000-000000000051';
+update public.profiles set pinned_stack_id = 'e9e9e9e9-0000-4000-8000-000000000051' where id = 'e9e9e9e9-0000-4000-8000-0000000000a1';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"e9e9e9e9-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
-select public.set_stack_order(array['e9e9e9e9-0000-4000-8000-000000000053', 'e9e9e9e9-0000-4000-8000-000000000051']::uuid[]);
-update public.profiles set pinned_stack_id = 'e9e9e9e9-0000-4000-8000-000000000051' where id = 'e9e9e9e9-0000-4000-8000-0000000000a1';
+select public.pin_stack('e9e9e9e9-0000-4000-8000-000000000051');
 reset role;
 
 -- The orders and stored history, as the app reads them.
@@ -53,8 +56,10 @@ begin
   select p_at, 'for you', string_agg(right(id::text, 2), ',' order by feed_at desc, id desc)
     from public.stacks where author_id = 'e9e9e9e9-0000-4000-8000-0000000000a1' and status = 'published';
   insert into v9_snap
-  select p_at, 'profile', string_agg(right(id::text, 2), ',' order by profile_position asc nulls first, feed_at desc)
-    from public.stacks where author_id = 'e9e9e9e9-0000-4000-8000-0000000000a1' and status = 'published';
+  -- The profile's order since P5a: pins first, then newest first by first-published date, then id.
+  select p_at, 'profile', string_agg(right(s.id::text, 2), ',' order by coalesce(p.position, 4), s.published_at desc, s.id desc)
+    from public.stacks s left join public.profile_pins p on p.stack_id = s.id
+   where s.author_id = 'e9e9e9e9-0000-4000-8000-0000000000a1' and s.status = 'published';
   insert into v9_snap
   select p_at, 'history', string_agg(right(id::text, 2) || ':' || coalesce(shared_at::text, '-') || ':' || update_note || ':' ||
                                      feed_at::text || ':' || published_at::text || ':' || coalesce(profile_position::text, '-'), ' ' order by id)
@@ -122,7 +127,7 @@ begin
   end loop;
   if (select val from v9_snap where at = 'before' and what = 'for you') <> '53,51,52'
      or (select val from v9_snap where at = 'before' and what = 'following') <> '51<c1,53,52'
-     or (select val from v9_snap where at = 'before' and what = 'profile') <> '52,53,51'
+     or (select val from v9_snap where at = 'before' and what = 'profile') <> '51,53,52'
      or (select val from v9_snap where at = 'before' and what = 'featured') <> 'e9e9e9e9-0000-4000-8000-000000000051' then
     raise exception 'V9-3 setup: unexpected starting order %', (select string_agg(what || '=' || val, '; ') from v9_snap where at = 'before');
   end if;

@@ -102,7 +102,13 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
   // the current one; Back, Forward and our own jumps move the position.
   const track = useRef<{ entries: string[]; pos: number; popped: boolean; jump: number }>({ entries: [], pos: -1, popped: false, jump: 0 });
   useEffect(() => {
-    const onPop = () => (track.current.popped = true);
+    // Only a Back or Forward to another page counts. Closing a sheet or menu with Back (useBackClose) pops an entry on
+    // the same page: the pathname doesn't change, so the effect below wouldn't run and a stale mark would make the next
+    // new page look like a jump to an unknown one, forgetting everything behind it (its Back then went to the feed).
+    const onPop = () => {
+      const t = track.current;
+      if (window.location.pathname !== t.entries[t.pos]) t.popped = true;
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
