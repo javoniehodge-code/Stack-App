@@ -141,6 +141,70 @@ export function HoldSheet({
   );
 }
 
+/**
+ * The press-and-hold sheet for one of your drafts (P8; 02 §1.8, screenshot 17): the draft (its theme, title and
+ * "Draft · edited …"), then Edit and Delete draft. Each row closes the sheet first, then acts. Back, the backdrop,
+ * Escape and Cancel close it.
+ */
+export function DraftHoldSheet({
+  title,
+  theme,
+  edited,
+  onClose,
+  onEdit,
+  onDelete,
+}: {
+  title: string;
+  theme: { emoji: string; color: string };
+  /** "2h ago", "just now". */
+  edited: string;
+  onClose: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const close = useBackClose("holdSheet", onClose);
+  const box = useRef<HTMLDivElement>(null);
+  const keys = useSheetFocus(box, () => close());
+  const then = (act: () => void) => () => close(act);
+  return (
+    <div className={sheet.scrim} onClick={() => close()}>
+      <div ref={box} tabIndex={-1} className={`${sheet.sheet} ${h.box}`} onClick={(e) => e.stopPropagation()} onKeyDown={keys} role="dialog" aria-modal="true" aria-label={`Actions for ${title}`}>
+        <div className={sheet.grabber} />
+        <div className={h.head}>
+          <span className={h.square} style={{ background: theme.color }} aria-hidden>
+            {theme.emoji}
+          </span>
+          <div className={h.headText}>
+            <div className={h.title}>{title}</div>
+            <div className={h.meta}>Draft · edited {edited}</div>
+          </div>
+        </div>
+        <div className={h.card}>
+          <button type="button" className={h.row} onClick={then(onEdit)}>
+            <span className={h.icon} aria-hidden>
+              ✏️
+            </span>
+            <span className={h.text}>
+              <span className={h.label}>Edit</span>
+            </span>
+          </button>
+          <button type="button" className={h.row} data-danger onClick={then(onDelete)}>
+            <span className={h.icon} aria-hidden>
+              🗑️
+            </span>
+            <span className={h.text}>
+              <span className={h.label}>Delete draft</span>
+            </span>
+          </button>
+        </div>
+        <button type="button" className={sheet.secondary} onClick={() => close()}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function MoveIcon() {
   return (
     <span className={h.icon} aria-hidden>

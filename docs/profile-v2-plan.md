@@ -323,6 +323,13 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Checks:** AC-8.1–8.3/8.5. ID and content/base-version retained, both old and new drafts, city-only/over-limit content, direct route access denied to second account, edit draft deletion leaves live Stack. Profile entry opens Build, refresh still restores the saved create-flow step. Exit/Back returns to Profile Drafts with the agreed toast; preserve PR #83's final history fix and publish/status protections. Draft Select/delete arrives with P7.
 
+**Checks (written before coding, Dec 2):**
+- DR-1 (AC-8.1, 02 §1.8): Drafts shows the same tiles (or rows) with the dashed Draft badge, "Untitled Stack" when untitled and "Edited …", newest edited first; an edit draft of a live Stack is an ordinary draft there. Under them, "Tap a draft to keep editing · press and hold for options" (not while selecting, not when empty).
+- DR-2 (AC-8.2, INTEGRATION "Draft entry versus recovery"): tapping a draft saved at Finalize opens the editor at Build with its content, the same draft (id, content, base version kept), at its usual address (`/drafts/{id}`, nothing added). Opening writes nothing; a refresh, or the address typed directly, reopens at the step it has saved. Another account gets no draft by its address.
+- DR-3 (AC-8.2): Exit (× or Back) from a tapped draft returns to Drafts with "Draft saved", its tile updated and first, in one Back step (the create flow's history rules, PR #83, unchanged).
+- DR-4 (AC-8.5, INTEGRATION "Edit return"): tapping an edit draft opens the editor in edit mode at Build. Leaving unchanged returns to Drafts; leaving changed saves, says "Draft saved" and returns to Drafts with the tile updated; the live Stack is unchanged either way. Edit opened from the Stack page still returns there.
+- DR-5 (AC-8.3, 02 §1.8, screenshot 17): press and hold a draft (or right-click, or the keyboard ⋯): a sheet with the draft (its theme, title, "Draft · edited …"), Edit and Delete draft only, and Cancel. Edit opens it as a tap does. Delete draft confirms ("Delete 1 draft?", "Drafts can't be recovered after deleting.") and deletes it ("Draft deleted"; an edit draft's live Stack stays). Back, Cancel, the backdrop and Escape close the sheet without leaving Profile; a hold doesn't also open the draft.
+
 ### P7 — Select and atomic bulk delete
 
 **Outcome:** select Stacks/drafts in the current list, confirm Delete N and remove all or none. Delete replaces nav only during Select and restores it on cancellation, tab change or completion. Capture stable IDs and the expected resource kind for the confirmation; never expand deletion from a stale search at submit time.
