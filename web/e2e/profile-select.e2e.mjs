@@ -1,4 +1,5 @@
-// Profile v2, P7 (docs/profile-v2-plan.md): Select and delete several Stacks or drafts (SEL-1 to SEL-5, SEL-7). The
+// Profile v2, P7 (docs/profile-v2-plan.md): Select and delete several Stacks or drafts (SEL-1 to SEL-5, SEL-7,
+// SEL-8). The
 // server's all-or-nothing rules are web/supabase/tests/bulk_delete*.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (select.<run>.*@stack.test) and its Stacks, and removes them.
@@ -322,6 +323,54 @@ check(
   "SEL-7. A selected Stack moved to Private elsewhere: the delete is refused with a message and nothing is deleted; it drops out (1 selected), and deleting the rest then works",
   s7.toast && s7.left === "IO,P1,P2,S11,S12,S3,S4,S5,S6,S7,S8" && s7.count === "1 selected" && s7.s3Gone && s7.s4 === "true" && s7.then.toast && s7.then.left === "IO,P1,P2,S11,S12,S3,S5,S6,S7,S8",
   JSON.stringify(s7),
+);
+
+// SEL-8: deleting all drafts, then the last one, leaves an empty Drafts tab: Select mode and the confirm still close
+// themselves (both history entries gone, the navigation back, no extra Back step), and a later draft opens normally.
+const overlays = () => page.evaluate(() => Object.keys(history.state ?? {}).filter((k) => k === "selectMode" || k === "deleteConfirm"));
+const emptyDrafts = () => page.getByText("No drafts. Anything you start and leave lands here.").isVisible();
+const s8 = {};
+await openProfile("?tab=drafts");
+s8.i = await index();
+await startSelect("Drafts");
+await selectBar().getByRole("button", { name: "Select all" }).click();
+await deleteBar().click();
+await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 drafts" }).click();
+s8.allToast = await toast("2 drafts deleted");
+await settle();
+s8.all = { ...(await endChecks()), i: await index(), overlays: await overlays(), confirm: await page.getByRole("alertdialog").count(), empty: await emptyDrafts(), drafts: drafts() };
+await shot("sel-8-empty");
+const d3 = crypto.randomUUID();
+psql(`insert into public.drafts (id, owner_id, content, step) values ('${d3}', '${uid}', '{"v":1,"title":"D3 ${RUN}","sections":[]}', 'build')`, false);
+await openProfile("?tab=drafts");
+s8.i2 = await index();
+await startSelect("Drafts");
+await tile("D3").click();
+await deleteBar().click();
+await page.getByRole("alertdialog").getByRole("button", { name: "Delete 1 draft" }).click();
+s8.lastToast = await toast("Draft deleted");
+await settle();
+s8.last = { ...(await endChecks()), i: await index(), overlays: await overlays(), confirm: await page.getByRole("alertdialog").count(), empty: await emptyDrafts(), drafts: drafts() };
+// A later draft: it shows up and opens in the editor; Back (the editor's Exit) saves it and returns to Drafts in one
+// step, in place of the editor's entry (create flow's Back rules), with no overlay entry left.
+const d4 = crypto.randomUUID();
+psql(`insert into public.drafts (id, owner_id, content, step) values ('${d4}', '${uid}', '{"v":1,"title":"D4 ${RUN}","sections":[]}', 'build')`, false);
+await page.reload();
+await tile("D4").waitFor();
+s8.iReload = await index();
+await tile("D4").click();
+await page.waitForURL(`**/drafts/${d4}`);
+await page.waitForFunction((t) => [...document.querySelectorAll("input, textarea")].some((el) => el.value === t) || document.body.innerText.includes(t), `D4 ${RUN}`);
+s8.opened = new URL(page.url()).pathname === `/drafts/${d4}`;
+await page.goBack({ waitUntil: "commit" }).catch(() => {});
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await settle();
+s8.back = { at: new URL(page.url()).pathname + new URL(page.url()).search, i: await index(), d4: await tile("D4").isVisible(), overlays: await overlays() };
+const clean = (x, i) => x.bar && x.nav && x.deleteBar && x.i === i && x.overlays.length === 0 && x.confirm === 0 && x.empty && x.drafts === "";
+check(
+  "SEL-8. Deleting all drafts (2 drafts deleted) and then the last one (Draft deleted): the confirm and Select mode close, the navigation is back, no overlay entry is left in history (no extra Back step), No drafts shows; a later draft opens in the editor and Back returns to Drafts in one step",
+  s8.allToast && clean(s8.all, s8.i) && s8.lastToast && clean(s8.last, s8.i2) && s8.opened && s8.back.at === "/profile?tab=drafts" && s8.back.i === s8.iReload + 1 && s8.back.d4 && s8.back.overlays.length === 0,
+  JSON.stringify(s8),
 );
 
 await browser.close();

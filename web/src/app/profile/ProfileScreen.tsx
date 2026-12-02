@@ -232,9 +232,11 @@ function Drafts({
   leaveRef: React.RefObject<LeaveModes | null>;
 }) {
   const router = useRouter();
-  if (drafts.length === 0) return <div className={cards.empty}>No drafts. Anything you start and leave lands here.</div>;
+  // Empty inside Select mode too (after deleting the last drafts): Select mode stays mounted until it closes itself,
+  // stepping back over its own and the confirm's history entries.
+  const empty = <div className={cards.empty}>No drafts. Anything you start and leave lands here.</div>;
   const grid = (selected?: Set<string>, toggle?: (id: string) => void) => (
-    <div className={layout === "list" ? p.rowList : p.tileGrid}>
+    drafts.length === 0 ? empty : <div className={layout === "list" ? p.rowList : p.tileGrid}>
       {drafts.map((d) => {
         const theme = d.theme ?? stackTheme({ title: d.title || "Untitled Stack" });
         const when = timeAgo(d.updatedAt);

@@ -31,3 +31,24 @@ deletes), `e2e/profile-select.e2e.mjs` (SEL-1 to SEL-5, SEL-7).
 Phone check (Dec 2, preview, owner): passed — select and delete one and several Stacks, a draft, Select all / Deselect all, Cancel and Back.
 
 Next: the full set on this commit, then merging the app.
+
+## Fix: lock only the caller's rows (20261212000000_bulk_delete_owner_locks, PR #97 review)
+
+20261211 locked every id given before checking the owner, so a signed-in user could hold locks on someone else's Stacks
+or drafts for the length of a call. The fix is a new migration (the first is already applied); both functions now lock
+only the caller's own rows. Validation (all or nothing) and retries are unchanged. Each step needs the owner's go-ahead.
+
+1. **Preflight (read-only).** `20261211000000` is the last migration; both functions' lock query lacks the owner
+   filter (`prosrc` has no `and author_id = uid order by id for update` / `and owner_id = uid order by id for update`);
+   record Stack, draft and pin counts and the execute grants (authenticated yes, anon no).
+2. **Apply** `web/supabase/migrations/20261212000000_bulk_delete_owner_locks.sql` (one transaction) and record it in
+   `supabase_migrations.schema_migrations` (`20261212000000`, `bulk_delete_owner_locks`); `notify pgrst, 'reload schema'`.
+3. **Verify (read-only):** both bodies have the owner filter; grants as before; counts as in step 1.
+4. **Merge the app** (PR #97) after the full set.
+
+Rollback: `web/supabase/rollbacks/20261212000000_bulk_delete_owner_locks.down.sql` (back to the 20261211 bodies).
+
+Tests (disposable databases only): `tests/bulk_delete_concurrency.sh` races 5–8 (SEL-6b; fail on 20261211, pass with
+the fix), `tests/bulk_delete.test.sql`; app: `e2e/profile-select.e2e.mjs` SEL-8 (deleting the last or all drafts).
+
+Status: not applied; production unchanged.
