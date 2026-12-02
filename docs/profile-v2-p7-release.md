@@ -51,4 +51,10 @@ Rollback: `web/supabase/rollbacks/20261212000000_bulk_delete_owner_locks.down.sq
 Tests (disposable databases only): `tests/bulk_delete_concurrency.sh` races 5–8 (SEL-6b; fail on 20261211, pass with
 the fix), `tests/bulk_delete.test.sql`; app: `e2e/profile-select.e2e.mjs` SEL-8 (deleting the last or all drafts).
 
-Status: not applied; production unchanged.
+Applied Dec 2 with the owner's go-ahead:
+- Preflight (read-only): last migration `20261211000000`; neither lock query had the owner filter; authenticated may
+  run both functions, anon may not (security definer); 5 Stacks, 2 drafts, 1 pin (8 Stacks before the owner's phone
+  test deletes).
+- Applied in one transaction with its `schema_migrations` row and a PostgREST schema reload.
+- Verified (read-only): last migration `20261212000000` (`bulk_delete_owner_locks`); both bodies have the owner filter;
+  grants and security definer unchanged; still 5 Stacks, 2 drafts, 1 pin.
