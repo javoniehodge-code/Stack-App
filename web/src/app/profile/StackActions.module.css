@@ -1,0 +1,132 @@
+/* P6: the press-and-hold sheet (03 "Hold sheet": a 42 px theme square, Outfit 17/800 title, 12 px meta; a white card,
+   radius 18, 2 px ink, of 52 px rows: icon, 15/800 label, 11.5 px sub-label; Delete red; a disabled row at 45%) and the
+   delete confirm (screenshot 12). */
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.square {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 2px solid oklch(22% 0.04 300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+.headText {
+  min-width: 0;
+}
+.title {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 800;
+  color: oklch(14.8% 0.035 300);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.meta {
+  font-size: 12px;
+  color: oklch(48% 0.02 300);
+  margin-top: 2px;
+}
+
+.card {
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 18px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  background: none;
+  text-align: left;
+  color: oklch(22% 0.04 300);
+  cursor: pointer;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.row[data-off] {
+  opacity: 0.45;
+  cursor: default;
+}
+.row[data-danger] {
+  color: oklch(50% 0.2 25);
+}
+.row:focus-visible {
+  outline: 3px solid oklch(55% 0.22 350);
+  outline-offset: -3px;
+}
+.icon {
+  width: 22px;
+  display: flex;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.label {
+  font-size: 15px;
+  font-weight: 800;
+}
+.sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: oklch(48% 0.02 300);
+  margin-top: 1px;
+}
+
+.confirm {
+  text-align: center;
+}
+.confirmTitle {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 800;
+  color: oklch(14.8% 0.035 300);
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.confirmText {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: oklch(40% 0.02 300);
+  margin: 0 0 18px;
+}
+.danger {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 999px;
+  background: oklch(55% 0.2 25);
+  color: oklch(100% 0 0);
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+.danger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The sheet itself takes focus when it opens (no ring). */
+.box:focus {
+  outline: none;
+}

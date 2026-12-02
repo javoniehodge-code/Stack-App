@@ -184,6 +184,16 @@ export function VisibilitySheet({
 type Target = Pick<StackRow, "id" | "title" | "visibility">;
 
 /**
+ * Deletes one of your Stacks (the Stack sheet's Delete stack, and the profile's hold sheet). Row rules only let authors
+ * delete their own; an empty result means nothing was removed. What deleting does is the database's (Flow 2): its pin
+ * goes, others' copies of its picks stay. True when it's gone.
+ */
+export async function deleteOwnStack(id: string) {
+  const { data, error } = await createClient().from("stacks").delete().eq("id", id).select("id");
+  return !error && !!data?.length;
+}
+
+/**
  * Opens the visibility sheet for one of your published stacks and saves the choice.
  * Render `sheet` somewhere in the screen. `onDeleted` runs after Delete stack succeeds.
  */
@@ -215,9 +225,7 @@ export function useVisibilityEditor(onDeleted: (id: string) => void) {
   async function remove() {
     if (!target) return false;
     const { id } = target.stack;
-    // RLS only lets authors delete their own stacks; an empty result means nothing was removed.
-    const { data, error } = await createClient().from("stacks").delete().eq("id", id).select("id");
-    if (error || !data?.length) {
+    if (!(await deleteOwnStack(id))) {
       toast("Couldn't delete this stack. Try again.");
       return false;
     }

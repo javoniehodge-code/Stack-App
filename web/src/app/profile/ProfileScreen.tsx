@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
@@ -12,7 +12,7 @@ import type { MyRepost, Stack } from "@/lib/types";
 import { GridCard, Tile, TileBadge } from "@/components/StackCards";
 import EditLinksSheet from "./EditLinksSheet";
 import EditProfileSheet from "./EditProfileSheet";
-import MyStacks, { type StackList, useStackLists } from "./MyStacks";
+import MyStacks, { type LeaveModes, type StackList, useStackLists } from "./MyStacks";
 import ProfileMenu from "./ProfileMenu";
 import { ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
@@ -59,18 +59,24 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     // Null state: Next then records the new address as its own and updates useSearchParams (as in Explore).
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   };
+  // Move mode (P6) registers here while it's on; switching tabs or lists ends it first (02 §1.3), stepping back over its
+  // history entry so no stray Back step is left.
+  const leaveRef = useRef<LeaveModes | null>(null);
+  const leaveModes = (then: () => void) => (leaveRef.current ? leaveRef.current(then) : then());
   const selectTab = (t: ProfileTab) => {
     // Tapping the selected Stacks or Drafts tab opens its menu (02 §1.3).
     if (t === tab && (t === "mine" || t === "drafts")) return setMenu(t);
     setMenu(null);
     // Switching tabs clears the search (02 §1.9a); the Stacks list stays.
-    replaceParams({ tab: t === "mine" ? null : t, q: null });
+    leaveModes(() => replaceParams({ tab: t === "mine" ? null : t, q: null }));
   };
   // Switching lists clears the search too.
-  const setList = (l: StackList) => replaceParams({ list: l === "hidden" ? "private" : null, q: null });
+  const setList = (l: StackList) => leaveModes(() => replaceParams({ list: l === "hidden" ? "private" : null, q: null }));
+  // Stacks deleted here (P6) stay hidden, even if a refresh with older data comes back.
+  const [removed, setRemoved] = useState<Set<string>>(() => new Set());
   const setQuery = (q: string) => replaceParams({ q: q || null });
 
-  const lists = useStackLists(data?.mine ?? []);
+  const lists = useStackLists((data?.mine ?? []).filter((st) => !removed.has(st.id)));
   const [stacksLayout, setStacksLayout] = useLayout(viewer?.id ?? "", "mine");
   const [draftsLayout, setDraftsLayout] = useLayout(viewer?.id ?? "", "drafts");
 
@@ -88,14 +94,14 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
 
   return (
     <main className={`${shell.screen} ${p.page}`}>
-      {/* The share card shows the Public count only (data.mine has your Invite Only and Private Stacks too). */}
-      <ProfileBar right={<ProfileMenu profile={viewer} publicCount={data.mine.filter((st) => (st.visibility ?? "public") === "public").length} />}>
+      {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
+      <ProfileBar right={<ProfileMenu profile={viewer} publicCount={lists.public.length} />}>
         <span className={p.wordmark}>
           stack<span className={p.wordmarkDot}>.</span>
         </span>
       </ProfileBar>
       <div className={p.scroll}>
-        <ProfileHero profile={viewer} stackCount={data.mine.length} followers={data.counts.followers} following={data.counts.following} />
+        <ProfileHero profile={viewer} stackCount={lists.public.length + lists.hidden.length} followers={data.counts.followers} following={data.counts.following} />
         <ProfileTabs
           tabs={TABS.map((t) => (t.key === "mine" && list === "hidden" ? { ...t, label: "🔒 Private" } : t))}
           selected={tab}
@@ -143,7 +149,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
               {tab === "drafts" && <Drafts drafts={data.drafts} layout={draftsLayout} />}
               {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} />}
               {/* Keyed by list: a new list starts with its own (empty) search. */}
-              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} />}
+              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} onDeleted={(id) => setRemoved((r) => new Set(r).add(id))} leaveRef={leaveRef} />}
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}

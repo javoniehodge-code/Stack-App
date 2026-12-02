@@ -305,6 +305,16 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Checks:** AC-6.1–6.5 and AC-11.1–11.2. Hold 450ms, >8px scroll cancellation, release never opens tile; Menu/Shift+F10, focus return and Space/Enter; cancellation, pointer/touch cancellation, unmount and queued-frame cleanup; max-three message. Save pin order on Done, restore persisted order on failure, and preserve stable IDs. Private Share uses existing privacy sheet. Single delete is confirmed and owner-authorized, keeps other users' pick snapshots and does not resurrect after stale saves.
 
+**Checks (written before coding):**
+- H-1 (AC-6.1): holding one of your Stacks for 450 ms opens its sheet (theme square, title, "📌 Pinned · Nov 24", the date, or 🔒 Private / 🔗 Invite Only); moving more than 8 px first is a scroll and opens nothing; letting go after the hold doesn't open the Stack; right-click opens the sheet; a tap still opens the Stack. Grid and list.
+- H-2: a pinned Stack's sheet: Move, Unpin, Share, Delete stack. An unpinned Public one: Move faded with "Only pinned stacks can be moved. The rest go by date." (does nothing), Pin to top "Up to 3 pinned stacks". Private and Invite Only: no Pin row (AC-6.2b). Cancel, the backdrop, Escape and Back close it; focus returns to the tile.
+- H-3 (AC-6.2): Pin to top: "Pinned to the top of your profile", and it joins the end of the pins; Unpin: "Unpinned"; a 4th: "You can pin up to 3. Unpin one first." (nothing changes).
+- H-4 (AC-6.3): Move: a yellow "↕ Drag pinned stacks to reorder" bar with Done; pinned tiles wiggle, the rest fade to 40% and do nothing when tapped; search hides. Dragging a pinned tile onto another swaps their places; arrow keys move a focused pinned tile (announced). Done saves ("Pinned order saved") and the order survives a refresh; a failed save puts the saved order back with a message. Back or switching tabs or lists leaves Move mode without saving, with no extra Back step.
+- H-5 (AC-6.4): Share opens the share sheet; on a Private Stack, the privacy sheet with "This stack is private. Make it public or invite only to share it."
+- H-6 (AC-6.5): Delete stack → "Delete “{title}”?" with "This removes it from your profile, feeds and search, and shared links stop working. This can't be undone." → Delete stack: it disappears (a pinned one leaves the pins), "Stack deleted", its link shows the unavailable page, others' copies of its picks stay; a refresh that comes back with old data doesn't bring it back. Cancel keeps it. Owner-only (the existing row rules).
+- H-7 (AC-11.1–11.2): Tab to a tile: a pink ring and a ⋯ ("More actions for {title}"); Tab onto ⋯ and Enter opens the sheet; Shift+F10 and the Menu key open it; Enter and Space open the Stack. The ⋯ never shows for a mouse or touch.
+- H-8: the hint "Press and hold a stack for Move, Pin, Share, Delete" under your Stacks. Only your own Stacks tab gets the hold; Saved, Reposts and other people's profiles are unchanged. Gestures end cleanly on cancel, unmount and a hidden page (no late opens).
+
 ### P8 — Draft cards and deliberate Build entry
 
 **Outcome:** Drafts dropdown/list-grid, newest edited first, ordinary Draft badge for new and edit drafts; tap/Edit opens the correct editor at Build. Existing live content is untouched. Expand owner-only summary data for previews only as needed.

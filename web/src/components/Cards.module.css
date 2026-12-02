@@ -1251,3 +1251,93 @@
 .tileRowTag .gridBadge {
   font-size: 10.5px;
 }
+
+/* P6: your own tiles. Holding them must not select text or open the iPhone's callout. */
+.gridCard[data-hold],
+.tileRow[data-hold] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tileRow {
+  position: relative;
+}
+
+/* The keyboard ⋯ (03 #01c): a 32 px white circle at the tile's top right, above the badges; only with keyboard focus
+   on the tile or the button itself, never for a mouse or touch. */
+.tileMore {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  color: oklch(22% 0.04 300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+.tileRow .tileMore {
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+}
+.gridCard:focus-visible .tileMore,
+.tileRow:focus-visible .tileMore,
+.tileMore:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tileMore:focus-visible {
+  outline: 3px solid oklch(55% 0.22 350);
+  outline-offset: 2px;
+}
+
+/* Move mode (03: pinned tiles wiggle ±1° over 260 ms, the rest at 40%; the one dragged lifts, its shadow 8 px). */
+@keyframes wiggle {
+  from {
+    transform: rotate(-1deg);
+  }
+  to {
+    transform: rotate(1deg);
+  }
+}
+.gridCard[data-move="rest"],
+.tileRow[data-move="rest"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.gridCard[data-move="pin"],
+.gridCard[data-move="drag"],
+.tileRow[data-move="pin"],
+.tileRow[data-move="drag"] {
+  touch-action: none;
+  cursor: grab;
+}
+.gridCard[data-move="pin"],
+.tileRow[data-move="pin"] {
+  animation: wiggle 260ms ease-in-out infinite alternate;
+}
+.gridCard[data-move="drag"],
+.tileRow[data-move="drag"] {
+  cursor: grabbing;
+  z-index: 3;
+}
+.gridCard[data-move="drag"] {
+  box-shadow: 8px 8px 0 oklch(22% 0.04 300);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gridCard[data-move="pin"],
+  .tileRow[data-move="pin"] {
+    animation: none;
+  }
+}
