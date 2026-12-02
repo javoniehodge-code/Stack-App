@@ -198,13 +198,23 @@ export default function MyStacks({
     },
   });
 
+  // Each Move session has a number; leaving it (Back, a tab or list switch, Done) moves the number on. A save acts on
+  // its own session only: if that session has ended (say Back while it was saving) and a newer one is open, its
+  // answer must not close the newer one, change its arrangement or step its history.
+  const session = useRef(0);
   async function saveOrder(close: (then?: () => void) => void) {
     if (!moving) return;
     if (moving.join() === pinIds.join()) return close();
     const me = owner.current;
+    const mine = session.current;
     const next = moving;
     const { error } = await createClient().rpc("set_pin_order", { p_ids: next });
     if (!stillMine(me)) return;
+    if (mine !== session.current) {
+      // The order was saved after all: the list shows it once no session is arranging (no toast, no history step).
+      if (!error) router.refresh();
+      return;
+    }
     if (error) {
       // The saved order comes back; nothing changed.
       close(() => toast("Couldn't save the new order. Your pins are as they were."));
@@ -224,6 +234,7 @@ export default function MyStacks({
         <MoveBar
           onDone={saveOrder}
           onLeft={() => {
+            session.current++;
             setMoving(null);
             setDragging(null);
           }}
@@ -285,6 +296,7 @@ export default function MyStacks({
           visibility={visibilityOf(hold)}
           onClose={() => setHold(null)}
           onMove={() => {
+            session.current++;
             setSaid("");
             setMoving(pinIds);
           }}

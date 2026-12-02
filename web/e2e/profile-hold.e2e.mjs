@@ -344,6 +344,69 @@ check(
   JSON.stringify(h4),
 );
 
+// H-4b: a save still on its way when its Move session ends (Back) belongs to that session only. Released while a newer
+// session is open, it must not close that session, change its arrangement or its history, or toast; as a success it
+// still saves (the database has its order), as a failure nothing changes. Then the newer session saves normally.
+const h4b = {};
+for (const outcome of ["success", "failure"]) {
+  await openProfile();
+  const r = {};
+  let release;
+  const gate = new Promise((res) => (release = res));
+  await page.route("**/rest/v1/rpc/set_pin_order", async (route) => {
+    await gate;
+    if (outcome === "success") await route.continue();
+    else await route.fulfill({ status: 500, body: "{}" });
+  });
+  r.before = pins();
+  // Session 1: P1 one place later, Done (the save waits), then Back.
+  await hold("P1");
+  await sheetOf("P1").getByRole("button", { name: /^Move/ }).click();
+  await page.locator("[class*=moveBar]").waitFor();
+  await tile("P1").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForTimeout(300);
+  await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  await settle();
+  r.leftFirst = (await page.locator("[class*=moveBar]").count()) === 0;
+  // Session 2: opened, left as it is (P1, P2).
+  await hold("P1");
+  await sheetOf("P1").getByRole("button", { name: /^Move/ }).click();
+  await page.locator("[class*=moveBar]").waitFor();
+  r.i = await index();
+  r.arranged = (await titles()).slice(0, 2);
+  // The old response arrives.
+  release();
+  await page.waitForTimeout(1500);
+  r.stillOpen = (await page.locator("[class*=moveBar]").count()) === 1;
+  r.arrangedAfter = (await titles()).slice(0, 2);
+  r.iAfter = await index();
+  r.noToast = !(await page.getByText(/Pinned order saved|Couldn't save the new order/).isVisible().catch(() => false));
+  r.db = pins();
+  await page.unroute("**/rest/v1/rpc/set_pin_order");
+  // Session 2 still works: Done saves its arrangement (P1, P2). (If the old response closed it, there's no Done.)
+  if (r.stillOpen) {
+    await page.getByRole("button", { name: "Done" }).click();
+    r.ownToast = outcome === "success" ? await toast("Pinned order saved") : true;
+    await settle();
+    r.closed = (await page.locator("[class*=moveBar]").count()) === 0;
+  }
+  r.final = pins();
+  h4b[outcome] = r;
+  // Back to P1, P2 for what follows, whatever happened.
+  psql(`update public.profile_pins set position = case stack_id when '${idOf("P1")}' then 1 else 2 end where owner_id = '${uid}'`, false);
+}
+check(
+  "H-4b. A save still on its way when its Move session is left with Back, released while a new session is open (success and failure): the new session stays open with its arrangement and history, no toast; a success still saves the old order, a failure changes nothing; the new session then saves normally",
+  ["success", "failure"].every((o) => {
+    const r = h4b[o];
+    return r.before === "P1,P2" && r.leftFirst && same(r.arranged, ["P1", "P2"]) && r.stillOpen && same(r.arrangedAfter, ["P1", "P2"]) && r.iAfter === r.i && r.noToast &&
+      r.db === (o === "success" ? "P2,P1" : "P1,P2") && r.ownToast && r.final === "P1,P2" && r.closed;
+  }),
+  JSON.stringify(h4b),
+);
+
 // H-5: Share, and Share on a Private Stack.
 await openProfile();
 const h5 = {};
