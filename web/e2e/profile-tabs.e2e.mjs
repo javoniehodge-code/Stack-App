@@ -980,9 +980,9 @@ await settle();
   };
   await page.keyboard.press("Escape");
   check(
-    "M-2. Stacks ▾: 🌐 Public (its count, ✓) · 🔒 Private & Invite Only (its count) · Show as list; no Reorder, Manage or Select; counts match the database",
-    m2.names.length === 3 && m2.names[0] === `🌐 Public ${m2.db.split(" ")[0]}` && m2.names[1] === `🔒 Private & Invite Only ${m2.db.split(" ")[1]}` && m2.names[2].endsWith("Show as list") &&
-      m2.pubChecked === "true" && !m2.names.some((n) => /Reorder|Manage|Select/.test(n)),
+    "M-2. Stacks ▾: 🌐 Public (its count, ✓) · 🔒 Private & Invite Only (its count) · Show as list · Select stacks (P7); no Reorder or Manage; counts match the database",
+    m2.names.length === 4 && m2.names[0] === `🌐 Public ${m2.db.split(" ")[0]}` && m2.names[1] === `🔒 Private & Invite Only ${m2.db.split(" ")[1]}` && m2.names[2].endsWith("Show as list") &&
+      m2.names[3] === "Select stacks" && m2.pubChecked === "true" && !m2.names.some((n) => /Reorder|Manage/.test(n)),
     JSON.stringify(m2),
   );
 
@@ -1058,9 +1058,9 @@ await settle();
   m4.gridAgain = (await tiles().count()) === 7 && (await rows().count()) === 0;
   await page.evaluate(() => localStorage.clear());
   check(
-    "M-4. Show as list shows rows (42 px theme square, title 14.5/600, N lines · date, 📌 Pinned tag), kept after a reload; Drafts keeps its own choice (grid, then list; its menu has Show as list and Delete drafts); the choice is stored per account and tab; Enter opens a row; Show as grid goes back",
+    "M-4. Show as list shows rows (42 px theme square, title 14.5/600, N lines · date, 📌 Pinned tag), kept after a reload; Drafts keeps its own choice (grid, then list; its menu has Show as list and Select drafts); the choice is stored per account and tab; Enter opens a row; Show as grid goes back",
     m4.rows === 7 && m4.tiles === 0 && m4.row.sq === "42x42" && m4.row.title === "14.5px/600" && /^🌮 Pub one .+ 1 line · \w{3} \d+ 📌 Pinned$/.test(m4.row.text) &&
-      m4.afterReload === 7 && m4.draftsGrid && JSON.stringify(m4.draftItems) === JSON.stringify(["Show as list", "🗑️ Delete drafts"]) && m4.draftRows === 3 &&
+      m4.afterReload === 7 && m4.draftsGrid && JSON.stringify(m4.draftItems) === JSON.stringify(["Show as list", "Select drafts"]) && m4.draftRows === 3 &&
       /^🎁 Gift ideas .+ 1 line · Edited (just now|\d+m ago) Draft$/.test(m4.draftRow) &&
       JSON.stringify(m4.keys) === JSON.stringify([`stack:profile-layout:${uid}:drafts`, `stack:profile-layout:${uid}:mine`]) && m4.enter && m4.gridAgain,
     JSON.stringify(m4),
@@ -1215,29 +1215,26 @@ await settle();
     JSON.stringify(u2),
   );
 
-  // D-1: deleting a draft from Profile without typing an address: Drafts ▾ › Delete drafts opens Manage stacks › Drafts;
-  // Delete removes it; Back returns to Profile › Drafts without it.
+  // D-1: deleting a draft from Profile without typing an address (since P7, Select drafts replaces the Manage stacks
+  // link): Drafts ▾ › Select drafts, pick it, Delete 1 draft, confirm; it's gone and you stay on Profile › Drafts.
   await page.goto(APP + "/profile?tab=drafts");
   await tabs().waitFor();
   await settle();
   const before = sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
   await tab("Drafts").click();
-  await menuBox().getByRole("menuitem", { name: /Delete drafts/ }).click();
-  await page.waitForURL(/\/settings\/stacks\?filter=drafts/, { timeout: 10000 });
-  const d1 = { at: new URL(page.url()).pathname + new URL(page.url()).search };
-  await page.locator("[role=link]", { hasText: `Gift ideas ${RUN}` }).getByRole("button", { name: "Delete" }).click();
+  const d1 = { noLink: (await menuBox().getByRole("menuitem", { name: /Delete drafts/ }).count()) === 0 };
+  await menuBox().getByRole("menuitem", { name: "Select drafts" }).click();
+  await page.locator("[data-tile-id]", { hasText: `Gift ideas ${RUN}` }).first().click();
+  await page.getByRole("button", { name: "Delete 1 draft" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete 1 draft" }).click();
+  d1.toast = await page.getByText("Draft deleted").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await settle();
   d1.db = `${before}→${sql(`select count(*) from public.drafts where owner_id = '${uid}'`)}`;
-  await shot(page, "d-1-manage-drafts");
-  await page.getByRole("button", { name: "Back" }).click();
-  await page.waitForURL((u) => u.pathname === "/profile", { timeout: 10000 });
-  await tabs().waitFor();
-  await settle();
-  d1.backTo = new URL(page.url()).search;
+  d1.at = new URL(page.url()).pathname + new URL(page.url()).search;
   d1.gone = (await page.getByText(`Gift ideas ${RUN}`).count()) === 0;
   check(
-    "D-1. Drafts ▾ › Delete drafts opens Manage stacks › Drafts; Delete removes the draft; Back returns to Profile › Drafts without it",
-    d1.at === "/settings/stacks?filter=drafts" && d1.db === `${before}→${Number(before) - 1}` && d1.backTo === "?tab=drafts" && d1.gone,
+    "D-1. Drafts ▾ › Select drafts (no Manage stacks link any more): pick a draft, Delete 1 draft, confirm: Draft deleted, it's gone, still on Profile › Drafts",
+    d1.noLink && d1.toast && d1.db === `${before}→${Number(before) - 1}` && d1.at === "/profile?tab=drafts" && d1.gone,
     JSON.stringify(d1),
   );
 }

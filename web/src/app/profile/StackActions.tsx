@@ -151,11 +151,27 @@ function MoveIcon() {
   );
 }
 
+/** What to confirm: one Stack ("Delete “{title}”?"), or several Stacks or drafts (02 §1.7, 01 › Copy). */
+export function deleteCopy(what: { stack: Stack } | { kind: "stacks" | "drafts"; count: number }) {
+  if ("stack" in what)
+    return { title: `Delete “${what.stack.title}”?`, text: "This removes it from your profile, feeds and search, and shared links stop working. This can’t be undone.", button: "Delete stack" };
+  const n = what.count;
+  const noun = what.kind === "stacks" ? (n === 1 ? "stack" : "stacks") : n === 1 ? "draft" : "drafts";
+  return {
+    title: `Delete ${n} ${noun}?`,
+    text:
+      what.kind === "drafts"
+        ? "Drafts can’t be recovered after deleting."
+        : `This removes ${n === 1 ? "it" : "them"} from your profile, feeds and search, and shared links stop working. This can’t be undone.`,
+    button: `Delete ${n} ${noun}`,
+  };
+}
+
 /**
- * Delete one Stack (02 §1.7, screenshot 12): "Delete “{title}”?", what deleting does, a red Delete stack and Cancel.
- * `onConfirm` resolves true once it's deleted (the sheet then closes); false keeps it open to try again.
+ * The delete confirm (02 §1.7, screenshot 12): its title, what deleting does, a red button and Cancel (copy from
+ * deleteCopy). `onConfirm` resolves true once deleted (the sheet then closes); false keeps it open to try again.
  */
-export function DeleteConfirm({ stack, onClose, onConfirm }: { stack: Stack; onClose: () => void; onConfirm: () => Promise<boolean> }) {
+export function DeleteConfirm({ copy, onClose, onConfirm }: { copy: { title: string; text: string; button: string }; onClose: () => void; onConfirm: () => Promise<boolean> }) {
   const close = useBackClose("deleteConfirm", onClose);
   const box = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -179,12 +195,14 @@ export function DeleteConfirm({ stack, onClose, onConfirm }: { stack: Stack; onC
     <div className={sheet.scrim} onClick={() => !busy && close()}>
       <div ref={box} tabIndex={-1} className={`${sheet.sheet} ${h.box} ${h.confirm}`} onClick={(e) => e.stopPropagation()} onKeyDown={keys} role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-text">
         <div className={sheet.grabber} />
-        <h2 id="del-title" className={h.confirmTitle}>{`Delete “${stack.title}”?`}</h2>
+        <h2 id="del-title" className={h.confirmTitle}>
+          {copy.title}
+        </h2>
         <p id="del-text" className={h.confirmText}>
-          This removes it from your profile, feeds and search, and shared links stop working. This can’t be undone.
+          {copy.text}
         </p>
         <button type="button" className={h.danger} onClick={confirm} disabled={busy}>
-          {busy ? "Deleting…" : "Delete stack"}
+          {busy ? "Deleting…" : copy.button}
         </button>
         <button type="button" className={sheet.secondary} onClick={() => close()} disabled={busy}>
           Cancel

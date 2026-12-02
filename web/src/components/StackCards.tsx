@@ -365,6 +365,7 @@ export function Tile({
   onMore,
   pressProps,
   move,
+  selected,
 }: {
   emoji: string;
   color: string;
@@ -389,6 +390,8 @@ export function Tile({
   pressProps?: { onPointerDown: (e: React.PointerEvent) => void; onContextMenu: (e: React.MouseEvent) => void; onKeyDown?: (e: React.KeyboardEvent) => void };
   /** Move mode (P6): "pin" a pinned tile that can be dragged, "drag" the one being dragged, "rest" faded. */
   move?: "pin" | "drag" | "rest";
+  /** Select mode (P7): whether it's picked (a check circle, a pink outline); tapping it (onOpen) toggles. */
+  selected?: boolean;
 }) {
   const keys = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -405,10 +408,33 @@ export function Tile({
       ⋯
     </button>
   );
-  const shared = { role: "link", tabIndex: 0, "aria-label": title, onClick: onOpen, onKeyDown: keys, "data-tile-id": id, "data-move": move, "data-hold": onMore ? "" : undefined, ...pressProps };
+  const selecting = selected !== undefined;
+  const shared = {
+    role: selecting ? "checkbox" : "link",
+    "aria-checked": selecting ? selected : undefined,
+    tabIndex: 0,
+    "aria-label": title,
+    onClick: onOpen,
+    onKeyDown: keys,
+    "data-tile-id": id,
+    "data-move": move,
+    "data-hold": onMore ? "" : undefined,
+    "data-selected": selected || undefined,
+    ...pressProps,
+  };
+  const check = selecting && (
+    <span className={s.tileCheck} data-on={selected || undefined} aria-hidden>
+      {selected && (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      )}
+    </span>
+  );
   if (row)
     return (
       <div className={s.tileRow} {...shared}>
+        {check}
         <span className={s.tileRowSquare} style={{ background: color }} aria-hidden>
           {emoji}
         </span>
@@ -431,6 +457,7 @@ export function Tile({
   return (
     <div className={s.gridCard} {...shared} style={dim ? { opacity: 0.5 } : undefined}>
       {more}
+      {check}
       <div className={s.gridStrip} style={{ background: color }}>
         <span aria-hidden>{emoji}</span>
         {badge && <span className={s.gridBadges}>{badge}</span>}
@@ -482,6 +509,7 @@ export function GridCard({
   pressProps,
   move,
   onOpen,
+  selected,
 }: {
   stack: Stack;
   pinned?: boolean;
@@ -493,8 +521,9 @@ export function GridCard({
   onMore?: () => void;
   pressProps?: { onPointerDown: (e: React.PointerEvent) => void; onContextMenu: (e: React.MouseEvent) => void; onKeyDown?: (e: React.KeyboardEvent) => void };
   move?: "pin" | "drag" | "rest";
-  /** Replaces opening the Stack (Move mode: nothing; after a hold: nothing). */
+  /** Replaces opening the Stack (Move mode: nothing; after a hold: nothing; Select mode: toggles). */
   onOpen?: () => void;
+  selected?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -521,6 +550,7 @@ export function GridCard({
       onMore={onMore}
       pressProps={pressProps}
       move={move}
+      selected={selected}
       badge={
         saved ? (
           <button
