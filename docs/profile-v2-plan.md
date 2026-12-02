@@ -331,6 +331,15 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Checks:** AC-7.1–7.5/8.4 plus direct authenticated/signed-out/second-account calls, partial failure and lost-response retry. Selection is retained on failure. With a query, all matches including below the fold are selected; no nonmatching records. Changing visibility list or tab ends Select. When a selected Stack becomes inaccessible or changes visibility, revalidate at submit and refresh selection safely.
 
+**Checks (written before coding):**
+- SEL-1 (AC-7.1): Stacks ▾ › Select stacks and Drafts ▾ › Select drafts: check circles on the tiles (or rows), a sticky bar Cancel · "Select stacks" (or "N selected") · Select all, and a disabled red "Select stacks to delete" (or "Select drafts to delete") in place of the bottom navigation. Tapping a tile selects it (pink outline) instead of opening it; hold does nothing.
+- SEL-2 (AC-7.2, 8.4): "Delete 2 stacks" → "Delete 2 stacks?" with "This removes them from your profile, feeds and search, and shared links stop working. This can't be undone." → both gone, "2 stacks deleted"; drafts: "Delete 1 draft?" / "Drafts can't be recovered after deleting." → gone, "Draft deleted". An edit draft's live Stack stays. Pins of deleted Stacks go.
+- SEL-3 (AC-7.3, INTEGRATION): Select all / Deselect all cover the list on screen only (Public, or Private & Invite Only), and with a search, its matches only, including ones below the fold.
+- SEL-4 (AC-7.4): Cancel, Back, switching tabs or lists end Select with nothing deleted, the navigation back, and no extra Back step.
+- SEL-5 (AC-7.5, Q14): a failed delete deletes nothing, says "Couldn't delete. Try again." and keeps the selection.
+- SEL-6 (server): one function per kind (`delete_stacks`, `delete_drafts`) deletes all or nothing in one transaction, owner from the session: empty, too many (over 500), repeated, unknown, someone else's, wrong kind (a draft id as a Stack and the reverse), already deleted, or a Stack no longer in the expected list (Public vs Private & Invite Only) refuses the whole set. Signed out refused. Each confirm carries a request id: repeating it (a lost answer) returns the first result and deletes nothing more; the same id with a different set is refused. Locks keep P5a's order (Stacks, then owner), no deadlocks with pin changes.
+- SEL-7: a Stack that was deleted or changed list elsewhere makes the delete refuse; the app then refreshes, drops it from the selection and says so; nothing else is deleted.
+
 ### P12 — Search, Saved unsave and selection integration
 
 **Outcome:** search appears when the unfiltered current Stacks/Saved list has >6 items, matching title and pick text. Clear or switch tabs resets query. Saved bookmark unsaves without opening the Stack. Local layout preferences are covered in P5b/P8.

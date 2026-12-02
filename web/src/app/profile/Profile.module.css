@@ -624,3 +624,64 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* P7: Select mode's sticky bar (Cancel · N selected · Select all; screenshots 10, 11, 16) and the red Delete bar that
+   takes the navigation's place (48 px; disabled until something is picked). */
+.selectBar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--pm-cream, oklch(98% 0.02 95));
+  border-bottom: 1px solid var(--line);
+}
+.selectCancel,
+.selectAll {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  cursor: pointer;
+}
+.selectCancel {
+  background: oklch(100% 0 0);
+}
+.selectAll {
+  background: oklch(92% 0.17 100);
+}
+.selectAll:disabled {
+  opacity: 0.5;
+}
+.selectCount {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.selectBar + .searchWrap {
+  padding-top: 14px;
+}
+.deleteBar {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border-radius: 999px;
+  background: oklch(55% 0.21 25);
+  color: oklch(100% 0 0);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.deleteBar:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

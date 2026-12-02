@@ -12,7 +12,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { Stack } from "@/lib/types";
 import { useBackClose } from "@/lib/useBackClose";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
-import { DeleteConfirm, HoldSheet } from "./StackActions";
+import { SelectMode } from "./Select";
+import { DeleteConfirm, deleteCopy, HoldSheet } from "./StackActions";
 import { useHold } from "./useHold";
 import type { Layout } from "./useLayout";
 import p from "./Profile.module.css";
@@ -45,6 +46,8 @@ export default function MyStacks({
   onQuery,
   onDeleted,
   leaveRef,
+  selecting = false,
+  onSelectEnd = () => {},
 }: {
   stacks: Stack[];
   list: StackList;
@@ -54,8 +57,11 @@ export default function MyStacks({
   onQuery: (q: string) => void;
   /** A Stack deleted here: the profile keeps it hidden even if older data comes back. */
   onDeleted: (id: string) => void;
-  /** Filled while Move mode is on, so switching tabs or lists can leave it first (no stray Back step). */
+  /** Filled while Move or Select mode is on, so switching tabs or lists can leave it first (no stray Back step). */
   leaveRef: React.RefObject<LeaveModes | null>;
+  /** Select mode (P7; Stacks ▾ › Select stacks), and its end. */
+  selecting?: boolean;
+  onSelectEnd?: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -251,7 +257,28 @@ export default function MyStacks({
           placeholder="Search your stacks"
         />
       )}
-      {shown.length > 0 && (
+      {selecting ? (
+        <SelectMode
+          kind="stacks"
+          list={list}
+          shown={shown.map((st) => st.id)}
+          all={stacks.map((st) => st.id)}
+          onEnded={onSelectEnd}
+          onDeleted={(ids) => ids.forEach(onDeleted)}
+          leaveRef={leaveRef}
+        >
+          {(selected, toggle) =>
+            shown.length > 0 && (
+              <div className={layout === "list" ? p.rowList : p.tileGrid}>
+                {shown.map((st) => (
+                  <GridCard key={st.id} stack={st} pinned={list === "public" && !!st.pin} row={layout === "list"} selected={selected.has(st.id)} onOpen={() => toggle(st.id)} />
+                ))}
+              </div>
+            )
+          }
+        </SelectMode>
+      ) : (
+        shown.length > 0 && (
         <div className={layout === "list" ? p.rowList : p.tileGrid}>
           {shown.map((st) => {
             const pinned = list === "public" && !!st.pin;
@@ -282,9 +309,10 @@ export default function MyStacks({
             );
           })}
         </div>
+        )
       )}
       {shown.length === 0 && (rows.length > 0 ? <NoMatch query={query} /> : <div className={p.listEmpty}>{list === "public" ? "No stacks yet." : "No Private or Invite Only stacks."}</div>)}
-      {!moving && rows.length > 0 && <div className={p.listHint}>Press and hold a stack for Move, Pin, Share, Delete</div>}
+      {!moving && !selecting && rows.length > 0 && <div className={p.listHint}>Press and hold a stack for Move, Pin, Share, Delete</div>}
       <div className={p.srOnly} aria-live="polite">
         {said}
       </div>
@@ -306,7 +334,7 @@ export default function MyStacks({
           onDelete={() => setConfirm(hold)}
         />
       )}
-      {confirm && <DeleteConfirm stack={confirm} onClose={() => setConfirm(null)} onConfirm={() => remove(confirm)} />}
+      {confirm && <DeleteConfirm copy={deleteCopy({ stack: confirm })} onClose={() => setConfirm(null)} onConfirm={() => remove(confirm)} />}
       {sharing && <ShareSheet stack={sharing} onClose={() => setSharing(null)} />}
       {vis.sheet}
     </>

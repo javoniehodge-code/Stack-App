@@ -13,6 +13,7 @@ import { GridCard, Tile, TileBadge } from "@/components/StackCards";
 import EditLinksSheet from "./EditLinksSheet";
 import EditProfileSheet from "./EditProfileSheet";
 import MyStacks, { type LeaveModes, type StackList, useStackLists } from "./MyStacks";
+import { SelectMode } from "./Select";
 import ProfileMenu from "./ProfileMenu";
 import { ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
@@ -38,7 +39,6 @@ type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftS
 
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
-  const router = useRouter();
   const [editing, setEditing] = useState<null | "profile" | "links">(null);
   // Stacks ▾ / Drafts ▾: open while set.
   const [menu, setMenu] = useState<null | "mine" | "drafts">(null);
@@ -74,6 +74,10 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   const setList = (l: StackList) => leaveModes(() => replaceParams({ list: l === "hidden" ? "private" : null, q: null }));
   // Stacks deleted here (P6) stay hidden, even if a refresh with older data comes back.
   const [removed, setRemoved] = useState<Set<string>>(() => new Set());
+  // Select mode (P7): which tab is selecting. Starting it leaves Move mode first; leaving it (Cancel, Back, a switch)
+  // clears this.
+  const [selecting, setSelecting] = useState<null | "mine" | "drafts">(null);
+  const startSelect = (t: "mine" | "drafts") => leaveModes(() => setSelecting(t));
   const setQuery = (q: string) => replaceParams({ q: q || null });
 
   const lists = useStackLists((data?.mine ?? []).filter((st) => !removed.has(st.id)));
@@ -124,6 +128,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
                     ))}
                     <TabMenuDivider />
                     <LayoutRow layout={stacksLayout} set={setStacksLayout} close={close} />
+                    <TabMenuRow icon={<SelectIcon />} label="Select stacks" onClick={() => close(() => startSelect("mine"))} />
                   </>
                 )}
               </TabMenu>
@@ -132,9 +137,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
                 {(close) => (
                   <>
                     <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />
-                    <TabMenuDivider />
-                    {/* Until press-and-hold and Select (P6/P7): deleting drafts is in Manage stacks › Drafts. */}
-                    <TabMenuRow icon="🗑️" label="Delete drafts" onClick={() => close(() => router.push("/settings/stacks?filter=drafts"))} />
+                    <TabMenuRow icon={<SelectIcon />} label="Select drafts" onClick={() => close(() => startSelect("drafts"))} />
                   </>
                 )}
               </TabMenu>
@@ -146,10 +149,19 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
             <ReadFailed what={{ mine: "your stacks", saved: "your saved stacks", reposts: "your reposts", drafts: "your drafts" }[tab as ProfileList]} />
           ) : (
             <>
-              {tab === "drafts" && <Drafts drafts={data.drafts} layout={draftsLayout} />}
+              {tab === "drafts" && (
+                <Drafts
+                  drafts={data.drafts.filter((d) => !removed.has(d.id))}
+                  layout={draftsLayout}
+                  selecting={selecting === "drafts"}
+                  onSelectEnd={() => setSelecting(null)}
+                  onDeleted={(ids) => setRemoved((r) => new Set([...r, ...ids]))}
+                  leaveRef={leaveRef}
+                />
+              )}
               {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} />}
               {/* Keyed by list: a new list starts with its own (empty) search. */}
-              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} onDeleted={(id) => setRemoved((r) => new Set(r).add(id))} leaveRef={leaveRef} />}
+              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} onDeleted={(id) => setRemoved((r) => new Set(r).add(id))} leaveRef={leaveRef} selecting={selecting === "mine"} onSelectEnd={() => setSelecting(null)} />}
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}
@@ -161,6 +173,16 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       {editing === "profile" && <EditProfileSheet onClose={() => setEditing(null)} />}
       {editing === "links" && <EditLinksSheet onClose={() => setEditing(null)} />}
     </main>
+  );
+}
+
+/** Select stacks / Select drafts (a checked box). */
+function SelectIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+    </svg>
   );
 }
 
@@ -194,10 +216,24 @@ function ReadFailed({ what }: { what: string }) {
 
 /** Your drafts as tiles (P4a; screenshot 14): the band in the chosen theme, a dashed Draft badge, the first lines and
  * when it was last edited. Tapping one opens it in the editor. Deleting is in Manage stacks until P6/P7. */
-function Drafts({ drafts, layout }: { drafts: DraftSummary[]; layout: Layout }) {
+function Drafts({
+  drafts,
+  layout,
+  selecting,
+  onSelectEnd,
+  onDeleted,
+  leaveRef,
+}: {
+  drafts: DraftSummary[];
+  layout: Layout;
+  selecting: boolean;
+  onSelectEnd: () => void;
+  onDeleted: (ids: string[]) => void;
+  leaveRef: React.RefObject<LeaveModes | null>;
+}) {
   const router = useRouter();
   if (drafts.length === 0) return <div className={cards.empty}>No drafts. Anything you start and leave lands here.</div>;
-  return (
+  const grid = (selected?: Set<string>, toggle?: (id: string) => void) => (
     <div className={layout === "list" ? p.rowList : p.tileGrid}>
       {drafts.map((d) => {
         const theme = d.theme ?? stackTheme({ title: d.title || "Untitled Stack" });
@@ -205,6 +241,7 @@ function Drafts({ drafts, layout }: { drafts: DraftSummary[]; layout: Layout }) 
         return (
           <Tile
             key={d.id}
+            id={d.id}
             emoji={theme.emoji}
             color={theme.color}
             badge={<TileBadge kind="draft" />}
@@ -212,13 +249,24 @@ function Drafts({ drafts, layout }: { drafts: DraftSummary[]; layout: Layout }) 
             lines={d.preview.map((text, i) => ({ num: String(i + 1).padStart(2, "0"), text }))}
             count={plural(d.lineCount, "line")}
             meta={`Edited ${when === "just now" ? when : `${when} ago`}`}
-            onOpen={() => router.push(`/drafts/${d.id}`)}
+            onOpen={toggle ? () => toggle(d.id) : () => router.push(`/drafts/${d.id}`)}
             row={layout === "list"}
+            selected={selected ? selected.has(d.id) : undefined}
           />
         );
       })}
     </div>
   );
+  // Drafts ▾ › Select drafts (P7): the same Select mode as Stacks; deleting an edit draft leaves its live Stack.
+  if (selecting) {
+    const ids = drafts.map((d) => d.id);
+    return (
+      <SelectMode kind="drafts" shown={ids} all={ids} onEnded={onSelectEnd} onDeleted={onDeleted} leaveRef={leaveRef}>
+        {(selected, toggle) => grid(selected, toggle)}
+      </SelectMode>
+    );
+  }
+  return grid();
 }
 
 /** Your reposts as tiles (P4a; screenshot 22): the maker's @handle, no note (the stored note is untouched). */

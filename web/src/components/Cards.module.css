@@ -1341,3 +1341,36 @@
     animation: none;
   }
 }
+
+/* Select mode (03: a 24 px check circle at the top left, paper → pink with a white tick; a picked tile gets a 3 px pink
+   outline). In a row it comes first. */
+.tileCheck {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: oklch(100% 0 0);
+}
+.tileCheck[data-on] {
+  background: oklch(55% 0.22 350);
+}
+.tileRow .tileCheck {
+  position: static;
+  flex-shrink: 0;
+}
+.gridCard[data-selected],
+.tileRow[data-selected] {
+  outline: 3px solid oklch(55% 0.22 350);
+  outline-offset: 3px;
+}
+.tileRow[data-selected] {
+  border-radius: 12px;
+}

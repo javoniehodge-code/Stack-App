@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useNavSlot } from "@/lib/navSlot";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { fetchBadgeCount, onNotificationsChanged } from "@/lib/notifications";
@@ -71,9 +72,12 @@ export default function TabBar() {
   // Back from a Google sign-in started by Create: go on to Create.
   useResume("create", () => router.push("/new"));
   const unread = useUnreadCount(path);
+  // Select mode on your profile shows its Delete bar here instead (P7).
+  const replacement = useNavSlot();
   // The create flow and stack pages are full screen.
   // The editor and a Stack's page fill the screen (a Stack is at /{username}/{slug}, or the older /s/{id}).
   if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path)) return null;
+  if (replacement) return <div className={styles.tabBarWrap}>{replacement}</div>;
   const tab = (href: string, label: string, icon: React.ReactNode, active: boolean, aria?: string) => (
     <Link href={href} className={styles.tab} data-on={active || undefined} aria-current={active ? "page" : undefined} aria-label={aria}>
       {icon}
