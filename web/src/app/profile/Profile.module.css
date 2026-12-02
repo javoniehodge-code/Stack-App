@@ -673,6 +673,7 @@
 .deleteBar {
   display: block;
   width: 100%;
+  text-align: center;
   height: 48px;
   border-radius: 999px;
   background: oklch(55% 0.21 25);

@@ -233,6 +233,17 @@ export default function MyStacks({
     });
   }
 
+  const search = (
+    <SearchBox
+      value={query}
+      onChange={(q) => {
+        setQuery(q);
+        onQuery(q);
+      }}
+      placeholder="Search your stacks"
+    />
+  );
+
   return (
     <>
       {list === "hidden" && <div className={p.listNote}>🔒 Only you see this list. Invite Only stacks open for anyone with the link.</div>}
@@ -247,16 +258,8 @@ export default function MyStacks({
           leaveRef={leaveRef}
         />
       )}
-      {searching && (
-        <SearchBox
-          value={query}
-          onChange={(q) => {
-            setQuery(q);
-            onQuery(q);
-          }}
-          placeholder="Search your stacks"
-        />
-      )}
+      {/* In Select mode the search sits under its bar (screenshot 11). */}
+      {searching && !selecting && search}
       {selecting ? (
         <SelectMode
           kind="stacks"
@@ -267,15 +270,18 @@ export default function MyStacks({
           onDeleted={(ids) => ids.forEach(onDeleted)}
           leaveRef={leaveRef}
         >
-          {(selected, toggle) =>
-            shown.length > 0 && (
-              <div className={layout === "list" ? p.rowList : p.tileGrid}>
-                {shown.map((st) => (
-                  <GridCard key={st.id} stack={st} pinned={list === "public" && !!st.pin} row={layout === "list"} selected={selected.has(st.id)} onOpen={() => toggle(st.id)} />
-                ))}
-              </div>
-            )
-          }
+          {(selected, toggle) => (
+            <>
+              {searching && search}
+              {shown.length > 0 && (
+                <div className={layout === "list" ? p.rowList : p.tileGrid}>
+                  {shown.map((st) => (
+                    <GridCard key={st.id} stack={st} pinned={list === "public" && !!st.pin} row={layout === "list"} selected={selected.has(st.id)} onOpen={() => toggle(st.id)} />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </SelectMode>
       ) : (
         shown.length > 0 && (
