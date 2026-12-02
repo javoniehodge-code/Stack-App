@@ -315,6 +315,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - H-7 (AC-11.1–11.2): Tab to a tile: a pink ring and a ⋯ ("More actions for {title}"); Tab onto ⋯ and Enter opens the sheet; Shift+F10 and the Menu key open it; Enter and Space open the Stack. The ⋯ never shows for a mouse or touch.
 - H-8: the hint "Press and hold a stack for Move, Pin, Share, Delete" under your Stacks. Only your own Stacks tab gets the hold; Saved, Reposts and other people's profiles are unchanged. Gestures end cleanly on cancel, unmount and a hidden page (no late opens).
 
+**Status: P6 built Dec 2 (branch `p6-hold-menu`).** Phone check pending; full set after it (a navigation and saving change). No database change (uses P5a's functions and the existing delete). `profile-hold.e2e.mjs` 8/8 (H-1 to H-8, with a real touch hold and a touch scroll through the browser's devtools interface; the old build has no hold, so it fails there by construction); profile-tabs 47/47 (T-1 and M-4 now skip the tile's new keyboard ⋯), profile-pins 5/5, profile-menu 17/17, back 16/16, cards 22, drafts 32/32, published 9/9, share-update 4/4. Found while testing: the sheet first focused its faded Move row (a ring after a touch); it now focuses the sheet itself and Tab skips the faded row.
+
 ### P8 — Draft cards and deliberate Build entry
 
 **Outcome:** Drafts dropdown/list-grid, newest edited first, ordinary Draft badge for new and edit drafts; tap/Edit opens the correct editor at Build. Existing live content is untouched. Expand owner-only summary data for previews only as needed.
