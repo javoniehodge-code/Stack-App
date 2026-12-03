@@ -86,7 +86,7 @@
   margin-top: 12px;
   padding: 12px;
   border-radius: 10px;
-  background: var(--bg);
+  background: var(--paper);
   border: 1px solid var(--line-2);
   outline: none;
   resize: none;

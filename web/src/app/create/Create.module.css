@@ -386,7 +386,7 @@
   position: relative;
   padding: 10px 12px 8px;
   border-radius: 16px;
-  background: oklch(100% 0 0);
+  background: var(--paper);
   border: 2px solid oklch(22% 0.04 300);
   box-shadow: 4px 4px 0 oklch(22% 0.04 300);
 }
@@ -678,7 +678,7 @@
   padding: 0 14px;
   border: 1px solid oklch(88.5% 0.025 95);
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--paper);
 }
 
 .placeField:focus-within {
@@ -865,7 +865,7 @@
   border: 1.5px solid var(--accent);
   border-radius: 12px;
   outline: none;
-  background: var(--bg);
+  background: var(--paper);
   font-size: 16px;
   font-weight: 600;
   color: var(--text-bright);
@@ -1074,7 +1074,7 @@
   border: 1.5px solid var(--accent);
   border-radius: 12px;
   outline: none;
-  background: var(--bg);
+  background: var(--paper);
   font-size: 15px;
   color: var(--text-bright);
   padding: 0 14px;
@@ -1301,7 +1301,7 @@ button.tagChip {
   padding: 6px 12px;
   border-radius: 999px;
   border: 1.5px solid oklch(85% 0.025 95);
-  background: var(--bg);
+  background: var(--paper);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1441,7 +1441,7 @@ button.tagChip {
 /* ── 2d: the create flow in the design's palette (Create Flow prototype) ──
    Scoped to the create screens: pink accent, plum ink, cream paper. Other screens keep theirs for now. */
 .pm {
-  --bg: oklch(99.5% 0.01 95);
+  --bg: oklch(98% 0.02 95);
   --surface: oklch(94.5% 0.025 95);
   --sunken: oklch(97.6% 0.025 95);
   --line: oklch(91.8% 0.025 95);
