@@ -1,6 +1,6 @@
 // Profile v2, P1a (docs/profile-v2-plan.md, checks P1a-1 to P1a-9): your profile's ⋯ circle and menu (Edit profile,
 // Share profile, Account and sign-in, Blocked accounts, Log out), Back/Escape/backdrop, focus, the Public count on the
-// share card, and the visitor's unchanged share arrow.
+// share card, and the visitor's ⋯ (P9: Share profile and Block).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (menu.<run>.*@stack.test) and their
 // Stacks and blocks, and removes them at the end.
@@ -330,16 +330,19 @@ await more().waitFor();
   );
 }
 
-// Visitor profiles are unchanged (P9): the share arrow and its sheet with Block.
+// Someone else's profile (P9): ⋯ (More options) with Share profile and Block; Share profile opens the share card.
 {
   psql(`delete from public.blocks where blocker_id = '${uid}'`, false);
   await page.goto(APP + `/${handleB}`);
-  const arrow = page.getByRole("button", { name: "Share profile" });
-  await arrow.waitFor({ timeout: 10000 });
-  await arrow.click();
+  const more = page.getByRole("button", { name: "More options" });
+  await more.waitFor({ timeout: 10000 });
+  await more.click();
+  const menuV = page.getByRole("dialog", { name: "More options" });
+  const rows = (await menuV.locator("button").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+  await menuV.getByRole("button", { name: /Share profile/ }).click();
   const sheet = page.getByRole("dialog", { name: "Share profile" });
-  const ok = (await sheet.waitFor({ timeout: 5000 }).then(() => true).catch(() => false)) && (await sheet.getByRole("button", { name: "Block" }).isVisible()) && !(await page.getByRole("button", { name: "Profile menu" }).count());
-  check("P1a-V. Someone else's profile still has the share arrow; its sheet has Copy link and Block; no ⋯ profile menu there yet (P9)", ok, JSON.stringify({ ok }));
+  const ok = (await sheet.waitFor({ timeout: 5000 }).then(() => true).catch(() => false)) && JSON.stringify(rows) === JSON.stringify(["Share profile ›", "🚫 Block"]) && !(await page.getByRole("button", { name: "Profile menu" }).count());
+  check("P1a-V. Someone else's profile has ⋯ (More options) with Share profile and Block, and Share profile opens the share card; no owner Profile menu", ok, JSON.stringify({ ok, rows }));
   await page.keyboard.press("Escape");
 }
 

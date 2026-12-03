@@ -57,7 +57,7 @@ export function ProfileHero({
                 <strong>{stackCount}</strong> {stackCount === 1 ? "Stack" : "Stacks"}
               </span>
               <Link href={`/u/${profile.handle}/followers`} className={p.statLink}>
-                <strong>{fmtCount(followers)}</strong> Followers
+                <strong>{fmtCount(followers)}</strong> {followers === 1 ? "Follower" : "Followers"}
               </Link>
               <Link href={`/u/${profile.handle}/following`} className={p.statLink}>
                 <strong>{fmtCount(following)}</strong> Following

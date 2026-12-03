@@ -1,6 +1,6 @@
 // Profile v2, P2 + P3, P3b, P1c, P4a, P5b, P8 (Drafts ▾) and P12 (docs/profile-v2-plan.md): the header theme and counts switch (H-, C-), the tiles (T-), the menus and search (M-, S-), your profile's six tabs in a
 // sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
-// Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's unchanged Connect ▾.
+// Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's Connect tab (P9).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
 // Stacks and drafts, and removes them at the end.
@@ -277,17 +277,17 @@ await settle();
   check("P3-2. With no links, Connect says No links yet and shows Edit links", none && edit);
 }
 
-// Someone else's profile is unchanged (P9): Connect ▾ lists A's links; no tab bar from P2.
+// Someone else's profile (P9): the tabs are Stacks and Connect; Connect lists A's links; no Buckets.
 {
   await pageB.goto(APP + `/u/${handle}`);
-  const connect = pageB.getByRole("button", { name: /^Connect/ });
+  const connect = pageB.getByRole("tab", { name: "Connect" });
   await connect.waitFor();
   await connect.click();
   await settle(pageB);
   const listed = await pageB.getByText("tacoqueen").first().isVisible();
-  const pill = await tabs(pageB).count();
+  const names = await pageB.getByRole("tab").allInnerTexts();
   const buckets = await pageB.getByText("Buckets").count();
-  check("V. A visitor's view of A keeps Connect ▾ (it lists A's links) and has no Buckets tab", listed && pill === 0 && buckets === 0, JSON.stringify({ listed, pill, buckets }));
+  check("V. A visitor's view of A has the tabs Stacks and Connect; Connect lists A's links; no Buckets", listed && JSON.stringify(names) === '["Stacks","Connect"]' && buckets === 0, JSON.stringify({ listed, names, buckets }));
 }
 
 // P3b: the Edit links sheet (EL-1 to EL-15; the Dec 1 handoff's acceptance checks are EL-1 to EL-8), as B.
@@ -428,11 +428,12 @@ await settle();
   await sheetB().waitFor({ state: "detached" });
   check("EL-7. With all six types added, the add box is replaced by You've added one of each link type.", allUsed && boxGone, JSON.stringify({ allUsed, boxGone }));
 
-  // EL-11: a visitor's Connect ▾ shows the custom headings.
+  // EL-11: a visitor's Connect tab (P9) shows the custom headings.
   await page.goto(APP + `/u/${handleB}`);
-  await page.getByRole("button", { name: /^Connect/ }).click();
-  const visitor = await page.getByRole("menu", { name: "Connect" }).innerText();
-  check("EL-11. A visitor's Connect ▾ lists X, The Sunday Stack and Shop", /X[\s\S]*The Sunday Stack[\s\S]*Shop/.test(visitor) && !/Website/.test(visitor), JSON.stringify(visitor));
+  await page.getByRole("tab", { name: "Connect" }).click();
+  await page.waitForTimeout(400);
+  const visitor = (await page.locator("main a[target=_blank]").allInnerTexts()).join("\n");
+  check("EL-11. A visitor's Connect tab lists X, The Sunday Stack and Shop", /X[\s\S]*The Sunday Stack[\s\S]*Shop/.test(visitor) && !/Website/.test(visitor), JSON.stringify(visitor));
 
   // EL-12 (review fix): handles come from the path, never the query or fragment; links without a handle are kept.
   await pg.goto(APP + "/profile?tab=connect");
@@ -665,7 +666,7 @@ await settle();
   // C-1: the switch is in the ⋯ menu, off for a new account; Edit profile has none.
   const menu = () => page.getByRole("dialog", { name: "Profile menu" });
   const sw = () => menu().getByRole("switch", { name: "Show stack and follower counts" });
-  const countsShown = async (pg) => /\d+\s*Stacks/.test(await pg.locator("main").first().innerText()) || (await pg.getByText("Followers").count()) > 0;
+  const countsShown = async (pg) => /\d+\s*Stacks?\b/.test(await pg.locator("main").first().innerText()) || (await pg.getByText("Followers").count()) > 0;
   await page.getByRole("button", { name: "Profile menu" }).click();
   await menu().waitFor();
   const order = await menu().getByRole("switch").evaluateAll((ss) => ss.map((x) => x.textContent.trim()));
@@ -704,7 +705,7 @@ await settle();
   await tabs().waitFor();
   await settle();
   const text = await page.locator("main").first().innerText();
-  const onOwner = /1\s*Stacks/.test(text) && /0\s*Followers/.test(text) && /0\s*Following/.test(text);
+  const onOwner = /1\s*Stack\b/.test(text) && /0\s*Followers/.test(text) && /0\s*Following/.test(text);
   await shot(page, "p1c-header-on");
   await visit();
   const onVisitor = /1\s*Stacks/.test(await visitor.locator("main").first().innerText());
