@@ -9,10 +9,11 @@ export const metadata: Metadata = { title: "Edit Stack" };
 /**
  * ?edit=<id> edits one of your published stacks. Unsaved edits live in a draft that points at the stack
  * (edit_of); opening the stack again reopens them. A new stack is /new and a draft is /drafts/<id>; older
- * /create and /create?draft=<id> links go there.
+ * /create and /create?draft=<id> links go there. `&from=drafts`: opened from Profile › Drafts (P8), so leaving returns
+ * there.
  */
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
-  const { draft, edit } = await searchParams;
+  const { draft, edit, from } = await searchParams;
   if (typeof draft === "string") redirect(`/drafts/${encodeURIComponent(draft)}`);
   if (typeof edit !== "string") redirect("/new");
   const sb = await createClient();
@@ -24,5 +25,5 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
   if (!found) redirect("/new");
   const initial = pending ? editDraftToDraft(pending, found.live) : found.live;
   const target = pending?.base_version ? { ...found.target, baseVersion: pending.base_version } : found.target;
-  return <CreateScreen key={`edit-${target.stackId}`} initial={withPickIds(initial)} start="build" edit={target} />;
+  return <CreateScreen key={`edit-${target.stackId}`} initial={withPickIds(initial)} start="build" edit={target} fromDrafts={from === "drafts"} />;
 }

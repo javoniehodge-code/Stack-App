@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAuth, useBack, useToast } from "@/components/AppProviders";
+import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
 import { FeedCardPreview } from "@/components/StackCards";
@@ -39,7 +39,7 @@ import {
   PRICE_TAGS,
   TAG_GROUPS,
 } from "@/lib/format";
-import { SHOW_DRAFTS } from "@/lib/navFlags";
+import { PROFILE_STALE, SHOW_DRAFTS } from "@/lib/navFlags";
 import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
@@ -572,6 +572,7 @@ export default function CreateScreen({
   start,
   edit: target = null,
   startPick,
+  fromDrafts = false,
 }: {
   initial: Draft;
   start: DraftStep;
@@ -579,9 +580,12 @@ export default function CreateScreen({
   /** The id for Build's empty starting pick, made by the server page so the server's HTML and the browser agree on
    *  it (a new id in each would leave the page pointing at the server's, and Enter couldn't find the pick). */
   startPick?: string;
+  /** An edit opened from Profile › Drafts (P8): leaving returns there, with "Draft saved" when changed. */
+  fromDrafts?: boolean;
 }) {
   const router = useRouter();
   const back = useBack();
+  const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
   // Build opens with one empty numbered pick, selected, below the title and description when there are no picks yet
@@ -650,7 +654,12 @@ export default function CreateScreen({
   }, []);
   useEffect(() => {
     if (!viewer) return;
-    address.current = window.location.pathname + window.location.search;
+    // A draft tapped in Profile › Drafts opens Build (?from=drafts, P8). The address drops that, so a refresh reopens
+    // the draft at its saved step. (An edit keeps it: it opens Build anyway, and leaving still returns to Drafts.)
+    const params = new URLSearchParams(window.location.search);
+    if (window.location.pathname.startsWith("/drafts/")) params.delete("from");
+    const query = params.toString();
+    address.current = window.location.pathname + (query ? `?${query}` : "");
     const { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE } = window.history.state ?? {};
     nextState.current = { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE };
     // A refresh lands on the guard: keep it (the editor's entry is still under it). Otherwise this entry becomes the
@@ -1582,6 +1591,19 @@ export default function CreateScreen({
   /** Leaves from the editor's own history entry (the guard already gone): see exit(). A failed save stays, guarded. */
   function exitHere() {
     // Leaving an edit goes back to the screen it came from (Manage stacks), so its Back still leads out of it.
+    if (target && fromDrafts) {
+      // Opened from Profile › Drafts: back there (fresh, so its tile shows the change), whether changed or not.
+      if (!edited) return back("/profile?tab=drafts");
+      return requireAuth(async () => {
+        const err = await flush();
+        if (err) {
+          guard();
+          return toast(`Couldn't save: ${err}`);
+        }
+        toast("Draft saved");
+        leave([], "/profile?tab=drafts");
+      }, "Sign in to keep these changes.");
+    }
     if (target) {
       if (!edited) return back("/settings/stacks");
       return requireAuth(async () => {
@@ -1594,6 +1616,8 @@ export default function CreateScreen({
         // Manage stacks opens on Drafts with fresh data when it sees this.
         try {
           sessionStorage.setItem(SHOW_DRAFTS, "1");
+          // Profile › Drafts then shows the new edit draft, even when reached by Back.
+          sessionStorage.setItem(PROFILE_STALE, "1");
         } catch {}
         back("/settings/stacks?filter=drafts");
       }, "Sign in to keep these changes.");

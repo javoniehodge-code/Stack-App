@@ -193,7 +193,8 @@ h2.moveOff = (await sheetOf("U1").getByRole("button", { name: /^Move/ }).getAttr
 await sheetOf("U1").getByRole("button", { name: /^Move/ }).click({ force: true });
 h2.moveNothing = (await page.locator("[class*=moveBar]").count()) === 0 && (await sheetOf("U1").isVisible());
 await page.mouse.click(195, 60);
-h2.backdrop = (await page.getByRole("dialog").count()) === 0;
+// Closing steps back over the sheet's history entry first, so it goes a moment after the tap.
+h2.backdrop = await page.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 }).then(() => true).catch(() => false);
 await hold("U2");
 await page.goBack();
 await settle();

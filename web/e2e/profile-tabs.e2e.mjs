@@ -1039,7 +1039,7 @@ await settle();
   await menuBox().getByRole("menuitem", { name: "Show as list" }).click();
   await settle();
   m4.draftRows = await rows().count();
-  m4.draftRow = (await rows().filter({ hasText: `Gift ideas ${RUN}` }).innerText()).replace(/\s+/g, " ").trim();
+  m4.draftRow = (await rows().filter({ hasText: `Gift ideas ${RUN}` }).innerText()).replace("⋯", "").replace(/\s+/g, " ").trim(); // the keyboard ⋯ (P8) is hidden until focused
   await shot(page, "m-4-drafts-list");
   m4.keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("stack:profile-layout:")).sort());
   // Rows open like tiles: Enter on a focused row.

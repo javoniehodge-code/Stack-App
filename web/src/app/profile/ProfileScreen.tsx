@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
-import { useAuth } from "@/components/AppProviders";
+import { useEffect, useRef, useState } from "react";
+import { useAuth, useToast } from "@/components/AppProviders";
+import { PROFILE_STALE } from "@/lib/navFlags";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
 import { plural, stackTheme, timeAgo } from "@/lib/format";
@@ -14,6 +15,9 @@ import EditLinksSheet from "./EditLinksSheet";
 import EditProfileSheet from "./EditProfileSheet";
 import MyStacks, { type LeaveModes, type StackList, useStackLists } from "./MyStacks";
 import { SelectMode } from "./Select";
+import { DeleteConfirm, deleteCopy, DraftHoldSheet } from "./StackActions";
+import { useHold } from "./useHold";
+import { createClient } from "@/lib/supabase/client";
 import ProfileMenu from "./ProfileMenu";
 import { ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
@@ -39,6 +43,18 @@ type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftS
 
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
+  const router = useRouter();
+  // Changes kept as a draft elsewhere (P8; an edit left from a Stack page): the lists here may be the browser's earlier
+  // copy (Back), so they reload once.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(PROFILE_STALE) !== "1") return;
+      sessionStorage.removeItem(PROFILE_STALE);
+    } catch {
+      return;
+    }
+    router.refresh();
+  }, [router]);
   const [editing, setEditing] = useState<null | "profile" | "links">(null);
   // Stacks ▾ / Drafts ▾: open while set.
   const [menu, setMenu] = useState<null | "mine" | "drafts">(null);
@@ -214,8 +230,9 @@ function ReadFailed({ what }: { what: string }) {
   );
 }
 
-/** Your drafts as tiles (P4a; screenshot 14): the band in the chosen theme, a dashed Draft badge, the first lines and
- * when it was last edited. Tapping one opens it in the editor. Deleting is in Manage stacks until P6/P7. */
+/** Your drafts as tiles (P4a, P8; screenshot 14): the band in the chosen theme, a dashed Draft badge, the first lines
+ * and when it was last edited, newest first. Tapping one opens it in the editor at Build (an edit draft in edit mode);
+ * press and hold (right-click, the keyboard ⋯) for Edit and Delete draft. Drafts ▾ › Select drafts (P7). */
 function Drafts({
   drafts,
   layout,
@@ -232,33 +249,76 @@ function Drafts({
   leaveRef: React.RefObject<LeaveModes | null>;
 }) {
   const router = useRouter();
+  const toast = useToast();
+  const { viewer } = useAuth();
+  // Answers that arrive after leaving the tab, Log out or a change of account are ignored (no toasts, no refresh for
+  // someone else), as in MyStacks.
+  const owner = useRef<string | null>(null);
+  useEffect(() => {
+    owner.current = viewer?.id ?? null;
+    return () => {
+      owner.current = null;
+    };
+  }, [viewer?.id]);
+  const [hold, setHold] = useState<DraftSummary | null>(null);
+  const [confirm, setConfirm] = useState<DraftSummary | null>(null);
+  const { bind, swallowed } = useHold((id) => {
+    const d = drafts.find((x) => x.id === id);
+    if (d) setHold(d);
+  });
+  // Opening from here starts at Build (?from=drafts; a refresh then restores the saved step), and an edit returns here.
+  const open = (d: DraftSummary) => router.push(d.editOf ? `/create?edit=${d.editOf}&from=drafts` : `/drafts/${d.id}?from=drafts`);
+  const themeOf = (d: DraftSummary) => d.theme ?? stackTheme({ title: d.title || "Untitled Stack" });
+  const editedAgo = (d: DraftSummary) => {
+    const when = timeAgo(d.updatedAt);
+    return when === "just now" ? when : `${when} ago`;
+  };
+  // One draft, by the same all-or-nothing delete as Select drafts (a fresh request each confirm).
+  async function remove(d: DraftSummary) {
+    const me = owner.current;
+    const { error } = await createClient().rpc("delete_drafts", { p_ids: [d.id], p_request: crypto.randomUUID() });
+    if (me === null || owner.current !== me) return !error;
+    if (error && error.code !== "P0002") {
+      toast("Couldn't delete this draft. Try again.");
+      return false;
+    }
+    // P0002: already gone (deleted elsewhere); the list refreshes either way.
+    onDeleted([d.id]);
+    toast("Draft deleted");
+    router.refresh();
+    return true;
+  }
   // Empty inside Select mode too (after deleting the last drafts): Select mode stays mounted until it closes itself,
   // stepping back over its own and the confirm's history entries.
   const empty = <div className={cards.empty}>No drafts. Anything you start and leave lands here.</div>;
-  const grid = (selected?: Set<string>, toggle?: (id: string) => void) => (
-    drafts.length === 0 ? empty : <div className={layout === "list" ? p.rowList : p.tileGrid}>
-      {drafts.map((d) => {
-        const theme = d.theme ?? stackTheme({ title: d.title || "Untitled Stack" });
-        const when = timeAgo(d.updatedAt);
-        return (
-          <Tile
-            key={d.id}
-            id={d.id}
-            emoji={theme.emoji}
-            color={theme.color}
-            badge={<TileBadge kind="draft" />}
-            title={d.title || "Untitled Stack"}
-            lines={d.preview.map((text, i) => ({ num: String(i + 1).padStart(2, "0"), text }))}
-            count={plural(d.lineCount, "line")}
-            meta={`Edited ${when === "just now" ? when : `${when} ago`}`}
-            onOpen={toggle ? () => toggle(d.id) : () => router.push(`/drafts/${d.id}`)}
-            row={layout === "list"}
-            selected={selected ? selected.has(d.id) : undefined}
-          />
-        );
-      })}
-    </div>
-  );
+  const grid = (selected?: Set<string>, toggle?: (id: string) => void) =>
+    drafts.length === 0 ? (
+      empty
+    ) : (
+      <div className={layout === "list" ? p.rowList : p.tileGrid}>
+        {drafts.map((d) => {
+          const theme = themeOf(d);
+          return (
+            <Tile
+              key={d.id}
+              id={d.id}
+              emoji={theme.emoji}
+              color={theme.color}
+              badge={<TileBadge kind="draft" />}
+              title={d.title || "Untitled Stack"}
+              lines={d.preview.map((text, i) => ({ num: String(i + 1).padStart(2, "0"), text }))}
+              count={plural(d.lineCount, "line")}
+              meta={`Edited ${editedAgo(d)}`}
+              onOpen={toggle ? () => toggle(d.id) : () => !swallowed() && open(d)}
+              row={layout === "list"}
+              selected={selected ? selected.has(d.id) : undefined}
+              onMore={toggle ? undefined : () => setHold(d)}
+              pressProps={toggle ? undefined : bind(d.id)}
+            />
+          );
+        })}
+      </div>
+    );
   // Drafts ▾ › Select drafts (P7): the same Select mode as Stacks; deleting an edit draft leaves its live Stack.
   if (selecting) {
     const ids = drafts.map((d) => d.id);
@@ -268,7 +328,23 @@ function Drafts({
       </SelectMode>
     );
   }
-  return grid();
+  return (
+    <>
+      {grid()}
+      {drafts.length > 0 && <div className={p.listHint}>Tap a draft to keep editing · press and hold for options</div>}
+      {hold && (
+        <DraftHoldSheet
+          title={hold.title || "Untitled Stack"}
+          theme={themeOf(hold)}
+          edited={editedAgo(hold)}
+          onClose={() => setHold(null)}
+          onEdit={() => open(hold)}
+          onDelete={() => setConfirm(hold)}
+        />
+      )}
+      {confirm && <DeleteConfirm copy={deleteCopy({ kind: "drafts", count: 1 })} onClose={() => setConfirm(null)} onConfirm={() => remove(confirm)} />}
+    </>
+  );
 }
 
 /** Your reposts as tiles (P4a; screenshot 22): the maker's @handle, no note (the stored note is untouched). */
