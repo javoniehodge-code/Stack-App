@@ -59,7 +59,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--bg);
+  background: var(--paper);
   font-size: 14px;
   color: var(--text);
   outline: none;

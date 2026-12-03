@@ -265,7 +265,7 @@ check(
 );
 await page.getByRole("button", { name: "Done", exact: true }).first().click().catch(() => {});
 
-// V2-9 (AC-3.1, 3.2): the selected pick is a white card with an ink outline and offset shadow; Done is its last
+// V2-9 (AC-3.1, 3.2): the selected pick is a light-cream card (--paper, Dec 3; was white) with an ink outline and offset shadow; Done is its last
 // element; the toolbar and the tags tray sit below it, outside.
 await page.getByText("AX", { exact: true }).click();
 await page.waitForTimeout(150);
@@ -294,8 +294,8 @@ const card = await page.evaluate(() => {
   };
 });
 check(
-  "V2-9. The selected pick is a white card, 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the toolbar and tags tray are below it, outside (AC-3.1, AC-3.2)",
-  /^rgb\(255, 255, 255\)$|^oklch\(1 0 0\)$|^lab\(100 0 0\)$/.test(card.bg) && card.border === "2px solid" && card.radius === "16px" && /4px 4px 0px/.test(card.shadow) && card.doneLast && card.endsBelowDone && card.toolbarOutside && card.trayOutside,
+  "V2-9. The selected pick is a light-cream card (oklch(99.5% 0.01 95)), 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the toolbar and tags tray are below it, outside (AC-3.1, AC-3.2)",
+  /^lab\(99\.48|^oklch\(0\.995 0\.01 95\)$/.test(card.bg) && card.border === "2px solid" && card.radius === "16px" && /4px 4px 0px/.test(card.shadow) && card.doneLast && card.endsBelowDone && card.toolbarOutside && card.trayOutside,
   JSON.stringify(card),
 );
 await page.getByRole("button", { name: /^Tags/ }).click();

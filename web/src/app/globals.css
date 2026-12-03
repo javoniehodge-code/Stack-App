@@ -1,7 +1,9 @@
 :root {
   /* Light warm palette (design "Stack App"; the old dark sage one is "Stack App Green") */
-  /* The app's paper: the design's warm off-white (Party Mode, agreed Nov 28), not pure white. */
-  --bg: oklch(99.5% 0.01 95);
+  /* The page: a warm cream (agreed Dec 3, about #FCF9EA). */
+  --bg: oklch(98% 0.02 95);
+  /* Inside a Stack (cards, tiles, the Stack page, picks): a lighter, less yellow cream (agreed Dec 3, about #FFFEF6). */
+  --paper: oklch(99.5% 0.01 95);
   --surface: oklch(94.5% 0.006 80);
   --sunken: oklch(98.4% 0.006 80);
   --line: oklch(91.8% 0.006 80);
@@ -23,7 +25,7 @@
   --link: oklch(42% 0.17 255);
   --link-bg: oklch(95.5% 0.025 255);
   --link-bg-hover: oklch(92% 0.04 255);
-  --on-accent: var(--bg);
+  --on-accent: var(--paper);
   --danger: oklch(56% 0.18 27);
   --warn: oklch(54% 0.16 45);
   --outside: oklch(93% 0.004 80);
@@ -36,7 +38,7 @@
   --pm-ink: oklch(22% 0.04 300);
   --pm-ink-strong: oklch(15% 0.05 300);
   --pm-cream: oklch(98% 0.02 95);
-  --pm-paper: oklch(100% 0 0);
+  --pm-paper: var(--paper);
   --pm-surface-muted: oklch(94.5% 0.025 95);
   --pm-text-muted: oklch(42% 0.035 300);
   --pm-divider: oklch(92% 0.02 95);
