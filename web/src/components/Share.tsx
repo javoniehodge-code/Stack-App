@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import BackOverlay from "./BackOverlay";
 import { useEngagement, useVisibility } from "@/lib/store";
 import type { Stack } from "@/lib/types";
 import { useToast } from "./AppProviders";
@@ -19,13 +20,19 @@ const stackUrl = (stack: Stack) => `${window.location.origin}${stackPath(stack)}
 export function ShareButton({ stack, className, size = 16, onPrivate, label }: { stack: Stack; className: string; size?: number; onPrivate?: () => void; label?: string }) {
   const [open, setOpen] = useState(false);
   const visibility = useVisibility(stack);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button className={className} onClick={() => (visibility === "private" && onPrivate ? onPrivate() : setOpen(true))} aria-label="Share">
+      <button ref={button} className={className} onClick={() => (visibility === "private" && onPrivate ? onPrivate() : setOpen(true))} aria-label="Share">
         {label}
         <ShareIcon size={size} />
       </button>
-      {open && <ShareSheet stack={stack} onClose={() => setOpen(false)} />}
+      {/* Back, Escape and the backdrop close it where it was opened (the feed stays on the same Stack). */}
+      {open && (
+        <BackOverlay name="shareSheet" onClosed={() => setOpen(false)} returnTo={button}>
+          {(close) => <ShareSheet stack={stack} onClose={() => close()} />}
+        </BackOverlay>
+      )}
     </>
   );
 }
@@ -91,7 +98,8 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   return (
     <div className={sh.scrim} onClick={onClose}>
       <div className={sh.stage}>
-        <div className={sh.pages} onClick={(ev) => ev.stopPropagation()}>
+        {/* Only a page itself keeps the sheet open: the dark space beside and between the pages closes it. */}
+        <div className={sh.pages} onClick={(ev) => ev.target !== ev.currentTarget && ev.stopPropagation()}>
           {story ? story.pages.map((_, i) => <StoryCanvas key={i} story={story} index={i} />) : <div className={sh.page} />}
         </div>
         {n > 1 && <div className={sh.pageCount}>{n} pages · swipe to preview</div>}

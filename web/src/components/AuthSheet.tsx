@@ -3,6 +3,7 @@
 import { createClient as createSupabaseClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { normalizeHandle, handleProblem } from "@/lib/handles";
+import { useBackClose } from "@/lib/useBackClose";
 import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
@@ -83,8 +84,22 @@ export default function AuthSheet({
   const [startError, setStartError] = useState(notice);
   // While Create account is saving, the sheet stays open: closing it then would leave the outcome unclear.
   const committing = useRef(false);
+  // Back closes the sheet first, as it does every sheet: it has a history entry of its own while open. Signing in
+  // steps back over that entry before the pending action runs (`leaving`), so no step is left behind. Back while
+  // Create account is saving puts the entry back and keeps the sheet.
+  const leaving = useRef(false);
+  // Not in the editor: it has its own Back rules (create flow v4), which a step back from here would set off.
+  const [ownBack] = useState(() => !/^\/(new|create|drafts\/)/.test(window.location.pathname));
+  const backClose = useBackClose("authSheet", () => {
+    if (leaving.current) return;
+    if (committing.current) {
+      window.history.pushState({ ...window.history.state, authSheet: true }, "");
+      return;
+    }
+    onCancel();
+  }, ownBack);
   const close = () => {
-    if (!committing.current) onCancel();
+    if (!committing.current) backClose();
   };
   const [formError, setFormError] = useState("");
 
@@ -104,6 +119,9 @@ export default function AuthSheet({
       }
     }
     adopted.current = true;
+    // Off the sheet's history entry first, so the action (say, opening a page) starts from the page underneath.
+    leaving.current = true;
+    await new Promise<void>((done) => backClose(done));
     // Cancelled or replaced while the session was being saved: undo it.
     if (!onSignedIn(profile)) sb.auth.signOut({ scope: "local" }).catch(() => {});
   }
@@ -368,7 +386,7 @@ export default function AuthSheet({
               </button>
             </div>
             <p className={s.fine}>New here? We’ll set up your account. Already have one? You’ll go straight in.</p>
-            <button type="button" className={s.quiet} onClick={onCancel}>
+            <button type="button" className={s.quiet} onClick={close}>
               Not now
             </button>
           </>
