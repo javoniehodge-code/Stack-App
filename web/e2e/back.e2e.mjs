@@ -312,7 +312,7 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
     false,
   ).split("\n")[0];
   const editFrom = async () => {
-    await page.goto(APP + "/settings/stacks");
+    await page.goto(APP + "/profile");
     await page.goto(APP + `/s/${sid}`);
     await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
     await page.getByRole("button", { name: "Edit stack" }).click();
@@ -329,15 +329,15 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   await page.getByLabel("Description").fill("Edited, then Back");
   await back();
   const toast = await page.getByText("Changes saved as a draft").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  // As Exit: back to where Edit was opened (the Stack's page); the edit waits in Manage stacks › Drafts.
+  // As Exit: back to where Edit was opened (the Stack's page); the edit waits in Profile › Drafts (P10).
   await page.waitForURL((u) => u.pathname === firstAt, { timeout: 10000 }).catch(() => {});
   const returned = path() === firstAt;
   const saved = sql(`select content->>'description' from public.drafts where edit_of = '${sid}'`) === "Edited, then Back";
-  await page.goto(APP + "/settings/stacks?filter=drafts");
-  const listed = returned && saved && (await page.getByText("Unsaved edits to a published stack").first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
+  await page.goto(APP + "/profile?tab=drafts");
+  const listed = returned && saved && (await page.locator("[data-tile-id]", { hasText: T }).getByText("Draft", { exact: true }).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
   const live = sql(`select coalesce(description, '') from public.stacks where id = '${sid}'`) === "";
   check(
-    "B-3. Editing a published Stack, Back on Build (as Exit): with no change it leaves to where Edit was opened; with a change: Changes saved as a draft, back to where Edit was opened, the edit saved and listed as Unsaved edits to a published stack, and the live Stack unchanged",
+    "B-3. Editing a published Stack, Back on Build (as Exit): with no change it leaves to where Edit was opened; with a change: Changes saved as a draft, back to where Edit was opened, the edit saved and shown in Profile › Drafts as a draft, and the live Stack unchanged",
     unchangedBack && toast && listed && live,
     JSON.stringify({ stackPage, firstAt, unchangedBack, toast, listed, live, at: path() }),
   );

@@ -39,7 +39,7 @@ import {
   PRICE_TAGS,
   TAG_GROUPS,
 } from "@/lib/format";
-import { PROFILE_STALE, SHOW_DRAFTS } from "@/lib/navFlags";
+import { PROFILE_STALE } from "@/lib/navFlags";
 import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
@@ -1590,7 +1590,8 @@ export default function CreateScreen({
 
   /** Leaves from the editor's own history entry (the guard already gone): see exit(). A failed save stays, guarded. */
   function exitHere() {
-    // Leaving an edit goes back to the screen it came from (Manage stacks), so its Back still leads out of it.
+    // Leaving an edit goes back to the screen it came from (the Stack's page, or Profile › Drafts), so its Back still
+    // leads out of it. Opened directly (nothing behind it): unchanged, the Stack's page; changed, Profile › Drafts.
     if (target && fromDrafts) {
       // Opened from Profile › Drafts: back there (fresh, so its tile shows the change), whether changed or not.
       if (!edited) return back("/profile?tab=drafts");
@@ -1605,7 +1606,7 @@ export default function CreateScreen({
       }, "Sign in to keep these changes.");
     }
     if (target) {
-      if (!edited) return back("/settings/stacks");
+      if (!edited) return back(target.slug && viewer ? stackPath({ id: target.stackId, slug: target.slug, author: viewer }) : `/s/${target.stackId}`);
       return requireAuth(async () => {
         const err = await flush();
         if (err) {
@@ -1613,13 +1614,11 @@ export default function CreateScreen({
           return toast(`Couldn't save: ${err}`);
         }
         toast("Changes saved as a draft");
-        // Manage stacks opens on Drafts with fresh data when it sees this.
+        // Profile › Drafts then shows the new edit draft, even when reached by Back.
         try {
-          sessionStorage.setItem(SHOW_DRAFTS, "1");
-          // Profile › Drafts then shows the new edit draft, even when reached by Back.
           sessionStorage.setItem(PROFILE_STALE, "1");
         } catch {}
-        back("/settings/stacks?filter=drafts");
+        back("/profile?tab=drafts");
       }, "Sign in to keep these changes.");
     }
     // Nothing in it: leave without a draft (removing the one saved earlier, if any).

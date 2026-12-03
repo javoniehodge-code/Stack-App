@@ -63,26 +63,6 @@ export function VisibilityPill({ value, onClick }: { value: Visibility; onClick:
   );
 }
 
-/** Manage stacks' "✎ Edit ▾" button, which opens the visibility sheet with Edit stack at the top. */
-export function EditPill({ onClick, className = "" }: { onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      className={`${v.pill} ${v.editPill} ${className}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      <EditIcon />
-      Edit
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted-66)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M6 9.5l6 6 6-6" />
-      </svg>
-    </button>
-  );
-}
-
 /** The pencil on Edit and Edit stack. */
 export function EditIcon({ size = 13, color = "var(--accent)" }: { size?: number; color?: string }) {
   return (
@@ -95,7 +75,7 @@ export function EditIcon({ size = 13, color = "var(--accent)" }: { size?: number
 
 /**
  * "Who can see this stack?" with the three options and, for published stacks, a two-tap Delete.
- * With `onEdit` (from Manage stacks) the stack's title and an Edit stack button come first.
+ * With `onEdit` (your own Stack's ⋯ on its page) the stack's title and an Edit stack button come first.
  */
 export function VisibilitySheet({
   title,

@@ -245,12 +245,13 @@ await page.waitForTimeout(300);
 shown.stackPageAndMenu = clean(await page.locator("body").innerText());
 const alphaUpdated = /Updated [A-Z][a-z]{2} \d+/.test(shown.stackPageAndMenu);
 await page.keyboard.press("Escape");
-await page.goto(APP + "/settings/stacks");
+// Your profile, in place of Manage stacks (retired in P10).
+await page.goto(APP + "/profile");
 await page.getByText(T.a, { exact: true }).first().waitFor({ timeout: 15000 });
-shown.manage = clean(await page.locator("body").innerText());
+shown.profile = clean(await page.locator("body").innerText());
 const copy = Object.fromEntries(Object.entries(shown).map(([k, v]) => [k, (v.match(OLD_COPY) || [""])[0]]));
 check(
-  "V9-2. No Share update, update note, cooldown or Updated: copy in Finalize while editing, on the Stack page and its ⋯ menu, or in Manage stacks; the content edit's Stack page says Updated",
+  "V9-2. No Share update, update note, cooldown or Updated: copy in Finalize while editing, on the Stack page and its ⋯ menu, or on your profile; the content edit's Stack page says Updated",
   Object.values(copy).every((v) => !v) && alphaUpdated,
   JSON.stringify({ copy, alphaUpdated }),
 );

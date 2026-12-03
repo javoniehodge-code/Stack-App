@@ -207,7 +207,7 @@ export default function DetailScreen({
                 Back
               </button>
             )}
-            {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete (as in Manage stacks); on anyone else's,
+            {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's,
                 Report and Block (coming soon). */}
             <button
               type="button"

@@ -1,19 +1,13 @@
-import type { Metadata } from "next";
-import { fetchDrafts } from "@/lib/drafts";
-import { fetchAuthorStacks } from "@/lib/queries";
-import { createClient, getViewerId } from "@/lib/supabase/server";
-import ManageScreen, { type Filter } from "./ManageScreen";
+import { redirect } from "next/navigation";
 
-const FILTERS: Filter[] = ["all", "public", "unlisted", "private", "drafts"];
-
-export const metadata: Metadata = { title: "Manage stacks" };
-
-export default async function ManageStacksPage({ searchParams }: PageProps<"/settings/stacks">) {
+/**
+ * /settings/stacks, Manage stacks before Profile v2 (retired in P10): an old link or bookmark opens the same list on
+ * your profile instead, in place of this address (so Back doesn't land here). ?filter=drafts → Drafts; private or
+ * unlisted → Private & Invite Only; anything else → Stacks. Signed out, the profile asks to sign in.
+ */
+export default async function OldManageStacks({ searchParams }: PageProps<"/settings/stacks">) {
   const { filter } = await searchParams;
-  const initialFilter = FILTERS.find((f) => f === filter) ?? "all";
-  const sb = await createClient();
-  const viewerId = await getViewerId(sb);
-  if (!viewerId) return <ManageScreen data={null} />;
-  const [stacks, drafts] = await Promise.all([fetchAuthorStacks(sb, viewerId, viewerId), fetchDrafts(sb, viewerId)]);
-  return <ManageScreen key={`${viewerId}-${initialFilter}`} data={{ stacks, drafts }} initialFilter={initialFilter} />;
+  if (filter === "drafts") redirect("/profile?tab=drafts");
+  if (filter === "private" || filter === "unlisted") redirect("/profile?list=private");
+  redirect("/profile");
 }

@@ -315,7 +315,8 @@ check(
   const noteU = sheetU && (await page.getByRole("dialog", { name: "Share stack" }).getByText("Invite Only · anyone with this link can view").isVisible());
   const screensU = [clean(await page.locator("body").innerText())];
   await page.keyboard.press("Escape");
-  for (const path of [readable(idOf(TU)), "/settings/stacks"]) {
+  // Its page and your profile's Private & Invite Only list (Manage stacks was retired in P10).
+  for (const path of [readable(idOf(TU)), "/profile?list=private"]) {
     await page.goto(APP + path);
     await page.getByText(TU, { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
     screensU.push(clean(await page.locator("body").innerText()));
