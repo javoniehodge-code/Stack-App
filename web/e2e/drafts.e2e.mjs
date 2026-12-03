@@ -187,12 +187,20 @@ let uid, draftId;
   await page.waitForURL(/\/profile/);
   await page.getByText("Kept draft").waitFor({ timeout: 10000 }).catch(() => {});
   check("2b. Closing with content keeps one draft and opens Profile › Drafts showing it", draftsOf(uid2) === "1" && (await page.getByText("Kept draft").isVisible()));
-  // Draft tiles have no Delete (P4a, as designed); deleting a draft is in Manage stacks › Drafts until P6/P7.
-  await page.goto(APP + "/settings/stacks?filter=drafts");
-  await page.getByText("Kept draft").waitFor({ timeout: 10000 }).catch(() => {});
-  await page.getByRole("button", { name: "Delete" }).first().click();
-  await page.waitForTimeout(800);
-  check("2c. Deleting it from Manage stacks › Drafts removes it", draftsOf(uid2) === "0");
+  // Deleting it from Profile › Drafts (P8's hold sheet; Manage stacks was retired in P10).
+  {
+    const tile = page.locator("[data-tile-id]", { hasText: "Kept draft" }).first();
+    await tile.waitFor({ timeout: 10000 });
+    const b = await tile.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    await page.getByRole("button", { name: /Delete draft/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete 1 draft" }).click();
+    for (let i = 0; i < 20 && draftsOf(uid2) !== "0"; i++) await page.waitForTimeout(250);
+  }
+  check("2c. Deleting it from Profile › Drafts (hold › Delete draft) removes it", draftsOf(uid2) === "0");
 
   // 2d. A draft that's over a limit (here 18 items, over 15, with 353-character headings, over 80) still
   //     autosaves; limits wait for publishing. The draft is seeded directly (it's this run's own account), then
@@ -364,8 +372,9 @@ let uid, draftId;
   await page.waitForTimeout(1500);
   const edits = sql(`select count(*) || '|' || coalesce(max(content->>'title'), '') from public.drafts where owner_id = '${uid}' and edit_of = '${draftId}'`);
   check("4a. Unsaved edits are kept in one edits draft for the stack", edits === `1|Late-night tacos ${RUN}, edited`, edits);
-  await page.goto(APP + "/settings/stacks?filter=drafts");
-  check("4b. Manage stacks › Drafts lists them as unsaved edits", await page.getByText("Unsaved edits to a published stack").isVisible());
+  await page.goto(APP + "/profile?tab=drafts");
+  const editTile = page.locator("[data-tile-id]", { hasText: `Late-night tacos ${RUN}, edited` }).first();
+  check("4b. Profile › Drafts shows them as a draft", await editTile.waitFor({ timeout: 10000 }).then(() => true).catch(() => false) && (await editTile.getByText("Draft", { exact: true }).isVisible()));
   await page.goto(APP + `/create?edit=${draftId}`);
   check("4c. Reopening the edit brings the unsaved title back", (await page.getByLabel("Title").inputValue()) === `Late-night tacos ${RUN}, edited`);
   // The footer shows once no field is being typed in.

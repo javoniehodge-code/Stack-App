@@ -405,6 +405,17 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Checks:** search reachable code for `/settings/stacks`, `SHOW_DRAFTS`, old featured/reorder settings and editor fallbacks; validate Back after open-from-Stack and open-from-Drafts, full-page reload and stale links. New publish Done respects pins-first ordering: a new Stack goes immediately after pins, while an edited Stack stays in place. Update create-flow tests only where the new profile requirements intentionally supersede an assertion.
 
+**Trace (Dec 3):** reachable: Settings › Manage stacks, and the editor's edit Exit (back to `/settings/stacks`, or `?filter=drafts` with `SHOW_DRAFTS`). The legacy writers are already retired by P5a (`set_stack_order`, updates to `pinned_stack_id`, `pin_note` and `profile_position` all refused for signed-in users; checked on the test database), and nothing reads `profile_position`: no database change.
+
+**Checks (written before coding, Dec 3):**
+- MS-1: Settings has no Manage stacks row, and nothing in the app links to `/settings/stacks`.
+- MS-2: an old `/settings/stacks` link opens your profile instead, in place of the old page (Back doesn't land on it): Stacks for no filter, All or Public; Private & Invite Only for Private or Invite Only; Drafts for Drafts. Signed out, it opens the profile's sign-in.
+- MS-3: an edit opened from the Stack page: leaving unchanged returns to the Stack page; leaving changed says "Changes saved as a draft", returns to the Stack page, and Profile › Drafts shows the edit (also after Back). Opened directly (no page behind it, or after a reload): unchanged goes to the Stack's page, changed to Profile › Drafts. Edits opened from Drafts keep P8's return.
+- MS-4: publishing a new Stack, then Back to profile: it shows right after the pinned Stacks; publishing an edit keeps the Stack's place.
+- Tests that used Manage stacks now use Profile: deleting a draft (drafts 2c), edits listed in Drafts (drafts 4b, edit-publish V8-5, back), the share sheet (BK-6 retired with the screen), the Updated label (picks 8c retired; 8b checks the Stack page), and the old-wording scans (published V10, share-update V9-2) now read the profile.
+
+**Status: P10 built Dec 3 (branch `p10-retire-manage`, no database change).** `profile-retire.e2e.mjs` 4/4 (MS-1 fails on the earlier build: Settings still linked to Manage stacks); back 16/16, drafts 32/32, edit-publish 14/14, picks 44/44, back-sheets 6/6, published 9/9, share-update 4/4, settings-panels 14/14, profile-drafts 7/7, profile-tabs 47/47, profile-menu 17/17. Phone check passed (owner, Dec 3). Full set on the final code passes: 31 browser and guard suites (profile-retire 4/4, sign-in 79/79) and 13 database checks with both race scripts.
+
 ### P11 — Reconciliation and final checks
 
 **Outcome:** docs, implementation and tests describe the same profile; source screenshots remain traceable. P11's import/spec/plan work is prepared here, while each application slice and all device checks are pending.

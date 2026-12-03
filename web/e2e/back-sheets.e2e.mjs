@@ -266,8 +266,8 @@ check(
   JSON.stringify(b3),
 );
 
-// BK-5 to BK-7, signed in as S (from BK-3) with one Public Stack: Profile › hold › Share, Manage stacks › Share and
-// your profile's ⋯ › Share profile close with Back and Escape where they were opened, with no history step left and
+// BK-5 to BK-7, signed in as S (from BK-3) with one Public Stack: Profile › hold › Share and your profile's ⋯ › Share
+// profile (BK-6, Manage stacks › Share, retired in P10) close with Back and Escape where they were opened, with no history step left and
 // focus back on what opened them.
 const uidS = sql(`select id from auth.users where email = 'sheets.${RUN}.s@stack.test'`);
 psql(
@@ -314,30 +314,7 @@ check(
   JSON.stringify(b5),
 );
 
-const b6 = {};
-await page.goto(APP + "/settings/stacks");
-const manageShare = page.getByRole("button", { name: `Share Mine ${RUN}` });
-await manageShare.waitFor({ timeout: 10000 });
-await page.waitForTimeout(500);
-const i6 = await idx();
-for (const how of ["back", "escape"]) {
-  await manageShare.click();
-  await shareDlg().waitFor();
-  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
-  else await page.keyboard.press("Escape");
-  const shut = await gone(shareDlg());
-  await page.waitForTimeout(400);
-  b6[how] = { shut, at: where(), steps: (await idx()) - i6, focus: await focusIs(`Share Mine ${RUN}`).catch(() => false) };
-  if (b6[how].at !== "/settings/stacks" || !shut) {
-    await page.goto(APP + "/settings/stacks");
-    await manageShare.waitFor();
-  }
-}
-check(
-  "BK-6. Manage stacks › Share: Back and Escape close the share sheet there, no extra history step, focus back on Share",
-  ["back", "escape"].every((k) => b6[k].shut && b6[k].at === "/settings/stacks" && b6[k].steps === 0 && b6[k].focus),
-  JSON.stringify(b6),
-);
+// BK-6 (Manage stacks › Share) was retired with Manage stacks in P10.
 
 const b7 = {};
 await page.goto(APP + "/profile");

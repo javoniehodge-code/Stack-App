@@ -248,13 +248,13 @@ await toFinalize();
   await page.waitForTimeout(1600);
   await page.getByRole("button", { name: "Exit" }).click();
   await page.getByText("Changes saved as a draft").waitFor({ timeout: 10000 }).catch(() => {});
-  await page.goto(APP + "/settings/stacks?filter=drafts");
-  const listed = await page.getByText("Unsaved edits to a published stack").first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  await page.goto(APP + "/profile?tab=drafts");
+  const listed = await page.locator("[data-tile-id]", { hasText: `Late-night tacos ${RUN}, edited` }).getByText("Draft", { exact: true }).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   const same = row(sid).title === before.title && row(sid).edited_at === before.edited_at;
   await page.goto(APP + `/create?edit=${sid}`);
   const reopened = await page.getByLabel("Title", { exact: true }).inputValue();
   check(
-    "V8-5. An edit then Exit leaves the live Stack unchanged; Manage stacks › Drafts shows Unsaved edits to a published stack; reopening the edit brings the title back",
+    "V8-5. An edit then Exit leaves the live Stack unchanged; Profile › Drafts shows it as a draft; reopening the edit brings the title back",
     same && listed && reopened === `Late-night tacos ${RUN}, edited` && editDrafts(sid) === "1",
     JSON.stringify({ same, listed, reopened }),
   );
