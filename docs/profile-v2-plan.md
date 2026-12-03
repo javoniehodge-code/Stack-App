@@ -414,7 +414,7 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - MS-4: publishing a new Stack, then Back to profile: it shows right after the pinned Stacks; publishing an edit keeps the Stack's place.
 - Tests that used Manage stacks now use Profile: deleting a draft (drafts 2c), edits listed in Drafts (drafts 4b, edit-publish V8-5, back), the share sheet (BK-6 retired with the screen), the Updated label (picks 8c retired; 8b checks the Stack page), and the old-wording scans (published V10, share-update V9-2) now read the profile.
 
-**Status: P10 built Dec 3 (branch `p10-retire-manage`, no database change).** `profile-retire.e2e.mjs` 4/4 (MS-1 fails on the earlier build: Settings still linked to Manage stacks); back 16/16, drafts 32/32, edit-publish 14/14, picks 44/44, back-sheets 6/6, published 9/9, share-update 4/4, settings-panels 14/14, profile-drafts 7/7, profile-tabs 47/47, profile-menu 17/17. Phone check, then the full set.
+**Status: P10 built Dec 3 (branch `p10-retire-manage`, no database change).** `profile-retire.e2e.mjs` 4/4 (MS-1 fails on the earlier build: Settings still linked to Manage stacks); back 16/16, drafts 32/32, edit-publish 14/14, picks 44/44, back-sheets 6/6, published 9/9, share-update 4/4, settings-panels 14/14, profile-drafts 7/7, profile-tabs 47/47, profile-menu 17/17. Phone check passed (owner, Dec 3). Then the full set.
 
 ### P11 — Reconciliation and final checks
 
