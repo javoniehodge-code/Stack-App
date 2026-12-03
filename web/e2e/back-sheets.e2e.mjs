@@ -349,16 +349,19 @@ for (const how of ["back", "escape"]) {
   await page.getByRole("button", { name: "Profile menu" }).click();
   await page.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: /Share profile/ }).click();
   await profileShare().waitFor();
+  // Focus stays in the card once the menu has closed (the menu's own refocus doesn't take it back to ⋯).
+  await page.waitForTimeout(300);
+  const inside = await page.evaluate(() => !!document.activeElement?.closest("[tabindex='-1']")?.querySelector("[role=dialog][aria-labelledby=ps-title]"));
   if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
   else await page.keyboard.press("Escape");
   const shut = await gone(profileShare());
   await page.waitForTimeout(400);
-  b7[how] = { shut, at: where(), steps: (await idx()) - i7, focus: await focusIs("Profile menu").catch(() => false) };
+  b7[how] = { inside, shut, at: where(), steps: (await idx()) - i7, focus: await focusIs("Profile menu").catch(() => false) };
   if (b7[how].at !== "/profile" || !shut) await back5();
 }
 check(
-  "BK-7. Your profile's ⋯ › Share profile: Back and Escape close the share card on Profile, no extra history step, focus back on ⋯",
-  ["back", "escape"].every((k) => b7[k].shut && b7[k].at === "/profile" && b7[k].steps === 0 && b7[k].focus),
+  "BK-7. Your profile's ⋯ › Share profile: focus stays in the share card; Back and Escape close it on Profile, no extra history step, focus back on ⋯",
+  ["back", "escape"].every((k) => b7[k].inside && b7[k].shut && b7[k].at === "/profile" && b7[k].steps === 0 && b7[k].focus),
   JSON.stringify(b7),
 );
 

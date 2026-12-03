@@ -395,7 +395,7 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - BK-4 (PR #101 review): on profiles whose handles start like the editor's routes (newyork, createlists), Back closes the sign-in sheet on the profile; only /new, /create and /drafts/{id} are the editor.
 - BK-5 (PR #101 review): Profile › hold a Stack › Share closes with Back, Escape and the blank space on Profile, no step left, focus on the tile.
 - BK-6 (PR #101 review): Manage stacks › Share closes with Back and Escape there, focus on Share.
-- BK-7 (PR #101 review): your profile's ⋯ › Share profile closes with Back and Escape on Profile, focus on ⋯. (The editor's Published screen keeps its Share as it is: that screen still runs the editor's Back rules.)
+- BK-7 (PR #101 review): your profile's ⋯ › Share profile keeps focus in the card and closes with Back and Escape on Profile, focus on ⋯ (the menu's own refocus no longer takes focus back to ⋯ while the card is open). (The editor's Published screen keeps its Share as it is: that screen still runs the editor's Back rules.)
 
 **Status: built Dec 3 (branch `back-closes-sheets`, no database change).** Also from the owner (Dec 3): tapping the blank space beside a share preview cancels the share (in BK-1). `back-sheets.e2e.mjs` 3/3; on the earlier build BK-1 failed as reported (the feed's Back left the app, Escape and the blank space didn't close, the Stack's Back went to the feed) and BK-2's Back left the profile. sign-in 79/79, drafts 32/32, profile-visitor 9/9, profile-menu 17/17, back 16/16, cards 22, published 9/9, share-update 4/4, finalize 23/23, edit-publish 14/14, profile-hold 9/9. Phone check passed (owner, Dec 3). Then the full set.
 

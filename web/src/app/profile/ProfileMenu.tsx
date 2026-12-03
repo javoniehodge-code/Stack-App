@@ -56,7 +56,11 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
   const dismiss = useCallback(() => {
     setOpen(false);
     setSwitchError(false);
-    requestAnimationFrame(() => button.current?.focus());
+    // Only if nothing else took focus meanwhile: a sheet opened from the menu (Share profile) keeps it.
+    requestAnimationFrame(() => {
+      const now = document.activeElement;
+      if (!now || now === document.body || !now.isConnected) button.current?.focus();
+    });
   }, []);
   /** Closes the menu, stepping back over its history entry first, then runs `then` (say, opening a screen). */
   const close = useCallback(
