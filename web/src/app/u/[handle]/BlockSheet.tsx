@@ -9,8 +9,11 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import b from "./Block.module.css";
 
-/** "Block @handle?" confirmation, opened from the profile share sheet. */
-export default function BlockSheet({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+/**
+ * "Block @handle?" confirmation, opened from the visitor's ⋯ (P9). Blocked, it goes Home; `onBlocked` gets that step to
+ * run after the overlay has stepped back over its own history entry.
+ */
+export default function BlockSheet({ profile, onClose, onBlocked }: { profile: Profile; onClose: () => void; onBlocked?: (goHome: () => void) => void }) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -27,8 +30,12 @@ export default function BlockSheet({ profile, onClose }: { profile: Profile; onC
     }
     setFollowing(profile.id, false);
     toast(`@${profile.handle} blocked`);
-    router.replace("/");
-    router.refresh();
+    const goHome = () => {
+      router.replace("/");
+      router.refresh();
+    };
+    if (onBlocked) onBlocked(goHome);
+    else goHome();
   }
 
   return (

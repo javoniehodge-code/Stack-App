@@ -11,9 +11,11 @@ const COMMENTS = "comments(*,author:profiles!author_id(handle))";
 export const STACK_SELECT = STACK_COLUMNS;
 export const STACK_WITH_COMMENTS = `${STACK_COLUMNS},${COMMENTS}`;
 
-export const PROFILE_SELECT = "id,handle,name,bio,socials,pinned_stack_id,pin_note,featured_link_label,featured_link_url";
+// Never the retired featured Stack (pinned_stack_id) or its caption (pin_note): P5a's pins replaced them, and a featured
+// Stack may since have been made Private or Invite Only, so neither is read or sent to anyone (P9).
+export const PROFILE_SELECT = "id,handle,name,bio,socials,featured_link_label,featured_link_url";
 const PROFILE_BASICS = "id,handle,name,bio";
-const PROFILE_DEFAULTS = { socials: {}, pinned_stack_id: null, pin_note: "", featured_link_label: null, featured_link_url: null };
+const PROFILE_DEFAULTS = { socials: {}, featured_link_label: null, featured_link_url: null };
 
 /**
  * One profile by id or handle. Falls back to fewer columns when the

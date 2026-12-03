@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useResume } from "@/components/AppProviders";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { FollowButton, GridCard } from "@/components/StackCards";
@@ -12,6 +12,8 @@ import type { Profile, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import { ProfileBar, ProfileFooter, ProfileHero } from "@/app/profile/ProfileHead";
 import { ConnectTab, ProfileTabs } from "@/app/profile/ProfileTabs";
+import { useSheetFocus } from "@/app/profile/StackActions";
+import { useBackClose } from "@/lib/useBackClose";
 import p from "@/app/profile/Profile.module.css";
 import BlockSheet from "./BlockSheet";
 import VisitorMenu from "./VisitorMenu";
@@ -40,6 +42,8 @@ export default function UserScreen({
 }) {
   const back = useBack();
   const a = useStackActions();
+  // The ⋯ button: where focus goes back to when Share profile or Block closes.
+  const more = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<"stacks" | "connect">("stacks");
   const [sharing, setSharing] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -54,6 +58,7 @@ export default function UserScreen({
       <ProfileBar
         right={
           <VisitorMenu
+            buttonRef={more}
             onShare={() => setSharing(true)}
             onBlock={() => requireAuth(() => setBlocking(true), "Sign in to block accounts.", `block:${profile.id}`)}
           />
@@ -88,8 +93,52 @@ export default function UserScreen({
         )}
         <ProfileFooter />
       </div>
-      {sharing && <ProfileShareSheet profile={profile} stackCount={stacks.length} onClose={() => setSharing(false)} />}
-      {blocking && <BlockSheet profile={profile} onClose={() => setBlocking(false)} />}
+      {sharing && (
+        <Overlay name="visitorShare" onClosed={() => setSharing(false)} returnTo={more}>
+          {(close) => <ProfileShareSheet profile={profile} stackCount={stacks.length} onClose={() => close()} />}
+        </Overlay>
+      )}
+      {blocking && (
+        <Overlay name="visitorBlock" onClosed={() => setBlocking(false)} returnTo={more}>
+          {(close) => <BlockSheet profile={profile} onClose={() => close()} onBlocked={(goHome) => close(goHome)} />}
+        </Overlay>
+      )}
     </main>
+  );
+}
+
+/**
+ * Share profile or Block on someone else's profile (P9), with the shared overlay rules: a history entry of its own, so
+ * Back closes it without leaving the profile, and every other way out steps back over that entry (useBackClose);
+ * Escape closes it and Tab stays inside (useSheetFocus); focus then goes back to ⋯.
+ */
+function Overlay({
+  name,
+  onClosed,
+  returnTo,
+  children,
+}: {
+  name: string;
+  onClosed: () => void;
+  returnTo: React.RefObject<HTMLButtonElement | null>;
+  children: (close: (then?: () => void) => void) => React.ReactNode;
+}) {
+  const close = useBackClose(name, onClosed);
+  const box = useRef<HTMLDivElement>(null);
+  const keys = useSheetFocus(box, () => close());
+  useEffect(
+    () => () => {
+      const button = returnTo.current;
+      requestAnimationFrame(() => {
+        const now = document.activeElement;
+        if (button?.isConnected && (!now || now === document.body || !now.isConnected)) button.focus();
+      });
+    },
+    [returnTo],
+  );
+  return (
+    <div ref={box} tabIndex={-1} onKeyDown={keys} style={{ outline: "none" }}>
+      {children(close)}
+    </div>
   );
 }

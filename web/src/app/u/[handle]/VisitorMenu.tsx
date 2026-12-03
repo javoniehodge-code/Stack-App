@@ -10,11 +10,11 @@ import m from "@/app/profile/ProfileMenu.module.css";
  * Report waits for its own step (there is no report flow yet). Each row closes the menu first, then acts. Back, Escape
  * and the backdrop close it.
  */
-export default function VisitorMenu({ onShare, onBlock }: { onShare: () => void; onBlock: () => void }) {
+export default function VisitorMenu({ onShare, onBlock, buttonRef }: { onShare: () => void; onBlock: () => void; buttonRef?: React.RefObject<HTMLButtonElement | null> }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={m.more} aria-label="More options" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button ref={buttonRef} type="button" className={m.more} aria-label="More options" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <circle cx="5" cy="12" r="2" />
           <circle cx="12" cy="12" r="2" />

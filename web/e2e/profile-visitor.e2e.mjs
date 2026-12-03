@@ -1,4 +1,4 @@
-// Profile v2, P9 (docs/profile-v2-plan.md): someone else's profile as the owner's Dec 3 view (VP-1 to VP-6): Back and ⋯,
+// Profile v2, P9 (docs/profile-v2-plan.md): someone else's profile as the owner's Dec 3 view (VP-1 to VP-8): Back and ⋯,
 // the name with a Follow pill, counts only when shown, Stacks and Connect, Public Stacks pinned first; Share profile and
 // Block; Follow (also from signed out); links or No links yet; the owner's own profile and old addresses unchanged.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -191,6 +191,88 @@ check(
   JSON.stringify(vp2),
 );
 
+// VP-7: an old featured Stack (P5a retired it) since made Private (O) or Invite Only (O2), and its caption, never reach
+// a signed-out visitor or another account: not its id, title or caption.
+const vp7 = {};
+addStack(uidO, "Featured", "public", 30);
+addStack(uidO2, "Featured2", "public", 30);
+const F = sidOf("Featured"), F2 = sidOf("Featured2");
+psql(`update public.profiles set pinned_stack_id = '${F}', pin_note = 'Caption ${RUN}' where id = '${uidO}'`, false);
+psql(`update public.profiles set pinned_stack_id = '${F2}', pin_note = 'Caption2 ${RUN}' where id = '${uidO2}'`, false);
+psql(`update public.stacks set visibility = 'private' where id = '${F}'; update public.stacks set visibility = 'unlisted' where id = '${F2}'`, false);
+const ctxAnon = await browser.newContext(phone);
+const found = (html, items) => items.filter((x) => html.includes(x));
+const secrets = [F, F2, `Featured ${RUN}`, `Featured2 ${RUN}`, `Caption ${RUN}`, `Caption2 ${RUN}`, "pin_note", "pinned_stack_id"];
+for (const [who, req] of [["signedOut", ctxAnon.request], ["secondAccount", page.context().request]])
+  vp7[who] = { O: found(await (await req.get(APP + "/" + handleO)).text(), secrets), O2: found(await (await req.get(APP + "/" + handleO2)).text(), secrets) };
+await ctxAnon.close();
+check(
+  "VP-7. An old featured Stack since made Private or Invite Only, and its caption, never reach a signed-out visitor or another account: no id, title, caption or featured fields in the page or its data",
+  [vp7.signedOut, vp7.secondAccount].every((x) => x.O.length === 0 && x.O2.length === 0),
+  JSON.stringify(vp7),
+);
+
+// VP-8: Share profile and Block close with Back, Escape, Cancel and the backdrop, staying on the profile with no extra
+// history step, and focus goes back to ⋯.
+const vp8 = {};
+await visit(page, handleO);
+const idx = () => page.evaluate(() => navigation.currentEntry.index);
+const i8 = await idx();
+const focusOnMore = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "More options");
+async function openFrom(row) {
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("dialog", { name: "More options" }).getByRole("button", { name: row }).click();
+}
+const shareDlg = () => page.getByRole("dialog", { name: "Share profile" });
+const blockDlg = () => page.getByRole("alertdialog");
+async function closed(dlg, how) {
+  const shut = await dlg().waitFor({ state: "detached", timeout: 3000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(300);
+  return { how, shut, at: where(page), steps: (await idx()) - i8, focus: await focusOnMore() };
+}
+await openFrom(/Share profile/);
+vp8.shareOpen = await shareDlg().isVisible();
+await page.goBack({ waitUntil: "commit" }).catch(() => {});
+vp8.shareBack = await closed(shareDlg, "back");
+await openFrom(/Share profile/);
+await shareDlg().waitFor();
+await page.keyboard.press("Escape");
+vp8.shareEscape = await closed(shareDlg, "escape");
+await openFrom(/Share profile/);
+await shareDlg().waitFor();
+await page.mouse.click(195, 40);
+vp8.shareBackdrop = await closed(shareDlg, "backdrop");
+await openFrom(/Block/);
+vp8.blockOpen = await blockDlg().isVisible();
+await page.goBack({ waitUntil: "commit" }).catch(() => {});
+vp8.blockBack = await closed(blockDlg, "back");
+await openFrom(/Block/);
+await blockDlg().waitFor();
+await page.keyboard.press("Escape");
+vp8.blockEscape = await closed(blockDlg, "escape");
+await openFrom(/Block/);
+await blockDlg().getByRole("button", { name: "Cancel" }).click();
+vp8.blockCancel = await closed(blockDlg, "cancel");
+// Signed out too (Share profile needs no sign-in).
+await visit(pageS, handleO);
+const iS = await pageS.evaluate(() => navigation.currentEntry.index);
+await pageS.getByRole("button", { name: "More options" }).click();
+await pageS.getByRole("dialog", { name: "More options" }).getByRole("button", { name: /Share profile/ }).click();
+await pageS.getByRole("dialog", { name: "Share profile" }).waitFor();
+await pageS.goBack({ waitUntil: "commit" }).catch(() => {});
+vp8.signedOut = {
+  shut: await pageS.getByRole("dialog", { name: "Share profile" }).waitFor({ state: "detached", timeout: 3000 }).then(() => true).catch(() => false),
+  at: where(pageS),
+  steps: (await pageS.evaluate(() => navigation.currentEntry.index)) - iS,
+};
+const fine = (x) => x.shut && x.at === "/" + handleO && x.steps === 0 && x.focus;
+check(
+  "VP-8. Share profile and Block close with Back, Escape, the backdrop and Cancel, staying on the profile with no extra history step and focus back on ⋯ (signed out too)",
+  vp8.shareOpen && vp8.blockOpen && [vp8.shareBack, vp8.shareEscape, vp8.shareBackdrop, vp8.blockBack, vp8.blockEscape, vp8.blockCancel].every(fine) &&
+    vp8.signedOut.shut && vp8.signedOut.at === "/" + handleO && vp8.signedOut.steps === 0,
+  JSON.stringify(vp8),
+);
+
 // VP-3: Follow → Following (as on the feed) and back, kept after a reload; signed out, Follow asks to sign in, then follows.
 const vp3 = {};
 await visit(page, handleO);
@@ -251,17 +333,20 @@ vp4.escape = await menu().waitFor({ state: "detached", timeout: 3000 }).then(() 
 await page.getByRole("button", { name: "More options" }).click();
 await page.mouse.click(195, 80);
 vp4.backdrop = await menu().waitFor({ state: "detached", timeout: 3000 }).then(() => true).catch(() => false);
+const iBlock = await page.evaluate(() => navigation.currentEntry.index);
 await page.getByRole("button", { name: "More options" }).click();
 await menu().getByRole("button", { name: /Block/ }).click();
 const confirm = page.getByRole("alertdialog");
 vp4.confirm = (await confirm.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 40);
 await confirm.getByRole("button", { name: "Block", exact: true }).click();
 vp4.toast = await toast(page, `@${handleO} blocked`);
+await page.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+vp4.home = { at: where(page), steps: (await page.evaluate(() => navigation.currentEntry.index)) - iBlock };
 vp4.db = sql(`select count(*) from public.blocks where blocker_id = '${uidV}' and blocked_id = '${uidO}'`);
 check(
-  "VP-4. More options shows Share profile and Block only; Back, Escape and the backdrop close it on the profile; Block asks Block @handle? and blocks",
+  "VP-4. More options shows Share profile and Block only; Back, Escape and the backdrop close it on the profile; Block asks Block @handle?, blocks and goes Home in place of the profile (no extra history step)",
   JSON.stringify(vp4.rows) === JSON.stringify(["Share profile ›", "🚫 Block"]) && vp4.back.gone && vp4.back.at === "/" + handleO && vp4.escape && vp4.backdrop &&
-    vp4.confirm.startsWith(`Block @${handleO}?`) && vp4.toast && vp4.db === "1",
+    vp4.confirm.startsWith(`Block @${handleO}?`) && vp4.toast && vp4.db === "1" && vp4.home.at === "/" && vp4.home.steps === 0,
   JSON.stringify(vp4),
 );
 

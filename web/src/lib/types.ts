@@ -111,8 +111,6 @@ export type Profile = {
   name: string;
   bio: string;
   socials: Socials;
-  pinned_stack_id: string | null;
-  pin_note: string;
   featured_link_label: string | null;
   featured_link_url: string | null;
   /** Whether the profile shows follower and following counts. Missing (hidden) before the edit_published_stacks migration. */
