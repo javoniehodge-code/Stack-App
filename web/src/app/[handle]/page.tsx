@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { profilePath } from "@/lib/links";
-import { fetchCurrentHandle, fetchFollowCounts, fetchFollowing, fetchProfileByHandle, fetchProfileLists } from "@/lib/queries";
+import { fetchCurrentHandle, fetchFollowCounts, fetchFollowing, fetchProfileByHandle, fetchVisitorStacks } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import UserScreen from "../u/[handle]/UserScreen";
 
@@ -29,6 +29,6 @@ export default async function ProfilePage({ params }: PageProps<"/[handle]">) {
     notFound();
   }
   if (profile.id === viewerId) redirect("/profile");
-  const [{ stacks, reposts }, counts, following] = await Promise.all([fetchProfileLists(sb, viewerId, profile.id), fetchFollowCounts(sb, profile.id), followingP]);
-  return <UserScreen profile={profile} stacks={stacks} reposts={reposts} counts={counts} following={following.includes(profile.id)} />;
+  const [stacks, counts, following] = await Promise.all([fetchVisitorStacks(sb, viewerId, profile.id), fetchFollowCounts(sb, profile.id), followingP]);
+  return <UserScreen profile={profile} stacks={stacks} counts={counts} following={following.includes(profile.id)} />;
 }

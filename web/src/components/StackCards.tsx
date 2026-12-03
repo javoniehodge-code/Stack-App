@@ -496,12 +496,11 @@ export const TileBadge = ({ kind }: { kind: "pinned" | "draft" }) => (
 /**
  * A Stack's profile tile. Your own: the first-published date, or "🔒 Private" / "🔗 Invite Only" in pink, and
  * "📌 Pinned" on the featured one. `saved`: the maker's @handle and a bookmark button on the band that unsaves
- * without opening the Stack (Saved then drops the tile). `row`: the list layout. `repost`: the maker's @handle (no note). `visitor`: the save button.
+ * without opening the Stack (Saved then drops the tile). `row`: the list layout. `repost`: the maker's @handle (no note). Someone else's profile (P9) shows their Public Stacks as yours do: the date.
  */
 export function GridCard({
   stack,
   pinned = false,
-  visitor = false,
   repost = false,
   saved = false,
   row = false,
@@ -513,7 +512,6 @@ export function GridCard({
 }: {
   stack: Stack;
   pinned?: boolean;
-  visitor?: boolean;
   repost?: boolean;
   saved?: boolean;
   row?: boolean;
@@ -532,8 +530,7 @@ export function GridCard({
   const e = useEngagement(stack);
   const lines = flatten(stack);
   const theme = stackTheme(stack);
-  const saveColor = e.saved ? "var(--accent)" : "var(--muted-66)";
-  const mine = !visitor && !repost && !saved;
+  const mine = !repost && !saved;
   const meta = repost || saved ? `@${stack.author.handle}` : visibility === "private" ? "🔒 Private" : visibility === "unlisted" ? `🔗 ${VIS.unlisted.label}` : shortDate(stack.published_at ?? stack.created_at);
   return (
     <Tile
@@ -570,23 +567,6 @@ export function GridCard({
           </button>
         ) : pinned ? (
           <TileBadge kind="pinned" />
-        ) : undefined
-      }
-      foot={
-        visitor ? (
-          <button
-            className={s.gridSave}
-            style={{ color: saveColor }}
-            onClick={(ev) => {
-              ev.stopPropagation();
-              a.toggleSave(stack.id, e);
-            }}
-            aria-pressed={e.saved}
-            aria-label={e.saved ? "Unsave" : "Save"}
-          >
-            <BookmarkIcon size={12} color={saveColor} filled={e.saved} />
-            {fmtCount(e.saves)}
-          </button>
         ) : undefined
       }
     />

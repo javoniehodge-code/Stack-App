@@ -13,7 +13,7 @@ import h from "./StackActions.module.css";
  * (no ring on a row after a touch, and Tab reaches the first row that works). When the sheet goes, focus goes back to
  * what had it before (the tile), unless something else took it meanwhile.
  */
-function useSheetFocus(box: React.RefObject<HTMLElement | null>, close: () => void) {
+export function useSheetFocus(box: React.RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     box.current?.focus();

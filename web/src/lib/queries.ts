@@ -11,9 +11,11 @@ const COMMENTS = "comments(*,author:profiles!author_id(handle))";
 export const STACK_SELECT = STACK_COLUMNS;
 export const STACK_WITH_COMMENTS = `${STACK_COLUMNS},${COMMENTS}`;
 
-export const PROFILE_SELECT = "id,handle,name,bio,socials,pinned_stack_id,pin_note,featured_link_label,featured_link_url";
+// Never the retired featured Stack (pinned_stack_id) or its caption (pin_note): P5a's pins replaced them, and a featured
+// Stack may since have been made Private or Invite Only, so neither is read or sent to anyone (P9).
+export const PROFILE_SELECT = "id,handle,name,bio,socials,featured_link_label,featured_link_url";
 const PROFILE_BASICS = "id,handle,name,bio";
-const PROFILE_DEFAULTS = { socials: {}, pinned_stack_id: null, pin_note: "", featured_link_label: null, featured_link_url: null };
+const PROFILE_DEFAULTS = { socials: {}, featured_link_label: null, featured_link_url: null };
 
 /**
  * One profile by id or handle. Falls back to fewer columns when the
@@ -257,14 +259,9 @@ async function fetchPins(sb: SupabaseClient, ownerId: string, strict = false) {
   return new Map(((data ?? []) as { stack_id: string; position: number }[]).map((p) => [p.stack_id, p.position]));
 }
 
-/**
- * Someone's profile lists (their Stacks and reposts), with the viewer's likes, saves and reposts read once for both
- * (reading them per list took six requests instead of three).
- */
-export async function fetchProfileLists(sb: SupabaseClient, viewerId: string | null, userId: string) {
-  const [stackRows, reposted] = await Promise.all([authorStackRows(sb, viewerId, userId), repostRows(sb, userId)]);
-  const all = await withViewerState(sb, viewerId, [...stackRows, ...reposted.map((r) => r.stack)]);
-  return { stacks: all.slice(0, stackRows.length), reposts: all.slice(stackRows.length) };
+/** Someone else's profile (P9): their Public Stacks in profile order (pins first), with the viewer's likes and saves. */
+export async function fetchVisitorStacks(sb: SupabaseClient, viewerId: string | null, userId: string) {
+  return withViewerState(sb, viewerId, await authorStackRows(sb, viewerId, userId));
 }
 
 async function repostRows(sb: SupabaseClient, userId: string, strict = false) {

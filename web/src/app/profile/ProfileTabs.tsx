@@ -21,7 +21,10 @@ export function ProfileTabs<K extends string>({
   selected,
   onSelect,
   menu,
+  fill = false,
 }: {
+  /** Tabs share the bar's width equally (a visitor's Stacks and Connect, P9). */
+  fill?: boolean;
   /** `menu`: the tab has a ▾ menu (Stacks, Drafts), shown while it's selected; tapping it again opens the menu. */
   tabs: { key: K; label: string; menu?: boolean }[];
   selected: K;
@@ -92,7 +95,7 @@ export function ProfileTabs<K extends string>({
   return (
     <div ref={wrap} className={t.wrap}>
       <div className={t.bar}>
-        <div ref={row} className={t.row} role="tablist" aria-label="Profile">
+        <div ref={row} className={t.row} data-fill={fill || undefined} role="tablist" aria-label="Profile">
           {tabs.map(({ key, label, menu: hasMenu }) => {
             const withMenu = hasMenu && selected === key;
             return (
@@ -247,7 +250,7 @@ export function LinkTile({ k }: { k: string }) {
 }
 
 /** Your profile's Connect tab (P3; 02 §1.10, screenshot 23): your links in a card, then Edit links. No Message button. */
-export function ConnectTab({ profile, onEditLinks }: { profile: Profile; onEditLinks: () => void }) {
+export function ConnectTab({ profile, onEditLinks }: { profile: Profile; onEditLinks?: () => void }) {
   const links = profileLinks(profile);
   return (
     <div className={t.panel}>
@@ -272,9 +275,11 @@ export function ConnectTab({ profile, onEditLinks }: { profile: Profile; onEditL
       ) : (
         <div className={t.none}>No links yet</div>
       )}
-      <button type="button" className={t.editLinks} onClick={onEditLinks}>
-        Edit links
-      </button>
+      {onEditLinks && (
+        <button type="button" className={t.editLinks} onClick={onEditLinks}>
+          Edit links
+        </button>
+      )}
     </div>
   );
 }
