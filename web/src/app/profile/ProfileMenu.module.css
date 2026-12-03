@@ -92,6 +92,10 @@
   line-height: 1;
 }
 
+/* A red row (a visitor's Block, P9). */
+.row[data-danger] .label {
+  color: oklch(48% 0.2 25);
+}
 .label {
   flex: 1;
   min-width: 0;

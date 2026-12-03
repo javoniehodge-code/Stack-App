@@ -274,6 +274,29 @@
   min-width: 0;
 }
 
+/* A visitor's view (P9): the name, and the Follow pill on the right. */
+.heroNameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.heroNameRow .heroName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.visitorFollow {
+  /* Pink, as Follow is on the feed and the Stack page. */
+  --accent: var(--pm-pink);
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+}
 .heroName {
   margin: 0;
   font-family: var(--display);
@@ -323,19 +346,6 @@
   margin-top: 14px;
 }
 
-.actionButton {
-  flex: 1;
-  min-width: 0;
-  height: 38px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-}
 
 .outline {
   border: 1px solid var(--handle);
@@ -351,76 +361,14 @@
   transform: rotate(180deg);
 }
 
-.connectScrim {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-}
 
-.connectMenu {
-  position: absolute;
-  top: 44px;
-  left: 0;
-  right: 0;
-  z-index: 31;
-  display: flex;
-  flex-direction: column;
-  border-radius: 14px;
-  background: var(--bg);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
-  overflow: hidden;
-}
 
-.connectItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  padding: 0 14px;
-  border-top: 1px solid oklch(91.2% 0.006 80);
-}
 
-.connectItem:first-child {
-  border-top-color: transparent;
-}
 
-.connectItem:hover {
-  background: oklch(96.5% 0.004 80);
-}
 
-.connectLabel {
-  flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: oklch(17.5% 0.006 80);
-}
 
-.connectSub {
-  flex: 1;
-  min-width: 0;
-  text-align: right;
-  font-size: 12.5px;
-  color: var(--muted-60);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
-.connectArrow {
-  flex-shrink: 0;
-  font-size: 13px;
-  color: var(--muted-60);
-}
 
-.connectEmpty {
-  min-height: 50px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  font-size: 13.5px;
-  color: var(--muted-60);
-}
 
 .footer {
   margin-top: 12px;

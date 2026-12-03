@@ -22,6 +22,11 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
+/* A visitor's Stacks and Connect: two equal halves (P9). */
+.row[data-fill] .tab {
+  flex: 1 1 0;
+  justify-content: center;
+}
 .row::-webkit-scrollbar {
   display: none;
 }

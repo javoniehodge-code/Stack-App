@@ -369,6 +369,16 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Checks:** AC-9.1–9.2 and AC-3.2 with owner, signed-out, second and blocked roles. Exercise canonical/legacy profile routes and share images, data readers, counts and metadata. Private titles, pin IDs, draft previews and totals stay private. Follow/sign-in resume, report validation and bilateral Block keep existing behavior.
 
+**Owner's visitor view (Dec 3, replaces screenshots 26–29; `Visitor_Profile.pdf`):** Back left and ⋯ right in the top bar (no wordmark); the photo, then the name with a small pink Follow pill on the right, the handle, the counts (only when the person shows them; off by default, as on your own profile; "1 Stack"), the bio; tabs Stacks and Connect as two equal halves; their Public Stacks in the same tiles, pinned first. No Connect button, Reposts tab, search, ▾ menus, hold sheet or Select. Following looks as it does on the feed. ⋯: Share profile and Block; Report waits for its own step (no Report exists yet). Connect with no links says "No links yet". The bottom navigation's new look is a later change.
+
+**Checks (written before coding, Dec 3):**
+- VP-1 (AC-9.1): another account and a signed-out visitor see Back and ⋯ in the top bar; the name with the pink Follow pill beside it; the handle; the bio; tabs Stacks and Connect only (equal halves); only Public Stacks, pinned first ("📌 Pinned") then newest, in the profile tiles; no search, ▾ menus, hold sheet, Select, Reposts or Drafts, even with more than 6 Stacks. A tile opens its Stack; Back returns to the profile.
+- VP-2: the counts line shows only when the person has turned on "Show stack and follower counts" (off by default), with the Public count ("1 Stack", "2 Stacks"); Private and Invite Only Stacks, their titles, pins and drafts never reach the page, its share card or its data.
+- VP-3: Follow (pink pill) → Following (as on the feed), and back; the follower count follows when counts show; signed out, Follow asks to sign in and then follows; following persists after a reload.
+- VP-4 (AC-9.2): ⋯ opens Share profile and Block only; Share profile opens the existing share card (Public count); Block opens the existing confirm and blocks as today (signed out, it asks to sign in first); Back, the backdrop and Escape close the menu.
+- VP-5 (AC-3.2): Connect lists the person's links, opening them in a new tab; with no links it says "No links yet" (no Edit links for visitors).
+- VP-6: the owner's own profile is unchanged; `/u/{handle}` still forwards to `/{handle}`; an unknown handle is still not found; a blocked or blocking account keeps today's behaviour.
+
 ### P10 — Retire Manage stacks and superseded paths
 
 **Outcome:** every create/edit/profile/settings flow lands at a working destination with no link to obsolete management. Depends on P5–P9 replacement actions and P7 atomic deletion. Remove ManageScreen and links, the old reorder/feature UI and unused callers; retire legacy writer capability without deleting required historical sort data. Existing `/settings/stacks` bookmarks receive a deliberate safe redirect to the relevant owner-profile list, including drafts, rather than a dead page.

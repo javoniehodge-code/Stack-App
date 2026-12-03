@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { fmtCount, initials } from "@/lib/format";
 import { profileLinkList, socialLinks, toUrl } from "@/lib/socials";
 import type { Profile } from "@/lib/types";
@@ -26,26 +25,36 @@ export function ProfileHero({
   followers,
   following,
   children,
+  nameAction,
 }: {
   profile: Profile;
   stackCount: number;
   followers: number;
   following: number;
   children?: React.ReactNode;
+  /** Beside the name, on the right (a visitor's Follow pill, P9). */
+  nameAction?: React.ReactNode;
 }) {
   return (
     <div className={p.hero}>
       <div className={p.heroTop}>
         <div className={p.heroAvatar}>{initials(profile.name)}</div>
         <div className={p.heroNames}>
-          <h1 className={p.heroName}>{profile.name}</h1>
+          {nameAction ? (
+            <div className={p.heroNameRow}>
+              <h1 className={p.heroName}>{profile.name}</h1>
+              {nameAction}
+            </div>
+          ) : (
+            <h1 className={p.heroName}>{profile.name}</h1>
+          )}
           <div className={p.heroHandle}>@{profile.handle}</div>
           {/* Stack, follower and following counts: hidden from everyone, the owner included, unless they turned on
               "Show stack and follower counts" in the ⋯ menu (P1c). */}
           {profile.show_follow_counts && (
             <div className={p.heroStats}>
               <span>
-                <strong>{stackCount}</strong> Stacks
+                <strong>{stackCount}</strong> {stackCount === 1 ? "Stack" : "Stacks"}
               </span>
               <Link href={`/u/${profile.handle}/followers`} className={p.statLink}>
                 <strong>{fmtCount(followers)}</strong> Followers
@@ -74,55 +83,6 @@ export function profileLinks(profile: Profile) {
   for (const l of profileLinkList(profile))
     items.push({ key: l.type, label: l.heading, sub: l.url.replace(/^(https?:\/\/(www\.)?|mailto:)/i, ""), href: toUrl(l.url) });
   return items;
-}
-
-/** "Connect ▾": the custom link, socials and email in a menu under the action buttons (a visitor's profile, until P9). */
-export function ConnectMenu({ profile }: { profile: Profile }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  const items = profileLinks(profile);
-
-  return (
-    <>
-      <button className={`${p.actionButton} ${p.outline}`} style={open ? { background: "oklch(96.5% 0.004 80)" } : undefined} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
-        Connect
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--muted-72)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={open ? p.chevronOpen : p.chevron}>
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      {open && (
-        <>
-          <div className={p.connectScrim} onClick={() => setOpen(false)} aria-hidden />
-          <div className={p.connectMenu} role="menu" aria-label="Connect">
-            {items.map((it) => (
-              <a
-                key={it.key}
-                role="menuitem"
-                className={p.connectItem}
-                href={it.href}
-                target={it.key === "email" ? undefined : "_blank"}
-                rel="noopener noreferrer nofollow"
-                onClick={() => setOpen(false)}
-              >
-                <span className={p.connectLabel}>{it.label}</span>
-                <span className={p.connectSub}>{it.sub}</span>
-                <span className={p.connectArrow} aria-hidden>
-                  ↗
-                </span>
-              </a>
-            ))}
-            {items.length === 0 && <div className={p.connectEmpty}>No links added yet</div>}
-          </div>
-        </>
-      )}
-    </>
-  );
 }
 
 export function ProfileFooter() {

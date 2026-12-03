@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { initials, plural } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 import { useToast } from "./AppProviders";
@@ -9,19 +8,6 @@ import { ellipsize, roundRect, saveImageFile, systemShare, wrap } from "./Share"
 import ps from "./ProfileShare.module.css";
 import sh from "./Share.module.css";
 import { profilePath } from "@/lib/links";
-
-/** The share arrow in someone else's profile top bar (your own has the ⋯ menu). Opens the profile share sheet. */
-export function ProfileShareButton(props: { profile: Profile; stackCount: number; onBlock?: () => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className={ps.barButton} onClick={() => setOpen(true)} aria-label="Share profile" title="Share profile">
-        <ShareIcon size={20} color="var(--text)" />
-      </button>
-      {open && <ProfileShareSheet {...props} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
 
 /** The profile share card and its actions. `stackCount` is shown on the card, so it must be the Public count. */
 export function ProfileShareSheet({

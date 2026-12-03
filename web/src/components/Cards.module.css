@@ -838,17 +838,6 @@
 
 
 
-.gridSave {
-  margin: -4px -4px -4px auto;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-}
 
 /* ── Shared ── */
 .empty {
