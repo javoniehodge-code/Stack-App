@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
+import BackOverlay from "@/components/BackOverlay";
 import { ShareSheet } from "@/components/Share";
 import { editedDay } from "@/components/StackView";
 import { EditPill, VIS, useVisibilityEditor } from "@/components/Visibility";
@@ -178,7 +179,11 @@ export default function ManageScreen({ data, initialFilter = "all" }: { data: { 
         {empty && <div className={s.empty}>{filter === "drafts" ? "No drafts." : `No ${filter === "all" ? "" : `${filter} `}stacks yet.`}</div>}
       </div>
       {vis.sheet}
-      {sharing && <ShareSheet stack={sharing} onClose={() => setSharing(null)} />}
+      {sharing && (
+        <BackOverlay name="shareSheet" onClosed={() => setSharing(null)}>
+          {(close) => <ShareSheet stack={sharing} onClose={() => close()} />}
+        </BackOverlay>
+      )}
     </main>
   );
 }

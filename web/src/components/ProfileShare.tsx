@@ -61,7 +61,8 @@ export function ProfileShareSheet({
 
   return (
     <div className={sh.scrim} onClick={onClose}>
-      <div className={ps.preview} onClick={(e) => e.stopPropagation()}>
+      {/* Only the card keeps the sheet open: the dark space beside it closes it. */}
+      <div className={ps.preview} onClick={(e) => e.target !== e.currentTarget && e.stopPropagation()}>
         <div className={sh.card}>
           <div className={ps.cardBody}>
             <span className={ps.avatar}>{initials(profile.name)}</span>

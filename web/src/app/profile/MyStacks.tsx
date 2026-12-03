@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
+import BackOverlay from "@/components/BackOverlay";
 import { ShareSheet } from "@/components/Share";
 import { GridCard } from "@/components/StackCards";
 import { deleteOwnStack, useVisibilityEditor } from "@/components/Visibility";
@@ -341,7 +342,12 @@ export default function MyStacks({
         />
       )}
       {confirm && <DeleteConfirm copy={deleteCopy({ stack: confirm })} onClose={() => setConfirm(null)} onConfirm={() => remove(confirm)} />}
-      {sharing && <ShareSheet stack={sharing} onClose={() => setSharing(null)} />}
+      {/* Back and Escape close it on Profile, focus back on the tile (the hold sheet put it there). */}
+      {sharing && (
+        <BackOverlay name="shareSheet" onClosed={() => setSharing(null)}>
+          {(close) => <ShareSheet stack={sharing} onClose={() => close()} />}
+        </BackOverlay>
+      )}
       {vis.sheet}
     </>
   );

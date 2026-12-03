@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useBackClose } from "@/lib/useBackClose";
-import { useSheetFocus } from "@/app/profile/StackActions";
+import { useSheetFocus } from "@/lib/useSheetFocus";
 import m from "@/app/profile/ProfileMenu.module.css";
 
 /**
