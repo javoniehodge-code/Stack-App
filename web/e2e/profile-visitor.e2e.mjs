@@ -1,4 +1,4 @@
-// Profile v2, P9 (docs/profile-v2-plan.md): someone else's profile as the owner's Dec 3 view (VP-1 to VP-8): Back and ⋯,
+// Profile v2, P9 (docs/profile-v2-plan.md): someone else's profile as the owner's Dec 3 view (VP-1 to VP-9): Back and ⋯,
 // the name with a Follow pill, counts only when shown, Stacks and Connect, Public Stacks pinned first; Share profile and
 // Block; Follow (also from signed out); links or No links yet; the owner's own profile and old addresses unchanged.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -363,6 +363,67 @@ check(
   "VP-5. Connect lists the person's links, opening in a new tab; with no links it says No links yet, without Edit links",
   vp5.link?.href.includes(`visit${RUN}`) && vp5.link?.target === "_blank" && vp5.none && vp5.edit === 0,
   JSON.stringify(vp5),
+);
+
+// VP-9: a Block whose answer comes late (held here), after the dialog was dismissed with Back: the answer changes
+// nothing on screen (no Home, no toast, a newer ⋯ menu stays open; a Stack opened meanwhile stays), and the block is
+// kept. O3 and O4 are made directly, each with one Public Stack.
+const vp9 = {};
+const owners = {};
+for (const k of ["o3", "o4"]) {
+  const id = crypto.randomUUID(), handle = `v${RUN}${k}`.slice(0, 30);
+  created.push(`visit.${RUN}.${k}@stack.test`);
+  psql(`insert into auth.users (id, email) values ('${id}', 'visit.${RUN}.${k}@stack.test')`, false);
+  psql(`insert into public.profiles (id, handle, name) values ('${id}', '${handle}', 'Late ${k}') on conflict (id) do update set handle = excluded.handle, name = excluded.name`, false);
+  addStack(id, `Late ${k}`, "public", 3);
+  owners[k] = { id, handle };
+}
+async function lateBlock(k, meanwhile) {
+  const { id, handle } = owners[k];
+  let release;
+  const gate = new Promise((r) => (release = r));
+  let sent = false;
+  await page.route("**/rest/v1/blocks*", async (r) => {
+    if (r.request().method() !== "POST") return r.continue();
+    sent = true;
+    await gate;
+    await r.continue();
+  });
+  await visit(page, handle);
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("dialog", { name: "More options" }).getByRole("button", { name: /Block/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Block", exact: true }).click();
+  for (let i = 0; i < 40 && !sent; i++) await page.waitForTimeout(100);
+  await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  const dismissed = await page.getByRole("alertdialog").waitFor({ state: "detached", timeout: 3000 }).then(() => true).catch(() => false);
+  await meanwhile();
+  const before = where(page);
+  release();
+  const toasts = [];
+  for (let i = 0; i < 25; i++) {
+    if (!toasts.length && (await page.getByText(`@${handle} blocked`).count())) toasts.push("blocked");
+    await page.waitForTimeout(100);
+  }
+  await page.unroute("**/rest/v1/blocks*");
+  return { sent, dismissed, before, after: where(page), toasts, db: sql(`select count(*) from public.blocks where blocker_id = '${uidV}' and blocked_id = '${id}'`) };
+}
+vp9.menu = await lateBlock("o3", async () => {
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("dialog", { name: "More options" }).waitFor();
+});
+vp9.menu.menuOpen = await page.getByRole("dialog", { name: "More options" }).isVisible();
+await page.keyboard.press("Escape");
+vp9.stack = await lateBlock("o4", async () => {
+  await page.locator("[data-tile-id]", { hasText: `Late o4 ${RUN}` }).first().click();
+  await page.waitForURL((u) => !u.pathname.startsWith(`/${owners.o4.handle}`) || u.pathname.split("/").length > 2, { timeout: 10000 });
+  await page.getByText(`Late o4 ${RUN}`).first().waitFor();
+});
+vp9.stack.onStack = (await page.getByText(`Late o4 ${RUN}`).count()) > 0;
+const kept = (x) => x.sent && x.dismissed && x.after === x.before && x.toasts.length === 0 && x.db === "1";
+check(
+  "VP-9. A Block answer that arrives after the dialog was dismissed with Back changes nothing on screen: a newer ⋯ menu stays open on the profile, a Stack opened meanwhile stays, no Home and no toast; the block is kept",
+  kept(vp9.menu) && vp9.menu.before === "/" + owners.o3.handle && vp9.menu.menuOpen && kept(vp9.stack) && vp9.stack.before !== "/" && vp9.stack.onStack,
+  JSON.stringify(vp9),
 );
 
 // VP-6: the owner's own address goes to their profile; /u/{handle} forwards; an unknown handle is not found; after

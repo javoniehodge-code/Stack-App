@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useToast } from "@/components/AppProviders";
+import { useEffect, useRef, useState } from "react";
+import { useAuth, useToast } from "@/components/AppProviders";
 import { blockUser } from "@/lib/blocks";
 import { setFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
@@ -18,11 +18,23 @@ export default function BlockSheet({ profile, onClose, onBlocked }: { profile: P
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only this dialog, while it's open and for the same account, acts on the answer: one that arrives after it was
+  // dismissed (Back, Escape) or after a change of account changes nothing on screen (the block itself is kept).
+  const { viewer } = useAuth();
+  const owner = useRef<string | null>(null);
+  useEffect(() => {
+    owner.current = viewer?.id ?? null;
+    return () => {
+      owner.current = null;
+    };
+  }, [viewer?.id]);
 
   async function block() {
+    const me = owner.current;
     setBusy(true);
     setError(null);
     const err = await blockUser(createClient(), profile.id);
+    if (me === null || owner.current !== me) return;
     if (err) {
       setBusy(false);
       setError(err);
