@@ -64,3 +64,4 @@ Each source acceptance check ([04](../project/party-mode/profile-v2/04-ACCEPTANC
 | Slice | Commit/environment | Checks and results | Device gaps |
 | --- | --- | --- | --- |
 | Handoff integration | main `c5b7ca2`; documentation branch | Source hash/count, document links and diff checks recorded in PR | No app code changed; implementation/device checks pending |
+| P11 reconciliation (P1–P13 built) | branch `p11-reconcile` at `7605081`; local test environment (PostgREST 14.5, as production) | Full set: 31 browser and guard suites and 13 database checks with both race scripts, all passing (Dec 3) | Real iOS Safari and Android Chrome records still pending (see above) |
