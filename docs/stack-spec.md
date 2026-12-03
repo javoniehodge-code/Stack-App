@@ -110,7 +110,7 @@ These apply to every flow unless a flow says otherwise.
 
 **Navigation (Agreed).** A floating bottom bar with five items, left to right: Home, Explore, Create (centre, yellow +), Profile, Inbox. Inbox shows an unread badge (Activity unread + unread message threads, capped at "9+"). Opening Inbox clears the badge; it counts again what arrives after that (Agreed Nov 29, like Instagram). Tapping a bar item resets the back history and opens that tab's root. The bar is hidden on Stack detail and inside Create. Everywhere else it stays fixed at the bottom, full size, while scrolling (see Bottom navigation on mobile below).
 
-**Back.** Every pushed screen (Stack detail, another user's profile, Settings, Blocked accounts) has a Back control that returns to the exact previous screen, scroll position and tab. Back must sit below the device status bar and stay tappable (Agreed fix). With no history (for example a deep link), Back goes to Home.
+**Back.** Every pushed screen (Stack detail, another user's profile, Settings, Blocked accounts) has a Back control that returns to the exact previous screen, scroll position and tab. Back must sit below the device status bar and stay tappable (Agreed fix). With no history (for example a deep link), Back goes to Home. An open sheet or menu closes first: Back (and Escape) closes it where it was opened and leaves no extra history step, and focus returns to what opened it. This includes the Share sheets and the sign-in sheet (Agreed Dec 3); the editor keeps its own Back rules (Flow 1).
 
 **URLs (Agreed).** Every screen has a URL so refresh and shared links work:
 
@@ -452,11 +452,11 @@ A user's own profile shows everything they own. Everyone else sees the public pr
 
 **Who and where.** The signed-in owner, from Profile in the nav bar. Signed out, the tab shows "Sign in to see your profile · Create a free account to save your lists, follow people, and track your remixes." with **Sign in / Create account**.
 
-- **Top bar (Profile v2, Agreed Nov 30):** stack. wordmark and a ⋯ circle. The profile menu contains Edit profile and Share profile; Account and sign-in and Notifications with a real summary; Allow others to remix your stacks and Blocked accounts; Help center and Terms/privacy; then a separate red Log out button.
-- **Header:** photo, name, @handle, Stack count (all owned published Stacks for the owner; Public only for visitors) and optional follower/following counts, bio. No Edit profile or Connect button and no Asking card.
-- **Tabs:** Stacks ▾, Saved, Reposts, Drafts ▾ (no count), Connect. The pill bar scrolls with edge fades and ‹/› arrows; tapped tabs slide into view. Switching tabs closes menus and ends Select/Move.
+- **Top bar (Profile v2, Agreed Nov 30; built):** stack. wordmark and a ⋯ circle. The profile menu contains Edit profile and Share profile; Account and sign-in; Allow others to remix your stacks, Show stack and follower counts (both switches) and Blocked accounts; then a separate red Log out button. Notifications, Help center and Terms stay out of the menu until they have real destinations (decided Dec 1).
+- **Header:** photo, name, @handle, Stack count (all owned published Stacks for the owner; Public only for visitors), follower and following counts, bio. The counts show only when the owner turns on Show stack and follower counts (off by default; off hides all three from everyone, the owner included). Singular forms read "1 Stack" and "1 Follower". No Edit profile or Connect button and no Asking card.
+- **Tabs:** Stacks ▾, Buckets (owner only, "Buckets are coming soon" until buckets are built; decided Dec 1), Saved, Reposts, Drafts ▾ (no count), Connect. The pill bar scrolls with edge fades and ‹/› arrows; tapped tabs slide into view. Switching tabs closes menus and ends Select/Move.
 - **Stacks:** two tiles per row on phones, up to 3 Public pins first in the owner's pin order, then first-published date newest first. Edits do not change order. Public pins automatically disappear when a Stack becomes Private, Invite Only or deleted. Existing eligible featured Stack becomes pin 1; caption and Feature sheet retire.
-- **Stacks ▾:** Public (default, count), Private & Invite Only (count), Show as list/grid, Select stacks. The private list reads 🔒 Private ▾ and explains that only the owner sees the list and anyone with an Invite Only link can view that Stack. Use Private/Invite Only tile labels. No Reorder or Manage stacks entry after replacements ship.
+- **Stacks ▾:** Public (default, count), Private & Invite Only (count), Show as list/grid, Select stacks. The private list reads 🔒 Private ▾ and explains that only the owner sees the list and anyone with an Invite Only link can view that Stack. Use Private/Invite Only tile labels. No Reorder or Manage stacks entry (Manage stacks retired Dec 3).
 - **Tile actions:** hold ~450ms, right-click or keyboard More actions opens Move (pinned only), Pin to top/Unpin (Public only, max 3), Share and confirmed Delete stack. Move drags only pins; Done persists their order. New pins append; a fourth shows "You can pin up to 3. Unpin one first."
 - **Select:** select current Stacks visibility list or Drafts; check tiles, Select all/Deselect all, Delete N and confirm. With a search, Select all selects matching results only, including below the fold (user decision at integration). Delete is all or nothing; failure keeps selection and says "Couldn't delete. Try again." The red Delete bar temporarily replaces bottom navigation during Select (user decision at integration); exiting restores the existing fixed nav.
 - **Drafts:** same tiles/list, Draft badge, title or Untitled Stack, line count/No items yet and Edited time, newest edited first. Edit drafts of live Stacks are ordinary Draft tiles. Tapping deliberately opens Build with existing content, IDs and edit base version; refresh/direct-link saved-step recovery remains intact. Exit returns to Drafts. Hold offers Edit/Delete draft. Drafts ▾ offers layout and Select drafts.
@@ -464,19 +464,19 @@ A user's own profile shows everything they own. Everyone else sees the public pr
 - **Search:** Stacks and Saved show search above the tiles when the current unfiltered list has >6 items. Search matches titles and pick text; clear on tab switch. Hide in Move and for visitors. List/grid preference is per device and per tab (Stacks/Drafts).
 - **Keyboard:** focused tile shows a ⋯ labelled "More actions for {title}"; Enter/Space opens tile, Menu or Shift+F10 opens the menu. Saved bookmark is an independently accessible button. Preserve focus and Reduce Motion.
 - **Desktop/tablet:** 3–4 tiles per row, tabs fitting without arrows, header ⋯ at right, right-click tile menu; fuller design pass later.
-- **Connect:** actual profile links with owner Edit links and no Message button. Owner with no links sees No links yet/Edit links; visitors have no Connect tab when there are no links.
+- **Connect:** actual profile links (each opens in a new tab) with owner Edit links and no Message button. With no links, the owner sees No links yet and Edit links, and a visitor sees No links yet (decided Dec 3).
 
 See the [Profile v2 implementation plan](profile-v2-plan.md) for source reconciliation, missing real settings foundations, permission checks, migrations and safe retirement order.
 
 ### Public profile: what everyone else sees (Agreed)
 
-Anyone other than the owner opening `/{handle}` gets Public Stacks only (Public pins first, then first publication), Public Stack count and follower counts only if allowed. Tabs are Stacks, and Connect only with links. No private titles, previews, counts, Drafts, Saved, Reposts tab, owner dropdown, hold actions or Select. Handle redirects, signed-out behavior and bilateral blocking remain enforced.
+Anyone other than the owner opening `/{handle}` gets Public Stacks only (Public pins first, then first publication), the Public Stack count and the follower counts only if the owner shows them. Tabs are Stacks and Connect. No private titles, previews, counts, Drafts, Saved, Reposts tab, owner dropdown, hold actions, search or Select, and no retired featured-Stack id or caption in the page's data. Handle redirects, signed-out behavior and bilateral blocking remain enforced.
 
 ### Another user's profile
 
-Back, ⋯ (More options), photo, name, handle, permitted counts, bio and Follow {first name}/Following. Follow requires sign-in. Stack tiles match the owner's visual style with Public-only data; no visitor search box (source rules override screenshot 26).
+The owner's visitor view (Agreed Dec 3, replacing screenshots 26–29): a Back pill and ⋯ (More options) in the top bar, no wordmark; the photo, then the name with a small pink **Follow** pill on the right (Following looks as it does on the feed), the handle, the permitted counts and the bio; tabs **Stacks** and **Connect** as two equal halves; Stack tiles in the owner's visual style with Public-only data and the date. Follow requires sign-in, then follows. No Connect button, Reposts tab, visitor search box or tile save button. The new bottom navigation look in that design is a later change.
 
-**Profile menu (⋯).** Owner uses the menu above. Visitors see Share profile, Block and Report. Share profile opens the existing Copy link/Share/Save image/More card; account settings and logout belong in the owner's profile menu. Block keeps its existing confirmation, unfollows both ways and returns to the previous screen. Reporting retains the flow below.
+**Profile menu (⋯).** Owner uses the menu above. Visitors see Share profile and Block; **Report** joins them when reporting is built (its own step, Dec 3). Share profile opens the existing Copy link/Share/Save image/More card; account settings and logout belong in the owner's profile menu. Block keeps its existing confirmation, unfollows both ways and returns Home; a late answer after the confirm was dismissed changes nothing on screen. Reporting follows the flow below once built.
 
 ### Edit profile and Edit links
 
@@ -525,7 +525,7 @@ Reached from the ⋯ profile menu (Profile v2). Edit profile; Account and sign-i
 - **Always sent, can't be turned off:** sign-in codes, account emails (like deletion) and safety emails.
 - Every email has a one-tap unsubscribe link that turns off that email type.
 
-**Manage stacks: retired by Profile v2.** Remove the screen and its links after the replacement profile/Stack actions and editor return paths work. Existing bookmarks get a safe owner-profile destination. Do not remove functioning actions early.
+**Manage stacks: retired by Profile v2 (Dec 3).** The screen and its links are gone. An old `/settings/stacks` link opens the matching profile list in its place: Drafts for `?filter=drafts`, Private & Invite Only for `private` or `unlisted`, otherwise Stacks.
 
 **Test examples.**
 
@@ -781,14 +781,14 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Repost sheet | Flow 5 | None |
 | Remix sheet | Flow 8 | None |
 | Send sheet | Flow 9 | Who appears as a recipient (Proposed default: mutual follows). |
-| Own profile (⋯ menu, Stacks ▾, Saved, Reposts, Drafts ▾, Connect, hold/Select/confirm) | Flow 8; Profile v2 | Implementation queued; see profile-v2-plan.md |
-| Public profile (Public Stacks, Connect) | Flow 8 | Profile v2 queued |
-| Another user's profile (⋯, Follow, Stacks, Connect) | Flow 8 | Profile v2 queued |
+| Own profile (⋯ menu, Stacks ▾, Saved, Reposts, Drafts ▾, Connect, hold/Select/confirm) | Flow 8; Profile v2 | Built (P1–P10); see profile-v2-plan.md |
+| Public profile (Public Stacks, Connect) | Flow 8 | Built (P9) |
+| Another user's profile (⋯, Follow, Stacks, Connect) | Flow 8 | Built (P9, Dec 3 view) |
 | Private-answer warning sheet | Flow 9 | None |
-| Connect tab | Flow 8 | Profile v2 queued |
-| Profile menu ⋯ and separate share card (owner settings/logout; visitor Share/Block/Report) | Flow 8 | Profile v2 queued |
+| Connect tab | Flow 8 | Built (P2/P3, P9) |
+| Profile menu ⋯ and separate share card (owner settings/logout; visitor Share/Block; Report later) | Flow 8 | Built (P1, P9); Report is its own step |
 | Block confirm | Flow 8 | None |
-| Report menu and Report sheet (form, sent, already reported) | Flow 8 | Review and moderation tools are out of scope for v1. |
+| Report menu and Report sheet (form, sent, already reported) | Flow 8 | Not built yet (its own step); review and moderation tools are out of scope for v1. |
 | Edit profile, photo menu, Move and scale | Flow 8 | None |
 | Edit links | Flow 8 | None |
 | Settings and privacy | Flow 8 | Help center and Terms and privacy: designed (in-app screens; placeholder legal wording). |

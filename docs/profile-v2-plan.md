@@ -363,6 +363,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Checks:** AC-10.1–10.4, seven→six after unsaving, zero matches, hidden visitor search, query retained while filtering yields fewer than seven, unsave failure restores tile, stable account-scoped preference. Test search with pagination/limits so a match outside the loaded subset is not silently omitted. Integrate the confirmed Select-all search scope with P7; use actual result IDs, not all owner IDs.
 
+**Status: delivered (P11 check, Dec 3).** Search and Saved unsave shipped with P5b in PR #93 (`profile-tabs` S-1, S-2); Select all on search matches shipped with P7 in PR #97 (`profile-select` SEL-3). Nothing left to build.
+
 ### P9 — Visitor profile
 
 **Outcome:** signed-out and other signed-in viewers see Public pinned-first Stacks and Connect, plus Follow and ⋯ Share/Block/Report. Depends on P1–P4a, P5a and the required Report foundation. No owner actions, Reposts tab, Saved or Drafts.
@@ -421,6 +423,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 **Outcome:** docs, implementation and tests describe the same profile; source screenshots remain traceable. P11's import/spec/plan work is prepared here, while each application slice and all device checks are pending.
 
 **Checks:** cross-reference each source P1–P13 and AC to the slice above. Run the final relevant browser/DB checks on production's PostgREST version; keep test-target guards. Record actual iOS Safari and Android Chrome, safe areas, hold versus scroll, keyboard/screen reader, Reduce Motion and bulk-delete error recovery separately. Leave real-device results pending until performed. Do not label unavailable device checks passed.
+
+**Status: done Dec 3 (branch `p11-reconcile`).** The spec's Flow 8, its Back rule and coverage table, `user-flows/profile.md` and `edit-stack.md` follow the built profile (the Dec 1 menu decision, counts off by default, the Buckets "coming soon" tab, the Dec 3 visitor view, No links yet for visitors, Report as its own step, Manage stacks retired, Back closing Share and sign-in sheets). The checklist marks P5a–P10 and P12 done with PRs and checks, and traces every source task and AC to its slice and checks, with agreed deviations. Seventeen styles left unused by earlier slices are removed. Real-device validation stays pending: the owner's phone checks passed for every slice, but device, OS and browser versions and the separate safe-area, hold-versus-scroll, VoiceOver, Reduce Motion and bulk-delete-recovery checks weren't recorded. The local test environment runs PostgREST 14.5, as production does.
 
 ## Test and release discipline
 
