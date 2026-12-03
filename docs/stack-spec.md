@@ -619,8 +619,9 @@ Define these once (CSS custom properties or a theme file) and never hard-code th
 | --- | --- | --- |
 | `ink` | `oklch(22% 0.04 300)` | Borders, hard shadows, primary dark buttons, body text on light |
 | `ink-strong` | `oklch(15% 0.05 300)` | Big titles |
-| `cream` | `oklch(98% 0.02 95)` | App background, text on dark buttons |
-| `paper` | `oklch(100% 0 0)` | Cards, inputs, sheets' inner cards |
+| `cream` | `oklch(98% 0.02 95)` (about #FCF9EA; agreed Dec 3) | App background on every screen and the browser bar, text on dark buttons |
+| `paper` | `oklch(99.5% 0.01 95)` (about #FFFEF6; agreed Dec 3) | Inside Stacks: feed cards, profile and Explore tiles, the Stack page, the editor's picks |
+| `white` | `oklch(100% 0 0)` | Menus, search boxes and sheets' inner cards |
 | `surface-muted` | `oklch(94.5% 0.025 95)` | Settings groups, grouped rows, info notes |
 | `text-muted` | `oklch(42% 0.035 300)` to `oklch(47% 0.035 300)` | Subheadings, meta, handles |
 | `divider` | `oklch(92% 0.02 95)` | 1 px row dividers |

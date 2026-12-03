@@ -253,21 +253,21 @@ for (const p of ["/", "/explore", `/explore?q=${encodeURIComponent(W)}`, `/${han
 check("11. On a 320 px phone none of these pages scroll sideways", wide.length === 0, wide.join(" "));
 await shot(np, "explore-320");
 
-// 12. The app's backgrounds are the design's warm off-white and cream, not pure white or grey (agreed Nov 28).
+// 12. The app's backgrounds: the page in cream, the inside of Stacks in a lighter cream (agreed Dec 3; Nov 28 before).
 const bgOf = (pg, sel) => pg.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
 await page.goto(APP + "/");
 await page.locator("[class*=feedScroll]").waitFor();
 const feedRail = await bgOf(page, "[class*=feedScroll]");
 const feedHeader = await bgOf(page, "header");
-const paper = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+const [page_, paper] = await page.evaluate(() => ["--bg", "--paper"].map((v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()));
 await page.goto(APP + `/${handleA}`);
 const grid = await bgOf(page, "[class*=userGrid]");
 const theme = await page.locator('meta[name="theme-color"]').getAttribute("content");
-const cream = (c) => /lab\(97\.8|0\.98 0\.02 95/.test(c);
+const cream = (c) => /lab\(97\.8|0\.98 0\.02 95|98% 0\.02 95/.test(c);
 check(
-  "12. Backgrounds as in the design: the app's paper oklch(99.5% 0.01 95); the feed, its header and profile grids in cream oklch(98% 0.02 95); the browser bar #fffef6",
-  /lab\(99\.48|99\.5% 0\.01 95|0\.995 0\.01 95/.test(paper) && cream(feedRail) && cream(feedHeader) && cream(grid) && theme === "#fffef6",
-  JSON.stringify({ paper, feedRail, feedHeader, grid, theme }),
+  "12. Backgrounds as agreed Dec 3: the page (--bg), the feed, its header and profile grids in cream oklch(98% 0.02 95); inside Stacks (--paper) oklch(99.5% 0.01 95); the browser bar #fcf9ea",
+  cream(page_) && /lab\(99\.48|99\.5% 0\.01 95|0\.995 0\.01 95/.test(paper) && cream(feedRail) && cream(feedHeader) && cream(grid) && theme === "#fcf9ea",
+  JSON.stringify({ page: page_, paper, feedRail, feedHeader, grid, theme }),
 );
 await shot(page, "profile-cream");
 
