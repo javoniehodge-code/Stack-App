@@ -1,4 +1,4 @@
-// Back closes Share and sign-in sheets (docs/profile-v2-plan.md, BK-1 to BK-3): on the feed and a Stack page the share
+// Back closes Share and sign-in sheets (docs/profile-v2-plan.md, BK-1 to BK-7): on the feed and a Stack page the share
 // sheet closes with Back, Escape and the blank space beside the pages, staying put; signed out, a sign-in sheet closes
 // with Back and Escape on the profile; signing up from it completes the follow with no extra step, and Back while
 // Create account is saving keeps the sheet.
@@ -196,11 +196,39 @@ check(
   JSON.stringify(b2),
 );
 
+// BK-4: profiles whose handles start like the editor's routes (newyork, createlists) keep the sign-in sheet's Back.
+const b4 = {};
+for (const pre of ["new", "create"]) {
+  const id = crypto.randomUUID(), handle = `${pre}${RUN}`.slice(0, 30);
+  created.push(`sheets.${RUN}.${pre}@stack.test`);
+  psql(`insert into auth.users (id, email) values ('${id}', 'sheets.${RUN}.${pre}@stack.test')`, false);
+  psql(`insert into public.profiles (id, handle, name) values ('${id}', '${handle}', 'Edge ${pre}') on conflict (id) do update set handle = excluded.handle, name = excluded.name`, false);
+  await page.goto(APP + "/" + handle);
+  await page.getByRole("tablist", { name: "Profile" }).waitFor();
+  await page.waitForTimeout(500);
+  const i = await idx();
+  await follow().click();
+  await signInSheet().waitFor();
+  await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  const shut = await gone(signInSheet());
+  await page.waitForTimeout(400);
+  b4[pre] = { handle, shut, at: where(), steps: (await idx()) - i };
+}
+check(
+  "BK-4. On profiles whose handles start like the editor's routes (new…, create…), Back closes the sign-in sheet and stays on the profile with no extra history step",
+  ["new", "create"].every((k) => b4[k].shut && b4[k].at === "/" + b4[k].handle && b4[k].steps === 0),
+  JSON.stringify(b4),
+);
+await page.goto(APP + "/" + handleO);
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await page.waitForTimeout(500);
+
 // BK-3: sign up from that sheet; Back while Create account is saving keeps it; then the follow is done, no extra step.
 const b3 = {};
 {
   const email = `sheets.${RUN}.s@stack.test`;
   created.push(email);
+  b3.i = await idx();
   await follow().click();
   await signInSheet().click();
   await page.getByLabel("Email address").fill(email);
@@ -227,7 +255,7 @@ const b3 = {};
   await page.unroute("**/rest/v1/rpc/create_profile");
   await page.waitForTimeout(2000);
   const uidS = sql(`select id from auth.users where email = '${email}'`);
-  b3.after = { at: where(), steps: (await idx()) - iP, follows: sql(`select count(*) from public.follows where follower_id = '${uidS}' and followee_id = '${uidO}'`), button: await follow().innerText() };
+  b3.after = { at: where(), steps: (await idx()) - b3.i, follows: sql(`select count(*) from public.follows where follower_id = '${uidS}' and followee_id = '${uidO}'`), button: await follow().innerText() };
   await page.goBack({ waitUntil: "commit" }).catch(() => {});
   await page.waitForTimeout(1200);
   b3.leave = { at: where() };
@@ -236,6 +264,102 @@ check(
   "BK-3. Back while Create account is saving keeps the sheet; once saved the sheet closes, the follow is done (Following), no extra history step remains and one more Back leaves the profile",
   b3.keptWhileSaving.sheet && b3.keptWhileSaving.at === "/" + handleO && b3.closed && b3.after.at === "/" + handleO && b3.after.steps === 0 && b3.after.follows === "1" && b3.after.button === "Following" && b3.leave.at !== "/" + handleO,
   JSON.stringify(b3),
+);
+
+// BK-5 to BK-7, signed in as S (from BK-3) with one Public Stack: Profile › hold › Share, Manage stacks › Share and
+// your profile's ⋯ › Share profile close with Back and Escape where they were opened, with no history step left and
+// focus back on what opened them.
+const uidS = sql(`select id from auth.users where email = 'sheets.${RUN}.s@stack.test'`);
+psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uidS}', 'Mine ${RUN}', '[{"label":null,"lines":[${line("My pick")}]}]', 'published', 'public', 1, now())`,
+  false,
+);
+const tileOf = () => page.locator("[data-tile-id]", { hasText: `Mine ${RUN}` }).first();
+async function holdTile() {
+  await tileOf().scrollIntoViewIfNeeded();
+  const b = await tileOf().boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+}
+const focusTile = () => page.evaluate(() => !!document.activeElement?.closest("[data-tile-id]"));
+const b5 = {};
+await page.goto(APP + "/profile");
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await page.waitForTimeout(600);
+const i5 = await idx();
+// Put things back where they were if a round left Profile (or left the sheet open), so the next round runs.
+const back5 = async () => {
+  await page.goto(APP + "/profile");
+  await page.getByRole("tablist", { name: "Profile" }).waitFor();
+  await page.waitForTimeout(600);
+};
+for (const how of ["back", "escape", "blank"]) {
+  await holdTile();
+  await page.getByRole("dialog", { name: `Actions for Mine ${RUN}` }).getByRole("button", { name: /Share/ }).click();
+  await shareDlg().waitFor();
+  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  else if (how === "escape") await page.keyboard.press("Escape");
+  else await blankBesidePages();
+  const shut = await gone(shareDlg());
+  await page.waitForTimeout(400);
+  b5[how] = { shut, at: where(), steps: (await idx()) - i5, focus: await focusTile().catch(() => false) };
+  if (b5[how].at !== "/profile" || !shut) await back5();
+}
+check(
+  "BK-5. Profile › hold a Stack › Share: Back, Escape and the blank space close the share sheet on Profile, no extra history step, focus back on the tile",
+  ["back", "escape", "blank"].every((k) => b5[k].shut && b5[k].at === "/profile" && b5[k].steps === 0 && b5[k].focus),
+  JSON.stringify(b5),
+);
+
+const b6 = {};
+await page.goto(APP + "/settings/stacks");
+const manageShare = page.getByRole("button", { name: `Share Mine ${RUN}` });
+await manageShare.waitFor({ timeout: 10000 });
+await page.waitForTimeout(500);
+const i6 = await idx();
+for (const how of ["back", "escape"]) {
+  await manageShare.click();
+  await shareDlg().waitFor();
+  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  else await page.keyboard.press("Escape");
+  const shut = await gone(shareDlg());
+  await page.waitForTimeout(400);
+  b6[how] = { shut, at: where(), steps: (await idx()) - i6, focus: await focusIs(`Share Mine ${RUN}`).catch(() => false) };
+  if (b6[how].at !== "/settings/stacks" || !shut) {
+    await page.goto(APP + "/settings/stacks");
+    await manageShare.waitFor();
+  }
+}
+check(
+  "BK-6. Manage stacks › Share: Back and Escape close the share sheet there, no extra history step, focus back on Share",
+  ["back", "escape"].every((k) => b6[k].shut && b6[k].at === "/settings/stacks" && b6[k].steps === 0 && b6[k].focus),
+  JSON.stringify(b6),
+);
+
+const b7 = {};
+await page.goto(APP + "/profile");
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await page.waitForTimeout(600);
+const i7 = await idx();
+const profileShare = () => page.getByRole("dialog", { name: "Share profile" });
+for (const how of ["back", "escape"]) {
+  await page.getByRole("button", { name: "Profile menu" }).click();
+  await page.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: /Share profile/ }).click();
+  await profileShare().waitFor();
+  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  else await page.keyboard.press("Escape");
+  const shut = await gone(profileShare());
+  await page.waitForTimeout(400);
+  b7[how] = { shut, at: where(), steps: (await idx()) - i7, focus: await focusIs("Profile menu").catch(() => false) };
+  if (b7[how].at !== "/profile" || !shut) await back5();
+}
+check(
+  "BK-7. Your profile's ⋯ › Share profile: Back and Escape close the share card on Profile, no extra history step, focus back on ⋯",
+  ["back", "escape"].every((k) => b7[k].shut && b7[k].at === "/profile" && b7[k].steps === 0 && b7[k].focus),
+  JSON.stringify(b7),
 );
 
 await browser.close();

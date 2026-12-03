@@ -88,8 +88,9 @@ export default function AuthSheet({
   // steps back over that entry before the pending action runs (`leaving`), so no step is left behind. Back while
   // Create account is saving puts the entry back and keeps the sheet.
   const leaving = useRef(false);
-  // Not in the editor: it has its own Back rules (create flow v4), which a step back from here would set off.
-  const [ownBack] = useState(() => !/^\/(new|create|drafts\/)/.test(window.location.pathname));
+  // Not in the editor (/new, /create, /drafts/{id}): it has its own Back rules (create flow v4), which a step back
+  // from here would set off. Only those exact routes: a profile such as /newyork or /createlists is not the editor.
+  const [ownBack] = useState(() => !isEditorPath(window.location.pathname));
   const backClose = useBackClose("authSheet", () => {
     if (leaving.current) return;
     if (committing.current) {
@@ -550,3 +551,6 @@ export default function AuthSheet({
     </div>
   );
 }
+
+/** The editor's routes: /new, /create (?edit=…) and /drafts/{id}. */
+export const isEditorPath = (path: string) => path === "/new" || path === "/create" || /^\/drafts\/[^/]+$/.test(path);

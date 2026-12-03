@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { FOCUSABLE } from "@/components/AuthSheet";
+import BackOverlay from "@/components/BackOverlay";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { fetchMyBlocks } from "@/lib/blocks";
 import { createClient } from "@/lib/supabase/client";
@@ -218,7 +219,11 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
           </div>
         </div>
       )}
-      {sharing && <ProfileShareSheet profile={profile} stackCount={publicCount} onClose={() => setSharing(false)} />}
+      {sharing && (
+        <BackOverlay name="profileShare" onClosed={() => setSharing(false)} returnTo={button}>
+          {(close) => <ProfileShareSheet profile={profile} stackCount={publicCount} onClose={() => close()} />}
+        </BackOverlay>
+      )}
       {editing && <EditProfileSheet onClose={() => setEditing(false)} />}
     </>
   );
