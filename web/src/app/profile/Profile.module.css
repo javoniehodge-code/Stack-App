@@ -17,21 +17,6 @@
   text-decoration: underline;
 }
 
-.tabs {
-  display: flex;
-  gap: 22px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tab {
-  flex-shrink: 0;
-  padding-bottom: 10px;
-  font-size: 12.5px;
-  font-weight: 600;
-  border-bottom: 2px solid transparent;
-}
-
 /* Signed-out prompt */
 .gate {
   flex: 1;
@@ -70,17 +55,7 @@
   text-align: center;
 }
 
-
-
-
-
 /* Saved */
-
-
-
-
-
-
 
 /* Edit profile: bio counter and social links */
 .bioLabelRow {
@@ -95,79 +70,6 @@
   color: var(--muted-56);
 }
 
-/* Edit profile: "Show followers and following" switch */
-
-
-
-
-
-
-
-.socialHint {
-  font-size: 12.5px;
-  color: var(--muted-62);
-  line-height: 1.45;
-  margin-bottom: 14px;
-}
-
-.socialFields {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.socialField {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--paper);
-  border: 1px solid var(--line-2);
-}
-
-.socialField:focus-within {
-  border-color: var(--accent);
-}
-
-.socialIcon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--line-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.socialBody {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.socialName {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted-56);
-  margin-bottom: 2px;
-}
-
-.socialBody input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 14px;
-  color: var(--text);
-  padding: 0;
-}
-
 .signOut {
   display: block;
   width: 100%;
@@ -176,28 +78,6 @@
   font-size: 13px;
   color: oklch(56% 0.18 27);
   margin-top: 8px;
-}
-
-.typeChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.typeChip {
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--line-3);
-  color: oklch(28.6% 0.006 80);
-}
-
-.typeChipOn {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
 }
 
 /* Profile layout: a fixed bar, then one scrolling column */
@@ -227,7 +107,6 @@
 .wordmarkDot {
   color: oklch(55% 0.22 350);
 }
-
 
 .scroll {
   flex: 1;
@@ -346,30 +225,6 @@
   margin-top: 14px;
 }
 
-
-.outline {
-  border: 1px solid var(--handle);
-  color: var(--text);
-}
-
-.chevron,
-.chevronOpen {
-  transition: transform 0.15s;
-}
-
-.chevronOpen {
-  transform: rotate(180deg);
-}
-
-
-
-
-
-
-
-
-
-
 .footer {
   margin-top: 12px;
   padding: 22px 20px 28px;
@@ -383,12 +238,6 @@
   color: var(--accent);
   font-weight: 600;
 }
-
-
-
-
-
-
 
 /* "@" before the username in Edit profile */
 .handleField {
