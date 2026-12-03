@@ -708,7 +708,7 @@ await settle();
   const onOwner = /1\s*Stack\b/.test(text) && /0\s*Followers/.test(text) && /0\s*Following/.test(text);
   await shot(page, "p1c-header-on");
   await visit();
-  const onVisitor = /1\s*Stacks/.test(await visitor.locator("main").first().innerText());
+  const onVisitor = /1\s*Stack\b/.test(await visitor.locator("main").first().innerText());
   await visitor.getByRole("link", { name: /Followers/ }).click();
   const list = await visitor.waitForURL(/\/followers/, { timeout: 10000 }).then(() => true).catch(() => false);
   await ctxV.close();

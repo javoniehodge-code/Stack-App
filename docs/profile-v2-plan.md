@@ -379,6 +379,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - VP-5 (AC-3.2): Connect lists the person's links, opening them in a new tab; with no links it says "No links yet" (no Edit links for visitors).
 - VP-6: the owner's own profile is unchanged; `/u/{handle}` still forwards to `/{handle}`; an unknown handle is still not found; a blocked or blocking account keeps today's behaviour.
 
+**Status: P9 built Dec 3 (branch `p9-visitor`, no database change).** Also removed: the visitor's share arrow, Connect ▾, Reposts tab and tile save button (and their unused styles); the page no longer reads reposts. "1 Stack" and "1 Follower" for everyone. `profile-visitor.e2e.mjs` 6/6; profile-tabs 47/47 (V, EL-11 and C-2 follow the new view), profile-menu 17/17 (P1a-V now checks ⋯), cards 22, published 9/9, profile-pins 5/5, back 16/16, links 9/9, explore 22. Phone check, then the full set (navigation change).
+
 ### P10 — Retire Manage stacks and superseded paths
 
 **Outcome:** every create/edit/profile/settings flow lands at a working destination with no link to obsolete management. Depends on P5–P9 replacement actions and P7 atomic deletion. Remove ManageScreen and links, the old reorder/feature UI and unused callers; retire legacy writer capability without deleting required historical sort data. Existing `/settings/stacks` bookmarks receive a deliberate safe redirect to the relevant owner-profile list, including drafts, rather than a dead page.
