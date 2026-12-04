@@ -1,6 +1,6 @@
 // Page scrolling (docs/profile-v2-plan.md › Mobile space and scrolling, PS-1, PS-2, PS-4 and PS-5; PS-3 is in cards 13 and
 // explore 17): the browse screens scroll as the page with their headers scrolling away, the bar, sheets and toasts
-// stay on the screen, the editor and a Stack's page keep their full-screen layout, cream to every edge.
+// stay on the screen, the editor keeps its full-screen layout (the Stack page: stack-page.e2e.mjs), cream to every edge.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (page.<run>.*@stack.test) and their data, and removes them.
 //
@@ -238,8 +238,8 @@ for (const [k, p] of [["editor", "/new"], ["stack", null]]) {
   ps4[k] = await page.evaluate(() => ({ page: !!document.querySelector("[data-page]"), docScrolls: document.documentElement.scrollHeight > innerHeight + 1, path: location.pathname }));
 }
 check(
-  "PS-4. The editor and a Stack's page keep their full-screen layout: the page itself doesn't scroll",
-  !ps4.editor.page && !ps4.editor.docScrolls && !ps4.stack.page && !ps4.stack.docScrolls && ps4.stack.path !== "/",
+  "PS-4. The editor keeps its full-screen layout (the page itself doesn't scroll); a Stack's page scrolls as the page since PR 3 (stack-page.e2e.mjs)",
+  !ps4.editor.page && !ps4.editor.docScrolls && ps4.stack.page && ps4.stack.path !== "/",
   JSON.stringify(ps4),
 );
 

@@ -3,12 +3,10 @@
 import { usePathname } from "next/navigation";
 import styles from "./AppShell.module.css";
 
-/** The screens that scroll as the page (Dec 4): Home, Explore, Profile, someone's profile, Inbox, Settings and follow
- * lists. The editor and the Stack page keep their own full-screen layout. */
+/** The screens that scroll as the page (Dec 4): every screen but the editor (/create, /new, /drafts/…), which keeps its
+ * own full-screen layout. The Stack page joined in PR 3. */
 export function scrollsAsPage(path: string) {
-  if (path === "/" || /^\/(explore|profile|notifications|settings)(\/|$)/.test(path) || path.startsWith("/u/")) return true;
-  // Someone's profile at /{username}.
-  return /^\/[^/]+$/.test(path) && !/^\/(create|new)$/.test(path);
+  return !/^\/(create|new|drafts)(\/|$)/.test(path);
 }
 
 /**

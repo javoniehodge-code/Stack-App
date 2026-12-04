@@ -515,7 +515,7 @@ check(
 
 // 14. iPhone fit: the narrowest iPhone (320 wide) with Safari's toolbar showing (460 tall). The Stack page and
 //     Finalize's card (V5) fit without zooming out: nothing wider than the screen, Follow inside the card, the bottom
-//     bar fully on screen, the picks scroll inside the card, and the tag filter stays pinned while they do.
+//     bar fully on screen, the page scrolls (Dec 4, PR 3), and the tag filter stays pinned at the top while it does.
 const phone = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: 320, height: 460 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
 const iphone = await phone.newPage();
 const fit = (pg) =>
@@ -554,18 +554,18 @@ for (const path of pages14) {
   await iphone.goto(APP + path);
   await iphone.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
   const f = await fit(iphone);
-  const body = iphone.locator("[class*=pmBody]");
-  const scrolls = await body.evaluate((el) => {
-    const before = el.scrollTop;
-    el.scrollTop = el.scrollHeight;
-    return el.scrollHeight > el.clientHeight && el.scrollTop > before;
+  // The Stack page scrolls as the page (Dec 4, PR 3): the tag filter pins to the top of the screen.
+  const scrolls = await iphone.evaluate(() => {
+    const before = window.scrollY;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return document.documentElement.scrollHeight > innerHeight && window.scrollY > before;
   });
   await iphone.waitForTimeout(200);
   const pinned = await iphone.evaluate(() => {
-    const flt = document.querySelector("[class*=pmFilter]"), body = document.querySelector("[class*=pmBody]");
+    const flt = document.querySelector("[class*=pmFilter]");
     if (!flt) return "no filter";
-    const fb = flt.getBoundingClientRect(), bb = body.getBoundingClientRect();
-    return Math.abs(fb.top - bb.top) < 1.5 && [...flt.querySelectorAll("button")].every((c) => c.getBoundingClientRect().top >= bb.top - 0.5);
+    const fb = flt.getBoundingClientRect();
+    return Math.abs(fb.top) < 1.5 && [...flt.querySelectorAll("button")].every((c) => c.getBoundingClientRect().top >= -0.5);
   });
   // The own Stack has tags, so its filter must be there and pinned.
   const own = path === `/s/${id}`;

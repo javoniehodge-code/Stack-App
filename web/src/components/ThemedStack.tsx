@@ -71,7 +71,7 @@ export function ThemedStack({
   const activeName = active ? tagText(present.find((tag) => tagKey(tag) === active)!) : "";
 
   return (
-    <div className={t.pmScreen} style={{ background: color }} data-bottom={atBottom || undefined}>
+    <div className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined}>
       <div className={t.pmWallLong} aria-hidden>
         {Array(240).fill(emoji).join("")}
       </div>

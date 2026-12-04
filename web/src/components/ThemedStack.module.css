@@ -498,3 +498,91 @@
   color: oklch(47.1% 0.035 300);
   overflow-wrap: anywhere;
 }
+
+/* The Stack page scrolls as the page (Dec 4, PR 3). It opens looking as before; once you scroll, the card grows to its
+   full length, still a card in its coloured frame. Back and ⋯ scroll away; the action bar stays at the bottom of the
+   screen, as the card's bottom edge, with the frame below it. At least one screen tall, so a short Stack still fills it. */
+[data-page] .pmScreen {
+  flex: 1 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+}
+/* The emoji wallpaper stays behind the card while it scrolls. */
+[data-page] .pmWallLong {
+  position: fixed;
+  max-width: 440px;
+  margin-inline: auto;
+  overflow: hidden;
+}
+/* The frame's colour under the status bar, and below the pinned action bar. */
+[data-page] .pmScreen::before,
+[data-page] .pmScreen::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  max-width: 440px;
+  margin-inline: auto;
+  background: inherit;
+  z-index: 3;
+  pointer-events: none;
+}
+[data-page] .pmScreen::before {
+  top: 0;
+  height: var(--safe-top, 0px);
+  z-index: 10;
+}
+[data-page] .pmScreen[data-bottom]::after {
+  bottom: 0;
+  height: calc(14px + var(--safe-bottom, 0px));
+}
+[data-page] .pmCardWrap {
+  flex: 1 0 auto;
+  z-index: auto;
+}
+/* The frame's colour behind the bar's rounded bottom corners (the card carries on under them while it scrolls). */
+[data-page] .pmScreen[data-bottom] .pmCardWrap::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  max-width: 440px;
+  margin-inline: auto;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  height: 26px;
+  background: var(--frame);
+  z-index: 3;
+  pointer-events: none;
+}
+/* No clipping (it would stop the bar sticking): the band rounds its own top corners instead. */
+[data-page] .pmCard {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+[data-page] .pmCard > .pmBand {
+  border-radius: 22px 22px 0 0;
+}
+[data-page] .pmBody {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+/* The bar draws the card's bottom edge itself (border, rounded corners, shadow), over the card's own, so it looks the
+   same pinned to the screen and at the end of the Stack. */
+[data-page] .pmBar {
+  position: sticky;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  z-index: 4;
+  margin: 0 -2px -2px;
+  height: 54px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  border-top: 1px solid oklch(91.2% 0.025 95);
+  border-radius: 0 0 24px 24px;
+  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
+}
+/* The tag filter pins to the top of the screen, clear of the status bar. */
+[data-page] .pmFilter {
+  top: var(--safe-top, 0px);
+  z-index: 2;
+}

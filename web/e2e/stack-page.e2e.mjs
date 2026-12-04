@@ -1,0 +1,248 @@
+// The Stack page as a scrolling page (docs/profile-v2-plan.md › Mobile space and scrolling, SP-1 to SP-4): it opens as
+// before; scrolling moves the page and the card grows to its full length inside its frame; Back and ⋯ scroll away and
+// the action bar stays at the bottom of the screen as the card's bottom edge.
+// Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
+// other runners. It writes only to the accounts it creates (sp.<run>.*@stack.test) and their data, and removes them.
+//
+//   APP_URL API_URL MAILPIT_URL ANON_KEY TEST_DB TEST_ENV_TOKEN [SHOTS=<dir>]  node web/e2e/stack-page.e2e.mjs
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { verifyTestDatabase } from "./test-target.mjs";
+
+const refuse = (why) => {
+  console.error(`refusing to run: ${why}`);
+  process.exit(2);
+};
+const env = (k) => process.env[k] || refuse(`set ${k}`);
+const APP = env("APP_URL"), API = env("API_URL"), MAIL = env("MAILPIT_URL"), DB = env("TEST_DB"), TOKEN = env("TEST_ENV_TOKEN");
+const SHOTS = process.env.SHOTS || "";
+const RUN = Date.now().toString(36);
+
+const psql = (q, readOnly) =>
+  execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
+    encoding: "utf8",
+    env: { ...process.env, PGOPTIONS: readOnly ? "-c default_transaction_read_only=on" : "" },
+  }).trim();
+const sql = (q) => psql(q, true);
+
+for (const u of [APP, API, MAIL]) if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) refuse(`${u} isn't local`);
+verifyTestDatabase({ conn: DB, token: TOKEN, read: sql, refuse });
+if (!(await fetch(`${MAIL}/api/v1/info`).then((r) => r.ok).catch(() => false))) refuse("MAILPIT_URL isn't a Mailpit inbox");
+if (sql("select to_regprocedure('public.delete_stacks(uuid[],text,uuid)') is not null") !== "t") refuse("the bulk_delete migration isn't applied");
+console.log(`target verified: ${new URL(APP).host}, database ${sql("select current_database()")}`);
+
+const created = [];
+const cleanup = () => {
+  if (created.length) psql(`delete from auth.users where email in (${created.map((e) => `'${e}'`).join(",")})`, false);
+  console.log(`cleaned up ${created.length} accounts created by this run`);
+};
+process.on("uncaughtException", (e) => {
+  console.error(e);
+  try {
+    cleanup();
+  } finally {
+    process.exit(1);
+  }
+});
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(!!ok);
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+};
+
+async function latestCode(email, after) {
+  for (let i = 0; i < 40; i++) {
+    const r = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+    const m = (r.messages || []).find((x) => new Date(x.Created).getTime() > after);
+    if (m) return ((await (await fetch(`${MAIL}/api/v1/message/${m.ID}`)).json()).Text.match(/\b(\d{6})\b/) || [])[1];
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no email for ${email}`);
+}
+async function signUp(page, tag) {
+  const email = `sp.${RUN}.${tag}@stack.test`;
+  created.push(email);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await page.getByLabel("Display name").fill(`Stack ${tag.toUpperCase()}`);
+  await page.getByLabel("Username").fill(`s${RUN}${tag}`.slice(0, 30));
+  await page.getByText("✓ Available").waitFor();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  return sql(`select id from auth.users where email = '${email}'`);
+}
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const browser = await chromium.launch();
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const ctx = await browser.newContext(phone);
+const page = await ctx.newPage();
+const uid = await signUp(page, "a");
+const shot = async (name) => SHOTS && (await page.screenshot({ path: `${SHOTS}/${name}.png` }));
+const settle = () => page.waitForTimeout(600);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+
+
+
+// Enough to scroll everywhere: 14 Public Stacks (the feed and Profile), 12 drafts, a follow and 28 likes and saves in the Inbox.
+const line = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"format":"num"}`;
+for (let i = 1; i <= 14; i++)
+  psql(
+    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Feed ${i} ${RUN}', '[{"label":null,"lines":[${line("One")},${line("Two")},${line("Three")}]}]', 'published', 'public', 3, now() - interval '${i} minutes')`,
+    false,
+  );
+for (let i = 1; i <= 12; i++) psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.randomUUID()}', '${uid}', '{"v":2,"title":"Draft ${i} ${RUN}","sections":[]}', 'build')`, false);
+const uidB = crypto.randomUUID();
+created.push(`sp.${RUN}.b@stack.test`);
+psql(`insert into auth.users (id, email) values ('${uidB}', 'sp.${RUN}.b@stack.test')`, false);
+psql(`insert into public.profiles (id, handle, name) values ('${uidB}', 's${RUN}b', 'Stack B') on conflict (id) do update set handle = excluded.handle`, false);
+psql(`insert into public.follows (follower_id, followee_id) values ('${uidB}', '${uid}')`, false);
+psql(
+  `insert into public.notifications (recipient_id, actor_id, type, stack_id, created_at) select '${uid}', '${uidB}', t, s.id, now() - interval '1 minute' from public.stacks s, unnest(array['like', 'save']) t where s.author_id = '${uid}'`,
+  false,
+);
+
+const handle = `s${RUN}a`;
+// A long Stack (15 picks with notes) and a one-pick Stack.
+const longLines = Array.from({ length: 15 }, (_, i) => `{"id":"${crypto.randomUUID()}","text":"Spot ${i + 1}","note":"Order the cortado and sit by the window in the morning.","link":null,"format":"num"}`).join(",");
+const longId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Long ${RUN}', '[{"label":null,"lines":[${longLines}]}]', 'published', 'public', 15, now()) returning id`,
+  false,
+).split("\n")[0];
+const shortId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Short ${RUN}', '[{"label":null,"lines":[${line("Only one")}]}]', 'published', 'public', 1, now() - interval '1 hour') returning id`,
+  false,
+).split("\n")[0];
+
+const measure = (pg) =>
+  pg.evaluate(() => {
+    const r = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) };
+    };
+    const boxes = [...document.querySelectorAll("main *")].filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 4 && el.clientHeight > 200);
+    const back = [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Back");
+    const bb = back?.getBoundingClientRect();
+    return {
+      y: Math.round(scrollY),
+      room: document.documentElement.scrollHeight - innerHeight,
+      innerBoxes: boxes.length,
+      h: innerHeight,
+      back: bb ? Math.round(bb.bottom) : null,
+      band: r("[class*=pmCard] > [class*=pmBand]"),
+      card: r("[class*=pmCard]"),
+      bar: r("[class*=pmBar]"),
+      meta: r("[class*=pmMeta]"),
+    };
+  });
+
+// SP-1 and SP-2: the long Stack, at the top, scrolled, at the end.
+await page.goto(APP + `/s/${longId}`);
+await page.locator("[class*=pmPicks]").waitFor();
+await page.waitForTimeout(800);
+const top = await measure(page);
+await shot("sp-1-top");
+await page.evaluate(() => window.scrollTo(0, 500));
+await page.waitForTimeout(300);
+const mid = await measure(page);
+await shot("sp-2-mid");
+// The bar's buttons work while it's pinned: Like.
+await page.getByRole("button", { name: "Like", exact: true }).click();
+await page.getByRole("button", { name: "Unlike", exact: true }).waitFor({ timeout: 5000 }).catch(() => {});
+const liked = await page.getByRole("button", { name: "Unlike", exact: true }).isVisible();
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+await page.waitForTimeout(300);
+const end = await measure(page);
+await shot("sp-2-end");
+// Behind the bar's rounded bottom corners: a strip of the frame's colour, pinned just above the bottom margin.
+const cornerFrame = await page.evaluate(() => {
+  const wrap = document.querySelector("[class*=pmCardWrap]"), screen = document.querySelector("[class*=pmScreen]");
+  const f = getComputedStyle(wrap, "::after"), bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
+  return f.position === "fixed" && f.backgroundColor === getComputedStyle(screen).backgroundColor && parseFloat(f.height) >= 24 && Math.round(innerHeight - parseFloat(f.bottom)) === Math.round(bar.bottom);
+});
+check(
+  "SP-1. A long Stack opens as before: Back above the card, the band at its top, and the action bar on the card's bottom edge 14 px above the bottom of the screen",
+  top.y === 0 && top.back > 0 && top.band && top.band.top > top.back && top.bar.bottom === top.h - 14 && top.room > 400,
+  JSON.stringify(top),
+);
+check(
+  "SP-2. Scrolling moves the page (no box inside it scrolls); Back and the band scroll away; the bar stays at the bottom and works; at the end the date sits above the bar, the frame shows under the bar's corners",
+  mid.y === 500 && mid.innerBoxes === 0 && mid.back < 0 && mid.band.bottom < 0 && mid.bar.bottom === mid.h - 14 && liked &&
+    end.y === end.room && end.bar.bottom === end.h - 14 && end.meta.bottom <= end.bar.top && cornerFrame,
+  JSON.stringify({ mid, end, liked, cornerFrame }),
+);
+
+// SP-3: a one-pick Stack fills the screen, bar at the bottom, nothing to scroll.
+await page.goto(APP + `/s/${shortId}`);
+await page.locator("[class*=pmPicks]").waitFor();
+await page.waitForTimeout(800);
+const short = await measure(page);
+await shot("sp-3-short");
+check("SP-3. A one-pick Stack still fills the screen with the bar at the bottom, and the page doesn't scroll", short.room <= 0 && short.bar.bottom === short.h - 14 && short.card.top > 0, JSON.stringify(short));
+
+// SP-4: Comments over a scrolled Stack; Back to the feed's place; 320 px; the editor unchanged (page-scroll PS-4).
+const sp4 = {};
+await page.goto(APP + `/s/${longId}`);
+await page.locator("[class*=pmPicks]").waitFor();
+await page.evaluate(() => window.scrollTo(0, 600));
+await page.waitForTimeout(300);
+await page.locator("[class*=commentsButton]").click();
+const comments = page.getByRole("dialog");
+await comments.waitFor();
+await page.waitForTimeout(300);
+sp4.before = await page.evaluate(() => Math.round(scrollY));
+sp4.cover = await page.evaluate(() => {
+  let el = document.querySelector("[role=dialog][aria-modal=true]");
+  while (el && getComputedStyle(el).position !== "fixed") el = el.parentElement;
+  const r = el?.getBoundingClientRect();
+  return r ? { top: Math.round(r.top), bottom: Math.round(r.bottom - innerHeight) } : null;
+});
+await page.mouse.wheel(0, 500);
+await page.waitForTimeout(300);
+sp4.afterWheel = await page.evaluate(() => Math.round(scrollY));
+await page.getByRole("button", { name: "Hide" }).click().catch(() => page.keyboard.press("Escape"));
+await page.waitForTimeout(300);
+// Feed → this Stack → Back: the feed's place.
+await page.goto(APP + "/");
+await page.locator("article [class*=pmTitle]").first().waitFor();
+await page.evaluate(() => window.scrollTo(0, 900));
+await page.waitForTimeout(300);
+const visible = page.locator("article [class*=pmTitle]").filter({ visible: true });
+const pick = await page.evaluate(() => {
+  const t = [...document.querySelectorAll("article [class*=pmTitle]")].find((el) => el.getBoundingClientRect().top > 120 && el.getBoundingClientRect().bottom < innerHeight - 150);
+  return t?.textContent.trim();
+});
+sp4.feedBefore = await page.evaluate(() => Math.round(scrollY));
+await visible.filter({ hasText: pick }).first().click();
+await page.getByRole("heading", { name: pick }).waitFor({ timeout: 10000 });
+await page.evaluate(() => window.scrollTo(0, 300));
+await page.getByRole("button", { name: "Back", exact: true }).click({ force: true }).catch(() => page.goBack());
+await page.waitForURL((u) => u.pathname === "/");
+await page.locator("article [class*=pmTitle]").first().waitFor();
+await page.waitForTimeout(500);
+sp4.feedAfter = await page.evaluate(() => Math.round(scrollY));
+const narrow = await (await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage();
+await narrow.goto(APP + `/s/${longId}`);
+await narrow.waitForTimeout(1200);
+sp4.wide = await narrow.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+check(
+  "SP-4. Scrolled down, Comments covers the screen and the page behind stays still; Back from a Stack returns to the same place on the feed; nothing scrolls sideways at 320 px",
+  sp4.cover && sp4.cover.top === 0 && sp4.cover.bottom === 0 && sp4.afterWheel === sp4.before && sp4.before > 300 && Math.abs(sp4.feedAfter - sp4.feedBefore) <= 2 && sp4.feedBefore > 300 && !sp4.wide,
+  JSON.stringify({ ...sp4, pick }),
+);
+
+await browser.close();
+cleanup();
+const passed = results.filter(Boolean).length;
+console.log(`\n${passed}/${results.length} passed`);
+process.exit(passed === results.length ? 0 : 1);

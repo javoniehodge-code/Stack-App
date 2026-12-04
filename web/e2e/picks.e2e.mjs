@@ -322,21 +322,19 @@ check(
 // 500 high leaves enough to scroll under the filter (at 560 the two picks only just did, and stopped 5px short once
 // the bucket-list Pin left each pick's actions and the text wrapped less).
 await gp.setViewportSize({ width: 390, height: 500 });
-await gp.locator("[class*=pmBody]").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+// The Stack page scrolls as the page (Dec 4, PR 3): the filter pins to the top of the screen, above the picks.
+await gp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 await gp.waitForTimeout(300);
-const stuck = await gp.locator("[class*=pmBody]").evaluate((body) => {
-  const box = body.getBoundingClientRect();
-  const filter = body.querySelector("[class*=pmFilter]");
+const stuck = await gp.evaluate(() => {
+  const box = { top: 0, bottom: innerHeight, right: innerWidth };
+  const filter = document.querySelector("[class*=pmFilter]");
   const fs = getComputedStyle(filter);
-  const chips = [...body.querySelectorAll("[class*=pmFilterRow] button")];
+  const chips = [...document.querySelectorAll("[class*=pmFilterRow] button")];
   return {
-    // Pinned flush to the top edge, with nothing above it that browsers place differently (Safari and Chrome
-    // disagree on a sticky offset when the scroller has top padding; only Chrome runs here).
-    flush: Math.abs(filter.getBoundingClientRect().top - box.top) < 1 && fs.top === "0px" && getComputedStyle(body).paddingTop === "0px",
-    scrolled: body.scrollTop > 0,
-    // How far the filter sits below the top, and how far the page could scroll (for the failure detail).
+    flush: Math.abs(filter.getBoundingClientRect().top - box.top) < 1 && fs.top === "0px",
+    scrolled: window.scrollY > 0,
     gap: Math.round(filter.getBoundingClientRect().top - box.top),
-    room: body.scrollHeight - body.clientHeight,
+    room: document.documentElement.scrollHeight - innerHeight,
     chips: chips.length,
     ok: chips.filter((c) => {
       const r = c.getBoundingClientRect();
