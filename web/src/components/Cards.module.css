@@ -384,155 +384,265 @@
   pointer-events: none;
 }
 
-/* "See all 6 lines →" */
-.viewFull {
-  min-height: 40px;
-  margin-top: 6px;
-  border-radius: 12px;
-  background: oklch(96.5% 0.004 80);
-  border: 1px solid oklch(91.2% 0.006 80);
-  color: var(--text-2);
-  display: flex;
+/* The action bar (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · Share, evenly spaced, 52 px, a hairline on top. Counts 13 px at
+   600; each button at least 44 px tall and 56 px wide (Share 44). Shared with the Stack page's bar (StackBarButtons). */
+.pmFeedCard .barRow {
+  height: 52px;
+  gap: 0;
+  margin-top: 0;
+  padding: 0 4px;
+  justify-content: space-around;
+  border-top: 1px solid oklch(91.2% 0.025 95);
+  --muted-66: oklch(41.5% 0.035 300);
+}
+.barItem {
+  min-width: var(--bar-item-min, 56px);
+  height: 44px;
+  padding: 0 4px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 16px;
   font-size: 13px;
   font-weight: 600;
-  text-align: center;
-}
-
-.viewFullArrow {
-  color: var(--accent);
-}
-
-.feedOpen:hover .viewFull {
-  background: var(--surface);
-}
-
-/* Bottom bar: like · save · repost … Share */
-/* The feed card's bar, as in the design: Like, Save, Repost, then Share on the right (48 px, 44 px tap targets). */
-.pmFeedCard .actions {
-  height: 48px;
-  gap: 2px;
-  margin-top: 0;
-  padding: 0 10px 0 8px;
-  border-top: 1px solid oklch(91.2% 0.025 95);
-  font-size: 12.5px;
+  line-height: 1;
   color: oklch(41.5% 0.035 300);
+  cursor: pointer;
+}
+/* Liked or saved: pink icon and count (reposted: RepostButton sets its own pink). */
+.barItem[data-on] {
+  color: oklch(55% 0.22 350);
+}
+.barEmoji {
+  font-size: 17px;
+  line-height: 1;
+}
+.barGlyph {
+  font-size: 19px;
+  line-height: 1;
+}
+.barRepost {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+/* 🔖 at 55% until saved. */
+.barSave {
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.55;
+}
+.barSave[data-on] {
+  opacity: 1;
+}
+.barShare {
+  min-width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   --muted-66: oklch(41.5% 0.035 300);
 }
 
-.pmFeedCard .action {
-  height: 44px;
-  padding: 0 8px;
-  font-size: 12.5px;
+/* "… See all →" at the end of the last line a feed card shows (handoff, Dec 4): pink, 14.5 px at 800, over a fade from
+   the line's text to the card. Placed and sized by useLineCap. */
+.seeAll {
+  position: absolute;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 48px;
+  background: linear-gradient(to right, oklch(99.5% 0.01 95 / 0), oklch(99.5% 0.01 95) 48px);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: oklch(55% 0.22 350);
+  white-space: nowrap;
+}
+button.seeAll {
+  cursor: pointer;
 }
 
-.pmFeedCard .heart {
-  font-size: 17px;
+/* The feed's comments sheet (handoff, Dec 4): over the feed and its bar, 58% of the screen (at least 300 px), card
+   colour, 2 px ink border, radius 24, 4 px shadow, 12 px from the sides and 26 px from the bottom. */
+.fcScrim {
+  position: fixed;
+  inset: 0;
+  max-width: 440px;
+  margin-inline: auto;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.42);
+  display: flex;
+  align-items: flex-end;
 }
-
-.pmFeedCard .copy {
-  height: 44px;
-  padding: 0 8px;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  color: oklch(41.5% 0.035 300);
+.fcSheet {
+  position: relative;
+  width: calc(100% - 24px);
+  height: max(300px, 58dvh);
+  margin: 0 12px calc(26px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 24px;
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  outline: none;
+  overflow: hidden;
 }
-
-.feedCommentsWrap {
-  padding: 0 18px 4px;
-  border-top: 1px solid oklch(91.2% 0.025 95);
+.fcHead {
+  flex-shrink: 0;
+  padding: 10px 16px 0;
 }
-
-.commentToggle {
+.fcGrabber {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: oklch(86% 0.01 95);
+  margin: 0 auto 10px;
+}
+.fcTitleRow {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  width: 100%;
-  text-align: left;
+  justify-content: center;
+  height: 36px;
+  border-bottom: 1px solid oklch(91.2% 0.025 95);
+  padding-bottom: 8px;
+  box-sizing: content-box;
 }
-
-.commentToggleLabel {
+.fcTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.fcDone {
+  position: absolute;
+  right: 0;
+  height: 44px;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: oklch(55% 0.22 350);
+}
+.fcOn {
   flex-shrink: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.commentPreview {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--muted-56);
+  padding: 10px 16px 2px;
+  font-size: 12px;
+  color: oklch(45% 0.03 300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-.commentToggle svg {
-  flex-shrink: 0;
-  transition: transform 0.15s;
+.fcList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px;
 }
-
-.feedComments {
-  border-top: 1px solid oklch(91.2% 0.006 80);
-  padding-top: 4px;
+.fcEmpty {
+  padding: 36px 8px;
+  text-align: center;
 }
-
-.feedComment {
+.fcEmptyTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.fcEmptyText {
+  margin-top: 6px;
+  font-size: 13px;
+  color: oklch(45% 0.03 300);
+}
+.fcComment {
   display: flex;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid oklch(92.3% 0.006 80);
+  border-bottom: 1px solid oklch(91.2% 0.025 95);
 }
-
-.commentInitial {
-  width: 28px;
-  height: 28px;
+.fcReply {
+  margin-left: 40px;
+}
+.fcInitial {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: oklch(90.7% 0.03 60);
-  color: oklch(23.1% 0.03 60);
-  font-weight: 700;
-  font-size: 11px;
+  background: oklch(92% 0.05 350);
+  color: oklch(22% 0.04 300);
+  font-size: 12px;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
-
-.feedCommentBody {
+.fcReply .fcInitial {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+.fcBody {
   flex: 1;
   min-width: 0;
 }
-
-.commentAuthor {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted-56);
-  margin-bottom: 3px;
+.fcAuthor {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: oklch(22% 0.04 300);
 }
-
-.commentText {
+.fcText {
+  margin-top: 2px;
   font-size: 14px;
-  color: var(--text-2);
   line-height: 1.45;
-  text-wrap: pretty;
+  color: oklch(22% 0.04 300);
   overflow-wrap: anywhere;
 }
-
-.feedReply {
-  margin-left: 40px;
-  padding-top: 10px;
+.fcReplying {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px 0;
+  font-size: 12px;
+  color: var(--muted-60);
 }
-
-.feedReply .commentInitial {
-  width: 24px;
-  height: 24px;
-  font-size: 10px;
+.fcForm {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid oklch(91.2% 0.025 95);
+}
+.fcInput {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  color: oklch(22% 0.04 300);
+  font-size: 16px;
+  outline: none;
+}
+.fcInput:focus-visible {
+  border-color: oklch(55% 0.22 350);
+}
+/* Post: an ink pill, faded until there's something to post. */
+.fcPost {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(99.5% 0.01 95);
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.4;
+}
+.fcPost[data-ready] {
+  opacity: 1;
 }
 
 .mention {
@@ -552,56 +662,12 @@
   color: var(--accent);
 }
 
-.replyingTo {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-top: 10px;
-  font-size: 12px;
-  color: var(--muted-60);
-}
-
 .replyingClear {
   margin-left: 4px;
   font-size: 15px;
   line-height: 1;
   color: var(--muted-60);
   padding: 0 4px;
-}
-
-.commentForm {
-  position: relative;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding-top: 12px;
-}
-
-.commentInput {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line-3);
-  background: var(--paper);
-  color: oklch(17.5% 0.006 80);
-  font-size: 14px;
-  outline: none;
-}
-
-.commentInput:focus {
-  border-color: var(--accent);
-}
-
-.postButton {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 14px;
-  font-weight: 700;
 }
 
 .feedLoading {
@@ -976,7 +1042,8 @@
 }
 .pmClip {
   position: relative;
-  max-height: 470px;
+  /* useLineCap sets the height to the last whole line in 515 px; until it has measured, about that. */
+  max-height: 518px;
   overflow: hidden;
 }
 .pmTitle {
@@ -996,29 +1063,8 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.pmFade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 64px;
-  background: linear-gradient(to bottom, oklch(99.6% 0.002 80 / 0), oklch(99.5% 0.01 95) 90%);
-  pointer-events: none;
-}
-.pmSeeAll {
-  height: 40px;
-  margin-top: 6px;
-  border-radius: 12px;
-  background: oklch(96.5% 0.025 95);
-  border: 1px solid oklch(91.2% 0.025 95);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: oklch(24.9% 0.035 300);
-}
+
+
 
 /* ── Explore's Trending card in Party Mode (design): small theme band, author, title, 3 picks, Like · Save · Share ── */
 .pmTrending {

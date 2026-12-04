@@ -85,10 +85,3 @@ export function profileLinks(profile: Profile) {
   return items;
 }
 
-export function ProfileFooter() {
-  return (
-    <div className={p.footer}>
-      Explore the internet, curated by people · <span>Stack</span>
-    </div>
-  );
-}

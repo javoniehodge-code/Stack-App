@@ -178,8 +178,8 @@ const end = await measure(page);
 const endBar = await barState();
 await shot("sp-2-end");
 await page.getByRole("button", { name: "Like", exact: true }).click();
-await page.getByRole("button", { name: "Unlike", exact: true }).waitFor({ timeout: 5000 }).catch(() => {});
-const liked = await page.getByRole("button", { name: "Unlike", exact: true }).isVisible();
+await page.getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor({ timeout: 5000 }).catch(() => {});
+const liked = await page.getByRole("button", { name: "Like", exact: true, pressed: true }).isVisible();
 // Behind the bar's rounded bottom corners: the dock (frame-coloured), not the card.
 const cornerFrame = await page.evaluate(() => {
   const bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
@@ -285,7 +285,7 @@ await page.locator("[class*=pmPicks]").waitFor();
 // At the end, where the bar is (SP-5).
 await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 await page.waitForTimeout(500);
-await page.locator("[class*=commentsButton]").click();
+await page.locator("[class*=pmDock]").getByRole("button", { name: /comment/i }).click();
 const comments = page.getByRole("dialog");
 await comments.waitFor();
 await page.waitForTimeout(300);

@@ -22,8 +22,8 @@ const tagText = (tag: string) => {
 
 /**
  * A Stack in its theme, as in the design: the theme colour with its emoji wallpaper behind everything, a top row,
- * and the card: a band with the picks count, the author, title, description, the picks (with Pin
- * and Send), then a small row with the city and date at the very bottom. Used by the Stack page and Finalize ›
+ * and the card: a band with the picks count, the author, title, description, the picks (no Send button since Dec 4),
+ * then a small row with the city and date at the very bottom. Used by the Stack page and Finalize ›
  * Preview, so the two always match. In the Preview (`preview`) nothing under the title can be tapped.
  */
 export function ThemedStack({
@@ -34,13 +34,10 @@ export function ThemedStack({
   title,
   description,
   sections,
-  ownerFirst,
-  mine,
   meta,
   footer,
   atBottom,
   preview,
-  onSend,
 }: {
   emoji: string;
   color: string;
@@ -49,10 +46,6 @@ export function ThemedStack({
   title: string;
   description?: string;
   sections: ThemedSection[];
-  /** Before a pick's tags: "{ownerFirst} says" ("You say" on your own Stack). */
-  ownerFirst: string;
-  /** Your own Stack: its picks' tags read "You say". */
-  mine: boolean;
   /** The row after the last pick: "📍 Mexico City · Published Nov 24 · Food & Drink". */
   meta: string;
   /** The card's bottom bar. */
@@ -60,7 +53,6 @@ export function ThemedStack({
   /** The card sits at the bottom of the screen, with nothing under it (the Stack page). */
   atBottom?: boolean;
   preview?: boolean;
-  onSend?: (ln: ViewLine) => void;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   const n = all.length;
@@ -109,7 +101,6 @@ export function ThemedStack({
                       )}
                       {!!ln.tags?.length && (
                         <div className={t.pmTags}>
-                          <span className={t.pmYouSay}>{mine ? "You say" : `${ownerFirst} says`}</span>
                           {sortTags(ln.tags).map((tag) => (
                             <span key={tag} className={t.pmTag} data-group={tagInfo(tag).group || "own"}>
                               {tagText(tag)}
@@ -117,14 +108,6 @@ export function ThemedStack({
                           ))}
                         </div>
                       )}
-                    </div>
-                    <div className={t.pmPickActions} aria-hidden={preview || undefined}>
-                      <button type="button" className={t.pmRound} aria-label="Send this pick" title="Send this pick" tabIndex={preview ? -1 : undefined} onClick={() => onSend?.(ln)}>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <path d="M21 3L10 14" />
-                          <path d="M21 3l-7 18-4-7-7-4z" />
-                        </svg>
-                      </button>
                     </div>
                   </div>
                 </div>

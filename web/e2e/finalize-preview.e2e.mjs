@@ -1,5 +1,5 @@
 // End-to-end checks for create flow v4, slice V5 (docs/create-flow-v4-plan.md, checks V5-1 to V5-10): Finalize opens on
-// the Stack's feed card with the caption, shows 5 picks (Q10) and grows the same card with See all, its actions aren't
+// the Stack's feed card with the caption, stops at the feed's height limit (Dec 4) and grows the same card with … See all, its actions aren't
 // live, and the bottom bar is ‹ Edit and Publish; Edit keeps everything, a refresh keeps Finalize, and publishing works.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (preview.<run>.*@stack.test), its drafts and Stacks, and
@@ -117,8 +117,15 @@ async function fin(k) {
   if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
   await page.waitForTimeout(350);
 }
-const heads = () => card().locator("[class*=pmHead]").allInnerTexts();
-const seeAll = () => card().locator("[class*=previewSeeAll]");
+// The picks the card shows: since the height limit (handoff, Dec 4) every pick is on the card, and the ones below the
+// last line shown are cut off, so a heading counts when it's within what's shown.
+const heads = () =>
+  card().evaluate((c) => {
+    const clip = c.querySelector("[class*=pmClip]").getBoundingClientRect();
+    return [...c.querySelectorAll("[class*=pmHead]")].filter((h) => h.getBoundingClientRect().bottom <= clip.bottom + 0.5).map((h) => h.textContent);
+  });
+// "… See all" at the end of the last line shown, or "Show less" under the grown card.
+const seeAll = () => card().locator("button[class*=seeAll], button[class*=previewSeeAll]");
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 const box = async (loc) => {
   const b = await loc.boundingBox();
@@ -179,8 +186,8 @@ await shot("v5-finalize");
     previewPage: await page.getByRole("button", { name: /Preview your Stack/ }).count(),
   };
   check(
-    "V5-1. Finalize opens on the feed card: the theme band with the 🌮 wallpaper, 🌮 7 picks and Just now, the author, title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
-    band.includes("🌮 7 picks") && band.includes("Just now") && colours.wall &&
+    "V5-1. Finalize opens on the feed card: the theme band with the 🌮 wallpaper and 🌮 7 picks (no time, Dec 4), the author, title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
+    band.includes("🌮 7 picks") && !band.includes("Just now") && colours.wall &&
       text.includes("Preview a") && text.includes(`@p${RUN}a`) && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
       (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
@@ -190,7 +197,8 @@ await shot("v5-finalize");
   );
 }
 
-// V5-2 (Q10): 5 picks, See all 7 picks grows the same card in place, Show less shrinks it; 5 or fewer: no button.
+// V5-2 (Q10; the height limit since Dec 4): the card stops on its last whole line with "… See all", which grows the same
+// card in place; Show less shrinks it; a Stack that fits: no button.
 {
   const url = page.url();
   const first = await heads();
@@ -205,9 +213,9 @@ await shot("v5-finalize");
   await seeAll().click();
   const shrunk = await heads();
   check(
-    "V5-2. With 7 picks the card shows the first 5 and See all 7 picks; tapping it shows all 7 in the same card without navigating and reads Show less, which shrinks it back",
-    first.length === 5 && label.startsWith("See all 7 picks") && grown.length === 7 && grown.join("|") === picks7.map((p) => p.text).join("|") &&
-      label2.startsWith("Show less") && expanded === "true" && same && page.url() === url && shrunk.length === 5,
+    "V5-2. With 7 picks the card stops before the last ones with … See all; tapping it shows all 7 in the same card without navigating and reads Show less, which shrinks it back",
+    first.length > 0 && first.length < 7 && label.startsWith("… See all") && grown.length === 7 && grown.join("|") === picks7.map((p) => p.text).join("|") &&
+      label2.startsWith("Show less") && expanded === "true" && same && page.url() === url && shrunk.length === first.length,
     JSON.stringify({ first: first.length, label, grown: grown.length, label2, same, shrunk: shrunk.length }),
   );
 }
@@ -221,8 +229,8 @@ await shot("v5-finalize");
   const link = clean(await card().locator("[class*=pmLink]").first().innerText().catch(() => ""));
   const tags = clean((await card().locator("[class*=pmTags]").first().innerText().catch(() => "")));
   check(
-    "V5-3. The card shows the Centro heading, numbers 1–7 running across sections, the subheading, the link and the tags with You say, in order",
-    nums.join() === "1,2,3,4,5,6,7" && secs.join() === "Centro" && sub === "Trompo al pastor" && link.includes("orinoco.mx") && /^you say/i.test(tags) && tags.includes("Late night"),
+    "V5-3. The card shows the Centro heading, numbers 1–7 running across sections, the subheading, the link and the pick's first tag (no You say, Dec 4), in order",
+    nums.join() === "1,2,3,4,5,6,7" && secs.join() === "Centro" && sub === "Trompo al pastor" && link.includes("orinoco.mx") && !/say/i.test(tags) && tags === "$",
     JSON.stringify({ nums, secs, sub, link, tags }),
   );
   await seeAll().click();
@@ -252,8 +260,8 @@ await shot("v5-finalize");
   const likes = sql(`select count(*) from public.likes where user_id = '${uid}'`);
   const dialogs = await page.getByRole("dialog").count();
   check(
-    "V5-4. Tapping the card's heart, bookmark, comment and Share writes nothing (no like, save or comment), opens nothing and doesn't navigate",
-    spots.length === 4 && live === "none" && writes.length === 0 && likes === "0" && dialogs === 0 && page.url() === url && ctx.pages().length === pagesBefore,
+    "V5-4. Tapping the card's comment, heart, bookmark, repost and Share writes nothing (no like, save or comment), opens nothing and doesn't navigate",
+    spots.length === 5 && live === "none" && writes.length === 0 && likes === "0" && dialogs === 0 && page.url() === url && ctx.pages().length === pagesBefore,
     JSON.stringify({ spots: spots.length, live, writes, likes, dialogs }),
   );
 }
@@ -392,8 +400,8 @@ await shot("v5-finalize");
     sql(`select row_to_json(x) from (select id, theme_emoji, theme_color, visibility, categories, location from public.stacks where author_id = '${uid}' and title = 'Tacos ${RUN}') x`) || "null",
   );
   check(
-    "V5-8. A refresh on Finalize reopens Finalize with the card (5 picks); Publish publishes it (Your Stack is live) with the 🌮 theme, colour 3, Invite Only, Food & Drink and Mexico City",
-    back && headsAfter.length === 5 && live && row?.theme_emoji === "🌮" && row.theme_color === "oklch(84% 0.09 260)" && row.visibility === "unlisted" && row.categories?.join() === "Food & Drink" && row.location === "Mexico City",
+    "V5-8. A refresh on Finalize reopens Finalize with the card (cut before the last picks); Publish publishes it (Your Stack is live) with the 🌮 theme, colour 3, Invite Only, Food & Drink and Mexico City",
+    back && headsAfter.length > 0 && headsAfter.length < 7 && live && row?.theme_emoji === "🌮" && row.theme_color === "oklch(84% 0.09 260)" && row.visibility === "unlisted" && row.categories?.join() === "Food & Drink" && row.location === "Mexico City",
     JSON.stringify({ back, heads: headsAfter.length, live, row }),
   );
   globalThis.stackId = row?.id;

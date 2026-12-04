@@ -11,7 +11,7 @@ import t from "@/components/ThemedStack.module.css";
 import { useIsFollowing } from "@/lib/store";
 import type { Profile, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
-import { ProfileBar, ProfileFooter, ProfileHero } from "@/app/profile/ProfileHead";
+import { ProfileBar, ProfileHero } from "@/app/profile/ProfileHead";
 import { ConnectTab, ProfileTabs } from "@/app/profile/ProfileTabs";
 import p from "@/app/profile/Profile.module.css";
 import BlockSheet from "./BlockSheet";
@@ -90,7 +90,6 @@ export default function UserScreen({
         ) : (
           <div className={cards.empty}>No stacks yet.</div>
         )}
-        <ProfileFooter />
       </div>
       {sharing && (
         <BackOverlay name="visitorShare" onClosed={() => setSharing(false)} returnTo={more}>

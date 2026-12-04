@@ -343,9 +343,8 @@ Unlisted Stacks show "Unlisted: only people with this link can open the page." U
 - **Top:** Back. The owner sees the visibility pill (Flow 2); everyone else sees a ⋯ button with Report this stack and Block @handle (Flow 8).
 - **Header strip:** emoji wallpaper in the theme colour, "🍸 7 picks", title, author (opens their profile) with Follow / Following, and the description.
 - **Tag filter:** removed (owner, Dec 4). Tags on picks are labels, not buttons.
-- **Each pick** shows all its tags (Agreed: full tags only in the expanded view) and a small round Send icon button at the bottom right of the row (Agreed; the bucket-list Pin beside it was removed with buckets, Nov 30). Tag chips are flat, borderless labels; the button is round, outlined and shadowed, so the two never look alike:
-  - **📨 Send:** opens the send sheet (Flow 9).
-- **Bottom bar:** Like (count), Save (count), Repost (count), Remix (non-owners only, when the owner allows it; Flow 8), Comments (count), Share. Comments opens a panel with the thread, "No comments yet · Share a tip, a favorite, or what you'd add." when empty, and an input with Post.
+- **Each pick** shows all its tags (Agreed: full tags only in the expanded view), on their own row under the note with no "___ says" (Dec 4). No buttons on a pick: the bucket-list Pin went with buckets (Nov 30) and the Send button too (owner, Dec 4). Tags are 22 px pills with an ink border in their group's colours, the same on the feed (Dec 4):
+- **Bottom bar** (handoff, Dec 4): the feed card's 💬 (count) · ♡ (count) · 🔖 (count) · ↻ (count), then Remix (non-owners only, when the owner allows it; Flow 8), then Share (icon only). Comments opens a panel with the thread, "No comments yet · Share a tip, a favorite, or what you'd add." when empty, and an input with Post.
 - Opening a notification scrolls to that pick and highlights it briefly.
 
 ### Access rules
@@ -414,16 +413,15 @@ Home is where people see what to do next and what friends posted. Explore is whe
 
 **Feed card (Agreed: preview matches the detail layout).**
 
-- Theme header strip with emoji wallpaper, "🍸 7 picks" and time ago.
+- Theme header strip with emoji wallpaper and "🍸 7 picks" on the right; no time (owner, Dec 4: as on the Stack page).
 - Author row (opens their profile) with Follow / Following.
 - Title and description.
-- The first picks, each with at most one tag in the form "Renata says ⭐ Must-do".
-- "See all N lines →".
-- Actions: Like, Save, Repost, Share.
+- The picks in the Stack page's style, each with its first tag as a pill (no "___ says", Dec 4), up to a height limit of 515 px: the card stops on the last whole line of text that fits (never through a line) with "… See all →" at the end of that line. A card that fits shows in full.
+- The action bar (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · Share, evenly spaced, with counts on all but Share (the curved arrow, no word).
 
-Tapping the card body or "See all" opens the Stack detail. **Like** toggles and changes the count. **Save** toggles and adds the Stack to Profile › Saved. **Repost** opens the repost sheet: **Repost** ("Add to your Reposts tab") or **Repost with a note** ("What makes this one good?"), then **Repost**. If already reposted, the sheet says "You reposted this" and offers **Undo repost**. **Share** opens Flow 4.
+Tapping the card body or "… See all" opens the Stack detail. **Like** toggles and changes the count. **Save** toggles and adds the Stack to Profile › Saved. **Repost** opens the repost sheet: **Repost** ("Add to your Reposts tab") or **Repost with a note** ("What makes this one good?"), then **Repost**. If already reposted, the sheet says "You reposted this" and offers **Undo repost**. **Share** opens Flow 4.
 
-**Comments on cards.** "View N comments" or "Add a comment" expands the thread inline with an input and **Post** (also Enter). Post is disabled while empty. Comments are up to 150 characters (Agreed); the input stops at 150. Deleting (designed): your own comment has a trash button; the Stack's owner gets a trash button on every comment on their Stack (next to the report flag on others' comments). Tapping it turns the comment into an inline confirm, "Delete your comment?" or "Remove @handle's comment? They won't be notified. You can also report it.", with Delete/Remove and Cancel. After deleting, the comment disappears, the count drops, and a "Comment deleted / Comment removed · Undo" bar shows for 5 seconds. After that it's gone for good. No placeholder is left, since comments have no replies in v1.
+**Comments on cards.** 💬 opens a Comments sheet over the feed (handoff, Dec 4): Comments and **Done**, "on {title}", the thread with replies, and "Add a comment" with **Post** (also Enter); a new comment lands at the bottom and the 💬 count goes up. Signed out, Post closes the sheet and opens sign-in ("Sign in to comment."). Post is faded while empty. Comments are up to 500 characters on the feed and the Stack page (owner, Dec 4; earlier agreed 150). Deleting (designed): your own comment has a trash button; the Stack's owner gets a trash button on every comment on their Stack (next to the report flag on others' comments). Tapping it turns the comment into an inline confirm, "Delete your comment?" or "Remove @handle's comment? They won't be notified. You can also report it.", with Delete/Remove and Cancel. After deleting, the comment disappears, the count drops, and a "Comment deleted / Comment removed · Undo" bar shows for 5 seconds. After that it's gone for good. No placeholder is left, since comments have no replies in v1.
 
 ### Explore
 
@@ -606,7 +604,7 @@ Breakpoints: **phone** under 768 px, **tablet** 768–1023 px, **desktop** 1024 
 | Preview | The Finalize card itself expands in place; selected theme is on its band and badge only. | Same behavior. | Same behavior; width treatment awaits Q9. |
 | Publish | Black Publish beside ‹ Edit; faded for content problems and explains them on tap. Existing title/status/retry safeguards apply. | Same. | Same action and recovery rules. |
 | Published screen | "Your Stack is live" with Share your Stack, Start another stack, Done. | Same, centered. | Same, centered card max 480 px. |
-| Stack page, signed in | Theme band, Back pill, card with author, title, description, sections and picks (no tag filter since Dec 4); bottom action bar (Like, Save, Repost, Comments, Remix, Share). Bottom nav hidden. | Single centered column max 680 px; action bar sticks to the bottom of the column. | Banner across the top, Stack card max 680 px overlapping it, 300 px sticky right sidebar (Share, Remix, counts, author card, More from). Left rail visible. |
+| Stack page, signed in | Theme band, Back pill, card with author, title, description, sections and picks (no tag filter since Dec 4); bottom action bar (Comments, Like, Save, Repost, Remix, Share). Bottom nav hidden. | Single centered column max 680 px; action bar sticks to the bottom of the column. | Banner across the top, Stack card max 680 px overlapping it, 300 px sticky right sidebar (Share, Remix, counts, author card, More from). Left rail visible. |
 | Link page, signed out (D-4) | Theme band, avatar, name · handle, emoji + title, description, tag chips, picks as link cards with ↗, "made with stack." (its bucket-list call to action was removed with buckets, Nov 30; a new one needs design) | Same, centered, max 600 px. | Same centered column max 600 px over a full-width theme band; a small "Sign in" button top right (Proposed). |
 | Unavailable page | "This stack isn't available" with a link to Explore. | Same. | Same, centered. |
 | Editing after publication | Same Build → Finalize → Publish; editing status in the header and Published after success. | Same. | Same. |
