@@ -1,7 +1,10 @@
 /* Share sheets: a preview floating above a bottom sheet */
 .scrim {
-  position: absolute;
+  /* Pinned to the screen, as wide as the column (Dec 4: some screens scroll as the page). */
+  position: fixed;
   inset: 0;
+  max-width: 440px;
+  margin-inline: auto;
   z-index: 40;
   background: rgba(0, 0, 0, 0.6);
   display: flex;

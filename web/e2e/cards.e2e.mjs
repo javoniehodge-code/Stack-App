@@ -284,17 +284,18 @@ const many = Array.from({ length: 20 }, (_, i) =>
 );
 const rail = page.locator("[class*=feedScroll]");
 const feedCards = rail.locator("article[class*=pmFeedCard]");
-const railTop = () => rail.evaluate((el) => Math.round(el.scrollTop));
+// The feed scrolls as the page (Dec 4).
+const railTop = () => page.evaluate(() => Math.round(window.scrollY));
 const keepsPlace = async (how) => {
   await page.goto(APP + "/");
   await feedCards.first().waitFor();
   for (let i = 0; i < 10 && (await feedCards.count()) <= 12; i++) {
-    await rail.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(700);
   }
   const target = feedCards.nth(13);
   await target.scrollIntoViewIfNeeded();
-  await rail.evaluate((el) => (el.scrollTop -= 40));
+  await page.evaluate(() => window.scrollBy(0, -40));
   const before = { top: await railTop(), cards: await feedCards.count() };
   const title = (await target.locator("[class*=pmTitle]").innerText()).trim();
   await target.locator("[class*=pmTitle]").click();
@@ -310,7 +311,7 @@ const bySwipe = await keepsPlace("swipe");
 const byButton = await keepsPlace("button");
 const kept = (r) => r.cards > 12 && r.top > 1000 && Math.abs(r.after - r.top) <= 2 && r.cardsAfter === r.cards;
 // The tab bar: from Profile, tapping Feed starts at the top.
-await rail.evaluate((el) => (el.scrollTop = 1500));
+await page.evaluate(() => window.scrollTo(0, 1500));
 await page.waitForTimeout(200);
 await page.getByRole("link", { name: "Profile", exact: true }).click();
 await page.waitForURL((u) => u.pathname !== "/");
@@ -336,7 +337,7 @@ const pickFeed = async (name) => {
 const loadPastFirstPage = async () => {
   await feedCards.first().waitFor();
   for (let i = 0; i < 10 && (await feedCards.count()) <= 12; i++) {
-    await rail.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(700);
   }
 };
@@ -348,7 +349,7 @@ await pickFeed("For you");
 await loadPastFirstPage();
 const mine = feedCards.filter({ has: page.getByText(`Long feed ${RUN} 14`, { exact: true }) });
 await mine.scrollIntoViewIfNeeded();
-await rail.evaluate((el) => (el.scrollTop -= 40));
+await page.evaluate(() => window.scrollBy(0, -40));
 const titlesNow = async () => (await feedCards.locator("[class*=pmTitle]").allInnerTexts()).map((t) => t.trim());
 const before14 = { cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };
 await mine.locator("[class*=pmTitle]").click();

@@ -109,13 +109,16 @@ async function clearance(pg, path) {
   return pg.evaluate(() => {
     const bar = document.querySelector("nav[aria-label=Main]");
     if (!bar) return { bar: false };
+    // The page itself (screens that scroll as the page, Dec 4), or the screen's own scroll box.
     const scrollers = [...document.querySelectorAll("main *")].filter((el) => {
       const cs = getComputedStyle(el);
       return /(auto|scroll)/.test(cs.overflowY) && el.clientHeight > 200;
     });
-    const sc = scrollers.sort((a, b) => b.clientHeight - a.clientHeight)[0];
+    const page = !!document.querySelector("[data-page]");
+    const sc = page ? document.querySelector("main") : scrollers.sort((a, b) => b.clientHeight - a.clientHeight)[0];
     if (!sc) return { bar: true, scroller: false };
-    sc.scrollTop = sc.scrollHeight;
+    if (page) window.scrollTo(0, document.documentElement.scrollHeight);
+    else sc.scrollTop = sc.scrollHeight;
     const leaves = [...sc.querySelectorAll("*")].filter((el) => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
@@ -124,7 +127,7 @@ async function clearance(pg, path) {
     });
     const lastBottom = Math.max(...leaves.map((el) => el.getBoundingClientRect().bottom));
     const barTop = bar.getBoundingClientRect().top;
-    return { bar: true, scroller: true, scrolls: sc.scrollHeight > sc.clientHeight, lastBottom: Math.round(lastBottom), barTop: Math.round(barTop), clear: lastBottom <= barTop };
+    return { bar: true, scroller: true, page, scrolls: page ? document.documentElement.scrollHeight > innerHeight : sc.scrollHeight > sc.clientHeight, lastBottom: Math.round(lastBottom), barTop: Math.round(barTop), clear: lastBottom <= barTop };
   });
 }
 
@@ -161,8 +164,8 @@ const through = await page.evaluate(() => {
 });
 await shot("nv-1-home");
 check(
-  "NV-1. The bar floats over the page (absolute, the wrap lets taps through): a 58 px pill, translucent cream with a 16 px blur and a 1 px border, 24 px from each side and at least 22 px from the bottom",
-  look.wrap.position === "absolute" && look.wrap.pointer === "none" && look.bar.pointer === "auto" && look.bar.h === 58 && look.bar.left === 24 && look.bar.right === 24 && look.bar.bottom >= 22 &&
+  "NV-1. The bar floats over the page (pinned to the screen, the wrap lets taps through): a 58 px pill, translucent cream with a 16 px blur and a 1 px border, 24 px from each side and at least 22 px from the bottom",
+  look.wrap.position === "fixed" && look.wrap.pointer === "none" && look.bar.pointer === "auto" && look.bar.h === 58 && look.bar.left === 24 && look.bar.right === 24 && look.bar.bottom >= 22 &&
     /\/ 0\.74\)|, 0\.74\)/.test(look.bar.bg) && /blur\(16px\)/.test(look.bar.blur) && look.bar.border === "1px" && through,
   JSON.stringify({ ...look, through }),
 );
@@ -255,7 +258,7 @@ await page.waitForTimeout(800);
 nv4.navBack = (await nav().count()) > 0;
 check(
   "NV-4. A toast sits above the bar; Select mode's Delete bar takes the bar's place (floating, tappable) and deletes; the bar comes back",
-  nv4.toast.bottom <= nv4.toast.barTop && nv4.select.navGone && nv4.select.wrap === "absolute" && nv4.select.pointer === "auto" && nv4.deleted && nv4.db === "0" && nv4.navBack,
+  nv4.toast.bottom <= nv4.toast.barTop && nv4.select.navGone && nv4.select.wrap === "fixed" && nv4.select.pointer === "auto" && nv4.deleted && nv4.db === "0" && nv4.navBack,
   JSON.stringify(nv4),
 );
 

@@ -262,8 +262,8 @@ check("16. The back gesture while a category is loading returns to Explore (not 
 // 17. Back lands where you were: scrolled down to all 12 categories, open one, come back (button, then gesture).
 await page.goto(APP + "/explore");
 await chips.first().waitFor();
-const body = page.locator("[class*=body]").first();
-const scrollOf = () => body.evaluate((el) => Math.round(el.scrollTop));
+// Explore scrolls as the page (Dec 4).
+const scrollOf = () => page.evaluate(() => Math.round(window.scrollY));
 const backTo = async (how) => {
   await page.getByRole("button", { name: "More categories · 6 more" }).click();
   // In the middle of the screen, clear of the floating bar (Dec 2026), so the tap doesn't scroll it further first.
@@ -280,7 +280,7 @@ const backTo = async (how) => {
   await page.waitForTimeout(300);
   const r = { before, after: await scrollOf(), boxes: await boxes.count() };
   if (await page.getByRole("button", { name: "Fewer categories" }).isVisible().catch(() => false)) await page.getByRole("button", { name: "Fewer categories" }).click();
-  await body.evaluate((el) => (el.scrollTop = 0));
+  await page.evaluate(() => window.scrollTo(0, 0));
   return r;
 };
 const viaButton = await backTo("button");

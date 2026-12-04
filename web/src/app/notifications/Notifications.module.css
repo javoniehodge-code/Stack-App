@@ -62,6 +62,11 @@
   overscroll-behavior: contain;
   padding: 4px 0 var(--tabbar-space);
 }
+/* Scrolls as the page (Dec 4; AppFrame). */
+[data-page] .scroll {
+  flex: none;
+  overflow: visible;
+}
 
 .groupLabel {
   margin: 0;

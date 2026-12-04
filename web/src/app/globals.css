@@ -28,7 +28,6 @@
   --on-accent: var(--paper);
   --danger: oklch(56% 0.18 27);
   --warn: oklch(54% 0.16 45);
-  --outside: oklch(93% 0.004 80);
 
   --sans: var(--font-inter), Inter, -apple-system, sans-serif;
   --mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
@@ -52,6 +51,8 @@
   /* Device safe areas. The design's top paddings include a ~44px status bar. */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   /* Room at the bottom of a scroll area under the floating bar (Dec 2026), so its last item scrolls clear of it. */
   --tabbar-space: calc(110px + var(--safe-bottom));
 
@@ -66,11 +67,22 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--outside);
+  /* Cream to every edge (Dec 4), including behind the browser's toolbars and the overscroll bounce. */
+  background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Beside the column, clear of a phone's side cutouts in landscape (the column itself stays centred). */
+body {
+  padding-inline: var(--safe-left) var(--safe-right);
+}
+
+/* While a sheet or dialog is open, the page behind it stays still (browsers without :has() let it scroll). */
+html:has([aria-modal="true"]) {
+  overflow: hidden;
 }
 
 a {

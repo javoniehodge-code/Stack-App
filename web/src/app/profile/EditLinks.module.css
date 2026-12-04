@@ -1,8 +1,11 @@
 /* Edit links (Profile v2 P3b; project/party-mode/profile-v2/edit-links-handoff): a full-height sheet over the profile. */
 
 .scrim {
-  position: absolute;
+  /* Pinned to the screen, as wide as the column (Dec 4: some screens scroll as the page). */
+  position: fixed;
   inset: 0;
+  max-width: 440px;
+  margin-inline: auto;
   z-index: 40;
   background: rgba(0, 0, 0, 0.5);
   display: flex;

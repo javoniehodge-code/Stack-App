@@ -120,15 +120,18 @@ export default function ExploreScreen({
     setAllCatsState(v);
   };
   const [focused, setFocused] = useState(false);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const catsRef = useRef<HTMLElement>(null);
 
   // Coming back to Explore: the same place on the page, with the same categories open.
   useLayoutEffect(() => {
-    if (showResults) return;
+    // Explore scrolls as the page (Dec 4): results start at the top; Explore again, where you were.
+    if (showResults) {
+      window.scrollTo(0, 0);
+      return;
+    }
     const scroll = backOnExplore();
-    if (scroll !== null && bodyRef.current) bodyRef.current.scrollTop = scroll;
+    if (scroll !== null) window.scrollTo(0, scroll);
   }, [showResults]);
 
   const updateRecents = writeRecents;
@@ -142,7 +145,7 @@ export default function ExploreScreen({
     if (showResults) {
       window.history.replaceState(null, "", url);
     } else {
-      leaveExplore(bodyRef.current?.scrollTop ?? 0);
+      leaveExplore(window.scrollY);
       window.history.pushState(null, "", url);
     }
     startTransition(() => router.refresh());
@@ -254,7 +257,7 @@ export default function ExploreScreen({
       </header>
 
       {!showResults ? (
-        <div className={s.body} ref={bodyRef}>
+        <div className={s.body}>
           <div className={s.chips}>
             {EXPLORE_CATS.slice(0, EXPLORE_CATS_SHOWN).map((name) => (
               <button key={name} className={s.chip} style={{ background: categoryStyle(name).color }} onClick={() => openCategory(name)}>

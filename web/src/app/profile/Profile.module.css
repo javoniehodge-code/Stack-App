@@ -114,6 +114,11 @@
   overflow-y: auto;
   padding-bottom: var(--tabbar-space);
 }
+/* Scrolls as the page (Dec 4; AppFrame). */
+[data-page] .scroll {
+  flex: none;
+  overflow: visible;
+}
 
 /* A profile page (yours, someone else's, signed out): the Party Mode cream throughout, as in screenshots 01 and 23. */
 .page {
@@ -378,7 +383,7 @@
 }
 .moveBar {
   position: sticky;
-  top: 0;
+  top: var(--safe-top);
   z-index: 5;
   margin: 16px 20px 0;
   display: flex;
@@ -427,7 +432,7 @@
    takes the navigation's place (48 px; disabled until something is picked). */
 .selectBar {
   position: sticky;
-  top: 0;
+  top: var(--safe-top);
   z-index: 5;
   display: flex;
   align-items: center;
