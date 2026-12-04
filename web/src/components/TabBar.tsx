@@ -85,7 +85,8 @@ export default function TabBar() {
     </Link>
   );
   const badge = unread > 9 ? "9+" : String(unread);
-  // The design's bar: a dark floating pill. Home, Explore, Create (the yellow +), Profile, Inbox (agreed Nov 29).
+  // Frosted float (Dec 2026): a translucent cream pill over the page. Home, Explore, Create (the yellow +), Profile,
+  // Inbox (agreed Nov 29).
   return (
     <div className={styles.tabBarWrap}>
       <nav className={styles.tabBar} aria-label="Main">

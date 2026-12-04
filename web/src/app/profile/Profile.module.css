@@ -112,6 +112,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding-bottom: var(--tabbar-space);
 }
 
 /* A profile page (yours, someone else's, signed out): the Party Mode cream throughout, as in screenshots 01 and 23. */

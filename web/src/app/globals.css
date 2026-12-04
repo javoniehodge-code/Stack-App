@@ -52,6 +52,8 @@
   /* Device safe areas. The design's top paddings include a ~44px status bar. */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Room at the bottom of a scroll area under the floating bar (Dec 2026), so its last item scrolls clear of it. */
+  --tabbar-space: calc(110px + var(--safe-bottom));
 
   color-scheme: light;
 }
