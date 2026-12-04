@@ -414,6 +414,23 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Status: built Dec 4 (branch `frosted-nav`).** The build kept only the last of the two `backdrop-filter` lines, so the `-webkit-` one goes first (both now survive; Chrome reads only the standard one). `nav-float.e2e.mjs` 4/4; cards 22 (16 now checks the frosted bar), explore 22 (17 centres the category before tapping it: at the bottom it sat under the floating bar, and the tap scrolled further first), back 16/16, profile-tabs 47/47, profile-select 7/7, profile-hold 9/9, profile-visitor 9/9, settings-panels 14/14, profile-menu 17/17, back-sheets 6/6, sign-in 79/79. Phone check passed (owner, Dec 4), with NV-5 (a tap on the bar closes Stacks ▾ and Drafts ▾). Full set on the final code passes: 32 browser and guard suites (nav-float 5/5, sign-in 79/79) and 13 database checks with both race scripts.
 
+### Mobile space and scrolling (owner's request, Dec 4)
+
+**Outcome:** Stack uses as much of each mobile browser's space as it gives (Safari, Chrome, Firefox, Samsung Internet, in-app browsers), and the bottom bar takes you to the top. Planned in three PRs:
+1. **Tap-to-top** (this PR): tapping the tab you're on scrolls that screen to the top.
+2. **Page scrolling:** Home, Explore, Profile, someone's profile, Inbox, Settings and follow lists scroll as the page (so browser toolbars can collapse); screen headers scroll away with the page (owner, Dec 4); the bar, toasts and sheets are pinned to the screen, and sheets stop the page behind them from scrolling; Back restores your place; safe areas on every side; edge-to-edge cream background; dynamic viewport units with fallbacks. The editor keeps its full-screen layout. This reverses the Nov 29 decision to keep each screen scrolling inside its own box.
+3. **The Stack page:** on hold while the owner decides how it should work.
+
+**Review (Dec 4, before coding):** the shell is a fixed 100dvh column (440 px, overflow hidden) and every screen scrolls inside its own box, so the page never scrolls (measured on six screens at 320 px, Pixel 7 and iPhone landscape): mobile browser toolbars never collapse. Sheets, scrims, toasts and the bar are placed inside that shell; the feed and Explore restore their box's scroll on Back; left and right safe areas are unused; iPhone landscape shows 294 px of grey beside the column; no horizontal overflow found; nothing handles the keyboard (the editor's own layout does). Only Chromium is available here: phone sizes and landscape can be emulated, but not real Safari, Firefox, Samsung Internet, in-app browsers, collapsing toolbars or the keyboard; those are phone checks.
+
+**Decisions (Dec 4):** tapping the current tab when already at the top does nothing; tapping Profile on another profile tab (Drafts, Saved…) scrolls to the top and stays on that tab; the Android keyboard setting is unchanged for now.
+
+**Checks for PR 1 (written before coding):**
+- TT-1: scrolled down on Home, tapping Home scrolls the feed to the top (smoothly, or at once with Reduce Motion), stays on Home and adds no history step; the same for Explore, Profile (on Stacks and on Drafts, which stays selected) and Inbox.
+- TT-2: tapping Home when already at the top changes nothing (no reload, no history step); tapping a different tab still navigates; Explore with search results open still goes back to Explore's start, as before.
+
+**Status: PR 1 built Dec 4 (branch `tap-to-top`, no database change).** `tap-to-top.e2e.mjs` 2/2 (TT-1 fails on the earlier build: nothing scrolls and Drafts falls back to Stacks); nav-float 5/5, back 16/16, profile-tabs 47/47, profile-drafts 7/7, explore 22, cards 22. Phone check and the full set to come (a navigation change).
+
 ### P10 — Retire Manage stacks and superseded paths
 
 **Outcome:** every create/edit/profile/settings flow lands at a working destination with no link to obsolete management. Depends on P5–P9 replacement actions and P7 atomic deletion. Remove ManageScreen and links, the old reorder/feature UI and unused callers; retire legacy writer capability without deleting required historical sort data. Existing `/settings/stacks` bookmarks receive a deliberate safe redirect to the relevant owner-profile list, including drafts, rather than a dead page.
