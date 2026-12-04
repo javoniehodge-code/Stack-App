@@ -269,33 +269,30 @@ check(
 );
 
 // 7c. As in the design: the pick's tags are flat labels in their group's colours, in the tray's order (Price before
-//     When, typed ones last), with "You say" on your own Stack; the filter lists every tag and tapping one filters;
-//     each pick has round Pin and Send buttons (coming soon); your own Stack has ⋯ (no Edit pill) and no Remix.
-const chip7 = page.getByRole("button", { name: "Filter by 🌙 Late night" }).last();
+//     When, typed ones last), with "You say" on your own Stack; no tag filter (removed Dec 4, owner), so the tags are
+//     plain labels; each pick has round Pin and Send buttons (coming soon); your own Stack has ⋯ and no Remix.
+const tagLabels = page.locator("[class*=pmTags]").first().locator("span[class*=pmTag]:not([class*=pmTags])");
+const chip7 = page.locator("span[class*=pmTag]:not([class*=pmTags])", { hasText: "Late night" }).last();
 const chipStyle = await chip7.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopStyle, c.borderRadius, c.backgroundColor].join("|"); }).catch(() => "");
-const order7 = await page.locator("[class*=pmTags]").first().locator("button").allInnerTexts();
+const order7 = await tagLabels.allInnerTexts();
 const say7 = await page.locator("[class*=pmYouSay]").first().innerText().catch(() => "");
-const note7 = await page.locator("[class*=pmFilterNote]").innerText().catch(() => "");
-await chip7.click();
-const filtered7 = (await page.locator("[class*=pmFilterNote]").innerText().catch(() => "")) + " | " + (await page.locator("[class*=pmHead]").allInnerTexts()).join();
-await page.getByRole("button", { name: /^All 2$/ }).click();
+const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (await page.getByRole("button", { name: /^Filter by/ }).count()) === 0 && (await page.locator("[class*=pmTags] button").count()) === 0;
 // Buckets are removed (Nov 30): no "Add to your bucket list" on a pick; Send stays (coming soon).
 await page.getByRole("button", { name: "Send this pick" }).first().click();
 const sendToast = await page.getByText("Sending picks is coming soon.").isVisible();
 check(
-  "7c. Design details: flat tag labels in group colours and order, You say, the tag filter, Send per pick (coming soon) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
+  "7c. Design details: flat tag labels in group colours and order, You say, no tag filter (Dec 4), Send per pick (coming soon) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
   chipStyle.startsWith("none|7px|") && !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
     order7.join() === "$,🌙 Late night,Outdoor seating" &&
     /^you say$/i.test(say7.trim()) &&
-    note7 === "Your tags. Viewers can filter by them." &&
-    filtered7 === "Showing 1 of 2 · 🌙 Late night | Taquería Orinoco" &&
+    noFilter7 &&
     (await page.getByRole("button", { name: "Add to your bucket list" }).count()) === 0 &&
     !(await page.getByText(/bucket/i).count()) &&
     (await page.getByRole("button", { name: "Send this pick" }).count()) === 2 &&
     sendToast &&
     (await page.getByRole("button", { name: "Edit, visibility and delete" }).isVisible()) &&
     !(await page.getByRole("button", { name: /^Remix/ }).isVisible()),
-  `${chipStyle} · ${order7.join()} · ${say7} · ${note7} · ${filtered7}`,
+  `${chipStyle} · ${order7.join()} · ${say7} · no filter ${noFilter7}`,
 );
 // A visitor (signed out) sees Remix with its count, a pink Follow, and ⋯ (Report and Block, coming soon).
 const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -310,47 +307,28 @@ const followBg = await gp.getByRole("button", { name: "Follow", exact: true }).e
 }).catch(() => "");
 await gp.getByRole("button", { name: "More options" }).click().catch(() => {});
 check(
-  "7d. A visitor sees Remix, a solid pink Follow, Filter by tag, and ⋯ says Report and Block are coming soon",
+  "7d. A visitor sees Remix, a solid pink Follow, no tag filter (Dec 4), and ⋯ says Report and Block are coming soon",
   (await gp.getByRole("button", { name: /^Remix/ }).isVisible()) &&
     followBg === "pink" &&
-    (await gp.getByText("Filter by tag, or tap any tag on a pick").isVisible()) &&
+    (await gp.locator("[class*=pmFilter]").count()) === 0 &&
     (await gp.getByText("Reporting and blocking are coming soon.").isVisible()),
   followBg,
 );
-// 7e. On a short phone screen, once the picks scroll under it, the sticky tag filter stays fully visible and every
-//     chip can still be tapped (nothing covers it).
-// 500 high leaves enough to scroll under the filter (at 560 the two picks only just did, and stopped 5px short once
-// the bucket-list Pin left each pick's actions and the text wrapped less).
-// Since the page scrolls (Dec 4, PR 3), the filter pins only once the page has scrolled it to the top: 380 high
-// leaves room for that on this two-pick Stack (at 500 the page scrolled 177 px, short of the filter).
+// 7e. On a short phone screen, scrolled to the end, the last pick's tags and the date sit above the action bar, which
+//     is the card's bottom edge there (the tag filter this checked went Dec 4).
 await gp.setViewportSize({ width: 390, height: 380 });
-// The Stack page scrolls as the page (Dec 4, PR 3): the filter pins to the top of the screen, above the picks.
 await gp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-await gp.waitForTimeout(300);
+await gp.waitForTimeout(500);
 const stuck = await gp.evaluate(() => {
-  const box = { top: 0, bottom: innerHeight, right: innerWidth };
-  const filter = document.querySelector("[class*=pmFilter]");
-  const fs = getComputedStyle(filter);
-  const chips = [...document.querySelectorAll("[class*=pmFilterRow] button")];
-  return {
-    flush: Math.abs(filter.getBoundingClientRect().top - box.top) < 1 && fs.top === "0px",
-    scrolled: window.scrollY > 0,
-    gap: Math.round(filter.getBoundingClientRect().top - box.top),
-    room: document.documentElement.scrollHeight - innerHeight,
-    chips: chips.length,
-    ok: chips.filter((c) => {
-      const r = c.getBoundingClientRect();
-      const x = Math.min(r.left + r.width / 2, box.right - 4), y = r.top + r.height / 2;
-      return r.top >= box.top && r.bottom <= box.bottom && (r.left >= box.right || c.contains(document.elementFromPoint(x, y)));
-    }).length,
-  };
+  const bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
+  const tags = [...document.querySelectorAll("[class*=pmTags]")].pop().getBoundingClientRect();
+  const meta = document.querySelector("[class*=pmMeta]").getBoundingClientRect();
+  return { scrolled: scrollY > 0, barBottom: Math.round(innerHeight - bar.bottom), tags: Math.round(tags.bottom), meta: Math.round(meta.bottom), barTop: Math.round(bar.top) };
 });
-await gp.getByRole("button", { name: "Filter by 🌙 Late night" }).first().tap();
-const note7e = await gp.locator("[class*=pmFilterNote]").innerText().catch(() => "");
 check(
-  "7e. After scrolling on a short screen, the sticky tag filter sits flush at the top (the same in Safari and Chrome) and its chips are fully visible and tappable",
-  stuck.flush && stuck.scrolled && stuck.chips >= 3 && stuck.ok === stuck.chips && note7e === "Showing 1 of 2 · 🌙 Late night",
-  `${JSON.stringify(stuck)} · ${note7e}`,
+  "7e. On a short screen, scrolled to the end, the last pick's tags and the date sit above the action bar, 14 px from the bottom",
+  stuck.scrolled && stuck.barBottom === 14 && stuck.tags <= stuck.barTop && stuck.meta <= stuck.barTop,
+  JSON.stringify(stuck),
 );
 await guest.close();
 

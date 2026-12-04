@@ -154,10 +154,12 @@ await page.waitForTimeout(800);
 const top = await measure(page);
 await shot("sp-1-top");
 // Down the Stack: the bar steps out of the way (SP-5); a little back up and it's there again.
+// The dock (the bar and the frame below it) moves; hidden once it's all the way out of sight (or faded, with Reduce
+// Motion).
 const barState = () =>
   page.evaluate(() => {
-    const bar = document.querySelector("[class*=pmBar]"), cs = getComputedStyle(bar), b = bar.getBoundingClientRect();
-    return { hidden: cs.visibility === "hidden", top: Math.round(b.top), opacity: cs.opacity, transform: cs.transform };
+    const dock = document.querySelector("[class*=pmDock]"), cs = getComputedStyle(dock), b = dock.querySelector("[class*=pmBar]").getBoundingClientRect();
+    return { hidden: dock.hasAttribute("data-hidden") && cs.visibility === "hidden", top: Math.round(b.top), opacity: cs.opacity, transform: cs.transform };
   });
 await page.evaluate(() => window.scrollTo(0, 300));
 await page.waitForTimeout(100);
@@ -179,11 +181,12 @@ const end = await measure(page);
 const endBar = await barState();
 end.hidden = endBar.hidden;
 await shot("sp-2-end");
-// Behind the bar's rounded bottom corners: a strip of the frame's colour, pinned just above the bottom margin.
+// Behind the bar's rounded bottom corners: the dock (frame-coloured), not the card.
 const cornerFrame = await page.evaluate(() => {
-  const wrap = document.querySelector("[class*=pmCardWrap]"), screen = document.querySelector("[class*=pmScreen]");
-  const f = getComputedStyle(wrap, "::after"), bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
-  return f.position === "fixed" && f.backgroundColor === getComputedStyle(screen).backgroundColor && parseFloat(f.height) >= 24 && Math.round(innerHeight - parseFloat(f.bottom)) === Math.round(bar.bottom);
+  const bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
+  const el = document.elementFromPoint(bar.left + 3, bar.bottom - 3);
+  const dock = document.querySelector("[class*=pmDock]");
+  return !!el?.closest("[class*=pmDock]") && !el.closest("[class*=pmBar]") && getComputedStyle(dock).boxShadow.includes(getComputedStyle(document.querySelector("[class*=pmScreen]")).backgroundColor);
 });
 check(
   "SP-1. A long Stack opens as before: Back above the card, the band at its top, and the action bar on the card's bottom edge 14 px above the bottom of the screen",

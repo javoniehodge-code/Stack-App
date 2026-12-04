@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { LineMarker, LinkPill, RichText, type ViewLine } from "@/components/StackView";
 import { TAG_GROUPS, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
@@ -13,7 +13,6 @@ export type ThemedSection = { key: string; label: string | null; lines: ViewLine
 const ORDER = new Map(TAG_GROUPS.flatMap((g) => g.tags.map(([name]) => name.toLowerCase())).map((k, i) => [k, i]));
 const rank = (tag: string) => ORDER.get(tag.trim().toLowerCase()) ?? 1e6;
 export const sortTags = (tags: string[]) => [...tags].sort((a, b) => rank(a) - rank(b));
-const tagKey = (tag: string) => tag.trim().toLowerCase();
 const tagText = (tag: string) => {
   const info = tagInfo(tag);
   return `${info.emoji ? `${info.emoji} ` : ""}${info.name}`;
@@ -21,7 +20,7 @@ const tagText = (tag: string) => {
 
 /**
  * A Stack in its theme, as in the design: the theme colour with its emoji wallpaper behind everything, a top row,
- * and the card: a band with the picks count, the author, title, description, the tag filter, the picks (with Pin
+ * and the card: a band with the picks count, the author, title, description, the picks (with Pin
  * and Send), then a small row with the city and date at the very bottom. Used by the Stack page and Finalize ›
  * Preview, so the two always match. In the Preview (`preview`) nothing under the title can be tapped.
  */
@@ -50,7 +49,7 @@ export function ThemedStack({
   sections: ThemedSection[];
   /** Before a pick's tags: "{ownerFirst} says" ("You say" on your own Stack). */
   ownerFirst: string;
-  /** Your own Stack: the filter's note says the tags are yours. */
+  /** Your own Stack: its picks' tags read "You say". */
   mine: boolean;
   /** The row after the last pick: "📍 Mexico City · Published Nov 24 · Food & Drink". */
   meta: string;
@@ -61,21 +60,14 @@ export function ThemedStack({
   preview?: boolean;
   onSend?: (ln: ViewLine) => void;
 }) {
-  const [filter, setFilter] = useState<string | null>(null);
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   const n = all.length;
-  // Every tag used, once, in the tray's order.
-  const present = sortTags([...new Map(all.flatMap(({ ln }) => ln.tags ?? []).map((tag) => [tagKey(tag), tag])).values()]);
-  const active = filter && present.some((tag) => tagKey(tag) === filter) ? filter : null;
-  const shown = active ? all.filter(({ ln }) => (ln.tags ?? []).some((tag) => tagKey(tag) === active)) : all;
-  const pick = (tag: string | null) => !preview && setFilter((f) => (tag === null || f === tagKey(tag) ? null : tagKey(tag)));
-  const activeName = active ? tagText(present.find((tag) => tagKey(tag) === active)!) : "";
-  // The action bar steps out of the way while you scroll down the Stack (Dec 4; the setting is in useBarHide).
-  const barRef = useRef<HTMLDivElement>(null);
-  const barHidden = useBarHide(!!footer && !!atBottom && !preview, barRef);
+  // The action bar follows your scroll out of the way and back (Dec 4; the setting is in useBarHide).
+  const dockRef = useRef<HTMLDivElement>(null);
+  useBarHide(!!footer && !!atBottom && !preview, dockRef);
 
   return (
-    <div className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined} data-bar-hidden={barHidden || undefined}>
+    <div className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined}>
       <div className={t.pmWallLong} aria-hidden>
         {Array(240).fill(emoji).join("")}
       </div>
@@ -88,36 +80,11 @@ export function ThemedStack({
             <h1 className={t.pmTitle}>{title}</h1>
             {description && <p className={t.pmDesc}>{description}</p>}
             <div style={{ height: 22 }} />
-            {present.length > 0 && (
-              <div className={t.pmFilter}>
-                <div className={t.pmFilterRow} role="group" aria-label="Filter by tag">
-                  <button type="button" className={t.pmFilterAll} aria-pressed={!active} tabIndex={preview ? -1 : undefined} onClick={() => pick(null)}>
-                    All {n}
-                  </button>
-                  {present.map((tag) => (
-                    <button
-                      key={tagKey(tag)}
-                      type="button"
-                      className={t.pmFilterChip}
-                      data-group={tagInfo(tag).group || "own"}
-                      aria-pressed={active === tagKey(tag)}
-                      tabIndex={preview ? -1 : undefined}
-                      onClick={() => pick(tag)}
-                    >
-                      {tagText(tag)}
-                    </button>
-                  ))}
-                </div>
-                <div className={t.pmFilterNote} aria-live="polite">
-                  {active ? `Showing ${shown.length} of ${n} · ${activeName}` : mine ? "Your tags. Viewers can filter by them." : "Filter by tag, or tap any tag on a pick"}
-                </div>
-              </div>
-            )}
-            {shown.map(({ ln, label, sectionEnd }, i) => {
-              const last = i === shown.length - 1 || (!active && sectionEnd);
+            {all.map(({ ln, label, sectionEnd }, i) => {
+              const last = i === all.length - 1 || sectionEnd;
               return (
                 <div key={i}>
-                  {!active && label && (
+                  {label && (
                     <div className={t.pmSecHead} data-first={i === 0 || undefined}>
                       <span className={t.pmSecBar} />
                       <h2 className={t.pmSecLabel}>{label}</h2>
@@ -138,17 +105,9 @@ export function ThemedStack({
                         <div className={t.pmTags}>
                           <span className={t.pmYouSay}>{mine ? "You say" : `${ownerFirst} says`}</span>
                           {sortTags(ln.tags).map((tag) => (
-                            <button
-                              key={tag}
-                              type="button"
-                              className={t.pmTag}
-                              data-group={tagInfo(tag).group || "own"}
-                              aria-label={`Filter by ${tagText(tag)}`}
-                              tabIndex={preview ? -1 : undefined}
-                              onClick={() => pick(tag)}
-                            >
+                            <span key={tag} className={t.pmTag} data-group={tagInfo(tag).group || "own"}>
                               {tagText(tag)}
-                            </button>
+                            </span>
                           ))}
                         </div>
                       )}
@@ -167,12 +126,13 @@ export function ThemedStack({
             })}
             {meta && <div className={t.pmMeta}>{meta}</div>}
           </div>
-          {footer && (
-            <div ref={barRef} className={t.pmBar}>
-              {footer}
-            </div>
-          )}
         </article>
+        {/* The action bar and the frame below it, one piece, so nothing of the Stack shows under it as it moves. */}
+        {footer && (
+          <div ref={dockRef} className={t.pmDock}>
+            <div className={t.pmBar}>{footer}</div>
+          </div>
+        )}
       </div>
     </div>
   );
