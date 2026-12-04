@@ -449,6 +449,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - SP-5 (owner, Dec 4): scrolling down, the action bar slides out of sight; scrolling back up brings it back; it always shows at the top and at the end; Reduce Motion fades it instead. One setting (`BAR_HIDE` in `lib/useBarHide.ts`) switches to "back when you stop scrolling" or "always shown".
 - SP-4: scrolled down, Comments covers the screen and the page behind stays still; Back from the Stack returns to where you were on the feed; nothing scrolls sideways at 320 px; the editor keeps its full-screen layout.
 
+**Status: PR 3 built Dec 4 (branch `stack-page-scroll`, no database change).** `stack-page.e2e.mjs` 5/5 (on the earlier build the Stack scrolls inside the card, so SP-1 to SP-5 fail there by construction); page-scroll 4/4 (PS-4 now expects the Stack page to scroll as the page), picks 44/44 (7e measures the page and uses a 380 px screen so the filter reaches the top), finalize 23/23 (14 measures the page), published 9/9, back 16/16, back-sheets 6/6, share-update 4/4, edit-publish 14/14, nav-float 5/5, cards 21 (6b skipped itself, as before). Phone check and the full set to come.
+
 ### P10 — Retire Manage stacks and superseded paths
 
 **Outcome:** every create/edit/profile/settings flow lands at a working destination with no link to obsolete management. Depends on P5–P9 replacement actions and P7 atomic deletion. Remove ManageScreen and links, the old reorder/feature UI and unused callers; retire legacy writer capability without deleting required historical sort data. Existing `/settings/stacks` bookmarks receive a deliberate safe redirect to the relevant owner-profile list, including drafts, rather than a dead page.
