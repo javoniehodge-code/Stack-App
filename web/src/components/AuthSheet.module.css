@@ -1,8 +1,11 @@
 /* Sign-in sheet, from the Party Mode design (sign-in modal). Bottom sheet on phones, centered dialog from 768px. */
 
 .scrim {
-  position: absolute;
+  /* Pinned to the screen, as wide as the column (Dec 4: some screens scroll as the page). */
+  position: fixed;
   inset: 0;
+  max-width: 440px;
+  margin-inline: auto;
   background: oklch(22% 0.04 300 / 0.55);
   display: flex;
   align-items: flex-end;

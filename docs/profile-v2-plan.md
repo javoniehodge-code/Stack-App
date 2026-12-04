@@ -431,6 +431,15 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 
 **Status: PR 1 built Dec 4 (branch `tap-to-top`, no database change).** `tap-to-top.e2e.mjs` 2/2 (TT-1 fails on the earlier build: nothing scrolls and Drafts falls back to Stacks); nav-float 5/5, back 16/16, profile-tabs 47/47, profile-drafts 7/7, explore 22, cards 22. Phone check and the full set to come (a navigation change).
 
+**Checks for PR 2:**
+- PS-1: on Home, Explore, Profile, someone's profile, Inbox, Settings and a follow list (iPhone and Pixel sizes), the page itself scrolls (no box inside it does), the header scrolls away with it, and the bottom bar stays at the bottom of the screen.
+- PS-2: scrolled down, a sheet (Share, the sign-in sheet, a profile menu) and its backdrop cover the screen and the page behind doesn't scroll; closing it leaves the page where it was; a toast shows above the bar.
+- PS-3: Back restores your place: feed → a Stack → Back, and Explore → a category → Back, land where you were; the feed loads its next page only near the end.
+- PS-4: the editor and a Stack's page keep their full-screen layout (the page doesn't scroll).
+- PS-5: cream to every edge (no grey beside the column, also in landscape); nothing scrolls sideways at 320 px; Select mode's bar stays pinned at the top while Profile scrolls.
+
+**Status: PR 2 built Dec 4 (branch `page-scroll`, no database change).** `page-scroll.e2e.mjs` 4/4 (on the earlier build the page never scrolls, so PS-1 fails there by construction); nav-float 5/5 (now pinned with `position: fixed`, and NV-3 measures the page), tap-to-top 2/2; cards 13 and explore 17 now measure the page's scroll for PS-3. Feed and Explore remember the page's scroll for Back; the feed's and Inbox's next-page loading watch the screen, not a box. Tested here only in Chromium with phone sizes (iPhone 390×844, Pixel 412×915, 320 px, iPhone landscape). Not testable here, so phone checks: Safari's and Chrome's toolbars collapsing, Firefox, Samsung Internet, in-app browsers (Google, Instagram, TikTok), the keyboard, notch and home-indicator spacing, the installed app. Browsers without `:has()` (Safari before 15.4, Firefox before 121) let the page behind an open sheet scroll; without `overflow-x: clip` (Safari before 16) nothing changes, as nothing is wider than the screen. Phone check passed (owner, Dec 4). Full set on `ea1fb8e` passes (covering PR 1 too): 34 browser and guard suites (page-scroll 4/4, tap-to-top 2/2, nav-float 5/5, sign-in 79/79) and 13 database checks with both race scripts.
+
 ### P10 — Retire Manage stacks and superseded paths
 
 **Outcome:** every create/edit/profile/settings flow lands at a working destination with no link to obsolete management. Depends on P5–P9 replacement actions and P7 atomic deletion. Remove ManageScreen and links, the old reorder/feature UI and unused callers; retire legacy writer capability without deleting required historical sort data. Existing `/settings/stacks` bookmarks receive a deliberate safe redirect to the relevant owner-profile list, including drafts, rather than a dead page.

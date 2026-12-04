@@ -10,6 +10,28 @@
   overflow: hidden;
 }
 
+/* Screens that scroll as the page (Dec 4; AppFrame): the column grows with its content and the page scrolls, so
+   mobile browsers can tuck their toolbars away; each screen's header scrolls away with it. At least one screen tall:
+   100vh where dvh isn't supported. */
+.app[data-page] {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  overflow-x: clip;
+}
+/* With the header scrolled away, nothing shows through under a phone's status bar (installed app, notched phones). */
+.app[data-page]::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--bg);
+  z-index: 9;
+}
+
 @media (min-width: 441px) {
   .app {
     border-left: 1px solid var(--line);
@@ -26,9 +48,12 @@
 }
 
 .toast {
-  position: absolute;
-  left: 20px;
-  right: 20px;
+  /* Pinned to the screen, centred on the column. */
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(400px, calc(100% - 40px));
   /* Above the floating bar. */
   bottom: calc(104px + var(--safe-bottom));
   padding: 12px 16px;
@@ -64,11 +89,14 @@
    Create stays yellow. It floats over the content (not a row of its own), so each screen that shows it leaves
    --tabbar-space at the bottom of its scroll area. */
 .tabBarWrap {
-  position: absolute;
+  /* Pinned to the bottom of the screen, as wide as the column. */
+  position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 8px 24px max(22px, var(--safe-bottom));
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 8px max(24px, var(--safe-right)) max(22px, var(--safe-bottom)) max(24px, var(--safe-left));
   /* Above page content (z-index 5 or less), below the dropdown menus and their backdrops (the feed's 15 and 20,
      Stacks ▾ and Drafts ▾ at 30) and below sheets (40 and up): a tap on the bar while a menu is open closes the menu. */
   z-index: 10;

@@ -92,6 +92,11 @@
   background: oklch(98% 0.02 95);
   scrollbar-width: none;
 }
+/* Scrolls as the page (Dec 4; AppFrame). */
+[data-page] .body {
+  flex: none;
+  overflow: visible;
+}
 
 .chips {
   display: flex;
@@ -389,6 +394,11 @@
   padding: 0 12px var(--tabbar-space);
   background: oklch(98% 0.02 95);
   scrollbar-width: none;
+}
+/* Scrolls as the page (Dec 4; AppFrame). */
+[data-page] .results {
+  flex: none;
+  overflow: visible;
 }
 
 .results > * {

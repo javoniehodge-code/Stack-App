@@ -100,7 +100,6 @@ export default function NotificationsScreen() {
   const [marking, setMarking] = useState(false);
   const [reload, setReload] = useState(0);
   const request = useRef(0);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Opening Inbox clears the badge in the bottom bar (agreed Nov 29); what's new stays new here until tapped.
@@ -139,7 +138,6 @@ export default function NotificationsScreen() {
     const last = list.items[list.items.length - 1];
     if (!last) return;
     const io = new IntersectionObserver(([e]) => e.isIntersecting && loadMore(last), {
-      root: scrollRef.current,
       rootMargin: "0px 0px 300px 0px",
     });
     io.observe(el);
@@ -223,7 +221,7 @@ export default function NotificationsScreen() {
         </div>
       </header>
 
-      <div ref={scrollRef} className={s.scroll}>
+      <div className={s.scroll}>
         {groups.map((g) => (
           <section key={g.label} aria-label={g.label}>
             <h2 className={s.groupLabel}>{g.label}</h2>

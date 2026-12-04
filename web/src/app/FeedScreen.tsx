@@ -54,7 +54,6 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     return restored.feeds;
   });
   const [menuOpen, setMenuOpen] = useState(false);
-  const railRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Server data changes when the viewer signs in or out (router.refresh): the feed starts over. When it changes for
@@ -80,9 +79,13 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     // The feed's own history entry, read while the feed is on screen.
     latest.current = { ...latest.current, tab, feeds, entry: entryKey() };
   });
+  // The feed scrolls as the page (Dec 4).
   useLayoutEffect(() => {
-    if (restored && railRef.current) railRef.current.scrollTop = restored.scroll;
+    if (restored) window.scrollTo(0, restored.scroll);
+    const onScroll = () => (latest.current.scroll = window.scrollY);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.removeEventListener("scroll", onScroll);
       const { tab, feeds, scroll, entry } = latest.current;
       // A page still loading is left to load again: a first page still on its way is kept as not loaded (it loads
       // on the way back), a later one as not yet asked for (it loads when the end of the feed comes into view).
@@ -145,7 +148,7 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     setMenuOpen(false);
     if (t === tab) return;
     setTab(t);
-    railRef.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
     latest.current.scroll = 0;
     if (feeds[t] === null) load(t, 0);
   }
@@ -156,7 +159,7 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     if (!el || !feed || feed.done) return;
     const io = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting && !feed.loading) load(tab, feed.page + 1);
-    }, { root: railRef.current, rootMargin: "0px 0px 100% 0px" });
+    }, { rootMargin: "0px 0px 100% 0px" });
     io.observe(el);
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,7 +222,7 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
           </Link>
         </div>
       ) : (
-        <div ref={railRef} className={cards.feedScroll} onScroll={(e) => (latest.current.scroll = e.currentTarget.scrollTop)}>
+        <div className={cards.feedScroll}>
           {shown.map((st) => <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />)}
           {feed && !feed.done && (
             <div ref={sentinelRef} className={cards.feedLoading}>

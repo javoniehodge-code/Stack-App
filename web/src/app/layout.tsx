@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter, Outfit } from "next/font/google";
+import AppFrame from "@/components/AppFrame";
 import AppProviders from "@/components/AppProviders";
 import TabBar from "@/components/TabBar";
-import styles from "@/components/AppShell.module.css";
 import { fetchProfile } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -38,12 +38,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`}>
       <body>
-        <div className={styles.app}>
+        <AppFrame>
           <AppProviders initialViewer={viewer}>
             {children}
             <TabBar />
           </AppProviders>
-        </div>
+        </AppFrame>
       </body>
     </html>
   );
