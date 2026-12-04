@@ -751,7 +751,8 @@ const providersOf = (email) =>
     await page.getByLabel("Username").fill(`gc${RUN}`);
     await page.getByText("✓ Available").waitFor();
     await page.getByRole("button", { name: "Create account", exact: true }).click();
-    await page.getByRole("dialog").waitFor({ state: "detached" });
+    // The sign-in sheet closes; the comments sheet (also a dialog, since Dec 4) opens again with the typed comment.
+    await page.locator("[aria-labelledby=auth-title]").waitFor({ state: "detached" });
     const field = card(page).getByLabel(`Comment on ${STACK_TITLE}`);
     await field.waitFor({ timeout: 10000 }).catch(() => {});
     check("8f. The typed comment is back in the open comments, and wasn't posted for them", (await field.inputValue().catch(() => "")) === "Great list!" && sql(`select count(*) from public.comments where stack_id = '${stackId}'`) === comments0);
