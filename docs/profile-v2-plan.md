@@ -411,6 +411,8 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - NV-3: on each of those screens the last card or row scrolls fully clear of the bar (the scroll area's bottom padding is `calc(110px + safe area)`); hidden routes (the editor, `/new`, `/drafts/…`, a Stack's page) still show no bar.
 - NV-4: a toast sits above the bar; Select mode's red Delete bar still takes the bar's place, floating, and deletes.
 
+**Status: built Dec 4 (branch `frosted-nav`).** The build kept only the last of the two `backdrop-filter` lines, so the `-webkit-` one goes first (both now survive; Chrome reads only the standard one). `nav-float.e2e.mjs` 4/4; cards 22 (16 now checks the frosted bar), explore 22 (17 centres the category before tapping it: at the bottom it sat under the floating bar, and the tap scrolled further first), back 16/16, profile-tabs 47/47, profile-select 7/7, profile-hold 9/9, profile-visitor 9/9, settings-panels 14/14, profile-menu 17/17, back-sheets 6/6, sign-in 79/79. Phone check, then the full set.
+
 ### P10 — Retire Manage stacks and superseded paths
 
 **Outcome:** every create/edit/profile/settings flow lands at a working destination with no link to obsolete management. Depends on P5–P9 replacement actions and P7 atomic deletion. Remove ManageScreen and links, the old reorder/feature UI and unused callers; retire legacy writer capability without deleting required historical sort data. Existing `/settings/stacks` bookmarks receive a deliberate safe redirect to the relevant owner-profile list, including drafts, rather than a dead page.
