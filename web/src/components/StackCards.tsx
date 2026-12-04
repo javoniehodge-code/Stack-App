@@ -71,12 +71,15 @@ export function StackBarButtons({
   comments,
   commentButton,
   remix,
+  onPrivateShare,
 }: {
   stack: Stack;
   comments: { count: number; onOpen: () => void; open?: boolean };
   /** The 💬 button, where focus goes back to when the comments close. */
   commentButton?: React.Ref<HTMLButtonElement>;
   remix?: React.ReactNode;
+  /** Your own Private Stack: Share asks you to change who can see it instead (the Stack page's visibility prompt). */
+  onPrivateShare?: () => void;
 }) {
   const e = useEngagement(stack);
   const a = useStackActions();
@@ -118,7 +121,7 @@ export function StackBarButtons({
         )}
       />
       {remix}
-      <ShareButton stack={stack} className={s.barShare} size={18} />
+      <ShareButton stack={stack} className={s.barShare} size={18} onPrivate={onPrivateShare} />
     </>
   );
 }

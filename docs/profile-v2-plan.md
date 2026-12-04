@@ -480,6 +480,7 @@ Phone check (owner, Dec 4): two more gaps. Scrolling up in the middle, the whole
 - FA-7: no "Explore the internet, curated by people" tagline on your profile or anyone else's.
 - FA-8: Finalize's preview matches the feed card (no date, no "says", first tags, the new bar drawn, the same height limit with "… See all →", which grows it in place; "Show less" shrinks it).
 - FA-5 addition (owner, Dec 4, during review): no round Send button on the Stack page's picks (it was "coming soon").
+- FA-9 (PR #109 review): your own Private Stack's Share, in the shared bar, still opens the visibility prompt ("This stack is private. Make it public or invite only to share it.") instead of the Share sheet; after changing who can see it, Share works; Public and Invite Only Stacks share as usual. (The shared bar had dropped the Stack page's `onPrivate`; it's passed through as `onPrivateShare`.)
 
 ### P10 — Retire Manage stacks and superseded paths
 

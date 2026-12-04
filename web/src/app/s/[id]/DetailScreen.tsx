@@ -133,6 +133,8 @@ export default function DetailScreen({
     <StackBarButtons
       stack={stack}
       comments={{ count: comments.length, onOpen: () => setSheetOpen((o) => !o), open: sheetOpen }}
+      // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
+      onPrivateShare={mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined}
       remix={
         !mine &&
         stack.author.allow_remix !== false && (

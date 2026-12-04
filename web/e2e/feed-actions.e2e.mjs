@@ -1,5 +1,5 @@
 // The feed card and the Stack page after the handoff of Dec 4 (docs/profile-v2-plan.md › Feed card and Stack page,
-// FA-1 to FA-7; FA-8, Finalize's preview, is in finalize-preview.e2e.mjs): the action bar, comments in a sheet, the
+// FA-1 to FA-7 and FA-9; FA-8, Finalize's preview, is in finalize-preview.e2e.mjs): the action bar, comments in a sheet, the
 // height limit with "… See all →", one tag style with no "says", no date on the band, no profile tagline.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (fa.<run>.*@stack.test) and their data, and removes them.
@@ -330,6 +330,52 @@ check(
   "FA-6. The feed card's band has no date, and \"N picks\" sits on the right",
   /6 picks$/.test(fa6.text) && !/\d+[mhd]\b|ago|Just now/.test(fa6.text.replace(/6 picks/, "")) && fa6.right <= 24 && !fa6.split,
   JSON.stringify(fa6),
+);
+
+// FA-9: your own Private Stack: the bar's Share asks to change who can see it (the visibility prompt), not the Share
+// sheet; once it's Invite Only, Share opens the Share sheet. Your Public Stack shares straight away.
+const fa9 = {};
+const privId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Private ${RUN}', '[{"label":null,"lines":[${L("Secret spot", "Only for me")}]}]', 'published', 'private', 1, now() - interval '1 day') returning id`,
+  false,
+).split("\n")[0];
+const pubId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Mine ${RUN}', '[{"label":null,"lines":[${L("Open spot", "For everyone")}]}]', 'published', 'public', 1, now() - interval '1 day') returning id`,
+  false,
+).split("\n")[0];
+const dockShare = () => page.locator("[class*=pmDock]").getByRole("button", { name: "Share", exact: true });
+const shareSheet = page.getByRole("dialog", { name: "Share stack" });
+const visSheet = page.locator("[role=dialog][aria-labelledby=vis-title]");
+await page.goto(APP + `/s/${privId}`);
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(500);
+await dockShare().click();
+await visSheet.waitFor({ timeout: 5000 }).catch(() => {});
+fa9.prompt = (await visSheet.isVisible()) && (await page.getByText("This stack is private. Make it public or invite only to share it.").isVisible());
+fa9.noShare = (await shareSheet.count()) === 0;
+await shot("fa-9-private-share");
+// (Without the prompt, the Share sheet opened instead: close it and record the failure.)
+if (fa9.prompt) await visSheet.getByRole("button", { name: /^Invite Only/ }).first().click();
+else await page.keyboard.press("Escape");
+for (let i = 0; i < 40 && fa9.prompt && sql(`select visibility from public.stacks where id = '${privId}'`) !== "unlisted"; i++) await page.waitForTimeout(250);
+fa9.db = sql(`select visibility from public.stacks where id = '${privId}'`);
+await visSheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+await page.waitForTimeout(2500);
+await dockShare().click();
+await shareSheet.waitFor({ timeout: 5000 }).catch(() => {});
+fa9.sharesAfter = (await shareSheet.isVisible()) && (await visSheet.count()) === 0;
+await page.keyboard.press("Escape");
+await page.goto(APP + `/s/${pubId}`);
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(500);
+await dockShare().click();
+await shareSheet.waitFor({ timeout: 5000 }).catch(() => {});
+fa9.publicShares = (await shareSheet.isVisible()) && (await visSheet.count()) === 0;
+await page.keyboard.press("Escape");
+check(
+  "FA-9. Your own Private Stack: the bar's Share opens the visibility prompt (\"This stack is private…\"), not the Share sheet; after choosing Invite Only, Share opens the Share sheet; your Public Stack shares straight away",
+  fa9.prompt && fa9.noShare && fa9.db === "unlisted" && fa9.sharesAfter && fa9.publicShares,
+  JSON.stringify(fa9),
 );
 
 // FA-7: no tagline on profiles.
