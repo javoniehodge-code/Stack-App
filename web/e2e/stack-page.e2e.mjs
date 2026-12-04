@@ -368,6 +368,51 @@ check(
   JSON.stringify(sp6),
 );
 
+// SP-7: the Stack's colour to every edge: the page's base background and the browser's theme colour; back on the feed,
+// cream again; another Stack, its own colour.
+const edges = () =>
+  page.evaluate(() => {
+    const hex = (c) => {
+      const x = document.createElement("canvas").getContext("2d");
+      x.fillStyle = c;
+      x.fillRect(0, 0, 1, 1);
+      return "#" + [...x.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, "0")).join("");
+    };
+    const screen = document.querySelector("[class*=pmScreen]");
+    return {
+      html: hex(getComputedStyle(document.documentElement).backgroundColor),
+      body: hex(getComputedStyle(document.body).backgroundColor),
+      theme: document.querySelector('meta[name="theme-color"]')?.content,
+      stack: screen ? hex(getComputedStyle(screen).backgroundColor) : null,
+    };
+  });
+const sp7 = {};
+await page.goto(APP + "/");
+await page.locator("article [class*=pmTitle]").first().waitFor();
+await page.waitForTimeout(500);
+sp7.feedFirst = await edges();
+await page.locator("article [class*=pmTitle]", { hasText: `Long ${RUN}` }).first().click();
+await page.waitForURL((u) => u.pathname !== "/");
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(600);
+sp7.stack = await edges();
+await shot("sp-7-stack-top");
+await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.waitForURL((u) => u.pathname === "/");
+await page.waitForTimeout(600);
+sp7.feed = await edges();
+await page.goto(APP + `/s/${otherId}`);
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(600);
+sp7.other = await edges();
+const onStack = (e) => !!e.stack && e.html === e.stack && e.body === e.stack && e.theme === e.stack;
+const cream = (e) => e.theme === "#fcf9ea" && e.html === e.body && e.html !== sp7.stack.stack;
+check(
+  "SP-7. On a Stack, the page's base background and the browser's theme colour are the Stack's colour (so the space under the card and at the top match it); back on the feed they're cream again; another Stack takes its own colour",
+  cream(sp7.feedFirst) && onStack(sp7.stack) && cream(sp7.feed) && onStack(sp7.other) && sp7.other.stack !== sp7.stack.stack,
+  JSON.stringify(sp7),
+);
+
 await browser.close();
 cleanup();
 const passed = results.filter(Boolean).length;

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { LineMarker, LinkPill, RichText, type ViewLine } from "@/components/StackView";
 import { TAG_GROUPS, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
+import { usePageColor } from "@/lib/usePageColor";
 import { OverlayHostProvider } from "./OverlayHost";
 import t from "./ThemedStack.module.css";
 
@@ -65,6 +66,8 @@ export function ThemedStack({
   const n = all.length;
   // The action bar follows your scroll out of the way and back (Dec 4; the setting is in useBarHide).
   const dockRef = useRef<HTMLDivElement>(null);
+  // The Stack's colour to every edge of the screen, browser toolbars included (not in Finalize's preview).
+  usePageColor(preview ? null : color);
   // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
   const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
   useBarHide(!!footer && !!atBottom && !preview, dockRef);

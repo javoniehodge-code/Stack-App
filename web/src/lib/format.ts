@@ -331,3 +331,25 @@ export const tagInfo = (t: string) => TAG_INFO.get(t.trim().toLowerCase()) ?? { 
 /** Text with typed or pasted line breaks turned into spaces, as every field keeps it. */
 export const oneLine = (t: string) => t.replace(/\s*[\r\n]+\s*/g, " ");
 export const MAX_REPOST_NOTE = 500;
+
+/**
+ * A theme colour as #rrggbb, for the browser's theme-color (read most reliably as hex). Takes the app's oklch() theme
+ * colours (and passes hex through); anything else comes back as it is.
+ */
+export function themeHex(color: string) {
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color.toLowerCase();
+  const m = color.match(/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/i);
+  if (!m) return color;
+  const L = parseFloat(m[1]) / (m[2] ? 100 : 1), C = parseFloat(m[3]), h = (parseFloat(m[4]) * Math.PI) / 180;
+  const a = C * Math.cos(h), b = C * Math.sin(h);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [
+    4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
+  ];
+  const gamma = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+  return "#" + lin.map((x) => Math.round(Math.min(1, Math.max(0, gamma(x))) * 255).toString(16).padStart(2, "0")).join("");
+}
