@@ -17,7 +17,7 @@ using buckets in PR 2, so the database can go in well before.
 Rollback: roll the app back first (from PR 2 on it reads buckets), then
 `web/supabase/rollbacks/20261213000000_buckets.down.sql`, which deletes every bucket and item.
 
-Tests (disposable databases only): `tests/buckets.test.sql` (BD-1 to BD-9), `tests/buckets_concurrency.sh` (BD-10:
+Tests (disposable databases only): `tests/buckets.test.sql` (BD-1 to BD-9, with BD-8b for signed-out visitors), `tests/buckets_concurrency.sh` (BD-10:
 the same pick into two buckets at once, two picks into one bucket at once, a bucket deleted while a pick is added).
 
 ## Preflight (Dec 4, read-only)
@@ -26,3 +26,6 @@ the same pick into two buckets at once, two picks into one bucket at once, a buc
 - Helpers present: `can_open_stack(s stacks)`, `is_blocked_with(other uuid)`, `stack_slug(t text)`.
 - `profiles` has `id`, `handle`, `name`; `stacks` has the columns used, and no published Stack lacks a slug.
 - Last migration `20261212000000`. Nobody has the handle `buckets`.
+
+The preflight above was taken before the PR #110 review fix (explicit permission checks); the fix changes only the
+migration's functions and policy, so it still applies. Re-run the preflight right before applying.

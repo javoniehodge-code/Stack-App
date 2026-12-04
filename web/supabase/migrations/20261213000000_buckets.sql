@@ -9,6 +9,9 @@
 -- is in at most one of the owner's buckets; adding it again moves it. bucket_id null is Unsorted (no row of its own;
 -- deleting a bucket moves its items there). A deleted Stack leaves its items (stack_id null), shown from their copy.
 --
+-- Every permission check needs an explicit yes (`is true` / `is false`), never `not …`: can_open_stack is null, not
+-- false, for someone signed out on a Private Stack, and a null `not` would let them through.
+--
 -- Reading: bucket rows are the owner's, plus anyone's Public and Invite Only ones (not between people who block each
 -- other); items are readable directly only by their owner. Everyone else sees a bucket's items through bucket_page,
 -- which never shows anything of a Stack the viewer can't open (only the pick's heading). bucket_tiles gives the tiles
@@ -60,7 +63,7 @@ create index if not exists bucket_items_stack on public.bucket_items (owner_id, 
 alter table public.buckets enable row level security;
 drop policy if exists "buckets: your own, and public or invite only ones" on public.buckets;
 create policy "buckets: your own, and public or invite only ones" on public.buckets
-  for select using (owner_id = auth.uid() or (visibility <> 'private' and not public.is_blocked_with(owner_id)));
+  for select using (owner_id = auth.uid() or (visibility <> 'private' and public.is_blocked_with(owner_id) is false));
 revoke all on public.buckets from public, anon, authenticated;
 grant select on public.buckets to anon, authenticated;
 
@@ -209,7 +212,8 @@ begin
   end if;
   for p in select value from jsonb_array_elements(p_picks) loop
     select * into s from public.stacks where id = (p->>'stack')::uuid;
-    if s.id is null or s.status <> 'published' or not public.can_open_stack(s) then
+    -- Only an explicit yes lets it in: can_open_stack is null, not false, for someone signed out on a Private Stack.
+    if s.id is null or s.status <> 'published' or public.can_open_stack(s) is not true then
       raise exception 'that stack isn''t available' using errcode = 'P0002';
     end if;
     select l into ln
@@ -308,7 +312,8 @@ returns text language plpgsql stable security definer set search_path = '' as $$
 declare s public.stacks;
 begin
   select * into s from public.stacks where id = i.stack_id;
-  if s.id is null or s.status <> 'published' or not public.can_open_stack(s) then
+  -- Only an explicit yes counts: can_open_stack is null, not false, for someone signed out on a Private Stack.
+  if s.id is null or s.status <> 'published' or public.can_open_stack(s) is not true then
     return 'unavailable';
   end if;
   if exists (select 1 from jsonb_array_elements(s.sections) sec, jsonb_array_elements(sec->'lines') l where l->>'id' = i.pick_id::text) then
@@ -340,7 +345,7 @@ begin
     end if;
   else
     select * into b from public.buckets where owner_id = o.id and slug = p_slug;
-    if b.id is null or (not mine and (b.visibility = 'private' or public.is_blocked_with(o.id))) then
+    if b.id is null or (not mine and (b.visibility = 'private' or public.is_blocked_with(o.id) is not false)) then
       return null;
     end if;
   end if;
@@ -386,7 +391,7 @@ language sql stable security definer set search_path = '' as $$
          false as unsorted
     from public.buckets b, mine
    where b.owner_id = p_owner
-     and (mine.yes or (b.visibility = 'public' and not public.is_blocked_with(p_owner)))
+     and (mine.yes or (b.visibility = 'public' and public.is_blocked_with(p_owner) is false))
   union all
   select null::uuid, 'Unsorted', '🗂️', null, 'private', 'unsorted', null::timestamptz,
          count(*) filter (where i.done_at is null)::int, count(*) filter (where i.done_at is not null)::int, true

@@ -26,7 +26,8 @@ create function pg_temp.stack(id uuid, author uuid, vis text, st text, picks jso
 create function pg_temp.pid(n text) returns uuid language sql immutable as $$
   select ('b0c0e700-0000-4000-8000-00000000' || case n when 'p1' then '0001' when 'p2' then '0002' when 'p3' then '0003'
     when 'q1' then '0011' when 'u1' then '0021' when 'd1' then '0031' when 'x1' then '0041' when 'x2' then '0042'
-    when 'a1' then '0051' when 'c1' then '0061' else '00ff' end)::uuid $$;
+    when 'a1' then '0051' when 'c1' then '0061' when 'a2' then '0052' when 'a3' then '0053' when 'y1' then '0071'
+    when 'y2' then '0072' else '00ff' end)::uuid $$;
 create function pg_temp.pname(id uuid) returns text language sql immutable as $$
   select case right(id::text, 4) when '0001' then 'p1' when '0002' then 'p2' when '0003' then 'p3' when '0021' then 'u1'
     when '0041' then 'x1' when '0042' then 'x2' when '0051' then 'a1' else right(id::text, 4) end $$;
@@ -45,6 +46,14 @@ select pg_temp.stack('b0c0e700-0000-4000-8000-0000000005b5', 'b0c0e700-0000-4000
   jsonb_build_array(pg_temp.pick('x1', 'Stays'), pg_temp.pick('x2', 'Goes')));
 select pg_temp.stack('b0c0e700-0000-4000-8000-0000000005a1', 'b0c0e700-0000-4000-8000-0000000000a1', 'private', 'published', jsonb_build_array(pg_temp.pick('a1', 'My own secret')));
 select pg_temp.stack('b0c0e700-0000-4000-8000-0000000005c1', 'b0c0e700-0000-4000-8000-0000000000c1', 'public', 'published', jsonb_build_array(pg_temp.pick('c1', 'Cee pick')));
+-- For BD-8b, with everything a leak would show: A's sa2 Private (a2, a3); B's s3 Public, made Private after it's added
+-- (y1, y2).
+select pg_temp.stack('b0c0e700-0000-4000-8000-0000000005a2', 'b0c0e700-0000-4000-8000-0000000000a1', 'private', 'published',
+  jsonb_build_array(pg_temp.pick('a2', 'Hidden heading A2', '{"note":"Secret note","tags":["Hidden gem"],"link":"https://secret.example"}'),
+                    pg_temp.pick('a3', 'Hidden heading A3', '{"note":"Secret note","links":[{"url":"https://secret.example"}]}')));
+select pg_temp.stack('b0c0e700-0000-4000-8000-0000000005b6', 'b0c0e700-0000-4000-8000-0000000000b1', 'public', 'published',
+  jsonb_build_array(pg_temp.pick('y1', 'Later private Y1', '{"note":"Secret note","tags":["$$"],"link":"https://secret.example"}'),
+                    pg_temp.pick('y2', 'Later private Y2', '{"note":"Secret note"}')));
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true) $$;
@@ -201,6 +210,40 @@ begin
   j := pg_temp.val(null, 'select public.bucket_page(''bka'', ''mexico-city-trip-2'')');
   assert (select string_agg(x->>'heading', '|' order by ord) from jsonb_array_elements(j->'items') with ordinality t(x, ord)) = 'Baltra Bar|Licoreria Limantour', 'BD-8 to do before done: ' || (j->'items')::text;
   assert j->'items'->0->>'stack_path' = '/bkb/' || (select slug from public.stacks where id = s1::uuid), 'BD-8 stack path';
+
+  -- BD-8b: signed-out visitors (no session at all) opening a Public and an Invite Only bucket whose picks come from
+  -- Private Stacks (A's own, and B's made Private after they were added) get, for each item, only its id, place,
+  -- whether it's done, the heading and "unavailable": no note, tags, link, Stack id, path or title, or author.
+  declare
+    pub uuid := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Anon public', '🎤', pink, 'public'));
+    inv uuid := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Anon invite', '🎶', pink, 'unlisted'));
+    page jsonb;
+    slug text;
+  begin
+    perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', pub, pg_temp.picks('b0c0e700-0000-4000-8000-0000000005a2:a2', 'b0c0e700-0000-4000-8000-0000000005b6:y1')));
+    perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', inv, pg_temp.picks('b0c0e700-0000-4000-8000-0000000005a2:a3', 'b0c0e700-0000-4000-8000-0000000005b6:y2')));
+    update public.stacks set visibility = 'private' where id = 'b0c0e700-0000-4000-8000-0000000005b6';
+    foreach slug in array array['anon-public', 'anon-invite'] loop
+      page := pg_temp.val(null, format('select public.bucket_page(%L, %L)', 'bka', slug));
+      assert page is not null and jsonb_array_length(page->'items') = 2, 'BD-8b ' || slug || ' opens: ' || coalesce(page::text, 'null');
+      assert (select bool_and(array(select jsonb_object_keys(x) order by 1) = array['done_at', 'heading', 'id', 'position', 'state']
+                              and x->>'state' = 'unavailable' and (x->>'heading' like 'Hidden heading %' or x->>'heading' like 'Later private %'))
+                from jsonb_array_elements(page->'items') x), 'BD-8b ' || slug || ' items: ' || (page->'items')::text;
+      assert (select bool_and(array(select jsonb_object_keys(x) order by 1) = array['done_at', 'heading', 'id', 'position', 'state'])
+                from jsonb_array_elements(page->'items') x), 'BD-8b ' || slug || ' only those fields: ' || (page->'items')::text;
+      assert (page->'items')::text !~ '(Secret note|secret\.example|Hidden gem|Bucket test|Renata|Alex|0000000005a2|0000000005b6|bucket-test|stack_path|stack_title|stack_id|author|pick_id|note|tags|link)',
+             'BD-8b ' || slug || ' leaks: ' || (page->'items')::text;
+    end loop;
+    -- Someone who blocks A sees nothing of it.
+    page := pg_temp.val(c, format('select public.bucket_page(%L, %L)', 'bka', 'anon-public'));
+    assert page is null, 'BD-8b C (blocked) opens it';
+    -- The owner still gets the whole copy.
+    page := pg_temp.val(a, format('select public.bucket_page(%L, %L)', 'bka', 'anon-public'));
+    assert (select bool_and(x ? 'note' and x->>'stack_title' like 'Bucket test%') from jsonb_array_elements(page->'items') x), 'BD-8b owner: ' || (page->'items')::text;
+    perform pg_temp.val(a, format('select public.delete_bucket(%L)', pub));
+    perform pg_temp.val(a, format('select public.delete_bucket(%L)', inv));
+    delete from public.bucket_items where owner_id = a and bucket_id is null and pick_id in (pg_temp.pid('a2'), pg_temp.pid('a3'), pg_temp.pid('y1'), pg_temp.pid('y2'));
+  end;
 
   -- BD-7: a pick removed from its Stack; the Stack made Private; the Stack deleted.
   assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', open_, pg_temp.picks(s2 || ':x1', s2 || ':x2'))) = '{"kept": 0, "added": 2, "moved": 0}';
