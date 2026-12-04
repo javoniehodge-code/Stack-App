@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LineMarker, LinkPill, RichText, type ViewLine } from "@/components/StackView";
 import { TAG_GROUPS, tagInfo } from "@/lib/format";
+import { useBarHide } from "@/lib/useBarHide";
 import t from "./ThemedStack.module.css";
 
 /** A section of picks: its heading (null or "" for none) and its lines. */
@@ -69,9 +70,12 @@ export function ThemedStack({
   const shown = active ? all.filter(({ ln }) => (ln.tags ?? []).some((tag) => tagKey(tag) === active)) : all;
   const pick = (tag: string | null) => !preview && setFilter((f) => (tag === null || f === tagKey(tag) ? null : tagKey(tag)));
   const activeName = active ? tagText(present.find((tag) => tagKey(tag) === active)!) : "";
+  // The action bar steps out of the way while you scroll down the Stack (Dec 4; the setting is in useBarHide).
+  const barRef = useRef<HTMLDivElement>(null);
+  const barHidden = useBarHide(!!footer && !!atBottom && !preview, barRef);
 
   return (
-    <div className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined}>
+    <div className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined} data-bar-hidden={barHidden || undefined}>
       <div className={t.pmWallLong} aria-hidden>
         {Array(240).fill(emoji).join("")}
       </div>
@@ -163,7 +167,11 @@ export function ThemedStack({
             })}
             {meta && <div className={t.pmMeta}>{meta}</div>}
           </div>
-          {footer && <div className={t.pmBar}>{footer}</div>}
+          {footer && (
+            <div ref={barRef} className={t.pmBar}>
+              {footer}
+            </div>
+          )}
         </article>
       </div>
     </div>

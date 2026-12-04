@@ -446,6 +446,7 @@ Buckets are removed for now (decided Nov 30; decision 9). There is nothing to bu
 - SP-1: a long Stack opens as before: Back and ⋯ above the card, the coloured frame around it, and the action bar on the card's bottom edge 14 px above the bottom of the screen.
 - SP-2: scrolling moves the page (no box inside it scrolls); Back, ⋯ and the band scroll away; the action bar stays put at the bottom with the frame below it; at the end the last pick and the date sit above the bar, and the bar is the card's real bottom edge.
 - SP-3: a one-pick Stack still fills the screen with the bar at the bottom, and the page doesn't scroll.
+- SP-5 (owner, Dec 4): scrolling down, the action bar slides out of sight; scrolling back up brings it back; it always shows at the top and at the end; Reduce Motion fades it instead. One setting (`BAR_HIDE` in `lib/useBarHide.ts`) switches to "back when you stop scrolling" or "always shown".
 - SP-4: scrolled down, Comments covers the screen and the page behind stays still; Back from the Stack returns to where you were on the feed; nothing scrolls sideways at 320 px; the editor keeps its full-screen layout.
 
 ### P10 — Retire Manage stacks and superseded paths

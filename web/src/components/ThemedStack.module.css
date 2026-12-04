@@ -586,3 +586,29 @@
   top: var(--safe-top, 0px);
   z-index: 2;
 }
+/* The action bar slides out of the way while you scroll down and back when you scroll up (Dec 4; the setting is in
+   lib/useBarHide.ts). The frame below it stays. With Reduce Motion it fades instead. */
+[data-page] .pmBar {
+  transition: transform 220ms ease, visibility 0s;
+}
+[data-page] .pmCardWrap::after {
+  transition: opacity 220ms ease;
+}
+[data-page] .pmScreen[data-bar-hidden] .pmBar {
+  transform: translateY(calc(100% + 24px + var(--safe-bottom, 0px)));
+  visibility: hidden;
+  transition: transform 220ms ease, visibility 0s 220ms;
+}
+[data-page] .pmScreen[data-bar-hidden] .pmCardWrap::after {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page] .pmBar {
+    transition: opacity 150ms ease, visibility 0s;
+  }
+  [data-page] .pmScreen[data-bar-hidden] .pmBar {
+    transform: none;
+    opacity: 0;
+    transition: opacity 150ms ease, visibility 0s 150ms;
+  }
+}
