@@ -27,5 +27,14 @@ the same pick into two buckets at once, two picks into one bucket at once, a buc
 - `profiles` has `id`, `handle`, `name`; `stacks` has the columns used, and no published Stack lacks a slug.
 - Last migration `20261212000000`. Nobody has the handle `buckets`.
 
-The preflight above was taken before the PR #110 review fix (explicit permission checks); the fix changes only the
-migration's functions and policy, so it still applies. Re-run the preflight right before applying.
+Re-run after the PR #110 review fix (at 9480246, Dec 4): the same results (6 Stacks, 2 profiles).
+
+## Applied (Dec 4, with the owner's go-ahead)
+
+The migration at 9480246, in one transaction with its `schema_migrations` row. Verified read-only after:
+
+- Both tables exist with row level security on and 0 rows; one select-only policy each.
+- Table privileges: anon selects `buckets` only; authenticated selects both; nobody can insert, update or delete.
+- Functions: the 7 write functions run for authenticated, not anon; `bucket_page` and `bucket_tiles` for both; the 4
+  `private` helpers for neither. `bucket_page` for an unknown handle returns null.
+- Migration history: last is `20261213000000 buckets`, after `20261212000000`. Still 6 Stacks and 2 profiles.
