@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useNavSlot } from "@/lib/navSlot";
+import { scrollToTop } from "@/lib/scrollToTop";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { fetchBadgeCount, onNotificationsChanged } from "@/lib/notifications";
@@ -78,8 +79,15 @@ export default function TabBar() {
   // The editor and a Stack's page fill the screen (a Stack is at /{username}/{slug}, or the older /s/{id}).
   if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path)) return null;
   if (replacement) return <div className={styles.tabBarWrap}>{replacement}</div>;
+  // The tab you're on takes you to the top of its screen instead (Dec 4): no reload, no history step, and Profile keeps
+  // its tab (Drafts stays Drafts). Explore with search results open still goes back to Explore's start.
+  const toTop = (href: string, active: boolean) => (e: React.MouseEvent) => {
+    if (!active || (href === "/explore" && window.location.search)) return;
+    e.preventDefault();
+    scrollToTop();
+  };
   const tab = (href: string, label: string, icon: React.ReactNode, active: boolean, aria?: string) => (
-    <Link href={href} className={styles.tab} data-on={active || undefined} aria-current={active ? "page" : undefined} aria-label={aria}>
+    <Link href={href} className={styles.tab} data-on={active || undefined} aria-current={active ? "page" : undefined} aria-label={aria} onClick={toTop(href, active)}>
       {icon}
       <span className={styles.tabLabel}>{label}</span>
     </Link>
