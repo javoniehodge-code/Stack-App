@@ -521,3 +521,7 @@
   border-radius: 0 0 24px 24px;
   box-shadow: 5px 5px 0 oklch(22% 0.04 300);
 }
+/* Scrolled down ("attach" in lib/useBarHide.ts): no longer pinned; it waits at the end of the card. */
+.pmDock[data-attached] {
+  position: relative;
+}

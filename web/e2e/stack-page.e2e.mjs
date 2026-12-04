@@ -1,7 +1,7 @@
 // The Stack page as a scrolling page (docs/profile-v2-plan.md › Mobile space and scrolling, SP-1 to SP-4): it opens as
 // before; scrolling moves the page and the card grows to its full length inside its frame; Back and ⋯ scroll away and
-// the action bar stays at the bottom of the screen as the card's bottom edge, stepping out of the way while you scroll
-// down (SP-5).
+// the action bar is the card's bottom edge: pinned to the bottom of the screen at the top of the page, at the end of
+// the card once you scroll down (SP-5).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (sp.<run>.*@stack.test) and their data, and removes them.
 //
@@ -153,34 +153,33 @@ await page.locator("[class*=pmPicks]").waitFor();
 await page.waitForTimeout(800);
 const top = await measure(page);
 await shot("sp-1-top");
-// Down the Stack: the bar steps out of the way (SP-5); a little back up and it's there again.
-// The dock (the bar and the frame below it) moves; hidden once it's all the way out of sight (or faded, with Reduce
-// Motion).
+// The dock (the bar and the frame below it): pinned at the top of the page; scrolled down, it waits at the end of the
+// card ("attach", SP-5).
 const barState = () =>
   page.evaluate(() => {
     const dock = document.querySelector("[class*=pmDock]"), cs = getComputedStyle(dock), b = dock.querySelector("[class*=pmBar]").getBoundingClientRect();
-    return { hidden: dock.hasAttribute("data-hidden") && cs.visibility === "hidden", top: Math.round(b.top), opacity: cs.opacity, transform: cs.transform };
+    return { attached: dock.hasAttribute("data-attached"), position: cs.position, top: Math.round(b.top), bottom: Math.round(innerHeight - b.bottom), opacity: cs.opacity, target: dock.style.opacity, transform: cs.transform };
   });
+// Down, and in the middle going up and down: it stays away (at the end of the card, off the screen).
 await page.evaluate(() => window.scrollTo(0, 300));
-await page.waitForTimeout(100);
-await page.evaluate(() => window.scrollTo(0, 560));
-await page.waitForTimeout(400);
+await page.waitForTimeout(500);
 const down = await barState();
+await page.evaluate(() => window.scrollTo(0, 560));
+await page.waitForTimeout(200);
 await page.evaluate(() => window.scrollTo(0, 500));
-await page.waitForTimeout(400);
+await page.waitForTimeout(500);
 const mid = await measure(page);
-const up = await barState();
+const midBar = await barState();
 await shot("sp-2-mid");
-// The bar's buttons work while it's pinned: Like.
+// At the end: the card's bottom edge, 14 px from the bottom of the screen, and it works (Like).
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+await page.waitForTimeout(400);
+const end = await measure(page);
+const endBar = await barState();
+await shot("sp-2-end");
 await page.getByRole("button", { name: "Like", exact: true }).click();
 await page.getByRole("button", { name: "Unlike", exact: true }).waitFor({ timeout: 5000 }).catch(() => {});
 const liked = await page.getByRole("button", { name: "Unlike", exact: true }).isVisible();
-await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-await page.waitForTimeout(300);
-const end = await measure(page);
-const endBar = await barState();
-end.hidden = endBar.hidden;
-await shot("sp-2-end");
 // Behind the bar's rounded bottom corners: the dock (frame-coloured), not the card.
 const cornerFrame = await page.evaluate(() => {
   const bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
@@ -188,30 +187,42 @@ const cornerFrame = await page.evaluate(() => {
   const dock = document.querySelector("[class*=pmDock]");
   return !!el?.closest("[class*=pmDock]") && !el.closest("[class*=pmBar]") && getComputedStyle(dock).boxShadow.includes(getComputedStyle(document.querySelector("[class*=pmScreen]")).backgroundColor);
 });
+// Up from the end to the middle: it goes with the card (stays away); back at the very top: pinned again, as at first.
+await page.evaluate(() => window.scrollTo(0, 400));
+await page.waitForTimeout(400);
+const upMid = await barState();
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(500);
+const backTop = await barState();
+await shot("sp-5-back-top");
 check(
   "SP-1. A long Stack opens as before: Back above the card, the band at its top, and the action bar on the card's bottom edge 14 px above the bottom of the screen",
   top.y === 0 && top.back > 0 && top.band && top.band.top > top.back && top.bar.bottom === top.h - 14 && top.room > 400,
   JSON.stringify(top),
 );
 check(
-  "SP-2. Scrolling moves the page (no box inside it scrolls); Back and the band scroll away; the bar stays at the bottom (once you scroll back up, SP-5) and works; at the end the date sits above the bar, the frame shows under the bar's corners",
-  mid.y === 500 && mid.innerBoxes === 0 && mid.back < 0 && mid.band.bottom < 0 && mid.bar.bottom === mid.h - 14 && liked &&
+  "SP-2. Scrolling moves the page (no box inside it scrolls); Back and the band scroll away; at the end the date sits above the bar, the bar is the card's bottom edge and works, and the frame shows under its corners",
+  mid.y === 500 && mid.innerBoxes === 0 && mid.back < 0 && mid.band.bottom < 0 && liked &&
     end.y === end.room && end.bar.bottom === end.h - 14 && end.meta.bottom <= end.bar.top && cornerFrame,
   JSON.stringify({ mid, end, liked, cornerFrame }),
 );
 
-// Reduce Motion: it fades instead of sliding.
+// Reduce Motion: it fades out and in instead of sliding.
 await page.emulateMedia({ reducedMotion: "reduce" });
 await page.evaluate(() => window.scrollTo(0, 200));
 await page.waitForTimeout(100);
-await page.evaluate(() => window.scrollTo(0, 400));
+const fading = await barState();
 await page.waitForTimeout(400);
-const reduced = await barState();
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(400);
+const reducedTop = await barState();
 await page.emulateMedia({ reducedMotion: "no-preference" });
 check(
-  "SP-5. Scrolling down the Stack, the action bar slides out of sight; scrolling back up, it's there again at the bottom; at the top and at the end it always shows; with Reduce Motion it fades instead of sliding",
-  down.hidden && down.top > top.h && !up.hidden && up.top === top.bar.top && !end.hidden && reduced.hidden && reduced.opacity === "0" && reduced.transform === "none",
-  JSON.stringify({ down, up, end: endBar, reduced }),
+  "SP-5. Scrolled down, the action bar leaves the screen and waits at the end of the card; in the middle, up or down, it stays away; at the end it's the card's bottom edge; back at the very top it's pinned at the bottom of the screen again, as at first; with Reduce Motion it fades instead of sliding",
+  down.attached && down.position === "relative" && down.top > down.bottom + 400 && midBar.attached && midBar.top > top.h && endBar.attached && endBar.bottom === 14 &&
+    upMid.attached && upMid.top > top.h && !backTop.attached && backTop.position === "sticky" && backTop.bottom === 14 && backTop.transform === "none" &&
+    fading.target === "0" && fading.transform === "none" && !reducedTop.attached && reducedTop.opacity === "1",
+  JSON.stringify({ down, midBar, endBar, upMid, backTop, fading, reducedTop }),
 );
 
 // SP-3: a one-pick Stack fills the screen, bar at the bottom, nothing to scroll.
@@ -226,11 +237,9 @@ check("SP-3. A one-pick Stack still fills the screen with the bar at the bottom,
 const sp4 = {};
 await page.goto(APP + `/s/${longId}`);
 await page.locator("[class*=pmPicks]").waitFor();
-await page.evaluate(() => window.scrollTo(0, 660));
-await page.waitForTimeout(100);
-// A little back up, so the bar is there (SP-5).
-await page.evaluate(() => window.scrollTo(0, 600));
-await page.waitForTimeout(400);
+// At the end, where the bar is (SP-5).
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+await page.waitForTimeout(500);
 await page.locator("[class*=commentsButton]").click();
 const comments = page.getByRole("dialog");
 await comments.waitFor();
@@ -242,7 +251,7 @@ sp4.cover = await page.evaluate(() => {
   const r = el?.getBoundingClientRect();
   return r ? { top: Math.round(r.top), bottom: Math.round(r.bottom - innerHeight) } : null;
 });
-await page.mouse.wheel(0, 500);
+await page.mouse.wheel(0, -500);
 await page.waitForTimeout(300);
 sp4.afterWheel = await page.evaluate(() => Math.round(scrollY));
 await page.getByRole("button", { name: "Hide" }).click().catch(() => page.keyboard.press("Escape"));
