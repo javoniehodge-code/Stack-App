@@ -6,7 +6,7 @@
 
 Open Profile to the Public Stacks list. Header contains profile identity, counts (only when the owner shows them; off by default) and bio. ⋯ opens Edit profile, Share profile, Account and sign-in, the remix and counts switches, Blocked accounts and Log out. Every visible menu action works; Notifications, Help and Terms wait for real destinations.
 
-Owner tabs are Stacks ▾, Buckets (owner only, "coming soon"), Saved, Reposts, Drafts ▾ and Connect. Side arrows reveal overflow; selecting a tab brings it into view and ends Select/Move. Drafts has no count. Connect shows actual profile links and Edit links; an empty owner Connect says No links yet.
+Owner tabs are Stacks ▾, Buckets (the bucket tiles, 3 per row, with New bucket last; Dec 4), Saved, Reposts, Drafts ▾ and Connect. A visitor sees Stacks, Buckets (only when the person has Public buckets) and Connect. Side arrows reveal overflow; selecting a tab brings it into view and ends Select/Move. Drafts has no count. Connect shows actual profile links and Edit links; an empty owner Connect says No links yet.
 
 Stacks and Drafts remember list/grid separately per device. Shared tile visuals apply to Stacks, drafts, Saved and Reposts. Saved bookmark unsaves without opening. Repost notes remain stored for their other uses but are omitted on profile tiles.
 
