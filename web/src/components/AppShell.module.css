@@ -29,7 +29,8 @@
   position: absolute;
   left: 20px;
   right: 20px;
-  bottom: calc(96px + var(--safe-bottom));
+  /* Above the floating bar. */
+  bottom: calc(104px + var(--safe-bottom));
   padding: 12px 16px;
   border-radius: 10px;
   background: var(--text);
@@ -59,47 +60,70 @@
   color: oklch(80% 0.12 55);
 }
 
-/* The bottom bar (design): a dark floating pill on the cream page, with the current tab in yellow. */
+/* Frosted float (Dec 2026): translucent cream pill over the page with a 16px blur; current tab ink on a faint tint;
+   Create stays yellow. It floats over the content (not a row of its own), so each screen that shows it leaves
+   --tabbar-space at the bottom of its scroll area. */
 .tabBarWrap {
-  flex-shrink: 0;
-  padding: 8px 14px max(24px, var(--safe-bottom));
-  background: oklch(98% 0.02 95);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 24px max(22px, var(--safe-bottom));
+  /* Above page content (z-index 5 or less), below the dropdown menus and their backdrops (the feed's 15 and 20,
+     Stacks ▾ and Drafts ▾ at 30) and below sheets (40 and up): a tap on the bar while a menu is open closes the menu. */
+  z-index: 10;
+  background: none;
+  /* Taps pass through the gaps beside the pill. */
+  pointer-events: none;
+}
+/* The pill, or Select mode's Delete bar in its place (useNavSlot), stays tappable. */
+.tabBarWrap > * {
+  pointer-events: auto;
 }
 
 .tabBar {
-  height: 64px;
+  pointer-events: auto;
+  height: 58px;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
+  /* The page cream, 74% opaque. */
+  background: oklch(98% 0.02 95 / 0.74);
+  /* Prefixed first: the build keeps only the last of the pair, and Chrome reads only the standard one. */
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid oklch(86% 0.03 95);
+  box-shadow: 0 8px 24px oklch(22% 0.04 300 / 0.12);
   display: flex;
   align-items: center;
   gap: 2px;
   padding: 0 6px;
-  box-shadow: 0 10px 26px oklch(22% 0.04 300 / 0.28);
 }
 
 .tab {
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 52px;
+  height: 48px;
   border-radius: 999px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  color: oklch(90% 0.02 95);
+  color: oklch(46% 0.03 300);
 }
 
 .tab[data-on] {
-  background: oklch(92% 0.17 100);
+  background: oklch(22% 0.04 300 / 0.08);
   color: oklch(22% 0.04 300);
 }
 
 .tabLabel {
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.01em;
+}
+.tab[data-on] .tabLabel {
+  font-weight: 800;
 }
 
 /* Unread in the Inbox: pink, ringed in ink, capped at 9+. */
@@ -114,7 +138,7 @@
   border-radius: 999px;
   background: oklch(55% 0.22 350);
   color: oklch(99% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  border: 2px solid oklch(98% 0.02 95);
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
