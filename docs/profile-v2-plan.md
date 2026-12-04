@@ -479,6 +479,7 @@ Phone check (owner, Dec 4): two more gaps. Scrolling up in the middle, the whole
 - FA-6: the feed card's band has no date, and "N picks" sits on the right; Explore's Trending cards keep their category.
 - FA-7: no "Explore the internet, curated by people" tagline on your profile or anyone else's.
 - FA-8: Finalize's preview matches the feed card (no date, no "says", first tags, the new bar drawn, the same height limit with "… See all →", which grows it in place; "Show less" shrinks it).
+- FA-5 addition (owner, Dec 4, during review): no round Send button on the Stack page's picks (it was "coming soon").
 
 ### P10 — Retire Manage stacks and superseded paths
 

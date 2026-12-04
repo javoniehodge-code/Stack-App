@@ -299,6 +299,7 @@ const pill = (pg, root) =>
     };
   }, root);
 const pageTags = await pill(page, "[class*=pmCard]");
+const sendButtons = await page.getByRole("button", { name: "Send this pick" }).count();
 const pageBar = await page.evaluate(() =>
   [...document.querySelector("[class*=pmBar]").children].map((el) => ({ label: el.getAttribute("aria-label")?.replace(/, \d+$/, ""), text: el.textContent.replace(/\s+/g, " ").trim() })),
 );
@@ -315,9 +316,9 @@ check(
   JSON.stringify({ pageTags, feedTags, feedTagsLong }),
 );
 check(
-  "FA-5. The Stack page's bar: 💬 · ♡ · 🔖 · ↻ · Remix · Share, with counts, Share icon only (Remix: someone else's Stack)",
-  pageBar.map((x) => x.label).join("|") === "2 comments|Like|Save|Repost|Remix|Share" && pageBar[5].text === "" && pageBar[0].text === "💬2" && pageBar[1].text === "♡0",
-  JSON.stringify(pageBar),
+  "FA-5. The Stack page's bar: 💬 · ♡ · 🔖 · ↻ · Remix · Share, with counts, Share icon only (Remix: someone else's Stack); no Send button on its picks (Dec 4)",
+  pageBar.map((x) => x.label).join("|") === "2 comments|Like|Save|Repost|Remix|Share" && pageBar[5].text === "" && pageBar[0].text === "💬2" && pageBar[1].text === "♡0" && sendButtons === 0,
+  JSON.stringify({ pageBar, sendButtons }),
 );
 
 // FA-6: the band (Trending in Explore keeps its category).

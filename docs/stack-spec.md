@@ -343,8 +343,7 @@ Unlisted Stacks show "Unlisted: only people with this link can open the page." U
 - **Top:** Back. The owner sees the visibility pill (Flow 2); everyone else sees a ⋯ button with Report this stack and Block @handle (Flow 8).
 - **Header strip:** emoji wallpaper in the theme colour, "🍸 7 picks", title, author (opens their profile) with Follow / Following, and the description.
 - **Tag filter:** removed (owner, Dec 4). Tags on picks are labels, not buttons.
-- **Each pick** shows all its tags (Agreed: full tags only in the expanded view), on their own row under the note with no "___ says" (Dec 4), and a small round Send icon button at the bottom right of the row (Agreed; the bucket-list Pin beside it was removed with buckets, Nov 30). Tags are 22 px pills with an ink border in their group's colours, the same on the feed (Dec 4); the Send button is round and shadowed:
-  - **📨 Send:** opens the send sheet (Flow 9).
+- **Each pick** shows all its tags (Agreed: full tags only in the expanded view), on their own row under the note with no "___ says" (Dec 4). No buttons on a pick: the bucket-list Pin went with buckets (Nov 30) and the Send button too (owner, Dec 4). Tags are 22 px pills with an ink border in their group's colours, the same on the feed (Dec 4):
 - **Bottom bar** (handoff, Dec 4): the feed card's 💬 (count) · ♡ (count) · 🔖 (count) · ↻ (count), then Remix (non-owners only, when the owner allows it; Flow 8), then Share (icon only). Comments opens a panel with the thread, "No comments yet · Share a tip, a favorite, or what you'd add." when empty, and an input with Post.
 - Opening a notification scrolls to that pick and highlights it briefly.
 

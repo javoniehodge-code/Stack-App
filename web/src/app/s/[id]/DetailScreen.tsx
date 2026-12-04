@@ -194,7 +194,6 @@ export default function DetailScreen({
         title={stack.title}
         description={stack.description}
         sections={sectionsOf(lines)}
-        onSend={() => toast("Sending picks is coming soon.")}
         meta={metaLabel(stack.is_place ? (stack.location ?? "").trim() : "", dateLabel(stack.published_at, stack.updated_at), stack.categories ?? [])}
         footer={footer}
         atBottom

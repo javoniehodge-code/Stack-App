@@ -270,26 +270,23 @@ check(
 
 // 7c. As in the design (handoff, Dec 4): the pick's tags are 22 px pills with an ink border in their group's colours, in
 //     the tray's order (Price before When, typed ones last), with no "You say" before them; no tag filter (removed
-//     Dec 4, owner), so the tags are plain labels; each pick has round Pin and Send buttons (coming soon); your own Stack has ⋯ and no Remix.
+//     Dec 4, owner), so the tags are plain labels; no Send or Pin buttons on picks; your own Stack has ⋯ and no Remix.
 const tagLabels = page.locator("[class*=pmTags]").first().locator("span[class*=pmTag]:not([class*=pmTags])");
 const chip7 = page.locator("span[class*=pmTag]:not([class*=pmTags])", { hasText: "Late night" }).last();
 const chipStyle = await chip7.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopStyle, c.borderTopWidth, c.borderRadius, Math.round(el.getBoundingClientRect().height), c.backgroundColor].join("|"); }).catch(() => "");
 const order7 = await tagLabels.allInnerTexts();
 const say7 = (await page.locator("[class*=pmYouSay]").count()) + (await page.getByText(/^(you say|\w+ says)$/i).count());
 const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (await page.getByRole("button", { name: /^Filter by/ }).count()) === 0 && (await page.locator("[class*=pmTags] button").count()) === 0;
-// Buckets are removed (Nov 30): no "Add to your bucket list" on a pick; Send stays (coming soon).
-await page.getByRole("button", { name: "Send this pick" }).first().click();
-const sendToast = await page.getByText("Sending picks is coming soon.").isVisible();
+// Buckets are removed (Nov 30): no "Add to your bucket list" on a pick; Send went too (owner, Dec 4).
 check(
-  "7c. Design details: tags as 22 px bordered pills in group colours and order, no You say, no tag filter (Dec 4), Send per pick (coming soon) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
+  "7c. Design details: tags as 22 px bordered pills in group colours and order, no You say, no tag filter (Dec 4), no Send per pick (Dec 4) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
   chipStyle.startsWith("solid|1.5px|999px|22|") && !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
     order7.join() === "$,🌙 Late night,Outdoor seating" &&
     say7 === 0 &&
     noFilter7 &&
     (await page.getByRole("button", { name: "Add to your bucket list" }).count()) === 0 &&
     !(await page.getByText(/bucket/i).count()) &&
-    (await page.getByRole("button", { name: "Send this pick" }).count()) === 2 &&
-    sendToast &&
+    (await page.getByRole("button", { name: "Send this pick" }).count()) === 0 &&
     (await page.getByRole("button", { name: "Edit, visibility and delete" }).isVisible()) &&
     !(await page.getByRole("button", { name: /^Remix/ }).isVisible()),
   `${chipStyle} · ${order7.join()} · ${say7} · no filter ${noFilter7}`,

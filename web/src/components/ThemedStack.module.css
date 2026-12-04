@@ -371,27 +371,6 @@
 .pmTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
 .pmTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
 
-/* Pin and Send: small round buttons at the bottom right of each pick. */
-.pmPickActions {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
-  align-self: flex-end;
-  margin-bottom: -2px;
-}
-.pmRound {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1.5px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
-  box-shadow: 1.5px 1.5px 0 oklch(22% 0.04 300);
-  color: oklch(22% 0.04 300);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
 /* The Stack page's bar (handoff, Dec 4): the feed card's buttons, spread across it, with Remix before Share; 44 px
    buttons here so Remix fits on a 375 px phone. */
 .pmBar {
