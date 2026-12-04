@@ -285,6 +285,89 @@ check(
   JSON.stringify({ ...sp4, pick }),
 );
 
+// SP-6: Share and Repost from the action bar cover the whole screen (not just the bar: the bar moves, and a moving
+// box would frame a pinned sheet inside it) and their controls work, at the top of a long Stack (bar pinned) and at
+// its end (bar at the end of the card). Share keeps Back and Escape. Repost needs someone else's Stack: B's.
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(APP).origin });
+const otherId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uidB}', 'Other ${RUN}', '[{"label":null,"lines":[${longLines}]}]', 'published', 'public', 15, now() - interval '2 hours') returning id`,
+  false,
+).split("\n")[0];
+const dockButton = (name) => page.locator("[class*=pmDock]").getByRole("button", { name, exact: true });
+const covers = (name) =>
+  page.evaluate((name) => {
+    const d = document.querySelector(`[role=dialog][aria-modal=true][aria-label="${name}"]`);
+    if (!d) return null;
+    let scrim = d;
+    while (scrim && getComputedStyle(scrim).position !== "fixed") scrim = scrim.parentElement;
+    const r = scrim.getBoundingClientRect(), b = d.getBoundingClientRect();
+    return {
+      top: Math.round(r.top), bottom: Math.round(innerHeight - r.bottom), width: Math.round(r.width), vw: innerWidth,
+      inDock: !!scrim.closest("[class*=pmDock]"), sheetOnScreen: b.top >= 0 && b.bottom <= innerHeight + 1,
+    };
+  }, name);
+const coverOk = (c) => !!c && c.top === 0 && c.bottom === 0 && c.width === c.vw && !c.inDock && c.sheetOnScreen;
+const toastText = () => page.locator("[class*=toast]").first().innerText({ timeout: 3000 }).catch(() => "");
+const sp6 = {};
+for (const where of ["top", "end"]) {
+  const r = (sp6[where] = {});
+  await page.goto(APP + `/s/${otherId}`);
+  await page.locator("[class*=pmPicks]").waitFor();
+  await page.waitForTimeout(600);
+  if (where === "end") {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(600);
+  }
+  r.y = await page.evaluate(() => Math.round(scrollY));
+  // The Stack's own address (/s/<id> forwards to /{handle}/{slug}).
+  const at = new URL(page.url()).pathname;
+  const shareDlg = page.getByRole("dialog", { name: "Share stack" });
+  // Share: covers the screen; Escape closes it and focus goes back to Share.
+  await dockButton("Share").click();
+  await shareDlg.waitFor();
+  r.share = await covers("Share stack");
+  await shot(`sp-6-share-${where}`);
+  await page.keyboard.press("Escape");
+  await shareDlg.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  r.escape = (await shareDlg.count()) === 0 && (await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "Share";
+  // Back closes it and stays on the Stack, where it was.
+  await dockButton("Share").click();
+  await shareDlg.waitFor();
+  await page.goBack();
+  await shareDlg.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  r.backDetail = { open: await shareDlg.count(), path: new URL(page.url()).pathname, y: await page.evaluate(() => Math.round(scrollY)) };
+  r.back = r.backDetail.open === 0 && r.backDetail.path === at && r.backDetail.y === r.y;
+  // Copy works.
+  await dockButton("Share").click();
+  await shareDlg.waitFor();
+  await shareDlg.getByRole("button", { name: /Copy/ }).click();
+  r.copy = (await toastText()).includes("Link copied") && (await shareDlg.count()) === 0;
+  await page.waitForTimeout(2200);
+  // Repost: covers the screen; Repost, then Undo repost, both work.
+  const repostDlg = page.getByRole("dialog", { name: "Repost" });
+  await dockButton("Repost").click();
+  await repostDlg.waitFor();
+  r.repost = await covers("Repost");
+  await shot(`sp-6-repost-${where}`);
+  await repostDlg.getByRole("button", { name: "Repost", exact: true }).click();
+  r.reposted = (await toastText()).includes("Reposted to your profile");
+  await repostDlg.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(2200);
+  await dockButton("Reposted").click();
+  await repostDlg.waitFor();
+  await repostDlg.getByRole("button", { name: "Undo repost" }).click();
+  r.undone = (await toastText()).includes("Repost removed");
+  await page.waitForTimeout(2200);
+  r.db = sql(`select count(*) from public.reposts where stack_id = '${otherId}'`);
+}
+const sp6ok = (r) => coverOk(r.share) && r.escape && r.back && r.copy && coverOk(r.repost) && r.reposted && r.undone && r.db === "0";
+check(
+  "SP-6. At the top and at the end of a long Stack, Share and Repost from the action bar cover the whole screen (outside the moving bar) and work: Share copies, closes with Escape (focus back on Share) and with Back (same Stack, same place); Repost reposts and undoes",
+  sp6.top.y === 0 && sp6.end.y > 400 && sp6ok(sp6.top) && sp6ok(sp6.end),
+  JSON.stringify(sp6),
+);
+
 await browser.close();
 cleanup();
 const passed = results.filter(Boolean).length;

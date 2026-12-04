@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import BackOverlay from "./BackOverlay";
+import { InOverlayHost } from "./OverlayHost";
 import { useEngagement, useVisibility } from "@/lib/store";
 import type { Stack } from "@/lib/types";
 import { useToast } from "./AppProviders";
@@ -29,9 +30,11 @@ export function ShareButton({ stack, className, size = 16, onPrivate, label }: {
       </button>
       {/* Back, Escape and the backdrop close it where it was opened (the feed stays on the same Stack). */}
       {open && (
-        <BackOverlay name="shareSheet" onClosed={() => setOpen(false)} returnTo={button}>
-          {(close) => <ShareSheet stack={stack} onClose={() => close()} />}
-        </BackOverlay>
+        <InOverlayHost>
+          <BackOverlay name="shareSheet" onClosed={() => setOpen(false)} returnTo={button}>
+            {(close) => <ShareSheet stack={stack} onClose={() => close()} />}
+          </BackOverlay>
+        </InOverlayHost>
       )}
     </>
   );

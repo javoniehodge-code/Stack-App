@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { LineMarker, LinkPill, RichText, type ViewLine } from "@/components/StackView";
 import { TAG_GROUPS, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
+import { OverlayHostProvider } from "./OverlayHost";
 import t from "./ThemedStack.module.css";
 
 /** A section of picks: its heading (null or "" for none) and its lines. */
@@ -64,6 +65,8 @@ export function ThemedStack({
   const n = all.length;
   // The action bar follows your scroll out of the way and back (Dec 4; the setting is in useBarHide).
   const dockRef = useRef<HTMLDivElement>(null);
+  // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
+  const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
   useBarHide(!!footer && !!atBottom && !preview, dockRef);
 
   return (
@@ -130,9 +133,12 @@ export function ThemedStack({
         {/* The action bar and the frame below it, one piece, so nothing of the Stack shows under it as it moves. */}
         {footer && (
           <div ref={dockRef} className={t.pmDock}>
-            <div className={t.pmBar}>{footer}</div>
+            <OverlayHostProvider value={overlays}>
+              <div className={t.pmBar}>{footer}</div>
+            </OverlayHostProvider>
           </div>
         )}
+        <div ref={setOverlays} />
       </div>
     </div>
   );

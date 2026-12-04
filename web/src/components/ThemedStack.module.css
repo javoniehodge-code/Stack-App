@@ -511,7 +511,6 @@
   box-shadow:
     0 27px 0 var(--frame),
     0 81px 0 var(--frame);
-  will-change: transform;
 }
 .pmDock .pmBar {
   height: 54px;
