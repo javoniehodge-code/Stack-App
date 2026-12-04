@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { postComment, thread, threadRoot } from "@/lib/comments";
-import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackTheme, tagInfo, timeAgo } from "@/lib/format";
+import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
 import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
 import { useAuth, useResume, useToast } from "./AppProviders";
+import BackOverlay from "./BackOverlay";
 import CommentBody from "./CommentBody";
-import { BookmarkIcon } from "./icons";
+import { BookmarkIcon, ShareIcon } from "./icons";
 import { MentionList, useMentions } from "./Mentions";
 import { RepostButton, RepostGlyph } from "./Repost";
 import { ShareButton } from "./Share";
@@ -37,8 +38,9 @@ function useOpen(stack: Stack) {
   } as const;
 }
 
-/** Like · save · [extra] · share. The feed's bar (`feed`) is like · save · repost · Share. */
-export function ActionRow({ stack, extra, feed, shareLabel }: { stack: Stack; extra?: React.ReactNode; feed?: boolean; shareLabel?: boolean }) {
+/** Like · save · [extra] · share: Explore's Trending cards (`shareLabel`: "Share" beside the arrow). The feed card's and
+ *  the Stack page's bar is StackBarButtons. */
+export function ActionRow({ stack, extra, shareLabel }: { stack: Stack; extra?: React.ReactNode; shareLabel?: boolean }) {
   const e = useEngagement(stack);
   const a = useStackActions();
   const likeColor = e.liked ? "var(--accent)" : "var(--muted-66)";
@@ -50,13 +52,74 @@ export function ActionRow({ stack, extra, feed, shareLabel }: { stack: Stack; ex
         {fmtCount(e.likes)}
       </button>
       <button className={s.action} style={{ color: saveColor }} onClick={() => a.toggleSave(stack.id, e)} aria-pressed={e.saved} aria-label={e.saved ? "Unsave" : "Save"}>
-        <BookmarkIcon size={feed ? 16 : 13} color={saveColor} filled={e.saved} />
+        <BookmarkIcon size={13} color={saveColor} filled={e.saved} />
         {fmtCount(e.saves)}
       </button>
-      {feed && <RepostButton stack={stack} className={s.action} size={16} count={fmtCount} />}
       {extra}
-      <ShareButton stack={stack} className={s.copy} size={16} label={feed || shareLabel ? "Share" : undefined} />
+      <ShareButton stack={stack} className={s.copy} size={16} label={shareLabel ? "Share" : undefined} />
     </div>
+  );
+}
+
+/**
+ * The action bar's buttons (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · [Remix] · Share, with counts on all but Share (the
+ * curved arrow, no word). The feed card lays them out evenly in its bar; the Stack page puts them in its own bar,
+ * with Remix (`remix`) before Share. 💬 opens the comments (`comments.onOpen`).
+ */
+export function StackBarButtons({
+  stack,
+  comments,
+  commentButton,
+  remix,
+}: {
+  stack: Stack;
+  comments: { count: number; onOpen: () => void; open?: boolean };
+  /** The 💬 button, where focus goes back to when the comments close. */
+  commentButton?: React.Ref<HTMLButtonElement>;
+  remix?: React.ReactNode;
+}) {
+  const e = useEngagement(stack);
+  const a = useStackActions();
+  return (
+    <>
+      <button
+        ref={commentButton}
+        type="button"
+        className={s.barItem}
+        onClick={comments.onOpen}
+        aria-expanded={comments.open}
+        aria-label={comments.count ? plural(comments.count, "comment") : "Add a comment"}
+      >
+        <span className={s.barEmoji} aria-hidden>
+          💬
+        </span>
+        {fmtCount(comments.count)}
+      </button>
+      <button type="button" className={s.barItem} data-on={e.liked || undefined} onClick={() => a.toggleLike(stack.id, e)} aria-pressed={e.liked} aria-label="Like">
+        <span className={s.barGlyph} aria-hidden>
+          {e.liked ? "♥" : "♡"}
+        </span>
+        {fmtCount(e.likes)}
+      </button>
+      <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={() => a.toggleSave(stack.id, e)} aria-pressed={e.saved} aria-label="Save">
+        <span className={s.barSave} data-on={e.saved || undefined} aria-hidden>
+          🔖
+        </span>
+        {fmtCount(e.saves)}
+      </button>
+      <RepostButton
+        stack={stack}
+        className={s.barItem}
+        count={fmtCount}
+        glyph={() => (
+          <span className={s.barRepost} aria-hidden>
+            ↻
+          </span>
+        )}
+      />
+      {remix}
+      <ShareButton stack={stack} className={s.barShare} size={18} />
+    </>
   );
 }
 
@@ -88,8 +151,8 @@ export function FeedCard({ stack, following = false }: { stack: FeedItem; follow
 }
 
 /** A feed card's picks, in the Stack page's style: section headings, numbers or bullets, heading, subheading, links and
- *  tags ("{says}" before them). Shared by the feed card and Finalize's preview of it. */
-function FeedPickRows({ lines, says }: { lines: FlatLine[]; says: string }) {
+ *  the pick's first tag (handoff, Dec 4: no "___ says"). Shared by the feed card and Finalize's preview of it. */
+function FeedPickRows({ lines }: { lines: FlatLine[] }) {
   return (
     <>
       {lines.map((l, i) => {
@@ -118,8 +181,9 @@ function FeedPickRows({ lines, says }: { lines: FlatLine[]; says: string }) {
                       )}
                       {!!l.tags?.length && (
                         <div className={themed.pmTags}>
-                          <span className={themed.pmYouSay}>{says}</span>
-                          {sortTags(l.tags).map((tag) => (
+                          {sortTags(l.tags)
+                            .slice(0, 1)
+                            .map((tag) => (
                             <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
                               {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
                               {tagInfo(tag).name}
@@ -136,13 +200,82 @@ function FeedPickRows({ lines, says }: { lines: FlatLine[]; says: string }) {
   );
 }
 
-/** How many picks a feed card shows before "See all N lines" (agreed Nov 27, as in the design). */
-export const FEED_MAX = 5;
+/** How tall a feed card's content (title, description, picks) may be before "… See all →" (handoff, Dec 4: 470 px plus
+ *  the room the comments row gave back). */
+export const FEED_CAP = 515;
 
 /**
- * A feed card, as in the design (Party Mode): the theme band ("{emoji} N picks" and the time), the author with
- * Follow, the title, the first picks in the Stack page's style (faded, with See all, when cut off), the action bar,
- * then comments that open inline.
+ * Where a feed card's content stops (handoff, Dec 4): at the bottom of the last whole line of text that fits in `cap`
+ * px, never through a line. Returns null when everything fits; otherwise the height to show and the last line's top
+ * and height, for "… See all →" at its end. Measures the text's line boxes, again on resize and once fonts load.
+ */
+function useLineCap(content: React.RefObject<HTMLElement | null>, cap: number, on = true) {
+  const [cut, setCut] = useState<{ height: number; top: number; line: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = content.current;
+    if (!el || !on) return;
+    const measure = () => {
+      const base = el.getBoundingClientRect().top;
+      if (el.getBoundingClientRect().height <= cap) return setCut(null);
+      const rects: { top: number; bottom: number }[] = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent?.trim()) continue;
+        // A pill (a tag or link: an inline box with a border) is one line, border included, so it's never cut.
+        const host = n.parentElement?.closest<HTMLElement>("[class*=pmTag], a, button");
+        // (In a row of tags a pill is a flex item, so its display reads "flex"; a link inside a sentence stays "inline".)
+        if (host && el.contains(host) && getComputedStyle(host).display !== "inline") {
+          const r = host.getBoundingClientRect();
+          rects.push({ top: r.top - base, bottom: r.bottom - base });
+          continue;
+        }
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) if (r.height > 0 && r.width > 0) rects.push({ top: r.top - base, bottom: r.bottom - base });
+      }
+      // The lowest line bottom within the cap that no other line runs across.
+      const bottoms = [...new Set(rects.map((r) => Math.round(r.bottom * 2) / 2))].filter((b) => b <= cap).sort((x, y) => y - x);
+      const end = bottoms.find((b) => !rects.some((r) => r.top < b - 1 && r.bottom > b + 1));
+      if (end === undefined) return setCut(null);
+      const onLine = rects.filter((r) => Math.abs(r.bottom - end) <= 1);
+      const line = Math.max(...onLine.map((r) => r.bottom - r.top));
+      setCut((c) => (c && c.height === end + 3 && c.top === end - line ? c : { height: end + 3, top: end - line, line }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [content, cap, on]);
+  return on ? cut : null;
+}
+
+/** "… See all →" at the end of the last line shown, over a fade from the line's text to the card. */
+function SeeAllTag({ cut, onClick, expanded }: { cut: { top: number; line: number }; onClick?: () => void; expanded?: boolean }) {
+  const body = (
+    <>
+      … See all
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </>
+  );
+  const style = { top: cut.top, height: cut.line };
+  return onClick ? (
+    <button type="button" className={s.seeAll} style={style} onClick={onClick} aria-expanded={expanded}>
+      {body}
+    </button>
+  ) : (
+    <span className={s.seeAll} style={style}>
+      {body}
+    </span>
+  );
+}
+
+/**
+ * A feed card, as in the design (Party Mode; handoff Dec 4): the theme band ("{emoji} N picks" on the right, no date),
+ * the author with Follow, the title and picks in the Stack page's style up to the height limit ("… See all →" on the
+ * last line shown), then the action bar; 💬 opens the comments in a sheet.
  */
 function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
   const open = useOpen(stack);
@@ -154,64 +287,28 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
   const mine = viewer?.id === stack.author.id;
   const theme = stackTheme(stack);
   const lines = flatten(stack);
-  const shown = lines.slice(0, FEED_MAX);
-  const extra = lines.length > shown.length;
-  // The body has a fixed maximum height; the fade and See all show only when it cuts lines off.
-  const clipRef = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(lines.length > FEED_MAX);
-  useEffect(() => {
-    const el = clipRef.current;
-    if (!el) return;
-    const measure = () => setMore(extra || el.scrollHeight > el.clientHeight + 2);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [extra]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const cut = useLineCap(contentRef, FEED_CAP);
   const [comments, setComments] = useState<Comment[]>(stack.comments ?? []);
-  const [showComments, setShowComments] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const commentButton = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<{ id: string; handle: string } | null>(null);
   const [posting, setPosting] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const mentions = useMentions(draft, setDraft);
-  const n = comments.length;
-  const toggleLabel = showComments ? "Hide comments" : n ? `View ${plural(n, "comment")}` : "Add a comment";
-  const first = comments[0];
-
-  async function post(ev: React.FormEvent) {
-    ev.preventDefault();
-    const body = draft.trim();
-    if (!body || posting) return;
-    // Signed-out viewers get the sign-in sheet; the draft stays so they can post after.
-    if (!viewer) return requireAuth(null, "Sign in to join the conversation.", `comment:${stack.id}`);
-    setPosting(true);
-    const data = await postComment(createClient(), stack.id, body, replyTo?.id ?? null);
-    setPosting(false);
-    if (!data) {
-      toast("Couldn't post your comment. Try again.");
-      return;
-    }
-    setComments((c) => [...c, { ...data, author: { handle: viewer.handle } }]);
-    setDraft("");
-    setReplyTo(null);
-  }
 
   // Replies attach to the top-level comment and start with the person's @handle, so they're notified.
   const beginReply = (c: Comment) => {
     const handle = c.author?.handle;
     setReplyTo({ id: threadRoot(c), handle: handle ?? "deleted" });
     if (handle && handle !== viewer?.handle && !draft.includes(`@${handle}`)) setDraft((d) => `@${handle} ${d}`.slice(0, 500));
-    inputRef.current?.focus();
   };
-  const startReply = (c: Comment) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`);
 
-  // Back from a Google sign-in started by commenting or replying: the comments open again with what was typed,
-  // and a reply is started on the same comment.
+  // Back from a Google sign-in started by commenting or replying: the sheet opens again with what was typed, and a
+  // reply is started on the same comment.
   useResume(
     `comment:${stack.id}`,
     (commentId, state) => {
-      setShowComments(true);
+      setSheet(true);
       const typed = (state as { draft?: unknown } | null)?.draft;
       if (typeof typed === "string") setDraft(typed);
       const c = commentId ? comments.find((x) => x.id === commentId) : null;
@@ -220,10 +317,27 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
     () => ({ draft }),
   );
 
+  /** Posts the draft; true once it's in. Signed out: false, after asking to sign in (the sheet closes first). */
+  async function post(): Promise<boolean> {
+    const body = draft.trim();
+    if (!body || posting || !viewer) return false;
+    setPosting(true);
+    const data = await postComment(createClient(), stack.id, body, replyTo?.id ?? null);
+    setPosting(false);
+    if (!data) {
+      toast("Couldn't post your comment. Try again.");
+      return false;
+    }
+    setComments((c) => [...c, { ...data, author: { handle: viewer.handle } }]);
+    setDraft("");
+    setReplyTo(null);
+    return true;
+  }
+
   return (
     <article className={s.pmFeedCard}>
       <div {...open} className={s.pmFeedBand}>
-        <ThemeBand emoji={theme.emoji} color={theme.color} count={lines.length} end={timeAgo(stack.published_at)} />
+        <ThemeBand emoji={theme.emoji} color={theme.color} count={lines.length} />
       </div>
       <div className={s.pmFeedBody}>
         <div className={s.pmAuthorRow}>
@@ -236,78 +350,162 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
         </div>
         {note}
         <div {...open} className={s.feedOpen}>
-          <div ref={clipRef} className={s.pmClip}>
-            <div className={s.pmTitle}>{stack.title}</div>
-            {stack.description && <div className={s.pmDesc}>{stack.description}</div>}
-            <div style={{ height: 16 }} />
-            <FeedPickRows lines={shown} says={mine ? "You say" : `${stack.author.name.trim().split(/\s+/)[0] || stack.author.handle} says`} />
-            {more && <div className={s.pmFade} aria-hidden />}
-          </div>
-          {more && (
-            <div className={s.pmSeeAll}>
-              See all {lines.length} lines<span className={s.viewFullArrow}>→</span>
+          <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
+            <div ref={contentRef}>
+              <div className={s.pmTitle}>{stack.title}</div>
+              {stack.description && <div className={s.pmDesc}>{stack.description}</div>}
+              <div style={{ height: 16 }} />
+              <FeedPickRows lines={lines} />
             </div>
-          )}
+            {cut && <SeeAllTag cut={cut} />}
+          </div>
           <div style={{ height: 14 }} />
         </div>
       </div>
-      <ActionRow stack={stack} feed />
-      <div className={s.feedCommentsWrap}>
-        <button className={s.commentToggle} onClick={() => setShowComments((v) => !v)} aria-expanded={showComments}>
-          <span className={s.commentToggleLabel}>{toggleLabel}</span>
-          <span className={s.commentPreview}>{!showComments && first ? `@${first.author?.handle ?? "deleted"}: ${first.body}` : ""}</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transform: showComments ? "rotate(180deg)" : undefined }}>
-            <path d="M12 5v14M6 13l6 6 6-6" />
-          </svg>
-        </button>
-        {showComments && (
-          <div className={s.feedComments}>
-            {thread(comments).map(({ comment: c, isReply }) => (
-              <div key={c.id} className={`${s.feedComment} ${isReply ? s.feedReply : ""}`}>
-                <div className={s.commentInitial}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</div>
-                <div className={s.feedCommentBody}>
-                  <div className={s.commentAuthor}>@{c.author?.handle ?? "deleted"}</div>
-                  <div className={s.commentText}>
+      <div className={`${s.actions} ${s.barRow}`} onClick={stop}>
+        <StackBarButtons stack={stack} comments={{ count: comments.length, onOpen: () => setSheet(true), open: sheet }} commentButton={commentButton} />
+      </div>
+      {sheet && (
+        <BackOverlay name="feedComments" onClosed={() => setSheet(false)} returnTo={commentButton}>
+          {(close) => (
+            <FeedCommentsSheet
+              title={stack.title}
+              comments={comments}
+              draft={draft}
+              setDraft={setDraft}
+              replyTo={replyTo}
+              clearReply={() => setReplyTo(null)}
+              posting={posting}
+              onReply={(c) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`)}
+              onPost={async () => {
+                // Signed out: the sheet closes and sign-in opens; what was typed stays for afterwards.
+                if (!viewer) return close(() => requireAuth(null, "Sign in to comment.", `comment:${stack.id}`));
+                return post();
+              }}
+              onDone={() => close()}
+            />
+          )}
+        </BackOverlay>
+      )}
+    </article>
+  );
+}
+
+/**
+ * The feed's comments sheet (handoff, Dec 4): over the feed, 58% of the screen; Comments and Done, "on {title}", the
+ * comments with replies, and Add a comment with Post (Enter posts). A new comment lands at the bottom, scrolled to.
+ */
+function FeedCommentsSheet({
+  title,
+  comments,
+  draft,
+  setDraft,
+  replyTo,
+  clearReply,
+  posting,
+  onReply,
+  onPost,
+  onDone,
+}: {
+  title: string;
+  comments: Comment[];
+  draft: string;
+  setDraft: (v: string) => void;
+  replyTo: { id: string; handle: string } | null;
+  clearReply: () => void;
+  posting: boolean;
+  onReply: (c: Comment) => void;
+  onPost: () => Promise<boolean | void> | void;
+  onDone: () => void;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const mentions = useMentions(draft, setDraft);
+  const count = useRef(comments.length);
+  // A new comment: scroll the list to it.
+  useEffect(() => {
+    if (comments.length > count.current) list.current?.scrollTo({ top: list.current.scrollHeight });
+    count.current = comments.length;
+  }, [comments.length]);
+  // Replying puts the cursor in the box.
+  useEffect(() => {
+    if (replyTo) input.current?.focus();
+  }, [replyTo]);
+  const ready = !!draft.trim() && !posting;
+  return (
+    <div className={s.fcScrim} onClick={onDone}>
+      <div className={s.fcSheet} onClick={stop} role="dialog" aria-modal="true" aria-labelledby="feed-comments-title" tabIndex={-1}>
+        <div className={s.fcHead}>
+          <div className={s.fcGrabber} />
+          <div className={s.fcTitleRow}>
+            <span id="feed-comments-title" className={s.fcTitle}>
+              Comments
+            </span>
+            <button type="button" className={s.fcDone} onClick={onDone}>
+              Done
+            </button>
+          </div>
+        </div>
+        <div className={s.fcOn}>on {title}</div>
+        <div ref={list} className={s.fcList}>
+          {comments.length === 0 ? (
+            <div className={s.fcEmpty}>
+              <div className={s.fcEmptyTitle}>No comments yet</div>
+              <div className={s.fcEmptyText}>Share a tip, a favorite, or what you&apos;d add.</div>
+            </div>
+          ) : (
+            thread(comments).map(({ comment: c, isReply }) => (
+              <div key={c.id} className={`${s.fcComment} ${isReply ? s.fcReply : ""}`}>
+                <div className={s.fcInitial}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</div>
+                <div className={s.fcBody}>
+                  <div className={s.fcAuthor}>@{c.author?.handle ?? "deleted"}</div>
+                  <div className={s.fcText}>
                     <CommentBody text={c.body} linkClass={s.mention} />
                   </div>
-                  <button className={s.replyButton} onClick={() => startReply(c)}>
+                  <button type="button" className={s.replyButton} onClick={() => onReply(c)}>
                     Reply
                   </button>
                 </div>
               </div>
-            ))}
-            {replyTo && (
-              <div className={s.replyingTo}>
-                Replying to <span className={s.mention}>@{replyTo.handle}</span>
-                <button className={s.replyingClear} onClick={() => setReplyTo(null)} aria-label="Cancel reply">
-                  ×
-                </button>
-              </div>
-            )}
-            <form className={s.commentForm} onSubmit={post}>
-              <MentionList {...mentions} />
-              <input
-                ref={inputRef}
-                className={s.commentInput}
-                value={draft}
-                maxLength={500}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  mentions.track(e.target);
-                }}
-                onKeyDown={(e) => mentions.onKeyDown(e)}
-                onBlur={mentions.close}
-                placeholder={replyTo ? "Write a reply…" : "Add a comment… (@ to tag)"}
-                aria-label={replyTo ? `Reply to @${replyTo.handle}` : `Comment on ${stack.title}`}
-              />
-              <button type="submit" className={s.postButton} disabled={posting} style={{ opacity: draft.trim() && !posting ? 1 : 0.4 }}>
-                Post
-              </button>
-            </form>
+            ))
+          )}
+        </div>
+        {replyTo && (
+          <div className={s.fcReplying}>
+            Replying to <span className={s.mention}>@{replyTo.handle}</span>
+            <button type="button" className={s.replyingClear} onClick={clearReply} aria-label="Cancel reply">
+              ×
+            </button>
           </div>
         )}
+        <form
+          className={s.fcForm}
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (draft.trim()) void onPost();
+          }}
+        >
+          <MentionList {...mentions} />
+          <input
+            ref={input}
+            className={s.fcInput}
+            value={draft}
+            maxLength={500}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              mentions.track(e.target);
+            }}
+            onKeyDown={(e) => mentions.onKeyDown(e)}
+            onBlur={mentions.close}
+            placeholder={replyTo ? "Write a reply…" : "Add a comment"}
+            aria-label={replyTo ? `Reply to @${replyTo.handle}` : `Comment on ${title}`}
+          />
+          <button type="submit" className={s.fcPost} disabled={!ready} data-ready={ready || undefined}>
+            Post
+          </button>
+        </form>
       </div>
-    </article>
+    </div>
   );
 }
 
@@ -612,10 +810,10 @@ export function FollowButton({
 }
 
 /**
- * Finalize's preview of the Stack as its feed card (create flow v4, V5): the same band, author, title, picks and tags
- * as the feed card, from the draft, with its city. It shows FEED_MAX picks (Q10, agreed Nov 30: the feed's own number),
- * then "See all N picks", which grows this same card; "Show less" shrinks it. Nothing on it is live: the heart,
- * bookmark, comment and Share are drawings, so a draft can't be liked, saved or shared.
+ * Finalize's preview of the Stack as its feed card (create flow v4, V5; handoff Dec 4): the same band (no date), author,
+ * title, picks and first tags as the feed card, from the draft, with its city, up to the same height limit with
+ * "… See all →" on the last line shown, which grows this same card (Q10, agreed Nov 30); "Show less" shrinks it.
+ * Nothing on it is live: the bar's buttons are drawings, so a draft can't be liked, saved or shared.
  */
 export function FeedCardPreview({
   emoji,
@@ -640,12 +838,13 @@ export function FeedCardPreview({
 }) {
   const [all, setAll] = useState(false);
   const lines = flatten({ sections, style });
-  const more = lines.length > FEED_MAX;
-  const shown = all ? lines : lines.slice(0, FEED_MAX);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const cut = useLineCap(contentRef, FEED_CAP, !all);
+  const OFF = "oklch(41.5% 0.035 300)";
   return (
     <article className={`${s.pmFeedCard} ${s.previewFeedCard}`} data-preview-card>
       <div className={s.pmFeedBand}>
-        <ThemeBand emoji={emoji} color={color} count={lines.length} end="Just now" />
+        <ThemeBand emoji={emoji} color={color} count={lines.length} />
       </div>
       <div className={s.pmFeedBody}>
         <div className={s.pmAuthorRow}>
@@ -655,42 +854,44 @@ export function FeedCardPreview({
             <span className={s.pmHandle}>@{handle}</span>
           </span>
         </div>
-        <div className={s.pmTitle}>{title}</div>
-        {description && <div className={s.pmDesc}>{description}</div>}
-        {city && (
-          <span className={s.previewCity}>
-            <span aria-hidden>📍</span>
-            <span className={s.previewCityName}>{city}</span>
-          </span>
-        )}
-        <div style={{ height: 16 }} />
-        <FeedPickRows lines={shown} says="You say" />
-        {more && (
-          <button type="button" className={s.previewSeeAll} aria-expanded={all} onClick={() => setAll((v) => !v)}>
-            {all ? "Show less" : `See all ${lines.length} picks`}
-            <span aria-hidden>{all ? "↑" : "↓"}</span>
+        <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : all ? "none" : undefined }}>
+          <div ref={contentRef}>
+            <div className={s.pmTitle}>{title}</div>
+            {description && <div className={s.pmDesc}>{description}</div>}
+            {city && (
+              <span className={s.previewCity}>
+                <span aria-hidden>📍</span>
+                <span className={s.previewCityName}>{city}</span>
+              </span>
+            )}
+            <div style={{ height: 16 }} />
+            <FeedPickRows lines={lines} />
+          </div>
+          {cut && <SeeAllTag cut={cut} onClick={() => setAll(true)} expanded={false} />}
+        </div>
+        {all && (
+          <button type="button" className={s.previewSeeAll} aria-expanded onClick={() => setAll(false)}>
+            Show less<span aria-hidden>↑</span>
           </button>
         )}
         <div style={{ height: 14 }} />
       </div>
-      {/* The feed's action row, drawn only: a draft can't be liked, saved, commented on or shared. */}
-      <div className={`${s.actions} ${s.previewActions}`} aria-hidden data-preview-actions>
-        <span className={s.action}>
-          <span className={s.heart}>♡</span>
+      {/* The feed's bar, drawn only: a draft can't be liked, saved, commented on or shared. */}
+      <div className={`${s.actions} ${s.barRow} ${s.previewActions}`} aria-hidden data-preview-actions>
+        <span className={s.barItem}>
+          <span className={s.barEmoji}>💬</span>0
         </span>
-        <span className={s.action}>
-          <BookmarkIcon size={16} color="var(--muted-66)" filled={false} />
+        <span className={s.barItem}>
+          <span className={s.barGlyph}>♡</span>0
         </span>
-        <span className={s.action}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-66)" strokeWidth="2" strokeLinejoin="round">
-            <path d="M4 5h16v11H9l-5 4z" />
-          </svg>
+        <span className={s.barItem}>
+          <span className={s.barSave}>🔖</span>0
         </span>
-        <span className={s.copy}>
-          Share
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7 17L17 7M9 7h8v8" />
-          </svg>
+        <span className={s.barItem}>
+          <span className={s.barRepost}>↻</span>0
+        </span>
+        <span className={s.barShare}>
+          <ShareIcon size={18} color={OFF} />
         </span>
       </div>
     </article>

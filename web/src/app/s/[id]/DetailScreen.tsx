@@ -5,24 +5,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useResume, useToast } from "@/components/AppProviders";
 import CommentBody from "@/components/CommentBody";
-import { BookmarkIcon } from "@/components/icons";
-import { RepostButton } from "@/components/Repost";
-import { ShareButton } from "@/components/Share";
 import { dateLabel, metaLabel, type ViewLine } from "@/components/StackView";
 import { themed as t, ThemedStack, type ThemedSection } from "@/components/ThemedStack";
 import { useVisibilityEditor } from "@/components/Visibility";
 import { MentionList, useMentions } from "@/components/Mentions";
-import { FollowButton } from "@/components/StackCards";
+import { FollowButton, StackBarButtons } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
 import { postComment, thread, threadRoot } from "@/lib/comments";
 import { flatten, initials, suggestColor, suggestEmoji } from "@/lib/format";
-import { useEngagement, useIsFollowing } from "@/lib/store";
+import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { Comment, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import s from "./Detail.module.css";
-
-const noCount = () => "";
 
 /** A stack as a paper card, with its actions in the card's bottom bar and comments in a sheet. */
 export default function DetailScreen({
@@ -41,7 +36,6 @@ export default function DetailScreen({
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
   const a = useStackActions();
-  const e = useEngagement(stack);
   const isFollowing = useIsFollowing(stack.author.id, following);
   const lines = flatten(stack);
   const [comments, setComments] = useState<Comment[]>(stack.comments ?? []);
@@ -81,12 +75,6 @@ export default function DetailScreen({
     const t = setTimeout(() => el.classList.remove(s.commentHighlight), 2000);
     return () => clearTimeout(t);
   }, [sheetOpen, toast]);
-
-  // The design's bar colours: grey ink, pink when on.
-  const OFF = "oklch(41.5% 0.035 300)";
-  const PINK = "oklch(55% 0.22 350)";
-  const likeColor = e.liked ? PINK : OFF;
-  const saveColor = e.saved ? PINK : OFF;
 
   // Replies attach to the top-level comment and start with the person's @handle, so they're notified.
   const beginReply = (c: Comment) => {
@@ -139,50 +127,29 @@ export default function DetailScreen({
     </div>
   );
 
+  // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share, with Remix before Share (not on your own Stack,
+  // nor when its author turned off "Allow others to remix your stacks", P1b). 💬 opens the comments sheet.
   const footer = (
-    <>
-      <button className={s.barButton} style={{ color: likeColor }} onClick={() => a.toggleLike(stack.id, e)} aria-pressed={e.liked} aria-label={e.liked ? "Unlike" : "Like"}>
-        <span style={{ fontSize: 18, lineHeight: 1 }}>{e.liked ? "♥" : "♡"}</span>
-      </button>
-      <button className={s.barButton} onClick={() => a.toggleSave(stack.id, e)} aria-pressed={e.saved} aria-label={e.saved ? "Unsave" : "Save"}>
-        <BookmarkIcon size={17} color={saveColor} filled={e.saved} />
-      </button>
-      <RepostButton stack={stack} className={s.barButton} size={17} count={noCount} />
-      <button
-        className={s.commentsButton}
-        style={{ color: sheetOpen ? PINK : OFF }}
-        onClick={() => setSheetOpen((o) => !o)}
-        aria-expanded={sheetOpen}
-        aria-label={comments.length ? `Comments, ${comments.length}` : "Comments"}
-      >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill={sheetOpen ? "oklch(64% 0.16 50 / 0.15)" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
-          <path d="M20.5 11.5a8 8 0 0 1-11.6 7.1L3.5 20l1.4-4.6A8 8 0 1 1 20.5 11.5z" />
-        </svg>
-        {comments.length > 0 && comments.length}
-      </button>
-      {/* Not on your own Stack, nor when its author turned off "Allow others to remix your stacks" (P1b). */}
-      {!mine && stack.author.allow_remix !== false && (
-        <button className={s.remix} onClick={() => toast("Remixing is coming soon.")} aria-label={`Remix, ${stack.forks_count}`}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M4 7h4l8 10h4" />
-            <path d="M17 14l3 3-3 3" />
-            <path d="M4 17h4l2-2.5" />
-            <path d="M14 9.5L16 7h4" />
-            <path d="M17 4l3 3-3 3" />
-          </svg>
-          Remix
-          {stack.forks_count > 0 && <span className={s.remixCount}>{stack.forks_count}</span>}
-        </button>
-      )}
-      <span style={{ flex: 1 }} />
-      <ShareButton
-        stack={stack}
-        className={s.share}
-        size={16}
-        label="Share"
-        onPrivate={mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined}
-      />
-    </>
+    <StackBarButtons
+      stack={stack}
+      comments={{ count: comments.length, onOpen: () => setSheetOpen((o) => !o), open: sheetOpen }}
+      remix={
+        !mine &&
+        stack.author.allow_remix !== false && (
+          <button className={s.remix} onClick={() => toast("Remixing is coming soon.")} aria-label={`Remix, ${stack.forks_count}`}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 7h4l8 10h4" />
+              <path d="M17 14l3 3-3 3" />
+              <path d="M4 17h4l2-2.5" />
+              <path d="M14 9.5L16 7h4" />
+              <path d="M17 4l3 3-3 3" />
+            </svg>
+            Remix
+            {stack.forks_count > 0 && <span className={s.remixCount}>{stack.forks_count}</span>}
+          </button>
+        )
+      }
+    />
   );
 
   return (
@@ -227,8 +194,6 @@ export default function DetailScreen({
         title={stack.title}
         description={stack.description}
         sections={sectionsOf(lines)}
-        ownerFirst={mine ? "You" : stack.author.name.trim().split(/\s+/)[0] || stack.author.handle}
-        mine={mine}
         onSend={() => toast("Sending picks is coming soon.")}
         meta={metaLabel(stack.is_place ? (stack.location ?? "").trim() : "", dateLabel(stack.published_at, stack.updated_at), stack.categories ?? [])}
         footer={footer}

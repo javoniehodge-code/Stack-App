@@ -19,7 +19,7 @@ import { DeleteConfirm, deleteCopy, DraftHoldSheet } from "./StackActions";
 import { useHold } from "./useHold";
 import { createClient } from "@/lib/supabase/client";
 import ProfileMenu from "./ProfileMenu";
-import { ProfileBar, ProfileFooter, ProfileHero } from "./ProfileHead";
+import { ProfileBar, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
 import { BucketsSoon, ConnectTab, LayoutIcon, ProfileTabs, TabMenu, TabMenuDivider, TabMenuRow } from "./ProfileTabs";
 import { type Layout, useLayout } from "./useLayout";
@@ -184,7 +184,6 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
           {tab === "buckets" && <BucketsSoon />}
           {tab === "connect" && <ConnectTab profile={viewer} onEditLinks={() => setEditing("links")} />}
         </div>
-        <ProfileFooter />
       </div>
       {editing === "profile" && <EditProfileSheet onClose={() => setEditing(null)} />}
       {editing === "links" && <EditLinksSheet onClose={() => setEditing(null)} />}

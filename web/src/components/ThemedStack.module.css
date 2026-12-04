@@ -349,23 +349,17 @@
   margin-top: 8px;
   align-items: center;
 }
-.pmYouSay {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: oklch(45% 0.04 300);
-  margin-right: 2px;
-}
-/* A pick's tags, as in the design: flat, borderless labels in their group's colours (the tag filter went Dec 4). */
+/* A pick's tags (handoff, Dec 4): one pill on the feed and the Stack page, in its group's colours, with an ink border;
+   on their own row under the note; display only (no "___ says" before them). */
 .pmTag {
-  height: 24px;
+  height: 22px;
   padding: 0 8px;
-  border-radius: 7px;
-  border: none;
+  border-radius: 999px;
+  border: 1.5px solid oklch(22% 0.04 300);
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   background: oklch(94% 0.02 95);
@@ -398,15 +392,20 @@
   justify-content: center;
   cursor: pointer;
 }
+/* The Stack page's bar (handoff, Dec 4): the feed card's buttons, spread across it, with Remix before Share; 44 px
+   buttons here so Remix fits on a 375 px phone. */
 .pmBar {
   flex-shrink: 0;
   height: 52px;
-  padding: 0 10px 0 8px;
+  padding: 0 6px;
   display: flex;
   align-items: center;
-  gap: 2px;
+  justify-content: space-between;
+  gap: 0;
   border-top: 1px solid oklch(91.2% 0.025 95);
   color: oklch(41.5% 0.035 300);
+  --bar-item-min: 44px;
+  --muted-66: oklch(41.5% 0.035 300);
 }
 .pmBarIcon {
   width: 40px;

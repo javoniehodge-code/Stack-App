@@ -82,37 +82,6 @@
   flex-shrink: 0;
 }
 
-/* Bottom bar inside the card */
-.barButton {
-  width: 40px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: oklch(41.5% 0.035 300);
-}
-
-/* Comment bubble with the count; opens the comments sheet */
-.commentsButton {
-  height: 44px;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-}
-
-.share {
-  height: 44px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  color: oklch(41.5% 0.035 300);
-}
-
 /* Comments sheet */
 .scrim {
   /* Pinned to the screen, as wide as the column (Dec 4: some screens scroll as the page). */

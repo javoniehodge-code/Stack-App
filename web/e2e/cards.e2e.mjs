@@ -135,16 +135,24 @@ check(
 // Back to B not following A, for the checks below.
 psql(`delete from public.follows where follower_id = '${uidB}' and followee_id = '${uidA}'`, false);
 
-// 1–4. The feed card: band, author with Follow, the first 5 picks, See all.
+// 1–4. The feed card: band (no time, Dec 4), author with Follow, the picks up to the height limit, … See all.
 await page.goto(APP + "/");
 const fc = card(page, `${W} in Mexico City`);
 await fc.waitFor({ timeout: 15000 });
-const band = (await fc.locator("[data-split]").first().innerText()).replace(/\s+/g, " ");
-check("1. The feed card's band shows the theme emoji with the picks count, and the time", /🌮\s*7 picks/.test(band) && /2h/.test(band), band);
-const bandBg = await fc.locator("[data-split]").first().evaluate((el) => el.style.background);
+const band = (await fc.locator("[class*=pmBand]").first().innerText()).replace(/\s+/g, " ");
+const pillRight = await fc.locator("[class*=pmBand]").first().evaluate((b) => {
+  const pill = b.querySelector("[class*=pmPicks]").getBoundingClientRect(), r = b.getBoundingClientRect();
+  return r.right - pill.right < 30 && pill.left - r.left > 100;
+});
+check("1. The feed card's band shows the theme emoji with the picks count on the right, and no time (Dec 4)", /🌮\s*7 picks/.test(band) && !/\d+[mhd]\b|ago|Just now/.test(band) && pillRight, band);
+const bandBg = await fc.locator("[class*=pmBand]").first().evaluate((el) => el.style.background);
 check("2. The band is in the chosen theme colour", /oklch\((84%|0\.84) 0\.12 40\)/.test(bandBg), bandBg);
-const picks = await fc.locator("[class*=pmNum]").count();
-check("3. It shows the first 5 of 7 picks and See all 7 lines", picks === 5 && (await fc.getByText("See all 7 lines").isVisible()), `${picks} picks`);
+// The picks shown: those whose numbers are above the cut (all 7 are on the card; the rest are cut off).
+const picks = await fc.evaluate((a) => {
+  const clip = a.querySelector("[class*=pmClip]").getBoundingClientRect();
+  return [...a.querySelectorAll("[class*=pmNum]")].filter((n) => n.getBoundingClientRect().bottom <= clip.bottom).length;
+});
+check("3. It shows the picks that fit and … See all (Dec 4: a height limit, not 5 picks)", picks > 0 && picks < 7 && (await fc.getByText("… See all").isVisible()), `${picks} picks`);
 await shot(page, "feed-card");
 const followStyle = await fc.locator("[class*=pmAuthorRow]").getByRole("button", { name: "Follow" }).evaluate((el) => {
   const c = getComputedStyle(el);
@@ -175,7 +183,7 @@ check(
   await card(page, `${W} in Mexico City`).getByRole("button", { name: "Following" }).first().isVisible(),
 );
 const old = card(page, `Books ${RUN} to read`);
-const oldBand = (await old.locator("[data-split]").first().innerText()).replace(/\s+/g, " ");
+const oldBand = (await old.locator("[class*=pmBand]").first().innerText()).replace(/\s+/g, " ");
 check("5. A Stack published before themes gets the theme its title suggests, with 2 picks", /2 picks/.test(oldBand) && !/🌮/.test(oldBand), oldBand);
 
 // 6–7. Explore: Trending band with the category; Recently added with the theme square and "Name · N picks".
@@ -199,7 +207,7 @@ if (await trendT.count()) check("6b. The themed Stack's Trending band shows its 
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc = card(page, `${W} in Mexico City`);
 await sc.waitFor({ timeout: 10000 });
-check("8. A search result is a feed card with the band, Following and See all", /🌮\s*7 picks/.test(await sc.innerText()) && (await sc.getByText("See all 7 lines").isVisible()) && (await sc.getByRole("button", { name: "Following" }).first().isVisible()));
+check("8. A search result is a feed card with the band, Following and … See all", /🌮\s*7 picks/.test(await sc.innerText()) && (await sc.getByText("… See all").isVisible()) && (await sc.getByRole("button", { name: "Following" }).first().isVisible()));
 await shot(page, "search");
 
 // 8b. Search results load their comments: C's comment shows when the discussion opens, and B can reply to it.
@@ -207,9 +215,11 @@ psql(`insert into public.comments (stack_id, author_id, body) values ('${themedI
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc2 = card(page, `${W} in Mexico City`);
 await sc2.waitFor({ timeout: 10000 });
-const toggle = sc2.getByRole("button", { name: /View 1 comment/ });
-const toggleShown = await toggle.isVisible();
-await sc2.locator("[class*=commentToggle]").first().click();
+// Since Dec 4 the card's 💬 (with its count) opens the comments in a sheet.
+const toggle = sc2.getByRole("button", { name: "1 comment", exact: true });
+const toggleShown = (await toggle.isVisible()) && (await toggle.innerText()).includes("1");
+await toggle.click();
+await page.getByRole("dialog", { name: "Comments" }).waitFor({ timeout: 5000 }).catch(() => {});
 const commentShown = await sc2.getByText(`Try the al pastor ${RUN}`).isVisible();
 let reply = "";
 if (commentShown) {
@@ -224,7 +234,7 @@ for (let i = 0; i < 40 && commentShown && !reply; i++) {
 const replyShown = await sc2.getByText(`Will do ${RUN}`).isVisible().catch(() => false);
 await shot(page, "search-comments");
 check(
-  "8b. A search result shows \"View 1 comment\", opens to C's comment, and B's reply is saved as a reply to it and shown",
+  "8b. A search result's 💬 shows 1 and opens the comments sheet with C's comment, and B's reply is saved as a reply to it and shown",
   toggleShown && commentShown && reply.includes(`Will do ${RUN}`) && replyShown,
   `toggle ${toggleShown} · comment ${commentShown} · saved "${reply}" · shown ${replyShown}`,
 );
@@ -367,7 +377,7 @@ await page.goto(APP + "/");
 await loadPastFirstPage();
 let newEmoji = false;
 for (let i = 0; i < 40 && !newEmoji; i++) {
-  newEmoji = /🎨\s*3 picks/.test((await mine.locator("[data-split]").innerText().catch(() => "")).replace(/\s+/g, " "));
+  newEmoji = /🎨\s*3 picks/.test((await mine.locator("[class*=pmBand]").first().innerText().catch(() => "")).replace(/\s+/g, " "));
   if (!newEmoji) await page.waitForTimeout(250);
 }
 const after14 = { feed: (await page.locator("header button[aria-haspopup=menu]").innerText()).trim(), cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };

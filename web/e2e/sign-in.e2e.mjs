@@ -266,7 +266,7 @@ const providersOf = (email) =>
   const { code: code2 } = await latestCode(EXISTING, sentAfter2);
   await page.getByLabel("6-digit code").fill(code2);
   await page.getByRole("dialog").waitFor({ state: "detached" });
-  await card.getByRole("button", { name: "Unsave" }).waitFor();
+  await card.getByRole("button", { name: "Save", exact: true, pressed: true }).waitFor();
   check(
     "0a-5. Signing in on the newer sheet runs only its Save, once",
     sql(`select count(*) from public.saves where stack_id = '${stackId}'`) === String(Number(saves0) + 1) && sql(`select count(*) from public.likes where stack_id = '${stackId}'`) === likes0,
@@ -375,7 +375,7 @@ const providersOf = (email) =>
   await page.screenshot({ path: "/tmp/claude-0/testenv/shot-2-wrong-code-phone.png" });
   await page.getByLabel("6-digit code").fill(code);
   await page.getByRole("dialog").waitFor({ state: "detached" });
-  await card.getByRole("button", { name: "Unlike" }).waitFor();
+  await card.getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor();
   const likes = sql(`select count(*) from public.likes where stack_id = '${stackId}' and user_id = '${userId}'`);
   const allLikes = sql(`select count(*) from public.likes where stack_id = '${stackId}'`);
   check("1e. The pending Like ran exactly once, as the existing user", likes === "1" && Number(allLikes) === allLikes0 + 1, `likes by user ${likes}, total ${allLikes0} → ${allLikes}`);
@@ -605,11 +605,11 @@ const providersOf = (email) =>
     await page.getByText("✓ Available").waitFor();
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
-    await card(page).getByRole("button", { name: "Unlike" }).waitFor({ timeout: 10000 }).catch(() => {});
+    await card(page).getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor({ timeout: 10000 }).catch(() => {});
     check("8a-4. After setup the Like ran exactly once, for the new account", likesBy(gmail) === "1", `likes by the account: ${likesBy(gmail)}`);
     check("8a-5. One account, signed in with Google", sql(`select count(*) from auth.users where email = '${gmail}'`) === "1" && providersOf(gmail) === "google", providersOf(gmail));
     await page.reload();
-    check("8a-6. Still signed in and liked after a reload", await card(page).getByRole("button", { name: "Unlike" }).isVisible());
+    check("8a-6. Still signed in and liked after a reload", await card(page).getByRole("button", { name: "Like", exact: true, pressed: true }).isVisible());
     await ctx.close();
   }
 
@@ -623,7 +623,7 @@ const providersOf = (email) =>
     await page.getByRole("dialog").waitFor();
     await playGoogle(page, s3Email);
     await page.getByRole("button", { name: "Continue with Google" }).click();
-    await card(page).getByRole("button", { name: "Unsave" }).waitFor({ timeout: 15000 }).catch(() => {});
+    await card(page).getByRole("button", { name: "Save", exact: true, pressed: true }).waitFor({ timeout: 15000 }).catch(() => {});
     const saves = sql(`select count(*) from public.saves where stack_id = '${stackId}' and user_id = '${uid}'`);
     check("8b-1. Returning account: no sheet, signed straight in, and the Save ran once", !(await page.getByRole("dialog").isVisible()) && saves === "1", `saves ${saves}`);
     check("8b-2. Same account: one user for the address, now with both email and Google", sql(`select count(*) from auth.users where email = '${s3Email}'`) === "1" && providersOf(s3Email) === "email,google" && sql(`select id from auth.users where email = '${s3Email}'`) === uid, providersOf(s3Email));
@@ -660,7 +660,7 @@ const providersOf = (email) =>
     const after = await enterEmail(page, variant, s7Saved);
     await page.getByLabel("6-digit code").fill((await latestCode(s7Saved, after)).code);
     await page.getByRole("dialog").waitFor({ state: "detached" });
-    await card(page).getByRole("button", { name: "Unlike" }).waitFor({ timeout: 10000 }).catch(() => {});
+    await card(page).getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor({ timeout: 10000 }).catch(() => {});
     check("8c-5. Continuing with email signs in to that account and finishes the Like once", likesBy(s7Saved) === "1" && likesOn() === total0 + 1, `likes ${total0} → ${likesOn()}`);
     check("8c-6. Still one account for the inbox, with email only", accountsForInbox(key) === "1" && providersOf(s7Saved) === "email", providersOf(s7Saved));
 

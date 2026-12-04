@@ -268,23 +268,23 @@ check(
     (await page.locator("a[href^='https://']").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "https://elhuequito.com.mx/menu,https://maps.example.com/huequito",
 );
 
-// 7c. As in the design: the pick's tags are flat labels in their group's colours, in the tray's order (Price before
-//     When, typed ones last), with "You say" on your own Stack; no tag filter (removed Dec 4, owner), so the tags are
-//     plain labels; each pick has round Pin and Send buttons (coming soon); your own Stack has ⋯ and no Remix.
+// 7c. As in the design (handoff, Dec 4): the pick's tags are 22 px pills with an ink border in their group's colours, in
+//     the tray's order (Price before When, typed ones last), with no "You say" before them; no tag filter (removed
+//     Dec 4, owner), so the tags are plain labels; each pick has round Pin and Send buttons (coming soon); your own Stack has ⋯ and no Remix.
 const tagLabels = page.locator("[class*=pmTags]").first().locator("span[class*=pmTag]:not([class*=pmTags])");
 const chip7 = page.locator("span[class*=pmTag]:not([class*=pmTags])", { hasText: "Late night" }).last();
-const chipStyle = await chip7.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopStyle, c.borderRadius, c.backgroundColor].join("|"); }).catch(() => "");
+const chipStyle = await chip7.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopStyle, c.borderTopWidth, c.borderRadius, Math.round(el.getBoundingClientRect().height), c.backgroundColor].join("|"); }).catch(() => "");
 const order7 = await tagLabels.allInnerTexts();
-const say7 = await page.locator("[class*=pmYouSay]").first().innerText().catch(() => "");
+const say7 = (await page.locator("[class*=pmYouSay]").count()) + (await page.getByText(/^(you say|\w+ says)$/i).count());
 const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (await page.getByRole("button", { name: /^Filter by/ }).count()) === 0 && (await page.locator("[class*=pmTags] button").count()) === 0;
 // Buckets are removed (Nov 30): no "Add to your bucket list" on a pick; Send stays (coming soon).
 await page.getByRole("button", { name: "Send this pick" }).first().click();
 const sendToast = await page.getByText("Sending picks is coming soon.").isVisible();
 check(
-  "7c. Design details: flat tag labels in group colours and order, You say, no tag filter (Dec 4), Send per pick (coming soon) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
-  chipStyle.startsWith("none|7px|") && !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
+  "7c. Design details: tags as 22 px bordered pills in group colours and order, no You say, no tag filter (Dec 4), Send per pick (coming soon) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
+  chipStyle.startsWith("solid|1.5px|999px|22|") && !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
     order7.join() === "$,🌙 Late night,Outdoor seating" &&
-    /^you say$/i.test(say7.trim()) &&
+    say7 === 0 &&
     noFilter7 &&
     (await page.getByRole("button", { name: "Add to your bucket list" }).count()) === 0 &&
     !(await page.getByText(/bucket/i).count()) &&
@@ -332,15 +332,16 @@ check(
 );
 await guest.close();
 
-// 7f. Finalize's card (V5) shows the Stack as the author's feed card: "You say" before the tags.
+// 7f. Finalize's card (V5) shows the Stack as the author's feed card: each tagged pick's first tag, no "You say"
+//     (handoff, Dec 4).
 await page.goto(APP + `/create?edit=${id}`);
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.locator("[data-preview-card] [class*=pmYouSay]").first().waitFor({ timeout: 10000 }).catch(() => {});
-const says7f = await page.locator("[data-preview-card] [class*=pmYouSay]").allInnerTexts();
+await page.locator("[data-preview-card] [class*=pmTags]").first().waitFor({ timeout: 10000 }).catch(() => {});
+const tags7f = await page.locator("[data-preview-card] [class*=pmTags]").allInnerTexts();
 check(
-  "7f. Finalize's card shows \"You say\" on each tagged pick, as the author's own feed card does",
-  says7f.length > 0 && says7f.every((x) => /^you say$/i.test(x.trim())),
-  says7f.join("|"),
+  "7f. Finalize's card shows each tagged pick's first tag, with no \"You say\", as the feed card does",
+  tags7f.length > 0 && tags7f.every((x) => !/say/i.test(x) && x.trim().split("\n").length === 1) && (await page.locator("[data-preview-card] [class*=pmYouSay]").count()) === 0,
+  tags7f.join("|"),
 );
 
 // 8. Editing the published stack keeps pick ids too. Before it, the Stack page says Published; right after the edit

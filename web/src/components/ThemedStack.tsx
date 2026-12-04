@@ -34,8 +34,6 @@ export function ThemedStack({
   title,
   description,
   sections,
-  ownerFirst,
-  mine,
   meta,
   footer,
   atBottom,
@@ -49,10 +47,6 @@ export function ThemedStack({
   title: string;
   description?: string;
   sections: ThemedSection[];
-  /** Before a pick's tags: "{ownerFirst} says" ("You say" on your own Stack). */
-  ownerFirst: string;
-  /** Your own Stack: its picks' tags read "You say". */
-  mine: boolean;
   /** The row after the last pick: "📍 Mexico City · Published Nov 24 · Food & Drink". */
   meta: string;
   /** The card's bottom bar. */
@@ -109,7 +103,6 @@ export function ThemedStack({
                       )}
                       {!!ln.tags?.length && (
                         <div className={t.pmTags}>
-                          <span className={t.pmYouSay}>{mine ? "You say" : `${ownerFirst} says`}</span>
                           {sortTags(ln.tags).map((tag) => (
                             <span key={tag} className={t.pmTag} data-group={tagInfo(tag).group || "own"}>
                               {tagText(tag)}

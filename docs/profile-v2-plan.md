@@ -466,6 +466,20 @@ Phone check (owner, Dec 4): two more gaps. Scrolling up in the middle, the whole
 
 **Status: built Dec 4 (branch `stack-page-edges`, no database change).** The Stack route's `generateViewport` sets the theme colour (the app's oklch colours as hex, `themeHex`); `usePageColor` sets the base background while a Stack is open. A first try setting the theme-color tag from the page didn't hold after opening a Stack from the feed (Next.js rewrites the tag on navigation). `stack-page.e2e.mjs` 7/7 three runs in a row (SP-7 failed on the earlier build: cream background and theme colour on a blue Stack).
 
+### Feed card and Stack page: action bar, See all, tags (owner's handoff, Dec 4)
+
+**Scope** (Claude Design handoff "Feed card and Stack page", checked against main at 9a5311e): the feed card's and the Stack page's action bar; comments in a sheet from the feed; a height limit with "… See all →" in place of the 5-pick limit; one tag style, no "___ says". Also from the owner: no date on the feed card (the picks count moves to the right, as on the Stack page) and no "Explore the internet, curated by people" tagline on profiles. **Not changed** (owner): the link arrow (the handoff's section 4); links stay as they are today, so the handoff's "hide the cut pick's link arrow" doesn't apply. Comments stay 500 characters everywhere (owner, not the handoff's 150). Finalize's feed-card preview matches the new feed, keeping its grow-in-place See all (owner). The Stack page's bar keeps its 54 px height and the dock, edge and slide-away from #107/#108; only the buttons in it change.
+
+**Checks (written before coding):**
+- FA-1: the feed card's bar reads 💬 · ♡ · 🔖 · ↻ · Share, evenly spaced; counts on all but Share (the curved arrow, no word); each at least 44 px tall (56 px wide, Share 44); Like and Save keep `aria-pressed`; 💬 is labelled "N comments" or "Add a comment"; no comments row under the bar.
+- FA-2: 💬 opens a Comments sheet over the feed (above the bottom bar): grab handle, Comments, Done, "on {title}", the comments with replies as today; posting adds it at the bottom, the list scrolls to it and the card's 💬 count goes up; Enter posts; Done, Back and Escape close it; signed out, Post closes it and opens sign-in ("Sign in to comment").
+- FA-3: a long card stops on the last whole line of text that fits in 515 px (no line cut through), with "… See all →" at the right end of that line; no fade and no See all bar; tapping it opens the Stack page; a card that fits shows no See all.
+- FA-4: tags: no "___ says" (feed and Stack page); one style on both (22 px pill, 1.5 px ink border, 11 px at 800, group colours); their own row under the note; the feed shows each pick's first tag, the Stack page all; display only.
+- FA-5: the Stack page's bar: 💬 · ♡ · 🔖 · ↻ · Remix · Share in the same style (Remix hidden on your own Stack), Share icon only; the dock, edge and slide-away still pass (stack-page SP-1 to SP-9).
+- FA-6: the feed card's band has no date, and "N picks" sits on the right; Explore's Trending cards keep their category.
+- FA-7: no "Explore the internet, curated by people" tagline on your profile or anyone else's.
+- FA-8: Finalize's preview matches the feed card (no date, no "says", first tags, the new bar drawn, the same height limit with "… See all →", which grows it in place; "Show less" shrinks it).
+
 ### P10 — Retire Manage stacks and superseded paths
 
 **Outcome:** every create/edit/profile/settings flow lands at a working destination with no link to obsolete management. Depends on P5–P9 replacement actions and P7 atomic deletion. Remove ManageScreen and links, the old reorder/feature UI and unused callers; retire legacy writer capability without deleting required historical sort data. Existing `/settings/stacks` bookmarks receive a deliberate safe redirect to the relevant owner-profile list, including drafts, rather than a dead page.

@@ -231,20 +231,6 @@
   margin-top: 14px;
 }
 
-.footer {
-  margin-top: 12px;
-  padding: 22px 20px 28px;
-  border-top: 1px solid var(--line);
-  text-align: center;
-  font-size: 12px;
-  color: oklch(48.9% 0.006 80);
-}
-
-.footer span {
-  color: var(--accent);
-  font-weight: 600;
-}
-
 /* "@" before the username in Edit profile */
 .handleField {
   display: flex;
