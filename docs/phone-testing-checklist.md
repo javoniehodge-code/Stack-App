@@ -102,7 +102,7 @@ Signed in, on your own Profile, with at least a website and one social link in E
    filled in. (P3-1)
 5. **Edit links, add a link, Save.** The keyboard doesn't cover the field you're typing in. After Save, the new link
    shows in Connect straight away. (P3-3)
-6. **Buckets** says "Buckets are coming soon". Someone else's profile has no Buckets tab. (P2-4)
+6. **Buckets** shows your buckets as tiles, 3 per row, with ＋ New bucket last. Someone else's profile has a Buckets tab only when they have Public buckets. (P2-4, BP-1, BP-3)
 7. **Back:** from the feed, open Profile › Connect › Edit links, then Back: the sheet closes and you're on Connect; Back
    again: the feed. Open a Stack from Saved, then Back: Saved again. Switch tabs a few times, then Back: the page you
    came from. (P2-7)

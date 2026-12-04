@@ -171,20 +171,6 @@
 }
 
 /* Buckets: not built yet. */
-.soon {
-  padding: 28px 12px;
-  text-align: center;
-}
-.soonTitle {
-  font-size: 15px;
-  font-weight: 800;
-  color: oklch(22% 0.04 300);
-}
-.soonText {
-  margin-top: 6px;
-  font-size: 13px;
-  color: oklch(45% 0.015 300);
-}
 
 /* Stacks ▾ / Drafts ▾ (03 "Menus"): a 250 px popover (wider when a label needs it), radius 20, 2 px ink border, 4px 4px 0 shadow, 6 px padding.
    Rows 14/800 with an icon, a count and a ✓; the chosen list's row is pink. */

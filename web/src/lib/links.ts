@@ -18,5 +18,11 @@ export function isStackPath(path: string) {
   return parts.length === 2 && !RESERVED_HANDLES.includes(decodeURIComponent(parts[0]).toLowerCase());
 }
 
+/** Whether a path is a bucket's page, /{username}/buckets/{slug}, which fills the screen like a Stack's (no tab bar). */
+export function isBucketPath(path: string) {
+  const parts = path.split("/").filter(Boolean);
+  return parts.length === 3 && parts[1] === "buckets" && !RESERVED_HANDLES.includes(decodeURIComponent(parts[0]).toLowerCase());
+}
+
 /** A profile's address: /stackapp. */
 export const profilePath = (handle: string) => `/${handle.toLowerCase()}`;

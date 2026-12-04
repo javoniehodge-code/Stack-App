@@ -9,7 +9,7 @@ import { fetchBadgeCount, onNotificationsChanged } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth, useResume } from "./AppProviders";
 import styles from "./AppShell.module.css";
-import { isStackPath } from "@/lib/links";
+import { isBucketPath, isStackPath } from "@/lib/links";
 
 // The design's icons, 20 px, drawn in the tab's colour.
 const icon = (paths: React.ReactNode) => (
@@ -77,7 +77,7 @@ export default function TabBar() {
   const replacement = useNavSlot();
   // The create flow and stack pages are full screen.
   // The editor and a Stack's page fill the screen (a Stack is at /{username}/{slug}, or the older /s/{id}).
-  if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path)) return null;
+  if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path) || isBucketPath(path)) return null;
   if (replacement) return <div className={styles.tabBarWrap}>{replacement}</div>;
   // The tab you're on takes you to the top of its screen instead (Dec 4): no reload, no history step, and Profile keeps
   // its tab (Drafts stays Drafts). Explore with search results open still goes back to Explore's start.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { fetchBucketTiles } from "@/lib/buckets";
 import { profilePath } from "@/lib/links";
 import { fetchCurrentHandle, fetchFollowCounts, fetchFollowing, fetchProfileByHandle, fetchVisitorStacks } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
@@ -29,6 +30,12 @@ export default async function ProfilePage({ params }: PageProps<"/[handle]">) {
     notFound();
   }
   if (profile.id === viewerId) redirect("/profile");
-  const [stacks, counts, following] = await Promise.all([fetchVisitorStacks(sb, viewerId, profile.id), fetchFollowCounts(sb, profile.id), followingP]);
-  return <UserScreen profile={profile} stacks={stacks} counts={counts} following={following.includes(profile.id)} />;
+  // Their Public buckets (bucket_tiles gives a visitor only those, and none between people who block each other).
+  const [stacks, counts, following, buckets] = await Promise.all([
+    fetchVisitorStacks(sb, viewerId, profile.id),
+    fetchFollowCounts(sb, profile.id),
+    followingP,
+    fetchBucketTiles(sb, profile.id),
+  ]);
+  return <UserScreen profile={profile} stacks={stacks} counts={counts} following={following.includes(profile.id)} buckets={buckets} />;
 }
