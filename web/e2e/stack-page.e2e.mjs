@@ -458,6 +458,55 @@ check(
   JSON.stringify(sp7),
 );
 
+// SP-9: only very long Stacks (over 1,400 px unfolded) slide the bar away. On a phone screen with Safari's bars, a
+// 4-pick Stack (like "Where I'd Get My Next Coffee Table Book", 700 px) and a 12-pick one (about 1,050 px) keep it
+// pinned at the bottom the whole time, scrolled to the end and back; the 15-pick one with notes still slides it.
+const pickLines = (n) => Array.from({ length: n }, (_, i) => line(`Pick ${i + 1}`)).join(",");
+// The Coffee Table Book Stack's own picks (two lines each at this width), so it's 700 px unfolded like the real one.
+const bookLines = ["Francois Halard - Artist personal website", "L Artierre Edizoni - Independent publishing house in Italy", "Skinnerboox - Avant-garde photo books", "Twelve Books - Art, design, fashion and film books"].map(line).join(",");
+const fourId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, is_place, location, categories) values ('${uid}', 'Where I Would Get My Next Coffee Table Book', '[{"label":null,"lines":[${bookLines}]}]', 'published', 'public', 4, now() - interval '3 hours', true, '', '{"Art & Design"}') returning id`,
+  false,
+).split("\n")[0];
+const twelveId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Twelve ${RUN}', '[{"label":null,"lines":[${pickLines(12)}]}]', 'published', 'public', 12, now() - interval '4 hours') returning id`,
+  false,
+).split("\n")[0];
+const small = await (await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage();
+async function ride(id) {
+  await small.goto(APP + `/s/${id}`);
+  await small.locator("[class*=pmScreen]").waitFor();
+  await small.waitForTimeout(800);
+  const info = await small.evaluate(() => {
+    const wrap = document.querySelector("[class*=pmCardWrap]");
+    return { unfolded: Math.round(wrap.getBoundingClientRect().bottom + scrollY), room: document.documentElement.scrollHeight - innerHeight };
+  });
+  const seen = [];
+  const at = async () =>
+    small.evaluate(() => {
+      const d = document.querySelector("[class*=pmDock]"), bar = d.querySelector("[class*=pmBar]").getBoundingClientRect();
+      return { y: Math.round(scrollY), attached: d.hasAttribute("data-attached"), transform: getComputedStyle(d).transform, barBottom: Math.round(innerHeight - bar.bottom) };
+    });
+  const steps = info.room > 0 ? [...Array(6).keys()].map((i) => Math.round(((i + 1) * info.room) / 6)) : [];
+  for (const y of [...steps, ...steps.slice(0, -1).reverse(), 0]) {
+    await small.evaluate((y) => window.scrollTo(0, y), y);
+    await small.waitForTimeout(150);
+    seen.push(await at());
+  }
+  await small.waitForTimeout(400);
+  seen.push(await at());
+  return { ...info, seen };
+}
+const sp9 = { four: await ride(fourId), twelve: await ride(twelveId), long: await ride(longId) };
+// Pinned the whole way: never attached, never moved, the bar 14 px up at every step (at the end too, where it's the
+// card's own bottom).
+const pinned = (r) => r.unfolded <= 1400 && r.room > 0 && r.seen.every((x) => !x.attached && x.transform === "none" && x.barBottom === 14);
+check(
+  "SP-9. Only very long Stacks slide the bar away: on a 390 × 664 screen a 4-pick Stack (700 px unfolded) and a 12-pick one keep it pinned at the bottom the whole time, scrolled to the end and back; the 15-pick one with notes (over 1,400 px) still slides it away",
+  pinned(sp9.four) && pinned(sp9.twelve) && sp9.long.unfolded > 1400 && sp9.long.seen.some((x) => x.attached),
+  JSON.stringify({ four: { unfolded: sp9.four.unfolded, room: sp9.four.room, moved: sp9.four.seen.filter((x) => x.attached || x.barBottom !== 14).length }, twelve: { unfolded: sp9.twelve.unfolded, room: sp9.twelve.room, moved: sp9.twelve.seen.filter((x) => x.attached || x.barBottom !== 14).length }, long: { unfolded: sp9.long.unfolded, attached: sp9.long.seen.filter((x) => x.attached).length } }),
+);
+
 await browser.close();
 cleanup();
 const passed = results.filter(Boolean).length;

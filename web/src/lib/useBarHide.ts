@@ -17,6 +17,11 @@ export const BAR_HIDE: "attach" | "follow" | "scrollStop" | "never" = "attach";
 
 // "attach": within this many pixels of the top counts as the top (a phone's bounce can leave a pixel or two).
 const TOP = 4;
+// "attach" is for very long Stacks only (owner, Dec 4): one whose whole unfolded page is at most this tall (about two
+// phone screens) keeps its bar pinned at the bottom the whole time, no slide; for those you see everything by
+// scrolling a little, and the slide away and back looked like a glitch ("Where I'd Get My Next Coffee Table Book",
+// 4 picks, is 700 px at phone widths; 15 picks with notes, about 1,800 px).
+export const NO_ATTACH_UP_TO = 1400;
 const SLIDE_MS = 260;
 
 // How long without a scroll counts as stopped (where the browser has no scrollend event), and the easing used when
@@ -123,6 +128,12 @@ export function useBarHide(enabled: boolean, dock: React.RefObject<HTMLElement |
  */
 function attach(el: HTMLElement) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // How tall the page is unfolded: down to the end of the card and its margin (the dock's own place, whatever it's
+  // doing now), not counting the extra that keeps a short page a screen tall.
+  const unfolded = () => {
+    const wrap = el.parentElement;
+    return wrap ? wrap.getBoundingClientRect().bottom + window.scrollY : Infinity;
+  };
   let attached = false;
   let timer = 0;
   const off = () => (reduced.matches ? { opacity: "0", transform: "" } : { opacity: "", transform: `translate3d(0, ${el.offsetHeight + 8}px, 0)` });
@@ -132,7 +143,7 @@ function attach(el: HTMLElement) {
     el.style.transform = o.transform;
   };
   const update = () => {
-    const down = window.scrollY > TOP;
+    const down = window.scrollY > TOP && unfolded() > NO_ATTACH_UP_TO;
     if (down === attached) return;
     attached = down;
     window.clearTimeout(timer);
@@ -152,7 +163,7 @@ function attach(el: HTMLElement) {
     }
   };
   // Opened already scrolled down (Back to a Stack, a refresh): attached from the start, no slide.
-  if (window.scrollY > TOP) {
+  if (window.scrollY > TOP && unfolded() > NO_ATTACH_UP_TO) {
     attached = true;
     el.toggleAttribute("data-attached", true);
   }
