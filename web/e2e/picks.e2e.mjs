@@ -321,7 +321,9 @@ check(
 //     chip can still be tapped (nothing covers it).
 // 500 high leaves enough to scroll under the filter (at 560 the two picks only just did, and stopped 5px short once
 // the bucket-list Pin left each pick's actions and the text wrapped less).
-await gp.setViewportSize({ width: 390, height: 500 });
+// Since the page scrolls (Dec 4, PR 3), the filter pins only once the page has scrolled it to the top: 380 high
+// leaves room for that on this two-pick Stack (at 500 the page scrolled 177 px, short of the filter).
+await gp.setViewportSize({ width: 390, height: 380 });
 // The Stack page scrolls as the page (Dec 4, PR 3): the filter pins to the top of the screen, above the picks.
 await gp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 await gp.waitForTimeout(300);
