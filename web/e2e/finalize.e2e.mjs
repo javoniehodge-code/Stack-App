@@ -515,7 +515,7 @@ check(
 
 // 14. iPhone fit: the narrowest iPhone (320 wide) with Safari's toolbar showing (460 tall). The Stack page and
 //     Finalize's card (V5) fit without zooming out: nothing wider than the screen, Follow inside the card, the bottom
-//     bar fully on screen, the picks scroll inside the card, and the tag filter stays pinned while they do.
+//     bar fully on screen, and the page scrolls (Dec 4, PR 3); no tag filter (removed Dec 4).
 const phone = await browser.newContext({ storageState: await ctx.storageState(), viewport: { width: 320, height: 460 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
 const iphone = await phone.newPage();
 const fit = (pg) =>
@@ -543,7 +543,7 @@ const fit = (pg) =>
       scale: visualViewport.scale,
     };
   });
-// The test's own Stack gets tags on its picks (as the database owner), so the tag filter shows; a visitor's view
+// The test's own Stack gets tags on its picks (as the database owner), so they show; a visitor's view
 // (Follow shows) is the fixture account's Stack.
 psql(`update public.stacks set sections = jsonb_set(jsonb_set(sections, '{0,lines,0,tags}', '["Late night", "$$"]'), '{0,lines,1,tags}', '["Late night"]') where id = '${id}'`, false);
 const other = sql("select id from public.stacks where status = 'published' and visibility = 'public' and author_id <> '" + sql(`select author_id from public.stacks where id = '${id}'`) + "' order by line_count desc limit 1");
@@ -554,20 +554,15 @@ for (const path of pages14) {
   await iphone.goto(APP + path);
   await iphone.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
   const f = await fit(iphone);
-  const body = iphone.locator("[class*=pmBody]");
-  const scrolls = await body.evaluate((el) => {
-    const before = el.scrollTop;
-    el.scrollTop = el.scrollHeight;
-    return el.scrollHeight > el.clientHeight && el.scrollTop > before;
+  // The Stack page scrolls as the page (Dec 4, PR 3); the tag filter went (Dec 4), so none shows.
+  const scrolls = await iphone.evaluate(() => {
+    const before = window.scrollY;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return document.documentElement.scrollHeight > innerHeight && window.scrollY > before;
   });
-  await iphone.waitForTimeout(200);
-  const pinned = await iphone.evaluate(() => {
-    const flt = document.querySelector("[class*=pmFilter]"), body = document.querySelector("[class*=pmBody]");
-    if (!flt) return "no filter";
-    const fb = flt.getBoundingClientRect(), bb = body.getBoundingClientRect();
-    return Math.abs(fb.top - bb.top) < 1.5 && [...flt.querySelectorAll("button")].every((c) => c.getBoundingClientRect().top >= bb.top - 0.5);
-  });
-  // The own Stack has tags, so its filter must be there and pinned.
+  await iphone.waitForTimeout(400);
+  const pinned = await iphone.evaluate(() => !document.querySelector("[class*=pmFilter]"));
+  // No tag filter on either (`pinned` now means none shows).
   const own = path === `/s/${id}`;
   // The own Stack is long enough to scroll on this screen; the fixture's short one isn't.
   const ok = !f.wide && f.follow && f.card && f.bar && f.scale === 1 && (own ? scrolls && pinned === true : pinned !== false);
@@ -582,7 +577,7 @@ const fp = await fit(iphone);
 const saveShown = await iphone.getByRole("button", { name: "Publish", exact: true }).evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight).catch(() => false);
 await shot(iphone, "iphone-320-preview");
 check(
-  "14. On a 320-wide iPhone with Safari's toolbar showing, the Stack page (own and a visitor's) and Finalize's card fit at default zoom: nothing wider than the screen, Follow inside the card, the bottom bar and Publish on screen, the picks scroll and the tag filter stays pinned",
+  "14. On a 320-wide iPhone with Safari's toolbar showing, the Stack page (own and a visitor's) and Finalize's card fit at default zoom: nothing wider than the screen, Follow inside the card, the bottom bar and Publish on screen, the page scrolls and no tag filter shows",
   ok14 && !fp.wide && fp.follow && fp.card && fp.scale === 1 && saveShown,
   `${notes14.join(" | ")} | preview ${JSON.stringify(fp)} save ${saveShown}`,
 );

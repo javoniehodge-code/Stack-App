@@ -151,7 +151,7 @@ The modal offers **Sign in / Create account** and **Not now**. After a successfu
 
 **Toasts.** Short confirmations appear above the nav bar for about 2 seconds; undo toasts stay 5 seconds.
 
-**Mobile scrolling (Agreed; widened Dec 4).** On phones, Home, Explore, Profile, creator profiles, Inbox, Settings and follow lists scroll as normal documents: the page itself scrolls, not a panel inside a full-height wrapper, so every mobile browser can tuck its toolbars away. The editor keeps its full-screen layout; the Stack page is on hold (owner, Dec 4). The background is cream to every edge, content stays clear of cutouts and system bars (safe areas on every side), and the bottom bar, toasts and sheets are pinned to the screen.
+**Mobile scrolling (Agreed; widened Dec 4).** On phones, Home, Explore, Profile, creator profiles, Inbox, Settings and follow lists scroll as normal documents: the page itself scrolls, not a panel inside a full-height wrapper, so every mobile browser can tuck its toolbars away. The editor keeps its full-screen layout. The Stack page (owner, Dec 4) opens looking as it always has; once you scroll, the page scrolls and the card grows to its full length, still a card in its coloured frame; Back and ⋯ scroll away; the action bar is the card's bottom edge: pinned to the bottom of the screen at the top of the page; once you scroll down it slides away and waits at the end of the card until you're back at the very top. No tag filter (removed Dec 4); a pick's tags are plain labels. The background is cream to every edge, content stays clear of cutouts and system bars (safe areas on every side), and the bottom bar, toasts and sheets are pinned to the screen.
 
 - **No viewport-height scroll trap on these routes.** No `height: 100vh` / `100dvh` wrapper with an inner `overflow: auto` panel, and no `overflow: hidden` on `html` or `body`, except while a sheet or dialog is open (the page behind it stays still). Use `min-height: 100dvh` where a minimum is needed, with `100vh` as the fallback.
 - **The page header scrolls away with the content.** Not fixed or sticky on these routes (owner, Dec 4: seen on load or back at the top). Select mode's and Move's bars stay pinned at the top. Back returns to the same place on the feed and Explore.
@@ -332,7 +332,7 @@ A Stack link, for example `stack.app/renata.diaz/mexico-city-bars`, always shows
 ### Link page (web, signed out)
 
 1. Header in the Stack's theme: emoji, colour, title, author name and handle, description, "N picks".
-2. Tag filter chips: All plus every micro-tag used in the Stack. Tapping a chip filters picks and shows "N of M picks"; tapping it again clears the filter.
+2. No tag filter (removed Dec 4, owner); each pick shows its tags as plain labels.
 3. Picks in order with section labels, number, name, note and first tag. A pick with a link is a tappable row that opens its first link in a new tab; a pick without one shows "No link".
 4. Footer "made with stack" links to Home.
 
@@ -342,7 +342,7 @@ Unlisted Stacks show "Unlisted: only people with this link can open the page." U
 
 - **Top:** Back. The owner sees the visibility pill (Flow 2); everyone else sees a ⋯ button with Report this stack and Block @handle (Flow 8).
 - **Header strip:** emoji wallpaper in the theme colour, "🍸 7 picks", title, author (opens their profile) with Follow / Following, and the description.
-- **Tag filter:** chips for the tags used, with "Filter by tag, or tap any tag on a pick". Filtering shows "Showing N of M · tag". Owners see "Your tags. Viewers can filter by them."
+- **Tag filter:** removed (owner, Dec 4). Tags on picks are labels, not buttons.
 - **Each pick** shows all its tags (Agreed: full tags only in the expanded view) and a small round Send icon button at the bottom right of the row (Agreed; the bucket-list Pin beside it was removed with buckets, Nov 30). Tag chips are flat, borderless labels; the button is round, outlined and shadowed, so the two never look alike:
   - **📨 Send:** opens the send sheet (Flow 9).
 - **Bottom bar:** Like (count), Save (count), Repost (count), Remix (non-owners only, when the owner allows it; Flow 8), Comments (count), Share. Comments opens a panel with the thread, "No comments yet · Share a tip, a favorite, or what you'd add." when empty, and an input with Post.
@@ -386,7 +386,7 @@ The share sheet opens on **🎬 Reels / TikTok**; a segmented control switches t
 
 ### Link page
 
-- Shows a live preview of the page visitors get (Flow 3), including the tag filter chips.
+- Shows a live preview of the page visitors get (Flow 3), (no tag filter since Dec 4).
 - The link field shows the Stack URL with **Copy** (toast "Link copied · {url}").
 - **Open page** opens the URL in a new tab. **Add to bio** copies the link, closes the sheet and toasts "Link copied. Paste it into your bio".
 - For Unlisted Stacks the preview shows 🔒 by the URL and the note "Unlisted: only people with this link can open the page."
@@ -606,7 +606,7 @@ Breakpoints: **phone** under 768 px, **tablet** 768–1023 px, **desktop** 1024 
 | Preview | The Finalize card itself expands in place; selected theme is on its band and badge only. | Same behavior. | Same behavior; width treatment awaits Q9. |
 | Publish | Black Publish beside ‹ Edit; faded for content problems and explains them on tap. Existing title/status/retry safeguards apply. | Same. | Same action and recovery rules. |
 | Published screen | "Your Stack is live" with Share your Stack, Start another stack, Done. | Same, centered. | Same, centered card max 480 px. |
-| Stack page, signed in | Theme band, Back pill, card with author, title, description, tag filter chips, sections and picks; bottom action bar (Like, Save, Repost, Comments, Remix, Share). Bottom nav hidden. | Single centered column max 680 px; action bar sticks to the bottom of the column. | Banner across the top, Stack card max 680 px overlapping it, 300 px sticky right sidebar (Share, Remix, counts, author card, More from). Left rail visible. |
+| Stack page, signed in | Theme band, Back pill, card with author, title, description, sections and picks (no tag filter since Dec 4); bottom action bar (Like, Save, Repost, Comments, Remix, Share). Bottom nav hidden. | Single centered column max 680 px; action bar sticks to the bottom of the column. | Banner across the top, Stack card max 680 px overlapping it, 300 px sticky right sidebar (Share, Remix, counts, author card, More from). Left rail visible. |
 | Link page, signed out (D-4) | Theme band, avatar, name · handle, emoji + title, description, tag chips, picks as link cards with ↗, "made with stack." (its bucket-list call to action was removed with buckets, Nov 30; a new one needs design) | Same, centered, max 600 px. | Same centered column max 600 px over a full-width theme band; a small "Sign in" button top right (Proposed). |
 | Unavailable page | "This stack isn't available" with a link to Explore. | Same. | Same, centered. |
 | Editing after publication | Same Build → Finalize → Publish; editing status in the header and Published after success. | Same. | Same. |
@@ -771,7 +771,7 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Home: header and level chip | Flow 5 | None (the ✅ done chip replaces the XP level chip). |
 | Home: feed (For you, Following) and feed card | Flow 5 | Comment delete: designed (trash button, inline confirm, 5-second Undo). |
 | Explore and search results | Flow 5 | None |
-| Stack detail: header, ⋯ menu (non-owners), tag filter, pick rows with a small send button, bottom bar with Remix | Flow 3 | None |
+| Stack detail: header, ⋯ menu (non-owners), pick rows (no tag filter since Dec 4) with a small send button, bottom bar with Remix | Flow 3 | None |
 | Comments panel, with a report flag on others' comments | Flows 3, 8 | None |
 | Stack settings sheet (visibility, Edit, Delete) | Flow 2 | None |
 | Share sheet: Reels / TikTok | Flow 4 | The mockup's TikTok, Reels and Save video only show toasts; real export behaviour is a Proposed default. |

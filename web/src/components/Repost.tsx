@@ -6,6 +6,7 @@ import { useEngagement, type Engagement } from "@/lib/store";
 import type { Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import { useAuth, useResume, useToast } from "./AppProviders";
+import { InOverlayHost } from "./OverlayHost";
 import sheet from "./Sheet.module.css";
 import r from "./Repost.module.css";
 
@@ -46,7 +47,11 @@ export function RepostButton({ stack, className, size = 16, count }: { stack: St
         <RepostGlyph size={size} color={color} />
         {count(e.reposts)}
       </button>
-      {open && <RepostSheet stack={stack} e={e} onClose={() => setOpen(false)} />}
+      {open && (
+        <InOverlayHost>
+          <RepostSheet stack={stack} e={e} onClose={() => setOpen(false)} />
+        </InOverlayHost>
+      )}
     </>
   );
 }

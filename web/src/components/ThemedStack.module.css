@@ -357,7 +357,7 @@
   color: oklch(45% 0.04 300);
   margin-right: 2px;
 }
-/* A pick's tags, as in the design: flat, borderless labels in their group's colours (tap one to filter). */
+/* A pick's tags, as in the design: flat, borderless labels in their group's colours (the tag filter went Dec 4). */
 .pmTag {
   height: 24px;
   padding: 0 8px;
@@ -370,65 +370,12 @@
   align-items: center;
   background: oklch(94% 0.02 95);
   color: oklch(22% 0.04 300);
-  cursor: pointer;
 }
-.pmTag[data-group="highlight"], .pmFilterChip[data-group="highlight"] { background: oklch(66% 0.24 350); color: oklch(99% 0 0); }
-.pmTag[data-group="price"], .pmFilterChip[data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
-.pmTag[data-group="good"], .pmFilterChip[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
-.pmTag[data-group="know"], .pmFilterChip[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
-.pmTag[data-group="when"], .pmFilterChip[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
-
-/* The tag filter: sticks under the card's band while the picks scroll. */
-.pmFilter {
-  position: sticky;
-  /* Pinned to the top edge of the card's scrolling area, so every chip stays fully visible and tappable. */
-  top: 0;
-  z-index: 2;
-  margin: 0 -18px 4px;
-  padding: 10px 18px 8px;
-  background: oklch(99.5% 0.01 95);
-  border-top: 2px solid oklch(22% 0.04 300);
-  border-bottom: 2px solid oklch(22% 0.04 300);
-}
-.pmFilterRow {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.pmFilterRow::-webkit-scrollbar {
-  display: none;
-}
-.pmFilterAll,
-.pmFilterChip {
-  flex-shrink: 0;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  background: oklch(94% 0.02 95);
-  color: oklch(22% 0.04 300);
-}
-.pmFilterAll {
-  background: oklch(99.5% 0.01 95);
-}
-.pmFilterAll[aria-pressed="true"] {
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
-}
-.pmFilterChip[aria-pressed="true"] {
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
-}
-.pmFilterNote {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: oklch(36% 0.04 300);
-  padding-top: 6px;
-}
+.pmTag[data-group="highlight"] { background: oklch(66% 0.24 350); color: oklch(99% 0 0); }
+.pmTag[data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
+.pmTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
+.pmTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
+.pmTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
 
 /* Pin and Send: small round buttons at the bottom right of each pick. */
 .pmPickActions {
@@ -497,4 +444,83 @@
   font-weight: 600;
   color: oklch(47.1% 0.035 300);
   overflow-wrap: anywhere;
+}
+
+/* The Stack page scrolls as the page (Dec 4, PR 3). It opens looking as before; once you scroll, the card grows to its
+   full length, still a card in its coloured frame. Back and ⋯ scroll away. At least one screen tall, so a short Stack
+   still fills it. */
+[data-page] .pmScreen {
+  flex: 1 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+}
+/* The emoji wallpaper stays behind the card while it scrolls. */
+[data-page] .pmWallLong {
+  position: fixed;
+  max-width: 440px;
+  margin-inline: auto;
+  overflow: hidden;
+}
+/* The frame's colour under the status bar. */
+[data-page] .pmScreen::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-width: 440px;
+  margin-inline: auto;
+  height: var(--safe-top, 0px);
+  background: inherit;
+  z-index: 10;
+  pointer-events: none;
+}
+[data-page] .pmCardWrap,
+[data-page] .pmScreen[data-bottom] .pmCardWrap {
+  flex: 1 0 auto;
+  z-index: auto;
+  padding-bottom: 0;
+}
+/* No clipping (the card is as long as its picks): the band rounds its own top corners. The action bar below is the
+   card's bottom edge. */
+[data-page] .pmCard {
+  flex: 1 0 auto;
+  overflow: visible;
+  border-bottom: none;
+  border-radius: 24px 24px 0 0;
+}
+[data-page] .pmCard > .pmBand {
+  border-radius: 22px 22px 0 0;
+}
+[data-page] .pmBody {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+
+/* The dock: the action bar (the card's bottom edge: border, rounded corners, shadow) and the frame below it, one
+   piece pinned to the bottom of the screen. It follows your scroll out of the way and back (lib/useBarHide.ts moves
+   it), so nothing of the Stack ever shows under the edge, and at the end it's simply the card's bottom. */
+.pmDock {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding-bottom: calc(14px + var(--safe-bottom, 0px));
+  /* The frame's colour behind the bar's rounded corners and below it, and on past the bottom of the screen (a
+     shadow doesn't make the page longer). */
+  box-shadow:
+    0 27px 0 var(--frame),
+    0 81px 0 var(--frame);
+}
+.pmDock .pmBar {
+  height: 54px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  border-top: 1px solid oklch(91.2% 0.025 95);
+  border-radius: 0 0 24px 24px;
+  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
+}
+/* Scrolled down ("attach" in lib/useBarHide.ts): no longer pinned; it waits at the end of the card. */
+.pmDock[data-attached] {
+  position: relative;
 }
