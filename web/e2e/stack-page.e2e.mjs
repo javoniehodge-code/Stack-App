@@ -241,6 +241,8 @@ const edgeAt = () =>
       barBottom: Math.round(innerHeight - bar.bottom),
       barOnScreen: bar.top < innerHeight,
       frame: getComputedStyle(e, "::before").backgroundColor === getComputedStyle(document.querySelector("[class*=pmScreen]")).backgroundColor,
+      // The pinned dock's own colour (what Safari samples for the space around its bottom toolbar): the Stack's.
+      dockFrame: getComputedStyle(document.querySelector("[class*=pmDock]")).backgroundColor === getComputedStyle(document.querySelector("[class*=pmScreen]")).backgroundColor,
     };
   });
 await page.goto(APP + `/s/${longId}`);
@@ -258,9 +260,9 @@ await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeig
 await page.waitForTimeout(600);
 const e8end = await edgeAt();
 check(
-  "SP-8. In the middle of a long Stack, scrolling down or back up (bar away), the card's bottom edge (outline, rounded corners) with the frame below stays 14 px up from the bottom of the screen; at the top and at the end the bar sits exactly over it",
+  "SP-8. In the middle of a long Stack, scrolling down or back up (bar away), the card's bottom edge (outline, rounded corners) with the frame below stays 14 px up from the bottom of the screen; at the top and at the end the bar sits exactly over it, on the Stack's colour (not cream)",
   e8mid.lipBottom === 14 && !e8mid.barOnScreen && e8mid.border === "2px solid" && e8mid.radius === "24px" && e8mid.frame &&
-    e8up.lipBottom === 14 && !e8up.barOnScreen && e8top.barBottom === 14 && e8top.lipBottom === 14 && e8end.barBottom === 14 && e8end.lipBottom === 14,
+    e8up.lipBottom === 14 && !e8up.barOnScreen && e8top.barBottom === 14 && e8top.lipBottom === 14 && e8top.dockFrame && e8end.barBottom === 14 && e8end.lipBottom === 14,
   JSON.stringify({ e8top, e8mid, e8up, e8end }),
 );
 

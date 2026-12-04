@@ -507,8 +507,11 @@
   bottom: 0;
   z-index: 4;
   padding-bottom: calc(14px + var(--safe-bottom, 0px));
-  /* The frame's colour behind the bar's rounded corners and below it, and on past the bottom of the screen (a
-     shadow doesn't make the page longer). */
+  /* Solid frame colour under the bar (owner, Dec 4): it shows behind the bar's rounded corners and below it, and
+     Safari tints the space around its bottom toolbar from the pinned element at the bottom of the page, so this
+     keeps that space the Stack's colour, not the bar's cream. */
+  background-color: var(--frame);
+  /* And on past the bottom of the screen (a shadow doesn't make the page longer). */
   box-shadow:
     0 27px 0 var(--frame),
     0 81px 0 var(--frame);
