@@ -1,4 +1,4 @@
-// The frosted float bottom bar (docs/profile-v2-plan.md, NV-1 to NV-4): a translucent cream pill over the page; the
+// The frosted float bottom bar (docs/profile-v2-plan.md, NV-1 to NV-5): a translucent cream pill over the page; the
 // current tab ink on a faint tint; content scrolls under it and its last item clears it on every screen that shows it;
 // toasts sit above it; Select mode's Delete bar takes its place.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -193,6 +193,36 @@ check(
   JSON.stringify(nv3),
 );
 await ctxB.close();
+
+// NV-5: with Stacks ▾ or Drafts ▾ open, a tap over the bar closes the menu (the bar sits below the menu layer), stays
+// on Profile and removes the menu's history entry; afterwards the bar navigates as usual. (NV-4 then checks Select.)
+const nv5 = {};
+const idx = () => page.evaluate(() => navigation.currentEntry?.index ?? -1);
+for (const [name, tabName, q] of [["stacks", /Stacks/, ""], ["drafts", /^Drafts/, "?tab=drafts"]]) {
+  await page.goto(APP + "/profile" + q);
+  await page.getByRole("tablist", { name: "Profile" }).waitFor();
+  await page.waitForTimeout(600);
+  const i0 = await idx();
+  await page.getByRole("tab", { name: tabName }).click();
+  const menu = page.getByRole("menu").first();
+  await menu.waitFor();
+  const opened = await idx();
+  // Where Explore sits on the bar (the bar is under the menu's backdrop now).
+  const b = await nav().getByRole("link", { name: "Explore" }).boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  const closed = await menu.waitFor({ state: "detached", timeout: 3000 }).then(() => true).catch(() => false);
+  await page.waitForTimeout(600);
+  nv5[name] = { opened: opened - i0, closed, at: new URL(page.url()).pathname, steps: (await idx()) - i0 };
+  // Then the bar works as usual.
+  await nav().getByRole("link", { name: "Explore" }).click();
+  await page.waitForURL("**/explore", { timeout: 10000 }).catch(() => {});
+  nv5[name].navigates = new URL(page.url()).pathname === "/explore";
+}
+check(
+  "NV-5. With Stacks ▾ or Drafts ▾ open, a tap over the bottom bar closes the menu, stays on Profile and leaves no menu history step; then the bar navigates as usual",
+  ["stacks", "drafts"].every((k) => nv5[k].opened === 1 && nv5[k].closed && nv5[k].at === "/profile" && nv5[k].steps === 0 && nv5[k].navigates),
+  JSON.stringify(nv5),
+);
 
 // NV-4: a toast sits above the bar; Select mode's Delete bar takes its place and deletes.
 const nv4 = {};

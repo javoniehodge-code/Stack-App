@@ -69,7 +69,9 @@
   right: 0;
   bottom: 0;
   padding: 8px 24px max(22px, var(--safe-bottom));
-  z-index: 30;
+  /* Above page content (z-index 5 or less), below the dropdown menus and their backdrops (the feed's 15 and 20,
+     Stacks ▾ and Drafts ▾ at 30) and below sheets (40 and up): a tap on the bar while a menu is open closes the menu. */
+  z-index: 10;
   background: none;
   /* Taps pass through the gaps beside the pill. */
   pointer-events: none;
