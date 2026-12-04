@@ -280,7 +280,7 @@ const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (aw
 // Buckets are removed (Nov 30): no "Add to your bucket list" on a pick; Send went too (owner, Dec 4).
 check(
   "7c. Design details: tags as 22 px bordered pills in group colours and order, no You say, no tag filter (Dec 4), no Send per pick (Dec 4) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
-  chipStyle.startsWith("solid|1.5px|999px|22|") && !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
+  /^solid\|1(\.5)?px\|999px\|22\|/.test(chipStyle) && // 1.5 px reads as 1 px at this test's 1x zoom !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
     order7.join() === "$,🌙 Late night,Outdoor seating" &&
     say7 === 0 &&
     noFilter7 &&

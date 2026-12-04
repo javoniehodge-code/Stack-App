@@ -414,7 +414,8 @@ await shot("v6-bar");
 
 // V6-2: a long, expanded card scrolls behind the bar, which stays just above Edit and Publish and works.
 {
-  await openDraft(`Long ${RUN}`, [["", tacos(9)]]);
+  // 15 picks: taller than the feed card's height limit (Dec 4), so it opens cut, with … See all.
+  await openDraft(`Long ${RUN}`, [["", tacos(15)]]);
   // Grown with "… See all" at the end of the last line shown (the height limit since Dec 4).
   await page.locator("[data-preview-card] button[class*=seeAll]").click();
   const scroller = page.locator("[class*=fzScroll]");
