@@ -406,8 +406,9 @@ Home is where people see what to do next and what friends posted. Explore is whe
 
 ### Home, top to bottom (Agreed order)
 
-1. **Header:** "stack" wordmark.
-2. **Stacks:** the feed, with **For you** and **Following** tabs.
+1. **Header:** "stack" wordmark and, signed in, **✅ N done**, which shows your done history (done items by month; untick or ✕); its label then reads **✅ Buckets** to go back (Flows 6 and 7, Dec 4).
+2. **Bucket list** (signed in only; owner, Dec 4): "✅ Bucket list", "N to do · N done", a progress bar, then one sideways-scrolling row of bucket tiles with **＋ New bucket** last; with no buckets and nothing done, a short dashed box saying how to add picks.
+3. **Stacks:** the feed, with a **For you | Following** toggle beside the heading (replacing the For you ▾ menu, Dec 4).
 
 **For you.** Public Stacks from everyone, newest first by the existing publish chronology; edits do not resurface Stacks (Agreed Nov 29). **Following.** Public Stacks from people the user follows, plus their reposts ("Renata reposted" with the repost note), newest first. Following is empty for signed-out users and new users: "Nothing here yet · Follow people whose taste you trust and their stacks land here." with **Find people** (opens Explore). Proposed default: load 20 cards at a time with infinite scroll.
 
@@ -438,9 +439,16 @@ Tapping the card body or "… See all" opens the Stack detail. **Like** toggles 
 - An Unlisted Stack by someone the user follows must not appear in Following, For you, Trending, Categories, Recently added or search (see C-5).
 - Search "mezcal" with no matches. Expect the no-results message and the term added to Recent searches.
 
-## Flows 6 and 7: removed
+## Flows 6 and 7: Buckets (back Dec 4)
 
-The bucket list (pinning picks, statuses, check-offs, Home's bucket list) and bucket management (bucket pages, the bucket editor, Profile › Buckets) are removed for now (decided Nov 30). Flow numbers after them are kept so references stay valid.
+The bucket list is back in a simpler form (owner, Dec 4; it reverses the Nov 30 removal): no statuses, times or per-pick Pin button. Each bucket item is **to do** or **done**. The model, decisions, plan and checks are in `docs/party-mode-build-plan.md` › Phase 4; the screens are the handoff "Buckets: bucket list, bucket tiles, bucket page" (Dec 4).
+
+- **Buckets:** name (≤40), emoji, one of the 6 theme colours, and who can see it: Public (on your profile; anyone can open it), Invite Only (anyone with the link) or Private (only you; the default). Address `/{handle}/buckets/{slug}`. Newest first. **Unsorted** is a built-in Private bucket that shows only when it has items; deleting a bucket moves its items there.
+- **Adding picks (Stack page):** the bottom bar's 🔖 asks: **Save Stack** (or Unsave) or **Choose picks for my bucket list** (select mode: tick picks, then Add N to bucket list). Press and hold a pick (450 ms; right-click or the context-menu key too): Add to bucket list or Change bucket, Select more picks, Remove from bucket list. A choose-bucket sheet picks the bucket (or makes a Private one inline). A pick is in at most one bucket; adding it again moves it. Picks you've added show a small 🪣 under their number. The feed card's 🔖 still just saves the Stack. Signed out, all of this opens sign-in first.
+- **An item** keeps a copy of the pick from when it was added (shown even if the author edits it). A pick removed from its Stack shows "No longer in this Stack"; a deleted or unavailable Stack, "Stack no longer available". Others never see anything of a Stack they can't open (just the heading, no link).
+- **Bucket page:** a header band in the bucket's colour (Back; for the owner, "{visibility} · Edit" and copy link), progress, **To do** and **Done** cards; the owner ticks and removes, visitors only look. Private, deleted or not allowed: "Not available".
+- **Where they show:** Home's Bucket list row (Flow 5); Profile › Buckets, a 3-column grid with New bucket last for the owner; on someone else's profile, a Buckets tab when they have Public buckets (Flow 8).
+- **New / Edit bucket sheet:** name, emoji (16), colour (6), who can see it; when editing also the items (reorder within To do or Done, remove), the link, and Delete bucket (tap twice).
 
 ## Flow 8: Profiles, remix and settings
 
@@ -452,7 +460,7 @@ A user's own profile shows everything they own. Everyone else sees the public pr
 
 - **Top bar (Profile v2, Agreed Nov 30; built):** stack. wordmark and a ⋯ circle. The profile menu contains Edit profile and Share profile; Account and sign-in; Allow others to remix your stacks, Show stack and follower counts (both switches) and Blocked accounts; then a separate red Log out button. Notifications, Help center and Terms stay out of the menu until they have real destinations (decided Dec 1).
 - **Header:** photo, name, @handle, Stack count (all owned published Stacks for the owner; Public only for visitors), follower and following counts, bio. The counts show only when the owner turns on Show stack and follower counts (off by default; off hides all three from everyone, the owner included). Singular forms read "1 Stack" and "1 Follower". No Edit profile or Connect button and no Asking card.
-- **Tabs:** Stacks ▾, Buckets (owner only, "Buckets are coming soon" until buckets are built; decided Dec 1), Saved, Reposts, Drafts ▾ (no count), Connect. The pill bar scrolls with edge fades and ‹/› arrows; tapped tabs slide into view. Switching tabs closes menus and ends Select/Move.
+- **Tabs:** Stacks ▾, Buckets (owner only; the grid of bucket tiles from Dec 4, Flows 6 and 7), Saved, Reposts, Drafts ▾ (no count), Connect. Someone else's profile: Stacks, Buckets (only when they have Public buckets; Dec 4) and Connect. The pill bar scrolls with edge fades and ‹/› arrows; tapped tabs slide into view. Switching tabs closes menus and ends Select/Move.
 - **Stacks:** two tiles per row on phones, up to 3 Public pins first in the owner's pin order, then first-published date newest first. Edits do not change order. Public pins automatically disappear when a Stack becomes Private, Invite Only or deleted. Existing eligible featured Stack becomes pin 1; caption and Feature sheet retire.
 - **Stacks ▾:** Public (default, count), Private & Invite Only (count), Show as list/grid, Select stacks. The private list reads 🔒 Private ▾ and explains that only the owner sees the list and anyone with an Invite Only link can view that Stack. Use Private/Invite Only tile labels. No Reorder or Manage stacks entry (Manage stacks retired Dec 3).
 - **Tile actions:** hold ~450ms, right-click or keyboard More actions opens Move (pinned only), Pin to top/Unpin (Public only, max 3), Share and confirmed Delete stack. Move drags only pins; Done persists their order. New pins append; a fourth shows "You can pin up to 3. Unpin one first."
@@ -750,11 +758,11 @@ All ten are decided (latest answers below); every flow above is written to match
 | --- | --- | --- | --- |
 | D-1 | What happens to a shared link when the owner renames the Stack or changes their username? (Flows 2, 3, 8) | A) Keep the designed URL `/{handle}/{slug}`, store every past handle and slug, and redirect old links forever. B) Freeze the slug at first publish. C) Let old links break. | Decided: B for titles (slug fixed at first publish), A for usernames (old ones redirect and stay reserved to the account). Permanent internal id underneath. Editable slugs later, not v1. |
 | D-2 | When a Stack goes Private, what happens to other people's saves and reposts? (Flow 2) | A) Hide them everywhere; they come back if it's made Public or Unlisted again. B) Keep showing a copy to people who already saved it. C) Delete them for good. | **A.** Decided: hide, don't delete. Saves and reposts disappear and come back if the Stack is made Public or Unlisted again. (Pins were removed with buckets, Nov 30.) |
-| D-3 | What happens to other people's pins when a pick or Stack is deleted? | — | **Retired Nov 30: buckets and pins were removed.** |
+| D-3 | What happens to someone's bucket item when the pick or its Stack is deleted? | — | **Decided Dec 4 (buckets are back):** the item stays, from its copy, marked "No longer in this Stack" (pick removed) or "Stack no longer available" (Stack deleted or not visible). |
 | D-4 | Which layout does a shared link show? (Flow 3) | A) Link page for signed-out visitors, app detail for signed-in users. B) Always the link page. C) Always the app detail. | **A.** Decided: signed-out visitors get the link page; signed-in users get the app view. Same URL. |
 | D-5 | What does "Private account" in Settings do? (Flow 8) | A) Remove it from v1; per-Stack visibility covers privacy. B) Build follow requests: only approved followers see Public Stacks. | **A.** Decided: no private profiles in v1; remove the switch from Settings. Privacy is per Stack (see Core concepts). |
 | D-6 | How does "Next time I'm in {city}" work? (Flow 6, removed Nov 30) | A) No location tracking in v1: the pin is grouped under Trips with no automatic reminder. B) Ask for browser location and check it when the app opens. C) Drop the option. | Decided: C. Remove the option; no location use in v1. |
-| D-7 | Are buckets private or public? | — | **Retired Nov 30: buckets were removed.** |
+| D-7 | Are buckets private or public? | — | **Decided Dec 4:** each bucket chooses Public, Invite Only or Private; Private by default; Unsorted is always Private. |
 | D-8 | How do people create accounts and sign in? (Flow 10) | A) Email one-time code. B) Email and password (Settings mentions it). C) Google or Apple sign-in. | Decided: Continue with Google and Continue with email (6-digit code) on one screen; one account per verified email (Flow 10). |
 | D-9 | Who can post an ask, and who sees it? (Flow 9) | A) Any user can post an ask; asks last 1 or 3 days; a simple post sheet gets designed. B) Leave asks out of v1. | **A.** Decided: A, with asks on the asker's profile instead of Home, to drive profile visits (Flow 9). Superseded Nov 30: Asks removed from Stack (Profile v2 Q1). |
 | D-10 | Is Like in v1? (Flow 5) Remix is decided: yes (C-4). | A) Yes, as in the current design. B) No; an earlier MVP plan removed likes. | **A.** Decided: keep Likes in v1; they rank Trending in Explore. |
@@ -766,7 +774,7 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Screen, sheet or menu | Defined in | Actions with no defined outcome, or open items |
 | --- | --- | --- |
 | Bottom nav bar | Global rules | None |
-| Home: header and level chip | Flow 5 | None (the ✅ done chip replaces the XP level chip). |
+| Home: header, ✅ done chip, Bucket list row | Flows 5, 6 and 7 | None (the ✅ done chip replaces the XP level chip and toggles the done history, Dec 4). |
 | Home: feed (For you, Following) and feed card | Flow 5 | Comment delete: designed (trash button, inline confirm, 5-second Undo). |
 | Explore and search results | Flow 5 | None |
 | Stack detail: header, ⋯ menu (non-owners), pick rows (no tag filter since Dec 4) with a small send button, bottom bar with Remix | Flow 3 | None |

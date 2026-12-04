@@ -21,7 +21,7 @@ The outcome is one coherent owner/visitor profile with the supplied visual desig
 6. **Select all with a search selects every match**, including matches below the fold. With no query it selects the current visibility list. Never include another visibility list or unseen nonmatching records (user answer during integration).
 7. Use **Invite Only** for stored `unlisted` on screen, with the clear anyone-with-the-link explanation. Public/Private/Invite Only remain the existing three modes. No invitations or new access mode.
 8. Bulk deletes are all-or-nothing. Pin order is server-persisted; list/grid preference is local to the device and tab. Drafts keep their existing private storage and edit-target/base-version semantics.
-9. **No buckets (decided Nov 30).** Buckets are removed for now: no Buckets tab, bucket tiles, bucket data or bucket pages, and no bucket prerequisite work. Ignore the handoff's bucket material (screenshots, AC checks and labels); P4b is removed. Visitor profiles show Public Stacks and Connect only. **Amended Dec 1:** the owner's profile gets the Buckets tab back as a "coming soon" tab (no bucket data, pages or prerequisites); visitors don't see it.
+9. **Buckets are back (owner, Dec 4).** The Buckets tab becomes the grid of bucket tiles (3 per row, New bucket last for the owner), and someone else's profile gets a Buckets tab when they have Public buckets (Stacks · Buckets · Connect). Model, decisions and checks: `party-mode-build-plan.md` › Phase 4. History: removed Nov 30; the owner's tab came back as "coming soon" on Dec 1.
 
 ## Repository trace and reuse
 
@@ -251,7 +251,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 ### P4b — Removed
 
-Buckets are removed for now (decided Nov 30; decision 9). There is nothing to build here.
+Buckets are back (Dec 4; decision 9): built in `party-mode-build-plan.md` › Phase 4, PR 2 (the profile grid and the visitor tab).
 
 ### P5a — Three Public pins and correct profile order
 

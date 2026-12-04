@@ -69,20 +69,51 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **14. Remix an eligible Stack.** Respect the creator’s toggle on the server. Copy supported fields into an independent draft with a freshly suggested theme and attribution. Count and notify only after publishing. Verify blocked, disabled and inaccessible originals cannot be remixed and attribution does not leak a source the viewer cannot open.
 
-## Phase 4 · Bucket list — removed Nov 30
+## Phase 4 · Bucket list — back Dec 4
 
-**Buckets are removed for now (decided Nov 30).** Do not build tasks 15–17 (create and organize a bucket, pin a pick and check it off, share a bucket by link), or any bucket list, Home bucket view, Profile › Buckets tab or bucket page. Where something of them existed it was removed:
+**Buckets are back (owner, Dec 4; handoff "Buckets: bucket list, bucket tiles, bucket page", checked against main at 8f11f7d).** This reverses the Nov 30 removal; its checks R-1 to R-3 no longer apply. The model is simpler than the one removed: **no statuses, no times, no per-pick Pin button.** An item is **to do** or **done**.
 
-- The Stack page's per-pick "Add to your bucket list" button (it only said "coming soon") is gone; "Send this pick" stays.
-- The spec's bucket flows (Flow 6, Flow 7), bucket visibility, Home's bucket list and bucket references elsewhere are removed; the visibility and auth guides no longer mention buckets.
-- Kept on purpose: "buckets" stays a reserved username (in the app and the database's reserved list). Reserving a word costs nothing, and un-reserving it would be a production database change.
+**Model.** A **bucket** belongs to its owner and has a name (1–40), an emoji, a colour (one of the 6 Stack theme colours), who can see it (Public, Invite Only or Private; **Private by default**) and a slug from its name (`/{handle}/buckets/{slug}`, set when it's created and kept on renames, so links don't break; `unsorted` is never a bucket's slug). A **bucket item** is one of the owner's picks: the pick's stable id and its Stack, a **copy taken when it's added** (heading, note, tags, link, Stack title, author's first name), when it was done (or not), and its place. A pick is in **at most one** of your buckets; adding it again **moves** it. Buckets list newest first; items to do before done, then by place. **Unsorted** is a built-in Private bucket with no row of its own (items with no bucket); deleting a bucket moves its items there ("Bucket deleted. Its picks moved to Unsorted."), and it shows only when it has items. "buckets" stays a reserved username.
 
-Checks (written before the change):
+**Decisions (owner, Dec 4).**
+- Home follows the design: the header has the wordmark and "✅ N done" (it toggles the done history; "✅ Buckets" goes back), then the Bucket list with its row of tiles, then "Stacks" with a For you | Following toggle, then the feed. The For you ▾ menu goes.
+- Q-1: someone's profile gets a **Buckets** tab when they have Public buckets (Stacks · Buckets · Connect); their Public buckets show as tiles, without New bucket. Invite Only buckets are by link only.
+- Q-2: signed out, Home has no bucket section.
+- "Invite Only", not "Unlisted", for buckets too (the Stacks' word since Nov 30); stored as `unlisted`.
+- An item always shows its copy from when it was added, even if the author edits the pick. If the author removes the pick, the item stays, marked "No longer in this Stack"; if the Stack is deleted or you can't open it, "Stack no longer available". Someone else viewing your bucket never sees anything of a Stack they can't open: just the pick's heading, with no link.
+- Wording: say **bucket**, never "list", in bucket UI; never "pin" for adding a pick.
 
-- R-1: a Stack page's picks show no "Add to your bucket list" button and no bucket toast; "Send this pick" still shows (picks check 7c updated).
-- R-2: no "bucket" left in `web/src` except the reserved-username list.
-- R-3: the spec, this plan, the tenets and the flow guides don't describe buckets as planned; this note records the removal.
-- Side effect: without the second round button each pick's text wraps less, so picks check 7e's page (two picks, a 560px-high screen) could no longer scroll the sticky tag filter all the way up (5px short). Its screen is now 500px high; the filter itself is unchanged.
+**Plan (four PRs, in order).**
+1. **Database and docs** (this): the two tables, their rules, the functions every change goes through, database tests. Production needs the owner's go-ahead, after a read-only check; the database goes first.
+2. **Bucket page, New/Edit bucket sheet, Profile › Buckets** (the owner's grid and the visitor's tab).
+3. **Adding picks on the Stack page**: Save asks (Save Stack / Choose picks), hold a pick for its menu, select mode, the choose-bucket sheet (with an inline New bucket), the 🪣 marks; signed out, sign-in first.
+4. **Home**: the header, the row of tiles, the empty box, done history, the For you | Following toggle.
+
+**Checks (written before coding).**
+- B-1: a Stack page pick has no bucket button. Holding it 450 ms opens the menu, and its link doesn't open.
+- B-2: Save on a Stack page asks (Save Stack / Choose picks). Feed Save doesn't ask.
+- B-3: select 2 picks → Add 2 to bucket list → choose → toast "2 picks added to …". Both show 🪣 under their numbers.
+- B-4: adding a pick that's already in another bucket moves it (one row, toast "Moved to …").
+- B-5: Home shows one row of 112 px tiles that scrolls sideways, with New bucket last. Tiles don't wrap.
+- B-6: Profile › Buckets shows 3 tiles per row, with New bucket last for the owner only; a visitor sees a Buckets tab with only Public buckets, and none when there are none.
+- B-7: bucket page: ticking moves a row from To do to Done and updates both counts, the tile's "N left · N done", and Home's progress. ✕ removes the row.
+- B-8: a visitor can open a Public or Invite Only bucket by link but can't tick or remove anything. A Private bucket says Not available.
+- B-9: deleting a bucket moves its items to Unsorted, which shows as a tile.
+- B-10: an item whose Stack was deleted still shows its copy and "Stack no longer available"; one whose pick was removed, "No longer in this Stack".
+- B-11: signed out, every bucket action opens sign-in, then continues.
+- Database (PR 1):
+  - BD-1: a new bucket is Private by default and gets a slug from its name, unique per owner (`-2`, `-3`, …; never `unsorted`); name 1–40, one of the 6 colours, a short emoji; renaming keeps the slug.
+  - BD-2: only the owner writes, and only through the functions (no direct inserts, updates or deletes on either table, for anyone).
+  - BD-3: bucket rows: the owner sees all of theirs; anyone (signed out too) sees Public and Invite Only ones, not when one has blocked the other; Private ones are the owner's only. Items aren't readable directly by anyone but their owner.
+  - BD-4: adding picks takes the copy on the server from the Stack as it is (heading, note, tags, first link, Stack title, author's first name); you can only add picks of a Stack you can open, and only picks it has; adding one already in another bucket (or Unsorted) moves it, keeping whether it's done; new items go to the end; the result says how many were added and moved.
+  - BD-5: done and to do, remove (yours only), and a new order (exactly that bucket's items) work, and nothing else.
+  - BD-6: deleting a bucket moves its items to Unsorted, after any already there, keeping whether they're done.
+  - BD-7: a Stack deleted: its items stay, from their copy, marked unavailable; a pick removed from its Stack: marked "no longer in this Stack"; a Stack that became Private or blocks the viewer: unavailable to them.
+  - BD-8: a bucket's page for someone else gives the bucket and its items, and for an item whose Stack they can't open only the pick's heading (no Stack, author, note, tags or link); a Private bucket or Unsorted gives nothing to anyone but the owner.
+  - BD-9: the tiles: for the owner, every bucket newest first with "N left · N done", and Unsorted when it has items; for anyone else, only Public buckets.
+  - BD-10: two adds of the same pick at once leave one item; two adds to one bucket at once give different places.
+
+**Status: PR 1 built Dec 4 (branch `buckets-db`).** Migration `20261213000000_buckets.sql` with its rollback; release steps and the read-only production preflight in `docs/buckets-db-release.md`. `buckets.test.sql` passes on a fresh database and on the e2e one (BD-1 to BD-9); `buckets_concurrency.sh` passes (BD-10). These are new functions, so instead of an older build, each guard was broken on purpose: visitors given the whole copy, items readable by anyone, and no owner lock; BD-8, BD-3 and races 1 and 3 failed, then passed again with the migration re-run (also showing it re-runs cleanly). Rollback, rollback again and re-apply are clean. **Review fix (PR #110):** `can_open_stack` is null, not false, for someone signed out on a Private Stack (its first test, `author_id = auth.uid()`, is null), so `not can_open_stack(…)` let a signed-out visitor see the whole copy of such picks on a Public or Invite Only bucket. Every permission check now needs an explicit yes (`can_open_stack(s) is not true` rejects; the block checks use `is false` / `is not false`). New BD-8b: signed out, a Public and an Invite Only bucket with picks from Private Stacks (the owner's own, and someone else's made Private after they were added) give each item only its id, place, done, heading and "unavailable" (no note, tags, link, Stack id, path or title, or author); it failed on the earlier migration (the full copy, state "ok") and passes now, on three fresh databases and the e2e one; the races pass on both; rollback twice and apply twice are clean. Production: applied Dec 4 with the owner's go-ahead; tables, policies, privileges and migration history verified (`docs/buckets-db-release.md`).
 
 ## Phase 5 · Conversation, sharing and account controls
 
