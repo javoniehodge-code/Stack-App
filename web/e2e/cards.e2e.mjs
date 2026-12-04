@@ -152,7 +152,11 @@ const picks = await fc.evaluate((a) => {
   const clip = a.querySelector("[class*=pmClip]").getBoundingClientRect();
   return [...a.querySelectorAll("[class*=pmNum]")].filter((n) => n.getBoundingClientRect().bottom <= clip.bottom).length;
 });
-check("3. It shows the picks that fit and … See all (Dec 4: a height limit, not 5 picks)", picks > 0 && picks < 7 && (await fc.getByText("… See all").isVisible()), `${picks} picks`);
+// Whether it's cut depends on the card's height (a 515 px limit since Dec 4): over it, some picks and … See all; under
+// it, all 7 and no See all.
+const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 515);
+const see3 = await fc.getByText("… See all").isVisible();
+check("3. It shows the picks that fit within the height limit, with … See all only when it cuts some off (Dec 4: not 5 picks)", tall ? picks > 0 && picks < 7 && see3 : picks === 7 && !see3, `${picks} picks, ${tall ? "over" : "under"} the limit, See all ${see3}`);
 await shot(page, "feed-card");
 const followStyle = await fc.locator("[class*=pmAuthorRow]").getByRole("button", { name: "Follow" }).evaluate((el) => {
   const c = getComputedStyle(el);
@@ -166,11 +170,11 @@ check(
 const bar = await fc.locator("[class*=actions]").first().evaluate((el) => {
   const c = getComputedStyle(el);
   const kids = [...el.children].map((k) => Math.round(k.getBoundingClientRect().height));
-  return { h: Math.round(el.getBoundingClientRect().height), padTop: c.paddingTop, font: c.fontSize, kids };
+  return { h: Math.round(el.getBoundingClientRect().height), padTop: c.paddingTop, font: getComputedStyle(el.children[1]).fontSize, kids };
 });
 check(
-  "3c. The bar is the design's: 48 px tall, no extra space above, 12.5 px text, 44 px buttons",
-  bar.h === 48 && bar.padTop === "0px" && bar.font === "12.5px" && bar.kids.every((k) => k === 44),
+  "3c. The bar is the design's (handoff, Dec 4): 52 px tall, no extra space above, 13 px counts, 44 px buttons (five: 💬 ♡ 🔖 ↻ Share)",
+  bar.h === 52 && bar.padTop === "0px" && bar.font === "13px" && bar.kids.length === 5 && bar.kids.every((k) => k === 44),
   JSON.stringify(bar),
 );
 await fc.getByRole("button", { name: "Follow" }).first().click();
@@ -207,7 +211,7 @@ if (await trendT.count()) check("6b. The themed Stack's Trending band shows its 
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc = card(page, `${W} in Mexico City`);
 await sc.waitFor({ timeout: 10000 });
-check("8. A search result is a feed card with the band, Following and … See all", /🌮\s*7 picks/.test(await sc.innerText()) && (await sc.getByText("… See all").isVisible()) && (await sc.getByRole("button", { name: "Following" }).first().isVisible()));
+check("8. A search result is a feed card with the band, Following and the same height limit", /🌮\s*7 picks/.test(await sc.innerText()) && (await sc.getByText("… See all").isVisible()) === tall && (await sc.getByRole("button", { name: "Following" }).first().isVisible()));
 await shot(page, "search");
 
 // 8b. Search results load their comments: C's comment shows when the discussion opens, and B can reply to it.
