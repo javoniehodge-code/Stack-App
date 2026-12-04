@@ -476,16 +476,17 @@
   z-index: 10;
   pointer-events: none;
 }
+/* A short Stack ends after its content (owner, Dec 4): the bar right under it, the Stack's colour below. */
 [data-page] .pmCardWrap,
 [data-page] .pmScreen[data-bottom] .pmCardWrap {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   z-index: auto;
   padding-bottom: 0;
 }
 /* No clipping (the card is as long as its picks): the band rounds its own top corners. The action bar below is the
    card's bottom edge. */
 [data-page] .pmCard {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   overflow: visible;
   border-bottom: none;
   border-radius: 24px 24px 0 0;
@@ -494,7 +495,7 @@
   border-radius: 22px 22px 0 0;
 }
 [data-page] .pmBody {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   overflow: visible;
 }
 
@@ -523,4 +524,42 @@
 /* Scrolled down ("attach" in lib/useBarHide.ts): no longer pinned; it waits at the end of the card. */
 .pmDock[data-attached] {
   position: relative;
+}
+
+/* The card's bottom edge with the frame below it (owner, Dec 4): as tall as the dock and laid over it (the negative
+   margin), so where the card ends on screen the bar covers it; while the card carries on below the screen it stays
+   pinned at the bottom, so the outline, rounded corners, shadow and frame never leave. */
+.pmEdge {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  height: calc(54px + 14px + var(--safe-bottom, 0px));
+  margin-top: calc(-54px - 14px - var(--safe-bottom, 0px));
+  pointer-events: none;
+}
+/* The frame: behind the edge's rounded corners, below it, and on past the bottom of the screen (as a shadow, which
+   doesn't make the page longer); a little wider than the card, over the card's own shadow. */
+.pmEdge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: -7px;
+  bottom: 0;
+  height: calc(14px + var(--safe-bottom, 0px) + 12px);
+  background: var(--frame);
+  box-shadow: 0 80px 0 var(--frame);
+}
+/* The edge itself: the card's cream, its outline on the sides and bottom, rounded corners and shadow. */
+.pmEdge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  height: 24px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  border-top: none;
+  border-radius: 0 0 24px 24px;
+  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
 }

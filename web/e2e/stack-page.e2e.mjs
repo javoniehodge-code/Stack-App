@@ -225,13 +225,56 @@ check(
   JSON.stringify({ down, midBar, endBar, upMid, backTop, fading, reducedTop }),
 );
 
-// SP-3: a one-pick Stack fills the screen, bar at the bottom, nothing to scroll.
+// SP-8: in the middle of a long Stack (bar away), the card's bottom edge (outline, rounded corners) with the frame below
+// stays at the bottom of the screen; at the top and at the end the bar sits exactly over it.
+const edgeAt = () =>
+  page.evaluate(() => {
+    const e = document.querySelector("[class*=pmEdge]"), a = getComputedStyle(e, "::after"), r = e.getBoundingClientRect();
+    const bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
+    const lipBottom = Math.round(r.bottom - parseFloat(a.bottom));
+    // What's at the screen bottom-left, just inside the edge's outline: the edge (pointer-events off, so not the hit
+    // element) or the bar? Read the colour under it instead: the edge's outline is ink.
+    return {
+      lipBottom: Math.round(innerHeight - lipBottom),
+      border: a.borderBottomWidth + " " + a.borderBottomStyle,
+      radius: a.borderBottomLeftRadius,
+      barBottom: Math.round(innerHeight - bar.bottom),
+      barOnScreen: bar.top < innerHeight,
+      frame: getComputedStyle(e, "::before").backgroundColor === getComputedStyle(document.querySelector("[class*=pmScreen]")).backgroundColor,
+    };
+  });
+await page.goto(APP + `/s/${longId}`);
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(600);
+const e8top = await edgeAt();
+await page.evaluate(() => window.scrollTo(0, 450));
+await page.waitForTimeout(600);
+const e8mid = await edgeAt();
+await shot("sp-8-mid");
+await page.evaluate(() => window.scrollTo(0, 200));
+await page.waitForTimeout(400);
+const e8up = await edgeAt();
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+await page.waitForTimeout(600);
+const e8end = await edgeAt();
+check(
+  "SP-8. In the middle of a long Stack, scrolling down or back up (bar away), the card's bottom edge (outline, rounded corners) with the frame below stays 14 px up from the bottom of the screen; at the top and at the end the bar sits exactly over it",
+  e8mid.lipBottom === 14 && !e8mid.barOnScreen && e8mid.border === "2px solid" && e8mid.radius === "24px" && e8mid.frame &&
+    e8up.lipBottom === 14 && !e8up.barOnScreen && e8top.barBottom === 14 && e8top.lipBottom === 14 && e8end.barBottom === 14 && e8end.lipBottom === 14,
+  JSON.stringify({ e8top, e8mid, e8up, e8end }),
+);
+
+// SP-3: a one-pick Stack ends after its content (owner, Dec 4), the bar right under it, nothing to scroll.
 await page.goto(APP + `/s/${shortId}`);
 await page.locator("[class*=pmPicks]").waitFor();
 await page.waitForTimeout(800);
 const short = await measure(page);
 await shot("sp-3-short");
-check("SP-3. A one-pick Stack still fills the screen with the bar at the bottom, and the page doesn't scroll", short.room <= 0 && short.bar.bottom === short.h - 14 && short.card.top > 0, JSON.stringify(short));
+check(
+  "SP-3. A short Stack ends after its content: the bar right under the date, the Stack's colour below it to the bottom of the screen, nothing to scroll",
+  short.room <= 0 && short.bar.top - short.meta.bottom < 60 && short.bar.bottom < short.h - 200 && short.card.top > 0,
+  JSON.stringify(short),
+);
 
 // SP-4: Comments over a scrolled Stack; Back to the feed's place; 320 px; the editor unchanged (page-scroll PS-4).
 const sp4 = {};

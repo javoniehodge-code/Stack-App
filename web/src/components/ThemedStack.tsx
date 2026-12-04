@@ -141,6 +141,10 @@ export function ThemedStack({
             </OverlayHostProvider>
           </div>
         )}
+        {/* The card's bottom edge and the frame below it, pinned to the bottom of the screen while the card carries on
+            below it (the bar away in the middle of a long Stack). It sits exactly under the bar, so the bar covers it
+            at the top and at the end. */}
+        {footer && <div className={t.pmEdge} aria-hidden />}
         <div ref={setOverlays} />
       </div>
     </div>
