@@ -225,13 +225,58 @@ check(
   JSON.stringify({ down, midBar, endBar, upMid, backTop, fading, reducedTop }),
 );
 
-// SP-3: a one-pick Stack fills the screen, bar at the bottom, nothing to scroll.
+// SP-8: in the middle of a long Stack (bar away), the card's bottom edge (outline, rounded corners) with the frame below
+// stays at the bottom of the screen; at the top and at the end the bar sits exactly over it.
+const edgeAt = () =>
+  page.evaluate(() => {
+    const e = document.querySelector("[class*=pmEdge]"), a = getComputedStyle(e, "::after"), r = e.getBoundingClientRect();
+    const bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
+    const lipBottom = Math.round(r.bottom - parseFloat(a.bottom));
+    // What's at the screen bottom-left, just inside the edge's outline: the edge (pointer-events off, so not the hit
+    // element) or the bar? Read the colour under it instead: the edge's outline is ink.
+    return {
+      lipBottom: Math.round(innerHeight - lipBottom),
+      border: a.borderBottomWidth + " " + a.borderBottomStyle,
+      radius: a.borderBottomLeftRadius,
+      barBottom: Math.round(innerHeight - bar.bottom),
+      barOnScreen: bar.top < innerHeight,
+      frame: getComputedStyle(e, "::before").backgroundColor === getComputedStyle(document.querySelector("[class*=pmScreen]")).backgroundColor,
+      // The pinned dock's own colour (what Safari samples for the space around its bottom toolbar): the Stack's.
+      dockFrame: getComputedStyle(document.querySelector("[class*=pmDock]")).backgroundColor === getComputedStyle(document.querySelector("[class*=pmScreen]")).backgroundColor,
+    };
+  });
+await page.goto(APP + `/s/${longId}`);
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(600);
+const e8top = await edgeAt();
+await page.evaluate(() => window.scrollTo(0, 450));
+await page.waitForTimeout(600);
+const e8mid = await edgeAt();
+await shot("sp-8-mid");
+await page.evaluate(() => window.scrollTo(0, 200));
+await page.waitForTimeout(400);
+const e8up = await edgeAt();
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+await page.waitForTimeout(600);
+const e8end = await edgeAt();
+check(
+  "SP-8. In the middle of a long Stack, scrolling down or back up (bar away), the card's bottom edge (outline, rounded corners) with the frame below stays 14 px up from the bottom of the screen; at the top and at the end the bar sits exactly over it, on the Stack's colour (not cream)",
+  e8mid.lipBottom === 14 && !e8mid.barOnScreen && e8mid.border === "2px solid" && e8mid.radius === "24px" && e8mid.frame &&
+    e8up.lipBottom === 14 && !e8up.barOnScreen && e8top.barBottom === 14 && e8top.lipBottom === 14 && e8top.dockFrame && e8end.barBottom === 14 && e8end.lipBottom === 14,
+  JSON.stringify({ e8top, e8mid, e8up, e8end }),
+);
+
+// SP-3: a one-pick Stack ends after its content (owner, Dec 4), the bar right under it, nothing to scroll.
 await page.goto(APP + `/s/${shortId}`);
 await page.locator("[class*=pmPicks]").waitFor();
 await page.waitForTimeout(800);
 const short = await measure(page);
 await shot("sp-3-short");
-check("SP-3. A one-pick Stack still fills the screen with the bar at the bottom, and the page doesn't scroll", short.room <= 0 && short.bar.bottom === short.h - 14 && short.card.top > 0, JSON.stringify(short));
+check(
+  "SP-3. A short Stack ends after its content: the bar right under the date, the Stack's colour below it to the bottom of the screen, nothing to scroll",
+  short.room <= 0 && short.bar.top - short.meta.bottom < 60 && short.bar.bottom < short.h - 200 && short.card.top > 0,
+  JSON.stringify(short),
+);
 
 // SP-4: Comments over a scrolled Stack; Back to the feed's place; 320 px; the editor unchanged (page-scroll PS-4).
 const sp4 = {};
@@ -366,6 +411,100 @@ check(
   "SP-6. At the top and at the end of a long Stack, Share and Repost from the action bar cover the whole screen (outside the moving bar) and work: Share copies, closes with Escape (focus back on Share) and with Back (same Stack, same place); Repost reposts and undoes",
   sp6.top.y === 0 && sp6.end.y > 400 && sp6ok(sp6.top) && sp6ok(sp6.end),
   JSON.stringify(sp6),
+);
+
+// SP-7: the Stack's colour to every edge: the page's base background and the browser's theme colour; back on the feed,
+// cream again; another Stack, its own colour.
+const edges = () =>
+  page.evaluate(() => {
+    const hex = (c) => {
+      const x = document.createElement("canvas").getContext("2d");
+      x.fillStyle = c;
+      x.fillRect(0, 0, 1, 1);
+      return "#" + [...x.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, "0")).join("");
+    };
+    const screen = document.querySelector("[class*=pmScreen]");
+    return {
+      html: hex(getComputedStyle(document.documentElement).backgroundColor),
+      body: hex(getComputedStyle(document.body).backgroundColor),
+      theme: document.querySelector('meta[name="theme-color"]')?.content,
+      stack: screen ? hex(getComputedStyle(screen).backgroundColor) : null,
+    };
+  });
+const sp7 = {};
+await page.goto(APP + "/");
+await page.locator("article [class*=pmTitle]").first().waitFor();
+await page.waitForTimeout(500);
+sp7.feedFirst = await edges();
+await page.locator("article [class*=pmTitle]", { hasText: `Long ${RUN}` }).first().click();
+await page.waitForURL((u) => u.pathname !== "/");
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(600);
+sp7.stack = await edges();
+await shot("sp-7-stack-top");
+await page.getByRole("button", { name: "Back", exact: true }).click();
+await page.waitForURL((u) => u.pathname === "/");
+await page.waitForTimeout(600);
+sp7.feed = await edges();
+await page.goto(APP + `/s/${otherId}`);
+await page.locator("[class*=pmScreen]").waitFor();
+await page.waitForTimeout(600);
+sp7.other = await edges();
+const onStack = (e) => !!e.stack && e.html === e.stack && e.body === e.stack && e.theme === e.stack;
+const cream = (e) => e.theme === "#fcf9ea" && e.html === e.body && e.html !== sp7.stack.stack;
+check(
+  "SP-7. On a Stack, the page's base background and the browser's theme colour are the Stack's colour (so the space under the card and at the top match it); back on the feed they're cream again; another Stack takes its own colour",
+  cream(sp7.feedFirst) && onStack(sp7.stack) && cream(sp7.feed) && onStack(sp7.other) && sp7.other.stack !== sp7.stack.stack,
+  JSON.stringify(sp7),
+);
+
+// SP-9: only very long Stacks (over 1,400 px unfolded) slide the bar away. On a phone screen with Safari's bars, a
+// 4-pick Stack (like "Where I'd Get My Next Coffee Table Book", 700 px) and a 12-pick one (about 1,050 px) keep it
+// pinned at the bottom the whole time, scrolled to the end and back; the 15-pick one with notes still slides it.
+const pickLines = (n) => Array.from({ length: n }, (_, i) => line(`Pick ${i + 1}`)).join(",");
+// The Coffee Table Book Stack's own picks (two lines each at this width), so it's 700 px unfolded like the real one.
+const bookLines = ["Francois Halard - Artist personal website", "L Artierre Edizoni - Independent publishing house in Italy", "Skinnerboox - Avant-garde photo books", "Twelve Books - Art, design, fashion and film books"].map(line).join(",");
+const fourId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, is_place, location, categories) values ('${uid}', 'Where I Would Get My Next Coffee Table Book', '[{"label":null,"lines":[${bookLines}]}]', 'published', 'public', 4, now() - interval '3 hours', true, '', '{"Art & Design"}') returning id`,
+  false,
+).split("\n")[0];
+const twelveId = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Twelve ${RUN}', '[{"label":null,"lines":[${pickLines(12)}]}]', 'published', 'public', 12, now() - interval '4 hours') returning id`,
+  false,
+).split("\n")[0];
+const small = await (await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage();
+async function ride(id) {
+  await small.goto(APP + `/s/${id}`);
+  await small.locator("[class*=pmScreen]").waitFor();
+  await small.waitForTimeout(800);
+  const info = await small.evaluate(() => {
+    const wrap = document.querySelector("[class*=pmCardWrap]");
+    return { unfolded: Math.round(wrap.getBoundingClientRect().bottom + scrollY), room: document.documentElement.scrollHeight - innerHeight };
+  });
+  const seen = [];
+  const at = async () =>
+    small.evaluate(() => {
+      const d = document.querySelector("[class*=pmDock]"), bar = d.querySelector("[class*=pmBar]").getBoundingClientRect();
+      return { y: Math.round(scrollY), attached: d.hasAttribute("data-attached"), transform: getComputedStyle(d).transform, barBottom: Math.round(innerHeight - bar.bottom) };
+    });
+  const steps = info.room > 0 ? [...Array(6).keys()].map((i) => Math.round(((i + 1) * info.room) / 6)) : [];
+  for (const y of [...steps, ...steps.slice(0, -1).reverse(), 0]) {
+    await small.evaluate((y) => window.scrollTo(0, y), y);
+    await small.waitForTimeout(150);
+    seen.push(await at());
+  }
+  await small.waitForTimeout(400);
+  seen.push(await at());
+  return { ...info, seen };
+}
+const sp9 = { four: await ride(fourId), twelve: await ride(twelveId), long: await ride(longId) };
+// Pinned the whole way: never attached, never moved, the bar 14 px up at every step (at the end too, where it's the
+// card's own bottom).
+const pinned = (r) => r.unfolded <= 1400 && r.room > 0 && r.seen.every((x) => !x.attached && x.transform === "none" && x.barBottom === 14);
+check(
+  "SP-9. Only very long Stacks slide the bar away: on a 390 × 664 screen a 4-pick Stack (700 px unfolded) and a 12-pick one keep it pinned at the bottom the whole time, scrolled to the end and back; the 15-pick one with notes (over 1,400 px) still slides it away",
+  pinned(sp9.four) && pinned(sp9.twelve) && sp9.long.unfolded > 1400 && sp9.long.seen.some((x) => x.attached),
+  JSON.stringify({ four: { unfolded: sp9.four.unfolded, room: sp9.four.room, moved: sp9.four.seen.filter((x) => x.attached || x.barBottom !== 14).length }, twelve: { unfolded: sp9.twelve.unfolded, room: sp9.twelve.room, moved: sp9.twelve.seen.filter((x) => x.attached || x.barBottom !== 14).length }, long: { unfolded: sp9.long.unfolded, attached: sp9.long.seen.filter((x) => x.attached).length } }),
 );
 
 await browser.close();

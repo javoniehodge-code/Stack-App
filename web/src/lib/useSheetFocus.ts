@@ -11,10 +11,11 @@ import { FOCUSABLE } from "@/components/AuthSheet";
 export function useSheetFocus(box: React.RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    box.current?.focus();
+    box.current?.focus({ preventScroll: true });
     return () => {
       const now = document.activeElement;
-      if (opener?.isConnected && (!now || now === document.body || !now.isConnected)) opener.focus();
+      // Back to the opener without scrolling the page (see BackOverlay).
+      if (opener?.isConnected && (!now || now === document.body || !now.isConnected)) opener.focus({ preventScroll: true });
     };
   }, [box]);
   return (e: React.KeyboardEvent) => {

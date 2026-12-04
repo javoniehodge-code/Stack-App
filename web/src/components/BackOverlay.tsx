@@ -30,7 +30,9 @@ export default function BackOverlay({
       const target = returnTo?.current;
       requestAnimationFrame(() => {
         const now = document.activeElement;
-        if (target?.isConnected && (!now || now === document.body || !now.isConnected)) target.focus();
+        // Without scrolling: the opener can be in a pinned bar whose own place in the page is elsewhere (the Stack
+        // page's action bar belongs at the end of the card), and bringing that into view jumped the page (Dec 4).
+        if (target?.isConnected && (!now || now === document.body || !now.isConnected)) target.focus({ preventScroll: true });
       });
     },
     [returnTo],
