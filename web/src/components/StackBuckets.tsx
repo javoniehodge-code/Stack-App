@@ -51,6 +51,11 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[]) {
   // The select bar's own way out (it steps back over its history entry), once it's showing.
   const endSelect = useRef<((then?: () => void) => void) | null>(null);
   const viewerId = viewer?.id ?? null;
+  // The account signed in now, for answers that arrive after a change of account.
+  const viewerNow = useRef(viewerId);
+  useEffect(() => {
+    viewerNow.current = viewerId;
+  }, [viewerId]);
 
   // Your buckets and which of this Stack's picks are in them; read again after every change.
   const load = useCallback(async () => {
@@ -60,14 +65,22 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[]) {
       sb.from("buckets").select("id,name,emoji,color,visibility").eq("owner_id", viewerId).order("created_at", { ascending: false }),
       sb.from("bucket_items").select("id,pick_id,bucket_id").eq("owner_id", viewerId).eq("stack_id", stack.id),
     ]);
+    // An answer for an account that's no longer signed in is dropped.
+    if (viewerNow.current !== viewerId) return;
     if (!bk.error) setBuckets((bk.data ?? []) as MyBucket[]);
     if (!it.error) setItems(new Map((it.data ?? []).map((r) => [r.pick_id as string, { id: r.id as string, bucketId: (r.bucket_id as string | null) ?? null }])));
   }, [viewerId, stack.id]);
+  // Another account (or signed out): nothing of the last one's buckets or items.
+  const [shownFor, setShownFor] = useState(viewerId);
+  if (shownFor !== viewerId) {
+    setShownFor(viewerId);
+    setBuckets([]);
+    setItems(new Map());
+  }
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads once signed in (and clears on sign-out)
-    if (!viewerId) return setItems(new Map());
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads once signed in (load does nothing signed out)
     void load();
-  }, [viewerId, load]);
+  }, [load]);
 
   const pickOf = useCallback((id: string): Pick | null => {
     const ln = picks.find((l) => l.id === id);
@@ -155,7 +168,11 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[]) {
                 buckets={buckets}
                 start={start}
                 close={close}
-                onCreated={(bk) => setBuckets((xs) => [bk, ...xs])}
+                onCreated={(bk) => {
+                  // Only into the list of the account that made it, once.
+                  if (viewerNow.current !== viewerId) return;
+                  setBuckets((xs) => (xs.some((x) => x.id === bk.id) ? xs : [bk, ...xs]));
+                }}
                 onAdded={(bk, result, closed) => {
                   try {
                     localStorage.setItem(lastKey(viewerId), bk.id);
@@ -405,7 +422,9 @@ function ChooseSheet({
     setError(null);
     const emoji = suggestEmoji(name);
     const { data, error } = await createClient().rpc("create_bucket", { p_name: name, p_emoji: emoji, p_color: suggestColor(name), p_visibility: "private" });
-    if (!open.current) return;
+    // Closed while it was on its way: the bucket exists all the same, so it joins your list (a sheet opened since
+    // shows it too) without choosing it or touching that sheet.
+    if (!open.current) return void (!error && data && onCreated(data as MyBucket));
     setBusy(false);
     if (error || !data) return setError("Couldn't create the bucket. Try again.");
     const bk = data as MyBucket;

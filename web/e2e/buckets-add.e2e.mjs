@@ -1,4 +1,4 @@
-// Buckets, PR 3 (docs/party-mode-build-plan.md › Phase 4, checks AP-1 to AP-11): adding picks on the Stack page.
+// Buckets, PR 3 (docs/party-mode-build-plan.md › Phase 4, checks AP-1 to AP-11 and AP-13): adding picks on the Stack page.
 // Save asks first, press and hold a pick for its menu, select mode, the choose-bucket sheet (with an inline New
 // bucket), moving and removing, the 🪣 marks, Back, and signing in first when signed out.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -324,6 +324,68 @@ check(
   JSON.stringify(ap7),
 );
 check("AP-8. Back leaves select mode and closes the Save sheet, staying on the Stack", ap8.afterSelectBack.checks === 0 && ap8.afterSelectBack.at === stackPath && ap8.afterSheetBack === stackPath, JSON.stringify(ap8));
+
+// ── AP-13: a New bucket still being made when the chooser closes joins your buckets; a chooser opened meanwhile stays
+// open and as it was, and shows it. ──
+const ap13 = {};
+let releaseCreate = () => {};
+let holdCreate = true;
+let createSeen = false;
+await pageO.route("**/rest/v1/rpc/create_bucket", async (route) => {
+  if (!holdCreate) return route.continue();
+  holdCreate = false;
+  createSeen = true;
+  await new Promise((r) => (releaseCreate = r));
+  await route.continue();
+});
+const openChooser = async () => {
+  await hold(pageO, pickRow(pageO, "Departamento"));
+  await menu.waitFor();
+  await menu.getByRole("button", { name: /Add to bucket list/ }).click();
+  const c = pageO.getByRole("dialog", { name: /Add “Departamento”/ });
+  await c.waitFor();
+  return c;
+};
+try {
+  let ch = await openChooser();
+  await ch.getByRole("button", { name: "＋ New bucket" }).click();
+  await ch.getByLabel("New bucket name").fill("Late bucket");
+  await ch.getByLabel("New bucket name").press("Enter");
+  for (let i = 0; i < 50 && !createSeen; i++) await pageO.waitForTimeout(100);
+  ap13.held = createSeen;
+  await pageO.goBack();
+  await ch.waitFor({ state: "detached" });
+  // A new chooser, opened while it's still on its way.
+  ch = await openChooser();
+  ap13.before = { pills: (await ch.getByRole("radio").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim()), checked: (await ch.getByRole("radio", { checked: true }).innerText()).replace(/\s+/g, " ").trim() };
+  const done = pageO.waitForResponse((r) => r.url().includes("/rest/v1/rpc/create_bucket"), { timeout: 10000 });
+  releaseCreate();
+  ap13.status = (await done).status();
+  await ch.getByRole("radio", { name: /Late bucket/ }).waitFor({ timeout: 6000 }).catch(() => {});
+  ap13.during = {
+    open: await ch.isVisible(),
+    pills: (await ch.getByRole("radio").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim()),
+    checked: (await ch.getByRole("radio", { checked: true }).innerText()).replace(/\s+/g, " ").trim(),
+    field: await ch.getByLabel("New bucket name").count(),
+  };
+  await pageO.goBack();
+  await ch.waitFor({ state: "detached" });
+  ch = await openChooser();
+  ap13.reopened = (await ch.getByRole("radio").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+  await pageO.goBack();
+  await ch.waitFor({ state: "detached" });
+  ap13.db = sql(`select count(*) || ':' || min(visibility) from public.buckets where owner_id = '${uidO}' and name = 'Late bucket'`);
+} catch (e) {
+  ap13.error = String(e.message || e).split("\n")[0];
+  releaseCreate();
+}
+await pageO.unroute("**/rest/v1/rpc/create_bucket");
+check(
+  "AP-13. A New bucket still being made when the chooser closes is made once (Private) and joins your buckets: a chooser opened meanwhile stays open with its choice and no name field, and gains the pill; reopening the chooser lists it",
+  !ap13.error && ap13.held && ap13.status === 200 && !ap13.before.pills.some((p) => /Late bucket/.test(p)) && ap13.during.open && ap13.during.pills.some((p) => /Late bucket/.test(p)) &&
+    ap13.during.checked === ap13.before.checked && ap13.during.field === 0 && ap13.reopened.some((p) => /Late bucket/.test(p)) && ap13.db === "1:private",
+  JSON.stringify(ap13),
+);
 
 // ── AP-10: marks are yours only, and only on the Stack page. ──
 const ctxV = await browser.newContext(phone);
