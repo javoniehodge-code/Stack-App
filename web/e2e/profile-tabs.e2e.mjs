@@ -1,5 +1,5 @@
 // Profile v2, P2 + P3, P3b, P1c, P4a, P5b, P8 (Drafts ▾) and P12 (docs/profile-v2-plan.md): the header theme and counts switch (H-, C-), the tiles (T-), the menus and search (M-, S-), your profile's six tabs in a
-// sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets "coming soon", Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
+// sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets (its tiles; buckets-page.e2e.mjs has the rest), Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
 // Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's Connect tab (P9).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
@@ -199,7 +199,7 @@ await settle();
   const navTops = new Set();
   for (const [name, text] of [
     ["Stacks", `Pub one ${RUN}`],
-    ["Buckets", "Buckets are coming soon"],
+    ["Buckets", "New bucket"],
     ["Saved", `Pub one ${RUN}`],
     ["Reposts", "No reposts yet"],
     ["Drafts", `Draft one ${RUN}`],
@@ -221,7 +221,7 @@ await settle();
     if (q === "buckets") await shot(page, "p2-4-buckets");
   }
   check(
-    "P2-4. Each tab shows its content (Buckets says coming soon); ?tab=buckets and ?tab=connect open those tabs, in view; the bottom navigation doesn't move",
+    "P2-4. Each tab shows its content (Buckets: the New bucket tile); ?tab=buckets and ?tab=connect open those tabs, in view; the bottom navigation doesn't move",
     Object.values(seen).every(Boolean) && Object.values(urls).every(Boolean) && navTops.size === 1,
     JSON.stringify({ seen, urls, navTops: [...navTops] }),
   );

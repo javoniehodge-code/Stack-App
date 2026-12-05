@@ -1,0 +1,291 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { useAuth, useBack, useToast } from "@/components/AppProviders";
+import BackOverlay from "@/components/BackOverlay";
+import BucketEditor from "@/components/BucketEditor";
+import shell from "@/components/AppShell.module.css";
+import t from "@/components/ThemedStack.module.css";
+import b from "@/components/Buckets.module.css";
+import { type BucketItem, type BucketPage, BUCKET_VISIBILITY, bucketPath, sortItems, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
+import { initials } from "@/lib/format";
+import { createClient } from "@/lib/supabase/client";
+
+/**
+ * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
+ * for the owner, "{who can see it} · Edit" and copy link), the emoji tile, "✅ BUCKET LIST", the name and the owner;
+ * the progress bar; TO DO and DONE cards. The owner ticks and removes items; anyone else only reads, and opens a pick's
+ * Stack where they may. `page` null: not there, or not theirs to see.
+ */
+export default function BucketScreen({ page }: { page: BucketPage | null }) {
+  if (!page) return <NotAvailable />;
+  // Keyed by the bucket only: a refresh brings new data into the same screen (an open Edit sheet stays open).
+  return <Bucket key={`${page.owner.id}:${page.bucket.id ?? "unsorted"}`} page={page} />;
+}
+
+function Bucket({ page }: { page: BucketPage }) {
+  const back = useBack();
+  const toast = useToast();
+  const { viewer } = useAuth();
+  const { bucket, owner, mine } = page;
+  const [items, setItems] = useState(() => sortItems(page.items));
+  // Newer data from the server (a refresh after Edit): its items replace the ones shown.
+  const [shownPage, setShownPage] = useState(page);
+  if (shownPage !== page) {
+    setShownPage(page);
+    setItems(sortItems(page.items));
+  }
+  const [editing, setEditing] = useState(false);
+  // Set once Edit has saved anything; the page is read again when the sheet closes, however it closes.
+  const edited = useRef(false);
+  const router = useRouter();
+  const editBtn = useRef<HTMLButtonElement>(null);
+  // The address with the site's own host, once in the browser.
+  const host = useSyncExternalStore(noop, () => window.location.host, () => "");
+  // Only one change per item at a time.
+  const busy = useRef(new Set<string>());
+
+  const path = bucketPath(owner.handle, bucket.slug);
+  const color = tileColor(bucket);
+  const emoji = bucket.unsorted ? UNSORTED_EMOJI : bucket.emoji;
+  const todo = items.filter((i) => !i.done_at);
+  const done = items.filter((i) => i.done_at);
+  const total = items.length;
+  const vis = BUCKET_VISIBILITY[bucket.visibility];
+
+  async function setDone(item: BucketItem, on: boolean) {
+    if (busy.current.has(item.id)) return;
+    busy.current.add(item.id);
+    const before = item.done_at;
+    setItems((xs) => sortItems(xs.map((x) => (x.id === item.id ? { ...x, done_at: on ? new Date().toISOString() : null } : x))));
+    const { data, error } = await createClient().rpc("set_bucket_item_done", { p_item: item.id, p_done: on });
+    busy.current.delete(item.id);
+    if (error) {
+      setItems((xs) => sortItems(xs.map((x) => (x.id === item.id ? { ...x, done_at: before } : x))));
+      toast("Couldn't save that. Try again.");
+      return;
+    }
+    setItems((xs) => sortItems(xs.map((x) => (x.id === item.id ? { ...x, done_at: (data as string | null) ?? null } : x))));
+  }
+
+  async function remove(item: BucketItem) {
+    if (busy.current.has(item.id)) return;
+    busy.current.add(item.id);
+    const { error } = await createClient().rpc("remove_bucket_items", { p_items: [item.id] });
+    busy.current.delete(item.id);
+    if (error) return toast("Couldn't remove it. Try again.");
+    setItems((xs) => xs.filter((x) => x.id !== item.id));
+    toast("Removed from your bucket list");
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + path);
+      toast("Link copied");
+    } catch {
+      toast("Couldn't copy the link");
+    }
+  }
+
+  const row = (item: BucketItem) => {
+    const shown = item.state !== "unavailable" && !!item.stack_path;
+    const author = item.stack_path && viewer && item.stack_path.startsWith(`/${viewer.handle.toLowerCase()}/`) ? "You" : item.author;
+    const from = [item.stack_title && `from ${item.stack_title}`, item.stack_title && author];
+    const status = item.state === "unavailable" ? "Stack no longer available" : item.state === "removed" ? "No longer in this Stack" : null;
+    const meta = [...from, status].filter(Boolean).join(" · ");
+    const isDone = !!item.done_at;
+    const text = (
+      <span className={b.rowText}>
+        <span className={b.rowHead} data-done={isDone || undefined}>
+          {item.heading}
+        </span>
+        {meta && <span className={b.rowMeta}>{meta}</span>}
+      </span>
+    );
+    return (
+      <li key={item.id} className={b.row}>
+        {mine ? (
+          <button type="button" className={b.tick} data-done={isDone || undefined} aria-pressed={isDone} aria-label={`Done: ${item.heading}`} onClick={() => setDone(item, !isDone)}>
+            {isDone && <Check />}
+          </button>
+        ) : (
+          <span className={b.tick} data-done={isDone || undefined} role="img" aria-label={isDone ? "Done" : "To do"}>
+            {isDone && <Check />}
+          </span>
+        )}
+        {shown ? (
+          <Link href={item.stack_path!} className={b.rowLink}>
+            {text}
+            {!mine && (
+              <span className={b.chevron} aria-hidden>
+                ›
+              </span>
+            )}
+          </Link>
+        ) : (
+          <span className={b.rowLink}>{text}</span>
+        )}
+        {mine && (
+          <button type="button" className={b.remove} aria-label={`Remove ${item.heading}`} onClick={() => remove(item)}>
+            ✕
+          </button>
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <main className={`${shell.screen} ${b.page}`}>
+      <header className={b.band} style={{ background: color }}>
+        <div className={b.wall} aria-hidden>
+          {Array(60).fill(emoji).join("")}
+        </div>
+        <div className={b.top}>
+          <button type="button" onClick={back} className={t.pmEdit}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M14.5 5.5L8 12l6.5 6.5" />
+            </svg>
+            Back
+          </button>
+          {mine && (
+            <span className={b.topRight}>
+              {!bucket.unsorted && (
+                <button ref={editBtn} type="button" className={b.visPill} onClick={() => setEditing(true)} aria-label={`${vis.label} · Edit bucket`}>
+                  <span aria-hidden>{vis.icon}</span> {vis.label} <span className={b.visEdit}>· Edit</span>
+                </button>
+              )}
+              <button type="button" className={b.linkBtn} onClick={copyLink} aria-label="Copy link">
+                <LinkIcon />
+              </button>
+            </span>
+          )}
+        </div>
+        <div className={b.head}>
+          <span className={b.emojiTile} aria-hidden>
+            {emoji}
+          </span>
+          <div className={b.headText}>
+            <div className={b.kicker}>✅ Bucket list</div>
+            <h1 className={b.name}>{bucket.name}</h1>
+          </div>
+        </div>
+        <Link href={`/${owner.handle}`} className={b.owner}>
+          <span className={b.avatar} aria-hidden>
+            {initials(owner.name || owner.handle)}
+          </span>
+          <span className={b.ownerName}>{owner.name}</span>
+          <span className={b.ownerHandle}>@{owner.handle}</span>
+        </Link>
+      </header>
+      <div className={b.body}>
+        {total > 0 && (
+          <div className={b.progress}>
+            <span className={b.bar} role="progressbar" aria-label="Done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
+              <span className={b.barFill} style={{ width: `${(done.length / total) * 100}%` }} />
+            </span>
+            <span className={b.progressText}>
+              {todo.length} to do · {done.length} done
+            </span>
+          </div>
+        )}
+        {total === 0 && <div className={b.emptyBox}>Nothing in this bucket yet.</div>}
+        {total > 0 && (
+          <section aria-labelledby="todo-label">
+            <h2 id="todo-label" className={b.section}>
+              To do · {todo.length}
+            </h2>
+            {todo.length > 0 ? <ul className={b.card}>{todo.map(row)}</ul> : <div className={b.allDone}>🎉 Everything here is done.</div>}
+          </section>
+        )}
+        {done.length > 0 && (
+          <section aria-labelledby="done-label">
+            <h2 id="done-label" className={b.section}>
+              Done · {done.length}
+            </h2>
+            <ul className={b.card}>{done.map(row)}</ul>
+          </section>
+        )}
+        <p className={b.foot}>{mine ? (bucket.unsorted ? BUCKET_VISIBILITY.private.foot : vis.foot) : "Tap a pick to open its Stack."}</p>
+        {bucket.visibility !== "private" && host && (
+          <p className={b.footLink}>
+            <span aria-hidden>🔗</span> {host}
+            {path}
+          </p>
+        )}
+      </div>
+      {editing && bucket.id && (
+        <BackOverlay
+          name="bucketEdit"
+          onClosed={() => {
+            setEditing(false);
+            if (edited.current) {
+              edited.current = false;
+              router.refresh();
+            }
+          }}
+          returnTo={editBtn}
+        >
+          {(close) => (
+            <BucketEditor
+              bucket={{ ...bucket, id: bucket.id! }}
+              items={items}
+              handle={owner.handle}
+              close={close}
+              onSaved={(closed) => {
+                // A Save that finished after its sheet closed: show what it committed now. Otherwise when the sheet closes.
+                if (closed) router.refresh();
+                else edited.current = true;
+              }}
+            />
+          )}
+        </BackOverlay>
+      )}
+    </main>
+  );
+}
+
+const noop = () => () => {};
+
+/** A Private bucket, a deleted one, or someone else's Unsorted. */
+function NotAvailable() {
+  const back = useBack();
+  const router = useRouter();
+  return (
+    <main className={`${shell.screen} ${b.page}`}>
+      <div className={b.top}>
+        <button type="button" onClick={back} className={t.pmEdit}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M14.5 5.5L8 12l6.5 6.5" />
+          </svg>
+          Back
+        </button>
+      </div>
+      <div className={b.gone}>
+        <h1 className={b.goneTitle}>Not available</h1>
+        <p className={b.goneText}>This bucket is private or was deleted.</p>
+        <button type="button" className={b.goneHome} onClick={() => router.push("/")}>
+          Go home
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function Check() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1" />
+      <path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1-1" />
+    </svg>
+  );
+}

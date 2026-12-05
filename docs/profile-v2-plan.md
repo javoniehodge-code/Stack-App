@@ -169,7 +169,7 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 - P2-1 (AC-2.1, AC-1.1 completed): your tabs read Stacks, Buckets, Saved, Reposts, Drafts, Connect; Drafts has no number; the bar is a pill (2 px ink border) whose selected tab is a dark pill with light text, tabs 30 px tall. The header has no Connect ▾ (nor Edit profile or a share arrow).
 - P2-2 (AC-2.2): at 390 px the bar overflows: its right end fades with a › arrow; tapping › slides the row about 60% of its width and a ‹ appears on the left; ‹ slides back. With Reduce Motion it jumps.
 - P2-3 (AC-2.3): tapping Connect (partly hidden) selects it and slides it fully into view; the same for a tab hidden on the left.
-- P2-4: each tab shows its content: Stacks, Saved, Reposts and Drafts as before; Buckets says buckets are coming soon (no fake data). `?tab=buckets` and `?tab=connect` open those tabs. The bottom navigation doesn't move on any tab (AC-1.4).
+- P2-4: each tab shows its content: Stacks, Saved, Reposts and Drafts as before; Buckets says buckets are coming soon (no fake data; since Phase 4 PR 2, Dec 4, the bucket tiles with New bucket). `?tab=buckets` and `?tab=connect` open those tabs. The bottom navigation doesn't move on any tab (AC-1.4).
 - P3-1 (AC-3.1): Connect lists every link from Edit links (website, socials, email) in a card: icon tile, name, handle or address, ↗. Web links open in a new tab (`noopener`); email opens mail. Edit links below opens the existing Edit links sheet. No Message button.
 - P3-2 (AC-3.2, owner part): with no links, Connect says "No links yet" and shows Edit links. (A visitor's Connect is P9's.)
 - P3-3: adding a link in Edit links shows it in Connect straight away.

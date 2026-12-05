@@ -283,15 +283,3 @@ export function ConnectTab({ profile, onEditLinks }: { profile: Profile; onEditL
     </div>
   );
 }
-
-/** Your profile's Buckets tab: buckets aren't built yet (decision 9, amended Dec 1), so it says so. No fake data. */
-export function BucketsSoon() {
-  return (
-    <div className={t.panel}>
-      <div className={t.soon}>
-        <div className={t.soonTitle}>Buckets are coming soon</div>
-        <div className={t.soonText}>You&apos;ll be able to keep lists of picks here.</div>
-      </div>
-    </div>
-  );
-}

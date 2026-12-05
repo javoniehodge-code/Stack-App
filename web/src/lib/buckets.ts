@@ -1,0 +1,89 @@
+// Buckets (party-mode-build-plan.md › Phase 4; the database is 20261213000000_buckets.sql). Every change goes through
+// the database functions; nothing here writes a table directly.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { THEME_COLORS } from "./format";
+
+export type BucketVisibility = "public" | "unlisted" | "private";
+
+/** A tile: one of a person's buckets with its counts (bucket_tiles). Unsorted has no id. */
+export type BucketTile = {
+  id: string | null;
+  name: string;
+  emoji: string;
+  color: string | null;
+  visibility: BucketVisibility;
+  slug: string;
+  created_at: string | null;
+  left_count: number;
+  done_count: number;
+  unsorted: boolean;
+};
+
+/** ok: its Stack is there and has the pick; removed: the pick isn't in it any more; unavailable: deleted or not open to you. */
+export type BucketItemState = "ok" | "removed" | "unavailable";
+
+/** An item on a bucket's page. Someone else's item from a Stack they can't open comes with its heading only. */
+export type BucketItem = {
+  id: string;
+  pick_id?: string;
+  done_at: string | null;
+  position: number;
+  state: BucketItemState;
+  heading: string;
+  note?: string | null;
+  tags?: string[];
+  link?: string | null;
+  stack_title?: string | null;
+  author?: string | null;
+  stack_id?: string | null;
+  stack_path?: string | null;
+};
+
+export type BucketPage = {
+  bucket: { id: string | null; name: string; emoji: string; color: string | null; visibility: BucketVisibility; slug: string; unsorted: boolean; created_at?: string };
+  owner: { id: string; handle: string; name: string };
+  mine: boolean;
+  items: BucketItem[];
+};
+
+/** The emoji a bucket can have, in the sheet's order (handoff § 6). */
+export const BUCKET_EMOJIS = ["🎤", "🎶", "🎟️", "🌮", "🍜", "🍸", "☕", "📚", "✈️", "🏖️", "🏔️", "🛍️", "🎨", "🖥️", "🎧", "⭐"];
+/** Unsorted's tile: the folder on cream. */
+export const UNSORTED_EMOJI = "🗂️";
+export const UNSORTED_COLOR = "oklch(93% 0.03 95)";
+export const MAX_BUCKET_NAME = 40;
+
+/** Who can see it, as the app says it ("Invite Only", never "Unlisted"). */
+export const BUCKET_VISIBILITY: Record<BucketVisibility, { icon: string; label: string; hint: string; foot: string }> = {
+  public: { icon: "🌐", label: "Public", hint: "On your profile. Anyone can open it.", foot: "This is what visitors see. Unsorted stays private." },
+  unlisted: { icon: "🔗", label: "Invite Only", hint: "Not on your profile. Anyone with the link can open it.", foot: "Only people with the link can see this." },
+  private: { icon: "🔒", label: "Private", hint: "Only you.", foot: "Only you can see this bucket." },
+};
+
+/** A bucket's address: /{handle}/buckets/{slug} (Unsorted: /{handle}/buckets/unsorted, the owner's only). */
+export const bucketPath = (handle: string, slug: string) => `/${handle.toLowerCase()}/buckets/${slug}`;
+export const tileColor = (b: { color: string | null; unsorted?: boolean }) => b.color ?? UNSORTED_COLOR;
+
+/** A new bucket's colour: the next one after the newest bucket's, in turn. */
+export function nextBucketColor(tiles: BucketTile[]) {
+  const newest = tiles.find((b) => !b.unsorted);
+  const i = newest ? THEME_COLORS.indexOf(newest.color ?? "") : -1;
+  return THEME_COLORS[(i + 1) % THEME_COLORS.length];
+}
+
+/** Someone's tiles: the owner gets all theirs (and Unsorted when it has items); anyone else, the Public ones. */
+export async function fetchBucketTiles(sb: SupabaseClient, ownerId: string, strict = false) {
+  const { data, error } = await sb.rpc("bucket_tiles", { p_owner: ownerId });
+  if (error && strict) throw error;
+  return (data ?? []) as BucketTile[];
+}
+
+/** A bucket's page, or null when there's no such bucket or the viewer may not see it. */
+export async function fetchBucketPage(sb: SupabaseClient, handle: string, slug: string) {
+  const { data, error } = await sb.rpc("bucket_page", { p_handle: handle, p_slug: slug });
+  if (error) throw error;
+  return (data ?? null) as BucketPage | null;
+}
+
+/** Items in their order: to do first, then done, each by place. */
+export const sortItems = (items: BucketItem[]) => [...items].sort((a, b) => Number(!!a.done_at) - Number(!!b.done_at) || a.position - b.position);

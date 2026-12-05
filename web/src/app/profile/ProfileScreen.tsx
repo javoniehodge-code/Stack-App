@@ -18,16 +18,17 @@ import { SelectMode } from "./Select";
 import { DeleteConfirm, deleteCopy, DraftHoldSheet } from "./StackActions";
 import { useHold } from "./useHold";
 import { createClient } from "@/lib/supabase/client";
+import BucketsTab from "./BucketsTab";
 import ProfileMenu from "./ProfileMenu";
 import { ProfileBar, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
-import { BucketsSoon, ConnectTab, LayoutIcon, ProfileTabs, TabMenu, TabMenuDivider, TabMenuRow } from "./ProfileTabs";
+import { ConnectTab, LayoutIcon, ProfileTabs, TabMenu, TabMenuDivider, TabMenuRow } from "./ProfileTabs";
 import { type Layout, useLayout } from "./useLayout";
 import p from "./Profile.module.css";
 
 export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "connect";
 
-/** Your profile's tabs (P2). Buckets is a "coming soon" tab for now (decision 9, amended Dec 1); Drafts has no count.
+/** Your profile's tabs (P2). Buckets shows your buckets as tiles (Phase 4, PR 2); Drafts has no count.
  * Stacks ▾ and Drafts ▾ have menus (P5b, P8). */
 const TABS: { key: ProfileTab; label: string; menu?: boolean }[] = [
   { key: "mine", label: "Stacks", menu: true },
@@ -181,7 +182,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}
-          {tab === "buckets" && <BucketsSoon />}
+          {tab === "buckets" && <BucketsTab ownerId={viewer.id} handle={viewer.handle} />}
           {tab === "connect" && <ConnectTab profile={viewer} onEditLinks={() => setEditing("links")} />}
         </div>
       </div>

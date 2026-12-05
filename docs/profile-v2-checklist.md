@@ -8,7 +8,7 @@
 - [x] P1c Header theme and the counts switch (requested Dec 1): built; no migration. `profile-tabs.e2e.mjs` 32/32, `profile-menu.e2e.mjs` 17/17. Real-phone checks pending.
 - [x] P1a Owner header/menu and existing destinations: the ⋯ menu with Edit profile, Share profile, Account and sign-in, Blocked accounts and Log out; the share card's Public count. `profile-menu.e2e.mjs` 12/12 (with P1a-4b, Tab kept inside the menu); full set passed before that fix. Connect ▾ stays until P2/P3; Notifications, remix, Help and Terms are P1b.
 - [x] P1b Settings: the remix switch (migration `20261208000000_allow_remix`, applied to production Dec 1; PR #87 deployed). Notifications, Help center and Terms stay out of the menu until they have real destinations (decided Dec 1).
-- [x] P2/P3 Tabs and Connect with real data (built Dec 1; Buckets is a "coming soon" tab, owner only). `profile-tabs.e2e.mjs` 11/11, `profile-menu.e2e.mjs` 17/17. Real-phone checks pending.
+- [x] P2/P3 Tabs and Connect with real data (built Dec 1; Buckets was a "coming soon" tab, owner only, until the bucket tiles of Phase 4 PR 2, Dec 4). `profile-tabs.e2e.mjs` 11/11, `profile-menu.e2e.mjs` 17/17. Real-phone checks pending.
 - [x] P3b Edit links redesign (handoff Dec 1): migration `20261209000000_profile_links` applied to production Dec 1; PR #90 merged. `profile-tabs.e2e.mjs` 26/26, `edit-links-strict.e2e.mjs` (next dev) 1/1. Real-phone checks pending (phone checklist §8 step 8).
 - [x] P4a Tiles for Stacks, Saved, Reposts and Drafts (Dec 1; list rows come with P5b). Phone check passed; affected suites passed (see the plan).
 - P4b removed: buckets are removed for now (decided Nov 30), so there is nothing to build.
@@ -38,7 +38,7 @@ Each source acceptance check ([04](../project/party-mode/profile-v2/04-ACCEPTANC
 | AC-1.2 ⋯ menu | P1a, P1b | `profile-menu` P1a-2 | Notifications, Help center and Terms wait for real destinations (Dec 1); the counts switch was added (P1c) |
 | AC-1.3 remix switch | P1b (#87) | `profile-menu` P1b-*; `allow_remix` SQL | — |
 | AC-1.4 navigation unchanged | P2 | `profile-tabs`; Select replaces it only while selecting (`profile-select` SEL-1, SEL-4) | Select's Delete bar (integration decision) |
-| AC-2.1–2.3 tab bar | P2 | `profile-tabs` P2-* | Buckets is an owner-only "coming soon" tab (Dec 1) |
+| AC-2.1–2.3 tab bar | P2 | `profile-tabs` P2-* | Buckets was an owner-only "coming soon" tab (Dec 1); now the bucket tiles, and a visitor tab with Public buckets (Phase 4 PR 2, Dec 4) |
 | AC-3.1 Connect | P2/P3, P3b (#90) | `profile-tabs`, `edit-links-strict`; visitor `profile-visitor` VP-5 | — |
 | AC-3.2 no links | P3, P9 (#100) | `profile-tabs`; `profile-visitor` VP-5 | Visitors see No links yet instead of losing the tab (Dec 3) |
 | AC-4.1–4.2 tiles | P4a | `profile-tabs` T-*; `cards` | Buckets tiles: buckets removed for now (Nov 30) |
