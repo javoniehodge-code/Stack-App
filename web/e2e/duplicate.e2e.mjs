@@ -1,0 +1,242 @@
+// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6): your own Stack's ⋯ and your
+// profile's press-and-hold sheet have Duplicate; it opens the editor with a copy ("{title} (copy)", everything else
+// the same, new pick ids), saved only once changed, published as an independent Stack; nothing of someone else's is
+// copied; no Remix anywhere.
+// Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
+// other runners. It writes only to the accounts it creates (dup.<run>.*@stack.test) and their Stacks, and removes them.
+//
+//   APP_URL API_URL MAILPIT_URL ANON_KEY TEST_DB TEST_ENV_TOKEN [SHOTS=<dir>]  node web/e2e/duplicate.e2e.mjs
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { verifyTestDatabase } from "./test-target.mjs";
+
+const refuse = (why) => {
+  console.error(`refusing to run: ${why}`);
+  process.exit(2);
+};
+const env = (k) => process.env[k] || refuse(`set ${k}`);
+const APP = env("APP_URL"), API = env("API_URL"), MAIL = env("MAILPIT_URL"), DB = env("TEST_DB"), TOKEN = env("TEST_ENV_TOKEN");
+const SHOTS = process.env.SHOTS || "";
+const RUN = Date.now().toString(36);
+
+const psql = (q, readOnly) =>
+  execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
+    encoding: "utf8",
+    env: { ...process.env, PGOPTIONS: readOnly ? "-c default_transaction_read_only=on" : "" },
+  }).trim();
+const sql = (q) => psql(q, true);
+
+for (const u of [APP, API, MAIL]) if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) refuse(`${u} isn't local`);
+verifyTestDatabase({ conn: DB, token: TOKEN, read: sql, refuse });
+if (!(await fetch(`${MAIL}/api/v1/info`).then((r) => r.ok).catch(() => false))) refuse("MAILPIT_URL isn't a Mailpit inbox");
+console.log(`target verified: ${new URL(APP).host}, database ${sql("select current_database()")}`);
+
+const created = [];
+const cleanup = () => {
+  if (created.length) psql(`delete from auth.users where email in (${created.map((e) => `'${e}'`).join(",")})`, false);
+  console.log(`cleaned up ${created.length} accounts created by this run`);
+};
+process.on("uncaughtException", (e) => {
+  console.error(e);
+  try {
+    cleanup();
+  } finally {
+    process.exit(1);
+  }
+});
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(!!ok);
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+};
+
+async function latestCode(email, after) {
+  for (let i = 0; i < 40; i++) {
+    const r = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+    const m = (r.messages || []).find((x) => new Date(x.Created).getTime() > after);
+    if (m) return ((await (await fetch(`${MAIL}/api/v1/message/${m.ID}`)).json()).Text.match(/\b(\d{6})\b/) || [])[1];
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no email for ${email}`);
+}
+async function signUp(page, tag, name) {
+  const email = `dup.${RUN}.${tag}@stack.test`;
+  created.push(email);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await page.getByLabel("Display name").fill(name);
+  await page.getByLabel("Username").fill(`d${RUN}${tag}`.slice(0, 30));
+  await page.getByText("✓ Available").waitFor();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  return sql(`select id from auth.users where email = '${email}'`);
+}
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const browser = await chromium.launch();
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const ctxO = await browser.newContext(phone);
+const page = await ctxO.newPage();
+const uidO = await signUp(page, "o", "Dana Owner");
+const handleO = sql(`select handle from public.profiles where id = '${uidO}'`);
+const shot = async (name) => SHOTS && (await page.screenshot({ path: `${SHOTS}/${name}.png` }));
+const where = () => new URL(page.url()).pathname + new URL(page.url()).search;
+
+// O's weekly Stack: everything set (description, two sections, a pick with a note, a link and tags, a theme, a
+// category, a city, Invite Only) and some engagement; plus a plain Public one for the profile's hold sheet.
+const pid = (n) => `d0c0e700-0000-4000-8000-${RUN.padStart(9, "0").slice(-9)}${String(n).padStart(3, "0")}`.replace(/[^0-9a-f-]/g, "0");
+const TITLE = `Week 12 picks ${RUN}`;
+const SID = psql(
+  `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at, theme_emoji, theme_color, categories, location, is_place)
+   values ('${uidO}', '${TITLE}', 'What I loved this week', '[{"label":"Eat","lines":[{"id":"${pid(1)}","text":"Hanky Panky","note":"Book ahead","links":[{"url":"https://example.com/hp","name":"Site"}],"tags":["$$"],"format":"num"},{"id":"${pid(2)}","text":"Baltra Bar","link":null,"format":"num"}]},{"label":"Read","lines":[{"id":"${pid(3)}","text":"Zen and the Art","link":null,"format":"num"}]}]',
+   'published', 'unlisted', 3, now(), '🍸', 'oklch(86% 0.13 85)', '{"Food & Drink"}', 'Mexico City', true) returning id`,
+  false,
+).split("\n")[0];
+const PUB = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uidO}', 'Weekly public ${RUN}', '[{"label":null,"lines":[{"id":"${pid(9)}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, now()) returning id`,
+  false,
+).split("\n")[0];
+const slugOf = (id) => sql(`select slug from public.stacks where id = '${id}'`);
+const stackUrl = (id) => `/${handleO}/${slugOf(id)}`;
+// A visitor V with a Stack of their own.
+const ctxV = await browser.newContext(phone);
+const pageV = await ctxV.newPage();
+const uidV = await signUp(pageV, "v", "Vic Visitor");
+const VID = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uidV}', 'Vic only ${RUN}', '[{"label":null,"lines":[{"id":"${pid(20)}","text":"Vic secret pick","link":null,"format":"num"}]}]', 'published', 'public', 1, now()) returning id`,
+  false,
+).split("\n")[0];
+const drafts = () => sql(`select count(*) from public.drafts where owner_id = '${uidO}'`);
+
+// ── DU-1: Duplicate on your own Stack's ⋯ and on your profile's hold sheet; not on someone else's. ──
+const du1 = {};
+await page.goto(APP + stackUrl(SID));
+await page.getByRole("heading", { level: 1, name: TITLE }).waitFor();
+await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
+du1.stackMenu = await page.getByRole("button", { name: "Duplicate" }).isVisible();
+du1.order = await page.getByRole("dialog").getByRole("button").evaluateAll((bs) => bs.slice(0, 2).map((b) => b.innerText.replace(/\s+/g, " ").trim()));
+await shot("du-1-menu");
+await page.keyboard.press("Escape");
+await page.goto(APP + "/profile");
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await page.waitForTimeout(700);
+const tile = page.locator("[data-tile-id]", { hasText: `Weekly public ${RUN}` }).first();
+await tile.scrollIntoViewIfNeeded();
+const b = await tile.boundingBox();
+await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+await page.mouse.down();
+await page.waitForTimeout(650);
+await page.mouse.up();
+const holdSheet = page.getByRole("dialog", { name: `Actions for Weekly public ${RUN}` });
+await holdSheet.waitFor();
+du1.holdRow = await holdSheet.getByRole("button", { name: /^⧉?\s*Duplicate/ }).count();
+await shot("du-1-hold");
+await page.keyboard.press("Escape");
+await pageV.goto(APP + stackUrl(PUB));
+await pageV.getByRole("heading", { level: 1 }).waitFor();
+du1.visitorMore = await pageV.getByRole("button", { name: "More options" }).count();
+du1.visitorOwnMenu = await pageV.getByRole("button", { name: "Edit, visibility and delete" }).count();
+du1.visitorDuplicate = await pageV.getByRole("button", { name: "Duplicate" }).count();
+check(
+  "DU-1. Your own Stack's ⋯ has Edit stack then Duplicate; your profile's hold sheet has Duplicate; someone else's Stack has neither",
+  du1.stackMenu && /Edit stack/.test(du1.order[0]) && /Duplicate/.test(du1.order[1]) && du1.holdRow === 1 && du1.visitorMore === 1 && du1.visitorOwnMenu === 0 && du1.visitorDuplicate === 0,
+  JSON.stringify(du1),
+);
+
+// ── DU-2, DU-3: the copy in the editor, unsaved until changed. ──
+const du2 = {};
+await page.goto(APP + stackUrl(SID));
+await page.getByRole("heading", { level: 1, name: TITLE }).waitFor();
+await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
+await page.getByRole("button", { name: "Duplicate" }).click();
+await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
+await page.waitForTimeout(1500);
+// Everything shown, typed fields included (section names and the description are fields).
+const body = (await page.locator("body").innerText()) + "\n" + (await page.locator("input, textarea").evaluateAll((els) => els.map((e) => e.value).join("\n")));
+du2.editor = {
+  at: where(),
+  title: await page.getByLabel("Title", { exact: true }).inputValue(),
+  picks: ["Hanky Panky", "Baltra Bar", "Zen and the Art", "Book ahead", "Eat", "Read"].filter((t) => !body.includes(t)),
+  description: body.includes("What I loved this week") || (await page.locator("textarea").evaluateAll((els) => els.some((e) => e.value === "What I loved this week"))),
+};
+du2.unsaved = { drafts: drafts(), at: where() };
+await shot("du-2-editor");
+// The first change: then it's a draft.
+await page.getByLabel("Title", { exact: true }).fill(`Week 13 picks ${RUN}`);
+await page.waitForURL("**/drafts/**", { timeout: 10000 }).catch(() => {});
+await page.waitForTimeout(800);
+du2.saved = { at: where(), drafts: drafts(), remix: sql(`select coalesce(remixed_from::text, 'none') from public.drafts where owner_id = '${uidO}'`) };
+check(
+  "DU-2. Duplicate opens the editor at Build with \"{title} (copy)\", the description, both sections and all three picks with their note",
+  du2.editor.at === `/new?duplicate=${SID}` && du2.editor.title === `${TITLE} (copy)` && du2.editor.picks.length === 0 && du2.editor.description,
+  JSON.stringify(du2.editor),
+);
+check(
+  "DU-3. Nothing is saved until the first change; then it's an ordinary draft at /drafts/{id} with no remix link",
+  du2.unsaved.drafts === "0" && du2.unsaved.at === `/new?duplicate=${SID}` && /^\/drafts\/[0-9a-f-]{36}/.test(du2.saved.at) && du2.saved.drafts === "1" && du2.saved.remix === "none",
+  JSON.stringify({ unsaved: du2.unsaved, saved: du2.saved }),
+);
+
+// ── DU-4: publish it: a new, independent Stack with everything copied; the original unchanged. ──
+const du4 = {};
+const before = sql(`select title || '|' || line_count || '|' || sections::text from public.stacks where id = '${SID}'`);
+psql(`insert into public.likes (user_id, stack_id) values ('${uidV}', '${SID}')`, false);
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor();
+await shot("du-4-finalize");
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+du4.live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+const NEW = sql(`select id from public.stacks where author_id = '${uidO}' and title = 'Week 13 picks ${RUN}' and status = 'published'`);
+du4.copy = sql(`select description || '|' || visibility || '|' || theme_emoji || '|' || theme_color || '|' || array_to_string(categories, ',') || '|' || location || '|' || is_place || '|' || coalesce(forked_from_id::text, 'none') || '|' || likes_count || '|' || forks_count from public.stacks where id = '${NEW}'`);
+du4.labels = sql(`select string_agg(sec->>'label', ',' order by ord) from public.stacks s, jsonb_array_elements(s.sections) with ordinality x(sec, ord) where s.id = '${NEW}'`);
+du4.newIds = sql(`select string_agg(l->>'id', ',') from public.stacks s, jsonb_array_elements(s.sections) sec, jsonb_array_elements(sec->'lines') l where s.id = '${NEW}'`).split(",");
+du4.texts = sql(`select string_agg(l->>'text' || ':' || coalesce(l->>'note', '') || ':' || coalesce(l->'links'->0->>'url', '') || ':' || coalesce(l->'tags'->>0, ''), ' | ' order by sec_ord, l_ord) from public.stacks s, jsonb_array_elements(s.sections) with ordinality sx(sec, sec_ord), jsonb_array_elements(sx.sec->'lines') with ordinality lx(l, l_ord) where s.id = '${NEW}'`);
+du4.original = { same: sql(`select title || '|' || line_count || '|' || sections::text from public.stacks where id = '${SID}'`) === before, likes: sql(`select likes_count from public.stacks where id = '${SID}'`), slugs: slugOf(NEW) !== slugOf(SID) };
+const oldIds = [pid(1), pid(2), pid(3)];
+check(
+  "DU-4. Publishing the copy makes a new Stack with its own address: same description, Invite Only, theme, category, city, sections and picks (note, link, tag), new pick ids, no remix link and no counts carried over; the original is unchanged and keeps its like",
+  du4.live && !!NEW && du4.copy === `What I loved this week|unlisted|🍸|oklch(86% 0.13 85)|Food & Drink|Mexico City|true|none|0|0` &&
+    du4.texts === "Hanky Panky:Book ahead:https://example.com/hp:$$ | Baltra Bar::: | Zen and the Art:::" && du4.labels === "Eat,Read" && du4.newIds.length === 3 && du4.newIds.every((x) => /^[0-9a-f-]{36}$/.test(x) && !oldIds.includes(x)) &&
+    du4.original.same && du4.original.likes === "1" && du4.original.slugs,
+  JSON.stringify(du4),
+);
+
+// ── DU-5: someone else's Stack in the address copies nothing; signed out, nothing either. ──
+const du5 = {};
+await page.goto(APP + `/new?duplicate=${VID}`);
+await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
+await page.waitForTimeout(800);
+du5.other = { title: await page.getByLabel("Title", { exact: true }).inputValue(), leaked: (await page.locator("body").innerText()).includes("Vic secret pick") };
+const html = await (await ctxV.request.get(APP + `/new?duplicate=${SID}`)).text();
+du5.otherAccountHtml = ["What I loved this week", "Hanky Panky", TITLE].filter((t) => html.includes(t));
+const ctxS = await browser.newContext(phone);
+const pageS = await ctxS.newPage();
+const htmlS = await (await ctxS.request.get(APP + `/new?duplicate=${SID}`)).text();
+du5.signedOutHtml = ["What I loved this week", "Hanky Panky", TITLE].filter((t) => htmlS.includes(t));
+await ctxS.close();
+check(
+  "DU-5. Duplicating someone else's Stack by its address opens a blank new Stack with nothing of theirs; another account or a signed-out visitor gets nothing of yours",
+  du5.other.title === "" && !du5.other.leaked && du5.otherAccountHtml.length === 0 && du5.signedOutHtml.length === 0,
+  JSON.stringify(du5),
+);
+
+// ── DU-6: no Remix anywhere. ──
+await page.goto(APP + stackUrl(PUB));
+await page.getByRole("heading", { level: 1 }).waitFor();
+await pageV.goto(APP + stackUrl(PUB));
+await pageV.getByRole("heading", { level: 1 }).waitFor();
+const du6 = { own: await page.getByRole("button", { name: /^Remix/ }).count(), other: await pageV.getByRole("button", { name: /^Remix/ }).count(), coming: await pageV.getByText("Remixing is coming soon.").count() };
+check("DU-6. No Remix button on your own Stack or someone else's", du6.own === 0 && du6.other === 0 && du6.coming === 0, JSON.stringify(du6));
+
+await browser.close();
+cleanup();
+const passed = results.filter(Boolean).length;
+console.log(`\n${passed}/${results.length} passed`);
+process.exit(passed === results.length ? 0 : 1);

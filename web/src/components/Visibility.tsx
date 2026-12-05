@@ -1,5 +1,6 @@
 "use client";
 
+import { duplicatePath } from "@/lib/links";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { setVisibility, useVisibility } from "@/lib/store";
@@ -75,7 +76,8 @@ export function EditIcon({ size = 13, color = "var(--accent)" }: { size?: number
 
 /**
  * "Who can see this stack?" with the three options and, for published stacks, a two-tap Delete.
- * With `onEdit` (your own Stack's ⋯ on its page) the stack's title and an Edit stack button come first.
+ * With `onEdit` (your own Stack's ⋯ on its page) the stack's title and an Edit stack button come first, with
+ * Duplicate (`onDuplicate`) under it.
  */
 export function VisibilitySheet({
   title,
@@ -85,6 +87,7 @@ export function VisibilitySheet({
   onClose,
   onDelete,
   onEdit,
+  onDuplicate,
 }: {
   title: string;
   value: Visibility;
@@ -93,6 +96,8 @@ export function VisibilitySheet({
   onClose: () => void;
   onDelete?: () => Promise<boolean>;
   onEdit?: () => void;
+  /** A copy of it in the editor (Dec 5: Duplicate replaces Remix). */
+  onDuplicate?: () => void;
 }) {
   const [armed, setArmed] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -118,6 +123,12 @@ export function VisibilitySheet({
               <EditIcon size={16} color="currentColor" />
               Edit stack
             </button>
+            {onDuplicate && (
+              <button type="button" className={v.duplicate} onClick={onDuplicate}>
+                <span aria-hidden>⧉</span>
+                Duplicate
+              </button>
+            )}
             <div className={v.divider} />
           </>
         )}
@@ -224,6 +235,7 @@ export function useVisibilityEditor(onDeleted: (id: string) => void) {
       onClose={() => setTarget(null)}
       onDelete={remove}
       onEdit={target.edit ? () => router.push(`/create?edit=${target.stack.id}`) : undefined}
+      onDuplicate={target.edit ? () => router.push(duplicatePath(target.stack.id)) : undefined}
     />
   );
   return {

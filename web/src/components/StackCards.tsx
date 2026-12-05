@@ -62,7 +62,7 @@ export function ActionRow({ stack, extra, shareLabel }: { stack: Stack; extra?: 
 }
 
 /**
- * The action bar's buttons (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · [Remix] · Share, with counts on all but Share (the
+ * The action bar's buttons (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · Share, with counts on all but Share (the
  * curved arrow, no word). The feed card lays them out evenly in its bar; the Stack page puts them in its own bar,
  * with Remix (`remix`) before Share. 💬 opens the comments (`comments.onOpen`).
  */
@@ -70,7 +70,6 @@ export function StackBarButtons({
   stack,
   comments,
   commentButton,
-  remix,
   onPrivateShare,
   onSave,
 }: {
@@ -78,7 +77,6 @@ export function StackBarButtons({
   comments: { count: number; onOpen: () => void; open?: boolean };
   /** The 💬 button, where focus goes back to when the comments close. */
   commentButton?: React.Ref<HTMLButtonElement>;
-  remix?: React.ReactNode;
   /** Your own Private Stack: Share asks you to change who can see it instead (the Stack page's visibility prompt). */
   onPrivateShare?: () => void;
   /** The Stack page: Save asks first (Save Stack / Choose picks, Phase 4); the feed card saves at once. */
@@ -123,7 +121,6 @@ export function StackBarButtons({
           </span>
         )}
       />
-      {remix}
       <ShareButton stack={stack} className={s.barShare} size={18} onPrivate={onPrivateShare} />
     </>
   );

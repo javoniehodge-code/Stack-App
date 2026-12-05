@@ -125,6 +125,8 @@ Source P-n IDs are retained for handoff traceability. The order below repairs mi
 
 ### P1b — Complete settings dependencies
 
+**Retired Dec 5 (owner):** Remix was replaced by Duplicate (party-mode-build-plan.md › Task 14), so the "Allow others to remix your stacks" switch is gone from the menu. The column (`profiles.allow_remix`) and its trigger stay in the database, unused by the app.
+
 **Outcome:** every menu row shown in screenshot 24 reaches a working destination and reflects persisted settings. Deliver separate outcomes as needed for Notifications with a real summary, the remix-permission switch with server enforcement, Help/Terms and report dependencies for P9. Reuse implementations if they have since landed. The export's weekly-email sample is not a default value to hard-code.
 
 **Checks:** AC-1.2–1.3 and existing functional-spec settings/remix/report contracts. Test another account cannot change preferences and disabled remix is enforced through the real server path. Mark broader product dependencies explicitly if unavailable; do not silently hide required rows and call the full menu delivered. Sending emails, enabling push and preparing legal content follow their own existing product decisions.

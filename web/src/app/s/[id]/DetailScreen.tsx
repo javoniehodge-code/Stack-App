@@ -130,8 +130,8 @@ export default function DetailScreen({
     </div>
   );
 
-  // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share, with Remix before Share (not on your own Stack,
-  // nor when its author turned off "Allow others to remix your stacks", P1b). 💬 opens the comments sheet.
+  // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
+  // on your own Stack's ⋯). 💬 opens the comments sheet.
   const footer = bk.selectBar ?? (
     <StackBarButtons
       stack={stack}
@@ -139,22 +139,6 @@ export default function DetailScreen({
       onSave={bk.openSave}
       // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
       onPrivateShare={mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined}
-      remix={
-        !mine &&
-        stack.author.allow_remix !== false && (
-          <button className={s.remix} onClick={() => toast("Remixing is coming soon.")} aria-label={`Remix, ${stack.forks_count}`}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M4 7h4l8 10h4" />
-              <path d="M17 14l3 3-3 3" />
-              <path d="M4 17h4l2-2.5" />
-              <path d="M14 9.5L16 7h4" />
-              <path d="M17 4l3 3-3 3" />
-            </svg>
-            Remix
-            {stack.forks_count > 0 && <span className={s.remixCount}>{stack.forks_count}</span>}
-          </button>
-        )
-      }
     />
   );
 

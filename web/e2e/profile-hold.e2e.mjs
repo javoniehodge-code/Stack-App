@@ -215,12 +215,12 @@ await page.keyboard.press("Escape");
 await page.waitForTimeout(300);
 h2.focusBack = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
 const want2 = {
-  pinned: ["Move Drag it among your pinned stacks", "📌 Unpin", "↗ Share", "🗑️ Delete stack", "Cancel"],
-  unpinned: ["Move Only pinned stacks can be moved. The rest go by date.", "📌 Pin to top Up to 3 pinned stacks", "↗ Share", "🗑️ Delete stack", "Cancel"],
-  hidden: ["Move Only pinned stacks can be moved. The rest go by date.", "↗ Share", "🗑️ Delete stack", "Cancel"],
+  pinned: ["Move Drag it among your pinned stacks", "📌 Unpin", "↗ Share", "⧉ Duplicate Start a new stack from a copy of this one", "🗑️ Delete stack", "Cancel"],
+  unpinned: ["Move Only pinned stacks can be moved. The rest go by date.", "📌 Pin to top Up to 3 pinned stacks", "↗ Share", "⧉ Duplicate Start a new stack from a copy of this one", "🗑️ Delete stack", "Cancel"],
+  hidden: ["Move Only pinned stacks can be moved. The rest go by date.", "↗ Share", "⧉ Duplicate Start a new stack from a copy of this one", "🗑️ Delete stack", "Cancel"],
 };
 check(
-  "H-2. Sheet rows: pinned Move, Unpin, Share, Delete stack; unpinned Public Move (faded, with its note, does nothing) and Pin to top (Up to 3 pinned stacks); Private and Invite Only have no Pin row; Cancel, the backdrop, Escape and Back close it; focus returns to the tile",
+  "H-2. Sheet rows: pinned Move, Unpin, Share, Duplicate (Dec 5), Delete stack; unpinned Public Move (faded, with its note, does nothing) and Pin to top (Up to 3 pinned stacks); Private and Invite Only have no Pin row; Cancel, the backdrop, Escape and Back close it; focus returns to the tile",
   same(h2.pinned, want2.pinned) && same(h2.unpinned, want2.unpinned) && same(h2.private, want2.hidden) && same(h2.invite, want2.hidden) &&
     h2.pinnedMeta && h2.privateMeta && h2.inviteMeta && h2.moveOff && h2.moveNothing && h2.cancel && h2.backdrop && h2.back && h2.focusBack === `IO ${RUN}`,
   JSON.stringify(h2),

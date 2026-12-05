@@ -1,5 +1,6 @@
 "use client";
 
+import { duplicatePath } from "@/lib/links";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
@@ -338,6 +339,7 @@ export default function MyStacks({
           onPin={() => pin(hold, true)}
           onUnpin={() => pin(hold, false)}
           onShare={() => share(hold)}
+          onDuplicate={() => router.push(duplicatePath(hold.id))}
           onDelete={() => setConfirm(hold)}
         />
       )}

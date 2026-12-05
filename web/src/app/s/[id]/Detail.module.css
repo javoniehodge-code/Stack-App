@@ -22,26 +22,6 @@
   flex-shrink: 0;
 }
 
-/* Remix in the bottom bar: a yellow pill with the count. */
-.remix {
-  height: 34px;
-  margin-left: 4px;
-  padding: 0 11px 0 9px;
-  border-radius: 999px;
-  background: oklch(92% 0.17 100);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 2px 2px 0 oklch(22% 0.04 300);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: oklch(22% 0.04 300);
-}
-.remixCount {
-  font-weight: 700;
-  color: oklch(35% 0.04 300);
-}
 
 
 

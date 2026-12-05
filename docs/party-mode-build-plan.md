@@ -67,7 +67,18 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **13. Share update — retired Nov 29.** Do not implement this task. The v4 decision removes its editor actions, note, cooldown, banners and edit-driven feed/profile resurfacing. V8–V9 retire reachable paths while preserving stored history and prior ordering.
 
-**14. Remix an eligible Stack.** Respect the creator’s toggle on the server. Copy supported fields into an independent draft with a freshly suggested theme and attribution. Count and notify only after publishing. Verify blocked, disabled and inaccessible originals cannot be remixed and attribution does not leak a source the viewer cannot open.
+**14. Remix an eligible Stack — replaced Dec 5 by Duplicate (owner).** Do not build Remix. Instead you can duplicate your own Stacks, so a weekly collection doesn't start from scratch. The Remix button ("coming soon") and the "Allow others to remix your stacks" switch go; earlier remix data in the database is left as it is. (The earlier wording, for the record: Respect the creator’s toggle on the server. Copy supported fields into an independent draft with a freshly suggested theme and attribution. Count and notify only after publishing. Verify blocked, disabled and inaccessible originals cannot be remixed and attribution does not leak a source the viewer cannot open.)
+
+**Duplicate, Dec 5: decisions and checks (written before coding; agreed with the owner).** Your own Stacks only. A duplicate copies everything: title (as "{title} (copy)", kept within 60), description, sections, picks with their notes, links and tags, theme, categories, city and who can see it; the picks get new ids, so the copy and the original are separate picks (buckets included). It's independent: no "duplicated from" line, no link back, and the original's likes, saves, comments, reposts and counts stay with it. No database change.
+- DU-1: your own Stack's ⋯ on its page has Duplicate under Edit stack; your profile's press-and-hold sheet has Duplicate (Stacks list, Public or Private & Invite Only). Neither shows on someone else's Stack.
+- DU-2: Duplicate opens the editor at Build with the copy: "{title} (copy)", the same description, sections, picks, notes, links and tags, and in Finalize the same theme, categories, city and who can see it.
+- DU-3: nothing is saved until the first change (no draft appears, the original untouched); after a change it's an ordinary draft in Drafts at /drafts/{id}.
+- DU-4: publishing it makes a new Stack with its own address; the original is unchanged (title, picks, counts); the copy has no remix link, no counts carried over, and its picks have new ids.
+- DU-5: someone else's Stack id in the duplicate address opens a blank new Stack (nothing of theirs is copied); signed out, it asks to sign in like New.
+- DU-6: the Remix button is gone from every Stack page (yours and others'), and the profile ⋯ menu has no "Allow others to remix your stacks"; Privacy keeps Show stack and follower counts and Blocked accounts.
+- DU-7 (phone): Duplicate from the Stack page and from a profile tile, then rename and publish, on a phone.
+
+**Status: built Dec 5 (branch `duplicate-stack`, no database change).** `duplicate.e2e.mjs` 6/6 twice (DU-1 to DU-6); `profile-menu` 17/17 (the switch checks now use Show stack and follower counts; DU-6 there too), `profile-hold` 9/9, `profile-tabs` 47/47, `profile-select` 7/7, `profile-pins` 5/5, `picks` 44/44, `feed-actions` 8/8, `stack-page` 9/9, `edit-publish` 14/14, `back` 16/16. Found on the way: with the taller hold sheet, the finger lifting after a touch hold landed on Pin to top and pinned the Stack (`profile-hold` H-1 caught it); the hold sheet now ignores taps for its first 450 ms. Phone check (DU-7) pending.
 
 ## Phase 4 · Bucket list — back Dec 4
 

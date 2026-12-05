@@ -27,8 +27,6 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
   const toast = useToast();
   const { viewer, setViewer } = useAuth();
   const [open, setOpen] = useState(false);
-  // "Allow others to remix your stacks": on unless you turned it off (P1b).
-  const [remix, setRemix] = useState(profile.allow_remix !== false);
   // "Show stack and follower counts": off unless you turned it on (P1c). Off hides all three counts from everyone.
   const [counts, setCounts] = useState(!!profile.show_follow_counts);
   const saving = useRef(false);
@@ -116,7 +114,7 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
    * Turns one of the Privacy switches on or off (remixing of your Stacks, or the counts on your profile); a failed
    * save puts the switch back, and a save that finishes after Log out or another account is ignored.
    */
-  async function toggleSetting(field: "allow_remix" | "show_follow_counts", now: boolean, set: (v: boolean) => void) {
+  async function toggleSetting(field: "show_follow_counts", now: boolean, set: (v: boolean) => void) {
     if (saving.current) return;
     saving.current = true;
     setSwitchError(false);
@@ -192,15 +190,6 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
             </div>
             <div className={m.groupLabel}>Privacy</div>
             <div className={m.group}>
-              <button type="button" role="switch" aria-checked={remix} className={m.row} onClick={() => toggleSetting("allow_remix", remix, setRemix)}>
-                <span className={m.icon} aria-hidden>
-                  🔁
-                </span>
-                <span className={m.label}>Allow others to remix your stacks</span>
-                <span className={m.switch} data-on={remix} aria-hidden>
-                  <span className={m.knob} />
-                </span>
-              </button>
               <button type="button" role="switch" aria-checked={counts} className={m.row} onClick={() => toggleSetting("show_follow_counts", counts, setCounts)}>
                 <span className={m.icon} aria-hidden>
                   🔢
