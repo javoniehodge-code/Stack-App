@@ -175,8 +175,13 @@ export default function BucketEditor({
       toast("Bucket deleted. Its picks moved to Unsorted.");
       router.replace("/profile?tab=buckets");
     };
-    // Closed while it was on its way: the bucket is gone all the same, so leave its page (without touching history).
-    if (!open.current) return void (!error && gone());
+    // Closed while it was on its way: the bucket is gone all the same. Leave its page only if that's still where you
+    // are (without touching history); a page you've opened since stays as it is.
+    if (!open.current) {
+      const here = decodeURIComponent(window.location.pathname).toLowerCase().replace(/\/+$/, "");
+      if (!error && here === bucketPath(handle, bucket.slug)) gone();
+      return;
+    }
     setBusy(false);
     if (error) return setError("Couldn't delete the bucket. Try again.");
     close(gone);

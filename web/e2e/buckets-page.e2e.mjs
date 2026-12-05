@@ -541,6 +541,64 @@ check(
   JSON.stringify(bp8c),
 );
 
+// ── BP-9b: a Delete still on its way when the sheet closes: only the bucket's own page is left for Profile. ──
+const bp9b = {};
+let releaseDelete = () => {};
+let holdDelete = false;
+let deleteSeen = false;
+await pageO.route("**/rest/v1/rpc/delete_bucket", async (route) => {
+  if (!holdDelete) return route.continue();
+  holdDelete = false;
+  deleteSeen = true;
+  await new Promise((r) => (releaseDelete = r));
+  await route.continue();
+});
+const lateDelete = async (slug, then) => {
+  await pageO.goto(APP + `/${handleO}/buckets/${slug}`);
+  await pageO.getByRole("heading", { level: 1 }).waitFor();
+  const d = await openEdit();
+  await d.getByRole("button", { name: "Delete bucket" }).click();
+  holdDelete = true;
+  deleteSeen = false;
+  await d.getByRole("button", { name: "Tap again to delete" }).click();
+  for (let i = 0; i < 50 && !deleteSeen; i++) await pageO.waitForTimeout(100);
+  await pageO.goBack();
+  await d.waitFor({ state: "detached" });
+  await then();
+  const before = where(pageO);
+  const settled = pageO.waitForResponse((r) => r.url().includes("/rest/v1/rpc/delete_bucket"), { timeout: 10000 });
+  releaseDelete();
+  const status = (await settled).status();
+  await pageO.waitForTimeout(1500);
+  return { held: deleteSeen, status, before, after: where(pageO), rows: sql(`select count(*) from public.buckets where owner_id = '${uidO}' and slug = '${slug}'`) };
+};
+try {
+  asOwner(`select public.create_bucket('Late delete one', '⭐', '${THEME[0]}')`);
+  asOwner(`select public.create_bucket('Late delete two', '⭐', '${THEME[0]}')`);
+  // Moved on inside the app (the owner link, then Explore) while it was on its way: that page stays.
+  bp9b.away = await lateDelete("late-delete-one", async () => {
+    await pageO.getByRole("link", { name: new RegExp(`@${handleO}`) }).click();
+    await pageO.waitForURL("**/profile");
+    await pageO.getByRole("link", { name: /^Explore/ }).click();
+    await pageO.waitForURL("**/explore");
+  });
+  bp9b.awayExplore = await pageO.getByRole("link", { name: /^Explore/ }).getAttribute("aria-current");
+  // Still on the bucket's page: it leaves for Profile › Buckets as before.
+  bp9b.stayed = await lateDelete("late-delete-two", async () => {});
+} catch (e) {
+  bp9b.error = String(e.message || e).split("\n")[0];
+  releaseDelete();
+}
+await pageO.unroute("**/rest/v1/rpc/delete_bucket");
+await pageO.goto(APP + mexPath);
+await pageO.getByRole("heading", { level: 1 }).waitFor();
+check(
+  "BP-9b. A Delete still on its way when Edit bucket closes deletes the bucket all the same; a page opened since (Explore) stays open; still on the bucket's page, it lands on Profile › Buckets",
+  !bp9b.error && bp9b.away.held && bp9b.away.status === 200 && bp9b.away.rows === "0" && bp9b.away.before === "/explore" && bp9b.away.after === "/explore" &&
+    bp9b.stayed.held && bp9b.stayed.status === 200 && bp9b.stayed.rows === "0" && bp9b.stayed.before === `/${handleO}/buckets/late-delete-two` && bp9b.stayed.after === "/profile?tab=buckets",
+  JSON.stringify(bp9b),
+);
+
 // ── BP-9: Delete bucket moves its items to Unsorted, which shows as a tile. ──
 const bp9 = {};
 ed = await openEdit();
