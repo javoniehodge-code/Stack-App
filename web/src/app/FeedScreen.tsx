@@ -10,6 +10,8 @@ import { PAGE_SIZE, fetchFeed } from "@/lib/queries";
 import { useVisibilityLookup } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { FeedItem, Stack } from "@/lib/types";
+import type { BucketTile } from "@/lib/buckets";
+import HomeBuckets, { useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
 
 type Tab = "forYou" | "following";
@@ -38,8 +40,12 @@ function rememberPlace(p: Saved) {
   place = p;
 }
 
-export default function FeedScreen({ initial, following = [] }: { initial: Stack[]; following?: string[] }) {
+export default function FeedScreen({ initial, following = [], buckets = [] }: { initial: Stack[]; following?: string[]; buckets?: BucketTile[] }) {
   const { viewer } = useAuth();
+  // Your bucket list above the feed (Phase 4, PR 4; signed out there's none, Q-2). "✅ N done" swaps the tiles for
+  // the done history.
+  const home = useHomeBuckets(viewer?.id ?? null, buckets);
+  const [showDone, setShowDone] = useState(false);
   // Who the viewer follows when the page loaded (Follow on a card updates it from there). A card's Follow is for its
   // author, who for a repost in Following may be someone the viewer doesn't follow.
   const followed = new Set(following);
@@ -53,7 +59,6 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     if (restored.feeds[restored.tab] === null) return { ...restored.feeds, [restored.tab]: { stacks: [], page: 0, done: false, loading: true } };
     return restored.feeds;
   });
-  const [menuOpen, setMenuOpen] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Server data changes when the viewer signs in or out (router.refresh): the feed starts over. When it changes for
@@ -145,7 +150,6 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
   }, [restored]);
 
   function selectTab(t: Tab) {
-    setMenuOpen(false);
     if (t === tab) return;
     setTab(t);
     window.scrollTo({ top: 0 });
@@ -165,24 +169,6 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed, tab]);
 
-  // Escape closes the For you / Following menu.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
-
-  const option = (t: Tab, label: string) => (
-    <button role="menuitemradio" aria-checked={tab === t} className={s.menuItem} onClick={() => selectTab(t)}>
-      {label}
-      {tab === t && (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
-      )}
-    </button>
-  );
   const shown = feed?.stacks.filter((st) => visOf(st) === "public") ?? [];
   const empty = feed && !feed.loading && shown.length === 0;
 
@@ -191,25 +177,26 @@ export default function FeedScreen({ initial, following = [] }: { initial: Stack
       <header className={s.header}>
         <div className={s.bar}>
           <h1 className={s.wordmark}>
-            stack<span className={s.dot}>.</span>
+            stack<span className={s.party} aria-hidden>🎉</span>
           </h1>
-          <div className={s.picker}>
-            <button className={s.pill} onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen}>
-              {tab === "following" ? "Following" : "For you"}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted-66)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={menuOpen ? s.chevronOpen : s.chevron}>
-                <path d="M6 9.5l6 6 6-6" />
-              </svg>
+          {viewer && (
+            <button type="button" className={s.donePill} onClick={() => setShowDone((d) => !d)} aria-pressed={showDone}>
+              <span aria-hidden>✅</span> {showDone ? "Buckets" : `${home.totals.done} done`}
             </button>
-            {menuOpen && (
-              <div className={s.menu} role="menu" aria-label="Feed">
-                {option("forYou", "For you")}
-                {option("following", "Following")}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </header>
-      {menuOpen && <div className={s.menuScrim} onClick={() => setMenuOpen(false)} aria-hidden />}
+      {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} done={showDone} reload={home.reload} />}
+      <div className={s.stacksHead}>
+        <h2 className={s.stacksTitle}>Stacks</h2>
+        <div className={s.toggle} role="tablist" aria-label="Feed">
+          {(["forYou", "following"] as const).map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t} className={s.toggleBtn} onClick={() => selectTab(t)}>
+              {t === "forYou" ? "For you" : "Following"}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {empty ? (
         <div className={s.empty}>

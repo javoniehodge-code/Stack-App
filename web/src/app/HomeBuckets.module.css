@@ -1,0 +1,175 @@
+/* Home's bucket list (handoff § 3, screens 01–03). Ink oklch(22% 0.04 300), muted oklch(41.5% 0.035 300). */
+.section {
+  padding: 18px 20px 6px;
+}
+.title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: oklch(15% 0.05 300);
+}
+.counts {
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: oklch(41.5% 0.035 300);
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 14px;
+}
+.bar {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: oklch(80% 0.2 145);
+  transition: width 200ms ease;
+}
+.ratio {
+  font-size: 13px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  white-space: nowrap;
+}
+.howTo {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: 2px dashed oklch(55% 0.04 300);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: oklch(35% 0.035 300);
+}
+.note {
+  min-height: 44px;
+  padding: 14px 4px;
+  font-size: 13.5px;
+  color: oklch(41.5% 0.035 300);
+}
+.retry {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The done history (screen 03). */
+.doneCard {
+  margin-top: 4px;
+  padding: 4px 14px 8px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 22px;
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+}
+.month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 4px;
+}
+.monthPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: oklch(92% 0.09 150);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: oklch(25% 0.06 150);
+}
+.monthCount {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: oklch(41.5% 0.035 300);
+}
+.doneList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.doneRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 6px 0;
+}
+.doneRow + .doneRow {
+  border-top: 1px solid oklch(92% 0.02 95);
+}
+.tick {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(80% 0.2 145);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: oklch(22% 0.04 300);
+  cursor: pointer;
+}
+.doneEmoji {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  background: oklch(93% 0.03 95);
+}
+.doneText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.doneHead,
+.doneSub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.doneHead {
+  font-size: 14px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.doneSub {
+  font-size: 12px;
+  color: oklch(41.5% 0.035 300);
+}
+.date {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: oklch(94% 0.03 90);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: oklch(30% 0.04 300);
+}
+.remove {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: oklch(41.5% 0.035 300);
+  cursor: pointer;
+}

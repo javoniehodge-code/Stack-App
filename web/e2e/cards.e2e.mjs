@@ -118,8 +118,7 @@ const follows = (who, whom) => sql(`select count(*) from public.follows where fo
 psql(`insert into public.follows (follower_id, followee_id) values ('${uidB}', '${uidC}')`, false);
 psql(`insert into public.reposts (user_id, stack_id) values ('${uidC}', '${themedId}')`, false);
 await page.goto(APP + "/");
-await page.getByRole("button", { name: /For you/ }).click();
-await page.getByRole("menuitemradio", { name: "Following" }).click();
+await page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { name: "Following" }).click();
 const rp = page.locator("div").filter({ has: page.getByText("Cards C reposted") }).locator("article").filter({ has: page.getByText(`${W} in Mexico City`, { exact: true }) }).first();
 await rp.waitFor({ timeout: 15000 });
 const rpFollow = rp.locator("[class*=pmAuthorRow]").getByRole("button");
@@ -344,8 +343,7 @@ check(
 // Stacks there (new theme emoji) and Publish: the Published screen. Back on the feed, the Stack is where it was in For
 // you (an edit doesn't move it), its card shows the new emoji, and Following has the same Stacks.
 const pickFeed = async (name) => {
-  await page.locator("header button[aria-haspopup=menu]").click();
-  await page.getByRole("menuitemradio", { name }).click();
+  await page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { name }).click();
   await page.waitForTimeout(300);
 };
 const loadPastFirstPage = async () => {
@@ -384,7 +382,7 @@ for (let i = 0; i < 40 && !newEmoji; i++) {
   newEmoji = /🎨\s*3 picks/.test((await mine.locator("[class*=pmBand]").first().innerText().catch(() => "")).replace(/\s+/g, " "));
   if (!newEmoji) await page.waitForTimeout(250);
 }
-const after14 = { feed: (await page.locator("header button[aria-haspopup=menu]").innerText()).trim(), cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };
+const after14 = { feed: (await page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { selected: true }).innerText()).trim(), cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };
 await pickFeed("Following");
 await loadPastFirstPage();
 const followingAfter = await feedCards.count();
@@ -412,7 +410,7 @@ await page.goBack();
 await page.waitForURL((u) => u.pathname === "/");
 await page.waitForTimeout(500);
 const falselyEmpty = await page.getByText("Nothing here yet").isVisible().catch(() => false);
-const feed15 = (await page.locator("header button[aria-haspopup=menu]").innerText()).trim();
+const feed15 = (await page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { selected: true }).innerText()).trim();
 await feedCards.first().waitFor({ timeout: 15000 }).catch(() => {});
 const cards15 = await feedCards.count();
 const emptyAfter = await page.getByText("Nothing here yet").isVisible().catch(() => false);

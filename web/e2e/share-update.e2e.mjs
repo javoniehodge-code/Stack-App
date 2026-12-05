@@ -141,8 +141,7 @@ async function forYou(pg) {
 }
 async function following(pg) {
   await pg.goto(APP + "/");
-  await pg.getByRole("button", { name: /For you/ }).click();
-  await pg.getByRole("menuitemradio", { name: "Following" }).click();
+  await pg.getByRole("tablist", { name: "Feed" }).getByRole("tab", { name: "Following" }).click();
   await pg.getByText("V9 C reposted").first().waitFor({ timeout: 15000 });
   await waitForAll(pg);
   // Which card carries the repost line: Alpha's.

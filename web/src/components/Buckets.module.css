@@ -724,3 +724,30 @@ button.tick {
   color: oklch(52% 0.2 25);
   cursor: pointer;
 }
+
+/* ── Home's row of tiles (§ 3, screens 01, 02): 112 px, one row, scrolls sideways edge to edge with snap. ── */
+.row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 24px;
+  padding: 4px 24px 8px;
+  margin-inline: -20px;
+  scrollbar-width: none;
+}
+.row::-webkit-scrollbar {
+  display: none;
+}
+.rowCell {
+  flex: 0 0 112px;
+  width: 112px;
+  scroll-snap-align: start;
+  display: flex;
+}
+.rowCell > .tile,
+.rowCell > .newTile {
+  width: 112px;
+  height: 112px;
+}
