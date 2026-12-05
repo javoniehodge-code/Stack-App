@@ -1,7 +1,8 @@
 // Buckets, PR 4 (docs/party-mode-build-plan.md › Phase 4, checks HM-1 to HM-7): Home's bucket list. The usual
 // wordmark and no done button (owner, Dec 5), "✅ Bucket list" with its counts and progress bar, one sideways row of
 // tiles with New bucket last, the how-to box with no buckets, the counts after ticking on a bucket page, "Stacks" with
-// the For you | Following toggle, and nothing of it signed out. (HM-4, the done history, was dropped with the button.)
+// the For you | Following toggle, nothing of it signed out, and nothing of another account's after switching (HM-9).
+// (HM-4, the done history, was dropped with the button.)
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (home.<run>.*@stack.test) and their Stacks, and removes them.
 //
@@ -210,6 +211,91 @@ check(
   "HM-7. Signed out: the usual wordmark and no bucket section; \"Stacks\" with For you | Following stays",
   hm7.wordmark === "stack." && hm7.headerButtons === 0 && hm7.title === 0 && hm7.counts === null && hm7.howTo === 0 && hm7.tiles.length === 0 && JSON.stringify(hm7.feedTabs) === '["For you","Following"]',
   JSON.stringify(hm7),
+);
+
+// ── HM-9: switching accounts on an open Home, with A's request held and B's first one failing: nothing of A's
+// buckets or counts shows for B, and B's own bucket does. ──
+const hm9 = {};
+const uidV = sql(`select id from public.profiles where handle = '${`h${RUN}v`.slice(0, 30)}'`);
+psql(`begin; set local "request.jwt.claims" = '{"sub":"${uidV}","role":"authenticated"}'; set local role authenticated; select public.create_bucket('Bravo ${RUN}', '⭐', 'oklch(84% 0.09 260)'); commit;`, false);
+const aNames = ["Mexico City trip", "Tokyo eats", "2026 Concerts"];
+await home(pageO);
+hm9.aCounts = (await view(pageO)).counts;
+let releaseA = () => {};
+const seen = { aHeld: 0, bFailed: 0 };
+let holdA = true;
+let failB = 1;
+await ctxO.route("**/rest/v1/rpc/bucket_tiles", async (route) => {
+  const owner = JSON.parse(route.request().postData() || "{}").p_owner;
+  if (owner === uidO && holdA) {
+    holdA = false;
+    seen.aHeld++;
+    await new Promise((r) => (releaseA = r));
+    return route.continue().catch(() => {});
+  }
+  if (owner === uidV && failB > 0) {
+    failB--;
+    seen.bFailed++;
+    return route.fulfill({ status: 500, contentType: "application/json", body: '{"code":"XX000","message":"forced by the test"}' });
+  }
+  return route.continue();
+});
+try {
+  // A's Home reads its tiles again (Explore, then Home): that request is held.
+  const nav = pageO.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: /^Explore/ }).click();
+  await pageO.waitForURL("**/explore");
+  await nav.getByRole("link", { name: /^Home/ }).click();
+  await pageO.getByRole("heading", { level: 2, name: "Stacks" }).waitFor();
+  for (let i = 0; i < 50 && !seen.aHeld; i++) await pageO.waitForTimeout(100);
+  // A logs out in another tab; this Home stays open and follows.
+  const tab2 = await ctxO.newPage();
+  await tab2.goto(APP + "/profile");
+  await tab2.getByRole("button", { name: "Profile menu" }).click();
+  await tab2.getByRole("button", { name: "Log out" }).click();
+  await pageO.getByRole("heading", { level: 2, name: /Bucket list/ }).waitFor({ state: "detached", timeout: 10000 });
+  hm9.signedOutHere = true;
+  // From here on, nothing of A's may show on this page.
+  const sightings = [];
+  let watching = true;
+  const watch = (async () => {
+    while (watching) {
+      const text = await pageO.evaluate(() => document.body.innerText).catch(() => "");
+      for (const x of [...aNames, hm9.aCounts]) if (text.includes(x)) sightings.push(x);
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  })();
+  // B signs in on this same page (Save on a card asks first).
+  await pageO.locator("article").first().getByRole("button", { name: "Save", exact: true }).click();
+  await pageO.getByRole("button", { name: "Continue with email" }).click();
+  const emailV = `home.${RUN}.v@stack.test`;
+  await pageO.getByLabel("Email address").fill(emailV);
+  const after = Date.now() - 1000;
+  await pageO.getByRole("button", { name: "Send code" }).click();
+  await pageO.getByLabel("6-digit code").fill(await latestCode(emailV, after));
+  await pageO.getByRole("heading", { level: 2, name: /Bucket list/ }).waitFor({ timeout: 10000 });
+  await pageO.getByRole("list", { name: "Your buckets" }).getByRole("link", { name: new RegExp(`^Bravo ${RUN}`) }).waitFor({ timeout: 10000 }).catch(() => {});
+  // A's held answer arrives now, late.
+  const late = pageO.waitForResponse((r) => r.url().includes("/rest/v1/rpc/bucket_tiles") && JSON.parse(r.request().postData() || "{}").p_owner === uidO, { timeout: 10000 }).catch(() => null);
+  releaseA();
+  hm9.lateStatus = (await late)?.status() ?? null;
+  await pageO.waitForTimeout(1500);
+  watching = false;
+  await watch;
+  hm9.sightings = [...new Set(sightings)];
+  hm9.after = await view(pageO);
+  hm9.seen = seen;
+  await shot(pageO, "hm-9-switched");
+} catch (e) {
+  hm9.error = String(e.message || e).split("\n")[0];
+  releaseA();
+}
+await ctxO.unroute("**/rest/v1/rpc/bucket_tiles");
+check(
+  "HM-9. Switching accounts on an open Home (A logged out elsewhere, B signed in here) while A's request is held and B's first one fails: none of A's bucket names or counts ever show for B, A's late answer is dropped, and B sees only its own bucket",
+  !hm9.error && hm9.signedOutHere && hm9.seen.aHeld === 1 && hm9.seen.bFailed === 1 && hm9.lateStatus === 200 && hm9.sightings.length === 0 &&
+    JSON.stringify(hm9.after.tiles.map((t) => t.label)) === `["Bravo ${RUN}: 0 left, 0 done"]` && hm9.after.counts === "0 to do · 0 done",
+  JSON.stringify(hm9),
 );
 
 await browser.close();

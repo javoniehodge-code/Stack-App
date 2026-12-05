@@ -12,5 +12,5 @@ export default async function FeedPage() {
     fetchFollowing(sb, viewerId),
     viewerId ? fetchBucketTiles(sb, viewerId) : Promise.resolve([]),
   ]);
-  return <FeedScreen initial={stacks} following={following} buckets={buckets} />;
+  return <FeedScreen initial={stacks} following={following} buckets={buckets} bucketsOwner={viewerId} />;
 }

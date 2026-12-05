@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
 import { BucketRow } from "@/components/BucketTiles";
@@ -11,15 +11,36 @@ import h from "./HomeBuckets.module.css";
 /**
  * Your buckets for Home: the tiles from the server first, then read again whenever Home opens (Back from a bucket
  * page included), so the counts are the latest. `totals` is every item across them, Unsorted included.
+ *
+ * Scoped to the account signed in now: the server's tiles count only when they were read for this viewer
+ * (`initialOwner`); switching accounts clears the last account's tiles at once; and an answer for an earlier account,
+ * or an older request, is dropped (a failed one keeps what this account has).
  */
-export function useHomeBuckets(viewerId: string | null, initial: BucketTile[]) {
-  const [tiles, setTiles] = useState(initial);
+export function useHomeBuckets(viewerId: string | null, initial: BucketTile[], initialOwner: string | null) {
+  const fromServer = initialOwner !== null && initialOwner === viewerId ? initial : [];
+  const [state, setState] = useState({ owner: viewerId, tiles: fromServer, initial });
+  // Another account (or signed out): nothing of the last one, only what the server read for this one.
+  if (state.owner !== viewerId) setState({ owner: viewerId, tiles: fromServer, initial });
+  // Newer server data for this account (the refresh after signing in, or after an edit).
+  else if (state.initial !== initial) setState({ owner: viewerId, tiles: initialOwner === viewerId ? initial : state.tiles, initial });
+  const tiles = state.owner === viewerId ? state.tiles : fromServer;
+
+  // Which account and which request an answer is for.
+  const current = useRef(viewerId);
+  const request = useRef(0);
+  useLayoutEffect(() => {
+    current.current = viewerId;
+    request.current++;
+  }, [viewerId]);
   const reload = useCallback(async () => {
     if (!viewerId) return;
+    const n = ++request.current;
     try {
-      setTiles(await fetchBucketTiles(createClient(), viewerId, true));
+      const fresh = await fetchBucketTiles(createClient(), viewerId, true);
+      if (n !== request.current || current.current !== viewerId) return;
+      setState((s) => (s.owner === viewerId ? { ...s, tiles: fresh } : s));
     } catch {
-      // Keeps what it has.
+      // Keeps what this account has.
     }
   }, [viewerId]);
   useEffect(() => {

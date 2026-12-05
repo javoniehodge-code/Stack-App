@@ -725,8 +725,9 @@ button.tick {
   cursor: pointer;
 }
 
-/* ── Home's row of tiles (§ 3, screens 01, 02): 112 px, one row, scrolls sideways edge to edge with snap. ── */
-.row {
+/* ── Home's row of tiles (§ 3, screens 01, 02): 112 px, one row, scrolls sideways edge to edge with snap. Its own
+   names: .row is a bucket page's item row. ── */
+.homeRow {
   display: flex;
   gap: 12px;
   overflow-x: auto;
@@ -737,17 +738,17 @@ button.tick {
   margin-inline: -20px;
   scrollbar-width: none;
 }
-.row::-webkit-scrollbar {
+.homeRow::-webkit-scrollbar {
   display: none;
 }
-.rowCell {
+.homeCell {
   flex: 0 0 112px;
   width: 112px;
   scroll-snap-align: start;
   display: flex;
 }
-.rowCell > .tile,
-.rowCell > .newTile {
+.homeCell > .tile,
+.homeCell > .newTile {
   width: 112px;
   height: 112px;
 }

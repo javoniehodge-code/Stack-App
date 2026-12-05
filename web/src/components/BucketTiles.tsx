@@ -37,13 +37,13 @@ export function BucketGrid({
  */
 export function BucketRow({ tiles, handle, onNew, newRef }: { tiles: BucketTile[]; handle: string; onNew: () => void; newRef?: React.Ref<HTMLButtonElement> }) {
   return (
-    <div className={b.row} role="list" aria-label="Your buckets">
+    <div className={b.homeRow} role="list" aria-label="Your buckets">
       {tiles.map((t) => (
-        <div key={t.id ?? "unsorted"} role="listitem" className={b.rowCell}>
+        <div key={t.id ?? "unsorted"} role="listitem" className={b.homeCell}>
           <Tile tile={t} handle={handle} />
         </div>
       ))}
-      <div role="listitem" className={b.rowCell}>
+      <div role="listitem" className={b.homeCell}>
         <NewBucketTile onClick={onNew} buttonRef={newRef} />
       </div>
     </div>

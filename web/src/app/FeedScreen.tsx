@@ -40,10 +40,21 @@ function rememberPlace(p: Saved) {
   place = p;
 }
 
-export default function FeedScreen({ initial, following = [], buckets = [] }: { initial: Stack[]; following?: string[]; buckets?: BucketTile[] }) {
+export default function FeedScreen({
+  initial,
+  following = [],
+  buckets = [],
+  bucketsOwner = null,
+}: {
+  initial: Stack[];
+  following?: string[];
+  buckets?: BucketTile[];
+  /** Whose buckets `buckets` are (the viewer the server read them for). */
+  bucketsOwner?: string | null;
+}) {
   const { viewer } = useAuth();
   // Your bucket list above the feed (Phase 4, PR 4; signed out there's none, Q-2).
-  const home = useHomeBuckets(viewer?.id ?? null, buckets);
+  const home = useHomeBuckets(viewer?.id ?? null, buckets, bucketsOwner);
   // Who the viewer follows when the page loaded (Follow on a card updates it from there). A card's Follow is for its
   // author, who for a repost in Following may be someone the viewer doesn't follow.
   const followed = new Set(following);
