@@ -207,7 +207,7 @@ function Bucket({ page }: { page: BucketPage }) {
             <ul className={b.card}>{done.map(row)}</ul>
           </section>
         )}
-        <p className={b.foot}>{mine ? (bucket.unsorted ? BUCKET_VISIBILITY.private.foot : vis.foot) : "Tap a pick to open its Stack."}</p>
+        <p className={b.foot}>{mine ? (bucket.unsorted ? BUCKET_VISIBILITY.private.foot : vis.foot) : "Tap a pick to open its Stack. Save it or press and hold it there to add it to your own bucket list."}</p>
         {bucket.visibility !== "private" && host && (
           <p className={b.footLink}>
             <span aria-hidden>🔗</span> {host}

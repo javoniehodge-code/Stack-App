@@ -12,8 +12,11 @@ const SLOP = 8;
  *
  * As in the editor's drag (create flow V4), each gesture has a number: lifting, a cancelled pointer, Escape, leaving
  * the window or the page, and unmounting end it, so a timer left from an old gesture can never open anything.
+ *
+ * `throughLinks`: holding a link inside works too (a Stack page's pick and its link pills, Phase 4); the link's own
+ * click after a hold is then swallowed.
  */
-export function useHold(onHold: (id: string) => void) {
+export function useHold(onHold: (id: string) => void, { throughLinks = false }: { throughLinks?: boolean } = {}) {
   const latest = useRef(onHold);
   useEffect(() => {
     latest.current = onHold;
@@ -66,7 +69,7 @@ export function useHold(onHold: (id: string) => void) {
       onPointerDown: (e: React.PointerEvent) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         // A button inside the tile (⋯, the bookmark) keeps its own taps.
-        const hit = (e.target as HTMLElement).closest("button, a");
+        const hit = (e.target as HTMLElement).closest(throughLinks ? "button" : "button, a");
         if (hit && hit !== e.currentTarget) return;
         stop();
         const g = gesture.current;
@@ -80,7 +83,7 @@ export function useHold(onHold: (id: string) => void) {
         fire(id);
       },
     }),
-    [fire, stop],
+    [fire, stop, throughLinks],
   );
 
   return { bind, swallowed: () => Date.now() < swallowUntil.current };

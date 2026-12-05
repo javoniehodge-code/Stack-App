@@ -72,6 +72,7 @@ export function StackBarButtons({
   commentButton,
   remix,
   onPrivateShare,
+  onSave,
 }: {
   stack: Stack;
   comments: { count: number; onOpen: () => void; open?: boolean };
@@ -80,6 +81,8 @@ export function StackBarButtons({
   remix?: React.ReactNode;
   /** Your own Private Stack: Share asks you to change who can see it instead (the Stack page's visibility prompt). */
   onPrivateShare?: () => void;
+  /** The Stack page: Save asks first (Save Stack / Choose picks, Phase 4); the feed card saves at once. */
+  onSave?: () => void;
 }) {
   const e = useEngagement(stack);
   const a = useStackActions();
@@ -104,7 +107,7 @@ export function StackBarButtons({
         </span>
         {fmtCount(e.likes)}
       </button>
-      <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={() => a.toggleSave(stack.id, e)} aria-pressed={e.saved} aria-label="Save">
+      <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={onSave ?? (() => a.toggleSave(stack.id, e))} aria-pressed={e.saved} aria-label="Save">
         <span className={s.barSave} data-on={e.saved || undefined} aria-hidden>
           🔖
         </span>
