@@ -148,7 +148,7 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 - AP-11: the bucket page's visitor footnote is now "Tap a pick to open its Stack. Save it or press and hold it there to add it to your own bucket list."
 - AP-12 (phone): holding a pick on a phone opens the menu without the browser's own link or text menu; select mode and the sheets fit at phone width.
 
-**Status: PR 3 built Dec 5 (branch `buckets-add`).** `buckets-add.e2e.mjs` 11/11 twice (AP-1 to AP-11); `buckets-page` 14/14, `stack-page` 9/9, `feed-actions` 8/8, `finalize-preview` 12/12. Select mode keeps the action bar pinned (no slide away), the 🪣 hangs under the number without changing the row's height, and a late add after the sheet closed only refreshes the marks. Phone check (AP-12) pending; then the full set for PR 2 and PR 3 together.
+**Status: PR 3 built Dec 5 (branch `buckets-add`).** `buckets-add.e2e.mjs` 11/11 twice (AP-1 to AP-11); `buckets-page` 14/14, `stack-page` 9/9, `feed-actions` 8/8, `finalize-preview` 12/12. Select mode keeps the action bar pinned (no slide away), the 🪣 hangs under the number without changing the row's height, and a late add after the sheet closed only refreshes the marks. Full set for PR 2 and PR 3 together (Dec 5, at 74edfe5): 53 suites, all passed, including `buckets-page` 14/14, `buckets-add` 11/11, `sign-in` 79/79, the database tests and the bucket races. Phone check (AP-12) pending.
 
 ## Phase 5 · Conversation, sharing and account controls
 
