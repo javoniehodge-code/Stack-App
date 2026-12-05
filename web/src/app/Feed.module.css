@@ -16,33 +16,15 @@
 
 .wordmark {
   margin: 0;
-  font-family: var(--display);
   font-weight: 800;
-  font-size: 24px;
-  color: oklch(15% 0.05 300);
+  font-size: 19px;
+  color: var(--text-bright);
   letter-spacing: -0.6px;
 }
 
 
-/* Home's header (handoff screen 01): the wordmark with its party popper, and "✅ N done" (the done history). */
-.party {
-  margin-left: 2px;
-  font-size: 0.95em;
-}
-.donePill {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: none;
-  background: oklch(22% 0.04 300);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  color: oklch(92% 0.17 100);
-  cursor: pointer;
+.dot {
+  color: var(--accent);
 }
 
 /* "Stacks" with the For you | Following toggle (replaces the For you ▾ menu). */

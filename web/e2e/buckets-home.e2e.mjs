@@ -1,7 +1,7 @@
-// Buckets, PR 4 (docs/party-mode-build-plan.md › Phase 4, checks HM-1 to HM-7): Home's bucket list. The header's
-// "✅ N done", "✅ Bucket list" with its counts and progress bar, one sideways row of tiles with New bucket last, the
-// how-to box with no buckets, the done history by month, the counts after ticking on a bucket page, "Stacks" with the
-// For you | Following toggle, and nothing of it signed out.
+// Buckets, PR 4 (docs/party-mode-build-plan.md › Phase 4, checks HM-1 to HM-7): Home's bucket list. The usual
+// wordmark and no done button (owner, Dec 5), "✅ Bucket list" with its counts and progress bar, one sideways row of
+// tiles with New bucket last, the how-to box with no buckets, the counts after ticking on a bucket page, "Stacks" with
+// the For you | Following toggle, and nothing of it signed out. (HM-4, the done history, was dropped with the button.)
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (home.<run>.*@stack.test) and their Stacks, and removes them.
 //
@@ -114,7 +114,8 @@ const home = async (pg) => {
   await pg.waitForTimeout(700);
 };
 const view = async (pg) => ({
-  done: (await pg.locator("header button[aria-pressed]").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim()),
+  wordmark: (await pg.locator("header h1").innerText()).trim(),
+  headerButtons: await pg.locator("header button").count(),
   title: await pg.getByRole("heading", { level: 2, name: /Bucket list/ }).count(),
   counts: (await pg.getByText(/^\d+ to do · \d+ done$/).allInnerTexts())[0] ?? null,
   ratio: (await pg.getByText(/^\d+ \/ \d+$/).allInnerTexts())[0] ?? null,
@@ -135,8 +136,8 @@ await row.getByRole("link", { name: /^Mexico City trip/ }).click();
 await pageO.getByRole("heading", { level: 1, name: "Mexico City trip" }).waitFor();
 hm1.opened = new URL(pageO.url()).pathname;
 check(
-  "HM-1. Signed in with buckets: \"✅ 2 done\", \"✅ Bucket list\", \"3 to do · 2 done\", \"2 / 5\"; one row of 112 px tiles in bucket order with New bucket last, scrolling sideways edge to edge; a tile opens its bucket page; no For you ▾ menu",
-  JSON.stringify(hm1.done) === '["✅ 2 done"]' && hm1.title === 1 && hm1.counts === "3 to do · 2 done" && hm1.ratio === "2 / 5" &&
+  "HM-1. Signed in with buckets: the usual \"stack.\" wordmark and no done button; \"✅ Bucket list\", \"3 to do · 2 done\", \"2 / 5\"; one row of 112 px tiles in bucket order with New bucket last, scrolling sideways edge to edge; a tile opens its bucket page; no For you ▾ menu",
+  hm1.wordmark === "stack." && hm1.headerButtons === 0 && hm1.title === 1 && hm1.counts === "3 to do · 2 done" && hm1.ratio === "2 / 5" &&
     JSON.stringify(hm1.tiles.map((t) => t.label)) === '["Mexico City trip: 2 left, 1 done","Tokyo eats: 1 left, 1 done"]' && hm1.tiles.every((t) => t.w === 112 && t.h === 112) && new Set(hm1.tiles.map((t) => t.top)).size === 1 &&
     hm1.newTile === 1 && hm1.scroll.left === 0 && hm1.scroll.right === 390 && hm1.oldMenu === 0 && hm1.opened === `/${handleO}/buckets/mexico-city-trip`,
   JSON.stringify(hm1),
@@ -145,46 +146,16 @@ check(
 // ── HM-5: ticking on a bucket page, then Back: Home's counts and the tile follow. ──
 await pageO.getByRole("button", { name: "Done: Baltra Bar" }).click();
 await pageO.getByText("1 to do · 2 done").waitFor();
+// The tick shows at once; Back once the server has it.
+for (let i = 0; i < 50 && sql(`select done_at is not null from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(2)}'`) !== "t"; i++) await pageO.waitForTimeout(100);
 await pageO.goBack();
 await pageO.getByRole("heading", { level: 2, name: "Stacks" }).waitFor();
 await pageO.getByText("2 to do · 3 done").waitFor({ timeout: 6000 }).catch(() => {});
 const hm5 = await view(pageO);
 check(
-  "HM-5. Ticking an item on a bucket page and coming Back: Home says \"2 to do · 3 done\", \"✅ 3 done\", \"3 / 5\" and the tile \"1 left, 2 done\"",
-  hm5.counts === "2 to do · 3 done" && JSON.stringify(hm5.done) === '["✅ 3 done"]' && hm5.ratio === "3 / 5" && hm5.tiles[0]?.label === "Mexico City trip: 1 left, 2 done",
+  "HM-5. Ticking an item on a bucket page and coming Back: Home says \"2 to do · 3 done\", \"3 / 5\" and the tile \"1 left, 2 done\"",
+  hm5.counts === "2 to do · 3 done" && hm5.ratio === "3 / 5" && hm5.tiles[0]?.label === "Mexico City trip: 1 left, 2 done",
   JSON.stringify(hm5),
-);
-
-// ── HM-4: the done history. ──
-const hm4 = {};
-await pageO.locator("header button[aria-pressed]").click();
-await pageO.getByText("1 done", { exact: true }).first().waitFor();
-const doneSections = pageO.locator("section[aria-label]");
-hm4.view = {
-  button: (await pageO.locator("header button[aria-pressed]").innerText()).replace(/\s+/g, " ").trim(),
-  tiles: await pageO.getByRole("list", { name: "Your buckets" }).count(),
-  months: await doneSections.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") + " · " + el.querySelectorAll("li").length)),
-  rows: await doneSections.locator("li").evaluateAll((els) => els.map((el) => el.innerText.replace(/\s+/g, " ").trim())),
-};
-await shot(pageO, "hm-4-done");
-// Untick Mono (Nov 2): back to to-do; ✕ Fuutou: removed.
-await pageO.getByRole("button", { name: "Done: Mono" }).click();
-await pageO.getByText("3 to do · 2 done").waitFor({ timeout: 6000 }).catch(() => {});
-hm4.afterUndo = { counts: (await view(pageO)).counts, rows: await doneSections.locator("li").count(), db: sql(`select done_at is null from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(1)}'`) };
-await pageO.getByRole("button", { name: "Remove Fuutou" }).click();
-hm4.toast = await toast(pageO, "Removed from your bucket list");
-await pageO.getByText("3 to do · 1 done").waitFor({ timeout: 6000 }).catch(() => {});
-hm4.afterRemove = { counts: (await view(pageO)).counts, rows: await doneSections.locator("li").count(), db: sql(`select count(*) from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(4)}'`) };
-await pageO.locator("header button[aria-pressed]").click();
-await pageO.getByRole("list", { name: "Your buckets" }).waitFor();
-hm4.back = (await pageO.locator("header button[aria-pressed]").innerText()).replace(/\s+/g, " ").trim();
-check(
-  "HM-4. \"✅ 3 done\" shows the done history instead of the tiles, by month (December, November, October), each row with the pick, \"{bucket} · {Stack}\" and the date; the button reads \"✅ Buckets\"; unticking moves one back to to-do and ✕ removes one (\"Removed from your bucket list\"), the counts follow; \"✅ Buckets\" goes back",
-  hm4.view.button === "✅ Buckets" && hm4.view.tiles === 0 && hm4.view.months.length === 3 && /^November 2026 · 1$/.test(hm4.view.months[1]) && /^October 2026 · 1$/.test(hm4.view.months[2]) &&
-    hm4.view.rows.some((r) => r.includes("Mono") && r.includes(`🌮 Mexico City trip · ${TITLE}`) && r.includes("Nov 2")) && hm4.view.rows.some((r) => r.includes("Fuutou") && r.includes("🍜 Tokyo eats") && r.includes("Oct 5")) &&
-    hm4.afterUndo.counts === "3 to do · 2 done" && hm4.afterUndo.rows === 2 && hm4.afterUndo.db === "t" &&
-    hm4.toast && hm4.afterRemove.counts === "3 to do · 1 done" && hm4.afterRemove.rows === 1 && hm4.afterRemove.db === "0" && hm4.back === "✅ 1 done",
-  JSON.stringify(hm4),
 );
 
 // ── HM-2: New bucket from the row. ──
@@ -224,8 +195,8 @@ await home(pageV);
 const hm3 = await view(pageV);
 await shot(pageV, "hm-3-empty");
 check(
-  "HM-3. No buckets and nothing done: \"✅ 0 done\", \"✅ Bucket list\", \"0 to do · 0 done\", no bar, and the dashed how-to box instead of tiles",
-  JSON.stringify(hm3.done) === '["✅ 0 done"]' && hm3.title === 1 && hm3.counts === "0 to do · 0 done" && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 0,
+  "HM-3. No buckets and nothing done: \"✅ Bucket list\", \"0 to do · 0 done\", no bar, and the dashed how-to box instead of tiles",
+  hm3.title === 1 && hm3.counts === "0 to do · 0 done" && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 0,
   JSON.stringify(hm3),
 );
 
@@ -236,8 +207,8 @@ await home(pageS);
 const hm7 = await view(pageS);
 await shot(pageS, "hm-7-signed-out");
 check(
-  "HM-7. Signed out: no done button and no bucket section; \"Stacks\" with For you | Following stays",
-  hm7.done.length === 0 && hm7.title === 0 && hm7.counts === null && hm7.howTo === 0 && hm7.tiles.length === 0 && JSON.stringify(hm7.feedTabs) === '["For you","Following"]',
+  "HM-7. Signed out: the usual wordmark and no bucket section; \"Stacks\" with For you | Following stays",
+  hm7.wordmark === "stack." && hm7.headerButtons === 0 && hm7.title === 0 && hm7.counts === null && hm7.howTo === 0 && hm7.tiles.length === 0 && JSON.stringify(hm7.feedTabs) === '["For you","Following"]',
   JSON.stringify(hm7),
 );
 

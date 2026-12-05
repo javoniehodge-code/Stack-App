@@ -42,10 +42,8 @@ function rememberPlace(p: Saved) {
 
 export default function FeedScreen({ initial, following = [], buckets = [] }: { initial: Stack[]; following?: string[]; buckets?: BucketTile[] }) {
   const { viewer } = useAuth();
-  // Your bucket list above the feed (Phase 4, PR 4; signed out there's none, Q-2). "✅ N done" swaps the tiles for
-  // the done history.
+  // Your bucket list above the feed (Phase 4, PR 4; signed out there's none, Q-2).
   const home = useHomeBuckets(viewer?.id ?? null, buckets);
-  const [showDone, setShowDone] = useState(false);
   // Who the viewer follows when the page loaded (Follow on a card updates it from there). A card's Follow is for its
   // author, who for a repost in Following may be someone the viewer doesn't follow.
   const followed = new Set(following);
@@ -177,16 +175,11 @@ export default function FeedScreen({ initial, following = [], buckets = [] }: { 
       <header className={s.header}>
         <div className={s.bar}>
           <h1 className={s.wordmark}>
-            stack<span className={s.party} aria-hidden>🎉</span>
+            stack<span className={s.dot}>.</span>
           </h1>
-          {viewer && (
-            <button type="button" className={s.donePill} onClick={() => setShowDone((d) => !d)} aria-pressed={showDone}>
-              <span aria-hidden>✅</span> {showDone ? "Buckets" : `${home.totals.done} done`}
-            </button>
-          )}
         </div>
       </header>
-      {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} done={showDone} reload={home.reload} />}
+      {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} reload={home.reload} />}
       <div className={s.stacksHead}>
         <h2 className={s.stacksTitle}>Stacks</h2>
         <div className={s.toggle} role="tablist" aria-label="Feed">
