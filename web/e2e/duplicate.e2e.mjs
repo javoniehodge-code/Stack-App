@@ -1,4 +1,4 @@
-// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6): your own Stack's ⋯ and your
+// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6, DU-8, DU-9): your own Stack's ⋯ and your
 // profile's press-and-hold sheet have Duplicate; it opens the editor with a copy ("{title} (copy)", everything else
 // the same, new pick ids), saved only once changed, published as an independent Stack; nothing of someone else's is
 // copied; no Remix anywhere.
@@ -217,7 +217,6 @@ du5.other = { title: await page.getByLabel("Title", { exact: true }).inputValue(
 const html = await (await ctxV.request.get(APP + `/new?duplicate=${SID}`)).text();
 du5.otherAccountHtml = ["What I loved this week", "Hanky Panky", TITLE].filter((t) => html.includes(t));
 const ctxS = await browser.newContext(phone);
-const pageS = await ctxS.newPage();
 const htmlS = await (await ctxS.request.get(APP + `/new?duplicate=${SID}`)).text();
 du5.signedOutHtml = ["What I loved this week", "Hanky Panky", TITLE].filter((t) => htmlS.includes(t));
 await ctxS.close();
@@ -225,6 +224,74 @@ check(
   "DU-5. Duplicating someone else's Stack by its address opens a blank new Stack with nothing of theirs; another account or a signed-out visitor gets nothing of yours",
   du5.other.title === "" && !du5.other.leaked && du5.otherAccountHtml.length === 0 && du5.signedOutHtml.length === 0,
   JSON.stringify(du5),
+);
+
+// ── DU-8 / DU-9: picks copied exactly (a heading naming a website), an older line converted as editing does, and a
+// Stack with no stored theme keeping the theme it shows. ──
+const du8 = {};
+// Written as a Stack from before picks would be (its paragraph line has no id), so the save rules that turn every line
+// into a pick today are bypassed for this one row (disposable test database only).
+const OLD = psql(
+  `set session_replication_role = replica; insert into public.stacks (author_id, title, slug, sections, status, visibility, line_count, published_at)
+   values ('${uidO}', 'Coffee mornings', 'coffee-mornings-${RUN}', '[{"label":null,"lines":[{"id":"${pid(31)}","text":"Ramen at fuunji.jp","note":"Go early, www.other.example too","links":[{"url":"https://fuunji.jp/menu","name":"Menu"}],"tags":["Must-do","$$"],"format":"num"},{"text":"An older paragraph with https://example.org/old in it","link":null,"format":"text"}]}]',
+   'published', 'public', 2, now()) returning id`,
+  false,
+).split("\n").find((l) => /^[0-9a-f-]{36}$/.test(l));
+const origRow = () => sql(`select title || '|' || coalesce(theme_emoji, 'none') || '|' || coalesce(theme_color, 'none') || '|' || sections::text from public.stacks where id = '${OLD}'`);
+const origBefore = origRow();
+const linesOf = (q) =>
+  sql(`select string_agg(l->>'id' || '~' || coalesce(l->>'format', '') || '~' || coalesce(l->>'text', '') || '~' || coalesce(l->>'note', '') || '~' || coalesce(l->'links'->0->>'url', '') || '~' || coalesce(l->'links'->0->>'name', '') || '~' || coalesce(l->'links'->1->>'url', '') || '~' || coalesce((l->'tags')::text, ''), ' | ' order by ord) from (${q}) x, jsonb_array_elements(x.sections) sec, jsonb_array_elements(sec->'lines') with ordinality y(l, ord)`);
+// Opening: the editor shows the heading as typed, its note, its one link and its tags.
+await page.goto(APP + `/new?duplicate=${OLD}`);
+await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
+await page.waitForTimeout(1200);
+const shown = await page.locator("body").innerText();
+du8.open = {
+  title: await page.getByLabel("Title", { exact: true }).inputValue(),
+  heading: shown.includes("Ramen at fuunji.jp"),
+  note: shown.includes("Go early, www.other.example too"),
+  // The link shows as a chip with its name; the heading keeps the site (the saved draft below checks there's no second link).
+  menu: shown.includes("Menu"),
+  tags: ["Must-do", "$$"].every((t) => shown.includes(t)),
+};
+await shot("du-8-open");
+// Saving: one change (the title), then the draft holds the picks exactly.
+await page.getByLabel("Title", { exact: true }).fill("Coffee mornings week 2");
+await page.waitForURL("**/drafts/**", { timeout: 10000 }).catch(() => {});
+await page.waitForTimeout(1000);
+const draftId = new URL(page.url()).pathname.split("/").pop();
+du8.draft = linesOf(`select content->'sections' as sections from public.drafts where id = '${draftId}'`);
+du8.draftTheme = sql(`select coalesce(content->'theme'->>'emoji', 'none') || '|' || coalesce(content->'theme'->>'color', 'none') from public.drafts where id = '${draftId}'`);
+// Publishing.
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor();
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+du8.live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+const COPY = sql(`select id from public.stacks where author_id = '${uidO}' and title = 'Coffee mornings week 2' and status = 'published'`);
+du8.published = linesOf(`select sections from public.stacks where id = '${COPY}'`);
+du8.theme = sql(`select coalesce(theme_emoji, 'none') || '|' || coalesce(theme_color, 'none') from public.stacks where id = '${COPY}'`);
+du8.originalSame = origRow() === origBefore;
+const part = (row, i) => (row ?? "").split(" | ")[i]?.split("~") ?? [];
+const pickOk = (row) => {
+  const [id, format, text, note, url, name, url2, tags] = part(row, 0);
+  return /^[0-9a-f-]{36}$/.test(id) && id !== pid(31) && format === "num" && text === "Ramen at fuunji.jp" && note === "Go early, www.other.example too" && url === "https://fuunji.jp/menu" && name === "Menu" && url2 === "" && tags === '["Must-do", "$$"]';
+};
+const olderOk = (row) => {
+  const [id, format, text, , url] = part(row, 1);
+  // Converted as editing converts it: a bulleted pick, its address taken out of the text into its link, a new id.
+  return /^[0-9a-f-]{36}$/.test(id) && id !== pid(32) && format === "bullet" && url === "https://example.org/old" && !text.includes("https://example.org/old");
+};
+const sameIds = part(du8.draft, 0)[0] === part(du8.published, 0)[0];
+check(
+  "DU-8. A pick is copied exactly through opening, saving and publishing: \"Ramen at fuunji.jp\" stays in the heading (no fuunji.jp link added), its note, its Menu link and its tags unchanged, under a fresh id; an older paragraph line is converted as editing does (a bulleted pick, its address as its link); the original is untouched",
+  du8.open.heading && du8.open.note && du8.open.menu && du8.open.tags && du8.open.title === "Coffee mornings (copy)" &&
+    pickOk(du8.draft) && pickOk(du8.published) && sameIds && olderOk(du8.published) && du8.live && du8.originalSame,
+  JSON.stringify(du8),
+);
+check(
+  "DU-9. A Stack with no stored theme keeps the theme it shows (☕ on orange, from \"Coffee mornings\") in the copy's draft and once published, not the one \"(copy)\" would suggest (lime)",
+  du8.draftTheme === "☕|oklch(84% 0.12 40)" && du8.theme === "☕|oklch(84% 0.12 40)" && origRow().split("|").slice(1, 3).join("|") === "none|none",
+  JSON.stringify({ draftTheme: du8.draftTheme, theme: du8.theme }),
 );
 
 // ── DU-6: no Remix anywhere. ──

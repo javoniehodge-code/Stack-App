@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { blankDraft, fetchEditTarget, withPickIds } from "@/lib/drafts";
-import { MAX_TITLE } from "@/lib/format";
+import { MAX_TITLE, stackTheme } from "@/lib/format";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { Draft } from "@/lib/types";
 import CreateScreen from "../create/CreateScreen";
@@ -26,9 +28,21 @@ async function duplicateOf(id: string): Promise<Draft | null> {
   const found = await fetchEditTarget(sb, viewerId, id);
   if (!found) return null;
   const { live } = found;
-  // The picks lose their ids, so withPickIds gives them new ones: the copy's picks are its own.
-  const sections = live.sections.map((sec) => ({ ...sec, lines: sec.lines.map((line) => ({ ...line, id: undefined, pendingId: undefined })) }));
-  return withPickIds({ ...live, id: null, title: copyTitle(live.title), sections, forkedFromId: null });
+  // The copy's picks are its own: a pick (it has an id and a list format) keeps everything exactly as it is, under a
+  // fresh id, so the editor still reads it as a pick ("Ramen at fuunji.jp" stays as typed). A line from before picks
+  // keeps no id, so the editor converts it as it does when such a Stack is edited (withPickIds gives it one).
+  const sections = live.sections.map((sec) => ({
+    ...sec,
+    lines: sec.lines.map((line) =>
+      typeof line.id === "string" && UUID.test(line.id) && (line.format === "num" || line.format === "bullet")
+        ? { ...line, id: crypto.randomUUID(), pendingId: undefined }
+        : { ...line, id: undefined, pendingId: undefined },
+    ),
+  }));
+  // The theme it shows, worked out from the original title before that changes (a Stack without a stored theme shows
+  // the one its title suggests, and "(copy)" could suggest another).
+  const theme = live.theme ?? stackTheme({ title: live.title });
+  return withPickIds({ ...live, id: null, title: copyTitle(live.title), sections, forkedFromId: null, theme });
 }
 
 /**
