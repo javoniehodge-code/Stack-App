@@ -233,8 +233,10 @@ function Bucket({ page }: { page: BucketPage }) {
               items={items}
               handle={owner.handle}
               close={close}
-              onSaved={() => {
-                edited.current = true;
+              onSaved={(closed) => {
+                // A Save that finished after its sheet closed: show what it committed now. Otherwise when the sheet closes.
+                if (closed) router.refresh();
+                else edited.current = true;
               }}
             />
           )}

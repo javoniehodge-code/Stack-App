@@ -477,6 +477,70 @@ check(
   JSON.stringify(bp8b),
 );
 
+// ── BP-8c: Back while a Save is on its way, then Edit again: the late answer leaves the new sheet alone. ──
+const bp8c = {};
+let releaseHeld = () => {};
+let holdNext = false;
+let heldSeen = false;
+await pageO.route("**/rest/v1/rpc/update_bucket", async (route) => {
+  if (!holdNext) return route.continue();
+  holdNext = false;
+  heldSeen = true;
+  await new Promise((r) => (releaseHeld = r));
+  await route.continue();
+});
+try {
+  ed = await openEdit();
+  await ed.getByLabel("Bucket name").fill("Mexico Slow");
+  holdNext = true;
+  await ed.getByRole("button", { name: "Save" }).click();
+  for (let i = 0; i < 50 && !heldSeen; i++) await pageO.waitForTimeout(100);
+  bp8c.held = heldSeen;
+  await pageO.goBack();
+  await ed.waitFor({ state: "detached" });
+  ed = await openEdit();
+  await ed.getByLabel("Bucket name").fill("Mexico Second");
+  // BP-8b's own "Saved" toast gone first, so any toast after this comes from the late answer.
+  await pageO.getByText("Saved", { exact: true }).waitFor({ state: "detached", timeout: 6000 }).catch(() => {});
+  const settled = pageO.waitForResponse((r) => r.url().includes("/rest/v1/rpc/update_bucket"), { timeout: 10000 });
+  releaseHeld();
+  bp8c.status = (await settled).status();
+  let lateToast = 0;
+  for (let i = 0; i < 15; i++) {
+    lateToast += await pageO.getByText("Saved", { exact: true }).count();
+    await pageO.waitForTimeout(100);
+  }
+  // The page behind shows what the first Save committed; the new sheet stays as it was.
+  await pageO.getByRole("heading", { level: 1, name: "Mexico Slow" }).waitFor({ timeout: 8000 }).catch(() => {});
+  await pageO.waitForTimeout(800);
+  bp8c.after = {
+    open: await pageO.getByRole("dialog", { name: "Edit bucket" }).isVisible(),
+    name: await pageO.getByRole("dialog", { name: "Edit bucket" }).getByLabel("Bucket name").inputValue({ timeout: 2000 }).catch(() => null),
+    error: await pageO.getByRole("dialog", { name: "Edit bucket" }).getByRole("alert").count(),
+    savedToast: lateToast,
+    h1: await pageO.getByRole("heading", { level: 1 }).innerText(),
+    db: nameOf(),
+    at: where(pageO),
+  };
+  await ed.getByRole("button", { name: "Save" }).click();
+  bp8c.toast = await toast(pageO, "Saved");
+  await pageO.getByRole("heading", { level: 1, name: "Mexico Second" }).waitFor({ timeout: 8000 }).catch(() => {});
+  bp8c.final = { closed: (await pageO.getByRole("dialog", { name: "Edit bucket" }).count()) === 0, h1: await pageO.getByRole("heading", { level: 1 }).innerText(), db: nameOf(), at: where(pageO) };
+  // Back from here leaves the bucket page (no stray sheet entry left behind).
+} catch (e) {
+  bp8c.error = String(e.message || e).split("\n")[0];
+  releaseHeld();
+  await pageO.goto(APP + mexPath);
+}
+await pageO.unroute("**/rest/v1/rpc/update_bucket");
+check(
+  "BP-8c. Back while a rename is on its way, then Edit again and type: when the first Save finishes it doesn't close the new sheet or change its text (no toast, no error); the page behind shows the committed name; the new sheet then saves normally",
+  !bp8c.error && bp8c.held && bp8c.status === 200 && bp8c.after.open && bp8c.after.name === "Mexico Second" && bp8c.after.error === 0 && bp8c.after.savedToast === 0 &&
+    bp8c.after.h1 === "Mexico Slow" && bp8c.after.db === "Mexico Slow" && bp8c.after.at === mexPath &&
+    bp8c.toast && bp8c.final.closed && bp8c.final.h1 === "Mexico Second" && bp8c.final.db === "Mexico Second" && bp8c.final.at === mexPath,
+  JSON.stringify(bp8c),
+);
+
 // ── BP-9: Delete bucket moves its items to Unsorted, which shows as a tile. ──
 const bp9 = {};
 ed = await openEdit();

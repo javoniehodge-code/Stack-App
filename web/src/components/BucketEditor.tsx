@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/AppProviders";
 import sheet from "@/components/Sheet.module.css";
 import {
@@ -28,7 +28,9 @@ type Editing = { id: string; name: string; emoji: string; color: string | null; 
  * the backdrop discards what hasn't been saved. Saving is a few separate changes (removals, then the order, then the
  * bucket itself); if one fails, the sheet stays open with the error and everything still pending, and Save again sends
  * only what the server doesn't have yet. `onSaved` is told whenever one of them went through, so the page can read the
- * bucket again when the sheet closes. Mount inside a BackOverlay and pass its `close`.
+ * bucket again when the sheet closes. A request still on its way when the sheet closes (Back, the backdrop) finishes
+ * on its own: it never closes or changes a sheet opened since, nothing after it is sent, and `onSaved(true)` asks the
+ * page to show what it committed. Mount inside a BackOverlay and pass its `close`.
  */
 export default function BucketEditor({
   bucket,
@@ -48,7 +50,7 @@ export default function BucketEditor({
   close: (then?: () => void) => void;
   onCreated?: () => void;
   /** An edit's change went through (all of Save, or only part of it before a failure). */
-  onSaved?: () => void;
+  onSaved?: (closed: boolean) => void;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -76,6 +78,15 @@ export default function BucketEditor({
   // A new bucket with no emoji chosen gets the one its name suggests (✨ when nothing matches).
   const shownEmoji = emoji ?? suggestEmoji(trimmed);
   const editing = !!bucket;
+  // False once this sheet has closed: its `close` would then step back over a newer sheet's history entry (they share
+  // the mark), so an answer arriving late must leave the screen alone.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const move = (group: "todo" | "done", id: string, dir: -1 | 1) => {
     const set = group === "todo" ? setTodo : setDone;
@@ -101,6 +112,8 @@ export default function BucketEditor({
     const sb = createClient();
     if (!bucket) {
       const { error } = await sb.rpc("create_bucket", { p_name: trimmed, p_emoji: shownEmoji, p_color: color, p_visibility: visibility });
+      // Closed while it was on its way: show the new tile if it was made, nothing else.
+      if (!open.current) return void (!error && onCreated?.());
       setBusy(false);
       if (error) return setError("Couldn't create the bucket. Try again.");
       close(() => {
@@ -112,27 +125,36 @@ export default function BucketEditor({
     // Removals first, then the order of what's left, then the bucket itself; each is its own change, skipped when an
     // earlier Save already made it.
     const a = applied.current;
+    // After each step: if the sheet closed meanwhile, report what went through and send nothing more.
+    const closed = (ok: boolean) => {
+      if (open.current) return false;
+      if (ok) onSaved?.(true);
+      return true;
+    };
     const toRemove = removed.filter((id) => !a.removed.has(id));
     if (toRemove.length) {
       const { error } = await sb.rpc("remove_bucket_items", { p_items: toRemove });
+      if (closed(!error)) return;
       if (error) return fail();
       toRemove.forEach((id) => a.removed.add(id));
       a.order = a.order.filter((id) => !a.removed.has(id));
-      onSaved?.();
+      onSaved?.(false);
     }
     const order = [...todo, ...done].map((i) => i.id);
     if (order.join() !== a.order.join()) {
       const { error } = await sb.rpc("set_bucket_order", { p_bucket: bucket.id, p_items: order });
+      if (closed(!error)) return;
       if (error) return fail();
       a.order = order;
-      onSaved?.();
+      onSaved?.(false);
     }
     const fields = { name: trimmed, emoji: shownEmoji, color, visibility };
     if (fields.name !== a.fields.name || fields.emoji !== a.fields.emoji || fields.color !== a.fields.color || fields.visibility !== a.fields.visibility) {
       const { error } = await sb.rpc("update_bucket", { p_id: bucket.id, p_name: trimmed, p_emoji: shownEmoji, p_color: color, p_visibility: visibility });
+      if (closed(!error)) return;
       if (error) return fail();
       a.fields = fields;
-      onSaved?.();
+      onSaved?.(false);
     }
     setBusy(false);
     // The page reads the bucket again as the sheet closes (onSaved).
@@ -149,12 +171,15 @@ export default function BucketEditor({
     if (!confirmDelete) return setConfirmDelete(true);
     setBusy(true);
     const { error } = await createClient().rpc("delete_bucket", { p_id: bucket.id });
-    setBusy(false);
-    if (error) return setError("Couldn't delete the bucket. Try again.");
-    close(() => {
+    const gone = () => {
       toast("Bucket deleted. Its picks moved to Unsorted.");
       router.replace("/profile?tab=buckets");
-    });
+    };
+    // Closed while it was on its way: the bucket is gone all the same, so leave its page (without touching history).
+    if (!open.current) return void (!error && gone());
+    setBusy(false);
+    if (error) return setError("Couldn't delete the bucket. Try again.");
+    close(gone);
   }
 
   async function copy() {
