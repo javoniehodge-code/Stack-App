@@ -93,6 +93,18 @@ const handleB = sql(`select handle from public.profiles where id = '${uidB}'`);
 const handle = sql(`select handle from public.profiles where id = '${uid}'`);
 const shot = async (pg, name) => SHOTS && (await pg.screenshot({ path: `${SHOTS}/${name}.png` }));
 const settle = (pg = page) => pg.waitForTimeout(700);
+// Until the tab row has stopped moving (a smooth slide can outlast a fixed wait on a busy machine): its scroll
+// position the same for 3 readings in a row, 100 ms apart, within 4 s.
+const settleScroll = async (pg = page) => {
+  await pg.waitForTimeout(150);
+  let last = null, same = 0;
+  for (let i = 0; i < 40 && same < 3; i++) {
+    const now = await tabs(pg).evaluate((el) => el.scrollLeft);
+    same = now === last ? same + 1 : 0;
+    last = now;
+    await pg.waitForTimeout(100);
+  }
+};
 const tabs = (pg = page) => pg.getByRole("tablist", { name: "Profile" });
 const tab = (name, pg = page) => tabs(pg).getByRole("tab", { name, exact: true });
 const right = (pg = page) => pg.getByRole("button", { name: "Show more tabs" });
@@ -153,11 +165,11 @@ await settle();
   const width = await tabs().evaluate((el) => el.clientWidth);
   await right().click();
   const mid = await scrollLeft(); // a smooth slide hasn't finished yet
-  await settle();
+  await settleScroll();
   const after = { at: await scrollLeft(), l: await left().isVisible(), gap: (await gaps()).end };
   await shot(page, "p2-2-slid");
   await left().click();
-  await settle();
+  await settleScroll();
   const back = await scrollLeft();
   const backGap = (await gaps()).start;
   check(
@@ -183,11 +195,11 @@ await settle();
 {
   const hidden = !(await inView("Connect"));
   await tab("Connect").click();
-  await settle();
+  await settleScroll();
   const shown = (await inView("Connect")) && (await tab("Connect").getAttribute("aria-selected")) === "true" && (await gaps()).end === 0;
   const leftHidden = !(await inView("Stacks"));
   await tab("Stacks").click({ force: true }); // under the ‹ zone's fade, as a finger would tap through the label
-  await settle();
+  await settleScroll();
   const leftShown = (await inView("Stacks")) && (await tab("Stacks").getAttribute("aria-selected")) === "true" && (await gaps()).start === 0;
   check("P2-3. Tapping the partly hidden Connect selects it and brings it into view, flush with the end (no gap after it); the same for Stacks on the left", hidden && shown && leftHidden && leftShown, JSON.stringify({ hidden, shown, leftHidden, leftShown }));
 }

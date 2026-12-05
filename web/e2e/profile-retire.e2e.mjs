@@ -187,7 +187,15 @@ await page.waitForTimeout(600);
 await page.getByRole("button", { name: "Exit" }).click();
 await page.waitForURL((u) => !u.pathname.startsWith("/create"), { timeout: 10000 });
 ms3.afterReload = where();
-await page.goto(APP + `/s/${old2}`);
+// Exit's own navigation finished (the Stack page is up) before opening another address over it.
+await page.getByRole("heading", { level: 1 }).waitFor({ timeout: 10000 }).catch(() => {});
+await page.waitForTimeout(400);
+// /s/{id} forwards to the readable address; a first load cut short by that forward is tried once more.
+await page.goto(APP + `/s/${old2}`).catch(async (e) => {
+  if (!/ERR_ABORTED/.test(String(e))) throw e;
+  await page.goto(APP + `/s/${old2}`);
+});
+await page.waitForURL((u) => !u.pathname.startsWith("/s/"), { timeout: 10000 });
 const old2Addr = new URL(page.url()).pathname;
 // Opened directly in a new tab (nothing behind it).
 for (const change of [false, true]) {
