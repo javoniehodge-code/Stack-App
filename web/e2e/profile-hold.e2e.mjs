@@ -260,7 +260,7 @@ await sheetOf("P1").getByRole("button", { name: /^Move/ }).click();
 await page.locator("[class*=moveBar]").waitFor();
 h4.bar = (await page.locator("[class*=moveBar]").innerText()).replace(/\s+/g, " ").trim();
 h4.noSearch = (await page.getByRole("searchbox").count()) === 0;
-h4.noHint = (await page.getByText("Press and hold a stack for Move, Pin, Share, Delete").count()) === 0;
+h4.noHint = (await page.getByText("Press and hold a stack for Move, Pin, Share, Duplicate, Delete").count()) === 0;
 h4.marks = await page.locator("[data-tile-id]").evaluateAll((els) => els.map((e) => e.getAttribute("data-move")));
 h4.rest = await tile("U1").evaluate((el) => getComputedStyle(el).opacity);
 await tile("U1").click();
@@ -502,7 +502,7 @@ check(
 
 // H-8: the hint; no hold on Saved or on someone else's profile.
 await openProfile();
-const h8 = { hint: await page.getByText("Press and hold a stack for Move, Pin, Share, Delete").isVisible() };
+const h8 = { hint: await page.getByText("Press and hold a stack for Move, Pin, Share, Duplicate, Delete").isVisible() };
 await pageB.goto(APP + "/profile?tab=saved");
 await pageB.getByRole("tablist", { name: "Profile" }).waitFor();
 await settle(pageB);
@@ -514,7 +514,7 @@ await hold("U1", { pg: pageB });
 h8.visitorHold = (await pageB.getByRole("dialog").count()) === 0;
 h8.visitorNoMore = (await pageB.getByRole("button", { name: /More actions for/ }).count()) === 0;
 check(
-  "H-8. Your Stacks show the hint Press and hold a stack for Move, Pin, Share, Delete; Saved and someone else's profile have no hold sheet or ⋯",
+  "H-8. Your Stacks show the hint Press and hold a stack for Move, Pin, Share, Duplicate, Delete; Saved and someone else's profile have no hold sheet or ⋯",
   h8.hint && h8.saved && h8.visitorHold && h8.visitorNoMore,
   JSON.stringify(h8),
 );

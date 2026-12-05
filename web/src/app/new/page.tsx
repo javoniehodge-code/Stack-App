@@ -52,6 +52,6 @@ async function duplicateOf(id: string): Promise<Draft | null> {
 export default async function NewPage({ searchParams }: PageProps<"/new">) {
   const { duplicate } = await searchParams;
   const copy = typeof duplicate === "string" ? await duplicateOf(duplicate) : null;
-  if (copy) return <CreateScreen key={`duplicate-${duplicate}`} initial={copy} start="build" />;
+  if (copy) return <CreateScreen key={`duplicate-${duplicate}`} initial={copy} start="build" copy />;
   return <CreateScreen key="new" initial={blankDraft()} start="build" startPick={crypto.randomUUID()} />;
 }

@@ -1,4 +1,4 @@
-// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6, DU-8, DU-9): your own Stack's ⋯ and your
+// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6, DU-3b, DU-8 to DU-10): your own Stack's ⋯ and your
 // profile's press-and-hold sheet have Duplicate; it opens the editor with a copy ("{title} (copy)", everything else
 // the same, new pick ids), saved only once changed, published as an independent Stack; nothing of someone else's is
 // copied; no Remix anywhere.
@@ -184,6 +184,46 @@ check(
   JSON.stringify({ unsaved: du2.unsaved, saved: du2.saved }),
 );
 
+// ── DU-3b: an untouched duplicate makes no draft, however it's left. (The draft above is published and gone below.) ──
+const du3b = {};
+const draftsBefore = drafts();
+const openCopy = async () => {
+  await page.goto(APP + stackUrl(PUB));
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
+  await page.getByRole("button", { name: "Duplicate" }).click();
+  await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
+  await page.waitForTimeout(800);
+};
+await openCopy();
+await page.getByRole("button", { name: "Exit" }).click();
+await page.waitForURL((u) => !u.pathname.startsWith("/new"), { timeout: 10000 }).catch(() => {});
+await page.waitForTimeout(1500);
+du3b.exit = { at: where(), drafts: drafts() };
+await openCopy();
+await page.goBack();
+await page.waitForURL((u) => !u.pathname.startsWith("/new"), { timeout: 10000 }).catch(() => {});
+await page.waitForTimeout(1500);
+du3b.back = { at: where(), drafts: drafts() };
+await openCopy();
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor();
+await page.waitForTimeout(800);
+await page.goBack();
+await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.getByRole("button", { name: "Exit" }).click();
+await page.waitForURL((u) => !u.pathname.startsWith("/new"), { timeout: 10000 }).catch(() => {});
+await page.waitForTimeout(1500);
+du3b.finalizeRoundTrip = { at: where(), drafts: drafts() };
+check(
+  "DU-3b. A duplicate left without a change makes no draft and goes back to where it was opened: by Exit, by Back, and after going to Finalize and back",
+  [du3b.exit, du3b.back, du3b.finalizeRoundTrip].every((x) => x.drafts === draftsBefore && x.at === stackUrl(PUB)),
+  JSON.stringify({ draftsBefore, ...du3b }),
+);
+// Back to the changed copy (its draft) for DU-4.
+await page.goto(APP + du2.saved.at);
+await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
+
 // ── DU-4: publish it: a new, independent Stack with everything copied; the original unchanged. ──
 const du4 = {};
 const before = sql(`select title || '|' || line_count || '|' || sections::text from public.stacks where id = '${SID}'`);
@@ -198,13 +238,14 @@ du4.copy = sql(`select description || '|' || visibility || '|' || theme_emoji ||
 du4.labels = sql(`select string_agg(sec->>'label', ',' order by ord) from public.stacks s, jsonb_array_elements(s.sections) with ordinality x(sec, ord) where s.id = '${NEW}'`);
 du4.newIds = sql(`select string_agg(l->>'id', ',') from public.stacks s, jsonb_array_elements(s.sections) sec, jsonb_array_elements(sec->'lines') l where s.id = '${NEW}'`).split(",");
 du4.texts = sql(`select string_agg(l->>'text' || ':' || coalesce(l->>'note', '') || ':' || coalesce(l->'links'->0->>'url', '') || ':' || coalesce(l->'tags'->>0, ''), ' | ' order by sec_ord, l_ord) from public.stacks s, jsonb_array_elements(s.sections) with ordinality sx(sec, sec_ord), jsonb_array_elements(sx.sec->'lines') with ordinality lx(l, l_ord) where s.id = '${NEW}'`);
+du4.draftsAfter = drafts();
 du4.original = { same: sql(`select title || '|' || line_count || '|' || sections::text from public.stacks where id = '${SID}'`) === before, likes: sql(`select likes_count from public.stacks where id = '${SID}'`), slugs: slugOf(NEW) !== slugOf(SID) };
 const oldIds = [pid(1), pid(2), pid(3)];
 check(
-  "DU-4. Publishing the copy makes a new Stack with its own address: same description, Invite Only, theme, category, city, sections and picks (note, link, tag), new pick ids, no remix link and no counts carried over; the original is unchanged and keeps its like",
+  "DU-4. Publishing the copy makes a new Stack with its own address: same description, Invite Only, theme, category, city, sections and picks (note, link, tag), new pick ids, no remix link and no counts carried over, and no draft left behind; the original is unchanged and keeps its like",
   du4.live && !!NEW && du4.copy === `What I loved this week|unlisted|🍸|oklch(86% 0.13 85)|Food & Drink|Mexico City|true|none|0|0` &&
     du4.texts === "Hanky Panky:Book ahead:https://example.com/hp:$$ | Baltra Bar::: | Zen and the Art:::" && du4.labels === "Eat,Read" && du4.newIds.length === 3 && du4.newIds.every((x) => /^[0-9a-f-]{36}$/.test(x) && !oldIds.includes(x)) &&
-    du4.original.same && du4.original.likes === "1" && du4.original.slugs,
+    du4.original.same && du4.original.likes === "1" && du4.original.slugs && du4.draftsAfter === "0",
   JSON.stringify(du4),
 );
 
@@ -292,6 +333,29 @@ check(
   "DU-9. A Stack with no stored theme keeps the theme it shows (☕ on orange, from \"Coffee mornings\") in the copy's draft and once published, not the one \"(copy)\" would suggest (lime)",
   du8.draftTheme === "☕|oklch(84% 0.12 40)" && du8.theme === "☕|oklch(84% 0.12 40)" && origRow().split("|").slice(1, 3).join("|") === "none|none",
   JSON.stringify({ draftTheme: du8.draftTheme, theme: du8.theme }),
+);
+
+// ── DU-10: in the profile's list view a long title wraps instead of being cut short. ──
+const LONG = "A really long weekly title that goes on and on for testing";
+psql(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uidO}', '${LONG}', '[{"label":null,"lines":[{"id":"${pid(40)}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, now())`, false);
+await page.goto(APP + "/profile");
+await page.getByRole("tablist", { name: "Profile" }).waitFor();
+await page.waitForTimeout(600);
+await page.getByRole("tab", { name: /^Stacks/ }).click();
+await page.getByRole("menuitem", { name: "Show as list" }).click();
+await page.waitForTimeout(600);
+const du10 = await page.locator("[data-tile-id]", { hasText: LONG }).first().evaluate((el) => {
+  const t = el.querySelector("[class*=tileRowTitle]");
+  const cs = getComputedStyle(t);
+  return { text: t.textContent.trim(), whiteSpace: cs.whiteSpace, cut: t.scrollWidth > t.clientWidth + 1, height: Math.round(t.getBoundingClientRect().height), line: Math.round(parseFloat(cs.lineHeight)) };
+});
+await shot("du-10-list");
+await page.getByRole("tab", { name: /^Stacks/ }).click();
+await page.getByRole("menuitem", { name: "Show as grid" }).click().catch(() => {});
+check(
+  "DU-10. In the profile's list view a long title wraps onto more lines, all of it shown (not cut short with …)",
+  du10.text === LONG && du10.whiteSpace !== "nowrap" && !du10.cut && du10.height >= du10.line * 2 - 1,
+  JSON.stringify(du10),
 );
 
 // ── DU-6: no Remix anywhere. ──

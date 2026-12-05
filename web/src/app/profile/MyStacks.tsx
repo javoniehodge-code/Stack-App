@@ -320,7 +320,7 @@ export default function MyStacks({
         )
       )}
       {shown.length === 0 && (rows.length > 0 ? <NoMatch query={query} /> : <div className={p.listEmpty}>{list === "public" ? "No stacks yet." : "No Private or Invite Only stacks."}</div>)}
-      {!moving && !selecting && rows.length > 0 && <div className={p.listHint}>Press and hold a stack for Move, Pin, Share, Delete</div>}
+      {!moving && !selecting && rows.length > 0 && <div className={p.listHint}>Press and hold a stack for Move, Pin, Share, Duplicate, Delete</div>}
       <div className={p.srOnly} aria-live="polite">
         {said}
       </div>

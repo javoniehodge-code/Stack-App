@@ -551,6 +551,9 @@ const sectionsArg = (w: Work) =>
 
 /** Whether there's anything worth keeping as a draft: a title, a description, a pick, or a city set with Location (V3).
  *  Autosave, leaving the page, Exit and Save draft all go by this, so an untouched editor never makes a draft. */
+/** A duplicate still exactly as it opened (`pristine`: its work then), with no draft saved: nothing of it is the
+ *  person's yet (Dec 5). */
+const isUntouchedCopy = (copy: boolean, saved: boolean, pristine: string | null, w: Work) => copy && !saved && pristine !== null && JSON.stringify(w) === pristine;
 const hasContent = (w: Work) => !!(w.title.trim() || w.description.trim() || w.location.trim() || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l))));
 
 function caretEnd(el: HTMLElement) {
@@ -573,6 +576,7 @@ export default function CreateScreen({
   edit: target = null,
   startPick,
   fromDrafts = false,
+  copy = false,
 }: {
   initial: Draft;
   start: DraftStep;
@@ -582,6 +586,9 @@ export default function CreateScreen({
   startPick?: string;
   /** An edit opened from Profile › Drafts (P8): leaving returns there, with "Draft saved" when changed. */
   fromDrafts?: boolean;
+  /** A duplicate of one of your Stacks (Dec 5): its content isn't yours to keep until you change it, so leaving it
+   *  untouched (Exit, Back, closing the page) makes no draft. */
+  copy?: boolean;
 }) {
   const router = useRouter();
   const back = useBack();
@@ -742,7 +749,16 @@ export default function CreateScreen({
   // first, and the status doesn't say Saved.
   const version = useRef(0);
   const confirmed = useRef(0);
-  const unsaved = () => confirmed.current < version.current && (saved.current || hasContent(workRef.current));
+  // A duplicate as it opened: the work exactly as it was when the editor opened, with no draft saved yet.
+  // (`copy` never changes for an editor: a different Stack is a different editor.)
+  const isCopy = useRef(copy);
+  const pristine = useRef<string | null>(null);
+  useEffect(() => {
+    if (isCopy.current && pristine.current === null) pristine.current = JSON.stringify(workRef.current);
+  }, []);
+  const untouchedCopy = () => isUntouchedCopy(isCopy.current, saved.current, pristine.current, workRef.current);
+  const unsaved = () =>
+    confirmed.current < version.current && (saved.current || hasContent(workRef.current)) && !isUntouchedCopy(isCopy.current, saved.current, pristine.current, workRef.current);
   // The code of the last save's or publish's error, if any: "22023" means a rule refused it (not the connection).
   const failCode = useRef<string | null>(null);
   // Which step of a publish failed: saving the draft (nothing was sent to publish), or the publish itself (it may
@@ -876,8 +892,9 @@ export default function CreateScreen({
     const t = setTimeout(async () => {
       // Saving (or publishing) since cleared it; nothing left to autosave.
       if (!dirty.current) return;
-      // Nothing typed yet: no draft. (A draft that exists keeps saving, even emptied, so it matches the screen.)
-      if (!hasContent(workRef.current) && !saved.current) {
+      // Nothing typed yet, or a duplicate changed back to how it opened: no draft. (A draft that exists keeps saving,
+      // even emptied, so it matches the screen.)
+      if ((!hasContent(workRef.current) && !saved.current) || untouchedCopy()) {
         dirty.current = false;
         return setSave("idle");
       }
@@ -1620,6 +1637,11 @@ export default function CreateScreen({
         } catch {}
         back("/profile?tab=drafts");
       }, "Sign in to keep these changes.");
+    }
+    // A duplicate left as it opened: no draft; back to where it was opened from.
+    if (untouchedCopy()) {
+      dirty.current = false;
+      return back("/profile");
     }
     // Nothing in it: leave without a draft (removing the one saved earlier, if any).
     if (!hasContent(work)) {
