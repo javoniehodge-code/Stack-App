@@ -1,4 +1,4 @@
-// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6, DU-3b, DU-8 to DU-10): your own Stack's ⋯ and your
+// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6, DU-3b, DU-8 to DU-11): your own Stack's ⋯ and your
 // profile's press-and-hold sheet have Duplicate; it opens the editor with a copy ("{title} (copy)", everything else
 // the same, new pick ids), saved only once changed, published as an independent Stack; nothing of someone else's is
 // copied; no Remix anywhere.
@@ -220,6 +220,53 @@ check(
   [du3b.exit, du3b.back, du3b.finalizeRoundTrip].every((x) => x.drafts === draftsBefore && x.at === stackUrl(PUB)),
   JSON.stringify({ draftsBefore, ...du3b }),
 );
+// ── DU-11: an unchanged duplicate can't be published, even after a change that's undone. ──
+const du11 = {};
+const stacksOf = () => sql(`select count(*) from public.stacks where author_id = '${uidO}' and status = 'published'`);
+const stacksBefore = stacksOf();
+try {
+await openCopy();
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor();
+const pub = page.getByRole("button", { name: "Publish", exact: true });
+du11.faded = await pub.getAttribute("aria-disabled");
+await pub.click({ force: true }); // faded (aria-disabled) but still tappable, as on a phone
+du11.toast = await page.getByText("Change something first: this is still an exact copy.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+await page.waitForTimeout(1500);
+du11.published = stacksOf();
+await shot("du-11-exact-copy");
+// A change, then undone: still the same copy.
+await page.goBack();
+await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+const copyTitle = await page.getByLabel("Title", { exact: true }).inputValue();
+await page.getByLabel("Title", { exact: true }).fill(copyTitle + " x");
+await page.getByLabel("Title", { exact: true }).fill(copyTitle);
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor();
+du11.undone = await pub.getAttribute("aria-disabled");
+await pub.click({ force: true }); // faded (aria-disabled) but still tappable, as on a phone
+await page.waitForTimeout(1500);
+du11.publishedAfterUndo = stacksOf();
+// A real change turns it on (publishing it is DU-4).
+await page.goBack();
+await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.getByLabel("Title", { exact: true }).fill(copyTitle + " week 2");
+await page.getByRole("button", { name: "Finalize" }).click();
+await page.getByText("2/2 · Finalize").waitFor();
+du11.changed = await pub.getAttribute("aria-disabled");
+// That change autosaved a draft; clear it so DU-4 can count drafts (the changed copy's from DU-3 stays).
+await page.waitForTimeout(2000);
+psql(`delete from public.drafts where owner_id = '${uidO}' and id <> '${du2.saved.at.split("/").pop()}'`, false);
+} catch (e) {
+  du11.error = String(e.message || e).split("\n")[0];
+  du11.published = du11.published ?? stacksOf();
+}
+check(
+  "DU-11. An unchanged duplicate can't be published: Publish is faded and says \"Change something first: this is still an exact copy.\" and nothing is published, also after a change that's undone; a real change turns Publish on",
+  !du11.error && du11.faded === "true" && du11.toast && du11.published === stacksBefore && du11.undone === "true" && du11.publishedAfterUndo === stacksBefore && du11.changed === "false",
+  JSON.stringify(du11),
+);
+
 // Back to the changed copy (its draft) for DU-4.
 await page.goto(APP + du2.saved.at);
 await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });

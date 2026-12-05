@@ -506,6 +506,9 @@ function limitProblems(w: Work): string[] {
   return out;
 }
 
+/** Why an unchanged duplicate can't be published yet (Dec 5). */
+const EXACT_COPY = "Change something first: this is still an exact copy.";
+
 /**
  * Everything to fix before publishing, for Finalize's red box, in the design's order: the content rules, then the
  * city's limit. A title (asked for at Publish when missing) and one item are all a Stack needs; the categories and
@@ -604,6 +607,10 @@ export default function CreateScreen({
     return { w: { ...w, sections: w.sections.map((x, i) => (i === 0 ? { ...x, lines: [l] } : x)) }, line: l.id, fresh: !hasContent(w) };
   });
   const [work, setWork] = useState<Work>(opening.w);
+  // A duplicate as it opened (Dec 5), to tell an exact copy from one that's been changed.
+  const [copyAtOpen] = useState(() => (copy ? JSON.stringify(opening.w) : null));
+  // Still an exact copy: Publish waits for a change (publishing it would only make the same Stack again).
+  const exactCopy = copyAtOpen !== null && JSON.stringify(work) === copyAtOpen;
   const [step, setStep] = useState<Step>(() => editorStep(start));
   // Finalize's open settings panel (none when closed), and the last one shown, which stays drawn while it closes (V6).
   const [finTab, setFinTab] = useState<FinTab | null>(null);
@@ -1862,7 +1869,7 @@ export default function CreateScreen({
   function publish() {
     // Spec, Flow 1 Publish: anything to fix shows on Finalize's settings (out of Preview), with the first problem in a
     // toast.
-    const problems = publishProblems(work);
+    const problems = [...(exactCopy ? [EXACT_COPY] : []), ...publishProblems(work)];
     if (problems.length) {
       setStep("review");
       return toast(problems[0] + (problems.length > 1 ? ` (+${problems.length - 1} more)` : ""));
@@ -2064,7 +2071,7 @@ export default function CreateScreen({
   const fin = finalChoices(work);
   // While something needs fixing, Finalize's main button is faded but still tappable: a tap toasts the first problem
   // (create flow v4, V7; screenshot 24). There's no list of problems on Finalize; Build's red counters show where.
-  const problems = publishProblems(work);
+  const problems = [...(exactCopy ? [EXACT_COPY] : []), ...publishProblems(work)];
   // Finalize's main button: Publish, for a new Stack and for an edit of a published one (V8).
   const publishButton = (
     <div className={s.fzPublishWrap}>
