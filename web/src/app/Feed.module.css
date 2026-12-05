@@ -3,7 +3,7 @@
   z-index: 20;
   padding: calc(var(--safe-top) + 8px) 20px 8px;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid oklch(22% 0.04 300);
   background: oklch(98% 0.02 95);
 }
 
@@ -22,79 +22,50 @@
   letter-spacing: -0.6px;
 }
 
+
 .dot {
   color: var(--accent);
 }
 
-/* "For you ▾" pill and its menu */
-.picker {
-  position: relative;
-}
-
-.pill {
-  height: 36px;
-  padding: 0 12px 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: var(--paper);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.pill:hover {
-  background: oklch(96.5% 0.004 80);
-}
-
-.chevron,
-.chevronOpen {
-  transition: transform 160ms ease;
-}
-
-.chevronOpen {
-  transform: rotate(180deg);
-}
-
-.menu {
-  position: absolute;
-  top: 44px;
-  right: 0;
-  width: 180px;
-  padding: 6px;
-  border-radius: 16px;
-  background: var(--paper);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-}
-
-.menuItem {
-  width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: 10px;
+/* "Stacks" with the For you | Following toggle (replaces the For you ▾ menu). */
+.stacksHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-  text-align: left;
+  gap: 12px;
+  padding: 18px 20px 0;
+  background: oklch(98% 0.02 95);
 }
-
-.menuItem:hover {
-  background: oklch(96.5% 0.004 80);
+.stacksTitle {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+  color: oklch(15% 0.05 300);
 }
-
-.menuScrim {
-  /* Pinned to the screen, as wide as the column (Dec 4: some screens scroll as the page). */
-  position: fixed;
-  inset: 0;
-  max-width: 440px;
-  margin-inline: auto;
-  z-index: 15;
+.toggle {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(94.5% 0.025 95);
+}
+.toggleBtn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.toggleBtn[aria-selected="true"] {
+  background: oklch(22% 0.04 300);
+  color: oklch(99% 0.01 95);
 }
 
 .empty {

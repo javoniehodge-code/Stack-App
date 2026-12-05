@@ -724,3 +724,31 @@ button.tick {
   color: oklch(52% 0.2 25);
   cursor: pointer;
 }
+
+/* ── Home's row of tiles (§ 3, screens 01, 02): 112 px, one row, scrolls sideways edge to edge with snap. Its own
+   names: .row is a bucket page's item row. ── */
+.homeRow {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 24px;
+  padding: 4px 24px 8px;
+  margin-inline: -20px;
+  scrollbar-width: none;
+}
+.homeRow::-webkit-scrollbar {
+  display: none;
+}
+.homeCell {
+  flex: 0 0 112px;
+  width: 112px;
+  scroll-snap-align: start;
+  display: flex;
+}
+.homeCell > .tile,
+.homeCell > .newTile {
+  width: 112px;
+  height: 112px;
+}

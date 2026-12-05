@@ -1,0 +1,52 @@
+/* Home's bucket list (handoff § 3, screens 01–03). Ink oklch(22% 0.04 300), muted oklch(41.5% 0.035 300). */
+.section {
+  padding: 18px 20px 6px;
+}
+.title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: oklch(15% 0.05 300);
+}
+.counts {
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: oklch(41.5% 0.035 300);
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 14px;
+}
+.bar {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: oklch(80% 0.2 145);
+  transition: width 200ms ease;
+}
+.ratio {
+  font-size: 13px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  white-space: nowrap;
+}
+.howTo {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: 2px dashed oklch(55% 0.04 300);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: oklch(35% 0.035 300);
+}
