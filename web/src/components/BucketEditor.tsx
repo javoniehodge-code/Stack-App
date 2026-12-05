@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useToast } from "@/components/AppProviders";
 import sheet from "@/components/Sheet.module.css";
 import {
@@ -25,7 +25,10 @@ type Editing = { id: string; name: string; emoji: string; color: string | null; 
  * New bucket / Edit bucket (handoff § 6, screenshots 06, 08): the name in a pill in the bucket's colour with its emoji,
  * 16 emoji, 6 colours, and who can see it (Private by default). Editing adds the items (↑ ↓ within To do or Done, ✕),
  * the link when it isn't Private, and Delete bucket (tap twice). Nothing is saved until Create bucket or Save; Back or
- * the backdrop discards it. Mount inside a BackOverlay and pass its `close`.
+ * the backdrop discards what hasn't been saved. Saving is a few separate changes (removals, then the order, then the
+ * bucket itself); if one fails, the sheet stays open with the error and everything still pending, and Save again sends
+ * only what the server doesn't have yet. `onSaved` is told whenever one of them went through, so the page can read the
+ * bucket again when the sheet closes. Mount inside a BackOverlay and pass its `close`.
  */
 export default function BucketEditor({
   bucket,
@@ -34,6 +37,7 @@ export default function BucketEditor({
   color: newColor,
   close,
   onCreated,
+  onSaved,
 }: {
   /** The bucket being edited; none for a new one. */
   bucket?: Editing;
@@ -43,6 +47,8 @@ export default function BucketEditor({
   color?: string;
   close: (then?: () => void) => void;
   onCreated?: () => void;
+  /** An edit's change went through (all of Save, or only part of it before a failure). */
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -58,6 +64,13 @@ export default function BucketEditor({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // What the server has now, as far as this sheet knows: updated as each part of a Save goes through, so trying again
+  // after a failure sends only what's left.
+  const applied = useRef({
+    removed: new Set<string>(),
+    order: sorted.map((i) => i.id),
+    fields: { name: bucket?.name ?? "", emoji: bucket?.emoji ?? "", color: bucket?.color ?? null, visibility: bucket?.visibility ?? "private" },
+  });
 
   const trimmed = name.trim();
   // A new bucket with no emoji chosen gets the one its name suggests (✨ when nothing matches).
@@ -96,31 +109,39 @@ export default function BucketEditor({
       });
       return;
     }
-    // Removals first, then the order of what's left, then the bucket itself; each is its own change.
-    if (removed.length) {
-      const { error } = await sb.rpc("remove_bucket_items", { p_items: removed });
+    // Removals first, then the order of what's left, then the bucket itself; each is its own change, skipped when an
+    // earlier Save already made it.
+    const a = applied.current;
+    const toRemove = removed.filter((id) => !a.removed.has(id));
+    if (toRemove.length) {
+      const { error } = await sb.rpc("remove_bucket_items", { p_items: toRemove });
       if (error) return fail();
+      toRemove.forEach((id) => a.removed.add(id));
+      a.order = a.order.filter((id) => !a.removed.has(id));
+      onSaved?.();
     }
     const order = [...todo, ...done].map((i) => i.id);
-    const was = sorted.filter((i) => !removed.includes(i.id)).map((i) => i.id);
-    if (order.join() !== was.join()) {
+    if (order.join() !== a.order.join()) {
       const { error } = await sb.rpc("set_bucket_order", { p_bucket: bucket.id, p_items: order });
       if (error) return fail();
+      a.order = order;
+      onSaved?.();
     }
-    if (trimmed !== bucket.name || shownEmoji !== bucket.emoji || color !== bucket.color || visibility !== bucket.visibility) {
+    const fields = { name: trimmed, emoji: shownEmoji, color, visibility };
+    if (fields.name !== a.fields.name || fields.emoji !== a.fields.emoji || fields.color !== a.fields.color || fields.visibility !== a.fields.visibility) {
       const { error } = await sb.rpc("update_bucket", { p_id: bucket.id, p_name: trimmed, p_emoji: shownEmoji, p_color: color, p_visibility: visibility });
       if (error) return fail();
+      a.fields = fields;
+      onSaved?.();
     }
     setBusy(false);
-    close(() => {
-      toast("Saved");
-      router.refresh();
-    });
+    // The page reads the bucket again as the sheet closes (onSaved).
+    close(() => toast("Saved"));
   }
+  // Nothing is undone and nothing is lost: the sheet keeps every pending change, and Save tries what's left.
   function fail() {
     setBusy(false);
-    setError("Couldn't save everything. Try again.");
-    router.refresh();
+    setError("Couldn't save all your changes. Tap Save to try again.");
   }
 
   async function remove() {

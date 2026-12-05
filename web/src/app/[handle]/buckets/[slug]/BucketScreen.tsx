@@ -21,8 +21,8 @@ import { createClient } from "@/lib/supabase/client";
  */
 export default function BucketScreen({ page }: { page: BucketPage | null }) {
   if (!page) return <NotAvailable />;
-  // Keyed by the bucket's state from the server, so a refresh after Edit starts from what was saved.
-  return <Bucket key={JSON.stringify(page)} page={page} />;
+  // Keyed by the bucket only: a refresh brings new data into the same screen (an open Edit sheet stays open).
+  return <Bucket key={`${page.owner.id}:${page.bucket.id ?? "unsorted"}`} page={page} />;
 }
 
 function Bucket({ page }: { page: BucketPage }) {
@@ -31,7 +31,16 @@ function Bucket({ page }: { page: BucketPage }) {
   const { viewer } = useAuth();
   const { bucket, owner, mine } = page;
   const [items, setItems] = useState(() => sortItems(page.items));
+  // Newer data from the server (a refresh after Edit): its items replace the ones shown.
+  const [shownPage, setShownPage] = useState(page);
+  if (shownPage !== page) {
+    setShownPage(page);
+    setItems(sortItems(page.items));
+  }
   const [editing, setEditing] = useState(false);
+  // Set once Edit has saved anything; the page is read again when the sheet closes, however it closes.
+  const edited = useRef(false);
+  const router = useRouter();
   const editBtn = useRef<HTMLButtonElement>(null);
   // The address with the site's own host, once in the browser.
   const host = useSyncExternalStore(noop, () => window.location.host, () => "");
@@ -207,8 +216,28 @@ function Bucket({ page }: { page: BucketPage }) {
         )}
       </div>
       {editing && bucket.id && (
-        <BackOverlay name="bucketEdit" onClosed={() => setEditing(false)} returnTo={editBtn}>
-          {(close) => <BucketEditor bucket={{ ...bucket, id: bucket.id! }} items={items} handle={owner.handle} close={close} />}
+        <BackOverlay
+          name="bucketEdit"
+          onClosed={() => {
+            setEditing(false);
+            if (edited.current) {
+              edited.current = false;
+              router.refresh();
+            }
+          }}
+          returnTo={editBtn}
+        >
+          {(close) => (
+            <BucketEditor
+              bucket={{ ...bucket, id: bucket.id! }}
+              items={items}
+              handle={owner.handle}
+              close={close}
+              onSaved={() => {
+                edited.current = true;
+              }}
+            />
+          )}
         </BackOverlay>
       )}
     </main>

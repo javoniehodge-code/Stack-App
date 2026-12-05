@@ -398,6 +398,85 @@ check(
   JSON.stringify(bp8),
 );
 
+// ── BP-8b: a Save that half went through (the removal saved, then the rename refused). ──
+const bp8b = {};
+const calls = { remove_bucket_items: 0, update_bucket: 0, set_bucket_order: 0 };
+pageO.on("request", (r) => {
+  const m = r.url().match(/\/rest\/v1\/rpc\/(remove_bucket_items|update_bucket|set_bucket_order)\b/);
+  if (m && r.method() === "POST") calls[m[1]]++;
+});
+// The next rename fails once (as a server error would), everything else goes through.
+let failNext = 0;
+await pageO.route("**/rest/v1/rpc/update_bucket", (route) =>
+  failNext-- > 0 ? route.fulfill({ status: 500, contentType: "application/json", body: '{"code":"XX000","message":"forced by the test"}' }) : route.continue(),
+);
+const nameOf = () => sql(`select name from public.buckets where id = '${MEX}'`);
+const has = (h) => sql(`select count(*) from public.bucket_items where bucket_id = '${MEX}' and copy->>'heading' = '${h}'`);
+const failedState = async (d, name) => ({
+  open: await d.isVisible(),
+  error: (await d.getByRole("alert").allInnerTexts()).join(" "),
+  name: await d.getByLabel("Bucket name").inputValue({ timeout: 2000 }).catch(() => null),
+  note: (await d.getByRole("status").allInnerTexts()).join(" "),
+  rows: (await d.locator("li").allInnerTexts()).map((t) => t.split("\n")[0]),
+  dbName: nameOf(),
+  want: name,
+});
+const failedOk = (f, gone) =>
+  f.open && f.error === "Couldn't save all your changes. Tap Save to try again." && f.name === f.want && f.note === "1 removed · saved when you tap Save" && !f.rows.includes(gone) && f.dbName === "Mexico City 2027";
+
+// Any step that can't happen (the sheet gone after the failure) fails the check instead of stopping the run.
+try {
+// Closed after the failure: the page shows what was saved (the item gone, the old name).
+ed = await openEdit();
+await ed.getByRole("button", { name: "Remove Ex Spot" }).click();
+await ed.getByLabel("Bucket name").fill("Mexico Dismissed");
+failNext = 1;
+await ed.getByRole("button", { name: "Save" }).click();
+await ed.getByRole("alert").waitFor();
+await pageO.waitForTimeout(600);
+bp8b.dismiss = { ...(await failedState(ed, "Mexico Dismissed")), removedInDb: has("Ex Spot") };
+await shot(pageO, "bp-8b-failed");
+await pageO.goBack();
+await ed.waitFor({ state: "detached" });
+await pageO.locator("li", { hasText: "Ex Spot" }).waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+bp8b.afterClose = { h1: await pageO.getByRole("heading", { level: 1 }).innerText(), exSpot: await pageO.locator("li", { hasText: "Ex Spot" }).count(), progress: (await pageView(pageO)).progress };
+
+// Saved again after the failure: only the rename is sent again, and the page shows both changes.
+Object.keys(calls).forEach((k) => (calls[k] = 0));
+ed = await openEdit();
+await ed.getByRole("button", { name: "Remove Licorería Limantour" }).click();
+await ed.getByLabel("Bucket name").fill("Mexico City 2028");
+failNext = 1;
+await ed.getByRole("button", { name: "Save" }).click();
+await ed.getByRole("alert").waitFor();
+await pageO.waitForTimeout(600);
+bp8b.retry = { ...(await failedState(ed, "Mexico City 2028")), removedInDb: has("Licorería Limantour"), calls: { ...calls } };
+await ed.getByRole("button", { name: "Save" }).click();
+bp8b.toast = await toast(pageO, "Saved");
+await pageO.getByRole("heading", { level: 1, name: "Mexico City 2028" }).waitFor({ timeout: 8000 }).catch(() => {});
+bp8b.after = {
+  closed: (await pageO.getByRole("dialog", { name: "Edit bucket" }).count()) === 0,
+  h1: await pageO.getByRole("heading", { level: 1 }).innerText(),
+  rows: (await pageView(pageO)).todo.map((t) => t.split("\n")[0]),
+  progress: (await pageView(pageO)).progress,
+  calls: { ...calls },
+  db: nameOf() + ":" + sql(`select count(*) from public.bucket_items where bucket_id = '${MEX}'`),
+};
+} catch (e) {
+  bp8b.error = String(e.message || e).split("\n")[0];
+  await pageO.goto(APP + mexPath);
+}
+await pageO.unroute("**/rest/v1/rpc/update_bucket");
+check(
+  "BP-8b. When the removal saves but the rename fails, Edit bucket stays open with the error, the new name and \"1 removed\"; closing it then shows what was saved (item gone, old name); Save again sends only the rename (the removal once), closes with \"Saved\" and the page shows the new name without the item",
+  !bp8b.error && failedOk(bp8b.dismiss, "Ex Spot") && bp8b.dismiss.removedInDb === "0" &&
+    bp8b.afterClose.h1 === "Mexico City 2027" && bp8b.afterClose.exSpot === 0 && bp8b.afterClose.progress === "2 to do · 1 done" &&
+    failedOk(bp8b.retry, "Licorería Limantour") && bp8b.retry.removedInDb === "0" && JSON.stringify(bp8b.retry.calls) === '{"remove_bucket_items":1,"update_bucket":1,"set_bucket_order":0}' &&
+    bp8b.toast && bp8b.after.closed && bp8b.after.h1 === "Mexico City 2028" && JSON.stringify(bp8b.after.rows) === '["Baltra Bar"]' && bp8b.after.progress === "1 to do · 1 done" &&
+    JSON.stringify(bp8b.after.calls) === '{"remove_bucket_items":1,"update_bucket":2,"set_bucket_order":0}' && bp8b.after.db === "Mexico City 2028:2",
+  JSON.stringify(bp8b),
+);
+
 // ── BP-9: Delete bucket moves its items to Unsorted, which shows as a tile. ──
 const bp9 = {};
 ed = await openEdit();
@@ -415,9 +494,9 @@ await pageO.locator("a[aria-label^='Unsorted']").click();
 await pageO.getByRole("heading", { level: 1, name: "Unsorted" }).waitFor();
 bp9.unsorted = { at: new URL(pageO.url()).pathname, edit: await pageO.getByRole("button", { name: /· Edit bucket$/ }).count(), foot: (await pageView(pageO)).foot };
 check(
-  "BP-9. Delete bucket asks \"Tap again to delete\" first; then the bucket goes with \"Bucket deleted. Its picks moved to Unsorted.\", its 4 items are in Unsorted, which shows as a tile last and opens its own Private page (no Edit)",
-  bp9.confirm === 1 && bp9.still === "1" && bp9.toast && JSON.stringify(bp9.tiles) === '["Secret plans: 0 left, 0 done","Hidden gems: 0 left, 0 done","Unsorted: 3 left, 1 done"]' &&
-    bp9.db === "4/4" && bp9.unsorted.at === `/${handleO}/buckets/unsorted` && bp9.unsorted.edit === 0 && bp9.unsorted.foot === "Only you can see this bucket.",
+  "BP-9. Delete bucket asks \"Tap again to delete\" first; then the bucket goes with \"Bucket deleted. Its picks moved to Unsorted.\", its 2 items are in Unsorted, which shows as a tile last and opens its own Private page (no Edit)",
+  bp9.confirm === 1 && bp9.still === "1" && bp9.toast && JSON.stringify(bp9.tiles) === '["Secret plans: 0 left, 0 done","Hidden gems: 0 left, 0 done","Unsorted: 1 left, 1 done"]' &&
+    bp9.db === "2/2" && bp9.unsorted.at === `/${handleO}/buckets/unsorted` && bp9.unsorted.edit === 0 && bp9.unsorted.foot === "Only you can see this bucket.",
   JSON.stringify(bp9),
 );
 
