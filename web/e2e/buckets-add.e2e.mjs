@@ -1,0 +1,383 @@
+// Buckets, PR 3 (docs/party-mode-build-plan.md › Phase 4, checks AP-1 to AP-11): adding picks on the Stack page.
+// Save asks first, press and hold a pick for its menu, select mode, the choose-bucket sheet (with an inline New
+// bucket), moving and removing, the 🪣 marks, Back, and signing in first when signed out.
+// Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
+// other runners. It writes only to the accounts it creates (addpick.<run>.*@stack.test) and their Stacks, and removes them.
+//
+//   APP_URL API_URL MAILPIT_URL ANON_KEY TEST_DB TEST_ENV_TOKEN [SHOTS=<dir>]  node web/e2e/buckets-add.e2e.mjs
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { verifyTestDatabase } from "./test-target.mjs";
+
+const refuse = (why) => {
+  console.error(`refusing to run: ${why}`);
+  process.exit(2);
+};
+const env = (k) => process.env[k] || refuse(`set ${k}`);
+const APP = env("APP_URL"), API = env("API_URL"), MAIL = env("MAILPIT_URL"), DB = env("TEST_DB"), TOKEN = env("TEST_ENV_TOKEN");
+const SHOTS = process.env.SHOTS || "";
+const RUN = Date.now().toString(36);
+
+const psql = (q, readOnly) =>
+  execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
+    encoding: "utf8",
+    env: { ...process.env, PGOPTIONS: readOnly ? "-c default_transaction_read_only=on" : "" },
+  }).trim();
+const sql = (q) => psql(q, true);
+
+for (const u of [APP, API, MAIL]) if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) refuse(`${u} isn't local`);
+verifyTestDatabase({ conn: DB, token: TOKEN, read: sql, refuse });
+if (!(await fetch(`${MAIL}/api/v1/info`).then((r) => r.ok).catch(() => false))) refuse("MAILPIT_URL isn't a Mailpit inbox");
+if (sql("select to_regprocedure('public.bucket_page(text,text)') is not null") !== "t") refuse("the buckets migration isn't applied");
+console.log(`target verified: ${new URL(APP).host}, database ${sql("select current_database()")}`);
+
+const created = [];
+const cleanup = () => {
+  if (created.length) psql(`delete from auth.users where email in (${created.map((e) => `'${e}'`).join(",")})`, false);
+  console.log(`cleaned up ${created.length} accounts created by this run`);
+};
+process.on("uncaughtException", (e) => {
+  console.error(e);
+  try {
+    cleanup();
+  } finally {
+    process.exit(1);
+  }
+});
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(!!ok);
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+};
+
+async function latestCode(email, after) {
+  for (let i = 0; i < 40; i++) {
+    const r = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+    const m = (r.messages || []).find((x) => new Date(x.Created).getTime() > after);
+    if (m) return ((await (await fetch(`${MAIL}/api/v1/message/${m.ID}`)).json()).Text.match(/\b(\d{6})\b/) || [])[1];
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no email for ${email}`);
+}
+async function signUp(page, tag, name) {
+  const email = `addpick.${RUN}.${tag}@stack.test`;
+  created.push(email);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await page.getByLabel("Display name").fill(name);
+  await page.getByLabel("Username").fill(`a${RUN}${tag}`.slice(0, 30));
+  await page.getByText("✓ Available").waitFor();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  return sql(`select id from auth.users where email = '${email}'`);
+}
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const browser = await chromium.launch();
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const ctxO = await browser.newContext(phone);
+const pageO = await ctxO.newPage();
+const uidO = await signUp(pageO, "o", "Alex Rivera");
+const shot = async (pg, name) => SHOTS && (await pg.screenshot({ path: `${SHOTS}/${name}.png` }));
+const toast = (pg, text) => pg.getByText(text, { exact: true }).waitFor({ timeout: 6000 }).then(() => true).catch(() => false);
+const where = (pg) => new URL(pg.url()).pathname + new URL(pg.url()).search;
+
+// Renata's Stack: 6 picks (the first with a link; the last written without an id, which the database gives it).
+const pid = (n) => `a0c0e700-0000-4000-8000-${RUN.padStart(9, "0").slice(-9)}${String(n).padStart(3, "0")}`.replace(/[^0-9a-f-]/g, "0");
+const uidR = crypto.randomUUID(), handleR = `a${RUN}r`.slice(0, 30);
+created.push(`addpick.${RUN}.r@stack.test`);
+psql(`insert into auth.users (id, email) values ('${uidR}', 'addpick.${RUN}.r@stack.test')`, false);
+psql(`insert into public.profiles (id, handle, name) values ('${uidR}', '${handleR}', 'Renata Díaz') on conflict (id) do update set handle = excluded.handle, name = excluded.name`, false);
+const TITLE = `Mexico City Bars ${RUN}`;
+const pk = (n, text, extra = "") => `{"id":"${pid(n)}","text":"${text}","link":null,"format":"num"${extra}}`;
+const SID = psql(
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uidR}', '${TITLE}', '[{"label":"Roma Norte","lines":[${[
+    pk(1, "Licorería Limantour", ',"links":[{"url":"https://example.com/limantour","name":"Site"}],"note":"No menu"'),
+    pk(2, "Departamento"),
+    pk(3, "Baltra Bar"),
+  ].join(",")}]},{"label":"Centro","lines":[${[pk(4, "Hanky Panky"), pk(5, "Salón Cielito Lindo"), '{"text":"An older line","link":null}'].join(",")}]}]', 'published', 'public', 6, now()) returning id`,
+  false,
+).split("\n")[0];
+const slug = sql(`select slug from public.stacks where id = '${SID}'`);
+const stackPath = `/${handleR}/${slug}`;
+const items = () => sql(`select coalesce(string_agg(i.copy->>'heading' || '@' || coalesce(b.name, 'Unsorted'), ',' order by i.copy->>'heading'), '') from public.bucket_items i left join public.buckets b on b.id = i.bucket_id where i.owner_id = '${uidO}'`);
+const marks = (pg) => pg.locator("div[data-holdable]", { has: pg.getByRole("img", { name: "In your bucket list" }) }).evaluateAll((els) => els.map((el) => el.innerText.split("\n").find((t) => t && !/^\d+$/.test(t) && t !== "🪣")));
+const pickRow = (pg, h) => pg.locator("div[data-holdable]", { hasText: h }).first();
+async function hold(pg, loc) {
+  const box = await loc.boundingBox();
+  await pg.mouse.move(box.x + Math.min(30, box.width / 2), box.y + box.height / 2);
+  await pg.mouse.down();
+  await pg.waitForTimeout(650);
+  await pg.mouse.up();
+}
+const openStack = async (pg) => {
+  await pg.goto(APP + stackPath);
+  await pg.getByRole("heading", { level: 1, name: TITLE }).waitFor();
+  await pg.waitForTimeout(600);
+};
+// Buckets made beforehand: "Tokyo eats" (oldest), "Mexico City trip".
+const asO = (q) => psql(`begin; set local "request.jwt.claims" = '{"sub":"${uidO}","role":"authenticated"}'; set local role authenticated; ${q}; commit;`, false);
+asO(`select public.create_bucket('Tokyo eats', '🍜', 'oklch(84% 0.12 40)')`);
+asO(`select public.create_bucket('Mexico City trip', '🌮', 'oklch(86% 0.13 85)')`);
+
+// ── AP-1: no per-pick button; holding a pick (or its link pill) opens its menu, the link doesn't open. ──
+const ap1 = {};
+const popups = [];
+ctxO.on("page", (p) => popups.push(p.url()));
+await openStack(pageO);
+ap1.buttons = await pickRow(pageO, "Departamento").getByRole("button").count();
+await hold(pageO, pickRow(pageO, "Departamento"));
+const menu = pageO.getByRole("dialog", { name: "Departamento" });
+await menu.waitFor({ timeout: 4000 }).catch(() => {});
+ap1.menu = { open: await menu.isVisible(), sub: await menu.getByText(`from ${TITLE}`).count(), rows: await menu.getByRole("button").allInnerTexts() };
+await shot(pageO, "ap-1-menu");
+await pageO.goBack();
+await menu.waitFor({ state: "detached" });
+await hold(pageO, pageO.getByRole("link", { name: "Site" }));
+const menu1 = pageO.getByRole("dialog", { name: "Licorería Limantour" });
+await menu1.waitFor({ timeout: 4000 }).catch(() => {});
+await pageO.waitForTimeout(600);
+ap1.linkHold = { open: await menu1.isVisible(), popups: popups.length, at: where(pageO) };
+await pageO.keyboard.press("Escape");
+await menu1.waitFor({ state: "detached" });
+await pickRow(pageO, "Baltra Bar").click({ button: "right" });
+ap1.right = await pageO.getByRole("dialog", { name: "Baltra Bar" }).isVisible();
+await pageO.keyboard.press("Escape");
+check(
+  "AP-1. A pick has no bucket button; holding it 450 ms opens a menu with its heading, \"from {Stack}\", Add to bucket list and Select more picks; holding its link pill opens the menu and the link doesn't open; right-click does the same",
+  ap1.buttons === 0 && ap1.menu.open && ap1.menu.sub === 1 && JSON.stringify(ap1.menu.rows.map((r) => r.replace(/^[^A-Za-z]+/, ""))) === '["Add to bucket list","Select more picks","Cancel"]' &&
+    ap1.linkHold.open && ap1.linkHold.popups === 0 && ap1.linkHold.at === stackPath && ap1.right,
+  JSON.stringify(ap1),
+);
+
+// ── AP-2: Save asks on the Stack page; the feed card's Save doesn't. ──
+const ap2 = {};
+const saveBtn = pageO.getByRole("button", { name: "Save", exact: true });
+await saveBtn.click();
+const saveSheet = pageO.getByRole("dialog", { name: "Save" });
+await saveSheet.waitFor();
+ap2.rows = await saveSheet.getByRole("button").allInnerTexts();
+await shot(pageO, "ap-2-save");
+await saveSheet.getByRole("button", { name: /^Save Stack/ }).click();
+ap2.toast = await toast(pageO, "Saved");
+ap2.pressed = await saveBtn.getAttribute("aria-pressed");
+await pageO.waitForTimeout(400);
+ap2.db = sql(`select count(*) from public.saves where user_id = '${uidO}' and stack_id = '${SID}'`);
+await saveBtn.click();
+const savedSheet = pageO.getByRole("dialog", { name: "Saved" });
+await savedSheet.waitFor();
+ap2.savedRow = await savedSheet.getByRole("button", { name: /Unsave Stack/ }).innerText();
+await savedSheet.getByRole("button", { name: /Unsave Stack/ }).click();
+ap2.unsaveToast = await toast(pageO, "Removed from Saved");
+await pageO.waitForTimeout(400);
+ap2.dbAfter = sql(`select count(*) from public.saves where user_id = '${uidO}' and stack_id = '${SID}'`);
+await pageO.goto(APP + "/");
+const card = pageO.locator("article", { hasText: TITLE }).first();
+ap2.feedCard = await card.count();
+if (ap2.feedCard) {
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+  await pageO.waitForTimeout(600);
+  ap2.feedSheet = await pageO.getByRole("dialog", { name: /^Saved?$/ }).count();
+  ap2.feedPressed = await card.getByRole("button", { name: "Save", exact: true }).getAttribute("aria-pressed");
+  ap2.feedMarks = await card.getByRole("img", { name: "In your bucket list" }).count();
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+  await pageO.waitForTimeout(400);
+}
+check(
+  "AP-2. Save on the Stack page opens \"Save\" (Save Stack / Choose picks for my bucket list / Cancel); Save Stack saves (\"Saved\"); then it's \"Saved\" with Unsave Stack (\"Removed from Saved\"); the feed card's Save still saves at once with no sheet",
+  ap2.rows.length === 3 && /Save Stack/.test(ap2.rows[0]) && /Choose picks for my bucket list/.test(ap2.rows[1]) && ap2.rows[2] === "Cancel" && ap2.toast && ap2.pressed === "true" && ap2.db === "1" &&
+    /Remove it from your Saved tab/.test(ap2.savedRow) && ap2.unsaveToast && ap2.dbAfter === "0" && ap2.feedCard === 1 && ap2.feedSheet === 0 && ap2.feedPressed === "true",
+  JSON.stringify(ap2),
+);
+
+// ── AP-3: Choose picks → select mode → add 2 → "2 picks added to …", both marked. ──
+const ap3 = {};
+await openStack(pageO);
+await saveBtn.click();
+await saveSheet.waitFor();
+await saveSheet.getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+await saveSheet.waitFor({ state: "detached" });
+const checks = pageO.getByRole("checkbox");
+await checks.first().waitFor();
+const addBtn = pageO.getByRole("button", { name: /to bucket list$/ });
+ap3.start = { checks: await checks.count(), count: await pageO.getByRole("status").filter({ hasText: /Tap picks|selected/ }).innerText(), add: await addBtn.innerText(), off: await addBtn.isDisabled() };
+await pageO.locator("div[data-selecting]", { hasText: "Hanky Panky" }).click();
+await pageO.locator("div[data-selecting]", { hasText: "Salón Cielito Lindo" }).click();
+ap3.ticked = { count: await pageO.getByRole("status").filter({ hasText: /selected/ }).innerText(), add: await addBtn.innerText(), tinted: await pageO.locator("div[data-selected]").count() };
+await pageO.locator("div[data-selecting]", { hasText: "Licorería Limantour" }).click();
+await pageO.locator("div[data-selecting]", { hasText: "Licorería Limantour" }).click();
+ap3.popups = popups.length;
+await shot(pageO, "ap-3-select");
+await addBtn.click();
+const choose = pageO.getByRole("dialog", { name: /Add 2 picks/ });
+await choose.waitFor();
+ap3.sheet = { sub: await choose.getByText(`from ${TITLE} by Renata`).count(), pills: await choose.getByRole("radio").allInnerTexts(), checked: await choose.getByRole("radio", { checked: true }).innerText(), button: await choose.getByRole("button", { name: /^Add to / }).innerText() };
+await shot(pageO, "ap-3-choose");
+await choose.getByRole("radio", { name: /Mexico City trip/ }).click();
+await choose.getByRole("button", { name: /^Add to / }).click();
+ap3.toast = await toast(pageO, "2 picks added to 🌮 Mexico City trip");
+await choose.waitFor({ state: "detached" });
+await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+await pageO.waitForTimeout(600);
+ap3.after = { checks: await pageO.getByRole("checkbox").count(), bar: await saveBtn.count(), marks: await marks(pageO), at: where(pageO) };
+ap3.db = items();
+ap3.copy = sql(`select copy->>'stack_title' || '|' || (copy->>'author') from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(4)}'`);
+await shot(pageO, "ap-3-marks");
+check(
+  "AP-3. Choose picks enters select mode (a checkbox on each of the 6 picks, \"Tap picks\", Add faded); ticking 2 tints them and says \"2 selected\" / \"Add 2 to bucket list\" (a link doesn't open); \"Add 2 picks\" from {Stack} by Renata lists your buckets; adding says \"2 picks added to 🌮 Mexico City trip\", select mode ends and both show 🪣; the items carry the server's copy",
+  ap3.start.checks === 6 && ap3.start.count === "Tap picks" && ap3.start.off && ap3.ticked.count === "2 selected" && /Add 2 to bucket list/.test(ap3.ticked.add) && ap3.ticked.tinted === 2 && ap3.popups === 0 &&
+    ap3.sheet.sub === 1 && JSON.stringify(ap3.sheet.pills.map((p) => p.replace(/\s+/g, " ").trim())) === '["🌮 Mexico City trip","🍜 Tokyo eats"]' && ap3.toast &&
+    ap3.after.checks === 0 && ap3.after.bar === 1 && JSON.stringify(ap3.after.marks) === '["Hanky Panky","Salón Cielito Lindo"]' && ap3.after.at === stackPath &&
+    ap3.db === "Hanky Panky@Mexico City trip,Salón Cielito Lindo@Mexico City trip" && ap3.copy === `${TITLE}|Renata`,
+  JSON.stringify(ap3),
+);
+
+// ── AP-4: a pick in a bucket: its menu, Change bucket (starts on that bucket, "Save · …"), moves it. ──
+const ap4 = {};
+await hold(pageO, pickRow(pageO, "Hanky Panky"));
+const menuH = pageO.getByRole("dialog", { name: "Hanky Panky" });
+await menuH.waitFor();
+ap4.menu = { sub: await menuH.getByText("In your bucket list · 🌮 Mexico City trip").count(), rows: (await menuH.getByRole("button").allInnerTexts()).map((r) => r.replace(/^[^A-Za-z]+/, "")) };
+await shot(pageO, "ap-4-menu");
+await menuH.getByRole("button", { name: /Change bucket/ }).click();
+const chooseH = pageO.getByRole("dialog", { name: /Add “Hanky Panky”/ });
+await chooseH.waitFor();
+ap4.start = { checked: await chooseH.getByRole("radio", { checked: true }).innerText(), button: await chooseH.getByRole("button", { name: /^Save · / }).innerText() };
+await chooseH.getByRole("radio", { name: /Tokyo eats/ }).click();
+await chooseH.getByRole("button", { name: /^Save · / }).click();
+ap4.toast = await toast(pageO, "Moved to 🍜 Tokyo eats");
+await pageO.waitForTimeout(500);
+ap4.db = items();
+check(
+  "AP-4. Holding a pick in a bucket says \"In your bucket list · 🌮 Mexico City trip\" with Change bucket, Select more picks and Remove from bucket list; Change bucket starts on that bucket with \"Save · …\"; choosing Tokyo eats moves it (\"Moved to 🍜 Tokyo eats\"), still one item",
+  ap4.menu.sub === 1 && JSON.stringify(ap4.menu.rows) === '["Change bucket","Select more picks","Remove from bucket list","Cancel"]' && /Mexico City trip/.test(ap4.start.checked) && /^Save · 🌮 Mexico City trip$/.test(ap4.start.button.trim()) &&
+    ap4.toast && ap4.db === "Hanky Panky@Tokyo eats,Salón Cielito Lindo@Mexico City trip",
+  JSON.stringify(ap4),
+);
+
+// ── AP-5: Remove from bucket list. ──
+const ap5 = {};
+await hold(pageO, pickRow(pageO, "Salón Cielito Lindo"));
+const menuS = pageO.getByRole("dialog", { name: "Salón Cielito Lindo" });
+await menuS.waitFor();
+await menuS.getByRole("button", { name: /Remove from bucket list/ }).click();
+ap5.toast = await toast(pageO, "Removed from your bucket list");
+await pageO.waitForTimeout(600);
+ap5.marks = await marks(pageO);
+ap5.db = items();
+check("AP-5. Remove from bucket list removes it (\"Removed from your bucket list\") and its 🪣 goes", ap5.toast && JSON.stringify(ap5.marks) === '["Hanky Panky"]' && ap5.db === "Hanky Panky@Tokyo eats", JSON.stringify(ap5));
+
+// ── AP-7 (default bucket, Select more picks) and AP-6 (inline New bucket). ──
+const ap7 = {};
+await hold(pageO, pickRow(pageO, "Baltra Bar"));
+const menuB = pageO.getByRole("dialog", { name: "Baltra Bar" });
+await menuB.waitFor();
+await menuB.getByRole("button", { name: /Add to bucket list/ }).click();
+const chooseB = pageO.getByRole("dialog", { name: /Add “Baltra Bar”/ });
+await chooseB.waitFor();
+// The last bucket used was Tokyo eats (the move).
+ap7.lastUsed = await chooseB.getByRole("radio", { checked: true }).innerText();
+const ap6 = {};
+await chooseB.getByRole("button", { name: "＋ New bucket" }).click();
+const nameField = chooseB.getByLabel("New bucket name");
+ap6.placeholder = await nameField.getAttribute("placeholder");
+await nameField.fill("Bar crawl");
+await nameField.press("Enter");
+await chooseB.getByRole("radio", { name: /Bar crawl/ }).waitFor();
+ap6.checked = await chooseB.getByRole("radio", { checked: true }).innerText();
+ap6.row = sql(`select visibility || ':' || emoji || ':' || color from public.buckets where owner_id = '${uidO}' and name = 'Bar crawl'`);
+await shot(pageO, "ap-6-new");
+await chooseB.getByRole("button", { name: /^Add to / }).click();
+ap6.toast = await toast(pageO, "Added to 🍸 Bar crawl");
+await pageO.waitForTimeout(500);
+ap6.db = items();
+await hold(pageO, pickRow(pageO, "Departamento"));
+await menu.waitFor();
+await menu.getByRole("button", { name: /Select more picks/ }).click();
+await pageO.getByRole("checkbox").first().waitFor();
+ap7.preTicked = await pageO.getByRole("checkbox", { checked: true }).evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+// ── AP-8: Back leaves select mode without leaving the Stack. ──
+const ap8 = {};
+await pageO.goBack();
+await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+ap8.afterSelectBack = { checks: await pageO.getByRole("checkbox").count(), at: where(pageO) };
+await saveBtn.click();
+await saveSheet.waitFor();
+await pageO.goBack();
+await saveSheet.waitFor({ state: "detached" });
+ap8.afterSheetBack = where(pageO);
+check(
+  "AP-6. ＋ New bucket turns into \"e.g. 2026 Concerts\"; Enter makes a Private bucket with an emoji and colour from its name, chosen; adding goes there (\"Added to 🍸 Bar crawl\")",
+  ap6.placeholder === "e.g. 2026 Concerts" && /Bar crawl/.test(ap6.checked) && /^private:🍸:oklch/.test(ap6.row) && ap6.toast && ap6.db === "Baltra Bar@Bar crawl,Hanky Panky@Tokyo eats",
+  JSON.stringify(ap6),
+);
+check(
+  "AP-7. The sheet starts on the last bucket used (Tokyo eats); Select more picks starts select mode with that pick ticked",
+  /Tokyo eats/.test(ap7.lastUsed) && JSON.stringify(ap7.preTicked) === '["Departamento"]',
+  JSON.stringify(ap7),
+);
+check("AP-8. Back leaves select mode and closes the Save sheet, staying on the Stack", ap8.afterSelectBack.checks === 0 && ap8.afterSelectBack.at === stackPath && ap8.afterSheetBack === stackPath, JSON.stringify(ap8));
+
+// ── AP-10: marks are yours only, and only on the Stack page. ──
+const ctxV = await browser.newContext(phone);
+const pageV = await ctxV.newPage();
+await signUp(pageV, "v", "Visit V");
+await openStack(pageV);
+const ap10 = { other: await pageV.getByRole("img", { name: "In your bucket list" }).count(), own: (await marks(pageO)).length, feedMarks: ap2.feedMarks ?? null };
+check("AP-10. Another account sees no 🪣 on the Stack (yours shows 2), and the feed card has none", ap10.other === 0 && ap10.own === 2 && ap10.feedMarks === 0, JSON.stringify(ap10));
+
+// ── AP-9: signed out, sign in first, then carry on. ──
+const ap9 = {};
+const ctxS = await browser.newContext(phone);
+const pageS = await ctxS.newPage();
+await openStack(pageS);
+await pageS.getByRole("button", { name: "Save", exact: true }).click();
+ap9.saveAsk = await pageS.getByText("Sign in to save stacks.").isVisible().catch(() => false);
+await pageS.keyboard.press("Escape");
+await pageS.waitForTimeout(400);
+await hold(pageS, pickRow(pageS, "Baltra Bar"));
+ap9.holdAsk = await pageS.getByText("Sign in to add picks to your bucket list.").isVisible().catch(() => false);
+await shot(pageS, "ap-9-signin");
+const email = `addpick.${RUN}.s@stack.test`;
+created.push(email);
+await pageS.getByRole("button", { name: "Continue with email" }).click();
+await pageS.getByLabel("Email address").fill(email);
+const after = Date.now() - 1000;
+await pageS.getByRole("button", { name: "Send code" }).click();
+await pageS.getByLabel("6-digit code").fill(await latestCode(email, after));
+await pageS.getByRole("heading", { name: "Make it yours" }).waitFor();
+await pageS.getByLabel("Display name").fill("Signed S");
+await pageS.getByLabel("Username").fill(`a${RUN}s`.slice(0, 30));
+await pageS.getByText("✓ Available").waitFor();
+await pageS.getByRole("button", { name: "Create account", exact: true }).click();
+const menuAfter = pageS.getByRole("dialog", { name: "Baltra Bar" });
+await menuAfter.waitFor({ timeout: 8000 }).catch(() => {});
+ap9.menuAfter = await menuAfter.isVisible();
+ap9.sub = await menuAfter.getByText(`from ${TITLE}`).count();
+check(
+  "AP-9. Signed out, Save says \"Sign in to save stacks.\" and holding a pick \"Sign in to add picks to your bucket list.\"; after signing in, that pick's menu opens",
+  ap9.saveAsk && ap9.holdAsk && ap9.menuAfter && ap9.sub === 1,
+  JSON.stringify(ap9),
+);
+
+// ── AP-11: the bucket page's visitor footnote. ──
+const mexSlug = sql(`select slug from public.buckets where owner_id = '${uidO}' and name = 'Mexico City trip'`);
+asO(`select public.update_bucket(id, name, emoji, color, 'public') from public.buckets where owner_id = '${uidO}' and name = 'Mexico City trip'`);
+const handleO = sql(`select handle from public.profiles where id = '${uidO}'`);
+await pageV.goto(APP + `/${handleO}/buckets/${mexSlug}`);
+await pageV.getByRole("heading", { level: 1 }).waitFor();
+const foot = await pageV.getByText(/^Tap a pick to open its Stack\./).innerText().catch(() => "");
+check("AP-11. The bucket page's visitor footnote: \"Tap a pick to open its Stack. Save it or press and hold it there to add it to your own bucket list.\"", foot === "Tap a pick to open its Stack. Save it or press and hold it there to add it to your own bucket list.", foot);
+
+await browser.close();
+cleanup();
+const passed = results.filter(Boolean).length;
+console.log(`\n${passed}/${results.length} passed`);
+process.exit(passed === results.length ? 0 : 1);

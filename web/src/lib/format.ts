@@ -28,6 +28,8 @@ export function initials(name: string) {
 }
 
 export type FlatLine = {
+  /** A pick's stable id (older lines have none). */
+  id?: string;
   num: string;
   label: string | null;
   /** The subsection this line is in (on every line, unlike `label`). */
@@ -162,6 +164,7 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
       if (typeof ln.id === "string") {
         const links = (Array.isArray(ln.links) ? ln.links : ln.link ? [{ url: ln.link, name: ln.linkName ?? "" }] : []).filter((x) => typeof x?.url === "string" && x.url);
         out.push({
+          id: ln.id,
           num: format === "num" ? String(n++).padStart(2, "0") : "•",
           label: i === 0 ? sec.label : null,
           section: sec.label,

@@ -38,6 +38,9 @@ export function ThemedStack({
   footer,
   atBottom,
   preview,
+  pickProps,
+  marked,
+  select,
 }: {
   emoji: string;
   color: string;
@@ -53,6 +56,12 @@ export function ThemedStack({
   /** The card sits at the bottom of the screen, with nothing under it (the Stack page). */
   atBottom?: boolean;
   preview?: boolean;
+  /** Extra handlers for a pick's row (the Stack page: press and hold for its menu, Phase 4). */
+  pickProps?: (ln: ViewLine) => React.HTMLAttributes<HTMLDivElement> | undefined;
+  /** Picks in your bucket list: a small 🪣 under the number. */
+  marked?: (ln: ViewLine) => boolean;
+  /** Select mode: every pick gets a round checkbox, tapping it ticks it (pink), and the bar stays put. */
+  select?: { selected: Set<string>; toggle: (id: string) => void };
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   const n = all.length;
@@ -62,7 +71,7 @@ export function ThemedStack({
   usePageColor(preview ? null : color);
   // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
   const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
-  useBarHide(!!footer && !!atBottom && !preview, dockRef);
+  useBarHide(!!footer && !!atBottom && !preview && !select, dockRef);
 
   return (
     <div className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined}>
@@ -88,8 +97,42 @@ export function ThemedStack({
                       <h2 className={t.pmSecLabel}>{label}</h2>
                     </div>
                   )}
-                  <div className={t.pmLine} data-last={last || undefined}>
-                    <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
+                  <div
+                    className={t.pmLine}
+                    data-last={last || undefined}
+                    data-selected={(select && ln.id && select.selected.has(ln.id)) || undefined}
+                    data-selecting={(select && ln.id) || undefined}
+                    {...(select
+                      ? ln.id
+                        ? {
+                            // The whole row ticks it; its links don't open while selecting.
+                            onClickCapture: (e: React.MouseEvent) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              select.toggle(ln.id!);
+                            },
+                          }
+                        : {}
+                      : pickProps?.(ln))}
+                  >
+                    {select && ln.id ? (
+                      <button type="button" role="checkbox" aria-checked={select.selected.has(ln.id)} aria-label={ln.head} className={t.pmCheck}>
+                        {select.selected.has(ln.id) && (
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
+                        )}
+                      </button>
+                    ) : marked?.(ln) ? (
+                      <span className={t.pmMarkCol}>
+                        <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
+                        <span className={t.pmBucketMark} role="img" aria-label="In your bucket list">
+                          🪣
+                        </span>
+                      </span>
+                    ) : (
+                      <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
+                    )}
                     <div className={t.pmLineBody}>
                       {ln.head && <div className={ln.format === "text" ? t.pmPara : t.pmHead}>{ln.plain ? ln.head : <RichText text={ln.head} />}</div>}
                       {ln.note && <div className={t.pmSub}>{ln.note}</div>}

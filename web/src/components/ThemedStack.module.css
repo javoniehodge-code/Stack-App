@@ -544,3 +544,61 @@
   border-radius: 0 0 24px 24px;
   box-shadow: 5px 5px 0 oklch(22% 0.04 300);
 }
+
+/* Buckets on the Stack page (Phase 4, PR 3; handoff screens 09, 11). */
+/* A pick you've added: a small 🪣 under its number. */
+/* The mark hangs under the number without making the row taller (no jump when a pick is added). */
+.pmMarkCol {
+  position: relative;
+  flex-shrink: 0;
+  width: 20px;
+}
+.pmMarkCol > .pmBullet {
+  width: 20px;
+}
+.pmBucketMark {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  font-size: 11px;
+  line-height: 14px;
+}
+/* Held for its menu: no browser link preview or text selection on a long touch. */
+.pmLine[data-holdable] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pmLine[data-holdable] a {
+  -webkit-touch-callout: none;
+}
+/* Select mode: a round checkbox instead of the number; a ticked pick is tinted pink. */
+.pmLine[data-selecting] {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pmLine[data-selected] {
+  background: oklch(95% 0.05 350);
+  margin-inline: -12px;
+  padding-inline: 12px;
+  border-radius: 18px;
+  border-bottom-color: transparent;
+}
+.pmCheck {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: oklch(100% 0 0);
+  cursor: pointer;
+}
+.pmCheck[aria-checked="true"] {
+  background: oklch(55% 0.22 350);
+}
