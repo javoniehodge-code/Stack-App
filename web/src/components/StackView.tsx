@@ -3,6 +3,8 @@ import { linkDomain, richParts, tagInfo } from "@/lib/format";
 import type { LineFormat } from "@/lib/types";
 
 export type ViewLine = {
+  /** A pick's stable id (older lines have none). */
+  id?: string;
   num: string;
   label: string | null;
   head: string;

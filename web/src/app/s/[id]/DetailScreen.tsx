@@ -10,6 +10,7 @@ import { themed as t, ThemedStack, type ThemedSection } from "@/components/Theme
 import { useVisibilityEditor } from "@/components/Visibility";
 import { MentionList, useMentions } from "@/components/Mentions";
 import { FollowButton, StackBarButtons } from "@/components/StackCards";
+import { useStackBuckets } from "@/components/StackBuckets";
 import shell from "@/components/AppShell.module.css";
 import { postComment, thread, threadRoot } from "@/lib/comments";
 import { flatten, initials, suggestColor, suggestEmoji } from "@/lib/format";
@@ -38,6 +39,8 @@ export default function DetailScreen({
   const a = useStackActions();
   const isFollowing = useIsFollowing(stack.author.id, following);
   const lines = flatten(stack);
+  // Adding picks to your bucket list (Phase 4, PR 3): Save asks first, holding a pick opens its menu, select mode.
+  const bk = useStackBuckets(stack, lines);
   const [comments, setComments] = useState<Comment[]>(stack.comments ?? []);
   // The comments sheet opens straight away from a "comment" link or a comment notification (#comment-<id>).
   const [sheetOpen, setSheetOpen] = useState(openComposer);
@@ -129,10 +132,11 @@ export default function DetailScreen({
 
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share, with Remix before Share (not on your own Stack,
   // nor when its author turned off "Allow others to remix your stacks", P1b). 💬 opens the comments sheet.
-  const footer = (
+  const footer = bk.selectBar ?? (
     <StackBarButtons
       stack={stack}
       comments={{ count: comments.length, onOpen: () => setSheetOpen((o) => !o), open: sheetOpen }}
+      onSave={bk.openSave}
       // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
       onPrivateShare={mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined}
       remix={
@@ -199,6 +203,9 @@ export default function DetailScreen({
         meta={metaLabel(stack.is_place ? (stack.location ?? "").trim() : "", dateLabel(stack.published_at, stack.updated_at), stack.categories ?? [])}
         footer={footer}
         atBottom
+        pickProps={bk.pickProps}
+        marked={bk.marked}
+        select={bk.select}
       />
 
       {sheetOpen && (
@@ -275,6 +282,7 @@ export default function DetailScreen({
         </div>
       )}
       {vis.sheet}
+      {bk.sheets}
     </main>
   );
 }
