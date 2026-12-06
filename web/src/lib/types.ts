@@ -85,6 +85,8 @@ export type StackRow = {
   published_at: string | null;
   author: Author;
   comments?: Comment[];
+  /** How many comments the viewer can see, when `comments` isn't loaded (Explore's Trending: threads load on first open). */
+  comment_count?: number;
   /** Its place among its author's profile pins (1–3; P5a), on profile lists only. */
   pin?: number;
 };

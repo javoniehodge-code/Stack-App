@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EXPLORE_CATS, categoryStyle, findCategory, plural, stackTheme } from "@/lib/format";
 import { stackPath } from "@/lib/links";
-import { STACK_SELECT, STACK_WITH_COMMENTS, fetchCategoryStacks, fetchFollowing, publicOnly, searchStacks, withViewerState } from "@/lib/queries";
+import { STACK_SELECT, STACK_WITH_COMMENT_COUNT, fetchCategoryStacks, fetchFollowing, publicOnly, searchStacks, withCommentCount, withViewerState } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { StackRow } from "@/lib/types";
 import ExploreScreen from "./ExploreScreen";
@@ -21,19 +21,23 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
     const q = sb.from("stacks").select(select).eq("status", "published");
     return pub ? q.eq("visibility", "public") : q;
   };
+  // Search and category results replace Explore's own sections, so Trending (and its viewer state) is only read for
+  // Explore itself. Its cards come with how many comments the viewer can see; a card reads them on first open.
+  const showResults = !!query || !!category;
   const [trendingRes, recentRes, catsRes, results, following] = await Promise.all([
-    publicOnly((pub) => {
-      // With their comments, like the feed: a Trending card's 💬 opens them.
-      const q = published(pub, STACK_WITH_COMMENTS);
-      return (viewerId ? q.neq("author_id", viewerId) : q).order("likes_count", { ascending: false }).limit(4);
-    }),
+    showResults
+      ? Promise.resolve(null)
+      : publicOnly((pub) => {
+          const q = published(pub, STACK_WITH_COMMENT_COUNT);
+          return (viewerId ? q.neq("author_id", viewerId) : q).order("likes_count", { ascending: false }).limit(4);
+        }),
     publicOnly((pub) => published(pub).order("published_at", { ascending: false }).limit(4)),
     sb.rpc("explore_categories", { cats: EXPLORE_CATS }),
     query ? searchStacks(sb, viewerId, query) : category ? fetchCategoryStacks(sb, viewerId, category) : Promise.resolve(null),
     query || category ? fetchFollowing(sb, viewerId) : Promise.resolve([] as string[]),
   ]);
 
-  const trending = await withViewerState(sb, viewerId, (trendingRes.data ?? []) as unknown as StackRow[]);
+  const trending = trendingRes ? await withViewerState(sb, viewerId, withCommentCount((trendingRes.data ?? []) as unknown as StackRow[])) : null;
   const recent = (recentRes.data ?? []) as unknown as StackRow[];
 
   const categories = ((catsRes.data ?? []) as { name: string; titles: string[] }[]).map((c) => ({
