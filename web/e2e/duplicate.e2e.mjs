@@ -1,4 +1,4 @@
-// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6, DU-3b, DU-8 to DU-11): your own Stack's ⋯ and your
+// Duplicate (docs/party-mode-build-plan.md › Task 14, replaced Dec 5; checks DU-1 to DU-6, DU-3b, DU-8 to DU-12): your own Stack's ⋯ and your
 // profile's press-and-hold sheet have Duplicate; it opens the editor with a copy ("{title} (copy)", everything else
 // the same, new pick ids), saved only once changed, published as an independent Stack; nothing of someone else's is
 // copied; no Remix anywhere.
@@ -148,6 +148,69 @@ check(
   "DU-1. Your own Stack's ⋯ has Edit stack then Duplicate; your profile's hold sheet has Duplicate; someone else's Stack has neither",
   du1.stackMenu && /Edit stack/.test(du1.order[0]) && /Duplicate/.test(du1.order[1]) && du1.holdRow === 1 && du1.visitorMore === 1 && du1.visitorOwnMenu === 0 && du1.visitorDuplicate === 0,
   JSON.stringify(du1),
+);
+
+// ── DU-12: the hold's own release does nothing, however long held; the next tap counts at once. ──
+const du12 = {};
+for (const n of [1, 2, 3]) psql(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uidO}', 'Grid ${n} ${RUN}', '[{"label":null,"lines":[{"id":"${pid(50 + n)}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, now() - interval '${n} minutes')`, false);
+try {
+  await page.goto(APP + "/profile");
+  await page.getByRole("tablist", { name: "Profile" }).waitFor();
+  await page.waitForTimeout(700);
+  // Where Pin to top sits once a hold sheet is open (measured on one, then closed).
+  const firstTile = page.locator("[data-tile-id]").first();
+  const fb = await firstTile.boundingBox();
+  await page.mouse.move(fb.x + fb.width / 2, fb.y + 20);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+  const anySheet = page.getByRole("dialog", { name: /^Actions for / });
+  await anySheet.waitFor();
+  const pinBox = await anySheet.getByRole("button", { name: /Pin to top/ }).boundingBox();
+  await page.keyboard.press("Escape");
+  await anySheet.waitFor({ state: "detached" });
+  const pinY = pinBox.y + pinBox.height / 2;
+  // A tile under that spot: holding it there, the sheet opens with Pin to top under the finger.
+  const boxes = await page.locator("[data-tile-id]").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { id: el.getAttribute("data-tile-id"), title: el.innerText.split("\n").find((t) => /Grid|Weekly/.test(t)) ?? "", x: r.x, y: r.y, w: r.width, h: r.height }; }));
+  const under = boxes.find((t) => t.y + 3 < pinY && pinY < t.y + t.h - 3);
+  du12.found = !!under;
+  if (!under) du12.layout = { pinY: Math.round(pinY), tiles: boxes.map((t) => [t.title, Math.round(t.y), Math.round(t.h)]) };
+  const title = under.title.trim();
+  const x = under.x + under.w / 2;
+  const pinsBefore = sql(`select count(*) from public.profile_pins where owner_id = '${uidO}'`);
+  const cdp = await ctxO.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: pinY }] });
+  await page.waitForTimeout(650 + 1000); // the sheet opens at 450 ms; held a second past that
+  du12.openWhileHeld = await page.getByRole("dialog", { name: `Actions for ${title}` }).isVisible();
+  du12.pinUnderFinger = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("button")?.innerText.replace(/\s+/g, " ").trim() ?? null, [x, pinY]);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+  await page.waitForTimeout(800);
+  du12.afterRelease = {
+    open: await page.getByRole("dialog", { name: `Actions for ${title}` }).isVisible(),
+    pinnedToast: await page.getByText("Pinned to the top of your profile").count(),
+    pins: sql(`select count(*) from public.profile_pins where owner_id = '${uidO}'`),
+  };
+  // The next tap, right away: Duplicate opens the editor.
+  const t0 = Date.now();
+  await page.getByRole("dialog", { name: `Actions for ${title}` }).getByRole("button", { name: /Duplicate/ }).click();
+  await page.waitForURL("**/new?duplicate=**", { timeout: 10000 });
+  du12.tapMs = Date.now() - t0;
+  await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
+  du12.editorTitle = await page.getByLabel("Title", { exact: true }).inputValue();
+  du12.pinsBefore = pinsBefore;
+  // Leave the untouched copy (no draft), back to the profile.
+  await page.getByRole("button", { name: "Exit" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/new"), { timeout: 10000 }).catch(() => {});
+  du12.title = title;
+} catch (e) {
+  du12.error = String(e.message || e).split("\n")[0];
+}
+check(
+  "DU-12. Held a second past the hold sheet opening and released with the finger over Pin to top: nothing is pinned and the sheet stays open; tapping Duplicate right after opens the editor with the copy",
+  !du12.error && du12.found && du12.openWhileHeld && /Pin to top/.test(du12.pinUnderFinger ?? "") && du12.afterRelease.open && du12.afterRelease.pinnedToast === 0 &&
+    du12.afterRelease.pins === du12.pinsBefore && du12.editorTitle === `${du12.title} (copy)`,
+  JSON.stringify(du12),
 );
 
 // ── DU-2, DU-3: the copy in the editor, unsaved until changed. ──

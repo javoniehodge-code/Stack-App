@@ -47,16 +47,14 @@ export function HoldSheet({
   const box = useRef<HTMLDivElement>(null);
   const keys = useSheetFocus(box, () => close());
   const theme = stackTheme(stack);
-  // The finger that held the tile lifts over the sheet that just opened: that release isn't a tap on whichever row is
-  // under it (with the Duplicate row the sheet is taller, and that was Pin to top). Rows answer once it has settled.
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 450);
-    return () => clearTimeout(t);
-  }, []);
-  const then = (act: () => void) => () => ready && close(act);
+  // The press that opened the sheet (a hold) ends over it, after any length of hold: that release isn't a tap on
+  // whichever row is under it (with the Duplicate row, that was Pin to top). A tap counts once a fresh press starts on
+  // the sheet or its backdrop (then at once), or from the keyboard (its clicks come with no press: detail 0).
+  const [fresh, setFresh] = useState(false);
+  const isTap = (e: React.MouseEvent) => fresh || e.detail === 0;
+  const then = (act: () => void) => (e: React.MouseEvent) => isTap(e) && close(act);
   return (
-    <div className={sheet.scrim} onClick={() => ready && close()}>
+    <div className={sheet.scrim} onPointerDown={() => setFresh(true)} onClick={(e) => isTap(e) && close()}>
       <div ref={box} tabIndex={-1} className={`${sheet.sheet} ${h.box}`} onClick={(e) => e.stopPropagation()} onKeyDown={keys} role="dialog" aria-modal="true" aria-label={`Actions for ${stack.title}`}>
         <div className={sheet.grabber} />
         <div className={h.head}>
@@ -113,7 +111,7 @@ export function HoldSheet({
             </span>
           </button>
         </div>
-        <button type="button" className={sheet.secondary} onClick={() => close()}>
+        <button type="button" className={sheet.secondary} onClick={(e) => isTap(e) && close()}>
           Cancel
         </button>
       </div>
