@@ -320,7 +320,8 @@ await page.waitForURL((u) => u.pathname === "/");
 await page.locator("article [class*=pmTitle]").first().waitFor();
 await page.waitForTimeout(500);
 sp4.feedAfter = await page.evaluate(() => Math.round(scrollY));
-const narrow = await (await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage();
+// Signed in (the same session): signed out, a Stack's link is the link page since Dec 6 (share-link-page.e2e.mjs).
+const narrow = await (await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, storageState: await ctx.storageState() })).newPage();
 await narrow.goto(APP + `/s/${longId}`);
 await narrow.waitForTimeout(1200);
 sp4.wide = await narrow.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -477,7 +478,7 @@ const twelveId = psql(
   `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Twelve ${RUN}', '[{"label":null,"lines":[${pickLines(12)}]}]', 'published', 'public', 12, now() - interval '4 hours') returning id`,
   false,
 ).split("\n")[0];
-const small = await (await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage();
+const small = await (await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, storageState: await ctx.storageState() })).newPage();
 async function ride(id) {
   await small.goto(APP + `/s/${id}`);
   await small.locator("[class*=pmScreen]").waitFor();

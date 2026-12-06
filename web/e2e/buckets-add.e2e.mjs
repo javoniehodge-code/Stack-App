@@ -395,17 +395,15 @@ await openStack(pageV);
 const ap10 = { other: await pageV.getByRole("img", { name: "In your bucket list" }).count(), own: (await marks(pageO)).length, feedMarks: ap2.feedMarks ?? null };
 check("AP-10. Another account sees no 🪣 on the Stack (yours shows 2), and the feed card has none", ap10.other === 0 && ap10.own === 2 && ap10.feedMarks === 0, JSON.stringify(ap10));
 
-// ── AP-9: signed out, sign in first, then carry on. ──
+// ── AP-9: signed out, the Stack's link is the link page (Dec 6): no Save or press-and-hold there; its "Save these picks
+//    to your bucket list" asks to sign in, then the Stack opens choosing picks, and picks go to a bucket from there. ──
 const ap9 = {};
 const ctxS = await browser.newContext(phone);
 const pageS = await ctxS.newPage();
 await openStack(pageS);
-await pageS.getByRole("button", { name: "Save", exact: true }).click();
-ap9.saveAsk = await pageS.getByText("Sign in to save stacks.").isVisible().catch(() => false);
-await pageS.keyboard.press("Escape");
-await pageS.waitForTimeout(400);
-await hold(pageS, pickRow(pageS, "Baltra Bar"));
-ap9.holdAsk = await pageS.getByText("Sign in to add picks to your bucket list.").isVisible().catch(() => false);
+ap9.noSave = (await pageS.getByRole("button", { name: "Save", exact: true }).count()) === 0 && (await pageS.locator("div[data-holdable]").count()) === 0;
+await pageS.getByRole("button", { name: /Save these picks to your bucket list/ }).click();
+ap9.ask = await pageS.getByText("Sign in or create a free account to save these picks to your bucket list.").isVisible().catch(() => false);
 await shot(pageS, "ap-9-signin");
 const email = `addpick.${RUN}.s@stack.test`;
 created.push(email);
@@ -419,13 +417,15 @@ await pageS.getByLabel("Display name").fill("Signed S");
 await pageS.getByLabel("Username").fill(`a${RUN}s`.slice(0, 30));
 await pageS.getByText("✓ Available").waitFor();
 await pageS.getByRole("button", { name: "Create account", exact: true }).click();
-const menuAfter = pageS.getByRole("dialog", { name: "Baltra Bar" });
-await menuAfter.waitFor({ timeout: 8000 }).catch(() => {});
-ap9.menuAfter = await menuAfter.isVisible();
-ap9.sub = await menuAfter.getByText(`from ${TITLE}`).count();
+ap9.choosing = await pageS.getByRole("status").filter({ hasText: "Tap picks" }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+if (ap9.choosing) {
+  await pageS.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
+  await pageS.getByRole("button", { name: /Add 1 to bucket list/ }).click();
+  ap9.chooser = await pageS.getByRole("dialog", { name: /^Add / }).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+}
 check(
-  "AP-9. Signed out, Save says \"Sign in to save stacks.\" and holding a pick \"Sign in to add picks to your bucket list.\"; after signing in, that pick's menu opens",
-  ap9.saveAsk && ap9.holdAsk && ap9.menuAfter && ap9.sub === 1,
+  "AP-9. Signed out, the Stack's link has no Save or press-and-hold; \"Save these picks to your bucket list\" asks to sign in (\"Sign in or create a free account to save these picks to your bucket list.\"); once signed in the Stack opens choosing picks, and a chosen pick goes on to the bucket chooser",
+  ap9.noSave && ap9.ask && ap9.choosing && ap9.chooser,
   JSON.stringify(ap9),
 );
 

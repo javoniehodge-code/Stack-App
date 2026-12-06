@@ -1,0 +1,245 @@
+/* The share card's content (sharing-dec6 design canvas, "Share as images (Dec 6)" and "Link page (Dec 6)"): the author,
+   title and description, then the picks with all their tags. The share images measure it off screen (.measure, at the
+   images' content width: 405 − 2 × 18 − 2 × 2 − 2 × 18 = 329 px); the link page shows it in its card. */
+.measure {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 329px;
+  pointer-events: none;
+}
+
+.measure,
+.text {
+  font-family: var(--sans);
+  color: oklch(14.8% 0.035 300);
+}
+
+.mIntro {
+  padding-bottom: 16px;
+}
+
+.mAuthor {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.mAvatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--pm-ink);
+  color: oklch(99.5% 0.01 95);
+  font-weight: 700;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mName {
+  font-weight: 600;
+  font-size: 14px;
+  color: oklch(19.4% 0.035 300);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mHandle {
+  font-size: 13px;
+  color: oklch(47.1% 0.035 300);
+  white-space: nowrap;
+}
+
+.mTitle {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+  color: oklch(14.8% 0.035 300);
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  margin: 14px 0 8px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.mDesc {
+  font-size: 13.5px;
+  color: oklch(39.7% 0.035 300);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.mSec {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 30px 0 8px;
+  border-bottom: 1.5px solid oklch(19.4% 0.035 300);
+}
+
+.mSec[data-first] {
+  padding-top: 4px;
+}
+
+.mSecBar {
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--pm-ink);
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.mSecLabel {
+  font-family: var(--display);
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: oklch(14.8% 0.035 300);
+  text-wrap: balance;
+}
+
+.mLine {
+  display: flex;
+  gap: 10px;
+  padding: 11px 0 12px;
+  border-bottom: 1px solid oklch(91.2% 0.025 95);
+}
+
+.mLine[data-last] {
+  border-bottom: none;
+}
+
+.mNum {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 22px;
+  color: oklch(55% 0.035 300);
+  flex-shrink: 0;
+  width: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mBullet {
+  flex-shrink: 0;
+  width: 18px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mBullet > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pm-ink);
+}
+
+.mBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mHead,
+.mPara {
+  font-size: 15px;
+  line-height: 1.55;
+  color: oklch(14.8% 0.035 300);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mHead {
+  font-weight: 600;
+}
+
+.mBold {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: oklch(14.8% 0.035 300);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.mSub {
+  font-size: 14px;
+  color: oklch(38% 0.035 300);
+  line-height: 1.5;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.mTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mTag {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--pm-ink);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  background: oklch(94% 0.02 95);
+  color: var(--pm-ink);
+}
+
+.mTag[data-group="highlight"] { background: oklch(66% 0.24 350); color: oklch(99% 0 0); }
+.mTag[data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
+.mTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
+.mTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
+.mTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
+
+/* The link page's link arrow: a 30 px white circle at the pick's top right; the pick's text keeps 44 px clear of it. */
+.mLine {
+  position: relative;
+}
+
+.mLine[data-linked] .mBody {
+  padding-right: 44px;
+}
+
+.mArrow {
+  position: absolute;
+  top: 10px;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: oklch(100% 0 0);
+  border: 1.5px solid var(--pm-ink);
+  box-shadow: 2px 2px 0 var(--pm-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: oklch(50% 0.2 255);
+}
+
+h1.mTitle,
+p.mDesc {
+  margin-inline: 0;
+}
+
+p.mDesc {
+  margin-block: 0;
+}

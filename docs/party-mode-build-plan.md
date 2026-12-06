@@ -268,8 +268,26 @@ PR 1, share images and the Images tab (branch `share-images`):
 
 PR 2, the link page (signed out):
 - S-7. The link page shows every pick with its arrow, comments collapsed at the end, then the bucket-list button and "made with stack."
-- S-8. Signed out, the bucket-list button asks the visitor to sign in first, then opens the Stack choosing picks.
+- S-8. Signed out, the bucket-list button asks the visitor to sign in or create a free account ("Sign in or create a free account to save these picks to your bucket list.", owner, Dec 6: the handoff's "Sign in to…" read as existing accounts only), then opens the Stack choosing picks; a new account works the same.
 - S-9. Signed in, opening the same link shows the normal Stack page, not the link page.
+- S-8b. Back from a Google sign-in started by that button, the Stack page opens choosing picks too.
+- S-14. A Stack with no comments says "No comments yet"; a Private or deleted Stack's link keeps today's not-available page.
+- S-15. Signed out, the page comes with only the visible comment count; the thread is read when opened (page by page, past the API's row limit), with Try again if that fails. With 1,003 comments: "View 1003 comments", no comment text in the page, and the last comment reachable.
+
+**Status: PR 2 built Dec 6 (branch `share-link-page`, no database change).**
+- **What it does.** Signed out, `/{handle}/{slug}` renders `LinkPage`; signed in, `DetailScreen` as before. `/s/{id}` already forwards there. The share card's content is one component (`ShareCard.tsx`), used by the images and the link page. The bucket-list button signs in, then opens `?choose=picks` (email code) or resumes `bucketchoose:{id}` (Google), and either way the Stack opens choosing picks.
+- **Tests.** `share-link-page.e2e.mjs` 5/5 (S-7, S-8, S-8b, S-9, S-14).
+- **Full set on the branch.** 58 suites; 53 passed. The 5 that failed opened a Stack's link signed out and expected the Stack page:
+  - `picks` 7d/7e: the visitor now signs in.
+  - `buckets-add` AP-9: signed out, the link page's button then choosing picks replaces Save and press-and-hold, which signed-out visitors no longer see.
+  - `back-sheets` BK-1: runs after BK-3, signed in.
+  - `stack-page` SP-4 and SP-9: the 320 px and short-screen phones use the signed-in session.
+  - `links` 3: the author's link is checked signed in, as 3b, since the link page names the author without a link, as designed.
+- **After those test changes:** `picks` 44/44, `buckets-add` 12/12, `back-sheets` 6/6, `stack-page` 9/9, `links` 10/10.
+- **Review fix (Dec 6).** The link page came with every comment: a Stack with 1,003 sent 1,000 of them in its HTML (311,559 bytes), and the API's row limit made the row say "View 1000 comments". Signed out, the page and its metadata now read only `comment_count:comments(count)`. Opening the comments reads them with the cards' page-by-page loader (`fetchComments`) and keeps them, with Try again on failure. Signed in, the Stack page still loads its threads with the Stack. The same Stack's page is now 15,676 bytes and says "View 1003 comments".
+  - New S-15 (1,003 comments): the count, no comment text in the page, no reads before opening, a failed first read then Try again, and all 1,003 shown with the last reachable. It failed on the earlier code (the row said "View 1000 comments") and passes twice. S-7 now waits for the thread.
+  - `share-link-page` 6/6; `links` 10/10, `published` 9/9, `stack-page` 9/9, `feed-actions` 8/8, `picks` 44/44, `buckets-add` 12/12, `share-images` 9/9.
+- Phone check pending.
 
 PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing the link page at about 77%, scrolling.
 

@@ -26,12 +26,15 @@ export default function DetailScreen({
   following,
   openComposer,
   fromCreate = false,
+  openChoose = false,
 }: {
   stack: Stack;
   following: boolean;
   openComposer: boolean;
   /** Opened from "View your Stack" after publishing: show Exit (to your profile) instead of Back. */
   fromCreate?: boolean;
+  /** Opened as ?choose=picks (the link page's bucket-list button, after sign-in): start choosing picks. */
+  openChoose?: boolean;
 }) {
   const back = useBack();
   const { viewer, requireAuth } = useAuth();
@@ -40,7 +43,7 @@ export default function DetailScreen({
   const isFollowing = useIsFollowing(stack.author.id, following);
   const lines = flatten(stack);
   // Adding picks to your bucket list (Phase 4, PR 3): Save asks first, holding a pick opens its menu, select mode.
-  const bk = useStackBuckets(stack, lines);
+  const bk = useStackBuckets(stack, lines, openChoose);
   const [comments, setComments] = useState<Comment[]>(stack.comments ?? []);
   // The comments sheet opens straight away from a "comment" link or a comment notification (#comment-<id>).
   const [sheetOpen, setSheetOpen] = useState(openComposer);

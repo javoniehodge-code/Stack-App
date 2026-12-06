@@ -84,8 +84,8 @@ async function latestCode(email, after) {
   throw new Error(`no email for ${email}`);
 }
 
-async function signUp(page) {
-  const email = `picks.${RUN}.a@stack.test`;
+async function signUp(page, tag = "a") {
+  const email = `picks.${RUN}.${tag}@stack.test`;
   created.push(email);
   await page.goto(APP + "/profile");
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
@@ -95,8 +95,8 @@ async function signUp(page) {
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(email, after));
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
-  await page.getByLabel("Display name").fill("Picks Tester");
-  await page.getByLabel("Username").fill(`p${RUN}`.slice(0, 30));
+  await page.getByLabel("Display name").fill(tag === "a" ? "Picks Tester" : "Picks Visitor");
+  await page.getByLabel("Username").fill(`p${RUN}${tag === "a" ? "" : tag}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
@@ -291,9 +291,11 @@ check(
     !(await page.getByRole("button", { name: /^Remix/ }).isVisible()),
   `${chipStyle} · ${order7.join()} · ${say7} · no filter ${noFilter7}`,
 );
-// A visitor (signed out) sees no Remix (replaced by Duplicate, Dec 5), a pink Follow, and ⋯ (Report and Block, coming soon).
+// A visitor sees no Remix (replaced by Duplicate, Dec 5), a pink Follow, and ⋯ (Report and Block, coming soon). Signed
+// in: someone signed out gets the link page instead since Dec 6 (share-link-page.e2e.mjs).
 const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const gp = await guest.newPage();
+await signUp(gp, "v");
 await gp.goto(APP + `/s/${id}`);
 await gp.getByText("Trompo tacos until 3am.").waitFor({ timeout: 10000 }).catch(() => {});
 // Solid, not faded: full opacity, filled with the page's pink accent (the build may write the colour as lab()).

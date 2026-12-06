@@ -112,65 +112,6 @@ async function blankBesidePages() {
   await page.mouse.click(box.x + 6, box.y + box.height / 2);
 }
 
-// BK-1: the feed card's Share, then the Stack page's.
-const b1 = {};
-await page.goto(APP + "/");
-const card = page.locator("[class*=FeedCard]", { hasText: `Sheets ${RUN}` }).first();
-await card.waitFor({ timeout: 15000 });
-await page.waitForTimeout(600);
-const feedShare = card.getByRole("button", { name: "Share", exact: true });
-await feedShare.scrollIntoViewIfNeeded();
-const i0 = await idx();
-const y0 = await page.evaluate(() => document.querySelector("[class*=feedScroll]")?.scrollTop ?? window.scrollY);
-const feedCase = async (how) => {
-  await feedShare.click();
-  await shareDlg().waitFor();
-  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
-  else if (how === "escape") await page.keyboard.press("Escape");
-  else await blankBesidePages();
-  const shut = await gone(shareDlg());
-  await page.waitForTimeout(400);
-  const r = { how, shut, at: where(), steps: (await idx()) - i0, focus: await focusIs("Share").catch(() => false), y: await page.evaluate(() => document.querySelector("[class*=feedScroll]")?.scrollTop ?? window.scrollY).catch(() => -1) };
-  if (r.at !== "/" || !r.shut) {
-    await page.goto(APP + "/");
-    await card.waitFor({ timeout: 15000 });
-  }
-  return r;
-};
-b1.feed = [await feedCase("back"), await feedCase("escape"), await feedCase("blank")];
-await shot("bk-1-feed");
-// Open the Stack from the feed, Share, Back: still on the Stack; one more Back: the feed.
-await card.getByText(`Sheets ${RUN}`).first().click();
-await page.waitForURL((u) => u.pathname !== "/", { timeout: 10000 });
-await page.getByRole("button", { name: "Share", exact: true }).first().waitFor();
-const stackPath = where();
-const iS = await idx();
-const stackCase = async (how) => {
-  await page.getByRole("button", { name: "Share", exact: true }).first().click();
-  await shareDlg().waitFor();
-  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
-  else if (how === "escape") await page.keyboard.press("Escape");
-  else await blankBesidePages();
-  const shut = await gone(shareDlg());
-  await page.waitForTimeout(400);
-  const r = { how, shut, at: where(), steps: (await idx()) - iS, focus: await focusIs("Share").catch(() => false) };
-  if (r.at !== stackPath || !r.shut) {
-    await page.goto(APP + stackPath);
-    await page.getByRole("button", { name: "Share", exact: true }).first().waitFor();
-  }
-  return r;
-};
-b1.stack = [await stackCase("back"), await stackCase("escape"), await stackCase("blank")];
-await page.goBack({ waitUntil: "commit" }).catch(() => {});
-await page.waitForTimeout(1200);
-b1.leave = { at: where(), steps: (await idx()) - iS };
-const stayed = (x, at, y) => x.shut && x.at === at && x.steps === 0 && x.focus && (y === undefined || Math.abs(x.y - y) <= 2);
-check(
-  "BK-1. The share sheet closes with Back, Escape and the blank space beside the pages: on the feed it stays on the same Stack (same scroll), on a Stack opened from the feed it stays on the Stack; no extra history step, focus back on Share; one more Back from the Stack returns to the feed",
-  b1.feed.every((x) => stayed(x, "/", y0)) && b1.stack.every((x) => stayed(x, stackPath)) && b1.leave.at === "/" && b1.leave.steps === -1,
-  JSON.stringify(b1),
-);
-
 // BK-2: signed out on O's profile, Follow's sign-in sheet closes with Back, Escape and Not now, on the profile.
 const b2 = {};
 const signInSheet = () => page.getByRole("button", { name: "Continue with email" });
@@ -264,6 +205,66 @@ check(
   "BK-3. Back while Create account is saving keeps the sheet; once saved the sheet closes, the follow is done (Following), no extra history step remains and one more Back leaves the profile",
   b3.keptWhileSaving.sheet && b3.keptWhileSaving.at === "/" + handleO && b3.closed && b3.after.at === "/" + handleO && b3.after.steps === 0 && b3.after.follows === "1" && b3.after.button === "Following" && b3.leave.at !== "/" + handleO,
   JSON.stringify(b3),
+);
+
+// BK-1 (signed in as S since Dec 6: signed out, a Stack opened from the feed is the link page, which has no Share):
+// the feed card's Share, then the Stack page's.
+const b1 = {};
+await page.goto(APP + "/");
+const card = page.locator("[class*=FeedCard]", { hasText: `Sheets ${RUN}` }).first();
+await card.waitFor({ timeout: 15000 });
+await page.waitForTimeout(600);
+const feedShare = card.getByRole("button", { name: "Share", exact: true });
+await feedShare.scrollIntoViewIfNeeded();
+const i0 = await idx();
+const y0 = await page.evaluate(() => document.querySelector("[class*=feedScroll]")?.scrollTop ?? window.scrollY);
+const feedCase = async (how) => {
+  await feedShare.click();
+  await shareDlg().waitFor();
+  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  else if (how === "escape") await page.keyboard.press("Escape");
+  else await blankBesidePages();
+  const shut = await gone(shareDlg());
+  await page.waitForTimeout(400);
+  const r = { how, shut, at: where(), steps: (await idx()) - i0, focus: await focusIs("Share").catch(() => false), y: await page.evaluate(() => document.querySelector("[class*=feedScroll]")?.scrollTop ?? window.scrollY).catch(() => -1) };
+  if (r.at !== "/" || !r.shut) {
+    await page.goto(APP + "/");
+    await card.waitFor({ timeout: 15000 });
+  }
+  return r;
+};
+b1.feed = [await feedCase("back"), await feedCase("escape"), await feedCase("blank")];
+await shot("bk-1-feed");
+// Open the Stack from the feed, Share, Back: still on the Stack; one more Back: the feed.
+await card.getByText(`Sheets ${RUN}`).first().click();
+await page.waitForURL((u) => u.pathname !== "/", { timeout: 10000 });
+await page.getByRole("button", { name: "Share", exact: true }).first().waitFor();
+const stackPath = where();
+const iS = await idx();
+const stackCase = async (how) => {
+  await page.getByRole("button", { name: "Share", exact: true }).first().click();
+  await shareDlg().waitFor();
+  if (how === "back") await page.goBack({ waitUntil: "commit" }).catch(() => {});
+  else if (how === "escape") await page.keyboard.press("Escape");
+  else await blankBesidePages();
+  const shut = await gone(shareDlg());
+  await page.waitForTimeout(400);
+  const r = { how, shut, at: where(), steps: (await idx()) - iS, focus: await focusIs("Share").catch(() => false) };
+  if (r.at !== stackPath || !r.shut) {
+    await page.goto(APP + stackPath);
+    await page.getByRole("button", { name: "Share", exact: true }).first().waitFor();
+  }
+  return r;
+};
+b1.stack = [await stackCase("back"), await stackCase("escape"), await stackCase("blank")];
+await page.goBack({ waitUntil: "commit" }).catch(() => {});
+await page.waitForTimeout(1200);
+b1.leave = { at: where(), steps: (await idx()) - iS };
+const stayed = (x, at, y) => x.shut && x.at === at && x.steps === 0 && x.focus && (y === undefined || Math.abs(x.y - y) <= 2);
+check(
+  "BK-1. The share sheet closes with Back, Escape and the blank space beside the pages: on the feed it stays on the same Stack (same scroll), on a Stack opened from the feed it stays on the Stack; no extra history step, focus back on Share; one more Back from the Stack returns to the feed",
+  b1.feed.every((x) => stayed(x, "/", y0)) && b1.stack.every((x) => stayed(x, stackPath)) && b1.leave.at === "/" && b1.leave.steps === -1,
+  JSON.stringify(b1),
 );
 
 // BK-5 to BK-7, signed in as S (from BK-3) with one Public Stack: Profile › hold › Share and your profile's ⋯ › Share
