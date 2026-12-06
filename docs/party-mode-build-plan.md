@@ -239,7 +239,39 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **24b. Enable or decline push.** Use the same preferences. Verify consent, failed permission handling, unsupported environments, subscription cleanup and iPhone Home Screen behavior on a real device. Keep Activity available without push.
 
-**25. Export a Stack as an MP4.** Verify the existing story/frame code can be reused before choosing an encoder. First prove a real video can be exported from the worked example, then add progress, retry, safe-zone preview and the share-or-download behavior. Verify a 12-pick example exports as five frames and 12.5 seconds. Bound rendering time and resources. Leave speculative media infrastructure out of this task.
+**25. Export a Stack as an MP4 — replaced Dec 6 by share images (owner).** Do not build the video. The share sheet makes images instead (Task 25b).
+
+**25b. Sharing: share images, share sheet and link page (Dec 6 handoff).** The design is [`project/party-mode/sharing-dec6/README.md`](../project/party-mode/sharing-dec6/README.md) (screenshots, real sample images, design canvas), and the spec is Flow 4. Owner's decisions (Dec 6):
+- three PRs;
+- "Invite Only" instead of "Unlisted";
+- after sign-in, the link page's bucket-list button opens the Stack choosing picks.
+
+PR 1, share images and the Images tab (branch `share-images`):
+- S-1. The share sheet shows tabs 📸 Images and 🔗 Link (opens on Images, × closes), with no "In a text". In this PR the Link tab has the URL with Copy, Open page and Add to bio, and the Invite Only note; its browser preview comes with the link page.
+- S-2. Mexico City Bars (7 picks) makes 3 images that match `images/mexico-city-bars-*`. Image 1 ends under Baltra Bar's tags, image 2 ends on the line "07 Salón Cielito Lindo", and image 3 starts with its note and is a short card.
+- S-3. Etsy Finds makes 2 images. "For the desk" and "Brass paperweight…" are at the bottom of image 1, and the pick's note continues at the top of image 2.
+- S-4. No image ends with a section title as its last line.
+- S-5. Every full image has the 612-tall card at top 32, the header band and a blank footer. Only the last has the counts bar and the tagline.
+- S-6. Saved files are 1080×1920 PNGs named `{slug}-{n}.png`. Safe-zone shading never appears in them.
+- S-10. The Images tab has exactly two buttons, Share… and Save N images, plus Copy caption ("Caption copied").
+- S-11. The preview row snaps image by image with "1 / 3" under each, then "N images · 1080×1920" and Show/Hide safe zones (a 58 px strip on the right and the bottom 130 px, "App buttons and caption sit here").
+- S-12. Your own Private Stack: Share offers to make it shareable, as before.
+
+**Status: PR 1 built Dec 6 (branch `share-images`, no database change).**
+- **How it works.** The images come from one off-screen card laid out at the content width with the design's share-card spacing. Its line boxes and tag rows give the cuts, and the same measured boxes are painted on canvas for the preview and the 1080×1920 export alike. This replaces `StoryPages.ts`.
+- **Tests.** `share-images.e2e.mjs` 8/8: S-1 to S-6, S-10, S-11. Its two sample Stacks are the design's, and two of their picks have 4 tags while the app allows 3, so those rows skip the write checks.
+- **Compared with the handoff's images.** Mexico City Bars is the same image by image: image 1 ends under Baltra Bar's tags, image 2 at "07 Salón Cielito Lindo", image 3 is a 193 px card.
+- **Older tests updated for the new sheet.** The address and its Copy are on the Link tab, and Copy leaves the sheet open as designed: `published` 9/9 and `stack-page` 9/9. Also `back-sheets` 6/6, `feed-actions` 8/8 (S-12, FA-9), `profile-hold` 9/9, `page-scroll` 4/4, `finalize-preview` 12/12, `cards` 21/21, `share-update` 4/4, `profile-menu` 17/17.
+- **Close behaviour.** Tapping the dark space beside the images or around the tabs still closes the sheet.
+- Phone check pending.
+
+PR 2, the link page (signed out):
+- S-7. The link page shows every pick with its arrow, comments collapsed at the end, then the bucket-list button and "made with stack."
+- S-8. Signed out, the bucket-list button asks the visitor to sign in first, then opens the Stack choosing picks.
+- S-9. Signed in, opening the same link shows the normal Stack page, not the link page.
+
+PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing the link page at about 77%, scrolling.
+
 
 ## Phase 6 · Release checks
 

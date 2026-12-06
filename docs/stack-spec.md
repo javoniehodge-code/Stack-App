@@ -367,36 +367,37 @@ Visiting never requires an account. Every action that writes data triggers the s
 - On the link page, tap the "Late night" chip in a 7-pick Stack where 2 picks have it. Expect "2 of 7 picks".
 - Make a Stack Private, then open its old link. Expect the unavailable page with no title or content shown.
 
-## Flow 4: Share a Stack (Reels/TikTok video or link page)
+## Flow 4: Share a Stack (images or a link) — replaced Dec 6
 
-Share turns a Stack into either a vertical video for Reels/TikTok or a link-in-bio web page, both in the platform's style (Agreed). Sharing never changes the Stack or its visibility.
+The full design is the Dec 6 sharing handoff: [`project/party-mode/sharing-dec6/README.md`](../project/party-mode/sharing-dec6/README.md), with its screenshots, the real 1080×1920 sample images and the design canvas. It replaces the Reels/TikTok video: images replace the video, and there is no MP4. Sharing never changes the Stack or its visibility.
 
-**Who and where.** Anyone who can see a Public or Unlisted Stack; sharing doesn't require sign-in (Proposed default). Entry points: Share on a feed or Explore card, Share on Stack detail, Share on the Published screen, Share in the Profile v2 tile action menu, "Share the whole stack instead" in the send sheet. For a Private Stack the owner gets the Stack settings sheet with "This stack is private. Make it public or unlisted to share it."; nobody else can reach a Private Stack.
+**Who and where.** Anyone who can see a Public or Invite Only Stack. Share is on feed, Explore and Stack page cards. For your own Private Stack, Share offers to make it shareable instead.
 
-The share sheet opens on **🎬 Reels / TikTok**; a segmented control switches to **🔗 Link page**. Close (×) dismisses it.
+**Share sheet.** It has two tabs, **📸 Images** (where it opens) and **🔗 Link**, and × closes it. There is no "In a text" preview: a texted link shows the page's Open Graph tags.
 
-### Reels / TikTok
+**Images.**
+- **The images.** Every image is the same card, as if screenshotted while it scrolls: the feed card's header band ("{emoji} N picks", time since publishing), the author, the title and the description on image 1 only, then every pick with all its tags and no link arrows.
+- **Cuts.** An image may end mid-pick, under a line of text or a row of tags, but never right under a section title. There is no page cap.
+- **Footer and tagline.** The last image ends with the counts bar and the tagline "Make your own Stack at stack.app" (placeholder name). The others have a blank footer.
+- **Size and safe zones.** Images are 1080×1920 PNGs named `{slug}-{n}.png`. The preview's safe zones are never exported.
+- **Caption and buttons.** **Copy caption**, then **Share…** (the system share sheet with all the images; it downloads them where file sharing isn't supported) and **Save N images**.
 
-- **Frames:** a cover (theme, emoji wallpaper, title, author, pick count), then list frames of 5 picks each, then an end card ("Every pick + every link · Tap the link in my bio to open the full stack · 🔗 link"). Each frame lasts 2.5 seconds; the sheet shows e.g. "4 frames · 10s · 1080×1920".
-- **Layout (Agreed):** list frames start at the top like any other frame. A last frame with fewer picks is shorter; it is not stretched or padded to fill space.
-- **Show safe zones / Hide safe zones:** overlays the areas covered by app buttons and captions ("App buttons + caption cover this"). The overlay is never in the exported video.
-- **Copy caption:** copies "{title} {emoji} {N} picks, full list + links in bio. #stack #{slug} #{up to 2 tags}". Toast "Caption copied".
-- **TikTok / Reels / Save video:** render the MP4. Proposed default: TikTok and Reels hand the file to the device share sheet where the browser supports it; otherwise the file downloads with a toast telling the user to upload it in the app. Save video downloads it. While rendering, the buttons show progress; on failure, "Couldn't make the video. Try again." The sheet closes on success.
+**Link.**
+- A browser-frame preview of the link page.
+- The URL with **Copy**, plus **Open page** and **Add to bio**.
+- Invite Only Stacks show "🔗 Invite Only: only people with this link can open the page." (owner, Dec 6: the app's word, not "Unlisted").
 
-### Link page
+**Link page.**
+- **Signed out:** the Stack fully expanded on its theme: every pick with its tags and link arrow, then comments collapsed at the end (read only).
+- **The bucket-list button.** Under the card is "🪣 Save these picks to your bucket list". It asks the visitor to sign in, then opens the Stack choosing picks (owner, Dec 6). Then "made with stack."
+- **Signed in:** people who open a link see the normal Stack page.
+- **Private or deleted Stacks** keep "This stack isn't available".
 
-- Shows a live preview of the page visitors get (Flow 3), (no tag filter since Dec 4).
-- The link field shows the Stack URL with **Copy** (toast "Link copied · {url}").
-- **Open page** opens the URL in a new tab. **Add to bio** copies the link, closes the sheet and toasts "Link copied. Paste it into your bio".
-- For Unlisted Stacks the preview shows 🔒 by the URL and the note "Unlisted: only people with this link can open the page."
-
-**What is saved.** Nothing about the Stack. Proposed default: log a share event (format, stack, user if signed in) for analytics only; it isn't shown to anyone.
+**What is saved.** Nothing about the Stack.
 
 **Test examples.**
-
-- Share a 12-pick Stack as a reel. Expect 5 frames (cover, 5 + 5 + 2 picks, end card), 12.5s, and the 2-pick frame starts at the top with empty space below.
-- Switch to Link page and tap Add to bio. Expect the URL on the clipboard, the sheet closed and the toast.
-- As the owner of a Private Stack, tap Share. Expect the Stack settings sheet with the private-stack note, not the share sheet.
+- **Mexico City Bars (7 picks)** makes 3 images. Image 1 ends under Baltra Bar's tags, image 2 ends on "07 Salón Cielito Lindo", and image 3 starts with that pick's note and is a short card.
+- **Your own Private Stack:** tap Share and expect the offer to make it shareable, not the share sheet.
 
 ## Flow 5: Discover Stacks (Home feed, Explore, search)
 
