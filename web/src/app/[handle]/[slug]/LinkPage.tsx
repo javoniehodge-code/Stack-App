@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AppProviders";
 import { CardIntro, CardPicks } from "@/components/ShareCard";
 import sc from "@/components/ShareCard.module.css";
@@ -18,9 +18,9 @@ import s from "./LinkPage.module.css";
  * arrow, and its comments collapsed at the end (read only; only their count comes with the page, the thread loads when
  * opened). Under it, "Save these picks to your bucket list" asks the
  * visitor to sign in, then opens the Stack choosing picks (owner, Dec 6); then "made with stack.". Signed in, the same
- * link shows the normal Stack page.
+ * link shows the normal Stack page. `preview`: the share sheet's Link tab (?preview=link), where the button does nothing.
  */
-export default function LinkPage({ stack }: { stack: Stack }) {
+export default function LinkPage({ stack, preview = false }: { stack: Stack; preview?: boolean }) {
   const router = useRouter();
   const { requireAuth } = useAuth();
   const [open, setOpen] = useState(false);
@@ -53,7 +53,22 @@ export default function LinkPage({ stack }: { stack: Stack }) {
     setOpen((v) => !v);
   }
 
+  // In the share sheet's preview, Escape still closes the sheet after a tap inside the preview (focus is then in here):
+  // it's handed to the frame's element in the sheet.
+  useEffect(() => {
+    if (!preview) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const host = window.frameElement;
+      host?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [preview]);
+
+  // In the share sheet's preview (?preview=link) the button is shown but does nothing.
   const saveToBucket = () =>
+    !preview &&
     requireAuth(() => router.replace(`${stackPath(stack)}?choose=picks`), "Sign in or create a free account to save these picks to your bucket list.", `bucketchoose:${stack.id}`);
 
   return (
@@ -120,7 +135,7 @@ export default function LinkPage({ stack }: { stack: Stack }) {
           )}
         </div>
       </article>
-      <button type="button" className={s.cta} onClick={saveToBucket}>
+      <button type="button" className={s.cta} onClick={saveToBucket} aria-disabled={preview || undefined} tabIndex={preview ? -1 : undefined}>
         <span className={s.ctaTitle}>🪣 Save these picks to your bucket list</span>
         <span className={s.ctaSub}>Free on stack · check them off as you go</span>
       </button>

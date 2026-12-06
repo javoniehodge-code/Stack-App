@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/[slug]">
 
 export default async function StackBySlugPage({ params, searchParams }: PageProps<"/[handle]/[slug]">) {
   const { handle, slug } = await params;
-  const { comment, from, choose } = await searchParams;
+  const { comment, from, choose, preview } = await searchParams;
   const sb = await createClient();
   const viewerId = await getViewerId(sb);
   const [stack, following] = await Promise.all([find(sb, viewerId, handle, slug), fetchFollowing(sb, viewerId)]);
@@ -66,7 +66,8 @@ export default async function StackBySlugPage({ params, searchParams }: PageProp
     notFound();
   }
   // Signed out, a Stack's link shows the link page; signed in, the normal Stack page (Dec 6 sharing handoff § 5).
-  if (!viewerId) return <LinkPage stack={stack} />;
+  // ?preview=link is the share sheet's Link tab showing the link page to whoever is sharing (signed in or not).
+  if (!viewerId || preview === "link") return <LinkPage stack={stack} preview={preview === "link"} />;
   return (
     <DetailScreen
       stack={stack}

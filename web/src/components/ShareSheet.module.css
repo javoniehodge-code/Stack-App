@@ -281,3 +281,57 @@
 .dark:disabled {
   opacity: 0.55;
 }
+
+/* The Link tab's preview (handoff § 4, screen 03): the link page in a browser frame at 77 %, scrolling. */
+.browser {
+  align-self: center;
+  /* 300 px at 77 % shows the page at a phone's width (390 px), as in the design. */
+  width: min(300px, calc(100% - 28px));
+  height: 100%;
+  max-height: 560px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: oklch(99.5% 0.01 95);
+  box-shadow: 0 18px 40px oklch(0% 0 0 / 0.45);
+}
+
+.browserBar {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: oklch(94% 0.025 95);
+  border-bottom: 1px solid oklch(88% 0.025 95);
+  font-size: 12px;
+  font-weight: 700;
+  color: oklch(30% 0.04 300);
+}
+
+.browserUrl {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browserView {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.browserFrame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / 0.77);
+  height: calc(100% / 0.77);
+  border: 0;
+  transform: scale(0.77);
+  transform-origin: 0 0;
+}

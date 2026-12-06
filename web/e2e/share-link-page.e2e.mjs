@@ -1,4 +1,4 @@
-// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14, S-15): what someone who
+// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14 to S-17): what someone who
 // isn't signed in sees at a Stack's link (Dec 6 sharing handoff § 5, project/party-mode/sharing-dec6): the Stack fully
 // expanded with link arrows and its comments collapsed, then "Save these picks to your bucket list" (sign in, then
 // choosing picks) and "made with stack."; signed in, the normal Stack page.
@@ -240,6 +240,54 @@ await shot(out, "s7-link-page");
   await pageA.goto(APP + link + "?signin=google");
   const choosing = await pageA.getByRole("status").filter({ hasText: "Tap picks" }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   check("S-8b. Back from a Google sign-in started by the bucket-list button, the Stack page opens choosing picks", choosing);
+}
+
+// S-16, S-17: the share sheet's Link tab previews the link page in a browser frame, signed in too (PR 3).
+{
+  const r = {};
+  await pageA.goto(APP + link);
+  await pageA.getByRole("button", { name: "Share", exact: true }).first().click();
+  const sheetA = pageA.getByRole("dialog", { name: "Share stack" });
+  await sheetA.waitFor();
+  const h0 = await pageA.evaluate(() => history.length);
+  await pageA.getByRole("tab", { name: /Link/ }).click();
+  const frameEl = pageA.locator('iframe[title="Link page preview"]');
+  await frameEl.waitFor({ timeout: 10000 });
+  const frame = pageA.frameLocator('iframe[title="Link page preview"]');
+  r.page = await frame.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  r.made = await frame.getByText("made with stack.").count();
+  r.bar = (await pageA.locator("[class*=browserBar]").innerText()).replace(/\s+/g, " ").trim();
+  r.src = await frameEl.getAttribute("src");
+  r.scale = await frameEl.evaluate((el) => getComputedStyle(el).transform);
+  r.scrolls = await frameEl.evaluate((el) => {
+    const d = el.contentDocument.scrollingElement;
+    const before = d.scrollTop;
+    d.scrollTop = 400;
+    const moved = d.scrollTop > before;
+    d.scrollTop = 0;
+    return moved && d.scrollHeight > d.clientHeight;
+  });
+  r.controls = (await sheetA.getByRole("button", { name: "Copy", exact: true }).isVisible()) && (await sheetA.getByRole("button", { name: "Open page" }).isVisible());
+  await shot(pageA, "s16-link-preview");
+  check(
+    "S-16. Signed in, Share › Link shows a browser bar (🔒 and the short address) over the link page at 77% (the signed-out page, ?preview=link), which scrolls; Copy and Open page are under it",
+    r.page && r.made === 1 && r.bar === `🔒 ${new URL(APP).host}${link}` && r.src === `${link}?preview=link` && /matrix\(0\.77, 0, 0, 0\.77/.test(r.scale) && r.scrolls && r.controls,
+    JSON.stringify(r),
+  );
+  const s17 = {};
+  await frame.getByRole("button", { name: /Save these picks to your bucket list/ }).click({ force: true });
+  await pageA.waitForTimeout(800);
+  s17.noSignIn = (await frame.getByText(/Sign in or create a free account/).count()) === 0;
+  s17.stayed = (await frameEl.evaluate((el) => el.contentWindow.location.pathname + el.contentWindow.location.search)) === `${link}?preview=link`;
+  s17.steps = (await pageA.evaluate(() => history.length)) - h0;
+  await pageA.keyboard.press("Escape");
+  await sheetA.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  s17.closed = (await sheetA.count()) === 0 && new URL(pageA.url()).pathname === link;
+  check(
+    "S-17. In the preview the bucket-list button does nothing (no sign-in, the preview stays put) and the preview adds no history step; Escape closes the sheet on the Stack",
+    s17.noSignIn && s17.stayed && s17.steps === 0 && s17.closed,
+    JSON.stringify(s17),
+  );
 }
 
 // S-9: signed in, the same link shows the normal Stack page.
