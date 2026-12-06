@@ -29,15 +29,16 @@
 }
 
 .gateTitle {
+  font-family: var(--display);
   font-weight: 800;
   font-size: 19px;
-  color: var(--text);
+  color: oklch(19.4% 0.035 300);
   margin: 0 0 8px;
 }
 
 .gateText {
   font-size: 13px;
-  color: var(--muted-66);
+  color: oklch(41.5% 0.035 300);
   line-height: 1.5;
   margin-bottom: 20px;
   max-width: 260px;
@@ -48,36 +49,11 @@
   max-width: 220px;
   padding: 13px;
   border-radius: 10px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--pm-ink);
+  color: oklch(99.5% 0.01 95);
   font-weight: 700;
   font-size: 14px;
   text-align: center;
-}
-
-/* Saved */
-
-/* Edit profile: bio counter and social links */
-.bioLabelRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.bioCount {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--muted-56);
-}
-
-.signOut {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  text-align: center;
-  font-size: 13px;
-  color: oklch(56% 0.18 27);
-  margin-top: 8px;
 }
 
 /* Profile layout: a fixed bar, then one scrolling column */
@@ -229,34 +205,6 @@
   display: flex;
   gap: 8px;
   margin-top: 14px;
-}
-
-/* "@" before the username in Edit profile */
-.handleField {
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  margin-bottom: 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-  font-size: 14px;
-  color: var(--muted-60);
-}
-
-.handleField:focus-within {
-  border-color: var(--accent);
-}
-
-.handleField input {
-  flex: 1;
-  min-width: 0;
-  padding: 12px 0 12px 1px;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 14px;
-  color: var(--text);
 }
 
 /* Profile tiles, two per row with a 14 px gap (P4a; 03 "Tile"). The app is one 440 px column, so two on a desktop too. */

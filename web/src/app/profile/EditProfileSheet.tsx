@@ -9,7 +9,8 @@ import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
 import type { Profile } from "@/lib/types";
-import p from "./Profile.module.css";
+import { initials } from "@/lib/format";
+import e from "./EditProfile.module.css";
 
 /** Edits name, username and bio (with Sign out). Links have their own sheet, EditLinksSheet. */
 export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
@@ -62,39 +63,48 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <div className={sheet.scrim} onClick={() => close()}>
-      <form className={sheet.sheet} onClick={(e) => e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="edit-title">
-        <div className={sheet.grabber} />
-        <div id="edit-title" className={sheet.title} style={{ marginBottom: 18 }}>
-          Edit profile
+      <form className={`${sheet.sheet} ${e.sheet}`} onClick={(ev) => ev.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="edit-title">
+        <div className={e.grabber} />
+        <div className={e.top}>
+          <button type="button" className={e.cancel} onClick={() => close()}>
+            Cancel
+          </button>
+          <h2 id="edit-title" className={e.title}>
+            Edit profile
+          </h2>
+          <button type="submit" className={e.save} disabled={busy}>
+            {busy ? "Saving…" : "Save"}
+          </button>
         </div>
-        <label className={sheet.label} htmlFor="ep-name">
+        <div className={e.avatar} aria-hidden>
+          {initials(name || handle)}
+        </div>
+        <label className={e.label} htmlFor="ep-name">
           Name
         </label>
-        <input id="ep-name" className={sheet.input} value={name} maxLength={50} onChange={(e) => setName(e.target.value)} />
-        <label className={sheet.label} htmlFor="ep-handle">
+        <input id="ep-name" className={e.input} value={name} maxLength={50} placeholder="Your name" onChange={(ev) => setName(ev.target.value)} />
+        <label className={e.label} htmlFor="ep-handle">
           Username
         </label>
-        <div className={p.handleField}>
+        <div className={`${e.input} ${e.handleField}`}>
           <span aria-hidden>@</span>
-          <input id="ep-handle" value={handle} maxLength={31} autoCapitalize="none" autoCorrect="off" onChange={(e) => setHandle(e.target.value.replace(/^@/, ""))} />
+          <input id="ep-handle" value={handle} maxLength={31} autoCapitalize="none" autoCorrect="off" placeholder="username" onChange={(ev) => setHandle(ev.target.value.replace(/^@/, ""))} />
         </div>
-        <div className={p.bioLabelRow}>
-          <label className={sheet.label} htmlFor="ep-bio">
+        <div className={e.bioLabelRow}>
+          <label className={e.label} htmlFor="ep-bio">
             Bio
           </label>
-          <span className={p.bioCount} style={{ color: bio.length >= 150 ? "oklch(54% 0.16 45)" : undefined }}>
+          <span className={e.bioCount} data-near={bio.length >= 150 || undefined}>
             {bio.length} / 160
           </span>
         </div>
-        <textarea id="ep-bio" className={sheet.input} rows={3} value={bio} maxLength={160} onChange={(e) => setBio(e.target.value)} placeholder="A line about what you collect" />
-        {error && <div className={sheet.error}>{error}</div>}
-        <button type="submit" className={sheet.primary} disabled={busy}>
-          {busy ? "Saving…" : "Save"}
-        </button>
-        <button type="button" className={sheet.secondary} onClick={() => close()}>
-          Cancel
-        </button>
-        <button type="button" className={p.signOut} onClick={signOut}>
+        <textarea id="ep-bio" className={`${e.input} ${e.bio}`} rows={3} value={bio} maxLength={160} onChange={(ev) => setBio(ev.target.value)} placeholder="A line about what you collect" />
+        {error && (
+          <div className={e.error} role="alert">
+            {error}
+          </div>
+        )}
+        <button type="button" className={e.signOut} onClick={signOut}>
           Sign out
         </button>
       </form>

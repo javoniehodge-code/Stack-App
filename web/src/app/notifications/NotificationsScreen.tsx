@@ -253,7 +253,7 @@ export default function NotificationsScreen() {
                     <span className={s.time}>{timeAgo(n.created_at)}</span>
                   </span>
                   <span className={s.dotCol} aria-label={!n.read_at ? "Unread" : undefined}>
-                    <span className={s.dot} style={{ background: !n.read_at ? "var(--accent)" : "transparent" }} />
+                    <span className={`${s.dot} ${!n.read_at ? s.dotOn : ""}`} />
                   </span>
                 </button>
               );
