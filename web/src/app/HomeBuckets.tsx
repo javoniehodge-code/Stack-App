@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
-import { BucketRow } from "@/components/BucketTiles";
+import { BucketRow, NewBucketTile } from "@/components/BucketTiles";
 import { type BucketTile, fetchBucketTiles, nextBucketColor } from "@/lib/buckets";
 import { createClient } from "@/lib/supabase/client";
 import h from "./HomeBuckets.module.css";
@@ -54,8 +54,8 @@ export function useHomeBuckets(viewerId: string | null, initial: BucketTile[], i
 
 /**
  * Home's bucket list (handoff § 3, screens 01–03): "✅ Bucket list", "N to do · N done" and the progress bar, then
- * your tiles in one sideways row (New bucket last; a dashed how-to box when there are no buckets and nothing is
- * done). No done history on Home (owner, Dec 5: the header's "✅ N done" removed).
+ * your tiles in one sideways row (New bucket last; with no buckets and nothing done, just the small ＋ New bucket square
+ * with how it works beside it, owner Dec 6). No done history on Home (owner, Dec 5: the header's "✅ N done" removed).
  */
 export default function HomeBuckets({
   tiles,
@@ -89,8 +89,16 @@ export default function HomeBuckets({
         </div>
       )}
       {tiles.length === 0 && totals.done === 0 ? (
-        <div className={h.howTo}>
-          Open a Stack and tap <strong>🔖</strong> to choose picks, or press and hold a pick. Check it off when you do it, or remove it.
+        // No buckets yet (owner, Dec 6): the small ＋ New bucket square, with how it works beside it.
+        <div className={h.empty}>
+          <div role="list" aria-label="Your buckets" className={h.emptyCell}>
+            <div role="listitem" className={h.emptyCell}>
+              <NewBucketTile onClick={() => setCreating(true)} buttonRef={newBtn} />
+            </div>
+          </div>
+          <p className={h.emptyText}>
+            Open a Stack and tap <strong>🔖</strong> to choose picks, or press and hold a pick. Check it off when you do it, or remove it.
+          </p>
         </div>
       ) : (
         <BucketRow tiles={tiles} handle={handle} onNew={() => setCreating(true)} newRef={newBtn} />

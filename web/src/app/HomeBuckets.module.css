@@ -41,11 +41,28 @@
   color: oklch(22% 0.04 300);
   white-space: nowrap;
 }
-.howTo {
+/* No buckets yet (owner, Dec 6): the small ＋ New bucket square (Home's 112 px tile), with how it works beside it. */
+.empty {
   margin-top: 14px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  border: 2px dashed oklch(55% 0.04 300);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.emptyCell {
+  flex: 0 0 112px;
+  width: 112px;
+  display: flex;
+}
+
+.emptyCell > button {
+  width: 100%;
+}
+
+.emptyText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   font-size: 13.5px;
   line-height: 1.5;
   color: oklch(35% 0.035 300);

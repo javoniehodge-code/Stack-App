@@ -408,7 +408,7 @@ Home is where people see what to do next and what friends posted. Explore is whe
 ### Home, top to bottom (Agreed order)
 
 1. **Header:** "stack" wordmark and, signed in, **✅ N done**, which shows your done history (done items by month; untick or ✕); its label then reads **✅ Buckets** to go back (Flows 6 and 7, Dec 4).
-2. **Bucket list** (signed in only; owner, Dec 4): "✅ Bucket list", "N to do · N done", a progress bar, then one sideways-scrolling row of bucket tiles with **＋ New bucket** last; with no buckets and nothing done, a short dashed box saying how to add picks.
+2. **Bucket list** (signed in only; owner, Dec 4): "✅ Bucket list", "N to do · N done", a progress bar, then one sideways-scrolling row of bucket tiles with **＋ New bucket** last; with no buckets and nothing done, just the small ＋ New bucket square with how to add picks beside it (owner, Dec 6).
 3. **Stacks:** the feed, with a **For you | Following** toggle beside the heading (replacing the For you ▾ menu, Dec 4).
 
 **For you.** Public Stacks from everyone, newest first by the existing publish chronology; edits do not resurface Stacks (Agreed Nov 29). **Following.** Public Stacks from people the user follows, plus their reposts ("Renata reposted" with the repost note), newest first. Following is empty for signed-out users and new users: "Nothing here yet · Follow people whose taste you trust and their stacks land here." with **Find people** (opens Explore). Proposed default: load 20 cards at a time with infinite scroll.

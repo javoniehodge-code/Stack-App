@@ -199,7 +199,7 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 **PR 4 checks (written Dec 5, before coding; the owner: "go with the images", screens 01–03).** Home. End-to-end against a disposable database unless it says phone.
 - HM-1 (B-5): signed in with buckets, Home keeps its usual "stack." wordmark and has no done button (owner, Dec 5); then "✅ Bucket list", "N to do · N done", a progress bar with "done / total"; then one row of 112 px tiles in bucket order (Unsorted when it has items), New bucket last, that scrolls sideways and doesn't wrap. A tile opens its bucket page.
 - HM-2: New bucket on Home opens the New bucket sheet; the bucket appears in the row.
-- HM-3: no buckets and nothing done: instead of tiles, a dashed box: "Open a Stack and tap 🔖 to choose picks, or press and hold a pick. Check it off when you do it, or remove it."
+- HM-3: no buckets and nothing done: instead of tiles, just the small ＋ New bucket square (112 px) with beside it "Open a Stack and tap 🔖 to choose picks, or press and hold a pick. Check it off when you do it, or remove it." (owner, Dec 6; was a dashed box). The square opens New bucket.
 - HM-4: dropped (owner, Dec 5): no "✅ N done" button, so no done history on Home. Done items stay on each bucket's page.
 - HM-5 (B-7): ticking on a bucket page and coming Back updates Home's counts and the tile.
 - HM-6: "Stacks" with a For you | Following toggle replaces the For you ▾ menu; switching shows that feed, as before.
