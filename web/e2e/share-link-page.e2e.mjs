@@ -1,4 +1,4 @@
-// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14): what someone who
+// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14, S-15): what someone who
 // isn't signed in sees at a Stack's link (Dec 6 sharing handoff § 5, project/party-mode/sharing-dec6): the Stack fully
 // expanded with link arrows and its comments collapsed, then "Save these picks to your bucket list" (sign in, then
 // choosing picks) and "made with stack."; signed in, the normal Stack page.
@@ -109,6 +109,7 @@ const priv = insert(`Private ${RUN}`, "private-one", [{ label: null, lines: [pic
 for (const body of ["Baltra Bar is no joke, bring cash.", "Went to Limantour off this list."])
   psql(`insert into public.comments (stack_id, author_id, body) values ('${sid}', '${uid}', '${q(body)}')`, false);
 const link = `/${handle}/mexico-city-bars`;
+const extra = [];
 
 const ctxOut = await browser.newContext(phone);
 const out = await ctxOut.newPage();
@@ -127,7 +128,8 @@ await shot(out, "s7-link-page");
   r.arrows = await out.locator('a[target="_blank"][rel="nofollow noopener noreferrer ugc"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   r.collapsed = !(await out.getByText("Baltra Bar is no joke, bring cash.").isVisible()) && (await out.getByRole("button", { name: /View 2 comments/ }).getAttribute("aria-expanded")) === "false";
   await out.getByRole("button", { name: /View 2 comments/ }).click();
-  r.opened = (await out.getByText("Baltra Bar is no joke, bring cash.").isVisible()) && (await out.getByText(`@${handle}`).count()) >= 2 && (await out.getByRole("button", { name: /Hide comments/ }).getAttribute("aria-expanded")) === "true";
+  // The thread is read when opened (S-15).
+  r.opened = (await out.getByText("Baltra Bar is no joke, bring cash.").waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) && (await out.getByText(`@${handle}`).count()) >= 2 && (await out.getByRole("button", { name: /Hide comments/ }).getAttribute("aria-expanded")) === "true";
   r.readOnly = (await out.getByRole("textbox").count()) === 0;
   r.cta = await out.getByRole("button", { name: /Save these picks to your bucket list/ }).isVisible();
   r.made = text.includes("made with stack.");
@@ -150,6 +152,54 @@ await shot(out, "s7-link-page");
     "S-14. A Stack with no comments says \"No comments yet\"; a Private Stack's link, signed out, shows the not-available page (no link page)",
     none && /Nothing here/.test(gone) && !gone.includes("made with stack."),
     JSON.stringify({ none, gone: gone.slice(0, 80) }),
+  );
+}
+
+// S-15: a Stack with 1,003 visible comments (more than the API's 1,000-row limit): the page comes with only the count;
+// opening reads the thread page by page (a failed first read offers Try again), and the last comment is there.
+{
+  const busy = insert(`Busy ${RUN}`, "busy", [{ label: null, lines: [pick("One", "", [])] }]);
+  extra.push(busy);
+  psql(`insert into public.comments (stack_id, author_id, body, created_at) select '${busy}', '${uid}', 'Note ' || g || ' ${RUN}', now() - ((2000 - g) || ' seconds')::interval from generate_series(1, 1003) g`, false);
+  const r = {};
+  r.capped = (await (await fetch(`${API}/rest/v1/comments?select=id&stack_id=eq.${busy}`, { headers: { apikey: process.env.ANON_KEY } })).json()).length;
+  const html = await (await fetch(`${APP}/${handle}/busy`)).text();
+  r.noBodiesInPage = !html.includes(`Note 1 ${RUN}`) && !html.includes(`Note 1003 ${RUN}`);
+  const reads = [];
+  let failNext = true;
+  await out.route(`**/rest/v1/comments?**stack_id=eq.${busy}**`, (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    reads.push(route.request().url());
+    if (failNext) {
+      failNext = false;
+      return route.fulfill({ status: 500, body: "{}" });
+    }
+    return route.continue();
+  });
+  await out.goto(`${APP}/${handle}/busy`);
+  await out.getByRole("heading", { level: 1, name: `Busy ${RUN}` }).waitFor({ timeout: 15000 });
+  await out.waitForTimeout(800);
+  r.label = (await out.getByRole("button", { name: /comments$/ }).innerText()).replace(/\s+/g, " ").trim();
+  r.readsBefore = reads.length;
+  await out.getByRole("button", { name: "View 1003 comments" }).click();
+  r.failed = await out.getByText("Couldn't load comments.").waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  await out.getByRole("button", { name: "Try again" }).click();
+  // Each comment reads "@handle {text}".
+  r.first = await out.getByText(`Note 1 ${RUN}`).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  const last = out.getByText(`Note 1003 ${RUN}`);
+  r.last = await last.waitFor({ state: "attached", timeout: 15000 }).then(() => true).catch(() => false);
+  if (r.last) {
+    await last.scrollIntoViewIfNeeded();
+    r.lastVisible = await last.isVisible();
+  }
+  r.shown = await out.locator("main li").count();
+  r.reads = reads.length;
+  await out.unroute(`**/rest/v1/comments?**stack_id=eq.${busy}**`);
+  await shot(out, "s15-busy-open");
+  check(
+    "S-15. With 1,003 visible comments (API capped at 1,000 rows): the page holds no comment text and reads none before opening; the row says \"View 1003 comments\"; a failed first read offers Try again, which reads them all page by page, the last one reachable",
+    r.capped === 1000 && r.noBodiesInPage && r.readsBefore === 0 && r.label === "💬 View 1003 comments" && r.failed && r.first && r.last && r.lastVisible && r.shown === 1003 && r.reads >= 3,
+    JSON.stringify(r),
   );
 }
 
@@ -207,7 +257,7 @@ await shot(out, "s7-link-page");
 }
 
 await browser.close();
-psql(`delete from public.stacks where id in ('${sid}', '${quiet}', '${priv}')`, false);
+psql(`delete from public.stacks where id in (${[sid, quiet, priv, ...extra].map((i) => `'${i}'`).join(",")})`, false);
 cleanup();
 const failed = results.filter((r) => !r).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

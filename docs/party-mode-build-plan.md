@@ -272,6 +272,7 @@ PR 2, the link page (signed out):
 - S-9. Signed in, opening the same link shows the normal Stack page, not the link page.
 - S-8b. Back from a Google sign-in started by that button, the Stack page opens choosing picks too.
 - S-14. A Stack with no comments says "No comments yet"; a Private or deleted Stack's link keeps today's not-available page.
+- S-15. Signed out, the page comes with only the visible comment count; the thread is read when opened (page by page, past the API's row limit), with Try again if that fails. With 1,003 comments: "View 1003 comments", no comment text in the page, and the last comment reachable.
 
 **Status: PR 2 built Dec 6 (branch `share-link-page`, no database change).**
 - **What it does.** Signed out, `/{handle}/{slug}` renders `LinkPage`; signed in, `DetailScreen` as before. `/s/{id}` already forwards there. The share card's content is one component (`ShareCard.tsx`), used by the images and the link page. The bucket-list button signs in, then opens `?choose=picks` (email code) or resumes `bucketchoose:{id}` (Google), and either way the Stack opens choosing picks.

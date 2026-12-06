@@ -197,3 +197,15 @@
 .dot {
   color: oklch(48% 0.22 350);
 }
+
+.listNote {
+  padding: 0 18px 14px;
+  font-size: 13px;
+  color: oklch(38% 0.035 300);
+}
+
+.retry {
+  font-weight: 800;
+  color: var(--pm-pink);
+  text-decoration: underline;
+}

@@ -151,12 +151,17 @@ export async function fetchStack(sb: SupabaseClient, viewerId: string | null, id
   return s;
 }
 
+/** How a Stack comes with its comments: every thread (the Stack page), or only how many the viewer may see (the
+ *  signed-out link page and the page's metadata; the link page reads the threads when they're opened). */
+export type CommentLoad = "threads" | "count";
+
 /** A published Stack by its readable address: its author's id and its slug. */
-export async function fetchStackBySlug(sb: SupabaseClient, viewerId: string | null, authorId: string, slug: string) {
+export async function fetchStackBySlug(sb: SupabaseClient, viewerId: string | null, authorId: string, slug: string, comments: CommentLoad = "threads") {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
-  const { data } = await sb.from("stacks").select(STACK_WITH_COMMENTS).eq("author_id", authorId).eq("slug", slug).eq("status", "published").maybeSingle();
+  const { data } = await sb.from("stacks").select(comments === "count" ? STACK_WITH_COMMENT_COUNT : STACK_WITH_COMMENTS).eq("author_id", authorId).eq("slug", slug).eq("status", "published").maybeSingle();
   if (!data) return null;
-  const [s] = await withViewerState(sb, viewerId, [data as unknown as StackRow]);
+  const row = data as unknown as StackRow;
+  const [s] = await withViewerState(sb, viewerId, comments === "count" ? withCommentCount([row]) : [row]);
   return s;
 }
 
@@ -166,21 +171,22 @@ export async function fetchStackBySlug(sb: SupabaseClient, viewerId: string | nu
  * privacy: a Stack whose author's profile can't be read isn't returned. If that query fails it falls back to the two
  * reads.
  */
-export async function fetchStackByHandle(sb: SupabaseClient, viewerId: string | null, handle: string, slug: string) {
+export async function fetchStackByHandle(sb: SupabaseClient, viewerId: string | null, handle: string, slug: string, comments: CommentLoad = "threads") {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const { data, error } = await sb
     .from("stacks")
-    .select(`*,author:profiles!author_id!inner(id,handle,name),${COMMENTS}`)
+    .select(`*,author:profiles!author_id!inner(id,handle,name),${comments === "count" ? "comment_count:comments(count)" : COMMENTS}`)
     .eq("author.handle", handle.toLowerCase())
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
   if (error) {
     const profile = await fetchProfileByHandle(sb, handle);
-    return profile ? fetchStackBySlug(sb, viewerId, profile.id, slug) : null;
+    return profile ? fetchStackBySlug(sb, viewerId, profile.id, slug, comments) : null;
   }
   if (!data) return null;
-  const [s] = await withViewerState(sb, viewerId, [data as unknown as StackRow]);
+  const row = data as unknown as StackRow;
+  const [s] = await withViewerState(sb, viewerId, comments === "count" ? withCommentCount([row]) : [row]);
   return s;
 }
 

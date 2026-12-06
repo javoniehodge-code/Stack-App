@@ -13,12 +13,13 @@ import DetailScreen from "../../s/[id]/DetailScreen";
 // /s/{id} forwards here.
 const clean = (h: string) => decodeURIComponent(h).replace(/^@/, "").toLowerCase();
 
-// One request for the Stack and its author (fetchStackByHandle), so the page doesn't wait on three in a row.
+// One request for the Stack and its author (fetchStackByHandle), so the page doesn't wait on three in a row. Signed
+// in, with its comments (the Stack page); signed out, only their count (the link page reads them when opened).
 function find(sb: SupabaseClient, viewerId: string | null, handle: string, slug: string) {
-  return fetchStackByHandle(sb, viewerId, clean(handle), decodeURIComponent(slug).toLowerCase());
+  return fetchStackByHandle(sb, viewerId, clean(handle), decodeURIComponent(slug).toLowerCase(), viewerId ? "threads" : "count");
 }
 
-// The Stack as anyone sees it, looked up once per request for the title and the theme colour.
+// The Stack as anyone sees it, looked up once per request for the title and the theme colour (no comment threads).
 const findPublic = cache(async (handle: string, slug: string) => find(await createClient(), null, handle, slug));
 
 // The browser's theme colour (its toolbars, the status bar, the bounce past either end) is the Stack's colour
