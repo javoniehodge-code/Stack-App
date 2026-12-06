@@ -180,7 +180,7 @@ await shot("s1-images");
     url: (await sheet().innerText()).includes(`/${handle}/mexico-city-bars`),
     copy: await sheet().getByRole("button", { name: "Copy", exact: true }).isVisible(),
     open: await sheet().getByRole("button", { name: "Open page" }).isVisible(),
-    bio: await sheet().getByRole("button", { name: "Add to bio" }).isVisible(),
+    noBio: (await page.getByText("Add to bio").count()) === 0,
   };
   await shot("s1-link");
   await sheet().getByRole("button", { name: "Copy", exact: true }).click();
@@ -188,7 +188,7 @@ await shot("s1-images");
   link.clip = (await page.evaluate(() => navigator.clipboard.readText())).endsWith(`/${handle}/mexico-city-bars`);
   await page.getByRole("tab", { name: /Images/ }).click();
   check(
-    "S-1. The share sheet has tabs 📸 Images and 🔗 Link, opening on Images, with no \"In a text\"; Link has the address with Copy (\"Link copied · …\"), Open page and Add to bio",
+    "S-1. The share sheet has tabs 📸 Images and 🔗 Link, opening on Images, with no \"In a text\"; Link has the address with Copy (\"Link copied · …\") and Open page, and no Add to bio (removed, owner, Dec 6)",
     tabs.map((t) => t.replace(/\s+/g, " ").trim()).join("|") === "📸 Images|🔗 Link" && selected === "true" && inText === 0 && Object.values(link).every(Boolean),
     JSON.stringify({ tabs, selected, inText, link }),
   );

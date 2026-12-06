@@ -384,7 +384,7 @@ The full design is the Dec 6 sharing handoff: [`project/party-mode/sharing-dec6/
 
 **Link.**
 - A browser-frame preview of the link page.
-- The URL with **Copy**, plus **Open page** and **Add to bio**.
+- The URL with **Copy**, plus **Open page**. (Add to bio was removed, owner, Dec 6.)
 - Invite Only Stacks show "🔗 Invite Only: only people with this link can open the page." (owner, Dec 6: the app's word, not "Unlisted").
 
 **Link page.**
@@ -784,7 +784,7 @@ Every screen, sheet and menu in the current mockups, the flow that defines it, a
 | Comments panel, with a report flag on others' comments | Flows 3, 8 | None |
 | Stack settings sheet (visibility, Edit, Delete) | Flow 2 | None |
 | Share sheet: Reels / TikTok | Flow 4 | The mockup's TikTok, Reels and Save video only show toasts; real export behaviour is a Proposed default. |
-| Share sheet: Link page (Copy, Open page, Add to bio) | Flow 4 | None |
+| Share sheet: Link page (Copy, Open page) | Flow 4 | None |
 | Link page in the browser (live and Unlisted) | Flow 3 | The "Prototype: Live page / Private or deleted" switch is a mockup control and must not ship. |
 | "This stack isn't available" page | Flow 3 | None |
 | Repost sheet | Flow 5 | None |

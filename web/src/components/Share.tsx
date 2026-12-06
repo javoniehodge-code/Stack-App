@@ -44,7 +44,7 @@ export function ShareButton({ stack, className, size = 16, onPrivate, label }: {
 /**
  * The share sheet (Dec 6 handoff, project/party-mode/sharing-dec6): 📸 Images and 🔗 Link tabs, opening on Images.
  * Images: the share images in a row that snaps image by image, safe zones to preview, Copy caption, Share… and Save.
- * Link: the address with Copy, Open page and Add to bio.
+ * Link: the address with Copy and Open page (Add to bio removed, owner, Dec 6).
  */
 export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => void }) {
   const toast = useToast();
@@ -241,26 +241,9 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
                 Copy
               </button>
             </div>
-            <div className={ss.buttons}>
-              <button type="button" className={ss.outline} onClick={() => window.open(url, "_blank", "noopener")}>
-                Open page
-              </button>
-              <button
-                type="button"
-                className={ss.dark}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(url);
-                    onClose();
-                    toast("Link copied. Paste it into your bio");
-                  } catch {
-                    toast("Couldn't copy the link");
-                  }
-                }}
-              >
-                Add to bio
-              </button>
-            </div>
+            <button type="button" className={ss.outline} onClick={() => window.open(url, "_blank", "noopener")}>
+              Open page
+            </button>
           </>
         )}
       </div>

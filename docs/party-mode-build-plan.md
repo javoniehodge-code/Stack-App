@@ -247,7 +247,7 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 - after sign-in, the link page's bucket-list button opens the Stack choosing picks.
 
 PR 1, share images and the Images tab (branch `share-images`):
-- S-1. The share sheet shows tabs 📸 Images and 🔗 Link (opens on Images, × closes), with no "In a text". In this PR the Link tab has the URL with Copy, Open page and Add to bio, and the Invite Only note; its browser preview comes with the link page.
+- S-1. The share sheet shows tabs 📸 Images and 🔗 Link (opens on Images, × closes), with no "In a text". In this PR the Link tab has the URL with Copy and Open page, and the Invite Only note (Add to bio removed after the phone check, owner, Dec 6); its browser preview comes with the link page.
 - S-2. Mexico City Bars (7 picks) makes 3 images that match `images/mexico-city-bars-*`. Image 1 ends under Baltra Bar's tags, image 2 ends on the line "07 Salón Cielito Lindo", and image 3 starts with its note and is a short card.
 - S-3. Etsy Finds makes 2 images. "For the desk" and "Brass paperweight…" are at the bottom of image 1, and the pick's note continues at the top of image 2.
 - S-4. No image ends with a section title as its last line.
@@ -263,7 +263,7 @@ PR 1, share images and the Images tab (branch `share-images`):
 - **Compared with the handoff's images.** Mexico City Bars is the same image by image: image 1 ends under Baltra Bar's tags, image 2 at "07 Salón Cielito Lindo", image 3 is a 193 px card.
 - **Older tests updated for the new sheet.** The address and its Copy are on the Link tab, and Copy leaves the sheet open as designed: `published` 9/9 and `stack-page` 9/9. Also `back-sheets` 6/6, `feed-actions` 8/8 (S-12, FA-9), `profile-hold` 9/9, `page-scroll` 4/4, `finalize-preview` 12/12, `cards` 21/21, `share-update` 4/4, `profile-menu` 17/17.
 - **Close behaviour.** Tapping the dark space beside the images or around the tabs still closes the sheet.
-- Phone check pending.
+- **Owner's phone check passed (Dec 6).** Add to bio was then removed from the Link tab (S-1 checks it's gone).
 
 PR 2, the link page (signed out):
 - S-7. The link page shows every pick with its arrow, comments collapsed at the end, then the bucket-list button and "made with stack."
