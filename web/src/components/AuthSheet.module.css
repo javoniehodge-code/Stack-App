@@ -399,6 +399,11 @@
   color: var(--pm-ink);
 }
 
+/* The field around it shows the pink ring. */
+.handleInput:focus-visible {
+  outline: none;
+}
+
 .ok {
   font-size: 13px;
   font-weight: 800;

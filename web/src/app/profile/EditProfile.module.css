@@ -1,0 +1,163 @@
+/* Edit profile sheet, from the Party Mode design (Edit profile): cream, a 2 px ink top edge, Cancel · title · Save. */
+
+.sheet.sheet {
+  background: oklch(94.5% 0.025 95);
+  border-top: 2px solid var(--pm-ink);
+  padding: 14px 20px calc(32px + var(--safe-bottom));
+  max-height: 88%;
+  color: var(--pm-ink);
+}
+
+.grabber {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: oklch(86.3% 0.025 95);
+  margin: 0 auto 16px;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.cancel,
+.save {
+  min-height: 36px;
+  font-size: 13.5px;
+}
+
+.cancel {
+  justify-self: start;
+  color: oklch(41.5% 0.035 300);
+}
+
+.save {
+  justify-self: end;
+  font-weight: 700;
+  color: var(--pm-pink);
+}
+
+.save:disabled {
+  opacity: 0.6;
+}
+
+.title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+  color: oklch(19.4% 0.035 300);
+}
+
+.avatar {
+  width: 84px;
+  height: 84px;
+  margin: 18px auto 4px;
+  border-radius: 50%;
+  background: var(--pm-ink);
+  color: oklch(99.5% 0.01 95);
+  border: 2px solid var(--pm-ink);
+  box-shadow: 3px 3px 0 var(--pm-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 28px;
+}
+
+.label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: oklch(47.1% 0.035 300);
+  margin: 16px 0 6px;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: oklch(99.5% 0.01 95);
+  border: 1px solid oklch(90.7% 0.025 95);
+  outline: none;
+  font-size: 14px;
+  color: oklch(19.4% 0.035 300);
+}
+
+.input:focus,
+.handleField:focus-within {
+  border-color: var(--pm-pink);
+  box-shadow: 0 0 0 1px var(--pm-pink);
+}
+
+/* The pink border is the focus mark. */
+.input:focus-visible,
+.handleField input:focus-visible {
+  outline: none;
+}
+
+.handleField {
+  display: flex;
+  align-items: center;
+  color: oklch(47.1% 0.035 300);
+}
+
+.handleField input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0 0 0 1px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: oklch(19.4% 0.035 300);
+}
+
+.bio {
+  padding: 12px;
+  resize: none;
+  line-height: 1.45;
+}
+
+.bioLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bioCount {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: oklch(47.1% 0.035 300);
+}
+
+.bioCount[data-near] {
+  color: var(--pm-danger);
+}
+
+.error {
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pm-danger);
+}
+
+.signOut {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pm-danger);
+}

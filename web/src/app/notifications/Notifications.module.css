@@ -1,8 +1,8 @@
 .header {
   padding: calc(var(--safe-top) + 12px) 20px 0;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  border-bottom: 2px solid var(--pm-ink);
+  background: var(--pm-cream);
 }
 
 .bar {
@@ -14,16 +14,17 @@
 
 .title {
   margin: 0;
-  font-weight: 800;
-  font-size: 19px;
-  color: var(--text);
-  letter-spacing: -0.3px;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 22px;
+  color: var(--pm-ink);
+  letter-spacing: -0.4px;
 }
 
 .markAll {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--pm-pink);
   padding: 8px 0;
 }
 
@@ -45,14 +46,14 @@
   font-weight: 600;
   padding: 7px 13px;
   border-radius: 999px;
-  border: 1px solid var(--line-3);
-  color: oklch(30.5% 0.006 80);
+  border: 1px solid oklch(89.6% 0.025 95);
+  color: oklch(30.5% 0.035 300);
 }
 
 .filterOn {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--pm-pink);
+  border-color: var(--pm-pink);
+  color: var(--pm-cream);
 }
 
 .scroll {
@@ -74,7 +75,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted-60);
+  color: oklch(47.1% 0.035 300);
   padding: 16px 20px 6px;
 }
 
@@ -88,19 +89,19 @@
 }
 
 .rowUnread {
-  background: oklch(95.3% 0.03 60);
+  background: oklch(95.3% 0.05 350);
 }
 
 .row:hover {
-  background: oklch(95.1% 0.006 80);
+  background: oklch(95.1% 0.025 95);
 }
 
 .row:active {
-  background: oklch(94% 0.03 60);
+  background: oklch(93.5% 0.05 350);
 }
 
 .row:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--pm-pink);
   outline-offset: -2px;
 }
 
@@ -115,8 +116,8 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: oklch(90.7% 0.03 60);
-  color: oklch(23.1% 0.03 60);
+  background: oklch(90.7% 0.05 350);
+  color: oklch(23.1% 0.06 350);
   font-weight: 700;
   font-size: 12px;
   display: flex;
@@ -131,8 +132,8 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid var(--bg);
+  background: var(--pm-ink);
+  border: 2px solid var(--pm-cream);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -148,19 +149,19 @@
 .text {
   font-size: 14px;
   line-height: 1.4;
-  color: oklch(30.5% 0.006 80);
+  color: oklch(30.5% 0.035 300);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
 .actor {
   font-weight: 700;
-  color: oklch(17.5% 0.006 80);
+  color: oklch(17.5% 0.035 300);
 }
 
 .stackTitle {
   font-weight: 600;
-  color: var(--text);
+  color: oklch(19.4% 0.035 300);
 }
 
 .snippet,
@@ -168,11 +169,11 @@
   margin-top: 6px;
   padding: 8px 11px;
   border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid oklch(91.2% 0.006 80);
+  background: oklch(94.5% 0.025 95);
+  border: 1px solid oklch(91.2% 0.025 95);
   font-size: 13.5px;
   line-height: 1.45;
-  color: var(--text-2);
+  color: oklch(24.9% 0.035 300);
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -182,20 +183,20 @@
 }
 
 .snippetGone {
-  color: var(--muted-60);
+  color: oklch(48.9% 0.035 300);
   font-style: italic;
 }
 
 .goneNote {
   margin-top: 6px;
   font-size: 12.5px;
-  color: oklch(54% 0.16 45);
+  color: var(--pm-danger);
 }
 
 .time {
   margin-top: 5px;
   font-size: 12px;
-  color: var(--muted-56);
+  color: oklch(48.9% 0.035 300);
 }
 
 .dotCol {
@@ -211,11 +212,15 @@
   border-radius: 50%;
 }
 
+.dotOn {
+  background: var(--pm-pink);
+}
+
 .status {
   padding: 24px 0;
   text-align: center;
   font-size: 12px;
-  color: var(--muted-56);
+  color: oklch(48.9% 0.035 300);
 }
 
 .state {
@@ -224,15 +229,16 @@
 }
 
 .stateTitle {
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--text);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--pm-ink);
   margin-bottom: 6px;
 }
 
 .stateText {
   font-size: 13px;
-  color: var(--muted-66);
+  color: oklch(41.5% 0.035 300);
   line-height: 1.5;
 }
 
@@ -242,8 +248,10 @@
   font-weight: 700;
   padding: 9px 16px;
   border-radius: 999px;
-  border: 1.5px solid var(--accent);
-  color: var(--accent);
+  border: 2px solid var(--pm-ink);
+  color: var(--pm-ink);
+  background: var(--pm-paper);
+  box-shadow: 3px 3px 0 var(--pm-ink);
 }
 
 .sentinel {
