@@ -10,7 +10,9 @@ import { ShareIcon } from "./icons";
 import { drawShareImage, measureShareCard, PAGE_H, PAGE_W, paginate, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
 import { sortTags } from "./ThemedStack";
 import ss from "./ShareSheet.module.css";
-import { flatten, fmtCount, initials, richParts, stackTheme, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
+import sc from "./ShareCard.module.css";
+import { CardIntro, CardPicks } from "./ShareCard";
+import { flatten, fmtCount, stackTheme, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 
 const stackUrl = (stack: Stack) => `${window.location.origin}${stackPath(stack)}`;
@@ -275,61 +277,13 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
   return <canvas ref={ref} className={ss.canvas} role="img" aria-label={label} />;
 }
 
-/**
- * The long card the images are cut from, laid out off screen at the images' content width (329 px) with the share
- * card's styles: the author, title and description, then every pick with all its tags and no link arrows.
- */
+/** The long card the images are cut from, laid out off screen at the images' content width (329 px): the author,
+ *  title and description, then every pick with all its tags and no link arrows. */
 function ShareCardMeasure({ ref, stack, lines }: { ref: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[] }) {
   return (
-    <div ref={ref} className={ss.measure} aria-hidden data-share-measure>
-      <div data-sb className={ss.mIntro}>
-        <div className={ss.mAuthor}>
-          <span className={ss.mAvatar}>{initials(stack.author.name)}</span>
-          <span className={ss.mName}>{stack.author.name}</span>
-          <span className={ss.mHandle}>@{stack.author.handle}</span>
-        </div>
-        <div className={ss.mTitle}>{stack.title}</div>
-        {stack.description && <div className={ss.mDesc}>{stack.description}</div>}
-      </div>
-      {lines.map((l, i) => {
-        const endOfSection = i === lines.length - 1 || !!lines[i + 1].label;
-        return (
-          <div key={i} data-sb data-titled={l.label ? "" : undefined}>
-            {l.label && (
-              <div className={ss.mSec} data-nocut data-first={i === 0 || undefined}>
-                <span className={ss.mSecBar} />
-                <span className={ss.mSecLabel}>{l.label}</span>
-              </div>
-            )}
-            <div className={ss.mLine} data-last={endOfSection || undefined}>
-              {l.format === "num" && <span className={ss.mNum}>{l.num}</span>}
-              {l.format === "bullet" && (
-                <span className={ss.mBullet}>
-                  <span />
-                </span>
-              )}
-              <div className={ss.mBody}>
-                {l.head && (
-                  <div className={l.format === "text" ? ss.mPara : l.format === "bold" ? ss.mBold : ss.mHead}>
-                    {l.plain ? l.head : richParts(l.head).map((p, k) => (p.bold ? <b key={k}>{p.text}</b> : <span key={k}>{p.text}</span>))}
-                  </div>
-                )}
-                {l.note && <div className={ss.mSub}>{l.note}</div>}
-                {!!l.tags?.length && (
-                  <div className={ss.mTags}>
-                    {sortTags(l.tags).map((tag) => (
-                      <span key={tag} data-pill className={ss.mTag} data-group={tagInfo(tag).group || "own"}>
-                        {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
-                        {tagInfo(tag).name}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })}
+    <div ref={ref} className={sc.measure} aria-hidden data-share-measure>
+      <CardIntro stack={stack} block />
+      <CardPicks lines={lines} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { stackPath } from "@/lib/links";
 import { fetchCurrentHandle, fetchFollowing, fetchStackByHandle } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import LinkPage from "./LinkPage";
 import DetailScreen from "../../s/[id]/DetailScreen";
 
 // A Stack at its readable address, /{username}/{slug} (agreed Nov 27). An old username forwards to the current one;
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/[slug]">
 
 export default async function StackBySlugPage({ params, searchParams }: PageProps<"/[handle]/[slug]">) {
   const { handle, slug } = await params;
-  const { comment, from } = await searchParams;
+  const { comment, from, choose } = await searchParams;
   const sb = await createClient();
   const viewerId = await getViewerId(sb);
   const [stack, following] = await Promise.all([find(sb, viewerId, handle, slug), fetchFollowing(sb, viewerId)]);
@@ -57,10 +58,21 @@ export default async function StackBySlugPage({ params, searchParams }: PageProp
         const q = new URLSearchParams();
         if (typeof comment === "string") q.set("comment", comment);
         if (typeof from === "string") q.set("from", from);
+        if (typeof choose === "string") q.set("choose", choose);
         redirect(stackPath(moved) + (q.size ? `?${q}` : ""));
       }
     }
     notFound();
   }
-  return <DetailScreen stack={stack} following={following.includes(stack.author.id)} openComposer={comment === "1"} fromCreate={from === "create"} />;
+  // Signed out, a Stack's link shows the link page; signed in, the normal Stack page (Dec 6 sharing handoff § 5).
+  if (!viewerId) return <LinkPage stack={stack} />;
+  return (
+    <DetailScreen
+      stack={stack}
+      following={following.includes(stack.author.id)}
+      openComposer={comment === "1"}
+      fromCreate={from === "create"}
+      openChoose={choose === "picks"}
+    />
+  );
 }

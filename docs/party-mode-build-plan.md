@@ -270,6 +270,8 @@ PR 2, the link page (signed out):
 - S-7. The link page shows every pick with its arrow, comments collapsed at the end, then the bucket-list button and "made with stack."
 - S-8. Signed out, the bucket-list button asks the visitor to sign in first, then opens the Stack choosing picks.
 - S-9. Signed in, opening the same link shows the normal Stack page, not the link page.
+- S-8b. Back from a Google sign-in started by that button, the Stack page opens choosing picks too.
+- S-14. A Stack with no comments says "No comments yet"; a Private or deleted Stack's link keeps today's not-available page.
 
 PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing the link page at about 77%, scrolling.
 

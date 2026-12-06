@@ -41,13 +41,14 @@ const label = (bk: { emoji: string; name: string }) => `${bk.emoji} ${bk.name}`;
  * Returns what the Stack page wires in: handlers and marks for the picks, the select state, the select bar (in place
  * of the action row), Save's handler and the sheets.
  */
-export function useStackBuckets(stack: Stack, picks: ViewLine[]) {
+export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = false) {
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
   const [buckets, setBuckets] = useState<MyBucket[]>([]);
   const [items, setItems] = useState<Map<string, MyItem>>(() => new Map());
   const [open, setOpen] = useState<Open>(null);
-  const [selecting, setSelecting] = useState<null | Set<string>>(null);
+  // Opened as ?choose=picks (the link page's "Save these picks to your bucket list", once signed in): choosing picks.
+  const [selecting, setSelecting] = useState<null | Set<string>>(() => (openChoose && viewer ? new Set() : null));
   // The select bar's own way out (it steps back over its history entry), once it's showing.
   const endSelect = useRef<((then?: () => void) => void) | null>(null);
   const viewerId = viewer?.id ?? null;
@@ -89,6 +90,16 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[]) {
 
   // Back from a Google sign-in started here: the Save sheet or the pick's menu opens.
   useResume(`bucketsave:${stack.id}`, () => setOpen({ kind: "save" }));
+  // Back from Google, started by the link page's bucket-list button: choosing picks.
+  useResume(`bucketchoose:${stack.id}`, () => setSelecting(new Set()));
+  // ?choose=picks is used once: it leaves the address, so a reload or Back doesn't choose again.
+  useEffect(() => {
+    if (!openChoose) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("choose")) return;
+    url.searchParams.delete("choose");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [openChoose]);
   useResume(`bucketpick:${stack.id}`, (id) => {
     const p = id ? pickOf(id) : null;
     if (p) setOpen({ kind: "menu", pick: p });
