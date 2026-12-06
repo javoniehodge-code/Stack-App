@@ -18,7 +18,7 @@ function metaOf(stack: Stack, pinned: boolean, visibility: Visibility) {
 /**
  * The press-and-hold sheet for one of your Stacks (P6; 02 §1.5, 03 "Hold sheet", screenshots 05, 06, 06b): the Stack,
  * then Move (pinned only; otherwise faded with its note), Pin to top / Unpin (Public Stacks, or one already pinned),
- * Share and Delete stack. Each row closes the sheet first, then acts. Back, the backdrop, Escape and Cancel close it.
+ * Share, Duplicate (Dec 5) and Delete stack. Each row closes the sheet first, then acts. Back, the backdrop, Escape and Cancel close it.
  */
 export function HoldSheet({
   stack,
@@ -29,6 +29,7 @@ export function HoldSheet({
   onPin,
   onUnpin,
   onShare,
+  onDuplicate,
   onDelete,
 }: {
   stack: Stack;
@@ -39,15 +40,21 @@ export function HoldSheet({
   onPin: () => void;
   onUnpin: () => void;
   onShare: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const close = useBackClose("holdSheet", onClose);
   const box = useRef<HTMLDivElement>(null);
   const keys = useSheetFocus(box, () => close());
   const theme = stackTheme(stack);
-  const then = (act: () => void) => () => close(act);
+  // The press that opened the sheet (a hold) ends over it, after any length of hold: that release isn't a tap on
+  // whichever row is under it (with the Duplicate row, that was Pin to top). A tap counts once a fresh press starts on
+  // the sheet or its backdrop (then at once), or from the keyboard (its clicks come with no press: detail 0).
+  const [fresh, setFresh] = useState(false);
+  const isTap = (e: React.MouseEvent) => fresh || e.detail === 0;
+  const then = (act: () => void) => (e: React.MouseEvent) => isTap(e) && close(act);
   return (
-    <div className={sheet.scrim} onClick={() => close()}>
+    <div className={sheet.scrim} onPointerDown={() => setFresh(true)} onClick={(e) => isTap(e) && close()}>
       <div ref={box} tabIndex={-1} className={`${sheet.sheet} ${h.box}`} onClick={(e) => e.stopPropagation()} onKeyDown={keys} role="dialog" aria-modal="true" aria-label={`Actions for ${stack.title}`}>
         <div className={sheet.grabber} />
         <div className={h.head}>
@@ -86,6 +93,15 @@ export function HoldSheet({
               <span className={h.label}>Share</span>
             </span>
           </button>
+          <button type="button" className={h.row} onClick={then(onDuplicate)}>
+            <span className={h.icon} aria-hidden>
+              ⧉
+            </span>
+            <span className={h.text}>
+              <span className={h.label}>Duplicate</span>
+              <span className={h.sub}>Start a new stack from a copy of this one</span>
+            </span>
+          </button>
           <button type="button" className={h.row} data-danger onClick={then(onDelete)}>
             <span className={h.icon} aria-hidden>
               🗑️
@@ -95,7 +111,7 @@ export function HoldSheet({
             </span>
           </button>
         </div>
-        <button type="button" className={sheet.secondary} onClick={() => close()}>
+        <button type="button" className={sheet.secondary} onClick={(e) => isTap(e) && close()}>
           Cancel
         </button>
       </div>

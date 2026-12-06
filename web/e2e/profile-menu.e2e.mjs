@@ -143,9 +143,9 @@ await more().waitFor();
   const radius = await menu().evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   await shot("p1a-2-menu");
   // Group labels are uppercase in CSS (ACCOUNT, PRIVACY); the row icons are emoji or an SVG.
-  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Allow others to remix your stacks Show stack and follower counts Blocked accounts 1 › Log out";
+  const expected = "Edit profile › Share profile › ACCOUNT Account and sign-in › PRIVACY Show stack and follower counts Blocked accounts 1 › Log out";
   check(
-    "P1a-2. ⋯ opens a sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Allow others to remix your stacks (P1b) and Blocked accounts (1); then Log out; rows at least 50 px; no Notifications, remix, Help or Terms yet",
+    "P1a-2. ⋯ opens a sheet over a dimmed backdrop: Edit profile, Share profile; ACCOUNT: Account and sign-in; PRIVACY: Show stack and follower counts and Blocked accounts (1), no remix switch (Duplicate replaced Remix, Dec 5); then Log out; rows at least 50 px; no Notifications, remix, Help or Terms yet",
     text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/\s+/g, " ").trim() === expected && rows.every((r) => r.h >= 50) && !/Notifications|Help|Terms/.test(text) && radius === "28px" && scrim !== "rgba(0, 0, 0, 0)",
     JSON.stringify({ text, rows, scrim, radius }),
   );
@@ -346,11 +346,12 @@ await more().waitFor();
   await page.keyboard.press("Escape");
 }
 
-// P1b: "Allow others to remix your stacks".
+// P1b: the Privacy switch. Remix and its switch were retired Dec 5 (Duplicate replaced it), so these checks use the
+// remaining switch, "Show stack and follower counts" (off by default), which saves the same way.
 {
-  const sw = () => menu().getByRole("switch", { name: /Allow others to remix your stacks/ });
+  const sw = () => menu().getByRole("switch", { name: /Show stack and follower counts/ });
   const look = () => sw().evaluate((el) => ({ on: el.getAttribute("aria-checked"), bg: getComputedStyle(el.querySelector("[data-on]")).backgroundColor, h: Math.round(el.getBoundingClientRect().height) }));
-  const saved = () => sql(`select allow_remix from public.profiles where id = '${uid}'`);
+  const saved = () => sql(`select show_follow_counts from public.profiles where id = '${uid}'`);
   const remixShown = async (pg, path) => {
     await pg.goto(APP + path);
     await pg.getByText(`Pub one ${RUN}`).first().waitFor({ timeout: 10000 });
@@ -361,13 +362,14 @@ await more().waitFor();
   const ctxOut = await browser.newContext(phone);
   const out = await ctxOut.newPage();
 
-  // P1b-1: on by default (pink); tapping the row turns it off (grey), saved and kept after a refresh; on again.
+  // P1b-1: tapping the row flips it (pink on, grey off), saved and kept after a refresh; Space flips it back. (It may
+  // already be on here: an earlier check turns the counts on.)
   await page.goto(APP + "/profile");
   await more().waitFor();
   await openMenu();
   const first = await look();
   await shot("p1b-1-on");
-  await menu().getByText("Allow others to remix your stacks").click();
+  await menu().getByText("Show stack and follower counts").click();
   await page.waitForTimeout(800);
   const off = await look();
   const offSaved = saved();
@@ -376,10 +378,10 @@ await more().waitFor();
   await more().waitFor();
   await openMenu();
   const afterRefresh = (await look()).on;
-  // P1b-4 while off: no Remix for B or a signed-out visitor; never on your own Stack.
+  // DU-6: no Remix for B or a signed-out visitor, nor on your own Stack.
   const offB = await remixShown(pageB, stackPath);
   const offOut = await remixShown(out, stackPath);
-  // P1b-2: the switch by keyboard: focus it, Space turns it back on.
+  // P1b-2: the switch by keyboard: focus it, Space flips it back.
   await sw().focus();
   await page.keyboard.press("Space");
   await page.waitForTimeout(800);
@@ -390,14 +392,14 @@ await more().waitFor();
   const own = await remixShown(page, stackPath);
   await ctxOut.close();
   check(
-    "P1b-1. PRIVACY has Allow others to remix your stacks with a switch, on by default (pink, white knob); tapping the row turns it off (grey), it's saved, and a refresh keeps it",
-    first.on === "true" && first.bg !== off.bg && off.on === "false" && offSaved === "f" && afterRefresh === "false" && first.h >= 50,
+    "P1b-1. PRIVACY's switch (Show stack and follower counts): tapping the row flips it (its colour changes), it's saved, and a refresh keeps it",
+    ["true", "false"].includes(first.on) && first.bg !== off.bg && off.on !== first.on && offSaved === (off.on === "true" ? "t" : "f") && afterRefresh === off.on && first.h >= 50,
     JSON.stringify({ first, off, offSaved, afterRefresh }),
   );
-  check("P1b-2. The switch is a switch with its state announced; Space turns it back on, and that's saved", byKey.on === "true" && onSaved === "t", JSON.stringify({ byKey, onSaved }));
+  check("P1b-2. The switch is a switch with its state announced; Space flips it back, and that's saved", byKey.on === first.on && onSaved === (first.on === "true" ? "t" : "f"), JSON.stringify({ first: first.on, byKey, onSaved }));
   check(
-    "P1b-4. With it off, another account and a signed-out visitor see no Remix on your Stack page; with it on, they do; you never see Remix on your own Stack",
-    !offB && !offOut && onB && onOut && !own,
+    "DU-6. No Remix on your Stack page for another account, a signed-out visitor or you (Remix replaced by Duplicate, Dec 5)",
+    !offB && !offOut && !onB && !onOut && !own,
     JSON.stringify({ offB, offOut, onB, onOut, own }),
   );
 
@@ -406,7 +408,7 @@ await more().waitFor();
   await more().waitFor();
   await page.route("**/rest/v1/profiles*", (r) => (r.request().method() === "PATCH" ? r.abort("internetdisconnected") : r.fallback()));
   await openMenu();
-  await menu().getByText("Allow others to remix your stacks").click();
+  await menu().getByText("Show stack and follower counts").click();
   const told = await page.getByText("Couldn't save. Try again.").first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await page.waitForTimeout(300);
   // Visible means on top: at the message's own centre, the topmost element is the message (or inside it), and it's in
@@ -473,7 +475,7 @@ await more().waitFor();
   check("P1a-5b. Log out: Home, Logged out, and Profile asks to sign in", online.toast && !online.wrong && online.home && online.gate, JSON.stringify(online));
 }
 
-// P1b-8: a remix save that finishes after Log out is ignored: the app stays signed out.
+// P1b-8: a settings save that finishes after Log out is ignored: the app stays signed out.
 {
   const email = created[0];
   // Auth sends one code per address every 30 s, and P1a-5 just asked for one.
@@ -496,7 +498,7 @@ await more().waitFor();
     await r.continue().catch(() => {});
   });
   await openMenu();
-  await menu().getByText("Allow others to remix your stacks").click();
+  await menu().getByText("Show stack and follower counts").click();
   await page.waitForTimeout(300);
   await menu().getByRole("button", { name: "Log out" }).click();
   await page.getByText("Logged out").waitFor({ timeout: 5000 }).catch(() => {});
@@ -513,7 +515,7 @@ await more().waitFor();
   const gate = await page.getByText("Sign in to see your profile").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   await shot("p1b-8-after");
   check(
-    "P1b-8. A remix save held until after Log out, then released: the app stays signed out (+ asks to sign in instead of opening the editor; Profile asks to sign in)",
+    "P1b-8. A settings save held until after Log out, then released: the app stays signed out (+ asks to sign in instead of opening the editor; Profile asks to sign in)",
     caught && asked && !editor && gate,
     JSON.stringify({ caught, asked, editor, gate, at: new URL(page.url()).pathname }),
   );

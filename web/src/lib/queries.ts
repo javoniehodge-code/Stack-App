@@ -138,14 +138,7 @@ export async function fetchStack(sb: SupabaseClient, viewerId: string | null, id
   const { data } = await sb.from("stacks").select(STACK_WITH_COMMENTS).eq("id", id).eq("status", "published").maybeSingle();
   if (!data) return null;
   const [s] = await withViewerState(sb, viewerId, [data as unknown as StackRow]);
-  return withRemixSetting(sb, s);
-}
-
-/** The author's "Allow others to remix your stacks" (P1b), for the Stack page's Remix. Read here only, and quietly
- *  allowed when it can't be read (say, before the allow_remix migration), so no other screen depends on it. */
-async function withRemixSetting<T extends { author: { id: string; allow_remix?: boolean } }>(sb: SupabaseClient, s: T): Promise<T> {
-  const { data, error } = await sb.from("profiles").select("allow_remix").eq("id", s.author.id).maybeSingle();
-  return !error && data?.allow_remix === false ? { ...s, author: { ...s.author, allow_remix: false } } : s;
+  return s;
 }
 
 /** A published Stack by its readable address: its author's id and its slug. */
@@ -154,20 +147,20 @@ export async function fetchStackBySlug(sb: SupabaseClient, viewerId: string | nu
   const { data } = await sb.from("stacks").select(STACK_WITH_COMMENTS).eq("author_id", authorId).eq("slug", slug).eq("status", "published").maybeSingle();
   if (!data) return null;
   const [s] = await withViewerState(sb, viewerId, [data as unknown as StackRow]);
-  return withRemixSetting(sb, s);
+  return s;
 }
 
 /**
  * A published Stack by its readable address, /{username}/{slug}, in one request: the author is matched by username in
- * the same query, which also brings their remix setting (fetchStackBySlug needs the profile first, then the Stack,
- * then the setting). Same rows and filters, so the same privacy: a Stack whose author's profile can't be read isn't
- * returned. Before the allow_remix migration it falls back to the older three-step reads.
+ * the same query (fetchStackBySlug needs the profile first, then the Stack). Same rows and filters, so the same
+ * privacy: a Stack whose author's profile can't be read isn't returned. If that query fails it falls back to the two
+ * reads.
  */
 export async function fetchStackByHandle(sb: SupabaseClient, viewerId: string | null, handle: string, slug: string) {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const { data, error } = await sb
     .from("stacks")
-    .select(`*,author:profiles!author_id!inner(id,handle,name,allow_remix),${COMMENTS}`)
+    .select(`*,author:profiles!author_id!inner(id,handle,name),${COMMENTS}`)
     .eq("author.handle", handle.toLowerCase())
     .eq("slug", slug)
     .eq("status", "published")

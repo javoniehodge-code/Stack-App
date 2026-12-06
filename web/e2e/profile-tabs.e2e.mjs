@@ -689,8 +689,8 @@ await settle();
   await page.getByRole("button", { name: "Cancel" }).click();
   await settle();
   check(
-    "C-1. The ⋯ menu's Privacy group has Show stack and follower counts (off for a new account) under the remix switch; Edit profile has no counts switch",
-    JSON.stringify(order) === JSON.stringify(["🔁Allow others to remix your stacks", "🔢Show stack and follower counts"]) && off && inEdit === 0,
+    "C-1. The ⋯ menu's Privacy group has Show stack and follower counts (off for a new account) and no remix switch (retired Dec 5); Edit profile has no counts switch",
+    JSON.stringify(order) === JSON.stringify(["🔢Show stack and follower counts"]) && off && inEdit === 0,
     JSON.stringify({ order, off, inEdit }),
   );
 

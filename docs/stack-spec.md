@@ -503,6 +503,8 @@ Anyone signed in can report a Stack, a comment or an account. Signed-out users g
 
 ### Remix
 
+**Replaced Dec 5 (owner): there is no Remix.** You can duplicate your own Stacks instead (Stack page ⋯ › Duplicate, or press and hold a Stack on your profile): the editor opens on Build with a copy titled "{title} (copy)", saved as a draft once you change something, published as an independent Stack. The Remix button and the "Allow others to remix your stacks" switch are gone. The text below is kept for the record.
+
 Agreed: a remix starts with a freshly suggested theme, not the original's. Entry point (Agreed, C-4): a yellow **Remix** pill with the remix count in the Stack detail bottom bar. It opens a sheet ("Remix “Mexico City Bars”": copies picks, notes, links and tags; shows "Remixed from"; later changes to the original won't affect it) with **Start remix** and **Not now**. The new Stack shows a "🔀 Remixed from {title} by {author}" line under the author that opens the original, or reads "no longer available" when the viewer can't open it.
 
 1. Available on Public and Unlisted Stacks whose owner allows remixing (Settings toggle), and never on one's own Stack.

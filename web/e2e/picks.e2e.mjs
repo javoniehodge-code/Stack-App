@@ -291,7 +291,7 @@ check(
     !(await page.getByRole("button", { name: /^Remix/ }).isVisible()),
   `${chipStyle} · ${order7.join()} · ${say7} · no filter ${noFilter7}`,
 );
-// A visitor (signed out) sees Remix with its count, a pink Follow, and ⋯ (Report and Block, coming soon).
+// A visitor (signed out) sees no Remix (replaced by Duplicate, Dec 5), a pink Follow, and ⋯ (Report and Block, coming soon).
 const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const gp = await guest.newPage();
 await gp.goto(APP + `/s/${id}`);
@@ -304,8 +304,8 @@ const followBg = await gp.getByRole("button", { name: "Follow", exact: true }).e
 }).catch(() => "");
 await gp.getByRole("button", { name: "More options" }).click().catch(() => {});
 check(
-  "7d. A visitor sees Remix, a solid pink Follow, no tag filter (Dec 4), and ⋯ says Report and Block are coming soon",
-  (await gp.getByRole("button", { name: /^Remix/ }).isVisible()) &&
+  "7d. A visitor sees no Remix (Dec 5), a solid pink Follow, no tag filter (Dec 4), and ⋯ says Report and Block are coming soon",
+  !(await gp.getByRole("button", { name: /^Remix/ }).isVisible()) &&
     followBg === "pink" &&
     (await gp.locator("[class*=pmFilter]").count()) === 0 &&
     (await gp.getByText("Reporting and blocking are coming soon.").isVisible()),

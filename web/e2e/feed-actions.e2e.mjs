@@ -316,8 +316,8 @@ check(
   JSON.stringify({ pageTags, feedTags, feedTagsLong }),
 );
 check(
-  "FA-5. The Stack page's bar: 💬 · ♡ · 🔖 · ↻ · Remix · Share, with counts, Share icon only (Remix: someone else's Stack); no Send button on its picks (Dec 4)",
-  pageBar.map((x) => x.label).join("|") === "2 comments|Like|Save|Repost|Remix|Share" && pageBar[5].text === "" && pageBar[0].text === "💬2" && pageBar[1].text === "♡0" && sendButtons === 0,
+  "FA-5. The Stack page's bar: 💬 · ♡ · 🔖 · ↻ · Share, with counts, Share icon only (no Remix since Dec 5); no Send button on its picks (Dec 4)",
+  pageBar.map((x) => x.label).join("|") === "2 comments|Like|Save|Repost|Share" && pageBar[4].text === "" && pageBar[0].text === "💬2" && pageBar[1].text === "♡0" && sendButtons === 0,
   JSON.stringify({ pageBar, sendButtons }),
 );
 

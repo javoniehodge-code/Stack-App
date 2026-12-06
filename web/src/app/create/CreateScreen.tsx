@@ -506,6 +506,9 @@ function limitProblems(w: Work): string[] {
   return out;
 }
 
+/** Why an unchanged duplicate can't be published yet (Dec 5). */
+const EXACT_COPY = "Change something first: this is still an exact copy.";
+
 /**
  * Everything to fix before publishing, for Finalize's red box, in the design's order: the content rules, then the
  * city's limit. A title (asked for at Publish when missing) and one item are all a Stack needs; the categories and
@@ -551,6 +554,9 @@ const sectionsArg = (w: Work) =>
 
 /** Whether there's anything worth keeping as a draft: a title, a description, a pick, or a city set with Location (V3).
  *  Autosave, leaving the page, Exit and Save draft all go by this, so an untouched editor never makes a draft. */
+/** A duplicate still exactly as it opened (`pristine`: its work then), with no draft saved: nothing of it is the
+ *  person's yet (Dec 5). */
+const isUntouchedCopy = (copy: boolean, saved: boolean, pristine: string | null, w: Work) => copy && !saved && pristine !== null && JSON.stringify(w) === pristine;
 const hasContent = (w: Work) => !!(w.title.trim() || w.description.trim() || w.location.trim() || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l))));
 
 function caretEnd(el: HTMLElement) {
@@ -573,6 +579,7 @@ export default function CreateScreen({
   edit: target = null,
   startPick,
   fromDrafts = false,
+  copy = false,
 }: {
   initial: Draft;
   start: DraftStep;
@@ -582,6 +589,9 @@ export default function CreateScreen({
   startPick?: string;
   /** An edit opened from Profile › Drafts (P8): leaving returns there, with "Draft saved" when changed. */
   fromDrafts?: boolean;
+  /** A duplicate of one of your Stacks (Dec 5): its content isn't yours to keep until you change it, so leaving it
+   *  untouched (Exit, Back, closing the page) makes no draft. */
+  copy?: boolean;
 }) {
   const router = useRouter();
   const back = useBack();
@@ -597,6 +607,10 @@ export default function CreateScreen({
     return { w: { ...w, sections: w.sections.map((x, i) => (i === 0 ? { ...x, lines: [l] } : x)) }, line: l.id, fresh: !hasContent(w) };
   });
   const [work, setWork] = useState<Work>(opening.w);
+  // A duplicate as it opened (Dec 5), to tell an exact copy from one that's been changed.
+  const [copyAtOpen] = useState(() => (copy ? JSON.stringify(opening.w) : null));
+  // Still an exact copy: Publish waits for a change (publishing it would only make the same Stack again).
+  const exactCopy = copyAtOpen !== null && JSON.stringify(work) === copyAtOpen;
   const [step, setStep] = useState<Step>(() => editorStep(start));
   // Finalize's open settings panel (none when closed), and the last one shown, which stays drawn while it closes (V6).
   const [finTab, setFinTab] = useState<FinTab | null>(null);
@@ -742,7 +756,16 @@ export default function CreateScreen({
   // first, and the status doesn't say Saved.
   const version = useRef(0);
   const confirmed = useRef(0);
-  const unsaved = () => confirmed.current < version.current && (saved.current || hasContent(workRef.current));
+  // A duplicate as it opened: the work exactly as it was when the editor opened, with no draft saved yet.
+  // (`copy` never changes for an editor: a different Stack is a different editor.)
+  const isCopy = useRef(copy);
+  const pristine = useRef<string | null>(null);
+  useEffect(() => {
+    if (isCopy.current && pristine.current === null) pristine.current = JSON.stringify(workRef.current);
+  }, []);
+  const untouchedCopy = () => isUntouchedCopy(isCopy.current, saved.current, pristine.current, workRef.current);
+  const unsaved = () =>
+    confirmed.current < version.current && (saved.current || hasContent(workRef.current)) && !isUntouchedCopy(isCopy.current, saved.current, pristine.current, workRef.current);
   // The code of the last save's or publish's error, if any: "22023" means a rule refused it (not the connection).
   const failCode = useRef<string | null>(null);
   // Which step of a publish failed: saving the draft (nothing was sent to publish), or the publish itself (it may
@@ -876,8 +899,9 @@ export default function CreateScreen({
     const t = setTimeout(async () => {
       // Saving (or publishing) since cleared it; nothing left to autosave.
       if (!dirty.current) return;
-      // Nothing typed yet: no draft. (A draft that exists keeps saving, even emptied, so it matches the screen.)
-      if (!hasContent(workRef.current) && !saved.current) {
+      // Nothing typed yet, or a duplicate changed back to how it opened: no draft. (A draft that exists keeps saving,
+      // even emptied, so it matches the screen.)
+      if ((!hasContent(workRef.current) && !saved.current) || untouchedCopy()) {
         dirty.current = false;
         return setSave("idle");
       }
@@ -1621,6 +1645,11 @@ export default function CreateScreen({
         back("/profile?tab=drafts");
       }, "Sign in to keep these changes.");
     }
+    // A duplicate left as it opened: no draft; back to where it was opened from.
+    if (untouchedCopy()) {
+      dirty.current = false;
+      return back("/profile");
+    }
     // Nothing in it: leave without a draft (removing the one saved earlier, if any).
     if (!hasContent(work)) {
       dirty.current = false;
@@ -1840,7 +1869,7 @@ export default function CreateScreen({
   function publish() {
     // Spec, Flow 1 Publish: anything to fix shows on Finalize's settings (out of Preview), with the first problem in a
     // toast.
-    const problems = publishProblems(work);
+    const problems = [...(exactCopy ? [EXACT_COPY] : []), ...publishProblems(work)];
     if (problems.length) {
       setStep("review");
       return toast(problems[0] + (problems.length > 1 ? ` (+${problems.length - 1} more)` : ""));
@@ -2042,7 +2071,7 @@ export default function CreateScreen({
   const fin = finalChoices(work);
   // While something needs fixing, Finalize's main button is faded but still tappable: a tap toasts the first problem
   // (create flow v4, V7; screenshot 24). There's no list of problems on Finalize; Build's red counters show where.
-  const problems = publishProblems(work);
+  const problems = [...(exactCopy ? [EXACT_COPY] : []), ...publishProblems(work)];
   // Finalize's main button: Publish, for a new Stack and for an edit of a published one (V8).
   const publishButton = (
     <div className={s.fzPublishWrap}>

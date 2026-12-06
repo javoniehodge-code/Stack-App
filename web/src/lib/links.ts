@@ -24,5 +24,8 @@ export function isBucketPath(path: string) {
   return parts.length === 3 && parts[1] === "buckets" && !RESERVED_HANDLES.includes(decodeURIComponent(parts[0]).toLowerCase());
 }
 
+/** Where Duplicate opens: the editor with a copy of one of your Stacks (Dec 5). */
+export const duplicatePath = (stackId: string) => `/new?duplicate=${stackId}`;
+
 /** A profile's address: /stackapp. */
 export const profilePath = (handle: string) => `/${handle.toLowerCase()}`;
