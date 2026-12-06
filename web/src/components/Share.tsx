@@ -46,7 +46,8 @@ export function ShareButton({ stack, className, size = 16, onPrivate, label }: {
 /**
  * The share sheet (Dec 6 handoff, project/party-mode/sharing-dec6): 📸 Images and 🔗 Link tabs, opening on Images.
  * Images: the share images in a row that snaps image by image, safe zones to preview, Copy caption, Share… and Save.
- * Link: the address with Copy and Open page (Add to bio removed, owner, Dec 6).
+ * Link: a browser-frame preview of the link page, then the address with Copy and Open page (Add to bio removed, owner,
+ * Dec 6).
  */
 export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => void }) {
   const toast = useToast();
@@ -176,6 +177,18 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
         </div>
       </div>
       <div className={ss.stage}>
+        {tab === "link" && (
+          // The link page as visitors get it, in a browser frame at about 77% (handoff § 4, screen 03). It scrolls.
+          <div className={ss.browser} onClick={(ev) => ev.stopPropagation()}>
+            <div className={ss.browserBar}>
+              <span aria-hidden>🔒</span>
+              <span className={ss.browserUrl}>{shortUrl}</span>
+            </div>
+            <div className={ss.browserView}>
+              <iframe className={ss.browserFrame} src={`${stackPath(stack)}?preview=link`} title="Link page preview" tabIndex={-1} />
+            </div>
+          </div>
+        )}
         {tab === "images" && (
           <>
             {/* Only an image itself keeps the sheet open: the dark space beside and between them closes it. */}
