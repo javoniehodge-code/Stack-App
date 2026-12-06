@@ -1,5 +1,5 @@
 // End-to-end checks for themed cards (agreed Nov 27): feed and search cards with the theme band, Follow and the first
-// 5 picks; Explore's Trending band with the category; Recently added with the theme square; profile tiles with the
+// 5 picks; Explore's Trending band with the picks count; Recently added with the theme square; profile tiles with the
 // theme strip. Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target
 // checks as the other runners (test-target.mjs). It writes only to the accounts it creates (cards.<run>.*@stack.test)
 // and their Stacks, and removes them at the end.
@@ -189,11 +189,11 @@ const old = card(page, `Books ${RUN} to read`);
 const oldBand = (await old.locator("[class*=pmBand]").first().innerText()).replace(/\s+/g, " ");
 check("5. A Stack published before themes gets the theme its title suggests, with 2 picks", /2 picks/.test(oldBand) && !/🌮/.test(oldBand), oldBand);
 
-// 6–7. Explore: Trending band with the category; Recently added with the theme square and "Name · N picks".
+// 6–7. Explore: Trending band with the picks count (no category since Dec 6); Recently added with the theme square and "Name · N picks".
 await page.goto(APP + "/explore");
 const trend = page.locator("[class*=pmTrending]").filter({ hasText: `Books ${RUN} to read` });
 await trend.waitFor({ timeout: 10000 });
-const tBand = (await trend.locator("[data-split]").innerText()).replace(/\s+/g, " ");
+const tBand = (await trend.locator("[class*=pmBand]").innerText()).replace(/\s+/g, " ");
 check("6. A Trending card has the small band with the picks count", /2 picks/.test(tBand), tBand);
 const recent = page.locator("a[class*=recentStack]").filter({ hasText: `${W} in Mexico City` });
 const rText = (await recent.innerText()).replace(/\s+/g, " ");
@@ -204,7 +204,7 @@ check(
 );
 await shot(page, "explore");
 const trendT = page.locator("[class*=pmTrending]").filter({ hasText: `${W} in Mexico City` });
-if (await trendT.count()) check("6b. The themed Stack's Trending band shows its category", (await trendT.locator("[data-split]").innerText()).includes("Food & Drink"));
+if (await trendT.count()) check("6b. The themed Stack's Trending band shows no category (Dec 6)", !(await trendT.locator("[class*=pmBand]").innerText()).includes("Food & Drink"));
 
 // 8. Search results are feed cards.
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);

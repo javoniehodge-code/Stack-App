@@ -59,6 +59,15 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.
 
+**11b. Trending cards like feed cards (owner, Dec 6).** Checks:
+- TR-1. A Trending card's band shows no category, only "N picks", on the same side as the feed card's (the right).
+- TR-2. Its bar is the feed card's: 💬 · ♡ · 🔖 · ↻ · Share (the arrow, no word), with counts; it fits the card without scrolling at 320 px.
+- TR-3. 💬 opens the comments sheet over Explore with the Stack's comments; a comment posts; Done closes it and Back closes it, staying on Explore.
+- TR-4. Like, Save and Repost on a Trending card work as on the feed (Save at once, no chooser).
+- TR-5. Owner's phone check on the preview.
+
+**Status: built Dec 6 (branch `explore-trending-cards`, no database change).** `explore.e2e.mjs` 25/25 (TR-1 to TR-4 replace 13; on the earlier code TR-1 failed and TR-2 found no feed bar); `cards` 21/21 (6 and 6b now read the band without a category), `feed-actions` 8/8, `stack-page` 9/9. Trending loads its comments as the feed does; the feed card and the Trending card share one comments piece. Phone check (TR-5) pending.
+
 **12a. Like or save a Stack and return to it.** Add Like and Save, the Saved tab, and rollback if a write fails. Verify sign-in continuation, repeated taps, and visibility changes. Keep engagement data attached to a stable Stack ID.
 
 **12b. Repost a Stack or undo a repost.** Connect the repost sheet, optional note, profile and Following. Verify a repost cannot expose non-Public content through discovery and that undo removes it. Use the same visibility rules on old reposts.

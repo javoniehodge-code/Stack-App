@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EXPLORE_CATS, categoryStyle, findCategory, plural, stackTheme } from "@/lib/format";
 import { stackPath } from "@/lib/links";
-import { STACK_SELECT, fetchCategoryStacks, fetchFollowing, publicOnly, searchStacks, withViewerState } from "@/lib/queries";
+import { STACK_SELECT, STACK_WITH_COMMENTS, fetchCategoryStacks, fetchFollowing, publicOnly, searchStacks, withViewerState } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { StackRow } from "@/lib/types";
 import ExploreScreen from "./ExploreScreen";
@@ -17,13 +17,14 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const viewerId = await getViewerId(sb);
 
   // Public stacks only (unlisted and private ones stay out of Explore).
-  const published = (pub: boolean) => {
-    const q = sb.from("stacks").select(STACK_SELECT).eq("status", "published");
+  const published = (pub: boolean, select = STACK_SELECT) => {
+    const q = sb.from("stacks").select(select).eq("status", "published");
     return pub ? q.eq("visibility", "public") : q;
   };
   const [trendingRes, recentRes, catsRes, results, following] = await Promise.all([
     publicOnly((pub) => {
-      const q = published(pub);
+      // With their comments, like the feed: a Trending card's 💬 opens them.
+      const q = published(pub, STACK_WITH_COMMENTS);
       return (viewerId ? q.neq("author_id", viewerId) : q).order("likes_count", { ascending: false }).limit(4);
     }),
     publicOnly((pub) => published(pub).order("published_at", { ascending: false }).limit(4)),
@@ -34,8 +35,6 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
 
   const trending = await withViewerState(sb, viewerId, (trendingRes.data ?? []) as unknown as StackRow[]);
   const recent = (recentRes.data ?? []) as unknown as StackRow[];
-  // Each Trending Stack's category: the first one its author chose in Finalize (none for older Stacks).
-  const trendingCats = Object.fromEntries(trending.map((t) => [t.id, t.categories?.[0] ?? ""]));
 
   const categories = ((catsRes.data ?? []) as { name: string; titles: string[] }[]).map((c) => ({
     name: c.name,
@@ -49,7 +48,6 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       category={category}
       trending={trending}
       categories={categories}
-      trendingCats={trendingCats}
       recent={recent.map((r) => ({
         id: r.id,
         href: stackPath(r),

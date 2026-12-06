@@ -38,29 +38,6 @@ function useOpen(stack: Stack) {
   } as const;
 }
 
-/** Like · save · [extra] · share: Explore's Trending cards (`shareLabel`: "Share" beside the arrow). The feed card's and
- *  the Stack page's bar is StackBarButtons. */
-export function ActionRow({ stack, extra, shareLabel }: { stack: Stack; extra?: React.ReactNode; shareLabel?: boolean }) {
-  const e = useEngagement(stack);
-  const a = useStackActions();
-  const likeColor = e.liked ? "var(--accent)" : "var(--muted-66)";
-  const saveColor = e.saved ? "var(--accent)" : "var(--muted-66)";
-  return (
-    <div className={s.actions} onClick={stop}>
-      <button className={s.action} style={{ color: likeColor }} onClick={() => a.toggleLike(stack.id, e)} aria-pressed={e.liked} aria-label={e.liked ? "Unlike" : "Like"}>
-        <span className={s.heart}>{e.liked ? "♥" : "♡"}</span>
-        {fmtCount(e.likes)}
-      </button>
-      <button className={s.action} style={{ color: saveColor }} onClick={() => a.toggleSave(stack.id, e)} aria-pressed={e.saved} aria-label={e.saved ? "Unsave" : "Save"}>
-        <BookmarkIcon size={13} color={saveColor} filled={e.saved} />
-        {fmtCount(e.saves)}
-      </button>
-      {extra}
-      <ShareButton stack={stack} className={s.copy} size={16} label={shareLabel ? "Share" : undefined} />
-    </div>
-  );
-}
-
 /**
  * The action bar's buttons (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · Share, with counts on all but Share (the
  * curved arrow, no word). The feed card lays them out evenly in its bar; the Stack page puts them in its own bar,
@@ -280,18 +257,13 @@ function SeeAllTag({ cut, onClick, expanded }: { cut: { top: number; line: numbe
  * the author with Follow, the title and picks in the Stack page's style up to the height limit ("… See all →" on the
  * last line shown), then the action bar; 💬 opens the comments in a sheet.
  */
-function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
-  const open = useOpen(stack);
+/**
+ * A card's comments: the count, the 💬 button's state and the comments sheet (the feed card and Explore's Trending
+ * cards). Signed out, posting asks to sign in and keeps what was typed for afterwards.
+ */
+function useCardComments(stack: Stack) {
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
-  const a = useStackActions();
-  const { authorHref } = a;
-  const isFollowing = useIsFollowing(stack.author.id, following);
-  const mine = viewer?.id === stack.author.id;
-  const theme = stackTheme(stack);
-  const lines = flatten(stack);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const cut = useLineCap(contentRef, FEED_CAP);
   const [comments, setComments] = useState<Comment[]>(stack.comments ?? []);
   const [sheet, setSheet] = useState(false);
   const commentButton = useRef<HTMLButtonElement>(null);
@@ -337,6 +309,45 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
     return true;
   }
 
+  const bar = { count: comments.length, onOpen: () => setSheet(true), open: sheet };
+  const sheetEl = sheet && (
+    <BackOverlay name="feedComments" onClosed={() => setSheet(false)} returnTo={commentButton}>
+      {(close) => (
+        <FeedCommentsSheet
+          title={stack.title}
+          comments={comments}
+          draft={draft}
+          setDraft={setDraft}
+          replyTo={replyTo}
+          clearReply={() => setReplyTo(null)}
+          posting={posting}
+          onReply={(c) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`)}
+          onPost={async () => {
+            // Signed out: the sheet closes and sign-in opens; what was typed stays for afterwards.
+            if (!viewer) return close(() => requireAuth(null, "Sign in to comment.", `comment:${stack.id}`));
+            return post();
+          }}
+          onDone={() => close()}
+        />
+      )}
+    </BackOverlay>
+  );
+  return { bar, commentButton, sheet: sheetEl };
+}
+
+function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
+  const open = useOpen(stack);
+  const { viewer } = useAuth();
+  const a = useStackActions();
+  const { authorHref } = a;
+  const isFollowing = useIsFollowing(stack.author.id, following);
+  const mine = viewer?.id === stack.author.id;
+  const theme = stackTheme(stack);
+  const lines = flatten(stack);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const cut = useLineCap(contentRef, FEED_CAP);
+  const comments = useCardComments(stack);
+
   return (
     <article className={s.pmFeedCard}>
       <div {...open} className={s.pmFeedBand}>
@@ -366,30 +377,9 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
         </div>
       </div>
       <div className={`${s.actions} ${s.barRow}`} onClick={stop}>
-        <StackBarButtons stack={stack} comments={{ count: comments.length, onOpen: () => setSheet(true), open: sheet }} commentButton={commentButton} />
+        <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} />
       </div>
-      {sheet && (
-        <BackOverlay name="feedComments" onClosed={() => setSheet(false)} returnTo={commentButton}>
-          {(close) => (
-            <FeedCommentsSheet
-              title={stack.title}
-              comments={comments}
-              draft={draft}
-              setDraft={setDraft}
-              replyTo={replyTo}
-              clearReply={() => setReplyTo(null)}
-              posting={posting}
-              onReply={(c) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`)}
-              onPost={async () => {
-                // Signed out: the sheet closes and sign-in opens; what was typed stays for afterwards.
-                if (!viewer) return close(() => requireAuth(null, "Sign in to comment.", `comment:${stack.id}`));
-                return post();
-              }}
-              onDone={() => close()}
-            />
-          )}
-        </BackOverlay>
-      )}
+      {comments.sheet}
     </article>
   );
 }
@@ -514,14 +504,15 @@ function FeedCommentsSheet({
 
 /** Explore's Trending cards, as in the design: a small theme band with the picks and category, the author, the
  *  title, the first 3 picks and "+ N more lines", then Like, Save and Share. */
-export function TrendingCard({ stack, category }: { stack: Stack; category?: string }) {
+export function TrendingCard({ stack }: { stack: Stack }) {
   const open = useOpen(stack);
   const theme = stackTheme(stack);
   const lines = flatten(stack);
+  const comments = useCardComments(stack);
   return (
     <div className={s.pmTrending}>
       <div {...open} className={s.pmFeedBand}>
-        <ThemeBand emoji={theme.emoji} color={theme.color} count={lines.length} end={category ?? ""} small />
+        <ThemeBand emoji={theme.emoji} color={theme.color} count={lines.length} small />
       </div>
       <div {...open} className={s.pmTrendBody}>
         <div className={s.pmTrendAuthor}>
@@ -537,9 +528,10 @@ export function TrendingCard({ stack, category }: { stack: Stack; category?: str
         ))}
         {lines.length > 3 && <div className={s.pmTrendMore}>+ {lines.length - 3} more lines</div>}
       </div>
-      <div className={s.pmTrendBar}>
-        <ActionRow stack={stack} shareLabel />
+      <div className={`${s.actions} ${s.barRow} ${s.pmTrendBar}`} onClick={stop}>
+        <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} />
       </div>
+      {comments.sheet}
     </div>
   );
 }

@@ -87,14 +87,11 @@ export default function ExploreScreen({
   recent,
   results,
   following,
-  trendingCats,
 }: {
   query: string;
   /** The category open (tapped in Explore), or null. */
   category: string | null;
   trending: Stack[];
-  /** Each Trending Stack's category, shown on its band. */
-  trendingCats: Record<string, string>;
   categories: Category[];
   recent: Recent[];
   results: Stack[] | null;
@@ -277,7 +274,7 @@ export default function ExploreScreen({
               </h2>
               <div className={`${cards.trendingRow} ${s.trendingRow}`}>
                 {trending.map((st) => (
-                  <TrendingCard key={st.id} stack={st} category={trendingCats[st.id]} />
+                  <TrendingCard key={st.id} stack={st} />
                 ))}
               </div>
             </section>
