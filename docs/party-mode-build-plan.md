@@ -292,6 +292,7 @@ PR 2, the link page (signed out):
 PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing the link page at about 77%, scrolling. Checks:
 - S-16. Signed in, Share › Link shows the browser bar (🔒, the short address) over the link page (the signed-out page, via `?preview=link`) at 77%; it scrolls; Copy and Open page are under it.
 - S-17. In the preview the bucket-list button does nothing (no sign-in, no navigation), and the preview adds no history step: closing the sheet, one Back leaves the Stack as before.
+- S-18. The preview (?preview=link) comes with only the visible comment count even when the person sharing is signed in; the thread loads when it's opened there (with 1,003 comments: "View 1003 comments", no comment text before opening, comment 1,003 reachable after).
 
 **Status: PR 3 built Dec 6 (branch `share-link-preview`, no database change).** The Link tab frames `/{handle}/{slug}?preview=link`, which renders the link page for anyone (signed in too), with an inert bucket-list button, in a 300 px browser frame at 77% (the page at 390 px). S-17 found that after a tap inside the preview Escape stayed in the frame; the preview now hands Escape to the sheet. `share-link-page` 8/8 (S-16, S-17 new), `share-images` 9/9, `published` 9/9, `stack-page` 9/9, `back-sheets` 6/6. Phone check pending.
 

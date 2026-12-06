@@ -1,4 +1,4 @@
-// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14 to S-17): what someone who
+// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14 to S-18): what someone who
 // isn't signed in sees at a Stack's link (Dec 6 sharing handoff § 5, project/party-mode/sharing-dec6): the Stack fully
 // expanded with link arrows and its comments collapsed, then "Save these picks to your bucket list" (sign in, then
 // choosing picks) and "made with stack."; signed in, the normal Stack page.
@@ -110,6 +110,8 @@ for (const body of ["Baltra Bar is no joke, bring cash.", "Went to Limantour off
   psql(`insert into public.comments (stack_id, author_id, body) values ('${sid}', '${uid}', '${q(body)}')`, false);
 const link = `/${handle}/mexico-city-bars`;
 const extra = [];
+/** The Stack with 1,003 comments (S-15; S-18 previews it signed in). */
+let busyId = null;
 
 const ctxOut = await browser.newContext(phone);
 const out = await ctxOut.newPage();
@@ -158,7 +160,7 @@ await shot(out, "s7-link-page");
 // S-15: a Stack with 1,003 visible comments (more than the API's 1,000-row limit): the page comes with only the count;
 // opening reads the thread page by page (a failed first read offers Try again), and the last comment is there.
 {
-  const busy = insert(`Busy ${RUN}`, "busy", [{ label: null, lines: [pick("One", "", [])] }]);
+  const busy = (busyId = insert(`Busy ${RUN}`, "busy", [{ label: null, lines: [pick("One", "", [])] }]));
   extra.push(busy);
   psql(`insert into public.comments (stack_id, author_id, body, created_at) select '${busy}', '${uid}', 'Note ' || g || ' ${RUN}', now() - ((2000 - g) || ' seconds')::interval from generate_series(1, 1003) g`, false);
   const r = {};
@@ -287,6 +289,44 @@ await shot(out, "s7-link-page");
     "S-17. In the preview the bucket-list button does nothing (no sign-in, the preview stays put) and the preview adds no history step; Escape closes the sheet on the Stack",
     s17.noSignIn && s17.stayed && s17.steps === 0 && s17.closed,
     JSON.stringify(s17),
+  );
+}
+
+// S-18: the signed-in preview (?preview=link) comes with only the count too; the thread loads when it's opened there.
+{
+  const r = {};
+  const html = await (await pageA.request.get(`${APP}/${handle}/busy?preview=link`)).text();
+  r.noBodiesInPage = !html.includes(`Note 1 ${RUN}`) && !html.includes(`Note 1003 ${RUN}`);
+  r.countInPage = html.includes("View 1003 comments");
+  const reads = [];
+  const onReq = (q) => q.method() === "GET" && q.url().includes("/rest/v1/comments?") && q.url().includes(busyId) && reads.push(q.url());
+  pageA.on("request", onReq);
+  await pageA.goto(`${APP}/${handle}/busy`);
+  await pageA.getByRole("button", { name: "Share", exact: true }).first().click();
+  await pageA.getByRole("dialog", { name: "Share stack" }).waitFor();
+  await pageA.getByRole("tab", { name: /Link/ }).click();
+  const frame = pageA.frameLocator('iframe[title="Link page preview"]');
+  const toggle = frame.getByRole("button", { name: "View 1003 comments" });
+  r.label = await toggle.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  await pageA.waitForTimeout(800);
+  r.readsBefore = reads.length;
+  await toggle.click();
+  r.first = await frame.getByText(`Note 1 ${RUN}`).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  const last = frame.getByText(`Note 1003 ${RUN}`);
+  r.last = await last.waitFor({ state: "attached", timeout: 15000 }).then(() => true).catch(() => false);
+  if (r.last) {
+    await last.scrollIntoViewIfNeeded();
+    r.lastVisible = await last.isVisible();
+  }
+  r.shown = await frame.locator("main li").count();
+  r.reads = reads.length;
+  pageA.off("request", onReq);
+  await shot(pageA, "s18-preview-busy");
+  await pageA.keyboard.press("Escape");
+  check(
+    "S-18. Signed in, the Link tab's preview of a Stack with 1,003 comments comes with only the count (\"View 1003 comments\", no comment text in its page, no reads before opening); opening reads them page by page and reaches comment 1,003",
+    r.noBodiesInPage && r.countInPage && r.label && r.readsBefore === 0 && r.first && r.last && r.lastVisible && r.shown === 1003 && r.reads >= 3,
+    JSON.stringify(r),
   );
 }
 
