@@ -85,6 +85,8 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 - ER-3. No comment reads at load; a result's first 💬 reads its thread once (reopening reads nothing more); a comment posts and the count goes up.
 - ER-4. Search and category response sizes with a 300-comment Stack among the results, before and after (recorded below).
 
+**Status: built Dec 6 (branch `explore-results-lazy`, on top of 11c; no database change).** Search and category results read `comment_count:comments(count)` and use the same card comments piece as Trending (pages past the row limit, exact total, reply kept through a failed read). ER-4, signed out, the 300-comment Stack among the results: `/explore?q=perf` 174,349 → 19,544 bytes; `/explore?cat=Food & Drink` 174,589 → 19,784. `explore.e2e.mjs` 34/34 (ER-1 and ER-3 failed on 11c's code, ER-2 guards the count); `cards` 21/21 (8b: a search result's comments still open and a reply saves), `feed-actions` 8/8, `back-sheets` 6/6. The home feed and the Stack page still load threads with the Stack.
+
 **12a. Like or save a Stack and return to it.** Add Like and Save, the Saved tab, and rollback if a write fails. Verify sign-in continuation, repeated taps, and visibility changes. Keep engagement data attached to a stable Stack ID.
 
 **12b. Repost a Stack or undo a repost.** Connect the repost sheet, optional note, profile and Following. Verify a repost cannot expose non-Public content through discovery and that undo removes it. Use the same visibility rules on old reposts.
