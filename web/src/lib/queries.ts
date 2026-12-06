@@ -294,15 +294,15 @@ export async function fetchSaved(sb: SupabaseClient, viewerId: string, strict = 
 }
 
 export async function searchStacks(sb: SupabaseClient, viewerId: string | null, q: string) {
-  // With their comments, like the feed: results are feed cards, whose discussion opens inline.
-  const { data, error } = await sb.rpc("search_stacks", { q }).select(STACK_WITH_COMMENTS);
+  // Results are feed cards with how many comments the viewer can see; a card reads them on its first 💬.
+  const { data, error } = await sb.rpc("search_stacks", { q }).select(STACK_WITH_COMMENT_COUNT);
   if (error) throw error;
-  return withViewerState(sb, viewerId, (data ?? []) as unknown as StackRow[]);
+  return withViewerState(sb, viewerId, withCommentCount((data ?? []) as unknown as StackRow[]));
 }
 
-/** The Stacks in one of the 12 categories (Explore, when a category is tapped), with comments like the feed. */
+/** The Stacks in one of the 12 categories (Explore, when a category is tapped), with comment counts like search. */
 export async function fetchCategoryStacks(sb: SupabaseClient, viewerId: string | null, category: string) {
-  const { data, error } = await sb.rpc("category_stacks", { cat: category }).select(STACK_WITH_COMMENTS);
+  const { data, error } = await sb.rpc("category_stacks", { cat: category }).select(STACK_WITH_COMMENT_COUNT);
   if (error) throw error;
-  return withViewerState(sb, viewerId, (data ?? []) as unknown as StackRow[]);
+  return withViewerState(sb, viewerId, withCommentCount((data ?? []) as unknown as StackRow[]));
 }

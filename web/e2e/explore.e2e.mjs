@@ -424,6 +424,47 @@ const uidB = sql(`select id from auth.users where email = '${created[1]}'`);
   await page.unroute(`**/rest/v1/comments?**stack_id=eq.${ids[0]}**`);
   check("EP-7. Back from Google to reply, a failed first read keeps the reply: after Try again it's \"Reply to @…\" and the post is a reply to that comment", out.failedShown && out.replying && out.parent, JSON.stringify(out));
 }
+{
+  // ER-1 to ER-3 (Dec 6): search and category results come with comment counts; a card reads its thread on first 💬.
+  const visible = sql(`select count(*) from public.comments where stack_id = '${ids[0]}'`);
+  const qUrl = `${APP}/explore?q=${encodeURIComponent(ramen)}`, cUrl = `${APP}/explore?cat=${encodeURIComponent("Food & Drink")}`;
+  const [qHtml, cHtml] = await Promise.all([qUrl, cUrl].map(async (u) => (await fetch(u)).text()));
+  const er1 = { q: { bodies: qHtml.includes(`Go early ${RUN}`), count: qHtml.includes("comment_count") }, cat: { bodies: cHtml.includes(`Go early ${RUN}`), count: cHtml.includes("comment_count") } };
+  check("ER-1. A search's and a category's response hold no comment text, only each result's count", !er1.q.bodies && er1.q.count && !er1.cat.bodies && er1.cat.count, JSON.stringify(er1));
+
+  const reads = [];
+  const onReq = (r) => /\/rest\/v1\/comments\?/.test(r.url()) && r.method() === "GET" && reads.push(r.url());
+  page.on("request", onReq);
+  await page.goto(qUrl);
+  const card = page.locator("article[class*=pmFeedCard]").filter({ hasText: ramen });
+  await card.waitFor({ timeout: 15000 });
+  await page.waitForTimeout(800);
+  const label = await card.locator("[class*=barRow] button").first().getAttribute("aria-label");
+  check(`ER-2. A search result's 💬 count is what the viewer may see (${visible})`, label === `${visible} comments`, label);
+
+  const out = { atLoad: reads.length };
+  const sheet = page.getByRole("dialog", { name: "Comments" });
+  await card.getByRole("button", { name: `${visible} comments`, exact: true }).click();
+  out.shown = await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  out.afterOpen = reads.length;
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await card.getByRole("button", { name: `${visible} comments`, exact: true }).click();
+  await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 }).catch(() => {});
+  out.afterReopen = reads.length;
+  await sheet.getByLabel(`Comment on ${ramen}`).fill(`From search ${RUN}`);
+  await page.keyboard.press("Enter");
+  out.posted = await sheet.getByText(`From search ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  out.count = await card.getByRole("button", { name: `${Number(visible) + 1} comments`, exact: true }).isVisible();
+  page.off("request", onReq);
+  check(
+    "ER-3. No comment reads at load; a search result's first 💬 reads its thread once, reopening reads nothing more; a comment posts and the count goes up",
+    out.atLoad === 0 && out.shown && out.afterOpen === 1 && out.afterReopen === 1 && out.posted && out.count,
+    JSON.stringify(out),
+  );
+}
 
 // 15. Back while a category is still loading: Explore stays open after the slow request finishes.
 await page.goto(APP + "/explore");
