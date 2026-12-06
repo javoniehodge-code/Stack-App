@@ -223,7 +223,8 @@ const toggle = sc2.getByRole("button", { name: "1 comment", exact: true });
 const toggleShown = (await toggle.isVisible()) && (await toggle.innerText()).includes("1");
 await toggle.click();
 await page.getByRole("dialog", { name: "Comments" }).waitFor({ timeout: 5000 }).catch(() => {});
-const commentShown = await sc2.getByText(`Try the al pastor ${RUN}`).isVisible();
+// Search results read their comments when the sheet first opens (Dec 6, explore.e2e.mjs ER-3): wait for them.
+const commentShown = await sc2.getByText(`Try the al pastor ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
 let reply = "";
 if (commentShown) {
   await sc2.getByRole("button", { name: "Reply", exact: true }).first().click();
