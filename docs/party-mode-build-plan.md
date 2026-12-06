@@ -68,6 +68,15 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **Status: built Dec 6 (branch `explore-trending-cards`, no database change).** `explore.e2e.mjs` 25/25 (TR-1 to TR-4 replace 13; on the earlier code TR-1 failed and TR-2 found no feed bar); `cards` 21/21 (6 and 6b now read the band without a category), `feed-actions` 8/8, `stack-page` 9/9. Trending loads its comments as the feed does; the feed card and the Trending card share one comments piece. Owner's phone check (TR-5) passed Dec 6.
 
+**11c. Explore performance follow-up to #117 (owner, Dec 6).** Checks:
+- EP-1. A search or a category doesn't read Trending: its response holds no Trending Stack; Back to Explore still shows Trending.
+- EP-2. A Trending card's 💬 count is what the viewer may see, without the threads: a commenter the viewer blocked isn't counted; signed out, every comment is.
+- EP-3. A Trending card reads its comments on the first 💬 only (none at page load; closing and opening again reads nothing more); posting and replying still work.
+- EP-4. Signed out, 💬 shows the comments and Post asks to sign in.
+- EP-5. The first Explore response with a Trending Stack of 300 comments, before and after (recorded below).
+
+**Status: built Dec 6 (branch `explore-perf`, no database change).** Trending reads `comments(count)` (the same access rules as the threads, so blocks are respected; `stacks.comments_count` isn't, it counts everyone), and a card reads its thread on the first 💬 and keeps it while on screen. EP-5, signed out, a Trending Stack with 300 comments: `/explore` 189,816 → 35,317 bytes (35,275 without that Stack); `/explore?cat=Food & Drink` 175,359 → 16,173; `/explore?q=perf` 333,248 → 174,362 (the rest is the search results' own threads, which feed cards still preload). `explore.e2e.mjs` 29/29 (EP-1 to EP-4; EP-1 and EP-3 failed on the earlier code, EP-2 and EP-4 guard what stays the same; TR-3 now waits for the thread to load); `cards` 21/21, `feed-actions` 8/8, `back-sheets` 6/6.
+
 **12a. Like or save a Stack and return to it.** Add Like and Save, the Saved tab, and rollback if a write fails. Verify sign-in continuation, repeated taps, and visibility changes. Keep engagement data attached to a stable Stack ID.
 
 **12b. Repost a Stack or undo a repost.** Connect the repost sheet, optional note, profile and Following. Verify a repost cannot expose non-Public content through discovery and that undo removes it. Use the same visibility rules on old reposts.

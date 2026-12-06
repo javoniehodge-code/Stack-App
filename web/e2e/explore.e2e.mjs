@@ -246,7 +246,8 @@ await trend.waitFor({ timeout: 10000 });
   const sheet = page.getByRole("dialog", { name: "Comments" });
   await trend.getByRole("button", { name: "1 comment", exact: true }).click();
   out.open = await sheet.waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  out.existing = await sheet.getByText(`Go early ${RUN}`).isVisible().catch(() => false);
+  // The comments are read when the sheet first opens (EP-3).
+  out.existing = await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
   await sheet.getByLabel(`Comment on ${ramen}`).fill(`Trending reply ${RUN}`);
   await page.keyboard.press("Enter");
   out.posted = await sheet.getByText(`Trending reply ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
@@ -284,6 +285,92 @@ await trend.waitFor({ timeout: 10000 });
   await page.goBack();
   await page.getByRole("dialog", { name: "Repost" }).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
   check("TR-4. Like and Save on a Trending card work as on the feed (Save at once, no chooser); Repost opens the repost sheet", Object.values(out).every(Boolean), JSON.stringify(out));
+}
+
+// EP-1 to EP-4 (Dec 6): Explore reads less. Comments come as a count; a card reads them on its first 💬.
+const uidB = sql(`select id from auth.users where email = '${created[1]}'`);
+{
+  // EP-1: an empty category's response has no Stack rows in it (Trending's carry author_id; Recently added and the
+  // category samples carry only titles), while Explore's does; Back shows Trending again.
+  const html = await (await fetch(`${APP}/explore?cat=${encodeURIComponent("Games & Hobbies")}`)).text();
+  const plain = await (await fetch(`${APP}/explore`)).text();
+  await page.goto(APP + "/explore");
+  await trend.waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "More categories", exact: true }).click();
+  await page.getByRole("button", { name: "Games & Hobbies" }).first().click();
+  await page.waitForURL(/cat=/, { timeout: 10000 });
+  await page.getByText(/Nothing in Games & Hobbies yet|\d+ stacks?/).first().waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "Back to Explore" }).click();
+  await page.waitForURL((u) => u.search === "", { timeout: 10000 });
+  const back = await trend.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  check(
+    "EP-1. A category's response holds no Trending Stack (Explore's does), and Back to Explore shows Trending again",
+    !html.includes("author_id") && plain.includes("author_id") && back,
+    JSON.stringify({ inCategory: html.includes("author_id"), inExplore: plain.includes("author_id"), back }),
+  );
+}
+{
+  // EP-2: two comments by someone B blocked aren't counted for B; signed out, all are.
+  const x = sql(`select id from public.profiles where id not in ('${uidA}', '${uidB}') order by created_at limit 1`);
+  psql(`insert into public.comments (stack_id, author_id, body) values ('${ids[0]}', '${x}', 'Blocked one ${RUN}'), ('${ids[0]}', '${x}', 'Blocked two ${RUN}')`, false);
+  psql(`insert into public.blocks (blocker_id, blocked_id) values ('${uidB}', '${x}')`, false);
+  await page.goto(APP + "/explore");
+  await trend.waitFor({ timeout: 10000 });
+  const forB = await trend.locator("[class*=barRow] button").first().getAttribute("aria-label");
+  const guestCtx = await browser.newContext(phone);
+  const guest = await guestCtx.newPage();
+  await guest.goto(APP + "/explore");
+  const gTrend = guest.locator("[class*=pmTrending]").filter({ hasText: ramen });
+  await gTrend.waitFor({ timeout: 10000 });
+  const forGuest = await gTrend.locator("[class*=barRow] button").first().getAttribute("aria-label");
+  check("EP-2. Trending's 💬 counts what the viewer may see: 2 for B (who blocked the author of 2 more), 4 signed out", forB === "2 comments" && forGuest === "4 comments", JSON.stringify({ forB, forGuest }));
+
+  // EP-4: signed out, 💬 shows the comments, and Post asks to sign in.
+  const gSheet = guest.getByRole("dialog", { name: "Comments" });
+  await gTrend.getByRole("button", { name: "4 comments", exact: true }).click();
+  await gSheet.waitFor({ timeout: 5000 });
+  const gShown = await gSheet.getByText(`Blocked two ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  await gSheet.getByLabel(`Comment on ${ramen}`).fill(`Guest note ${RUN}`);
+  await guest.keyboard.press("Enter");
+  const signIn = await guest.getByRole("button", { name: "Continue with email" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  check("EP-4. Signed out, 💬 shows the comments and Post asks to sign in", gShown && signIn, JSON.stringify({ gShown, signIn }));
+  await guestCtx.close();
+}
+{
+  // EP-3: no comment reads at page load; the first 💬 reads once; closing and opening again reads nothing more; a
+  // reply posts under its comment.
+  const reads = [];
+  const onReq = (r) => /\/rest\/v1\/comments\?/.test(r.url()) && r.method() === "GET" && reads.push(r.url());
+  page.on("request", onReq);
+  await page.goto(APP + "/explore");
+  await trend.waitFor({ timeout: 10000 });
+  await page.waitForTimeout(800);
+  const atLoad = reads.length;
+  const sheet = page.getByRole("dialog", { name: "Comments" });
+  await trend.getByRole("button", { name: "2 comments", exact: true }).click();
+  await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 });
+  const blockedHidden = !(await sheet.getByText(`Blocked one ${RUN}`).isVisible());
+  const afterOpen = reads.length;
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await trend.getByRole("button", { name: "2 comments", exact: true }).click();
+  await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 });
+  const afterReopen = reads.length;
+  await sheet.getByRole("button", { name: "Reply", exact: true }).first().click();
+  await sheet.getByLabel(`Reply to @${handleA}`).fill(`Thanks ${RUN}`);
+  await page.keyboard.press("Enter");
+  const replied = await sheet.getByText(`Thanks ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  const parent = sql(`select c.parent_id is not null from public.comments c where c.stack_id = '${ids[0]}' and c.body like '%Thanks ${RUN}'`);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  const count = await trend.getByRole("button", { name: "3 comments", exact: true }).isVisible();
+  page.off("request", onReq);
+  check(
+    "EP-3. No comment reads at page load; the first 💬 reads once (blocked author's hidden); reopening reads nothing more; a reply posts under its comment and the count goes up",
+    atLoad === 0 && afterOpen === 1 && afterReopen === 1 && blockedHidden && replied && parent === "t" && count,
+    JSON.stringify({ atLoad, afterOpen, afterReopen, blockedHidden, replied, parent, count }),
+  );
+  psql(`delete from public.blocks where blocker_id = '${uidB}'`, false);
 }
 
 // 15. Back while a category is still loading: Explore stays open after the slow request finishes.

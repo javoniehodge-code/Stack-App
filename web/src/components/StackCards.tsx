@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { postComment, thread, threadRoot } from "@/lib/comments";
+import { fetchComments, postComment, thread, threadRoot } from "@/lib/comments";
 import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
 import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
@@ -259,35 +259,60 @@ function SeeAllTag({ cut, onClick, expanded }: { cut: { top: number; line: numbe
  */
 /**
  * A card's comments: the count, the 💬 button's state and the comments sheet (the feed card and Explore's Trending
- * cards). Signed out, posting asks to sign in and keeps what was typed for afterwards.
+ * cards). A Stack that came with its comments (the feed) shows them at once; one that came with only their count
+ * (Trending) reads them the first time the sheet opens and keeps them while the card is on screen. Signed out, posting
+ * asks to sign in and keeps what was typed for afterwards.
  */
 function useCardComments(stack: Stack) {
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
-  const [comments, setComments] = useState<Comment[]>(stack.comments ?? []);
+  const [comments, setComments] = useState<Comment[] | null>(stack.comments ?? null);
+  const [loadState, setLoadState] = useState<"loading" | "failed" | null>(null);
+  const loading = useRef<Promise<Comment[] | null> | null>(null);
   const [sheet, setSheet] = useState(false);
   const commentButton = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<{ id: string; handle: string } | null>(null);
   const [posting, setPosting] = useState(false);
 
+  /** The comments, read once if the card came without them. */
+  function ensureLoaded(): Promise<Comment[] | null> {
+    if (comments) return Promise.resolve(comments);
+    if (!loading.current) {
+      setLoadState("loading");
+      loading.current = fetchComments(createClient(), stack.id).then((list) => {
+        if (!list) {
+          loading.current = null;
+          setLoadState("failed");
+          return null;
+        }
+        setComments(list);
+        setLoadState(null);
+        return list;
+      });
+    }
+    return loading.current;
+  }
+
   // Replies attach to the top-level comment and start with the person's @handle, so they're notified.
   const beginReply = (c: Comment) => {
     const handle = c.author?.handle;
     setReplyTo({ id: threadRoot(c), handle: handle ?? "deleted" });
-    if (handle && handle !== viewer?.handle && !draft.includes(`@${handle}`)) setDraft((d) => `@${handle} ${d}`.slice(0, 500));
+    if (handle && handle !== viewer?.handle) setDraft((d) => (d.includes(`@${handle}`) ? d : `@${handle} ${d}`.slice(0, 500)));
   };
 
   // Back from a Google sign-in started by commenting or replying: the sheet opens again with what was typed, and a
-  // reply is started on the same comment.
+  // reply is started on the same comment (once the comments are read).
   useResume(
     `comment:${stack.id}`,
     (commentId, state) => {
       setSheet(true);
       const typed = (state as { draft?: unknown } | null)?.draft;
       if (typeof typed === "string") setDraft(typed);
-      const c = commentId ? comments.find((x) => x.id === commentId) : null;
-      if (c) beginReply(c);
+      void ensureLoaded().then((list) => {
+        const c = commentId ? list?.find((x) => x.id === commentId) : null;
+        if (c) beginReply(c);
+      });
     },
     () => ({ draft }),
   );
@@ -295,7 +320,7 @@ function useCardComments(stack: Stack) {
   /** Posts the draft; true once it's in. Signed out: false, after asking to sign in (the sheet closes first). */
   async function post(): Promise<boolean> {
     const body = draft.trim();
-    if (!body || posting || !viewer) return false;
+    if (!body || posting || !viewer || !comments) return false;
     setPosting(true);
     const data = await postComment(createClient(), stack.id, body, replyTo?.id ?? null);
     setPosting(false);
@@ -303,19 +328,28 @@ function useCardComments(stack: Stack) {
       toast("Couldn't post your comment. Try again.");
       return false;
     }
-    setComments((c) => [...c, { ...data, author: { handle: viewer.handle } }]);
+    setComments((c) => [...(c ?? []), { ...data, author: { handle: viewer.handle } }]);
     setDraft("");
     setReplyTo(null);
     return true;
   }
 
-  const bar = { count: comments.length, onOpen: () => setSheet(true), open: sheet };
+  const bar = {
+    count: comments ? comments.length : (stack.comment_count ?? 0),
+    onOpen: () => {
+      setSheet(true);
+      void ensureLoaded();
+    },
+    open: sheet,
+  };
   const sheetEl = sheet && (
     <BackOverlay name="feedComments" onClosed={() => setSheet(false)} returnTo={commentButton}>
       {(close) => (
         <FeedCommentsSheet
           title={stack.title}
-          comments={comments}
+          comments={comments ?? []}
+          loadState={comments ? null : (loadState ?? "loading")}
+          onRetry={() => void ensureLoaded()}
           draft={draft}
           setDraft={setDraft}
           replyTo={replyTo}
@@ -391,6 +425,8 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
 function FeedCommentsSheet({
   title,
   comments,
+  loadState = null,
+  onRetry,
   draft,
   setDraft,
   replyTo,
@@ -401,6 +437,9 @@ function FeedCommentsSheet({
   onDone,
 }: {
   title: string;
+  /** Still reading the comments, or couldn't (Try again calls onRetry). */
+  loadState?: "loading" | "failed" | null;
+  onRetry?: () => void;
   comments: Comment[];
   draft: string;
   setDraft: (v: string) => void;
@@ -414,17 +453,19 @@ function FeedCommentsSheet({
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const mentions = useMentions(draft, setDraft);
-  const count = useRef(comments.length);
+  // -1 until the comments are read, so the ones arriving then don't count as new.
+  const count = useRef(loadState ? -1 : comments.length);
   // A new comment: scroll the list to it.
   useEffect(() => {
-    if (comments.length > count.current) list.current?.scrollTo({ top: list.current.scrollHeight });
+    if (loadState) return;
+    if (count.current >= 0 && comments.length > count.current) list.current?.scrollTo({ top: list.current.scrollHeight });
     count.current = comments.length;
-  }, [comments.length]);
+  }, [comments.length, loadState]);
   // Replying puts the cursor in the box.
   useEffect(() => {
     if (replyTo) input.current?.focus();
   }, [replyTo]);
-  const ready = !!draft.trim() && !posting;
+  const ready = !!draft.trim() && !posting && !loadState;
   return (
     <div className={s.fcScrim} onClick={onDone}>
       <div className={s.fcSheet} onClick={stop} role="dialog" aria-modal="true" aria-labelledby="feed-comments-title" tabIndex={-1}>
@@ -441,7 +482,18 @@ function FeedCommentsSheet({
         </div>
         <div className={s.fcOn}>on {title}</div>
         <div ref={list} className={s.fcList}>
-          {comments.length === 0 ? (
+          {loadState === "loading" ? (
+            <div className={s.fcEmpty} role="status">
+              <div className={s.fcEmptyText}>Loading comments…</div>
+            </div>
+          ) : loadState === "failed" ? (
+            <div className={s.fcEmpty} role="alert">
+              <div className={s.fcEmptyTitle}>Couldn&apos;t load comments</div>
+              <button type="button" className={s.replyButton} onClick={onRetry}>
+                Try again
+              </button>
+            </div>
+          ) : comments.length === 0 ? (
             <div className={s.fcEmpty}>
               <div className={s.fcEmptyTitle}>No comments yet</div>
               <div className={s.fcEmptyText}>Share a tip, a favorite, or what you&apos;d add.</div>
@@ -502,8 +554,8 @@ function FeedCommentsSheet({
   );
 }
 
-/** Explore's Trending cards, as in the design: a small theme band with the picks and category, the author, the
- *  title, the first 3 picks and "+ N more lines", then Like, Save and Share. */
+/** Explore's Trending cards: a small theme band with the picks count (as on the feed card), the author, the title,
+ *  the first 3 picks and "+ N more lines", then the feed card's bar. Comments come as a count and load on first open. */
 export function TrendingCard({ stack }: { stack: Stack }) {
   const open = useOpen(stack);
   const theme = stackTheme(stack);

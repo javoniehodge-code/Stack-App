@@ -91,7 +91,8 @@ export default function ExploreScreen({
   query: string;
   /** The category open (tapped in Explore), or null. */
   category: string | null;
-  trending: Stack[];
+  /** Null while search or category results are shown (not read then); Explore keeps showing the last ones it had. */
+  trending: Stack[] | null;
   categories: Category[];
   recent: Recent[];
   results: Stack[] | null;
@@ -110,6 +111,9 @@ export default function ExploreScreen({
     setInput(urlQuery);
   }
   const recents = useSyncExternalStore(subscribeRecents, readRecents, () => NONE);
+  // Trending as last read: a search or category doesn't read it, and Back to Explore shows these again.
+  const [shownTrending, setShownTrending] = useState<Stack[]>(trending ?? []);
+  if (trending && trending !== shownTrending) setShownTrending(trending);
   const [pending, startTransition] = useTransition();
   const [allCats, setAllCatsState] = useState(() => visit.returning && visit.savedAllCats);
   const setAllCats = (v: boolean) => {
@@ -267,13 +271,13 @@ export default function ExploreScreen({
             </button>
           </div>
 
-          {trending.length > 0 && (
+          {shownTrending.length > 0 && (
             <section>
               <h2 className={s.sectionTitle}>
                 🔥 Trending this week
               </h2>
               <div className={`${cards.trendingRow} ${s.trendingRow}`}>
-                {trending.map((st) => (
+                {shownTrending.map((st) => (
                   <TrendingCard key={st.id} stack={st} />
                 ))}
               </div>

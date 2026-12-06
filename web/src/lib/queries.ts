@@ -10,6 +10,16 @@ const STACK_COLUMNS = "*,author:profiles!author_id(id,handle,name)";
 const COMMENTS = "comments(*,author:profiles!author_id(handle))";
 export const STACK_SELECT = STACK_COLUMNS;
 export const STACK_WITH_COMMENTS = `${STACK_COLUMNS},${COMMENTS}`;
+/** With only the number of comments the viewer can see (the same rules as reading them), not the threads. */
+export const STACK_WITH_COMMENT_COUNT = `${STACK_COLUMNS},comment_count:comments(count)`;
+
+/** Flattens STACK_WITH_COMMENT_COUNT's `comment_count: [{ count }]` to a number. */
+export function withCommentCount(rows: StackRow[]) {
+  return rows.map((r) => {
+    const c = r.comment_count as unknown as { count: number }[] | number | undefined;
+    return { ...r, comment_count: Array.isArray(c) ? (c[0]?.count ?? 0) : (c ?? 0) };
+  });
+}
 
 // Never the retired featured Stack (pinned_stack_id) or its caption (pin_note): P5a's pins replaced them, and a featured
 // Stack may since have been made Private or Invite Only, so neither is read or sent to anyone (P9).

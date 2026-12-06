@@ -19,6 +19,13 @@ export function thread(comments: Comment[]) {
 /** The top-level comment a reply to `c` should attach to (threads are one level deep). */
 export const threadRoot = (c: Comment) => c.parent_id ?? c.id;
 
+/** A Stack's comments, oldest first, as the viewer may see them (a card's sheet, on first open); null if they couldn't be read. */
+export async function fetchComments(sb: SupabaseClient, stackId: string) {
+  const { data, error } = await sb.from("comments").select("*,author:profiles!author_id(handle)").eq("stack_id", stackId).order("created_at");
+  if (error) return null;
+  return (data ?? []) as Comment[];
+}
+
 /**
  * Inserts a comment (optionally a reply) and returns it. Before the
  * comment_replies migration runs there is no parent_id column, so the reply is
