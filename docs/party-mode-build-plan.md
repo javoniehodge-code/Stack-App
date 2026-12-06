@@ -66,7 +66,7 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 - TR-4. Like, Save and Repost on a Trending card work as on the feed (Save at once, no chooser).
 - TR-5. Owner's phone check on the preview.
 
-**Status: built Dec 6 (branch `explore-trending-cards`, no database change).** `explore.e2e.mjs` 25/25 (TR-1 to TR-4 replace 13; on the earlier code TR-1 failed and TR-2 found no feed bar); `cards` 21/21 (6 and 6b now read the band without a category), `feed-actions` 8/8, `stack-page` 9/9. Trending loads its comments as the feed does; the feed card and the Trending card share one comments piece. Phone check (TR-5) pending.
+**Status: built Dec 6 (branch `explore-trending-cards`, no database change).** `explore.e2e.mjs` 25/25 (TR-1 to TR-4 replace 13; on the earlier code TR-1 failed and TR-2 found no feed bar); `cards` 21/21 (6 and 6b now read the band without a category), `feed-actions` 8/8, `stack-page` 9/9. Trending loads its comments as the feed does; the feed card and the Trending card share one comments piece. Owner's phone check (TR-5) passed Dec 6.
 
 **12a. Like or save a Stack and return to it.** Add Like and Save, the Saved tab, and rollback if a write fails. Verify sign-in continuation, repeated taps, and visibility changes. Keep engagement data attached to a stable Stack ID.
 
