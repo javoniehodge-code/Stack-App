@@ -386,8 +386,13 @@ for (const where of ["top", "end"]) {
   // Copy works.
   await dockButton("Share").click();
   await shareDlg.waitFor();
-  await shareDlg.getByRole("button", { name: /Copy/ }).click();
-  r.copy = (await toastText()).includes("Link copied") && (await shareDlg.count()) === 0;
+  // The address is on the Link tab (Dec 6); Copy toasts "Link copied · {url}" and leaves the sheet open, as designed.
+  await page.getByRole("tab", { name: /Link/ }).click();
+  await shareDlg.getByRole("button", { name: "Copy", exact: true }).click();
+  r.copy = (await toastText()).includes("Link copied");
+  await page.keyboard.press("Escape");
+  await shareDlg.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  r.copy = r.copy && (await shareDlg.count()) === 0;
   await page.waitForTimeout(2200);
   // Repost: covers the screen; Repost, then Undo repost, both work.
   const repostDlg = page.getByRole("dialog", { name: "Repost" });

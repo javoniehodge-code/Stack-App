@@ -1,0 +1,443 @@
+/*
+ * Share images (Dec 6 handoff, project/party-mode/sharing-dec6): every image is the same card on the Stack's theme,
+ * as if screenshotted while it scrolls. The long card is laid out once off screen by the browser (ShareCardMeasure in
+ * Share.tsx, at the 329 px content width); this file reads its boxes and line boxes, works out where each image ends,
+ * and paints the images on canvas, for the preview and for the 1080×1920 export alike, so the two never differ.
+ *
+ * Layout units are a 405×720 page, exported ×(1080/405).
+ */
+
+export const PAGE_W = 405;
+export const PAGE_H = 720;
+export const EXPORT_W = 1080;
+export const EXPORT_H = 1920;
+
+/** The tagline under the last image. The name and domain are placeholders until Stack's are final. */
+export const TAGLINE = { lead: "Make your own Stack at", name: "stack", dot: ".", tld: "app" };
+
+/** The preview's safe zones (never exported): app buttons on the right, the caption at the bottom. */
+export const SAFE = { right: 58, bottom: 130 };
+
+const INK = "oklch(22% 0.04 300)";
+const CARD_BG = "oklch(99.5% 0.01 95)";
+const MUTED = "oklch(41.5% 0.035 300)";
+const HAIRLINE = "oklch(91.2% 0.025 95)";
+const PINK = "oklch(55% 0.22 350)";
+
+const CARD_X = 18;
+const CARD_Y = 32;
+const CARD_W = PAGE_W - CARD_X * 2;
+const CARD_H = 612;
+const CARD_R = 26;
+const BORDER = 2;
+const HEAD = 52;
+const FOOT = 50;
+const SIDE = 18;
+/** Stack content an image can hold: image 1 and later ones (the card less its frame, band, footer and padding). */
+const FIRST = CARD_H - 130;
+const NEXT = CARD_H - 126;
+/** Room the last image needs for the tagline. */
+const TAGLINE_ROOM = 40;
+/** A section title starting an image drops this much of its top padding (no gap under the band). */
+const TITLE_SKIP = 18;
+
+type Fonts = { sans: string; display: string };
+type TextOp = { k: "t"; t: string; x: number; y: number; h: number; font: string; color: string };
+type FillOp = { k: "f"; x: number; y: number; w: number; h: number; r: number; color: string };
+type StrokeOp = { k: "s"; x: number; y: number; w: number; h: number; r: number; color: string; width: number };
+type Op = TextOp | FillOp | StrokeOp;
+
+export type SharePage = {
+  /** Where this image's content starts and ends in the long card (px from its top). */
+  start: number;
+  end: number;
+  first: boolean;
+  last: boolean;
+  /** The card's height: 612, or on the last image as tall as its content. */
+  cardH: number;
+};
+
+export type ShareImageSet = {
+  pages: SharePage[];
+  ops: Op[];
+  theme: { color: string; emoji: string };
+  picks: number;
+  ago: string;
+  counts: { comments: string; likes: string; saves: string; reposts: string };
+  fonts: Fonts;
+};
+
+/** Where the long card may end an image: under any line of text or row of tags, or at the end of a pick, never right
+ *  under a section title (its text is marked data-nocut). Blocks are the intro and each pick (with its section title). */
+type Measure = { total: number; cands: number[]; blocks: { top: number; bottom: number; titled: boolean }[]; ops: Op[] };
+
+const radiusOf = (v: string, w: number, h: number) => {
+  const n = parseFloat(v) || 0;
+  return Math.min(v.endsWith("%") ? (Math.min(w, h) * n) / 100 : n, w / 2, h / 2);
+};
+const transparent = (c: string) => !c || c === "transparent" || /rgba\(.*,\s*0\)$/.test(c) || / \/ 0\)$/.test(c);
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+
+/** The nearest box (up to the card) that hides overflow, as its visible left and right edges, and whether it shows
+ *  an ellipsis. */
+function clipOf(el: HTMLElement, root: HTMLElement) {
+  for (let e: HTMLElement | null = el; e && e !== root; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.overflowX === "visible") continue;
+    const r = e.getBoundingClientRect();
+    return {
+      left: r.left + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.paddingLeft) || 0),
+      right: r.right - (parseFloat(cs.borderRightWidth) || 0) - (parseFloat(cs.paddingRight) || 0),
+      ellipsis: cs.textOverflow === "ellipsis",
+    };
+  }
+  return null;
+}
+
+/** Reads the off-screen card: its boxes, every visible character where the browser placed it, and the cut points. */
+export function measureShareCard(root: HTMLElement): Measure {
+  const o = root.getBoundingClientRect();
+  const ops: Op[] = [];
+  const range = document.createRange();
+  const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n: Node | null = walker.currentNode; n; n = walker.nextNode()) {
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      const el = n as HTMLElement;
+      if (el === root) continue;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const x = r.left - o.left, y = r.top - o.top;
+      const rad = radiusOf(cs.borderTopLeftRadius, r.width, r.height);
+      if (!transparent(cs.backgroundColor)) ops.push({ k: "f", x, y, w: r.width, h: r.height, r: rad, color: cs.backgroundColor });
+      const bw = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map((v) => parseFloat(v) || 0);
+      const bc = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor];
+      const styled = [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle].map((s) => s !== "none" && s !== "hidden");
+      if (bw.every((w, i) => w > 0 && styled[i] && w === bw[0] && bc[i] === bc[0])) {
+        ops.push({ k: "s", x: x + bw[0] / 2, y: y + bw[0] / 2, w: r.width - bw[0], h: r.height - bw[0], r: Math.max(0, rad - bw[0] / 2), color: bc[0], width: bw[0] });
+      } else {
+        if (bw[0] && styled[0]) ops.push({ k: "f", x, y, w: r.width, h: bw[0], r: 0, color: bc[0] });
+        if (bw[2] && styled[2]) ops.push({ k: "f", x, y: y + r.height - bw[2], w: r.width, h: bw[2], r: 0, color: bc[2] });
+        if (bw[3] && styled[3]) ops.push({ k: "f", x, y, w: bw[3], h: r.height, r: 0, color: bc[3] });
+        if (bw[1] && styled[1]) ops.push({ k: "f", x: x + r.width - bw[1], y, w: bw[1], h: r.height, r: 0, color: bc[1] });
+      }
+      continue;
+    }
+    const text = n.textContent ?? "";
+    if (!text.trim()) continue;
+    const cs = getComputedStyle(n.parentElement!);
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    // A box that hides its overflow (the author's name): only what shows inside it is drawn, and where the browser
+    // ends it with "…", so does the canvas.
+    const clip = clipOf(n.parentElement!, root);
+    const chars: TextOp[] = [];
+    let cut = false;
+    for (const g of graphemes.segment(text)) {
+      if (!g.segment.trim()) continue;
+      range.setStart(n, g.index);
+      range.setEnd(n, g.index + g.segment.length);
+      const r = range.getClientRects()[0];
+      if (!r || !r.width) continue;
+      if (clip && (r.right > clip.right + 0.5 || r.left < clip.left - 0.5)) {
+        cut = true;
+        continue;
+      }
+      chars.push({ k: "t", t: g.segment, x: r.left - o.left, y: r.top - o.top, h: r.height, font, color: cs.color });
+    }
+    if (cut && clip?.ellipsis) {
+      // Room for the "…": drop characters from the end until it fits inside the box, then put it after the last one.
+      const ctx = (measureCtx ??= document.createElement("canvas").getContext("2d")!);
+      ctx.font = font;
+      const ew = ctx.measureText("…").width;
+      const limit = clip.right - o.left - ew;
+      let w = 0;
+      while (chars.length) {
+        const last = chars[chars.length - 1];
+        ctx.font = font;
+        w = ctx.measureText(last.t).width;
+        if (last.x + w <= limit + 0.5 && last.t.trim()) break;
+        chars.pop();
+      }
+      const last = chars[chars.length - 1];
+      if (last) chars.push({ ...last, t: "…", x: last.x + w });
+    }
+    ops.push(...chars);
+  }
+
+  const cands = new Set<number>();
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    const pe = n.parentElement;
+    if (!n.textContent?.trim() || !pe || pe.closest("[data-nocut]") || pe.closest("[data-pill]")) continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) cands.add(Math.ceil(r.bottom - o.top + 4));
+  }
+  root.querySelectorAll("[data-pill]").forEach((el) => cands.add(Math.ceil(el.getBoundingClientRect().bottom - o.top + 6)));
+  const blocks = Array.from(root.querySelectorAll<HTMLElement>(":scope > [data-sb]")).map((el) => ({
+    top: el.offsetTop,
+    bottom: el.offsetTop + el.offsetHeight,
+    titled: el.hasAttribute("data-titled"),
+  }));
+  blocks.forEach((b) => cands.add(b.bottom));
+  return { total: root.offsetHeight, cands: [...cands].sort((a, b) => a - b), blocks, ops };
+}
+
+/** Splits the long card into images (handoff § 3): fill each card, end at the lowest cut that fits, and leave the last
+ *  image room for the tagline. */
+export function paginate(m: Pick<Measure, "total" | "cands" | "blocks">): SharePage[] {
+  const out: { start: number; end: number; first: boolean }[] = [];
+  let start = 0;
+  let first = true;
+  for (let guard = 0; start < m.total - 1 && guard < 60; guard++) {
+    const avail = first ? FIRST : NEXT;
+    if (m.total - start <= avail - TAGLINE_ROOM) {
+      out.push({ start, end: m.total, first });
+      break;
+    }
+    let end = 0;
+    for (const c of m.cands) if (c > start + 40 && c - start <= avail && c > end) end = c;
+    if (!end) end = start + avail;
+    out.push({ start, end, first });
+    start = end;
+    first = false;
+    if (m.blocks.find((b) => Math.abs(b.top - start) < 2)?.titled) start += TITLE_SKIP;
+  }
+  if (!out.length) out.push({ start: 0, end: m.total, first: true });
+  return out.map((p, i) => {
+    const last = i === out.length - 1;
+    const pad = p.first ? 18 : 14;
+    return { ...p, last, cardH: last ? BORDER * 2 + HEAD + pad + (p.end - p.start) + 6 + FOOT : CARD_H };
+  });
+}
+
+/** The page fonts as canvas can name them (next/font gives them generated family names). */
+export function resolveFonts(): Fonts {
+  const probe = document.createElement("span");
+  document.body.appendChild(probe);
+  probe.style.fontFamily = "var(--display)";
+  const display = getComputedStyle(probe).fontFamily;
+  probe.remove();
+  return { sans: getComputedStyle(document.body).fontFamily, display };
+}
+
+function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath();
+  if (r <= 0) {
+    c.rect(x, y, w, h);
+    return;
+  }
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/** The emoji wallpaper: the emoji repeated in rows, as the CSS wallpaper lays it out (inset −10, wrapping). */
+function wallpaper(c: CanvasRenderingContext2D, emoji: string, x: number, y: number, w: number, h: number, size: number, lineH: number, spacing: number, opacity: number) {
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.globalAlpha = opacity;
+  c.font = `${size}px sans-serif`;
+  c.textBaseline = "middle";
+  const ew = c.measureText(emoji).width + spacing;
+  const cols = Math.max(1, Math.floor((w + 20) / ew));
+  for (let row = 0; -10 + row * lineH < h; row++) for (let col = 0; col < cols; col++) c.fillText(emoji, x - 10 + col * ew, y - 10 + row * lineH + lineH / 2);
+  c.restore();
+}
+
+const ascents = new Map<string, { a: number; d: number }>();
+function metrics(c: CanvasRenderingContext2D, font: string) {
+  let m = ascents.get(font);
+  if (!m) {
+    c.font = font;
+    const t = c.measureText("Hg");
+    m = { a: t.fontBoundingBoxAscent || t.actualBoundingBoxAscent, d: t.fontBoundingBoxDescent || t.actualBoundingBoxDescent };
+    ascents.set(font, m);
+  }
+  return m;
+}
+
+function paintOps(c: CanvasRenderingContext2D, ops: Op[], top: number, bottom: number) {
+  c.textBaseline = "alphabetic";
+  c.textAlign = "left";
+  for (const op of ops) {
+    if (op.y > bottom || op.y + op.h < top) continue;
+    if (op.k === "f") {
+      roundRect(c, op.x, op.y, op.w, op.h, op.r);
+      c.fillStyle = op.color;
+      c.fill();
+    } else if (op.k === "s") {
+      roundRect(c, op.x, op.y, op.w, op.h, op.r);
+      c.strokeStyle = op.color;
+      c.lineWidth = op.width;
+      c.stroke();
+    } else {
+      const m = metrics(c, op.font);
+      c.font = op.font;
+      c.fillStyle = op.color;
+      // The character's box is the font's content area (ascent + descent); the baseline sits at its ascent.
+      c.fillText(op.t, op.x, op.y + (m.a * op.h) / (m.a + m.d || 1));
+    }
+  }
+}
+
+function pill(c: CanvasRenderingContext2D, text: string, font: string, x: number, midY: number, h: number, padX: number, bg: string, border = 0, color = INK, alignRight = false) {
+  c.font = font;
+  const w = c.measureText(text).width + padX * 2 + border * 2;
+  const left = alignRight ? x - w : x;
+  roundRect(c, left + border / 2, midY - h / 2 + border / 2, w - border, h - border, h / 2);
+  c.fillStyle = bg;
+  c.fill();
+  if (border) {
+    c.strokeStyle = INK;
+    c.lineWidth = border;
+    c.stroke();
+  }
+  c.fillStyle = color;
+  c.textBaseline = "middle";
+  c.fillText(text, left + border + padX, midY + 0.5);
+  c.textBaseline = "alphabetic";
+  return w;
+}
+
+/** Draws image `index` into a canvas of any size with the 9:16 shape. */
+export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, index: number) {
+  const page = set.pages[index];
+  const { sans, display } = set.fonts;
+  const c = canvas.getContext("2d")!;
+  const k = canvas.width / PAGE_W;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.fillStyle = set.theme.color;
+  c.fillRect(0, 0, PAGE_W, PAGE_H + 1);
+  wallpaper(c, set.theme.emoji, 0, 0, PAGE_W, PAGE_H, 26, 44, 20, 0.2);
+
+  // The card: offset shadow, fill, then everything inside clipped to it.
+  const x0 = CARD_X, y0 = CARD_Y, h0 = page.cardH;
+  roundRect(c, x0 + 5, y0 + 5, CARD_W, h0, CARD_R);
+  c.fillStyle = INK;
+  c.fill();
+  roundRect(c, x0, y0, CARD_W, h0, CARD_R);
+  c.fillStyle = CARD_BG;
+  c.fill();
+  c.save();
+  roundRect(c, x0 + BORDER, y0 + BORDER, CARD_W - BORDER * 2, h0 - BORDER * 2, CARD_R - BORDER);
+  c.clip();
+  const ix = x0 + BORDER, iw = CARD_W - BORDER * 2;
+
+  // Header band: theme colour, faint wallpaper, the picks pill and the time since publishing; a 2 px ink rule.
+  const bandY = y0 + BORDER;
+  c.fillStyle = set.theme.color;
+  c.fillRect(ix, bandY, iw, HEAD - 2);
+  wallpaper(c, set.theme.emoji, ix, bandY, iw, HEAD - 2, 22, 38, 18, 0.18);
+  c.fillStyle = INK;
+  c.fillRect(ix, bandY + HEAD - 2, iw, 2);
+  const bandMid = bandY + (HEAD - 2) / 2;
+  pill(c, `${set.theme.emoji} ${set.picks} ${set.picks === 1 ? "pick" : "picks"}`, `800 12px ${sans}`, ix + SIDE, bandMid, 28, 11, "oklch(100% 0 0 / 0.88)", 2);
+  if (set.ago) pill(c, set.ago, `700 12px ${sans}`, ix + iw - SIDE, bandMid, 21, 8, "oklch(100% 0 0 / 0.7)", 0, "oklch(30% 0.04 300)", true);
+
+  // Content: the long card from this image's start, clipped to its slice.
+  const pad = page.first ? 18 : 14;
+  const top = bandY + HEAD + pad;
+  const slice = page.end - page.start;
+  c.save();
+  c.beginPath();
+  c.rect(ix, top, iw, slice);
+  c.clip();
+  c.translate(ix + SIDE, top - page.start);
+  paintOps(c, set.ops, page.start, page.end);
+  c.restore();
+
+  // Footer: a hairline, then the counts on the last image (blank on the rest).
+  const footY = y0 + h0 - BORDER - FOOT;
+  c.fillStyle = HAIRLINE;
+  c.fillRect(ix, footY, iw, 1);
+  if (page.last) {
+    const items: { glyph: string; size: number; weight: number; alpha: number; color: string; n: string }[] = [
+      { glyph: "💬", size: 17, weight: 400, alpha: 1, color: INK, n: set.counts.comments },
+      { glyph: "♡", size: 19, weight: 400, alpha: 1, color: INK, n: set.counts.likes },
+      { glyph: "🔖", size: 16, weight: 400, alpha: 0.55, color: INK, n: set.counts.saves },
+      { glyph: "↻", size: 19, weight: 700, alpha: 1, color: INK, n: set.counts.reposts },
+    ];
+    const widths = items.map((it) => {
+      c.font = `${it.weight} ${it.size}px ${sans}`;
+      const g = c.measureText(it.glyph).width;
+      c.font = `600 13px ${sans}`;
+      return { g, w: g + 6 + c.measureText(it.n).width };
+    });
+    const free = iw - widths.reduce((s, w) => s + w.w, 0);
+    let x = ix + free / items.length / 2;
+    const mid = footY + 1 + (FOOT - 1) / 2;
+    c.textBaseline = "middle";
+    items.forEach((it, i) => {
+      c.save();
+      c.globalAlpha = it.alpha;
+      c.font = `${it.weight} ${it.size}px ${sans}`;
+      c.fillStyle = it.color;
+      c.fillText(it.glyph, x, mid);
+      c.restore();
+      c.font = `600 13px ${sans}`;
+      c.fillStyle = MUTED;
+      c.fillText(it.n, x + widths[i].g + 6, mid + 0.5);
+      x += widths[i].w + free / items.length;
+    });
+    c.textBaseline = "alphabetic";
+  }
+  c.restore();
+
+  // The card's border, on top of its content.
+  roundRect(c, x0 + BORDER / 2, y0 + BORDER / 2, CARD_W - BORDER, h0 - BORDER, CARD_R - BORDER / 2);
+  c.strokeStyle = INK;
+  c.lineWidth = BORDER;
+  c.stroke();
+
+  // The tagline, 22 px under the last card.
+  if (page.last) {
+    const ty = y0 + h0 + 22;
+    const lead = `${TAGLINE.lead} `;
+    c.font = `700 15px ${sans}`;
+    const lw = c.measureText(lead).width;
+    c.font = `900 17px ${display}`;
+    const nw = c.measureText(TAGLINE.name).width, dw = c.measureText(TAGLINE.dot).width, tw2 = c.measureText(TAGLINE.tld).width;
+    const w = 2 + 18 + lw + nw + dw + tw2 + 18 + 2;
+    const tx = (PAGE_W - w) / 2;
+    roundRect(c, tx + 3, ty + 3, w, 42, 21);
+    c.fillStyle = INK;
+    c.fill();
+    roundRect(c, tx + 1, ty + 1, w - 2, 40, 20);
+    c.fillStyle = CARD_BG;
+    c.fill();
+    c.strokeStyle = INK;
+    c.lineWidth = 2;
+    c.stroke();
+    c.textBaseline = "middle";
+    let x = tx + 2 + 18;
+    c.font = `700 15px ${sans}`;
+    c.fillStyle = INK;
+    c.fillText(lead, x, ty + 21.5);
+    x += lw;
+    c.font = `900 17px ${display}`;
+    c.fillText(TAGLINE.name, x, ty + 21);
+    x += nw;
+    c.fillStyle = PINK;
+    c.fillText(TAGLINE.dot, x, ty + 21);
+    x += dw;
+    c.fillStyle = INK;
+    c.fillText(TAGLINE.tld, x, ty + 21);
+    c.textBaseline = "alphabetic";
+  }
+}
+
+/** One image as a 1080×1920 PNG. */
+export function shareImagePng(set: ShareImageSet, index: number): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = EXPORT_W;
+  canvas.height = EXPORT_H;
+  drawShareImage(canvas, set, index);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
+}
