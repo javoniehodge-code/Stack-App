@@ -214,10 +214,77 @@ const backOnSearch = await page.getByRole("button", { name: "Back to Explore" })
 await shot(page, "search-back");
 check("12. A search shows Back too", backOnSearch);
 
-// 13. Trending shows a Stack's category on its band.
+// TR-1 to TR-4 (owner, Dec 6; replaces 13): a Trending card has the feed card's band and bar.
+psql(`insert into public.comments (stack_id, author_id, body) values ('${ids[0]}', '${uidA}', 'Go early ${RUN}')`, false);
 await page.goto(APP + "/explore");
 const trend = page.locator("[class*=pmTrending]").filter({ hasText: ramen });
-check("13. Trending shows the Stack's category on its band", (await trend.locator("[data-split]").innerText()).includes("Food & Drink"));
+await trend.waitFor({ timeout: 10000 });
+{
+  const band = await trend.evaluate((c) => {
+    const b = c.querySelector("[class*=pmBand]"), p = b.querySelector("[class*=pmPicks]").getBoundingClientRect(), r = b.getBoundingClientRect();
+    return { text: b.textContent.replace(/\s+/g, " ").trim(), right: Math.round(r.right - p.right), split: b.hasAttribute("data-split") };
+  });
+  check(
+    "TR-1. A Trending card's band has no category, only \"N picks\", on the right as on the feed card",
+    /1 pick$/.test(band.text) && !band.text.includes("Food") && band.right <= 24 && !band.split,
+    JSON.stringify(band),
+  );
+  const bar = await trend.locator("[class*=barRow]").evaluate((b) => ({
+    labels: [...b.querySelectorAll("button")].map((x) => x.getAttribute("aria-label")).join("|"),
+    texts: [...b.querySelectorAll("button")].map((x) => x.textContent.replace(/\s+/g, "")).join("|"),
+    fits: b.scrollWidth <= b.clientWidth + 1 && [...b.querySelectorAll("button")].every((x) => x.getBoundingClientRect().right <= b.getBoundingClientRect().right + 1),
+    height: Math.round(b.getBoundingClientRect().height),
+  }));
+  check(
+    "TR-2. Its bar is the feed card's: 💬 1 · ♡ · 🔖 · ↻ · Share (the arrow, no word), 52 px, all five inside the card",
+    bar.labels === "1 comment|Like|Save|Repost|Share" && bar.texts.startsWith("💬1|♡") && bar.texts.endsWith("|") && bar.fits && bar.height === 52,
+    JSON.stringify(bar),
+  );
+}
+{
+  const out = {};
+  const sheet = page.getByRole("dialog", { name: "Comments" });
+  await trend.getByRole("button", { name: "1 comment", exact: true }).click();
+  out.open = await sheet.waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  out.existing = await sheet.getByText(`Go early ${RUN}`).isVisible().catch(() => false);
+  await sheet.getByLabel(`Comment on ${ramen}`).fill(`Trending reply ${RUN}`);
+  await page.keyboard.press("Enter");
+  out.posted = await sheet.getByText(`Trending reply ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  out.saved = sql(`select count(*) from public.comments where stack_id = '${ids[0]}' and body = 'Trending reply ${RUN}'`) === "1";
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  out.doneClosed = !(await sheet.isVisible());
+  out.count = await trend.getByRole("button", { name: "2 comments", exact: true }).isVisible();
+  await trend.getByRole("button", { name: "2 comments", exact: true }).click();
+  await sheet.waitFor({ timeout: 5000 }).catch(() => {});
+  await page.goBack();
+  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  out.backClosed = !(await sheet.isVisible()) && pathOf(page) === "/explore";
+  await shot(page, "tr-3");
+  check(
+    "TR-3. 💬 opens the comments sheet over Explore with the Stack's comments; a comment posts and the count goes up; Done closes it, and Back closes it and stays on Explore",
+    Object.values(out).every(Boolean),
+    JSON.stringify(out),
+  );
+}
+{
+  const out = {};
+  await trend.getByRole("button", { name: "Like", exact: true }).click();
+  await page.waitForTimeout(800);
+  out.liked = (await trend.getByRole("button", { name: "Like", exact: true }).getAttribute("aria-pressed")) === "true";
+  await trend.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForTimeout(800);
+  out.saved = (await trend.getByRole("button", { name: "Save", exact: true }).getAttribute("aria-pressed")) === "true";
+  out.noChooser = !(await page.getByRole("dialog").isVisible().catch(() => false));
+  const viewer = sql(`select id from auth.users where email = '${created[1]}'`);
+  out.rows = sql(`select (select count(*) from public.likes where stack_id = '${ids[0]}' and user_id = '${viewer}') || ',' || (select count(*) from public.saves where stack_id = '${ids[0]}' and user_id = '${viewer}')`) === "1,1";
+  await trend.getByRole("button", { name: "Repost", exact: true }).click();
+  out.repostSheet = await page.getByRole("dialog", { name: "Repost" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await page.goBack();
+  await page.getByRole("dialog", { name: "Repost" }).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  check("TR-4. Like and Save on a Trending card work as on the feed (Save at once, no chooser); Repost opens the repost sheet", Object.values(out).every(Boolean), JSON.stringify(out));
+}
 
 // 15. Back while a category is still loading: Explore stays open after the slow request finishes.
 await page.goto(APP + "/explore");

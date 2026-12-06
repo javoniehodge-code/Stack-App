@@ -95,26 +95,6 @@
   color: var(--muted-56);
 }
 
-.action {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  font-size: 11px;
-}
-
-.heart {
-  font-size: 13px;
-  line-height: 1;
-}
-
-.copy {
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-  padding: 2px;
-}
-
 /* ── Feed: paper cards on the cream page (design), comments open inline ── */
 .feedScroll {
   flex: 1;
@@ -386,7 +366,8 @@
 
 /* The action bar (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · Share, evenly spaced, 52 px, a hairline on top. Counts 13 px at
    600; each button at least 44 px tall and 56 px wide (Share 44). Shared with the Stack page's bar (StackBarButtons). */
-.pmFeedCard .barRow {
+.pmFeedCard .barRow,
+.pmTrending .barRow {
   height: 52px;
   gap: 0;
   margin-top: 0;
@@ -394,6 +375,11 @@
   justify-content: space-around;
   border-top: 1px solid oklch(91.2% 0.025 95);
   --muted-66: oklch(41.5% 0.035 300);
+}
+/* Explore's Trending cards are 268 px wide: the same bar, its buttons narrower so all five fit. */
+.pmTrending .barRow {
+  padding: 0 2px;
+  --bar-item-min: 44px;
 }
 .barItem {
   min-width: var(--bar-item-min, 56px);
@@ -1155,29 +1141,6 @@ button.seeAll {
   color: oklch(55% 0.22 350);
   padding: 4px 0 6px;
 }
-.pmTrendBar .actions {
-  margin: 0;
-  padding: 0 8px;
-  height: 44px;
-  gap: 4px;
-  border-top: 2px solid oklch(22% 0.04 300);
-  font-size: 12px;
-  font-weight: 700;
-}
-.pmTrendBar .action {
-  height: 36px;
-  padding: 0 8px;
-  font-size: 12px;
-}
-.pmTrendBar .heart {
-  font-size: 15px;
-}
-.pmTrendBar .copy {
-  margin-left: auto;
-  font-weight: 800;
-  color: oklch(22% 0.04 300);
-}
-
 /* ── Finalize's preview of the feed card (create flow v4, V5; screenshots 14–15) ── */
 .previewFeedCard {
   width: 100%;

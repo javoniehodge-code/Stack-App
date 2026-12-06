@@ -321,7 +321,7 @@ check(
   JSON.stringify({ pageBar, sendButtons }),
 );
 
-// FA-6: the band (Trending in Explore keeps its category).
+// FA-6: the band (Explore's Trending band is the same since Dec 6, explore.e2e.mjs TR-1).
 const fa6 = await feedCard(page, longTitle).evaluate((a) => {
   const b = a.querySelector("[class*=pmBand]"), p = b.querySelector("[class*=pmPicks]").getBoundingClientRect(), r = b.getBoundingClientRect();
   return { text: b.textContent.replace(/\s+/g, " ").trim(), right: Math.round(r.right - p.right), split: b.hasAttribute("data-split") };
