@@ -146,13 +146,10 @@ await guest.goto(APP + `/${handleA}`);
 await guest.getByText("Cities to Travel To").first().click();
 await guest.waitForURL((u) => u.pathname === readable, { timeout: 10000 }).catch(() => {});
 const cardTo = pathOf(guest);
-await guest.getByText("Links A").first().click();
-await guest.waitForURL((u) => u.pathname === `/${handleA}`, { timeout: 10000 }).catch(() => {});
-const authorTo = pathOf(guest);
 // Your own /{username} is your Profile tab.
 await page.goto(APP + `/${handleA}`);
 await page.waitForURL(/\/profile$/, { timeout: 10000 }).catch(() => {});
-check("3. Links use the readable addresses: a profile's Stack card and a Stack's author; your own /{username} opens your Profile", cardTo === readable && authorTo === `/${handleA}` && pathOf(page) === "/profile", `${cardTo} · ${authorTo} · ${pathOf(page)}`);
+check("3. Links use the readable addresses: a profile's Stack card opens /{username}/{slug}; your own /{username} opens your Profile (the author's link: 3b, signed in)", cardTo === readable && pathOf(page) === "/profile", `${cardTo} · ${pathOf(page)}`);
 
 // 4. A new username: the Stack moves to it, and the old links forward to the new ones.
 const handleB = `${handleA}x`.slice(0, 30);
@@ -176,6 +173,12 @@ check(
 
 // 5. Nobody else can take the old username: the live hint says no, and saving it is refused. Its owner can.
 const uidB = await signUp(guest, "b");
+// 3b. Signed in (signed out, the link page names the author without a link, Dec 6): the author's name on the Stack
+//     opens /{username}.
+await guest.goto(APP + movedTo);
+await guest.getByText("Links A").first().click();
+await guest.waitForURL((u) => u.pathname === `/${handleB}`, { timeout: 10000 }).catch(() => {});
+check("3b. Signed in, the author's name on a Stack opens their readable profile address", pathOf(guest) === `/${handleB}`, pathOf(guest));
 const asUser = (who, q) => {
   try {
     return execFileSync("psql", ["-X", "-At", "-q", "-v", "ON_ERROR_STOP=1", DB], {

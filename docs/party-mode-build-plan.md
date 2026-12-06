@@ -273,6 +273,18 @@ PR 2, the link page (signed out):
 - S-8b. Back from a Google sign-in started by that button, the Stack page opens choosing picks too.
 - S-14. A Stack with no comments says "No comments yet"; a Private or deleted Stack's link keeps today's not-available page.
 
+**Status: PR 2 built Dec 6 (branch `share-link-page`, no database change).**
+- **What it does.** Signed out, `/{handle}/{slug}` renders `LinkPage`; signed in, `DetailScreen` as before. `/s/{id}` already forwards there. The share card's content is one component (`ShareCard.tsx`), used by the images and the link page. The bucket-list button signs in, then opens `?choose=picks` (email code) or resumes `bucketchoose:{id}` (Google), and either way the Stack opens choosing picks.
+- **Tests.** `share-link-page.e2e.mjs` 5/5 (S-7, S-8, S-8b, S-9, S-14).
+- **Full set on the branch.** 58 suites; 53 passed. The 5 that failed opened a Stack's link signed out and expected the Stack page:
+  - `picks` 7d/7e: the visitor now signs in.
+  - `buckets-add` AP-9: signed out, the link page's button then choosing picks replaces Save and press-and-hold, which signed-out visitors no longer see.
+  - `back-sheets` BK-1: runs after BK-3, signed in.
+  - `stack-page` SP-4 and SP-9: the 320 px and short-screen phones use the signed-in session.
+  - `links` 3: the author's link is checked signed in, as 3b, since the link page names the author without a link, as designed.
+- **After those test changes:** `picks` 44/44, `buckets-add` 12/12, `back-sheets` 6/6, `stack-page` 9/9, `links` 10/10.
+- Phone check pending.
+
 PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing the link page at about 77%, scrolling.
 
 
