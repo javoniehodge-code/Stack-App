@@ -158,7 +158,7 @@ await shot(out, "s7-link-page");
   await out.goto(APP + link);
   await out.getByRole("button", { name: /Save these picks to your bucket list/ }).click();
   const r = {};
-  r.asked = await out.getByText("Sign in to save these picks to your bucket list.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  r.asked = await out.getByText("Sign in or create a free account to save these picks to your bucket list.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   const email = `link.${RUN}.b@stack.test`;
   created.push(email);
   await out.getByRole("button", { name: "Continue with email" }).click();
@@ -176,7 +176,7 @@ await shot(out, "s7-link-page");
   r.url = new URL(out.url()).pathname + new URL(out.url()).search;
   await shot(out, "s8-choosing");
   check(
-    "S-8. Signed out, Save these picks to your bucket list asks to sign in (\"Sign in to save these picks to your bucket list.\"); once signed in (email code) the Stack page opens choosing picks (\"Tap picks\"), and the address loses ?choose",
+    "S-8. Signed out, Save these picks to your bucket list asks to sign in or create a free account (\"Sign in or create a free account to save these picks to your bucket list.\"); once a new account is made (email code) the Stack page opens choosing picks (\"Tap picks\"), and the address loses ?choose",
     r.asked && r.choosing && r.stackPage && r.url === link,
     JSON.stringify(r),
   );
@@ -186,7 +186,7 @@ await shot(out, "s7-link-page");
 {
   await pageA.goto(APP + link);
   await pageA.getByRole("button", { name: "Share", exact: true }).first().waitFor({ timeout: 15000 });
-  await pageA.evaluate(({ id, link }) => sessionStorage.setItem("stack-pending-sign-in", JSON.stringify({ path: link, message: "Sign in to save these picks to your bucket list.", resume: `bucketchoose:${id}`, state: null, at: Date.now() })), { id: sid, link });
+  await pageA.evaluate(({ id, link }) => sessionStorage.setItem("stack-pending-sign-in", JSON.stringify({ path: link, message: "Sign in or create a free account to save these picks to your bucket list.", resume: `bucketchoose:${id}`, state: null, at: Date.now() })), { id: sid, link });
   await pageA.goto(APP + link + "?signin=google");
   const choosing = await pageA.getByRole("status").filter({ hasText: "Tap picks" }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   check("S-8b. Back from a Google sign-in started by the bucket-list button, the Stack page opens choosing picks", choosing);

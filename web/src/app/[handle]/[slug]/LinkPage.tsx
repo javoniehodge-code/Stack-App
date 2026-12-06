@@ -28,7 +28,7 @@ export default function LinkPage({ stack }: { stack: Stack }) {
   const label = open ? "Hide comments" : comments.length ? `View ${comments.length} ${comments.length === 1 ? "comment" : "comments"}` : "No comments yet";
 
   const saveToBucket = () =>
-    requireAuth(() => router.replace(`${stackPath(stack)}?choose=picks`), "Sign in to save these picks to your bucket list.", `bucketchoose:${stack.id}`);
+    requireAuth(() => router.replace(`${stackPath(stack)}?choose=picks`), "Sign in or create a free account to save these picks to your bucket list.", `bucketchoose:${stack.id}`);
 
   return (
     <main className={s.page} style={{ background: theme.color }}>

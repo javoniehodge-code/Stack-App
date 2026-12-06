@@ -403,7 +403,7 @@ const pageS = await ctxS.newPage();
 await openStack(pageS);
 ap9.noSave = (await pageS.getByRole("button", { name: "Save", exact: true }).count()) === 0 && (await pageS.locator("div[data-holdable]").count()) === 0;
 await pageS.getByRole("button", { name: /Save these picks to your bucket list/ }).click();
-ap9.ask = await pageS.getByText("Sign in to save these picks to your bucket list.").isVisible().catch(() => false);
+ap9.ask = await pageS.getByText("Sign in or create a free account to save these picks to your bucket list.").isVisible().catch(() => false);
 await shot(pageS, "ap-9-signin");
 const email = `addpick.${RUN}.s@stack.test`;
 created.push(email);
@@ -424,7 +424,7 @@ if (ap9.choosing) {
   ap9.chooser = await pageS.getByRole("dialog", { name: /^Add / }).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
 }
 check(
-  "AP-9. Signed out, the Stack's link has no Save or press-and-hold; \"Save these picks to your bucket list\" asks to sign in (\"Sign in to save these picks to your bucket list.\"); once signed in the Stack opens choosing picks, and a chosen pick goes on to the bucket chooser",
+  "AP-9. Signed out, the Stack's link has no Save or press-and-hold; \"Save these picks to your bucket list\" asks to sign in (\"Sign in or create a free account to save these picks to your bucket list.\"); once signed in the Stack opens choosing picks, and a chosen pick goes on to the bucket chooser",
   ap9.noSave && ap9.ask && ap9.choosing && ap9.chooser,
   JSON.stringify(ap9),
 );

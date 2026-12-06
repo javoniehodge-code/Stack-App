@@ -268,7 +268,7 @@ PR 1, share images and the Images tab (branch `share-images`):
 
 PR 2, the link page (signed out):
 - S-7. The link page shows every pick with its arrow, comments collapsed at the end, then the bucket-list button and "made with stack."
-- S-8. Signed out, the bucket-list button asks the visitor to sign in first, then opens the Stack choosing picks.
+- S-8. Signed out, the bucket-list button asks the visitor to sign in or create a free account ("Sign in or create a free account to save these picks to your bucket list.", owner, Dec 6: the handoff's "Sign in to…" read as existing accounts only), then opens the Stack choosing picks; a new account works the same.
 - S-9. Signed in, opening the same link shows the normal Stack page, not the link page.
 - S-8b. Back from a Google sign-in started by that button, the Stack page opens choosing picks too.
 - S-14. A Stack with no comments says "No comments yet"; a Private or deleted Stack's link keeps today's not-available page.
