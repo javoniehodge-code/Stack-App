@@ -77,6 +77,24 @@ const radiusOf = (v: string, w: number, h: number) => {
 };
 const transparent = (c: string) => !c || c === "transparent" || /rgba\(.*,\s*0\)$/.test(c) || / \/ 0\)$/.test(c);
 
+let measureCtx: CanvasRenderingContext2D | null = null;
+
+/** The nearest box (up to the card) that hides overflow, as its visible left and right edges, and whether it shows
+ *  an ellipsis. */
+function clipOf(el: HTMLElement, root: HTMLElement) {
+  for (let e: HTMLElement | null = el; e && e !== root; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.overflowX === "visible") continue;
+    const r = e.getBoundingClientRect();
+    return {
+      left: r.left + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.paddingLeft) || 0),
+      right: r.right - (parseFloat(cs.borderRightWidth) || 0) - (parseFloat(cs.paddingRight) || 0),
+      ellipsis: cs.textOverflow === "ellipsis",
+    };
+  }
+  return null;
+}
+
 /** Reads the off-screen card: its boxes, every visible character where the browser placed it, and the cut points. */
 export function measureShareCard(root: HTMLElement): Measure {
   const o = root.getBoundingClientRect();
@@ -111,14 +129,41 @@ export function measureShareCard(root: HTMLElement): Measure {
     if (!text.trim()) continue;
     const cs = getComputedStyle(n.parentElement!);
     const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    // A box that hides its overflow (the author's name): only what shows inside it is drawn, and where the browser
+    // ends it with "…", so does the canvas.
+    const clip = clipOf(n.parentElement!, root);
+    const chars: TextOp[] = [];
+    let cut = false;
     for (const g of graphemes.segment(text)) {
       if (!g.segment.trim()) continue;
       range.setStart(n, g.index);
       range.setEnd(n, g.index + g.segment.length);
       const r = range.getClientRects()[0];
       if (!r || !r.width) continue;
-      ops.push({ k: "t", t: g.segment, x: r.left - o.left, y: r.top - o.top, h: r.height, font, color: cs.color });
+      if (clip && (r.right > clip.right + 0.5 || r.left < clip.left - 0.5)) {
+        cut = true;
+        continue;
+      }
+      chars.push({ k: "t", t: g.segment, x: r.left - o.left, y: r.top - o.top, h: r.height, font, color: cs.color });
     }
+    if (cut && clip?.ellipsis) {
+      // Room for the "…": drop characters from the end until it fits inside the box, then put it after the last one.
+      const ctx = (measureCtx ??= document.createElement("canvas").getContext("2d")!);
+      ctx.font = font;
+      const ew = ctx.measureText("…").width;
+      const limit = clip.right - o.left - ew;
+      let w = 0;
+      while (chars.length) {
+        const last = chars[chars.length - 1];
+        ctx.font = font;
+        w = ctx.measureText(last.t).width;
+        if (last.x + w <= limit + 0.5 && last.t.trim()) break;
+        chars.pop();
+      }
+      const last = chars[chars.length - 1];
+      if (last) chars.push({ ...last, t: "…", x: last.x + w });
+    }
+    ops.push(...chars);
   }
 
   const cands = new Set<number>();

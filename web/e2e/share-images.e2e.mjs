@@ -1,6 +1,7 @@
 // Share images and the share sheet (docs/party-mode-build-plan.md › Task 25b, PR 1; checks S-1 to S-6, S-10, S-11):
 // the sheet's Images and Link tabs, the images cut like screenshots of one scrolling card (Mexico City Bars and Etsy
-// Finds from the Dec 6 handoff, project/party-mode/sharing-dec6), the safe zones, the caption and the saved files.
+// Finds from the Dec 6 handoff, project/party-mode/sharing-dec6), the safe zones, the caption and the saved files, and
+// a long name cut with "…" (S-13).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (share.<run>.*@stack.test) and its Stacks, and removes them.
 //
@@ -323,6 +324,93 @@ check(
   [...mex, ...etsy].every((p) => p.last && p.last.kind !== "title"),
   JSON.stringify([...mex, ...etsy].map((p) => p.last?.kind)),
 );
+
+// S-13: a 50-character display name beside a 30-character username. The name is cut with "…" inside its own box, in
+// the preview and the saved PNG alike; nothing of it is drawn over the gap or the username.
+{
+  const LONG = "Bartholomew Alexandria Montgomery-Featherstonehaug";
+  const ctxL = await browser.newContext({ ...phone, acceptDownloads: true });
+  const pl = await ctxL.newPage();
+  const emailL = `share.${RUN}.long@stack.test`;
+  created.push(emailL);
+  await pl.goto(APP + "/profile");
+  await pl.getByRole("button", { name: "Sign in / Create account" }).click();
+  await pl.getByRole("button", { name: "Continue with email" }).click();
+  await pl.getByLabel("Email address").fill(emailL);
+  const after = Date.now() - 1000;
+  await pl.getByRole("button", { name: "Send code" }).click();
+  await pl.getByLabel("6-digit code").fill(await latestCode(emailL, after));
+  await pl.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await pl.getByLabel("Display name").fill(LONG);
+  const longHandle = `long.username_${RUN}`.padEnd(30, "x").slice(0, 30);
+  await pl.getByLabel("Username").fill(longHandle);
+  await pl.getByText("✓ Available").waitFor();
+  await pl.getByRole("button", { name: "Create account", exact: true }).click();
+  await pl.getByRole("dialog").waitFor({ state: "detached" });
+  const uidL = sql(`select id from auth.users where email = '${emailL}'`);
+  const handleL = sql(`select handle from public.profiles where id = '${uidL}'`);
+  // Sign-up takes 40 characters; Edit profile takes 50, saved straight to the profile as here.
+  psql(`update public.profiles set name = '${LONG}' where id = '${uidL}'`, false);
+  const nameL = sql(`select name from public.profiles where id = '${uidL}'`);
+  psql(
+    `insert into public.stacks (author_id, title, slug, sections, status, visibility, line_count, published_at, theme_emoji, theme_color)
+     values ('${uidL}', 'Long names ${RUN}', 'long-names', '${q(JSON.stringify([{ label: null, lines: [pick("One pick", "", ["$$"])] }]))}', 'published', 'public', 1, now(), '🍸', 'oklch(86% 0.13 85)')`,
+    false,
+  );
+  await pl.goto(`${APP}/${handleL}/long-names`);
+  await pl.getByRole("button", { name: "Share", exact: true }).first().click();
+  await pl.locator("[data-end]").first().waitFor({ timeout: 15000 });
+  await pl.waitForTimeout(500);
+  // The name's and the username's boxes in the off-screen card, in page units (content starts at 38, 104 on image 1).
+  const boxes = await pl.evaluate(() => {
+    const root = document.querySelector("[data-share-measure]");
+    const o = root.getBoundingClientRect();
+    const [, name, handle] = root.querySelector("[data-sb] > div").children;
+    const rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - o.left + 38, r: r.right - o.left + 38, t: r.top - o.top + 104, b: r.bottom - o.top + 104 }; };
+    return { name: rel(name), handle: rel(handle), clipped: name.scrollWidth > name.clientWidth };
+  });
+  // Ink in a page-unit box of an image's pixels (anything clearly darker than the card).
+  const inkIn = (src, b) =>
+    pl.evaluate(async ({ src, b }) => {
+      let c;
+      if (src === "preview") {
+        const cv = document.querySelector("[data-end] canvas");
+        c = { k: cv.width / 405, ctx: cv.getContext("2d") };
+      } else {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const cv = document.createElement("canvas");
+        cv.width = img.width;
+        cv.height = img.height;
+        cv.getContext("2d").drawImage(img, 0, 0);
+        c = { k: img.width / 405, ctx: cv.getContext("2d") };
+      }
+      const x = Math.round(b.l * c.k), y = Math.round(b.t * c.k), w = Math.max(1, Math.round((b.r - b.l) * c.k)), h = Math.max(1, Math.round((b.b - b.t) * c.k));
+      const d = c.ctx.getImageData(x, y, w, h).data;
+      let ink = 0;
+      for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) < 200) ink++;
+      return ink;
+    }, { src, b });
+  const gap = { l: boxes.name.r + 1, r: boxes.handle.l - 1, t: Math.min(boxes.name.t, boxes.handle.t), b: Math.max(boxes.name.b, boxes.handle.b) };
+  const nameEnd = { l: boxes.name.r - 12, r: boxes.name.r, t: boxes.name.t, b: boxes.name.b };
+  const look = async (src) => ({ gap: await inkIn(src, gap), ellipsis: await inkIn(src, nameEnd), handle: await inkIn(src, boxes.handle) });
+  const preview = await look("preview");
+  // Before Save, which closes the sheet.
+  if (SHOTS) await pl.locator("[data-end]").first().screenshot({ path: `${SHOTS}/s13-long-name.png` });
+  const dl = pl.waitForEvent("download");
+  await pl.getByRole("dialog", { name: "Share stack" }).getByRole("button", { name: "Save image" }).click();
+  const file = await (await dl).path();
+  const png = await look(`data:image/png;base64,${readFileSync(file).toString("base64")}`);
+  if (SHOTS) writeFileSync(`${SHOTS}/s13-long-name-saved.png`, readFileSync(file));
+  const ok = (x) => x.gap === 0 && x.ellipsis > 0 && x.handle > 0;
+  check(
+    "S-13. A 50-character display name beside a 30-character username: the name ends with \"…\" inside its box and nothing of it is drawn over the gap or the username, in the preview and the saved PNG",
+    nameL.length === 50 && handleL.length === 30 && boxes.clipped && gap.r > gap.l && ok(preview) && ok(png),
+    JSON.stringify({ nameLen: nameL.length, handleLen: handleL.length, clipped: boxes.clipped, gapW: Math.round(gap.r - gap.l), preview, png }),
+  );
+  await ctxL.close();
+}
 
 await browser.close();
 psql(`delete from public.stacks where id in ('${mexId}', '${etsyId}')`, false);
