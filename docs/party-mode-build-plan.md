@@ -284,6 +284,9 @@ PR 2, the link page (signed out):
   - `stack-page` SP-4 and SP-9: the 320 px and short-screen phones use the signed-in session.
   - `links` 3: the author's link is checked signed in, as 3b, since the link page names the author without a link, as designed.
 - **After those test changes:** `picks` 44/44, `buckets-add` 12/12, `back-sheets` 6/6, `stack-page` 9/9, `links` 10/10.
+- **Review fix (Dec 6).** The link page came with every comment: a Stack with 1,003 sent 1,000 of them in its HTML (311,559 bytes), and the API's row limit made the row say "View 1000 comments". Signed out, the page and its metadata now read only `comment_count:comments(count)`. Opening the comments reads them with the cards' page-by-page loader (`fetchComments`) and keeps them, with Try again on failure. Signed in, the Stack page still loads its threads with the Stack. The same Stack's page is now 15,676 bytes and says "View 1003 comments".
+  - New S-15 (1,003 comments): the count, no comment text in the page, no reads before opening, a failed first read then Try again, and all 1,003 shown with the last reachable. It failed on the earlier code (the row said "View 1000 comments") and passes twice. S-7 now waits for the thread.
+  - `share-link-page` 6/6; `links` 10/10, `published` 9/9, `stack-page` 9/9, `feed-actions` 8/8, `picks` 44/44, `buckets-add` 12/12, `share-images` 9/9.
 - Phone check pending.
 
 PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing the link page at about 77%, scrolling.
