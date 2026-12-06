@@ -372,6 +372,58 @@ const uidB = sql(`select id from auth.users where email = '${created[1]}'`);
   );
   psql(`delete from public.blocks where blocker_id = '${uidB}'`, false);
 }
+{
+  // EP-6: a thread longer than the API's row limit (1,000, as on Supabase): the count is exact, every comment comes,
+  // and a post adds one.
+  const hikesTrend = page.locator("[class*=pmTrending]").filter({ hasText: hikes });
+  psql(`insert into public.comments (stack_id, author_id, body, created_at) select '${ids[1]}', '${uidA}', 'Many ' || g || ' ${RUN}', now() - ((2000 - g) || ' seconds')::interval from generate_series(1, 1003) g`, false);
+  const capped = (await (await fetch(`${API}/rest/v1/comments?select=id&stack_id=eq.${ids[1]}`, { headers: { apikey: process.env.ANON_KEY } })).json()).length;
+  await page.goto(APP + "/explore");
+  await hikesTrend.waitFor({ timeout: 10000 });
+  const before = await hikesTrend.locator("[class*=barRow] button").first().getAttribute("aria-label");
+  const sheet = page.getByRole("dialog", { name: "Comments" });
+  await hikesTrend.getByRole("button", { name: "1003 comments", exact: true }).click();
+  await sheet.getByText(`Many 1 ${RUN}`, { exact: true }).waitFor({ timeout: 15000 });
+  const last = await sheet.getByText(`Many 1003 ${RUN}`, { exact: true }).waitFor({ state: "attached", timeout: 15000 }).then(() => true).catch(() => false);
+  const shown = await sheet.locator("[class*=fcComment]").count();
+  await sheet.getByLabel(`Comment on ${hikes}`).fill(`After many ${RUN}`);
+  await page.keyboard.press("Enter");
+  const posted = await sheet.getByText(`After many ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  const after = await hikesTrend.locator("[class*=barRow] button").first().getAttribute("aria-label");
+  check(
+    "EP-6. With 1,003 comments and the API's 1,000-row limit on: the card says 1003 comments, the sheet shows all 1,003 (first and last), and a post makes it 1004",
+    capped === 1000 && before === "1003 comments" && last && shown === 1003 && posted && after === "1004 comments",
+    JSON.stringify({ capped, before, last, shown, posted, after }),
+  );
+}
+{
+  // EP-7: back from Google to reply, the first read of the thread fails; after Try again the reply is still to that
+  // comment, and posting attaches it there.
+  const parentId = sql(`select id from public.comments where stack_id = '${ids[0]}' and body = 'Go early ${RUN}'`);
+  let failed = 0;
+  await page.route(`**/rest/v1/comments?**stack_id=eq.${ids[0]}**`, (r) => (r.request().method() === "GET" && failed++ === 0 ? r.fulfill({ status: 500, body: "{}" }) : r.continue()));
+  await page.goto(APP + "/explore");
+  await trend.waitFor({ timeout: 10000 });
+  await page.evaluate(({ id, cid }) => sessionStorage.setItem("stack-pending-sign-in", JSON.stringify({ path: "/explore", message: "Sign in to reply.", resume: `comment:${id}:${cid}`, state: { draft: "" }, at: Date.now() })), { id: ids[0], cid: parentId });
+  await page.goto(APP + "/explore?signin=google");
+  const sheet = page.getByRole("dialog", { name: "Comments" });
+  const out = {};
+  out.failedShown = await sheet.getByText("Couldn't load comments").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  await sheet.getByRole("button", { name: "Try again" }).click();
+  await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 }).catch(() => {});
+  out.replying = await sheet.getByLabel(`Reply to @${handleA}`).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  if (out.replying) {
+    await sheet.getByLabel(`Reply to @${handleA}`).fill(`Resumed reply ${RUN}`);
+    await page.keyboard.press("Enter");
+    await sheet.getByText(`Resumed reply ${RUN}`).waitFor({ timeout: 8000 }).catch(() => {});
+  }
+  out.parent = sql(`select coalesce(parent_id::text, 'none') from public.comments where body = 'Resumed reply ${RUN}'`) === parentId;
+  out.reads = failed;
+  await page.unroute(`**/rest/v1/comments?**stack_id=eq.${ids[0]}**`);
+  check("EP-7. Back from Google to reply, a failed first read keeps the reply: after Try again it's \"Reply to @…\" and the post is a reply to that comment", out.failedShown && out.replying && out.parent, JSON.stringify(out));
+}
 
 // 15. Back while a category is still loading: Explore stays open after the slow request finishes.
 await page.goto(APP + "/explore");

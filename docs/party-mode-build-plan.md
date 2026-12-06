@@ -74,6 +74,8 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 - EP-3. A Trending card reads its comments on the first 💬 only (none at page load; closing and opening again reads nothing more); posting and replying still work.
 - EP-4. Signed out, 💬 shows the comments and Post asks to sign in.
 - EP-5. The first Explore response with a Trending Stack of 300 comments, before and after (recorded below).
+- EP-6. A thread longer than the API's row limit (1,000 on Supabase; the test API runs with it): the card's count is exact, every comment comes, and a post adds one.
+- EP-7. Back from Google to reply, if the first read of the thread fails, Try again keeps the reply to that comment and the post attaches to it.
 
 **Status: built Dec 6 (branch `explore-perf`, no database change).** Trending reads `comments(count)` (the same access rules as the threads, so blocks are respected; `stacks.comments_count` isn't, it counts everyone), and a card reads its thread on the first 💬 and keeps it while on screen. EP-5, signed out, a Trending Stack with 300 comments: `/explore` 189,816 → 35,317 bytes (35,275 without that Stack); `/explore?cat=Food & Drink` 175,359 → 16,173; `/explore?q=perf` 333,248 → 174,362 (the rest is the search results' own threads, which feed cards still preload). `explore.e2e.mjs` 29/29 (EP-1 to EP-4; EP-1 and EP-3 failed on the earlier code, EP-2 and EP-4 guard what stays the same; TR-3 now waits for the thread to load); `cards` 21/21, `feed-actions` 8/8, `back-sheets` 6/6.
 

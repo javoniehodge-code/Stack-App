@@ -16,6 +16,8 @@ The binaries came from the official Docker Hub images, checked against their lay
 
 Use production's PostgREST version: 14.5 (Nov 30; read it with `select application_name from pg_stat_activity where application_name ilike 'postgrest%';`). Versions differ in how they treat errors: 13.0.4 and 14.5 retry a function's `40001` (serialization failure) without answering, and 16.6 returns it. This is why the editor's conflict refusal uses `PT409` (see `docs/edit-conflict-release.md`). If Docker Hub refuses with its pull rate limit, Google's mirror of it (`mirror.gcr.io`) serves the same images; check each layer against its digest.
 
+Run PostgREST with `PGRST_DB_MAX_ROWS=1000`, Supabase's default API row limit (Dec 6): `explore.e2e.mjs` EP-6 checks that a thread longer than it still comes complete, and refuses to pass if the limit isn't on.
+
 `reconcile-guard.test.mjs` also needs the test Postgres to listen on `127.0.0.1` (its TCP case) and an empty, unmarked `stack_test_r3` database (`UNMARKED_DB`).
 
 Auth settings matched `supabase/config.toml`:

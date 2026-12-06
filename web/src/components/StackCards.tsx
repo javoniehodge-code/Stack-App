@@ -267,6 +267,10 @@ function useCardComments(stack: Stack) {
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
   const [comments, setComments] = useState<Comment[] | null>(stack.comments ?? null);
+  // How many the viewer may see: the count the card came with, then the exact count once read, plus their own posts.
+  const [total, setTotal] = useState(stack.comments?.length ?? stack.comment_count ?? 0);
+  // A reply to start once the comments are read (back from Google), kept until a read succeeds.
+  const pendingReply = useRef<string | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "failed" | null>(null);
   const loading = useRef<Promise<Comment[] | null> | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -280,15 +284,20 @@ function useCardComments(stack: Stack) {
     if (comments) return Promise.resolve(comments);
     if (!loading.current) {
       setLoadState("loading");
-      loading.current = fetchComments(createClient(), stack.id).then((list) => {
-        if (!list) {
+      loading.current = fetchComments(createClient(), stack.id).then((read) => {
+        if (!read) {
           loading.current = null;
           setLoadState("failed");
           return null;
         }
-        setComments(list);
+        setComments(read.comments);
+        setTotal(read.total);
         setLoadState(null);
-        return list;
+        const replyId = pendingReply.current;
+        pendingReply.current = null;
+        const c = replyId ? read.comments.find((x) => x.id === replyId) : null;
+        if (c) beginReply(c);
+        return read.comments;
       });
     }
     return loading.current;
@@ -302,17 +311,19 @@ function useCardComments(stack: Stack) {
   };
 
   // Back from a Google sign-in started by commenting or replying: the sheet opens again with what was typed, and a
-  // reply is started on the same comment (once the comments are read).
+  // reply is started on the same comment once the comments are read (after Try again, if the first read fails).
   useResume(
     `comment:${stack.id}`,
     (commentId, state) => {
       setSheet(true);
       const typed = (state as { draft?: unknown } | null)?.draft;
       if (typeof typed === "string") setDraft(typed);
-      void ensureLoaded().then((list) => {
-        const c = commentId ? list?.find((x) => x.id === commentId) : null;
-        if (c) beginReply(c);
-      });
+      const c = commentId && comments ? comments.find((x) => x.id === commentId) : null;
+      if (c) beginReply(c);
+      else {
+        pendingReply.current = commentId || null;
+        void ensureLoaded();
+      }
     },
     () => ({ draft }),
   );
@@ -329,13 +340,14 @@ function useCardComments(stack: Stack) {
       return false;
     }
     setComments((c) => [...(c ?? []), { ...data, author: { handle: viewer.handle } }]);
+    setTotal((n) => n + 1);
     setDraft("");
     setReplyTo(null);
     return true;
   }
 
   const bar = {
-    count: comments ? comments.length : (stack.comment_count ?? 0),
+    count: total,
     onOpen: () => {
       setSheet(true);
       void ensureLoaded();
