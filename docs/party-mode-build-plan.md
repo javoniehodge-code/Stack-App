@@ -264,6 +264,7 @@ PR 1, share images and the Images tab (branch `share-images`):
 - **Older tests updated for the new sheet.** The address and its Copy are on the Link tab, and Copy leaves the sheet open as designed: `published` 9/9 and `stack-page` 9/9. Also `back-sheets` 6/6, `feed-actions` 8/8 (S-12, FA-9), `profile-hold` 9/9, `page-scroll` 4/4, `finalize-preview` 12/12, `cards` 21/21, `share-update` 4/4, `profile-menu` 17/17.
 - **Close behaviour.** Tapping the dark space beside the images or around the tabs still closes the sheet.
 - **Owner's phone check passed (Dec 6).** Add to bio was then removed from the Link tab (S-1 checks it's gone).
+- **Review fix (Dec 6).** The author's name is cut with "…" by the browser, but the canvas drew all of its letters, including the hidden ones, over the gap and the username. Text in a box that hides its overflow is now drawn only where it shows, ending with "…" where the browser puts one. New S-13 (a 50-character display name beside a 30-character username, checked in the preview and the saved PNG) failed on the earlier code (name letters in the gap and over the username) and passes now. `share-images` 9/9 twice; `published` 9/9, `stack-page` 9/9.
 
 PR 2, the link page (signed out):
 - S-7. The link page shows every pick with its arrow, comments collapsed at the end, then the bucket-list button and "made with stack."
