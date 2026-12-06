@@ -1,6 +1,6 @@
 // Buckets, PR 4 (docs/party-mode-build-plan.md › Phase 4, checks HM-1 to HM-7): Home's bucket list. The usual
 // wordmark and no done button (owner, Dec 5), "✅ Bucket list" with its counts and progress bar, one sideways row of
-// tiles with New bucket last, the how-to box with no buckets, the counts after ticking on a bucket page, "Stacks" with
+// tiles with New bucket last, the ＋ New bucket square with how it works when there are none, the counts after ticking on a bucket page, "Stacks" with
 // the For you | Following toggle, nothing of it signed out, and nothing of another account's after switching (HM-9).
 // (HM-4, the done history, was dropped with the button.)
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -188,16 +188,28 @@ check(
   JSON.stringify(hm6),
 );
 
-// ── HM-3: no buckets and nothing done: the how-to box. ──
+// ── HM-3: no buckets and nothing done: the small ＋ New bucket square with how it works beside it (owner, Dec 6). ──
 const ctxV = await browser.newContext(phone);
 const pageV = await ctxV.newPage();
 await signUp(pageV, "v", "Visit V");
 await home(pageV);
 const hm3 = await view(pageV);
 await shot(pageV, "hm-3-empty");
+{
+  const newBtn = pageV.getByRole("list", { name: "Your buckets" }).getByRole("button", { name: "New bucket" });
+  const tile = await newBtn.boundingBox();
+  const text = await pageV.getByText(/^Open a Stack and tap/).boundingBox();
+  hm3.square = tile && Math.round(tile.width) === 112 && Math.round(tile.height) === 112;
+  hm3.beside = !!tile && !!text && text.x >= tile.x + tile.width && text.y < tile.y + tile.height && text.y + text.height > tile.y;
+  hm3.dashedBox = await pageV.locator("[class*=howTo]").count();
+  await newBtn.click();
+  hm3.opens = await pageV.locator("[role=dialog][aria-labelledby=bucket-sheet-title]").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await pageV.keyboard.press("Escape");
+  await pageV.locator("[role=dialog][aria-labelledby=bucket-sheet-title]").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+}
 check(
-  "HM-3. No buckets and nothing done: \"✅ Bucket list\", \"0 to do · 0 done\", no bar, and the dashed how-to box instead of tiles",
-  hm3.title === 1 && hm3.counts === "0 to do · 0 done" && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 0,
+  "HM-3. No buckets and nothing done: \"✅ Bucket list\", \"0 to do · 0 done\", no bar, no tiles and no dashed box; just the 112 px ＋ New bucket square with how it works beside it, and the square opens New bucket",
+  hm3.title === 1 && hm3.counts === "0 to do · 0 done" && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 1 && hm3.square && hm3.beside && hm3.dashedBox === 0 && hm3.opens,
   JSON.stringify(hm3),
 );
 
