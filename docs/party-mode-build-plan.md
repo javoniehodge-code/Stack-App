@@ -195,7 +195,7 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 - IN-7. No Messages tab: messages are Task 20, not built.
 - IN-8. Owner's phone check on the preview.
 
-**Status: built Dec 6 (branch `party-inbox-auth`, styling only, no database change).** IN-1 to IN-7 checked on screenshots at 390 px; `profile-menu` 17/17, `profile-tabs` 47/47, `cards` 21/21, `settings-panels` 14/14, `sign-in` 79/79. Phone check (IN-8) pending.
+**Status: built Dec 6 (branch `party-inbox-auth`, styling only, no database change).** IN-1 to IN-7 checked on screenshots at 390 px; `profile-menu` 17/17, `profile-tabs` 47/47, `cards` 21/21, `settings-panels` 14/14, `sign-in` 79/79. Owner's phone check (IN-8) passed Dec 6.
 
 **19. Asks — retired Nov 30 (Profile v2 Q1).** Do not build Ask records, AskCard, Ask sheet, Past asks, answering entry points, private-answer warning, ask Activity or answer-notification settings. Verify their absence in Profile v2 P13 and retire any implementation that has landed since the integration trace.
 
