@@ -1,4 +1,4 @@
-// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14 to S-18): what someone who
+// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14 to S-21): what someone who
 // isn't signed in sees at a Stack's link (Dec 6 sharing handoff § 5, project/party-mode/sharing-dec6): the Stack fully
 // expanded with link arrows and its comments collapsed, then "Save these picks to your bucket list" (sign in, then
 // choosing picks) and "made with stack."; signed in, the normal Stack page.
@@ -244,6 +244,41 @@ await shot(out, "s7-link-page");
   check("S-8b. Back from a Google sign-in started by the bucket-list button, the Stack page opens choosing picks", choosing);
 }
 
+// S-19, S-20 (owner, Dec 7): signed out, the author (avatar, name, @handle) links to their profile, and "made with
+// stack." to the feed. A fresh signed-out browser (the one above signed in for S-8b).
+{
+  const r = {};
+  const ctxFresh = await browser.newContext(phone);
+  const out = await ctxFresh.newPage();
+  await out.goto(APP + link);
+  await out.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 });
+  r.linkPage = (await out.getByText("made with stack.").count()) === 1;
+  const author = out.locator("main article a", { hasText: "Renata Díaz" });
+  r.authorHref = (await author.count()) === 1 ? await author.getAttribute("href") : null;
+  r.authorHolds = r.authorHref ? (await author.innerText()).replace(/\s+/g, " ").includes(`@${handle}`) : false;
+  if (r.authorHref) {
+    await author.click();
+    await out.waitForURL((u) => u.pathname === `/${handle}`, { timeout: 10000 }).catch(() => {});
+    r.profile = new URL(out.url()).pathname === `/${handle}` && (await out.getByRole("tablist", { name: "Profile" }).waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
+    await out.goto(APP + link);
+    await out.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 });
+  }
+  check(
+    "S-19. Signed out, the link page's author (avatar, name and @handle) is a link to /{username}, which opens their profile",
+    r.linkPage && r.authorHref === `/${handle}` && r.authorHolds && r.profile,
+    JSON.stringify(r),
+  );
+  const made = out.getByRole("link", { name: "made with stack." });
+  const m = { href: (await made.count()) === 1 ? await made.getAttribute("href") : null };
+  if (m.href) {
+    await made.click();
+    await out.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+    m.feed = new URL(out.url()).pathname === "/" && (await out.getByRole("tablist", { name: "Feed" }).waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
+  }
+  check("S-20. \"made with stack.\" is a link to the feed (/), which opens signed out", m.href === "/" && m.feed, JSON.stringify(m));
+  await ctxFresh.close();
+}
+
 // S-16, S-17: the share sheet's Link tab previews the link page in a browser frame, signed in too (PR 3).
 {
   const r = {};
@@ -258,6 +293,8 @@ await shot(out, "s7-link-page");
   const frame = pageA.frameLocator('iframe[title="Link page preview"]');
   r.page = await frame.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   r.made = await frame.getByText("made with stack.").count();
+  // S-21: in the preview neither the author nor "made with stack." is a link (the preview stays put).
+  const s21 = { links: await frame.locator("main a").evaluateAll((as) => as.filter((x) => !x.target).map((x) => x.getAttribute("href"))) };
   r.bar = (await pageA.locator("[class*=browserBar]").innerText()).replace(/\s+/g, " ").trim();
   r.src = await frameEl.getAttribute("src");
   r.scale = await frameEl.evaluate((el) => getComputedStyle(el).transform);
@@ -276,6 +313,7 @@ await shot(out, "s7-link-page");
     r.page && r.made === 1 && r.bar === `🔒 ${new URL(APP).host}${link}` && r.src === `${link}?preview=link` && /matrix\(0\.77, 0, 0, 0\.77/.test(r.scale) && r.scrolls && r.controls,
     JSON.stringify(r),
   );
+  check("S-21. In the Link tab's preview neither the author nor \"made with stack.\" is a link", s21.links.length === 0, JSON.stringify(s21));
   const s17 = {};
   await frame.getByRole("button", { name: /Save these picks to your bucket list/ }).click({ force: true });
   await pageA.waitForTimeout(800);

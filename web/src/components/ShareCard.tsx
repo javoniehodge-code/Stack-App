@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { initials, linkDomain, richParts, tagInfo, type FlatLine } from "@/lib/format";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
@@ -9,16 +10,28 @@ import sc from "./ShareCard.module.css";
  * pick, data-titled on a pick that starts a section, data-nocut on section titles, data-pill on tags.
  */
 
-/** The author (no Follow), the title and the description. `heading`: the title as the page's h1. */
-export function CardIntro({ stack, block, heading }: { stack: Stack; block?: boolean; heading?: boolean }) {
+/**
+ * The author (no Follow), the title and the description. `heading`: the title as the page's h1. `authorHref`: the
+ * author is a link there (the link page: their profile, owner Dec 7; never on the images).
+ */
+export function CardIntro({ stack, block, heading, authorHref }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string }) {
   const Title = heading ? "h1" : "div";
+  const who = (
+    <>
+      <span className={sc.mAvatar}>{initials(stack.author.name)}</span>
+      <span className={sc.mName}>{stack.author.name}</span>
+      <span className={sc.mHandle}>@{stack.author.handle}</span>
+    </>
+  );
   return (
     <div data-sb={block ? "" : undefined} className={sc.mIntro}>
-      <div className={sc.mAuthor}>
-        <span className={sc.mAvatar}>{initials(stack.author.name)}</span>
-        <span className={sc.mName}>{stack.author.name}</span>
-        <span className={sc.mHandle}>@{stack.author.handle}</span>
-      </div>
+      {authorHref ? (
+        <Link href={authorHref} className={`${sc.mAuthor} ${sc.mAuthorLink}`}>
+          {who}
+        </Link>
+      ) : (
+        <div className={sc.mAuthor}>{who}</div>
+      )}
       <Title className={sc.mTitle}>{stack.title}</Title>
       {stack.description && (heading ? <p className={sc.mDesc}>{stack.description}</p> : <div className={sc.mDesc}>{stack.description}</div>)}
     </div>

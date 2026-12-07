@@ -344,6 +344,14 @@ PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing t
 
 **Full set on main (Dec 7, at 877ee55, all three sharing PRs #121, #122/#123 and #124):** 57 suites, all passed.
 
+Link page links (owner, Dec 7, the question left from PR 2): the author's name links to their profile, and the "made with stack." mark to Stack's feed. Checks:
+- S-19. Signed out, the link page's author (avatar, name and @handle) is a link to `/{username}`, which opens their profile.
+- S-20. "made with stack." is a link to the feed (`/`), which opens it signed out.
+- S-21. In the share sheet's Link tab preview neither is a link (the preview stays put, as the bucket-list button does), and the share images are unchanged (no underline or link styling; S-1 to S-6 still pass).
+- S-22. Owner's phone check on the preview.
+
+**Status: built Dec 7 (branch `link-page-links`, no database change).** The link page's author row is a link to their profile (`CardIntro`'s `authorHref`, only on the link page, so the share images are unchanged), and "made with stack." a link to the feed; both look as before. In the share sheet's preview neither is a link. `share-link-page.e2e.mjs` 12/12 (S-19 and S-20 failed on the earlier code; S-21 guards the preview); `share-images` 9/9, `links` 10/10. Phone check (S-22) pending.
+
 
 ## Phase 6 · Release checks
 

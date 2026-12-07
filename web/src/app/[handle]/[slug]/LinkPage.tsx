@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AppProviders";
@@ -8,7 +9,7 @@ import sc from "@/components/ShareCard.module.css";
 import { fetchComments } from "@/lib/comments";
 import { flatten, stackTheme, timeAgo } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
-import { stackPath } from "@/lib/links";
+import { profilePath, stackPath } from "@/lib/links";
 import type { Comment, Stack } from "@/lib/types";
 import s from "./LinkPage.module.css";
 
@@ -88,7 +89,9 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           {stack.published_at && <span className={s.ago}>{timeAgo(stack.published_at)}</span>}
         </div>
         <div className={`${s.body} ${sc.text}`}>
-          <CardIntro stack={stack} heading />
+          {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
+              preview, which stays put. */}
+          <CardIntro stack={stack} heading authorHref={preview ? undefined : profilePath(stack.author.handle)} />
           <CardPicks lines={lines} arrows />
         </div>
         <div className={s.comments}>
@@ -139,9 +142,15 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         <span className={s.ctaTitle}>🪣 Save these picks to your bucket list</span>
         <span className={s.ctaSub}>Free on stack · check them off as you go</span>
       </button>
-      <div className={s.madeWith}>
-        made with stack<span className={s.dot}>.</span>
-      </div>
+      {preview ? (
+        <div className={s.madeWith}>
+          made with stack<span className={s.dot}>.</span>
+        </div>
+      ) : (
+        <Link href="/" className={s.madeWith}>
+          made with stack<span className={s.dot}>.</span>
+        </Link>
+      )}
     </main>
   );
 }
