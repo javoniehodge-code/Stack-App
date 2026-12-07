@@ -41,6 +41,7 @@ export function ThemedStack({
   pickProps,
   marked,
   select,
+  reader,
 }: {
   emoji: string;
   color: string;
@@ -62,22 +63,31 @@ export function ThemedStack({
   marked?: (ln: ViewLine) => boolean;
   /** Select mode: every pick gets a round checkbox, tapping it ticks it (pink), and the bar stays put. */
   select?: { selected: Set<string>; toggle: (id: string) => void };
+  /** One of several Stacks on the page (Task 9b): the reader sets the page's colour, the wallpaper stays inside this
+   * Stack, and the bar's "top" is this Stack's own top. */
+  reader?: boolean;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   const n = all.length;
   // The action bar follows your scroll out of the way and back (Dec 4; the setting is in useBarHide).
   const dockRef = useRef<HTMLDivElement>(null);
   // The Stack's colour to every edge of the screen, browser toolbars included (not in Finalize's preview).
-  usePageColor(preview ? null : color);
+  usePageColor(preview || reader ? null : color);
+  const screenRef = useRef<HTMLDivElement>(null);
   // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
   const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
-  useBarHide(!!footer && !!atBottom && !preview && !select, dockRef);
+  useBarHide(!!footer && !!atBottom && !preview && !select, dockRef, reader ? screenRef : undefined);
+  const wall = (
+    <div className={t.pmWallLong} aria-hidden>
+      {Array(240).fill(emoji).join("")}
+    </div>
+  );
 
   return (
-    <div className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined}>
-      <div className={t.pmWallLong} aria-hidden>
-        {Array(240).fill(emoji).join("")}
-      </div>
+    <div ref={screenRef} className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined} data-reader={reader || undefined}>
+      {/* In the reader the wallpaper stays put on screen only while this Stack is there (sticky in a track as tall as
+          the Stack), not behind the others. */}
+      {reader ? <div className={t.pmWallTrack}>{wall}</div> : wall}
       <div className={t.pmTop}>{top}</div>
       <div className={t.pmCardWrap}>
         <article className={t.pmCard}>

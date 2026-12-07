@@ -87,6 +87,8 @@ Checks:
 - PS-12. Nothing scrolls sideways at 320 px, and the bar's slide-away and dock (SP-5, SP-9) still hold on each Stack.
 - PS-13. Owner's phone check on the preview.
 
+**Status: built Dec 7 (branch `profile-scroll`, no database change).** A Stack opened from a profile tab (yours: Stacks with its list, Saved, Reposts; anyone's: Stacks) carries the tab's list in memory, so a reload or any other way in gets the single page. The Stack page keeps the opened Stack where it was and adds the next Stack after its end and the one before above its top, reading them with counts only (their comments load when opened); a Stack ends with its card, so a short one's next follows straight on. Only the Stack on screen and its neighbours stay on the page, and one above is added or taken away only once the page is still, with the page moved by as much so nothing jumps. `profile-scroll.e2e.mjs` 13/13 (PS-1 to PS-12; it caught a scroll that ends in the frame it starts leaving the Stack above off the page).
+
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
@@ -329,6 +331,8 @@ PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing t
 - S-18. The preview (?preview=link) comes with only the visible comment count even when the person sharing is signed in; the thread loads when it's opened there (with 1,003 comments: "View 1003 comments", no comment text before opening, comment 1,003 reachable after).
 
 **Status: PR 3 built Dec 6 (branch `share-link-preview`, no database change).** The Link tab frames `/{handle}/{slug}?preview=link`, which renders the link page for anyone (signed in too), with an inert bucket-list button, in a 300 px browser frame at 77% (the page at 390 px). S-17 found that after a tap inside the preview Escape stayed in the frame; the preview now hands Escape to the sheet. `share-link-page` 8/8 (S-16, S-17 new), `share-images` 9/9, `published` 9/9, `stack-page` 9/9, `back-sheets` 6/6. **Review fix (Dec 6):** signed in, `?preview=link` still loaded every comment thread with the page, so with 1,003 comments it sent 1,000 and said "View 1000 comments". It now asks for only the count, signed in or not, and the thread loads when opened there. New S-18 (the 1,003-comment Stack, previewed signed in: "View 1003 comments", no comment text in the page, no reads before opening, comment 1,003 reachable after) failed on the earlier code and passes twice; `share-link-page` 9/9. Phone check pending.
+
+**Full set on main (Dec 7, at 877ee55, all three sharing PRs #121, #122/#123 and #124):** 57 suites, all passed.
 
 
 ## Phase 6 · Release checks
