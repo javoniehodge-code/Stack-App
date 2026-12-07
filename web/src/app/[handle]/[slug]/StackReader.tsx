@@ -17,8 +17,14 @@ import r from "./StackReader.module.css";
  * last on the page. */
 type Model = { seq: ReaderSequence; ids: string[]; loaded: Map<string, Stack>; active: string; lo: string; hi: string };
 
-// Within this many Stacks of the one on screen, the next ones are read ahead.
+// Within this many Stacks of those on the page, the next ones are read ahead.
 const READ_AHEAD = 2;
+// Which Stacks are on the page, in screens from what's on screen (owner, Dec 7: "it glitches"; a Stack you could still
+// see was taken away when several short ones shared the screen). The next Stack comes on while less than KEEP screens
+// of page are left past either edge; one goes only once it's more than DROP screens out of sight, so taking it away
+// never moves what's on screen or shortens the page under you.
+const KEEP = 0.75;
+const DROP = 1.75;
 // The line on screen that decides which Stack is "on screen": a little above the middle.
 const FOCUS = 0.45;
 // No scroll for this long counts as stopped (where the browser has no scrollend event).
@@ -26,8 +32,8 @@ const STOP_MS = 160;
 
 /**
  * The Stack page, and from a profile, the Stacks around it (Task 9b, owner Dec 7): scrolling past the end goes on into
- * the next Stack of the tab it was opened from, and up past the top into the one before. Only the Stack on screen and
- * its neighbours are on the page; the next ones are read as you near them (with comment counts only). Opened any other
+ * the next Stack of the tab it was opened from, and up past the top into the one before. Only the Stacks within a screen
+ * or two of what's on screen are on the page; the next ones are read as you near them (with comment counts only). Opened any other
  * way, or reloaded, it's the single Stack page.
  */
 export default function StackReader({
@@ -63,18 +69,31 @@ export default function StackReader({
     return el ? el.getBoundingClientRect().top + window.scrollY : null;
   };
 
-  // Which Stacks are on the page: the one on screen and its neighbours (those read). One above is added or taken away
-  // only while the page is still (`idle`): changing what's above during a fling would stop it on a phone.
+  // Which Stacks are on the page: those within a screen or two of what's on screen (KEEP, DROP), one step at a time
+  // each side (a Stack just added is measured before the next). Below can change at any time; above only while the
+  // page is still (`idle`), since changing what's above during a fling would stop it on a phone. True if it changed.
   const arrange = (m: Model, idle: boolean) => {
-    const i = m.ids.indexOf(m.active);
-    if (i < 0) return;
-    const has = (k: number) => k >= 0 && k < m.ids.length && !!stackOf(m, m.ids[k]);
-    const hi = has(i + 1) ? i + 1 : i;
-    const cur = m.ids.indexOf(m.lo);
-    const lo = idle ? (has(i - 1) ? i - 1 : i) : cur >= 0 && cur <= i ? cur : i;
+    const n = m.ids.length;
+    let lo = m.ids.indexOf(m.lo);
+    let hi = m.ids.indexOf(m.hi);
+    if (lo < 0 || hi < 0 || hi < lo) lo = hi = Math.max(0, m.ids.indexOf(m.active));
+    const has = (k: number) => k >= 0 && k < n && !!stackOf(m, m.ids[k]);
+    const box = (k: number) => sections.current.get(m.ids[k])?.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const before = `${m.lo}:${m.hi}`;
+    const last = box(hi);
+    if (last && last.bottom < vh * (1 + KEEP) && has(hi + 1)) hi++;
+    else if (last && hi > lo && last.top > vh * (1 + DROP)) hi--;
+    if (idle) {
+      const first = box(lo);
+      if (first && first.top > -vh * KEEP && has(lo - 1)) lo--;
+      else if (first && lo < hi && first.bottom < -vh * DROP) lo++;
+    }
     m.lo = m.ids[lo];
     m.hi = m.ids[hi];
+    return `${m.lo}:${m.hi}` !== before;
   };
+  const still = () => !busy.current.scrolling && !busy.current.touching;
 
   const commit = (keepPlace = true) => {
     const m = model.current;
@@ -89,8 +108,8 @@ export default function StackReader({
   const readAhead = () => {
     const m = model.current;
     if (!m) return;
-    const i = m.ids.indexOf(m.active);
-    const want = m.ids.slice(Math.max(0, i - READ_AHEAD), i + READ_AHEAD + 1).filter((id) => !stackOf(m, id) && !reading.current.has(id));
+    const lo = Math.max(0, m.ids.indexOf(m.lo)), hi = Math.max(0, m.ids.indexOf(m.hi));
+    const want = m.ids.slice(Math.max(0, lo - READ_AHEAD), hi + READ_AHEAD + 1).filter((id) => !stackOf(m, id) && !reading.current.has(id));
     if (!want.length) return;
     want.forEach((id) => reading.current.add(id));
     fetchStacksByIds(createClient(), viewer?.id ?? null, want).then(
@@ -100,8 +119,8 @@ export default function StackReader({
         if (now !== m) return;
         for (const st of got) m.loaded.set(st.id, st);
         const gone = new Set(want.filter((id) => !got.some((st) => st.id === id)));
-        if (gone.size) m.ids = m.ids.filter((id) => !gone.has(id) || id === m.active);
-        arrange(m, !busy.current.scrolling && !busy.current.touching);
+        if (gone.size) m.ids = m.ids.filter((id) => !gone.has(id) || id === m.active || id === m.lo || id === m.hi);
+        arrange(m, still());
         commit();
       },
       // Couldn't read them: tried again when the Stack on screen changes.
@@ -126,12 +145,23 @@ export default function StackReader({
   }, [opened.id]);
 
   // A Stack added or taken away above the one on screen: the page scrolls by as much, so what you're reading stays put.
+  // Then, measured with it, the next step (a Stack added is measured before another comes on).
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
-    if (!a) return;
-    const now = absTop(a.id);
-    if (now !== null && Math.abs(now - a.at) > 0.5) window.scrollBy(0, now - a.at);
+    if (a) {
+      const now = absTop(a.id);
+      if (now !== null && Math.abs(now - a.at) > 0.5) window.scrollBy(0, now - a.at);
+    }
+    if (!snap) return;
+    const f = requestAnimationFrame(() => {
+      const m = model.current;
+      if (m && arrange(m, still())) commit();
+      readAhead();
+    });
+    return () => cancelAnimationFrame(f);
+    // Each change of what's on the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap]);
 
   // Following the scroll: which Stack is on screen, and when the page is still.
@@ -152,10 +182,10 @@ export default function StackReader({
       }
       const end = endCard.current?.getBoundingClientRect();
       if (!found && end && end.top <= y) found = m.hi;
-      if (!found || found === m.active) return;
-      m.active = found;
-      arrange(m, false);
-      commit();
+      const moved = !!found && found !== m.active;
+      if (found) m.active = found;
+      // Below changes as you go; what's above waits for the page to be still.
+      if (arrange(m, false) || moved) commit();
       readAhead();
     };
     // Stopped: first which Stack it stopped on (a jump can end in the frame it starts), then the one above it.
@@ -164,9 +194,7 @@ export default function StackReader({
       detect();
       const m = model.current;
       if (!m || busy.current.touching) return;
-      const before = `${m.lo}:${m.hi}`;
-      arrange(m, true);
-      if (`${m.lo}:${m.hi}` !== before) commit();
+      if (arrange(m, true)) commit();
     };
     const onFrame = () => {
       frame = 0;

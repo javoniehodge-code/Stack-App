@@ -343,9 +343,45 @@ check(
   { visited: visited.length, histStart, atT12: atT12.hist, backAt, t12InView },
 );
 check(
-  "PS-10. Of 30 Stacks, at most 4 are on the page at once (3 when still), and the next ones are read with comment counts only",
-  most <= 4 && atT12.stacks.length <= 3 && countOnly,
+  "PS-10. Of 30 Stacks, only those within about two screens of what's on screen are on the page (at most 9 of these short ones), and the next ones are read with comment counts only",
+  most <= 9 && atT12.stacks.length <= 9 && countOnly,
   { most, still: atT12.stacks, requests: bodies.length, countOnly },
+);
+
+// PS-14 (owner, Dec 7: "it glitches", the page jumped): scrolling through short Stacks (several on screen at once) in
+// steps, down then up, with pauses (the page still), what's on screen moves by exactly the scroll each time: never a
+// jump from a Stack being added or taken away, and the page never cut short under you.
+async function jumps(pg, dy, steps) {
+  const out = [];
+  for (let k = 0; k < steps; k++) {
+    const before = await pg.evaluate(() => {
+      const h = [...document.querySelectorAll("[data-reader-stack] h1")].find((x) => {
+        const b = x.getBoundingClientRect();
+        return b.top > 40 && b.bottom < window.innerHeight - 40;
+      });
+      return h ? { t: h.textContent, top: h.getBoundingClientRect().top, y: window.scrollY } : null;
+    });
+    await pg.mouse.wheel(0, dy);
+    await settle(pg, 450);
+    const after = await pg.evaluate((t) => {
+      const h = [...document.querySelectorAll("[data-reader-stack] h1")].find((x) => x.textContent === t);
+      return h ? h.getBoundingClientRect().top : null;
+    }, before?.t);
+    const moved = before && after !== null ? Math.round(before.top - after) : null;
+    // Moved by the scroll, or less only where the page truly ends (the first Stack's top, or the end card's bottom).
+    const atEdge = await pg.evaluate(() => window.scrollY <= 0 || window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
+    if (before && (after === null || (Math.abs(moved - dy) > 2 && !atEdge))) out.push({ k, t: before.t?.replace(/ \S+$/, ""), moved, dy });
+  }
+  return out;
+}
+await openTile(page, `/${handleO3}`, "T10");
+await page.mouse.move(195, 420);
+const downJumps = await jumps(page, 300, 30);
+const upJumps = await jumps(page, -300, 30);
+check(
+  "PS-14. Through short Stacks, down then up in steps with pauses, what's on screen moves by exactly the scroll every time (no jump)",
+  downJumps.length === 0 && upJumps.length === 0,
+  { downJumps, upJumps },
 );
 
 // PS-7: after the last Stack, the end card and Back to profile; nothing above the first.
