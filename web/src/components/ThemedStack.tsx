@@ -42,6 +42,7 @@ export function ThemedStack({
   marked,
   select,
   reader,
+  after,
 }: {
   emoji: string;
   color: string;
@@ -66,6 +67,8 @@ export function ThemedStack({
   /** One of several Stacks on the page (Task 9b): the reader sets the page's colour, the wallpaper stays inside this
    * Stack, and the bar's "top" is this Stack's own top. */
   reader?: boolean;
+  /** Right under the card (the reader's way to the next Stack). */
+  after?: React.ReactNode;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   const n = all.length;
@@ -183,6 +186,7 @@ export function ThemedStack({
         {footer && <div className={t.pmEdge} aria-hidden />}
         <div ref={setOverlays} />
       </div>
+      {after}
     </div>
   );
 }

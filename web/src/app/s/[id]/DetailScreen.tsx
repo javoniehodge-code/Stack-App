@@ -37,8 +37,8 @@ export default function DetailScreen({
   /** Opened as ?choose=picks (the link page's bucket-list button, after sign-in): start choosing picks. */
   openChoose?: boolean;
   /** One Stack of several on the page (Task 9b, from a profile): deleting it takes it out of the sequence, and the
-   * page holds still while its comments are open. */
-  reader?: { onDeleted: (id: string) => void };
+   * page holds still while its comments are open. `after`: under the card (the way to the next Stack). */
+  reader?: { onDeleted: (id: string) => void; after?: React.ReactNode };
 }) {
   const back = useBack();
   const { viewer, requireAuth } = useAuth();
@@ -241,6 +241,7 @@ export default function DetailScreen({
         marked={bk.marked}
         select={bk.select}
         reader={!!reader}
+        after={reader?.after}
       />
 
       {sheetOpen && (
