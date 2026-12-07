@@ -97,6 +97,8 @@ Checks:
 
 **Review fix (Dec 7): recovery when the nearby Stacks fail to load.** A failed read was only tried again on a change of Stack, and on the first Stack Next stays off until the next one is read, so the reader was stuck there with no way on and nothing said. Now the row says "Couldn't load the next Stack." (or previous) with Try again, which reads them again. The nearby Stacks are also read only once it's known who's reading, so their likes, saves and reposts are the reader's (they could be read signed-out-style while sign-in was still loading, which is also what hid a single failed request). The data library already retries a dropped request three times (1, 2, 4 s), so PS-15 fails every read until Try again. New PS-15 failed on the earlier code (four failed reads, then stuck on "1 of 6" with Next off and no message) and passes now; `profile-scroll.e2e.mjs` 15/15.
 
+**Owner's phone check (PS-13) passed Dec 7. Full set on the branch (at ca4cfa9): 58 suites, all passed, including `profile-scroll` 15/15 (now part of the full set), `sign-in` 79/79 and `explore` 34/34.**
+
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
