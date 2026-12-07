@@ -73,6 +73,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A nearby Stack couldn't be read: said over the row, with Try again. */
+.failed {
+  position: relative;
+  z-index: 5;
+  margin: 0 12px 10px;
+  padding: 10px 10px 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 16px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: oklch(22% 0.04 300);
+}
+
+.retry {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(97% 0.02 95);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
 /* After the last Stack. */
 .end {
   position: relative;

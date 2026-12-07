@@ -1,8 +1,9 @@
-// Task 9b (docs/party-mode-build-plan.md): moving from Stack to Stack on a profile (PS-1 to PS-12, PS-14). A Stack opened
-// from a profile tab reads up and down as today; a swipe left shows the next Stack of that tab at once at its top, a
-// swipe right the one before; "‹ Previous · 4 of 12 · Next ›" under the card (and ← →) does the same. The address follows, Back returns
-// to the profile with the last Stack read in view, an end card closes the list, comments hold the page, and one Stack
-// is on the page at a time. Opened any other way, or reloaded, it's the single Stack page.
+// Task 9b (docs/party-mode-build-plan.md): moving from Stack to Stack on a profile (PS-1 to PS-12, PS-14, PS-15). A
+// Stack opened from a profile tab reads up and down as today; Next and Previous under the card ("‹ Previous · 4 of 12
+// · Next ›"), a sideways swipe or ← → show the next Stack of that tab (or the one before) at once, at its top. The
+// address follows, Back returns to the profile with the last Stack read in view, an end card closes the list, comments
+// hold the page, one Stack is on the page at a time, and a failed read of the nearby Stacks has Try again. Opened any
+// other way, or reloaded, it's the single Stack page.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (pscroll.<run>.*@stack.test) and their Stacks, and removes them.
 //
@@ -239,6 +240,43 @@ check(
     JSON.stringify(byKey.stacks) === '["S5"]' && byKey.y === 0 && byKey.pos === "5 of 6" &&
     JSON.stringify(byKeyBack.stacks) === '["S3"]' && JSON.stringify(byArrowBack.stacks) === '["S2"]',
   { stayed: stayed.stacks, byArrow, byKey, byKeyBack: byKeyBack.stacks, byArrowBack: byArrowBack.stacks },
+);
+
+// PS-15 (review, Dec 7): reading the nearby Stacks fails: the first request and the data library's own retries of it
+// (three more, after 1, 2 and 4 s), until Try again is tapped. On the first Stack (S4, "1 of 6") the row says so with Try again and Next stays
+// off; Try again reads them, Next comes on, and Next shows S1 ("2 of 6", its address), still in the reader.
+const neighbourReads = [];
+let failing = true;
+await page.route(/\/rest\/v1\/stacks\?/, (route) => {
+  const u = decodeURIComponent(route.request().url());
+  if (!u.includes("comment_count:comments(count)") || !u.includes("id=in.")) return route.fallback();
+  neighbourReads.push(failing ? "failed" : "ok");
+  return failing ? route.abort("failed") : route.fallback();
+});
+await openTile(page, `/${handleO}`, "S4");
+const alert = page.getByRole("alert").filter({ hasText: "Couldn't load the next Stack." });
+const sawAlert = await alert.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+const nextOffWhileFailed = await page.getByRole("button", { name: "Next Stack" }).isDisabled();
+const failedState = await state(page);
+if (SHOTS && sawAlert) {
+  await toEnd(page);
+  await page.screenshot({ path: `${SHOTS}/ps-retry.png` });
+}
+failing = false;
+await page.getByRole("button", { name: "Try again" }).click({ timeout: 6000 }).catch(() => {});
+const nextOn = await page.waitForFunction(() => !document.querySelector("[aria-label='Next Stack']")?.disabled, null, { timeout: 6000 }).then(() => true).catch(() => false);
+const alertGone = (await alert.count()) === 0;
+if (nextOn) await page.getByRole("button", { name: "Next Stack" }).click();
+await titleIs(page, "S1");
+const recovered = { ...(await state(page)), path: path(page) };
+await page.unroute(/\/rest\/v1\/stacks\?/);
+const failedTries = neighbourReads.filter((x) => x === "failed").length;
+check(
+  "PS-15. Reading the nearby Stacks fails: on the first Stack the row says \"Couldn't load the next Stack.\" with Try again and Next off; Try again reads them and Next shows the second Stack, still in the reader",
+  failedTries === 4 && sawAlert && nextOffWhileFailed && failedState.reading && failedState.pos === "1 of 6" &&
+    neighbourReads.includes("ok") && nextOn && alertGone &&
+    recovered.reading && JSON.stringify(recovered.stacks) === '["S1"]' && recovered.pos === "2 of 6" && recovered.path === pathOf("S1"),
+  { neighbourReads, failedTries, sawAlert, nextOffWhileFailed, failedPos: failedState.pos, nextOn, alertGone, recovered },
 );
 
 // PS-1 (owner) and PS-2 (the tab's order and filter).

@@ -51,6 +51,9 @@ export default function StackReader({
   // Set when another Stack is shown: it starts at its top.
   const toTop = useRef(false);
   const reading = useRef(new Set<string>());
+  // The last read of nearby Stacks failed (shown with Try again); each Try again is a new attempt.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const stackOf = (id: string | undefined) => (!id ? undefined : id === opened.id ? opened : loaded.get(id));
   const i = Math.max(0, ids.indexOf(cur));
@@ -72,15 +75,17 @@ export default function StackReader({
     return () => cancelAnimationFrame(f);
   }, [opened.id]);
 
-  // Read the Stacks near this one. One that no longer comes back (deleted, or no longer visible to you) leaves.
+  // Read the Stacks near this one, once it's known who's reading (their likes, saves and reposts come with them). One
+  // that no longer comes back (deleted, or no longer visible to you) leaves.
   useEffect(() => {
-    if (!seq) return;
+    if (!seq || !viewer) return;
     const want = ids.slice(Math.max(0, i - READ_AHEAD), i + READ_AHEAD + 1).filter((id) => id !== opened.id && !loaded.has(id) && !reading.current.has(id));
     if (!want.length) return;
     want.forEach((id) => reading.current.add(id));
-    fetchStacksByIds(createClient(), viewer?.id ?? null, want).then(
+    fetchStacksByIds(createClient(), viewer.id, want).then(
       (got) => {
         want.forEach((id) => reading.current.delete(id));
+        setFailed(false);
         setLoaded((m) => {
           const map = new Map(m);
           for (const st of got) map.set(st.id, st);
@@ -89,10 +94,13 @@ export default function StackReader({
         const gone = new Set(want.filter((id) => !got.some((st) => st.id === id)));
         if (gone.size) setIds((list) => list.filter((id) => !gone.has(id)));
       },
-      // Couldn't read them: tried again when the Stack changes.
-      () => want.forEach((id) => reading.current.delete(id)),
+      // Couldn't read them: said under the card, with Try again (also tried again when the Stack changes).
+      () => {
+        want.forEach((id) => reading.current.delete(id));
+        setFailed(true);
+      },
     );
-  }, [seq, ids, i, loaded, opened.id, viewer?.id]);
+  }, [seq, ids, i, loaded, opened.id, viewer, attempt]);
 
   // Another Stack shown: at its top, at once. Any glide still going is stopped first (on a phone it would carry on
   // over the new Stack).
@@ -223,25 +231,42 @@ export default function StackReader({
 
   // Under the card (owner, Dec 7): "‹ Previous · 4 of 12 · Next ›". Done reading, Next opens the next Stack at its
   // top; the same moves as a swipe.
+  // A neighbour that couldn't be read: Next (or Previous) stays off, and Try again reads it again.
+  const missing = !!seq && failed && ((i < n - 1 && !next) || (i > 0 && !prev));
+  const retry = () => {
+    setFailed(false);
+    setAttempt((k) => k + 1);
+  };
   const steps = seq && (
-    <nav className={r.steps} aria-label="Stacks">
-      <button type="button" className={r.prev} onClick={() => show(prev)} disabled={!prev} aria-label="Previous Stack">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M14.5 5.5L8 12l6.5 6.5" />
-        </svg>
-        Previous
-      </button>
-      <span className={r.count} aria-live="polite">
-        {i + 1} of {n}
-      </span>
-      <button type="button" className={r.next} onClick={() => show(next)} disabled={!next} aria-label="Next Stack">
-        Next
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M9.5 5.5L16 12l-6.5 6.5" />
-        </svg>
-      </button>
-    </nav>
+    <>
+      {missing && (
+        <div className={r.failed} role="alert">
+          <span>Couldn&apos;t load the {i < n - 1 && !next ? "next" : "previous"} Stack.</span>
+          <button type="button" className={r.retry} onClick={retry}>
+            Try again
+          </button>
+        </div>
+      )}
+      <nav className={r.steps} aria-label="Stacks">
+        <button type="button" className={r.prev} onClick={() => show(prev)} disabled={!prev} aria-label="Previous Stack">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M14.5 5.5L8 12l6.5 6.5" />
+          </svg>
+          Previous
+        </button>
+        <span className={r.count} aria-live="polite">
+          {i + 1} of {n}
+        </span>
+        <button type="button" className={r.next} onClick={() => show(next)} disabled={!next} aria-label="Next Stack">
+          Next
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M9.5 5.5L16 12l-6.5 6.5" />
+          </svg>
+        </button>
+      </nav>
+    </>
   );
+
 
   // After the last Stack, right under its row: "That's everything from @renata" and Back to profile.
   const endCard = seq && i === n - 1 && (
