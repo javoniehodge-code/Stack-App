@@ -625,8 +625,3 @@
 [data-page] .pmScreen[data-reader]::before {
   display: none;
 }
-/* In the reader a Stack ends with its card (not a screen tall), so a short one's next Stack follows straight on. */
-[data-page] .pmScreen[data-reader] {
-  min-height: 0;
-  padding-bottom: 22px;
-}

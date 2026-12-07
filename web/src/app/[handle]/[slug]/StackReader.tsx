@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
-import { stackTheme, themeHex } from "@/lib/format";
+import { ThemeBand } from "@/components/ThemedStack";
+import { flatten, stackTheme, themeHex } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 import { PROFILE_STALE } from "@/lib/navFlags";
 import { fetchStacksByIds } from "@/lib/queries";
@@ -13,28 +14,23 @@ import { usePageColor } from "@/lib/usePageColor";
 import DetailScreen from "../../s/[id]/DetailScreen";
 import r from "./StackReader.module.css";
 
-/** What's on the page: the sequence (minus deleted Stacks), the Stacks read so far, the one on screen and the first and
- * last on the page. */
-type Model = { seq: ReaderSequence; ids: string[]; loaded: Map<string, Stack>; active: string; lo: string; hi: string };
-
-// Within this many Stacks of those on the page, the next ones are read ahead.
+// Within this many Stacks of the one on screen, the next ones are read ahead.
 const READ_AHEAD = 2;
-// Which Stacks are on the page, in screens from what's on screen (owner, Dec 7: "it glitches"; a Stack you could still
-// see was taken away when several short ones shared the screen). The next Stack comes on while less than KEEP screens
-// of page are left past either edge; one goes only once it's more than DROP screens out of sight, so taking it away
-// never moves what's on screen or shortens the page under you.
-const KEEP = 0.75;
-const DROP = 1.75;
-// The line on screen that decides which Stack is "on screen": a little above the middle.
-const FOCUS = 0.45;
-// No scroll for this long counts as stopped (where the browser has no scrollend event).
-const STOP_MS = 160;
+// The edge of the Stack before and after: a sixth of the screen (owner, Dec 7).
+const PEEK = 1 / 6;
+// How far past that edge to pull (finger travel) before letting go moves on; a tenth of the screen, at least 70 px.
+const PULL = 0.1;
+const PULL_MIN = 70;
+// A mouse wheel or trackpad has no "let go": this much scrolling past the edge moves on, once per gesture.
+const WHEEL_PULL = 260;
+const WHEEL_GAP_MS = 260;
 
 /**
- * The Stack page, and from a profile, the Stacks around it (Task 9b, owner Dec 7): scrolling past the end goes on into
- * the next Stack of the tab it was opened from, and up past the top into the one before. Only the Stacks within a screen
- * or two of what's on screen are on the page; the next ones are read as you near them (with comment counts only). Opened any other
- * way, or reloaded, it's the single Stack page.
+ * The Stack page, and from a profile, the Stacks around it (Task 9b, owner Dec 7). One Stack at a time, each in its own
+ * place: scrolling past its end shows the top edge of the next one (a sixth of the screen), and past its top the end
+ * of the one before, with a thin line between. Pulling further and letting go moves on at once: the next Stack opens at
+ * its top, the one before at its end. A fling that reaches an edge never moves on. The neighbours are read ahead with
+ * comment counts only. Opened any other way, or reloaded, it's the single Stack page.
  */
 export default function StackReader({
   opened,
@@ -51,307 +47,297 @@ export default function StackReader({
 }) {
   const back = useBack();
   const { viewer } = useAuth();
-  const model = useRef<Model | null>(null);
-  // What's rendered: a copy of the model at its last change.
-  const [snap, setSnap] = useState<Model | null>(null);
-  // Each Stack's section (divider and Stack) and the Stack itself, by id.
-  const sections = useRef(new Map<string, HTMLElement>());
-  const bodies = useRef(new Map<string, HTMLElement>());
-  const endCard = useRef<HTMLDivElement>(null);
-  // The Stack on screen and where it was in the page before a change, so a Stack added or removed above doesn't move it.
-  const anchor = useRef<{ id: string; at: number } | null>(null);
+  // The sequence and the edge's height (measured once, so the page never shifts as the browser's bars move).
+  const [seq, setSeq] = useState<{ s: ReaderSequence; peek: number } | null>(null);
+  const [ids, setIds] = useState<string[]>([opened.id]);
+  const [cur, setCur] = useState(opened.id);
+  const [loaded, setLoaded] = useState<ReadonlyMap<string, Stack>>(() => new Map());
+  // Where the Stack just shown starts: at its top (moving on), at its end (moving back), or where it was (opening).
+  const land = useRef<"top" | "end" | "keep" | null>(null);
   const reading = useRef(new Set<string>());
-  const busy = useRef({ scrolling: false, touching: false });
 
-  const stackOf = useCallback((m: Model, id: string) => (id === opened.id ? opened : m.loaded.get(id)), [opened]);
-  const absTop = (id: string) => {
-    const el = bodies.current.get(id);
-    return el ? el.getBoundingClientRect().top + window.scrollY : null;
-  };
-
-  // Which Stacks are on the page: those within a screen or two of what's on screen (KEEP, DROP), one step at a time
-  // each side (a Stack just added is measured before the next). Below can change at any time; above only while the
-  // page is still (`idle`), since changing what's above during a fling would stop it on a phone. True if it changed.
-  const arrange = (m: Model, idle: boolean) => {
-    const n = m.ids.length;
-    let lo = m.ids.indexOf(m.lo);
-    let hi = m.ids.indexOf(m.hi);
-    if (lo < 0 || hi < 0 || hi < lo) lo = hi = Math.max(0, m.ids.indexOf(m.active));
-    const has = (k: number) => k >= 0 && k < n && !!stackOf(m, m.ids[k]);
-    const box = (k: number) => sections.current.get(m.ids[k])?.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const before = `${m.lo}:${m.hi}`;
-    const last = box(hi);
-    if (last && last.bottom < vh * (1 + KEEP) && has(hi + 1)) hi++;
-    else if (last && hi > lo && last.top > vh * (1 + DROP)) hi--;
-    if (idle) {
-      const first = box(lo);
-      if (first && first.top > -vh * KEEP && has(lo - 1)) lo--;
-      else if (first && lo < hi && first.bottom < -vh * DROP) lo++;
-    }
-    m.lo = m.ids[lo];
-    m.hi = m.ids[hi];
-    return `${m.lo}:${m.hi}` !== before;
-  };
-  const still = () => !busy.current.scrolling && !busy.current.touching;
-
-  const commit = (keepPlace = true) => {
-    const m = model.current;
-    if (!m) return;
-    const at = keepPlace ? absTop(m.active) : null;
-    anchor.current = at === null ? null : { id: m.active, at };
-    setSnap({ ...m, ids: [...m.ids] });
-  };
-
-  // Reads the Stacks near the one on screen that aren't read yet. One that no longer comes back (deleted, or no longer
-  // visible to you) leaves the sequence.
-  const readAhead = () => {
-    const m = model.current;
-    if (!m) return;
-    const lo = Math.max(0, m.ids.indexOf(m.lo)), hi = Math.max(0, m.ids.indexOf(m.hi));
-    const want = m.ids.slice(Math.max(0, lo - READ_AHEAD), hi + READ_AHEAD + 1).filter((id) => !stackOf(m, id) && !reading.current.has(id));
-    if (!want.length) return;
-    want.forEach((id) => reading.current.add(id));
-    fetchStacksByIds(createClient(), viewer?.id ?? null, want).then(
-      (got) => {
-        want.forEach((id) => reading.current.delete(id));
-        const now = model.current;
-        if (now !== m) return;
-        for (const st of got) m.loaded.set(st.id, st);
-        const gone = new Set(want.filter((id) => !got.some((st) => st.id === id)));
-        if (gone.size) m.ids = m.ids.filter((id) => !gone.has(id) || id === m.active || id === m.lo || id === m.hi);
-        arrange(m, still());
-        commit();
-      },
-      // Couldn't read them: tried again when the Stack on screen changes.
-      () => want.forEach((id) => reading.current.delete(id)),
-    );
-  };
+  const stackOf = (id: string | undefined) => (!id ? undefined : id === opened.id ? opened : loaded.get(id));
+  const i = Math.max(0, ids.indexOf(cur));
+  const current = stackOf(cur) ?? opened;
+  const prevId = seq && i > 0 ? ids[i - 1] : undefined;
+  const nextId = seq && i < ids.length - 1 ? ids[i + 1] : undefined;
+  const prev = stackOf(prevId);
+  const next = stackOf(nextId);
 
   // Opened from a profile: take its sequence (once; a reload or any other way in has none).
   const taken = useRef<ReaderSequence | null | undefined>(undefined);
   useEffect(() => {
     if (taken.current === undefined) taken.current = takeSequence(opened.id);
-    const seq = taken.current;
-    if (!seq || model.current) return;
+    const s = taken.current;
+    if (!s) return;
     const f = requestAnimationFrame(() => {
-      model.current = { seq, ids: [...seq.ids], loaded: new Map(), active: opened.id, lo: opened.id, hi: opened.id };
-      commit();
-      readAhead();
+      land.current = "keep";
+      setIds([...s.ids]);
+      setSeq({ s, peek: Math.round(window.innerHeight * PEEK) });
     });
     return () => cancelAnimationFrame(f);
-    // Once, for the Stack opened.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened.id]);
 
-  // A Stack added or taken away above the one on screen: the page scrolls by as much, so what you're reading stays put.
-  // Then, measured with it, the next step (a Stack added is measured before another comes on).
-  useLayoutEffect(() => {
-    const a = anchor.current;
-    anchor.current = null;
-    if (a) {
-      const now = absTop(a.id);
-      if (now !== null && Math.abs(now - a.at) > 0.5) window.scrollBy(0, now - a.at);
-    }
-    if (!snap) return;
-    const f = requestAnimationFrame(() => {
-      const m = model.current;
-      if (m && arrange(m, still())) commit();
-      readAhead();
-    });
-    return () => cancelAnimationFrame(f);
-    // Each change of what's on the page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snap]);
-
-  // Following the scroll: which Stack is on screen, and when the page is still.
-  const active = snap?.active;
+  // Read the Stacks near this one. One that no longer comes back (deleted, or no longer visible to you) leaves.
   useEffect(() => {
-    if (!snap) return;
-    let frame = 0;
-    let timer = 0;
-    // Which Stack is on screen now; a change moves the address, the colours and what's read ahead.
-    const detect = () => {
-      const m = model.current;
-      if (!m) return;
-      const y = window.innerHeight * FOCUS;
-      let found: string | null = null;
-      for (const [id, el] of sections.current) {
-        const box = el.getBoundingClientRect();
-        if (box.top <= y && box.bottom > y) found = id;
+    if (!seq) return;
+    const want = ids.slice(Math.max(0, i - READ_AHEAD), i + READ_AHEAD + 1).filter((id) => id !== opened.id && !loaded.has(id) && !reading.current.has(id));
+    if (!want.length) return;
+    want.forEach((id) => reading.current.add(id));
+    fetchStacksByIds(createClient(), viewer?.id ?? null, want).then(
+      (got) => {
+        want.forEach((id) => reading.current.delete(id));
+        setLoaded((m) => {
+          const next = new Map(m);
+          for (const st of got) next.set(st.id, st);
+          return next;
+        });
+        const gone = new Set(want.filter((id) => !got.some((st) => st.id === id)));
+        if (gone.size) setIds((list) => list.filter((id) => !gone.has(id)));
+      },
+      // Couldn't read them: tried again when the Stack changes.
+      () => want.forEach((id) => reading.current.delete(id)),
+    );
+  }, [seq, ids, i, loaded, opened.id, viewer?.id]);
+
+  // Where the page starts: a Stack moved on to at its top, one moved back to at its end (the next one's edge just out
+  // of sight below), and the opened one where it was (the edge above now added above it).
+  const hasPrev = !!prevId;
+  const peek = seq?.peek ?? 0;
+  useLayoutEffect(() => {
+    const how = land.current;
+    land.current = null;
+    if (!how || !seq) return;
+    const top = hasPrev ? peek : 0;
+    const place = () => {
+      if (how === "keep") return window.scrollTo(0, window.scrollY + top);
+      if (how === "top") return window.scrollTo(0, top);
+      const below = document.querySelector<HTMLElement>("[data-reader-next]")?.offsetHeight ?? 0;
+      window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - below);
+    };
+    place();
+    // Once more on the next frame: a phone may still be settling the pull that moved on.
+    if (how !== "keep") {
+      const f = requestAnimationFrame(() => (how === "top" ? window.scrollTo(0, top) : place()));
+      return () => cancelAnimationFrame(f);
+    }
+  }, [cur, seq, hasPrev, peek]);
+
+  // Moving on: pulling past an edge and letting go (touch), or scrolling well past it (wheel). Not while a sheet is
+  // open (the page is held, or the touch starts on a sheet).
+  const nav = useRef({ prev: () => {}, next: () => {}, canPrev: false, canNext: false });
+  useEffect(() => {
+    // Only to a Stack that's been read (its edge is showing).
+    nav.current = {
+      canPrev: !!prev,
+      canNext: !!next,
+      prev: () => {
+        if (!prev || !prevId) return;
+        land.current = "end";
+        setCur(prevId);
+      },
+      next: () => {
+        if (!next || !nextId) return;
+        land.current = "top";
+        setCur(nextId);
+      },
+    };
+  });
+  useEffect(() => {
+    if (!seq) return;
+    const held = () => document.documentElement.style.overflow === "hidden";
+    const onSheet = (el: EventTarget | null) => {
+      for (let n = el instanceof Element ? el : null; n && n !== document.body; n = n.parentElement) {
+        if (getComputedStyle(n).position === "fixed") return true;
       }
-      const end = endCard.current?.getBoundingClientRect();
-      if (!found && end && end.top <= y) found = m.hi;
-      const moved = !!found && found !== m.active;
-      if (found) m.active = found;
-      // Below changes as you go; what's above waits for the page to be still.
-      if (arrange(m, false) || moved) commit();
-      readAhead();
+      return false;
     };
-    // Stopped: first which Stack it stopped on (a jump can end in the frame it starts), then the one above it.
-    const settle = () => {
-      busy.current.scrolling = false;
-      detect();
-      const m = model.current;
-      if (!m || busy.current.touching) return;
-      if (arrange(m, true)) commit();
+    const max = () => document.documentElement.scrollHeight - window.innerHeight;
+    const atTop = () => window.scrollY <= 1;
+    const atEnd = () => window.scrollY >= max() - 1;
+    // A touch: where the finger was when the page reached each edge during it.
+    let touch: { top: number | null; end: number | null; last: number } | null = null;
+    const pullNeeded = () => Math.max(PULL_MIN, window.innerHeight * PULL);
+    const onStart = (e: TouchEvent) => {
+      touch = held() || e.touches.length > 1 || onSheet(e.target) ? null : { top: null, end: null, last: e.touches[0].clientY };
     };
-    const onFrame = () => {
-      frame = 0;
-      detect();
-    };
-    const onScroll = () => {
-      busy.current.scrolling = true;
-      if (!frame) frame = requestAnimationFrame(onFrame);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(settle, STOP_MS);
+    const onMove = (e: TouchEvent) => {
+      if (!touch) return;
+      const y = e.touches[0].clientY;
+      const dy = y - touch.last;
+      touch.last = y;
+      if (dy < 0 && atEnd() && touch.end === null) touch.end = y;
+      if (dy > 0 && atTop() && touch.top === null) touch.top = y;
+      // Back off the edge: it starts again from there.
+      if (touch.end !== null && y > touch.end) touch.end = atEnd() ? y : null;
+      if (touch.top !== null && y < touch.top) touch.top = atTop() ? y : null;
     };
     const onEnd = () => {
+      const t = touch;
+      touch = null;
+      if (!t) return;
+      if (t.end !== null && t.end - t.last >= pullNeeded() && atEnd()) nav.current.next();
+      else if (t.top !== null && t.last - t.top >= pullNeeded() && atTop()) nav.current.prev();
+    };
+    // Wheel and trackpad: only a scroll that starts at an edge (after a pause) counts, so one that runs into the edge
+    // stops there; scrolling on past it adds up, and once enough it moves on (the rest of that scroll is ignored).
+    let past = 0;
+    let spent = false;
+    let gesture: "top" | "end" | null | undefined;
+    let timer = 0;
+    const onWheel = (e: WheelEvent) => {
       window.clearTimeout(timer);
-      settle();
+      timer = window.setTimeout(() => {
+        past = 0;
+        spent = false;
+        gesture = undefined;
+      }, WHEEL_GAP_MS);
+      if (gesture === undefined) gesture = atEnd() ? "end" : atTop() ? "top" : null;
+      if (spent || held() || onSheet(e.target)) return;
+      const down = e.deltaY > 0;
+      if ((down && gesture === "end" && atEnd() && nav.current.canNext) || (!down && gesture === "top" && atTop() && nav.current.canPrev)) {
+        past += Math.abs(e.deltaY);
+        if (past < WHEEL_PULL) return;
+        spent = true;
+        past = 0;
+        if (down) nav.current.next();
+        else nav.current.prev();
+      } else past = 0;
     };
-    const onTouch = (e: TouchEvent) => {
-      busy.current.touching = e.type === "touchstart" || e.type === "touchmove";
-      if (!busy.current.touching && !busy.current.scrolling) settle();
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("scrollend", onEnd);
-    window.addEventListener("touchstart", onTouch, { passive: true });
-    window.addEventListener("touchend", onTouch, { passive: true });
-    window.addEventListener("touchcancel", onTouch, { passive: true });
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onEnd, { passive: true });
+    window.addEventListener("touchcancel", onEnd, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    // No pull-to-refresh past the top while reading (the pull moves back a Stack instead).
+    const html = document.documentElement;
+    const before = html.style.overscrollBehaviorY;
+    html.style.overscrollBehaviorY = "contain";
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("scrollend", onEnd);
-      window.removeEventListener("touchstart", onTouch);
-      window.removeEventListener("touchend", onTouch);
-      window.removeEventListener("touchcancel", onTouch);
-      cancelAnimationFrame(frame);
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchcancel", onEnd);
+      window.removeEventListener("wheel", onWheel);
       window.clearTimeout(timer);
+      html.style.overscrollBehaviorY = before;
     };
-    // The listeners read the model; they're set up once the sequence is in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!snap]);
+  }, [seq]);
 
-  // The Stack on screen owns the address (replacing it: no extra Back steps), so Share, copy link and a reload mean it;
+  // The Stack shown owns the address (replacing it: no extra Back steps), so Share, copy link and a reload mean it;
   // Back to the profile brings its tile into view.
-  const activeStack = snap && active ? stackOf(snap, active) : undefined;
   useEffect(() => {
-    if (!snap || !activeStack) return;
-    const path = stackPath(activeStack);
-    // Next's own history state is kept, so its router still treats this as the page it opened (a refresh doesn't
-    // reload a different Stack under the reader).
+    if (!seq) return;
+    const path = stackPath(current);
+    // Next's own history state is kept, so its router still treats this as the page it opened.
     if (window.location.pathname !== path) window.history.replaceState(window.history.state, "", path);
-    setLastRead(snap.seq.profile, activeStack.id);
-  }, [snap, activeStack]);
+    setLastRead(seq.s.profile, current.id);
+  }, [seq, current]);
 
-  // The page's colour and the browser's theme colour follow the Stack on screen.
-  const activeColor = activeStack ? stackTheme(activeStack).color : null;
-  usePageColor(activeColor);
+  // The page's colour and the browser's theme colour are the Stack's shown.
+  const color = seq ? stackTheme(current).color : null;
+  usePageColor(color);
   useEffect(() => {
-    if (!activeColor) return;
+    if (!color) return;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return;
     const before = meta.content;
-    meta.content = themeHex(activeColor);
+    meta.content = themeHex(color);
     return () => {
       meta.content = before;
     };
-  }, [activeColor]);
+  }, [color]);
 
-  // Deleted from its ⋯: it leaves the sequence and the next one moves up into its place (the one before, if it was
-  // the last). The profile reloads its lists when you go back.
+  // Deleted from its ⋯: it leaves the sequence and the next one opens in its place (the one before, if it was the
+  // last). The profile reloads its lists when you go back.
   const onDeleted = (id: string) => {
     try {
       sessionStorage.setItem(PROFILE_STALE, "1");
     } catch {}
-    const m = model.current;
-    if (!m) return;
-    const i = m.ids.indexOf(id);
-    m.ids = m.ids.filter((x) => x !== id);
-    if (!m.ids.length) return back("/profile");
-    const near = m.ids[Math.min(i, m.ids.length - 1)];
-    if (m.active === id) m.active = near;
-    if (m.lo === id) m.lo = m.active;
-    if (m.hi === id) m.hi = m.active;
-    arrange(m, false);
-    commit(false);
-    readAhead();
+    const k = ids.indexOf(id);
+    const rest = ids.filter((x) => x !== id);
+    if (!rest.length) return back(seq?.s.profile ?? "/profile");
+    land.current = "top";
+    setIds(rest);
+    setCur(rest[Math.min(k, rest.length - 1)]);
   };
 
-  const detail = (st: Stack) => (
-    <DetailScreen
-      stack={st}
-      following={followingIds.includes(st.author.id)}
-      openComposer={st.id === opened.id && openComposer}
-      fromCreate={st.id === opened.id && fromCreate}
-      openChoose={st.id === opened.id && openChoose}
-      reader={snap ? { onDeleted } : undefined}
-    />
-  );
-
-  // Single (no sequence) it's the one Stack, in the same place in the tree, so it stays as it is when the sequence
-  // comes in.
-  const ids = snap ? snap.ids : [opened.id];
-  const lo = snap ? ids.indexOf(snap.lo) : 0;
-  const hi = snap ? ids.indexOf(snap.hi) : 0;
-  const shown = lo >= 0 && hi >= lo ? ids.slice(lo, hi + 1) : [active ?? opened.id];
   const n = ids.length;
-  const last = ids[n - 1];
-  const lastStack = snap ? stackOf(snap, last) : undefined;
-  const find = (id: string) => (snap ? stackOf(snap, id) : id === opened.id ? opened : undefined);
   return (
-    <div className={r.reader} data-reading={snap ? "" : undefined}>
-      {shown.map((id, k) => {
-        const st = find(id);
-        if (!st) return null;
-        const color = stackTheme(st).color;
-        return (
-          <section
-            key={id}
-            className={r.item}
-            data-reader-stack={id}
-            ref={(el) => {
-              if (el) sections.current.set(id, el);
-              else sections.current.delete(id);
-            }}
-          >
-            {snap && k > 0 && (
-              <div className={r.divider} style={{ background: color }}>
-                <span className={r.pill}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M12 5v13M6 12.5l6 6 6-6" />
-                  </svg>
-                  {snap.seq.next} · {ids.indexOf(id) + 1} of {n}
-                </span>
-              </div>
-            )}
-            <div
-              className={r.body}
-              ref={(el) => {
-                if (el) bodies.current.set(id, el);
-                else bodies.current.delete(id);
-              }}
-            >
-              {detail(st)}
-            </div>
-          </section>
-        );
-      })}
-      {snap && snap.hi === last && lastStack && (
-        <div ref={endCard} className={r.end} style={{ background: stackTheme(lastStack).color }}>
-          <div className={r.endCard} role="status">
-            <div className={r.endEmoji} aria-hidden>
-              {stackTheme(lastStack).emoji}
-            </div>
-            <div className={r.endText}>{snap.seq.end}</div>
-            <div className={r.endCount}>{n === 1 ? "1 Stack" : `${n} Stacks`}</div>
-            <button type="button" className={r.endBack} onClick={() => back(snap.seq.profile)}>
-              Back to profile
-            </button>
+    <div className={r.reader} data-reading={seq ? "" : undefined}>
+      {[
+        seq && i > 0 && (
+          <div key="prev" className={r.peekPrev} style={{ height: peek, background: prev ? stackTheme(prev).color : undefined }} aria-hidden>
+            {prev && <PeekEnd stack={prev} />}
           </div>
-        </div>
-      )}
-      {snap && activeColor && <div className={r.statusBand} style={{ background: activeColor }} aria-hidden />}
+        ),
+        <section key={current.id} className={r.item} data-reader-stack={current.id}>
+          <div className={r.body}>
+            <DetailScreen
+              stack={current}
+              following={followingIds.includes(current.author.id)}
+              openComposer={current.id === opened.id && openComposer}
+              fromCreate={current.id === opened.id && fromCreate}
+              openChoose={current.id === opened.id && openChoose}
+              reader={seq ? { onDeleted } : undefined}
+            />
+          </div>
+        </section>,
+        seq && nextId && (
+          <div key="next" data-reader-next="" className={r.peekNext} style={{ height: peek, background: next ? stackTheme(next).color : undefined }}>
+            <span className={r.pill}>
+              {seq.s.next} · {i + 2} of {n}
+            </span>
+            {next && <PeekTop stack={next} />}
+          </div>
+        ),
+        seq && !nextId && (
+          <div key="end" className={r.end} style={{ background: stackTheme(current).color }}>
+            <div className={r.endCard} role="status">
+              <div className={r.endEmoji} aria-hidden>
+                {stackTheme(current).emoji}
+              </div>
+              <div className={r.endText}>{seq.s.end}</div>
+              <div className={r.endCount}>{n === 1 ? "1 Stack" : `${n} Stacks`}</div>
+              <button type="button" className={r.endBack} onClick={() => back(seq.s.profile)}>
+                Back to profile
+              </button>
+            </div>
+          </div>
+        ),
+      ]}
+      {seq && color && <div className={r.statusBand} style={{ background: color }} aria-hidden />}
     </div>
+  );
+}
+
+/** The next Stack's top edge: its wallpaper, then the top of its card (the band and the title). */
+function PeekTop({ stack }: { stack: Stack }) {
+  const theme = stackTheme(stack);
+  return (
+    <>
+      <span className={r.peekWall} aria-hidden>
+        {Array(60).fill(theme.emoji).join("")}
+      </span>
+      <div className={r.peekCardTop}>
+        <ThemeBand emoji={theme.emoji} color={theme.color} count={flatten(stack).length} />
+        <div className={r.peekTitle}>{stack.title}</div>
+      </div>
+    </>
+  );
+}
+
+/** The Stack before's end: its wallpaper, then the bottom of its card (the title as its last line). */
+function PeekEnd({ stack }: { stack: Stack }) {
+  const theme = stackTheme(stack);
+  return (
+    <>
+      <span className={r.peekWall} aria-hidden>
+        {Array(60).fill(theme.emoji).join("")}
+      </span>
+      <div className={r.peekCardEnd}>
+        <div className={r.peekTitle}>{stack.title}</div>
+      </div>
+    </>
   );
 }

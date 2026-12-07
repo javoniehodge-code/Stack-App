@@ -1,7 +1,8 @@
-// Task 9b (docs/party-mode-build-plan.md): scrolling from Stack to Stack on a profile (PS-1 to PS-12). A Stack opened
-// from a profile tab goes on into the next Stack of that tab (and up into the one before), with a divider, the address
-// following, Back to the profile with the last Stack read in view, an end card, comments that hold the page, and only a
-// few Stacks on the page at once. Opened any other way, or reloaded, it's the single Stack page.
+// Task 9b (docs/party-mode-build-plan.md): moving from Stack to Stack on a profile (PS-1 to PS-12, PS-14). A Stack opened
+// from a profile tab shows the edge of the next Stack of that tab past its end (and of the one before past its top);
+// pulling past the edge and letting go moves on at once. The address follows, Back returns to the profile with the last
+// Stack read in view, an end card closes the list, comments hold the page, and one Stack is on the page at a time.
+// Opened any other way, or reloaded, it's the single Stack page.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (pscroll.<run>.*@stack.test) and their Stacks, and removes them.
 //
@@ -126,45 +127,52 @@ psql(`insert into auth.users (id, email) values ('${uidO3}', 'pscroll.${RUN}.o3@
 psql(`insert into public.profiles (id, handle, name) values ('${uidO3}', '${handleO3}', 'Thirty') on conflict (id) do update set handle = excluded.handle, name = excluded.name`, false);
 for (let i = 1; i <= 30; i++) addStack(uidO3, `T${String(i).padStart(2, "0")}`, "public", i, 3, PALETTE[i % 3]);
 
-const settle = (pg, ms = 700) => pg.waitForTimeout(ms);
+const settle = (pg, ms = 600) => pg.waitForTimeout(ms);
 const path = (pg) => new URL(pg.url()).pathname;
-const strip = (t) => t?.replace(` ${RUN}`, "");
-// The reader's state: the Stacks on the page (titles), the dividers, the end card.
+// What's shown: the Stack (its title), the edges before and after, the end card, the scroll.
 const state = (pg) =>
   pg.evaluate((run) => {
-    const secs = [...document.querySelectorAll("[data-reader-stack]")];
+    const strip = (t) => t?.replace(` ${run}`, "") ?? null;
+    const prev = document.querySelector("[class*=peekPrev]");
+    const next = document.querySelector("[data-reader-next]");
     return {
       reading: !!document.querySelector("[data-reading]"),
-      stacks: secs.map((s) => s.querySelector("h1")?.textContent?.replace(` ${run}`, "")),
-      dividers: secs.map((s) => s.querySelector("[class*=pill]")?.textContent ?? null),
+      stacks: [...document.querySelectorAll("[data-reader-stack] h1")].map((h) => strip(h.textContent)),
+      titleTop: Math.round(document.querySelector("[data-reader-stack] h1")?.getBoundingClientRect().top ?? -1),
+      prev: prev ? strip(prev.querySelector("[class*=peekTitle]")?.textContent) : null,
+      prevH: prev ? Math.round(prev.getBoundingClientRect().height) : 0,
+      next: next ? strip(next.querySelector("[class*=peekTitle]")?.textContent) : null,
+      pill: next?.querySelector("[class*=pill]")?.textContent ?? null,
       end: document.querySelector("[class*=endText]")?.textContent ?? null,
       y: Math.round(window.scrollY),
+      max: Math.round(document.documentElement.scrollHeight - window.innerHeight),
       hist: history.length,
     };
   }, RUN);
-// Where a Stack's title is on screen.
-const titleTop = (pg, n) => pg.evaluate((t) => [...document.querySelectorAll("h1")].find((h) => h.textContent === t)?.getBoundingClientRect().top ?? null, `${n} ${RUN}`);
-const section = (pg, n) => pg.locator("[data-reader-stack]", { has: pg.getByRole("heading", { level: 1, name: `${n} ${RUN}`, exact: true }) });
-// Scrolls so the given Stack's divider (or its top) sits at the given point of the screen.
-async function bringTo(pg, n, at = 0.3) {
-  await pg.evaluate(
-    ([t, at]) => {
-      const h = [...document.querySelectorAll("h1")].find((x) => x.textContent === t);
-      const sec = h?.closest("[data-reader-stack]");
-      if (sec) window.scrollBy(0, sec.getBoundingClientRect().top - window.innerHeight * at);
-    },
-    [`${n} ${RUN}`, at],
-  );
-  await settle(pg);
-}
-// Scrolls by steps like a finger would (scroll events along the way).
-async function scrollSteps(pg, dy, steps = 8) {
-  for (let i = 0; i < steps; i++) {
-    await pg.evaluate((d) => window.scrollBy(0, d), dy / steps);
-    await pg.waitForTimeout(40);
+const toEnd = async (pg) => {
+  await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await settle(pg, 300);
+};
+const toTop = async (pg) => {
+  await pg.evaluate(() => window.scrollTo(0, 0));
+  await settle(pg, 300);
+};
+// A finger on the screen: from the middle, `dy` px (negative: up, pulling past the end), in small moves, then let go.
+const cdps = new Map();
+async function pull(pg, dy) {
+  if (!cdps.has(pg)) cdps.set(pg, await pg.context().newCDPSession(pg));
+  const cdp = cdps.get(pg);
+  const x = 195, y0 = 420, steps = 12;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0 }] });
+  for (let k = 1; k <= steps; k++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y0 + (dy * k) / steps }] });
+    await pg.waitForTimeout(16);
   }
-  await settle(pg);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await settle(pg, 500);
 }
+const pullNext = async (pg, px = 140) => (await toEnd(pg), await pull(pg, -px));
+const pullPrev = async (pg, px = 140) => (await toTop(pg), await pull(pg, px));
 async function openTile(pg, from, n) {
   await pg.goto(APP + from);
   await pg.getByRole("tablist", { name: "Profile" }).waitFor();
@@ -173,80 +181,109 @@ async function openTile(pg, from, n) {
   await pg.getByRole("heading", { level: 1, name: `${n} ${RUN}`, exact: true }).waitFor();
   await settle(pg, 900);
 }
+// Every Stack from here to the end card, by pulling on: their titles, and the end card's words.
+async function walk(pg, limit = 12) {
+  const seen = [(await state(pg)).stacks[0]];
+  for (let k = 0; k < limit; k++) {
+    await toEnd(pg);
+    const st = await state(pg);
+    if (st.end) return { seen, end: st.end };
+    await pull(pg, -140);
+    await pg.waitForFunction((t) => document.querySelector("[data-reader-stack] h1")?.textContent !== t, `${seen.at(-1)} ${RUN}`, { timeout: 4000 }).catch(() => {});
+    seen.push((await state(pg)).stacks[0]);
+  }
+  return { seen, end: null };
+}
+const section = (pg) => pg.locator("[data-reader-stack]");
 
-// PS-1 (visitor). Opening the 3rd of 6 (S2): it shows as today, at the top; past its end, the divider "Next from
-// @{O} · 4 of 6" and S3; up from its top, S1.
+// PS-1 (visitor). The 3rd of 6 (S2) opens at the top as today, alone; past its end the edge of S3 under "Next from
+// @{O} · 4 of 6", past its top the end of S1, and S2 stays (and the address).
 await openTile(page, `/${handleO}`, "S2");
 const opened = await state(page);
-const s2Top = await titleTop(page, "S2");
-await bringTo(page, "S3", 0.3);
-const down = await state(page);
-const downPath = path(page);
-await bringTo(page, "S2", 0.6);
-const s2AtTop = await page.evaluate((t) => {
-  const h = [...document.querySelectorAll("h1")].find((x) => x.textContent === t);
-  window.scrollBy(0, h.closest("[data-reader-stack]").querySelector("[class*=body]").getBoundingClientRect().top);
-}, `S2 ${RUN}`);
-void s2AtTop;
-await settle(page);
-await scrollSteps(page, -700);
-const up = await state(page);
+await toEnd(page);
+const atEnd = { ...(await state(page)), path: path(page) };
+await toTop(page);
+const atTop = { ...(await state(page)), path: path(page) };
+if (SHOTS) {
+  await toEnd(page);
+  await page.screenshot({ path: `${SHOTS}/ps-next-edge.png` });
+}
 check(
-  "PS-1. Visitor: the 3rd of 6 (S2) opens at the top as today; past its end the divider reads \"Next from @{O} · 4 of 6\" before S3; up from S2's top is S1",
-  opened.reading &&
-    s2Top !== null && s2Top > 0 && s2Top < 260 &&
-    down.stacks.includes("S3") &&
-    down.dividers[down.stacks.indexOf("S3")] === `Next from @${handleO} · 4 of 6` &&
-    downPath === pathOf("S3") &&
-    up.stacks.indexOf("S1") === up.stacks.indexOf("S2") - 1 &&
-    path(page) === pathOf("S1"),
-  { opened, s2Top, down, downPath, up: { ...up, path: path(page) } },
+  "PS-1. Visitor: the 3rd of 6 (S2) opens at the top as today, alone; past its end the edge of S3 under \"Next from @{O} · 4 of 6\", past its top the end of S1; S2 and its address stay",
+  opened.reading && JSON.stringify(opened.stacks) === '["S2"]' && opened.titleTop > 0 && opened.titleTop < 260 && opened.y === opened.prevH && opened.prevH > 100 &&
+    atEnd.next === "S3" && atEnd.pill === `Next from @${handleO} · 4 of 6` && atTop.prev === "S1" &&
+    JSON.stringify(atEnd.stacks) === '["S2"]' && JSON.stringify(atTop.stacks) === '["S2"]' && atEnd.path === pathOf("S2") && atTop.path === pathOf("S2"),
+  { opened, atEnd, atTop },
+);
+
+// PS-14 (owner, Dec 7): scrolling alone never moves on (a wheel run into S2's end, then a small pull, stay on S2);
+// a pull past the edge, let go, shows S3 at once at its top (S2's end just above, out of sight); from S5, pulling down
+// past its top shows S3 (long) at its end, its bar at the bottom of the screen (S5's edge just below, out of sight).
+// The wheel, started at an edge and well past it, moves on too.
+await openTile(page, `/${handleO}`, "S2");
+await page.mouse.move(195, 420);
+for (let k = 0; k < 6; k++) await page.mouse.wheel(0, 120);
+await settle(page);
+const flung = await state(page);
+await pullNext(page, 40);
+const small = await state(page);
+await pullNext(page, 140);
+const movedOn = { ...(await state(page)), path: path(page) };
+await pullNext(page, 140);
+await pullPrev(page, 140);
+const movedBack = { ...(await state(page)), path: path(page), nextH: await page.evaluate(() => document.querySelector("[data-reader-next]")?.offsetHeight ?? 0) };
+const s3Bar = await section(page).getByRole("button", { name: "Like" }).evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+await toEnd(page);
+await page.mouse.move(195, 420);
+for (let k = 0; k < 4; k++) await page.mouse.wheel(0, 100);
+await settle(page);
+const wheeled = await state(page);
+check(
+  "PS-14. Scrolling never moves on (a wheel run into S2's end, a small pull); a pull past the edge, let go, shows S3 at its top at once; from S5 pulling down past its top shows S3 at its end; the wheel from an edge, well past it, moves on",
+  JSON.stringify(flung.stacks) === '["S2"]' && flung.next === "S3" && JSON.stringify(small.stacks) === '["S2"]' &&
+    JSON.stringify(movedOn.stacks) === '["S3"]' && movedOn.y === movedOn.prevH && movedOn.prev === "S2" && movedOn.path === pathOf("S3") &&
+    JSON.stringify(movedBack.stacks) === '["S3"]' && movedBack.path === pathOf("S3") && movedBack.y === movedBack.max - movedBack.nextH && movedBack.titleTop < 0 &&
+    s3Bar > 700 && s3Bar <= 844 &&
+    JSON.stringify(wheeled.stacks) === '["S5"]',
+  { flung: flung.stacks, small: small.stacks, movedOn, movedBack, s3Bar, wheeled: wheeled.stacks },
 );
 if (SHOTS) {
-  await bringTo(page, "S2", 0.55);
-  await page.screenshot({ path: `${SHOTS}/ps-divider.png` });
+  await toTop(page);
+  await page.evaluate(() => window.scrollTo(0, 60));
+  await page.screenshot({ path: `${SHOTS}/ps-prev-edge.png` });
 }
 
 // PS-1 (owner) and PS-2 (the tab's order and filter).
 await openTile(pageO, "/profile", "S2");
-await bringTo(pageO, "S3", 0.3);
+await toEnd(pageO);
 const own = await state(pageO);
 await openTile(pageO, "/profile?list=private", "H1");
-await scrollSteps(pageO, 4000, 10);
-await scrollSteps(pageO, 4000, 10);
-const hidden = await state(pageO);
+const hidden = await walk(pageO);
 await openTile(page, "/profile?tab=saved", "S2");
-await scrollSteps(page, 3000, 10);
-await scrollSteps(page, 3000, 10);
-const saved = await state(page);
+const saved = await walk(page);
 await openTile(page, "/profile?tab=reposts", "S1");
-await scrollSteps(page, 3000, 10);
-await scrollSteps(page, 3000, 10);
-const reposts = await state(page);
-// A draft still opens the editor.
+const reposts = await walk(page);
+await openTile(page, `/${handleO}`, "S4");
+const all = await walk(page);
 await pageO.goto(APP + "/profile?tab=drafts");
 await pageO.locator("[data-tile-id]", { hasText: `Draftish ${RUN}` }).first().click();
 await pageO.waitForURL(/\/drafts\//);
 const draftOpens = path(pageO).startsWith("/drafts/");
-check("PS-1. Owner: the same from your own Stacks tab, the divider reading \"Next in your Stacks · 4 of 6\"", own.dividers[own.stacks.indexOf("S3")] === "Next in your Stacks · 4 of 6", own);
+check("PS-1. Owner: the same from your own Stacks tab, the edge under \"Next in your Stacks · 4 of 6\"", own.pill === "Next in your Stacks · 4 of 6" && own.next === "S3", own);
 check(
-  "PS-2. The tab's order and filter: Private & Invite Only gives only H1 and H2 (\"2 of 2\", then \"That's all your Stacks\"); Saved gives S2 then S5 (\"Next in Saved\"); Reposts S1 then S6; a draft opens the editor",
-  JSON.stringify(hidden.stacks) === '["H1","H2"]' && hidden.dividers[1] === "Next in your Stacks · 2 of 2" && hidden.end === "That's all your Stacks" &&
-    JSON.stringify(saved.stacks) === '["S2","S5"]' && saved.dividers[1] === "Next in Saved · 2 of 2" && saved.end === "That's everything in Saved" &&
-    JSON.stringify(reposts.stacks) === '["S1","S6"]' && reposts.dividers[1] === "Next in your Reposts · 2 of 2" &&
-    draftOpens,
-  { hidden, saved, reposts, draftOpens },
+  "PS-2. The tab's order and filter: all six pins first (S4 S1 S2 S3 S5 S6); Private & Invite Only only H1 and H2, then \"That's all your Stacks\"; Saved S2 then S5; Reposts S1 then S6; a draft opens the editor",
+  JSON.stringify(all.seen) === '["S4","S1","S2","S3","S5","S6"]' && all.end === `That's everything from @${handleO}` &&
+    JSON.stringify(hidden.seen) === '["H1","H2"]' && hidden.end === "That's all your Stacks" &&
+    JSON.stringify(saved.seen) === '["S2","S5"]' && saved.end === "That's everything in Saved" &&
+    JSON.stringify(reposts.seen) === '["S1","S6"]' && reposts.end === "That's all your Reposts" && draftOpens,
+  { all, hidden, saved, reposts, draftOpens },
 );
 
-// PS-4: on S3 the bar is S3's: a like saves to S3, Share shows S3's address. PS-5: with S3's comments open the page
-// doesn't scroll; after Hide it does. PS-6: the page's colour and the theme colour are the Stack's on screen.
+// PS-4, PS-5, PS-6 on S3 (moved on to from S2).
 await openTile(page, `/${handleO}`, "S2");
 const colorS2 = await page.evaluate(() => ({ meta: document.querySelector('meta[name="theme-color"]')?.content, bg: document.documentElement.style.background }));
-await bringTo(page, "S3", 0.6);
-await page.evaluate(() => window.scrollBy(0, 300));
-await settle(page);
+await pullNext(page);
 const colorS3 = await page.evaluate(() => ({ meta: document.querySelector('meta[name="theme-color"]')?.content, bg: document.documentElement.style.background }));
-// What each Stack's own page sets as the theme colour.
 const ownMeta = async (n) => {
   const pg = await ctx.newPage();
   await pg.goto(APP + pathOf(n));
@@ -258,56 +295,58 @@ const metaS2 = await ownMeta("S2"), metaS3 = await ownMeta("S3");
 // The browser writes oklch(85% …) as oklch(0.85 …).
 const norm = (c) => c.replace(/(\d+)%/g, (_, n) => String(n / 100));
 check(
-  "PS-6. The browser's theme colour and the page's background follow the Stack on screen (S2's, then S3's)",
+  "PS-6. The browser's theme colour and the page's background are the Stack's shown (S2's, then S3's)",
   metaS2 !== metaS3 && colorS2.meta === metaS2 && colorS3.meta === metaS3 && norm(colorS2.bg).includes(norm(COLORS.S2)) && norm(colorS3.bg).includes(norm(COLORS.S3)),
   { colorS2, colorS3, metaS2, metaS3 },
 );
-const s3 = section(page, "S3");
-await s3.getByRole("button", { name: "Like" }).click();
+await section(page).getByRole("button", { name: "Like" }).click();
 await page.waitForTimeout(800);
 const likedS3 = sql(`select count(*) from public.likes where user_id = '${uidV}' and stack_id = '${sidOf("S3")}'`) === "1";
 const likedOthers = sql(`select count(*) from public.likes where user_id = '${uidV}' and stack_id <> '${sidOf("S3")}'`) === "0";
-await s3.getByRole("button", { name: "Share" }).click();
+await section(page).getByRole("button", { name: "Share" }).click();
 await page.getByRole("tab", { name: /Link/ }).click();
 const shareSrc = await page.getByTitle("Link page preview").getAttribute("src");
 await page.keyboard.press("Escape");
 await page.getByTitle("Link page preview").waitFor({ state: "detached" }).catch(() => {});
 await settle(page, 400);
-// The dock: S3 is long, so scrolled past its top the bar has slid away and waits at S3's end.
-await bringTo(page, "S3", -0.5);
-const dockAttached = await s3.locator("[class*=pmDock]").evaluate((el) => el.hasAttribute("data-attached"));
+// S3 is long: scrolled into it, its bar has slid away to wait at its end (SP-5).
+await page.evaluate(() => window.scrollBy(0, 500));
+await settle(page);
+const dockAttached = await section(page).locator("[class*=pmDock]").evaluate((el) => el.hasAttribute("data-attached"));
 check(
-  "PS-4. The bar acts on the Stack on screen: a like on S3 saves to S3 (nothing else), Share there shows S3's address, and S3's bar has slid away to wait at its end",
+  "PS-4. The bar is S3's: a like saves to S3 (nothing else), Share shows S3's address, and scrolled into S3 its bar slides away to wait at its end",
   likedS3 && likedOthers && shareSrc === `${pathOf("S3")}?preview=link` && dockAttached,
   { likedS3, likedOthers, shareSrc, dockAttached },
 );
-await s3.getByRole("button", { name: "2 comments" }).click();
+await toEnd(page);
+await section(page).getByRole("button", { name: "2 comments" }).click();
 await page.getByText(`Second tip ${RUN}`).waitFor({ timeout: 6000 });
-// Where S3 is on screen (the page's own scroll position moves when a Stack above leaves, while S3 stays put).
-const s3At = () => page.evaluate((t) => [...document.querySelectorAll("h1")].find((h) => h.textContent === t)?.getBoundingClientRect().top, `S3 ${RUN}`);
-const yOpen = await s3At();
+const yOpen = await page.evaluate(() => window.scrollY);
 await page.mouse.move(195, 120);
-await page.mouse.wheel(0, 900);
+await page.mouse.wheel(0, -900);
 await settle(page, 400);
-const yHeld = await s3At();
+const yHeld = await page.evaluate(() => window.scrollY);
+await pull(page, -160);
+const heldPull = (await state(page)).stacks;
 const locked = await page.evaluate(() => getComputedStyle(document.documentElement).overflow);
 await page.getByRole("button", { name: "Hide" }).click();
 await page.mouse.move(195, 420);
-await page.mouse.wheel(0, 900);
+await page.mouse.wheel(0, -600);
 await settle(page, 400);
-const yAfter = await s3At();
+const yAfter = await page.evaluate(() => window.scrollY);
 check(
-  "PS-5. With S3's comments open (read when opened) the page doesn't scroll; after Hide it scrolls on",
-  yHeld === yOpen && locked === "hidden" && yAfter < yOpen - 100,
-  { yOpen, yHeld, locked, yAfter },
+  "PS-5. With S3's comments open (read when opened) the page doesn't scroll and a pull doesn't move on; after Hide it scrolls",
+  yHeld === yOpen && locked === "hidden" && JSON.stringify(heldPull) === '["S3"]' && yAfter < yOpen - 300,
+  { yOpen, yHeld, heldPull, locked, yAfter },
 );
 
-// PS-3: the address became each Stack's own without adding history entries; Back returns to the profile, with the last
-// Stack read in view. PS-10: O3's 30 Stacks: never more than a few on the page, the next ones read with counts only.
-const bodies = [];
-page.on("request", (r) => {
-  const u = decodeURIComponent(r.url());
-  if (u.includes("/rest/v1/stacks") && u.includes("select=")) bodies.push(u);
+// PS-3 and PS-10 on O3's 30 Stacks: T01 to T12 by pulling on; the address is each one's own with no extra history
+// entries; one Stack on the page at a time, the next ones read with comment counts only; Back returns to the profile
+// with T12's tile in view.
+const reads = [];
+page.on("request", (q) => {
+  const u = decodeURIComponent(q.url());
+  if (u.includes("/rest/v1/stacks") && u.includes("select=")) reads.push(u);
 });
 await page.goto(APP + `/${handleO3}`);
 await page.locator("[data-tile-id]").first().waitFor();
@@ -315,142 +354,98 @@ const histStart = await page.evaluate(() => history.length);
 await page.locator("[data-tile-id]", { hasText: `T01 ${RUN}` }).first().click();
 await page.getByRole("heading", { level: 1, name: `T01 ${RUN}`, exact: true }).waitFor();
 await settle(page, 900);
-bodies.length = 0;
-let most = 0;
+reads.length = 0;
 const visited = [];
-for (let i = 2; i <= 12; i++) {
-  const n = `T${String(i).padStart(2, "0")}`;
-  await page.getByRole("heading", { level: 1, name: `${n} ${RUN}`, exact: true }).waitFor({ timeout: 6000 });
-  await bringTo(page, n, 0.2);
+let most = 0;
+for (let k = 2; k <= 12; k++) {
+  await pullNext(page);
   const st = await state(page);
   most = Math.max(most, st.stacks.length);
-  visited.push(path(page));
+  visited.push({ t: st.stacks[0], path: path(page) });
 }
 const atT12 = await state(page);
-const countOnly = bodies.length > 0 && bodies.every((u) => u.includes("comment_count:comments(count)") && !/comments\(\*/.test(u));
+const countOnly = reads.length > 0 && reads.every((u) => u.includes("comment_count:comments(count)") && !/comments\(\*/.test(u));
 await page.goBack();
 await page.locator("[data-tile-id]").first().waitFor();
 await settle(page, 900);
-const backAt = { path: path(page), hist: await page.evaluate(() => history.length) };
+const backAt = path(page);
 const t12InView = await page.locator("[data-tile-id]", { hasText: `T12 ${RUN}` }).first().evaluate((el) => {
   const b = el.getBoundingClientRect();
   return b.top >= 0 && b.bottom <= window.innerHeight;
 });
+const slugOf = (t) => sql(`select slug from public.stacks where title = '${t} ${RUN}'`);
 check(
-  "PS-3. Scrolling T01 to T12, the address is each Stack's own in turn with no extra history entries; Back returns to the profile with T12's tile in view",
-  visited.every((p, k) => p.endsWith(sql(`select slug from public.stacks where title = 'T${String(k + 2).padStart(2, "0")} ${RUN}'`))) &&
-    atT12.hist === histStart + 1 && backAt.path === `/${handleO3}` && t12InView,
-  { visited: visited.length, histStart, atT12: atT12.hist, backAt, t12InView },
+  "PS-3. Pulling on from T01 to T12, the address is each Stack's own in turn with no extra history entries; Back returns to the profile with T12's tile in view",
+  visited.every((v, k) => v.t === `T${String(k + 2).padStart(2, "0")}` && v.path === `/${handleO3}/${slugOf(v.t)}`) && atT12.hist === histStart + 1 && backAt === `/${handleO3}` && t12InView,
+  { visited: visited.map((v) => v.t), histStart, atT12: atT12.hist, backAt, t12InView },
 );
-check(
-  "PS-10. Of 30 Stacks, only those within about two screens of what's on screen are on the page (at most 9 of these short ones), and the next ones are read with comment counts only",
-  most <= 9 && atT12.stacks.length <= 9 && countOnly,
-  { most, still: atT12.stacks, requests: bodies.length, countOnly },
-);
+check("PS-10. One Stack on the page at a time; the next ones are read with comment counts only", most === 1 && countOnly, { most, reads: reads.length, countOnly });
 
-// PS-14 (owner, Dec 7: "it glitches", the page jumped): scrolling through short Stacks (several on screen at once) in
-// steps, down then up, with pauses (the page still), what's on screen moves by exactly the scroll each time: never a
-// jump from a Stack being added or taken away, and the page never cut short under you.
-async function jumps(pg, dy, steps) {
-  const out = [];
-  for (let k = 0; k < steps; k++) {
-    const before = await pg.evaluate(() => {
-      const h = [...document.querySelectorAll("[data-reader-stack] h1")].find((x) => {
-        const b = x.getBoundingClientRect();
-        return b.top > 40 && b.bottom < window.innerHeight - 40;
-      });
-      return h ? { t: h.textContent, top: h.getBoundingClientRect().top, y: window.scrollY } : null;
-    });
-    await pg.mouse.wheel(0, dy);
-    await settle(pg, 450);
-    const after = await pg.evaluate((t) => {
-      const h = [...document.querySelectorAll("[data-reader-stack] h1")].find((x) => x.textContent === t);
-      return h ? h.getBoundingClientRect().top : null;
-    }, before?.t);
-    const moved = before && after !== null ? Math.round(before.top - after) : null;
-    // Moved by the scroll, or less only where the page truly ends (the first Stack's top, or the end card's bottom).
-    const atEdge = await pg.evaluate(() => window.scrollY <= 0 || window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
-    if (before && (after === null || (Math.abs(moved - dy) > 2 && !atEdge))) out.push({ k, t: before.t?.replace(/ \S+$/, ""), moved, dy });
-  }
-  return out;
-}
-await openTile(page, `/${handleO3}`, "T10");
-await page.mouse.move(195, 420);
-const downJumps = await jumps(page, 300, 30);
-const upJumps = await jumps(page, -300, 30);
-check(
-  "PS-14. Through short Stacks, down then up in steps with pauses, what's on screen moves by exactly the scroll every time (no jump)",
-  downJumps.length === 0 && upJumps.length === 0,
-  { downJumps, upJumps },
-);
-
-// PS-7: after the last Stack, the end card and Back to profile; nothing above the first.
+// PS-7: after the last Stack, the end card and Back to profile; nothing before the first (no edge, a pull does nothing).
 await openTile(page, `/${handleO}`, "S4");
 const first = await state(page);
-await scrollSteps(page, -600);
-const aboveFirst = await state(page);
-await openTile(page, `/${handleO}`, "S5");
-await scrollSteps(page, 2500, 10);
-await scrollSteps(page, 2500, 10);
-const atEnd = await state(page);
+await pullPrev(page);
+const pulledFirst = await state(page);
+await openTile(page, `/${handleO}`, "S6");
+await toEnd(page);
+const last = await state(page);
+await pull(page, -160);
+const pulledLast = await state(page);
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/ps-end.png` });
 await page.getByRole("button", { name: "Back to profile" }).click();
 await page.getByRole("tablist", { name: "Profile" }).waitFor();
 check(
-  "PS-7. After the last Stack: \"That's everything from @{O}\" and Back to profile (to the profile); there's nothing above the first Stack",
-  atEnd.end === `That's everything from @${handleO}` && path(page) === `/${handleO}` && first.stacks[0] === "S4" && aboveFirst.stacks[0] === "S4" && aboveFirst.y === 0,
-  { atEnd, first, aboveFirst },
+  "PS-7. After the last Stack: \"That's everything from @{O}\" and Back to profile; before the first there's no edge and a pull does nothing",
+  last.end === `That's everything from @${handleO}` && !last.next && JSON.stringify(pulledLast.stacks) === '["S6"]' && path(page) === `/${handleO}` &&
+    !first.prev && first.y === 0 && JSON.stringify(pulledFirst.stacks) === '["S4"]',
+  { first, pulledFirst: pulledFirst.stacks, last, pulledLast: pulledLast.stacks },
 );
 
-// PS-8: a Stack opened from a link (or the feed, Explore, a notification) is the single page. PS-9: a reload on a later
-// Stack opens it alone.
+// PS-8: from a link it's the single page (no edges, a pull does nothing). PS-9: a reload on a later Stack opens it alone.
 await page.goto(APP + pathOf("S2"));
 await page.getByRole("heading", { level: 1, name: `S2 ${RUN}`, exact: true }).waitFor();
 await settle(page, 900);
-await scrollSteps(page, 3000, 10);
+await toEnd(page);
 const single = await state(page);
+await pull(page, -160);
+const singlePulled = await state(page);
 await openTile(page, `/${handleO}`, "S2");
-await bringTo(page, "S3", 0.3);
+await pullNext(page);
 await page.reload();
 await page.getByRole("heading", { level: 1, name: `S3 ${RUN}`, exact: true }).waitFor();
 await settle(page, 900);
-await scrollSteps(page, 6000, 10);
+await toEnd(page);
 const reloaded = await state(page);
-check("PS-8. Opened from a link, the Stack page is single: no next, no previous", !single.reading && single.stacks.length === 1 && !single.end, single);
-check("PS-9. A reload on a later Stack (S3) opens it alone", path(page) === pathOf("S3") && !reloaded.reading && reloaded.stacks.length === 1 && JSON.stringify(reloaded.stacks) === '["S3"]', reloaded);
+check("PS-8. Opened from a link, the Stack page is single: no edges, and a pull does nothing", !single.reading && !single.next && !single.end && JSON.stringify(singlePulled.stacks) === '["S2"]', { single, singlePulled: singlePulled.stacks });
+check("PS-9. A reload on a later Stack (S3) opens it alone", path(page) === pathOf("S3") && !reloaded.reading && !reloaded.next && JSON.stringify(reloaded.stacks) === '["S3"]', reloaded);
 
-// PS-11: the owner's ⋯ on a later Stack works; deleting it takes it out and the next one follows.
+// PS-11: the owner's ⋯ on a later Stack (S3) deletes it: it leaves, S5 opens in its place ("5 of 5" next).
 await openTile(pageO, "/profile", "S2");
-await bringTo(pageO, "S3", 0.6);
-await pageO.evaluate(() => window.scrollBy(0, 200));
-await settle(pageO);
-await bringTo(pageO, "S3", 0.0);
-await section(pageO, "S3").getByRole("button", { name: "Edit, visibility and delete" }).click();
+await pullNext(pageO);
+await section(pageO).getByRole("button", { name: "Edit, visibility and delete" }).click();
 await pageO.getByRole("button", { name: "Delete stack" }).click();
 await pageO.getByRole("button", { name: "Tap again to delete" }).click();
 await pageO.getByText("Stack deleted").waitFor({ timeout: 6000 });
 await settle(pageO, 900);
-const afterDelete = await state(pageO);
+const afterDelete = { ...(await state(pageO)), path: path(pageO) };
+await toEnd(pageO);
+const afterDeleteEnd = await state(pageO);
 const gone = sql(`select count(*) from public.stacks where title = 'S3 ${RUN}'`) === "0";
 check(
-  "PS-11. The owner's ⋯ on a later Stack (S3) deletes it: it leaves the sequence and S5 follows (\"4 of 5\")",
-  gone && !afterDelete.stacks.includes("S3") && afterDelete.stacks.includes("S5") && afterDelete.dividers[afterDelete.stacks.indexOf("S5")] === "Next in your Stacks · 4 of 5",
-  { gone, afterDelete },
+  "PS-11. The owner's ⋯ on a later Stack (S3) deletes it: it leaves the sequence and S5 opens in its place (S2 before it, \"5 of 5\" next)",
+  gone && JSON.stringify(afterDelete.stacks) === '["S5"]' && afterDelete.prev === "S2" && afterDeleteEnd.pill === "Next in your Stacks · 5 of 5" && afterDelete.path === pathOf("S5"),
+  { gone, afterDelete, pill: afterDeleteEnd.pill },
 );
 
-// PS-12: at 320 px nothing scrolls sideways, and the bar still slides away and docks on each Stack (SP-5, SP-9).
+// PS-12: at 320 px nothing scrolls sideways (the edges and the pill fit), and the bar is pinned at a Stack's top.
 const ctxN = await browser.newContext({ ...phone, viewport: { width: 320, height: 640 }, storageState: await ctx.storageState() });
 const pageN = await ctxN.newPage();
 await openTile(pageN, `/${handleO3}`, "T05");
 const narrowTop = await pageN.evaluate(() => ({ wide: document.documentElement.scrollWidth, dock: !!document.querySelector("[data-reader-stack] [class*=pmDock][data-attached]") }));
-await bringTo(pageN, "T06", 0.3);
-const narrow = await pageN.evaluate(() => ({ wide: document.documentElement.scrollWidth, pill: [...document.querySelectorAll("[class*=pill]")].map((p) => p.getBoundingClientRect().right) }));
+await toEnd(pageN);
+const narrow = await pageN.evaluate(() => ({ wide: document.documentElement.scrollWidth, pill: document.querySelector("[class*=pill]")?.getBoundingClientRect().right }));
 if (SHOTS) await pageN.screenshot({ path: `${SHOTS}/ps-320.png` });
-check(
-  "PS-12. At 320 px nothing scrolls sideways (the divider fits), and the bar is pinned at a Stack's top",
-  narrowTop.wide <= 320 && narrow.wide <= 320 && narrow.pill.every((r) => r <= 320) && !narrowTop.dock,
-  { narrowTop, narrow },
-);
+check("PS-12. At 320 px nothing scrolls sideways (the edge and its pill fit), and the bar is pinned at a Stack's top", narrowTop.wide <= 320 && narrow.wide <= 320 && narrow.pill <= 320 && !narrowTop.dock, { narrowTop, narrow });
 
 await browser.close();
 cleanup();
