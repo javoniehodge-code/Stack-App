@@ -602,3 +602,26 @@
 .pmCheck[aria-checked="true"] {
   background: oklch(55% 0.22 350);
 }
+
+/* Scrolling from Stack to Stack (Task 9b): each Stack's wallpaper is held on screen inside its own Stack (a track as
+   tall as the Stack, the wallpaper sticky in it), so the next Stack's wallpaper never shows behind this one. */
+.pmWallTrack {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+[data-page] .pmScreen[data-reader] .pmWallTrack .pmWallLong {
+  position: sticky;
+  top: 0;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+/* The status bar's colour comes from the reader (the Stack on screen), not from each Stack. */
+[data-page] .pmScreen[data-reader]::before {
+  display: none;
+}

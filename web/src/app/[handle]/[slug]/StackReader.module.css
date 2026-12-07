@@ -1,0 +1,167 @@
+/* Scrolling from Stack to Stack on a profile (Task 9b, owner Dec 7; a first design, to adjust after the phone check).
+   Single, these wrappers only pass the page's column through. */
+.reader,
+.item,
+.body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The page keeps its place itself when a Stack is added or taken away above (the browsers' own anchoring is off so the
+   two never add up). */
+.reader[data-reading] {
+  overflow-anchor: none;
+}
+
+/* The Stack keeps its frame colour (the dock's colour below the bar) to itself. */
+.reader[data-reading] .item {
+  overflow: clip;
+}
+
+/* Under the card (owner, Dec 7): "‹ Previous · 4 of 12 · Next ›", Next the strong one. */
+.steps {
+  position: relative;
+  /* Over the frame colour the bar and the card's edge paint below themselves (z-index 4 and 3). */
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 22px;
+}
+
+.prev,
+.next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.prev {
+  justify-self: start;
+  background: oklch(99.5% 0.01 95);
+  color: oklch(22% 0.04 300);
+}
+
+.next {
+  justify-self: end;
+  background: oklch(22% 0.04 300);
+  color: oklch(97% 0.02 95);
+}
+
+.prev:disabled,
+.next:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A nearby Stack couldn't be read: said over the row, with Try again. */
+.failed {
+  position: relative;
+  z-index: 5;
+  margin: 0 12px 10px;
+  padding: 10px 10px 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 16px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: oklch(22% 0.04 300);
+}
+
+.retry {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(97% 0.02 95);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+/* After the last Stack. */
+.end {
+  position: relative;
+  z-index: 5;
+  padding: 0 12px calc(40px + var(--safe-bottom, 0px));
+}
+
+.endCard {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 20px 22px;
+  border-radius: 24px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
+  text-align: center;
+}
+
+.endEmoji {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.endText {
+  font-family: Outfit, Inter, sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  overflow-wrap: anywhere;
+}
+
+.endCount {
+  font-size: 13px;
+  font-weight: 700;
+  color: oklch(45% 0.03 300);
+}
+
+.endBack {
+  margin-top: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(97% 0.02 95);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* The status bar's colour: the Stack on screen. */
+.statusBand {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-width: 440px;
+  margin-inline: auto;
+  height: var(--safe-top, 0px);
+  z-index: 10;
+  pointer-events: none;
+}

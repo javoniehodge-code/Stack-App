@@ -34,11 +34,11 @@ const SETTLE = "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ea
  * and rises in step with the last of the scroll at the end, where it's the card's real bottom edge; keyboard focus
  * inside it brings it back. Writes the dock's style directly (no re-render per frame).
  */
-export function useBarHide(enabled: boolean, dock: React.RefObject<HTMLElement | null>) {
+export function useBarHide(enabled: boolean, dock: React.RefObject<HTMLElement | null>, root?: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = dock.current;
     if (!enabled || !el || BAR_HIDE === "never") return;
-    if (BAR_HIDE === "attach") return attach(el);
+    if (BAR_HIDE === "attach") return attach(el, root?.current ?? null);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let last = window.scrollY;
     // How far the dock is moved down (0: in place; `full()`: out of sight).
@@ -118,22 +118,28 @@ export function useBarHide(enabled: boolean, dock: React.RefObject<HTMLElement |
       window.clearTimeout(timer);
       el.style.transition = el.style.transform = el.style.opacity = el.style.visibility = "";
     };
-  }, [enabled, dock]);
+  }, [enabled, dock, root]);
 }
 
 /**
  * "attach": pinned at the top of the page; scrolled down, it slides away and sits at the end of the card (the dock's
  * own place in the page, `data-attached` turns its pinning off); back at the top, it slides in again. Reduce Motion
  * fades instead. Returns the cleanup.
+ *
+ * `root`: one Stack among others on the page (Task 9b): "the top" is that Stack's own top reaching the top of the
+ * screen, and its height is measured from there.
  */
-function attach(el: HTMLElement) {
+function attach(el: HTMLElement, root: HTMLElement | null) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   // How tall the page is unfolded: down to the end of the card and its margin (the dock's own place, whatever it's
   // doing now), not counting the extra that keeps a short page a screen tall.
   const unfolded = () => {
     const wrap = el.parentElement;
-    return wrap ? wrap.getBoundingClientRect().bottom + window.scrollY : Infinity;
+    if (!wrap) return Infinity;
+    return wrap.getBoundingClientRect().bottom - (root ? root.getBoundingClientRect().top : -window.scrollY);
   };
+  // How far past this Stack's top the page is scrolled.
+  const scrolled = () => (root ? -root.getBoundingClientRect().top : window.scrollY);
   let attached = false;
   let timer = 0;
   const off = () => (reduced.matches ? { opacity: "0", transform: "" } : { opacity: "", transform: `translate3d(0, ${el.offsetHeight + 8}px, 0)` });
@@ -143,7 +149,7 @@ function attach(el: HTMLElement) {
     el.style.transform = o.transform;
   };
   const update = () => {
-    const down = window.scrollY > TOP && unfolded() > NO_ATTACH_UP_TO;
+    const down = scrolled() > TOP && unfolded() > NO_ATTACH_UP_TO;
     if (down === attached) return;
     attached = down;
     window.clearTimeout(timer);
@@ -163,7 +169,7 @@ function attach(el: HTMLElement) {
     }
   };
   // Opened already scrolled down (Back to a Stack, a refresh): attached from the start, no slide.
-  if (window.scrollY > TOP && unfolded() > NO_ATTACH_UP_TO) {
+  if (scrolled() > TOP && unfolded() > NO_ATTACH_UP_TO) {
     attached = true;
     el.toggleAttribute("data-attached", true);
   }

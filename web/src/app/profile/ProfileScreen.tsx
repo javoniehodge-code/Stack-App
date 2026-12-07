@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { PROFILE_STALE } from "@/lib/navFlags";
+import { openInReader, useLastReadInView } from "@/lib/reader";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
 import { plural, stackTheme, timeAgo } from "@/lib/format";
@@ -100,6 +101,8 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   const lists = useStackLists((data?.mine ?? []).filter((st) => !removed.has(st.id)));
   const [stacksLayout, setStacksLayout] = useLayout(viewer?.id ?? "", "mine");
   const [draftsLayout, setDraftsLayout] = useLayout(viewer?.id ?? "", "drafts");
+  // Back from scrolling through Stacks opened here: the last one read is in view (Task 9b).
+  useLastReadInView(!!viewer && !!data);
 
   if (!viewer || !data) {
     return (
@@ -349,21 +352,26 @@ function Drafts({
 
 /** Your reposts as tiles (P4a; screenshot 22): the maker's @handle, no note (the stored note is untouched). */
 function Reposts({ reposts }: { reposts: MyRepost[] }) {
+  const router = useRouter();
+  const engagementOf = useEngagementLookup();
+  // The sequence: the reposts still shown (one undone in this session has gone).
+  const ids = reposts.filter((r) => engagementOf(r.stack).reposted).map((r) => r.stack.id);
+  const open = (st: Stack) => openInReader(router, st, { ids, next: "Next in your Reposts", end: "That's all your Reposts", profile: "/profile" });
   if (reposts.length === 0) return <div className={cards.empty}>No reposts yet. Tap ↻ on any stack to share it here.</div>;
   return (
     <div className={p.tileGrid}>
       {reposts.map((r) => (
-        <RepostTile key={r.stack.id} stack={r.stack} />
+        <RepostTile key={r.stack.id} stack={r.stack} onOpen={() => open(r.stack)} />
       ))}
     </div>
   );
 }
 
-function RepostTile({ stack }: { stack: Stack }) {
+function RepostTile({ stack, onOpen }: { stack: Stack; onOpen: () => void }) {
   const e = useEngagement(stack);
   // Undone from the stack page in this session.
   if (!e.reposted) return null;
-  return <GridCard stack={stack} repost />;
+  return <GridCard stack={stack} repost onOpen={onOpen} />;
 }
 
 /** Your saved stacks as tiles (P4a; screenshot 21). A tile's bookmark unsaves it and it goes, with "Removed from Saved"
@@ -375,6 +383,8 @@ function Saved({ saved, query: initial, onQuery }: { saved: Stack[]; query: stri
   const rows = saved.filter((st) => engagementOf(st).saved);
   const searching = rows.length >= SEARCH_FROM;
   const shown = searching ? rows.filter((st) => matchesQuery(st, query)) : rows;
+  const router = useRouter();
+  const ids = shown.map((st) => st.id);
   return (
     <>
       {searching && <SearchBox
@@ -388,7 +398,12 @@ function Saved({ saved, query: initial, onQuery }: { saved: Stack[]; query: stri
       {shown.length > 0 && (
         <div className={p.tileGrid}>
           {shown.map((st) => (
-            <GridCard key={st.id} stack={st} saved />
+            <GridCard
+              key={st.id}
+              stack={st}
+              saved
+              onOpen={() => openInReader(router, st, { ids, next: "Next in Saved", end: "That's everything in Saved", profile: "/profile" })}
+            />
           ))}
         </div>
       )}

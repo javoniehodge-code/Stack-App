@@ -7,7 +7,7 @@ import { fetchCurrentHandle, fetchFollowing, fetchStackByHandle } from "@/lib/qu
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import LinkPage from "./LinkPage";
-import DetailScreen from "../../s/[id]/DetailScreen";
+import StackReader from "./StackReader";
 
 // A Stack at its readable address, /{username}/{slug} (agreed Nov 27). An old username forwards to the current one;
 // /s/{id} forwards here.
@@ -72,9 +72,9 @@ export default async function StackBySlugPage({ params, searchParams }: PageProp
   // ?preview=link is the share sheet's Link tab showing the link page to whoever is sharing (signed in or not).
   if (linkPage) return <LinkPage stack={stack} preview={preview === "link"} />;
   return (
-    <DetailScreen
-      stack={stack}
-      following={following.includes(stack.author.id)}
+    <StackReader
+      opened={stack}
+      followingIds={following}
       openComposer={comment === "1"}
       fromCreate={from === "create"}
       openChoose={choose === "picks"}

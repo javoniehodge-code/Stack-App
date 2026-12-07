@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useAuth, useBack, useResume } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
@@ -11,6 +12,8 @@ import t from "@/components/ThemedStack.module.css";
 import { useIsFollowing } from "@/lib/store";
 import type { Profile, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
+import { profilePath } from "@/lib/links";
+import { openInReader, useLastReadInView } from "@/lib/reader";
 import { ProfileBar, ProfileHero } from "@/app/profile/ProfileHead";
 import { ConnectTab, ProfileTabs } from "@/app/profile/ProfileTabs";
 import p from "@/app/profile/Profile.module.css";
@@ -43,7 +46,10 @@ export default function UserScreen({
   buckets?: BucketTile[];
 }) {
   const back = useBack();
+  const router = useRouter();
   const a = useStackActions();
+  // Back from scrolling through their Stacks: the last one read is in view (Task 9b).
+  useLastReadInView();
   // The ⋯ button: where focus goes back to when Share profile or Block closes.
   const more = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<Tab>("stacks");
@@ -94,7 +100,20 @@ export default function UserScreen({
         ) : stacks.length > 0 ? (
           <div className={cards.userGrid}>
             {stacks.map((st) => (
-              <GridCard key={st.id} stack={st} pinned={!!st.pin} />
+              <GridCard
+                key={st.id}
+                stack={st}
+                pinned={!!st.pin}
+                // Opened with their Stacks as its sequence: scrolling on reads the next one (Task 9b).
+                onOpen={() =>
+                  openInReader(router, st, {
+                    ids: stacks.map((x) => x.id),
+                    next: `Next from @${profile.handle}`,
+                    end: `That's everything from @${profile.handle}`,
+                    profile: profilePath(profile.handle),
+                  })
+                }
+              />
             ))}
           </div>
         ) : (

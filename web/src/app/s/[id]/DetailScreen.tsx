@@ -12,7 +12,7 @@ import { MentionList, useMentions } from "@/components/Mentions";
 import { FollowButton, StackBarButtons } from "@/components/StackCards";
 import { useStackBuckets } from "@/components/StackBuckets";
 import shell from "@/components/AppShell.module.css";
-import { postComment, thread, threadRoot } from "@/lib/comments";
+import { fetchComments, postComment, thread, threadRoot } from "@/lib/comments";
 import { flatten, initials, suggestColor, suggestEmoji } from "@/lib/format";
 import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
@@ -27,6 +27,7 @@ export default function DetailScreen({
   openComposer,
   fromCreate = false,
   openChoose = false,
+  reader,
 }: {
   stack: Stack;
   following: boolean;
@@ -35,6 +36,9 @@ export default function DetailScreen({
   fromCreate?: boolean;
   /** Opened as ?choose=picks (the link page's bucket-list button, after sign-in): start choosing picks. */
   openChoose?: boolean;
+  /** One Stack of several on the page (Task 9b, from a profile): deleting it takes it out of the sequence, and the
+   * page holds still while its comments are open. `after`: under the card (the way to the next Stack). */
+  reader?: { onDeleted: (id: string) => void; after?: React.ReactNode };
 }) {
   const back = useBack();
   const { viewer, requireAuth } = useAuth();
@@ -44,7 +48,14 @@ export default function DetailScreen({
   const lines = flatten(stack);
   // Adding picks to your bucket list (Phase 4, PR 3): Save asks first, holding a pick opens its menu, select mode.
   const bk = useStackBuckets(stack, lines, openChoose);
-  const [comments, setComments] = useState<Comment[]>(stack.comments ?? []);
+  // The comments: with the Stack (its own page), or read when the sheet first opens (a next Stack in the reader comes
+  // with only their count).
+  const [read, setRead] = useState<Comment[] | null>(stack.comments ?? null);
+  const comments = read ?? [];
+  const setComments = (f: (c: Comment[]) => Comment[]) => setRead((c) => f(c ?? []));
+  const [loadState, setLoadState] = useState<"loading" | "failed" | null>(null);
+  // A reply to start once they're read (back from Google).
+  const pendingReply = useRef<string | null>(null);
   // The comments sheet opens straight away from a "comment" link or a comment notification (#comment-<id>).
   const [sheetOpen, setSheetOpen] = useState(openComposer);
   const [draft, setDraft] = useState("");
@@ -53,10 +64,23 @@ export default function DetailScreen({
   const mentions = useMentions(draft, setDraft);
   const mine = viewer?.id === stack.author.id;
   const router = useRouter();
-  const vis = useVisibilityEditor(() => {
+  const vis = useVisibilityEditor((id) => {
+    if (reader) return reader.onDeleted(id);
     router.replace("/profile");
     router.refresh();
   });
+
+  // In the reader the page doesn't scroll while the comments are open (owner, Dec 7: close them to move on).
+  const lock = !!reader && sheetOpen;
+  useEffect(() => {
+    if (!lock) return;
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = before;
+    };
+  }, [lock]);
 
   // Arriving from a comment notification: open the sheet, then scroll to the comment and highlight it briefly.
   const pendingHash = useRef<string | null>(null);
@@ -88,6 +112,27 @@ export default function DetailScreen({
     setReplyTo({ id: threadRoot(c), handle: handle ?? "deleted" });
     if (handle && handle !== viewer?.handle && !draft.includes(`@${handle}`)) setDraft((d) => `@${handle} ${d}`.slice(0, 500));
   };
+  // Read the comments when the sheet opens, if they didn't come with the Stack.
+  const loading = useRef(false);
+  const load = () => {
+    if (read || loading.current) return;
+    loading.current = true;
+    setLoadState("loading");
+    void fetchComments(createClient(), stack.id).then((got) => {
+      loading.current = false;
+      if (!got) return setLoadState("failed");
+      setRead(got.comments);
+      setLoadState(null);
+      const replyId = pendingReply.current;
+      pendingReply.current = null;
+      const c = replyId ? got.comments.find((x) => x.id === replyId) : null;
+      if (c) beginReply(c);
+    });
+  };
+  const openSheet = () => {
+    setSheetOpen(true);
+    load();
+  };
   const startReply = (c: Comment) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`);
 
   // Back from a Google sign-in started by commenting or replying: the comments open again with what was typed,
@@ -95,11 +140,12 @@ export default function DetailScreen({
   useResume(
     `comment:${stack.id}`,
     (commentId, state) => {
-      setSheetOpen(true);
+      openSheet();
       const typed = (state as { draft?: unknown } | null)?.draft;
       if (typeof typed === "string") setDraft(typed);
-      const c = commentId ? comments.find((x) => x.id === commentId) : null;
+      const c = commentId && read ? read.find((x) => x.id === commentId) : null;
       if (c) beginReply(c);
+      else if (commentId && !read) pendingReply.current = commentId;
     },
     () => ({ draft }),
   );
@@ -109,6 +155,7 @@ export default function DetailScreen({
     const body = draft.trim();
     if (!body) return;
     if (!viewer) return requireAuth(null, "Sign in to join the conversation.", `comment:${stack.id}`);
+    if (!read) return;
     setPosting(true);
     const data = await postComment(createClient(), stack.id, body, replyTo?.id ?? null);
     setPosting(false);
@@ -138,7 +185,7 @@ export default function DetailScreen({
   const footer = bk.selectBar ?? (
     <StackBarButtons
       stack={stack}
-      comments={{ count: comments.length, onOpen: () => setSheetOpen((o) => !o), open: sheetOpen }}
+      comments={{ count: read ? read.length : (stack.comment_count ?? 0), onOpen: () => (sheetOpen ? setSheetOpen(false) : openSheet()), open: sheetOpen }}
       onSave={bk.openSave}
       // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
       onPrivateShare={mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined}
@@ -193,6 +240,8 @@ export default function DetailScreen({
         pickProps={bk.pickProps}
         marked={bk.marked}
         select={bk.select}
+        reader={!!reader}
+        after={reader?.after}
       />
 
       {sheetOpen && (
@@ -211,6 +260,20 @@ export default function DetailScreen({
               </div>
             </div>
             <div className={s.commentList}>
+              {!read && (
+                <div className={s.noComments} role={loadState === "failed" ? "alert" : undefined}>
+                  {loadState === "failed" ? (
+                    <>
+                      <div className={s.noCommentsTitle}>Couldn&apos;t load comments.</div>
+                      <button className={s.replyButton} onClick={load}>
+                        Try again
+                      </button>
+                    </>
+                  ) : (
+                    <div className={s.noCommentsText}>Loading comments…</div>
+                  )}
+                </div>
+              )}
               {thread(comments).map(({ comment: c, isReply }) => (
                 <div key={c.id} id={`comment-${c.id}`} className={`${s.comment} ${isReply ? s.reply : ""}`}>
                   <span className={s.commentAvatar}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
@@ -225,7 +288,7 @@ export default function DetailScreen({
                   </div>
                 </div>
               ))}
-              {comments.length === 0 && (
+              {read && comments.length === 0 && (
                 <div className={s.noComments}>
                   <div className={s.noCommentsTitle}>No comments yet</div>
                   <div className={s.noCommentsText}>Share a tip, a favorite, or what you&apos;d add.</div>

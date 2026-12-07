@@ -312,3 +312,11 @@ export async function fetchCategoryStacks(sb: SupabaseClient, viewerId: string |
   if (error) throw error;
   return withViewerState(sb, viewerId, withCommentCount((data ?? []) as unknown as StackRow[]));
 }
+
+/** Stacks by id, with the viewer's flags and only the number of comments they can see (Task 9b's next Stacks). */
+export async function fetchStacksByIds(sb: SupabaseClient, viewerId: string | null, ids: string[]): Promise<Stack[]> {
+  if (!ids.length) return [];
+  const { data, error } = await sb.from("stacks").select(STACK_WITH_COMMENT_COUNT).in("id", ids).eq("status", "published");
+  if (error) throw error;
+  return withViewerState(sb, viewerId, withCommentCount((data ?? []) as unknown as StackRow[]));
+}

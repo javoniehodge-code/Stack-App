@@ -53,6 +53,52 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **Task 9 acceptance checks.** Use the Profile v2 AC mapping and delivery checklist. Include three-pin concurrency/eligibility, old-feature migration, pin-only Move, Private/Invite Only isolation, search-scoped Select all, all-or-nothing delete, edit-draft recovery/return, direct-route/second-account/blocked access and existing shared URLs. Record actual iOS/Android checks separately.
 
+**9b. Scroll from Stack to Stack on a profile (owner, Dec 7).** Opening a Stack from a profile, the person can keep scrolling into the next Stack (down) or the one before (up), in the order of the tab they came from, without going back to the grid. Profiles only for now; the lessons go to feeds, buckets and search later.
+
+Decisions (owner, Dec 7):
+- Profiles only: your own (`/profile`) and anyone's (`/{username}`).
+- Your own profile includes your Private and Invite Only Stacks when the tab you came from shows them.
+- Drafts are left out (they open in the editor).
+- There's no design: build one from the existing band and card styles, and adjust after the phone check.
+
+How it works:
+- **The sequence.** It's the tab's list as shown when the Stack was opened: the same tab (Stacks with its Public / Private and Invite Only list, Saved, Reposts; Buckets and Drafts don't take part), the same order (pins first, as the grid shows them) and the same filter. It's kept for the visit; opening a Stack any other way (feed, Explore, a link, a notification) gives the single Stack page as today.
+- **One Stack at a time (owner, Dec 7, after two phone checks).** Up and down reads the Stack as today and never changes it. Under its card, a row: "‹ Previous · 4 of 12 · Next ›"; done reading, Next shows the next Stack at once at its top (Previous the one before, also at its top). A swipe left or right does the same (not from the screen's sides, which are the browser's Back), and so do ← → on a keyboard. On the last Stack the row's Next is off and the end card sits right under it.
+- **Each Stack keeps** its own band, colour and wallpaper, and the browser's theme colour is the Stack shown.
+- **The action bar** (💬 ♡ 🔖 ↻ Share) is the Stack's own, sliding away and docking at its end as it does today.
+- **Comments.** The comments sheet covers the screen and stops the page scrolling while it's open, so moving on needs it closed (the owner's caveat). Its Back and Escape work as today.
+- **The address follows.** Changing Stack, the address becomes that Stack's own (replacing, no extra Back steps). Share, copy link and a reload mean that Stack; a reload opens it as a single Stack page.
+- **Back** returns to the profile, on the same tab and list, scrolled so the last Stack read is in view.
+- **The end.** After the last Stack, a card: "That's everything from @{username}" (yours: "That's all your Stacks") with "Back to profile". Above the first Stack there's nothing more.
+- **Every Stack works as on its own page:** Like, Save (the Save sheet, bucket picks, select mode), Repost, Share, the owner's ⋯ (Edit, visibility, Duplicate, Delete). Deleting one takes it out of the sequence.
+
+Checks:
+- PS-1. From a profile's Stacks tab (a visitor and your own), opening the 3rd of 6 Stacks shows it as today, alone, with "3 of 6" under its card; reading to its end stays on it. Next (or a swipe left) shows Stack 4 at its top, Previous (or a swipe right) Stack 3 again.
+- PS-2. The order and filter are the tab's: pins first; your Private and Invite Only list gives only those; Saved and Reposts give theirs; Drafts and Buckets tiles open as before (no sequence).
+- PS-3. Changing Stack, the address becomes each Stack's own, with no extra history entries. Back returns to the profile on the same tab and list, with the last Stack read in view.
+- PS-4. The action bar is the Stack shown: a like on Stack 4 saves to Stack 4, and Share there shares Stack 4's address. It docks at the Stack's end.
+- PS-5. With comments open, the page doesn't scroll and a swipe doesn't change Stack. After Done or Back the sheet closes and scrolling works again.
+- PS-6. The browser's theme colour and the page background are the Stack shown.
+- PS-7. On the last Stack, Next is off and "That's everything from @{username}" with Back to profile sits right under the row. On the first, Previous is off. A swipe past either does nothing.
+- PS-8. Opening a Stack from the feed, Explore, a link or a notification gives the single Stack page: no row, and a swipe does nothing.
+- PS-9. A reload on a later Stack opens it alone (as a single Stack page).
+- PS-10. One Stack is on the page at a time. Neighbours are read ahead with comment counts only, and a Stack's comments load when opened.
+- PS-11. The owner's ⋯ on a later Stack works. Deleting it removes it from the sequence and the next one opens in its place.
+- PS-12. Nothing scrolls sideways at 320 px ("‹ Previous · 5 of 30 · Next ›" fits under the card and shows over the bar's frame), and the bar's slide-away and dock (SP-5, SP-9) still hold.
+- PS-13. Owner's phone check on the preview.
+- PS-14. Reading never changes Stack: the wheel, a finger up and down, a short sideways move, a mostly up-and-down diagonal, a swipe from the screen's side. Next, Previous and ← → do; from the end of a long Stack the next opens at its top.
+- PS-15. When the nearby Stacks can't be read (after the data library's own retries), the row says "Couldn't load the next Stack." with Try again, Next stays off, and Try again reads them; from the first Stack, Next then shows the second, still in the reader.
+
+**Status: built Dec 7 (branch `profile-scroll`, no database change).** A Stack opened from a profile tab (yours: Stacks with its list, Saved, Reposts; anyone's: Stacks) carries the tab's list in memory, so a reload or any other way in gets the single page. The Stack page keeps the opened Stack where it was and adds the next Stack after its end and the one before above its top, reading them with counts only (their comments load when opened); a Stack ends with its card, so a short one's next follows straight on. Only the Stack on screen and its neighbours stay on the page, and one above is added or taken away only once the page is still, with the page moved by as much so nothing jumps. `profile-scroll.e2e.mjs` 13/13 (PS-1 to PS-12; it caught a scroll that ends in the frame it starts leaving the Stack above off the page). `stack-page` 9/9, `page-scroll` 4/4, `back` 16/16, `back-sheets` 6/6, `profile-visitor` 9/9, `profile-tabs` 47/47, `profile-hold` 9/9, `buckets-add` 12/12, `published` 9/9, `picks` 44/44, `tap-to-top` 2/2. **Owner's phone check (Dec 7): it worked but the page jumped.** With short Stacks several share the screen, and the page kept only the Stack in focus and one each side, so it took away a Stack still on screen (or cut the page short under you). Now the Stacks within about two screens stay; one goes only once it's well out of sight, and one above changes only while the page is still. New PS-14 failed on the earlier code (three jumps, one of 222 px the wrong way) and passes now; `profile-scroll.e2e.mjs` 14/14, `stack-page` 9/9, `page-scroll` 4/4, `back` 16/16, `profile-visitor` 9/9. Phone check again; the full set after it (navigation).
+
+**Rebuilt Dec 7 (owner after the second phone check: "still glitchy").** Moving between Stacks is now one Stack at a time: past either end, a sixth of the screen shows the next Stack's edge (or the one before's) behind a thin line; pulling further and letting go moves on at once, to the next one's top or the one before's end. Nothing is added or taken away above what you're reading, so nothing can jump. PS-14 replaces the jump check. `profile-scroll.e2e.mjs` 14/14 (it caught a wheel run into the end of a short Stack moving on; the wheel now counts only from a scroll that starts at the edge); `stack-page` 9/9, `page-scroll` 4/4, `back` 16/16, `back-sheets` 6/6, `profile-visitor` 9/9 (no result printed on the first run, 9/9 on the rerun), `profile-tabs` 47/47, `buckets-add` 12/12, `picks` 44/44. Phone check again; the full set after it (navigation).
+
+**Rebuilt again Dec 7 (owner after the third phone check: the pull "doesn't work at all").** The pull past an edge fought the phone's own bounce, and the tests (Chrome pretending to be a phone) couldn't see that. Now up and down only reads; the Stack changes with Next and Previous in a row under the card (owner: "when you are done scrolling, you click next"), a sideways swipe or ← →, at once and at the top. `profile-scroll.e2e.mjs` 14/14 (on the way, the row was drawn under the bar's frame colour and invisible though in place; PS-12 now checks it shows); `stack-page` 9/9, `page-scroll` 4/4, `back` 16/16, `back-sheets` 6/6, `profile-visitor` 9/9, `profile-tabs` 47/47, `buckets-add` 12/12, `picks` 44/44. Phone check again; the full set after it (navigation).
+
+**Review fix (Dec 7): recovery when the nearby Stacks fail to load.** A failed read was only tried again on a change of Stack, and on the first Stack Next stays off until the next one is read, so the reader was stuck there with no way on and nothing said. Now the row says "Couldn't load the next Stack." (or previous) with Try again, which reads them again. The nearby Stacks are also read only once it's known who's reading, so their likes, saves and reposts are the reader's (they could be read signed-out-style while sign-in was still loading, which is also what hid a single failed request). The data library already retries a dropped request three times (1, 2, 4 s), so PS-15 fails every read until Try again. New PS-15 failed on the earlier code (four failed reads, then stuck on "1 of 6" with Next off and no message) and passes now; `profile-scroll.e2e.mjs` 15/15.
+
+**Owner's phone check (PS-13) passed Dec 7. Full set on the branch (at ca4cfa9): 58 suites, all passed, including `profile-scroll` 15/15 (now part of the full set), `sign-in` 79/79 and `explore` 34/34.**
+
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
@@ -295,6 +341,8 @@ PR 3, the Link tab's preview: a browser frame (🔒 and the short URL) showing t
 - S-18. The preview (?preview=link) comes with only the visible comment count even when the person sharing is signed in; the thread loads when it's opened there (with 1,003 comments: "View 1003 comments", no comment text before opening, comment 1,003 reachable after).
 
 **Status: PR 3 built Dec 6 (branch `share-link-preview`, no database change).** The Link tab frames `/{handle}/{slug}?preview=link`, which renders the link page for anyone (signed in too), with an inert bucket-list button, in a 300 px browser frame at 77% (the page at 390 px). S-17 found that after a tap inside the preview Escape stayed in the frame; the preview now hands Escape to the sheet. `share-link-page` 8/8 (S-16, S-17 new), `share-images` 9/9, `published` 9/9, `stack-page` 9/9, `back-sheets` 6/6. **Review fix (Dec 6):** signed in, `?preview=link` still loaded every comment thread with the page, so with 1,003 comments it sent 1,000 and said "View 1000 comments". It now asks for only the count, signed in or not, and the thread loads when opened there. New S-18 (the 1,003-comment Stack, previewed signed in: "View 1003 comments", no comment text in the page, no reads before opening, comment 1,003 reachable after) failed on the earlier code and passes twice; `share-link-page` 9/9. Phone check pending.
+
+**Full set on main (Dec 7, at 877ee55, all three sharing PRs #121, #122/#123 and #124):** 57 suites, all passed.
 
 
 ## Phase 6 · Release checks
