@@ -53,6 +53,40 @@ Build the v1 scope in the spec. Leave Wrapped disabled and leave per-pick replie
 
 **Task 9 acceptance checks.** Use the Profile v2 AC mapping and delivery checklist. Include three-pin concurrency/eligibility, old-feature migration, pin-only Move, Private/Invite Only isolation, search-scoped Select all, all-or-nothing delete, edit-draft recovery/return, direct-route/second-account/blocked access and existing shared URLs. Record actual iOS/Android checks separately.
 
+**9b. Scroll from Stack to Stack on a profile (owner, Dec 7).** Opening a Stack from a profile, the person can keep scrolling into the next Stack (down) or the one before (up), in the order of the tab they came from, without going back to the grid. Profiles only for now; the lessons go to feeds, buckets and search later.
+
+Decisions (owner, Dec 7):
+- Profiles only: your own (`/profile`) and anyone's (`/{username}`).
+- Your own profile includes your Private and Invite Only Stacks when the tab you came from shows them.
+- Drafts are left out (they open in the editor).
+- There's no design: build one from the existing band and card styles, and adjust after the phone check.
+
+How it works:
+- **The sequence.** It's the tab's list as shown when the Stack was opened: the same tab (Stacks with its Public / Private and Invite Only list, Saved, Reposts; Buckets and Drafts don't take part), the same order (pins first, as the grid shows them) and the same filter. It's kept for the visit; opening a Stack any other way (feed, Explore, a link, a notification) gives the single Stack page as today.
+- **One continuous page.** The opened Stack sits where it does today (Back above its card). The next Stack follows its end, and the one before sits above its top, so scrolling up from the top flows into it. Only the opened Stack and its neighbours are on the page; more load as you near them (with comment counts only), and Stacks far away leave the page.
+- **Between Stacks.** A divider on the page's background: a small pill "Next from @{username} · 4 of 12" (yours: "Next in your Stacks · 4 of 12"). Each Stack keeps its own band, colour and wallpaper, and the browser's theme colour follows the Stack on screen.
+- **The action bar** (💬 ♡ 🔖 ↻ Share) belongs to the Stack filling the screen. It slides away and docks at that Stack's end as it does today, then hands over to the next.
+- **Comments.** The comments sheet covers the screen and stops the page scrolling while it's open, so moving on needs it closed (the owner's caveat). Its Back and Escape work as today.
+- **The address follows.** As a Stack takes over the screen, the address becomes its own (replacing, no extra Back steps). Share, copy link and a reload mean that Stack; a reload opens it as a single Stack page.
+- **Back** returns to the profile, on the same tab and list, scrolled so the last Stack read is in view.
+- **The end.** After the last Stack, a card: "That's everything from @{username}" (yours: "That's all your Stacks") with "Back to profile". Above the first Stack there's nothing more.
+- **Every Stack works as on its own page:** Like, Save (the Save sheet, bucket picks, select mode), Repost, Share, the owner's ⋯ (Edit, visibility, Duplicate, Delete). Deleting one takes it out of the sequence.
+
+Checks:
+- PS-1. From a profile's Stacks tab (a visitor and your own), opening the 3rd of 6 Stacks shows it as today. Scrolling past its end shows the divider "Next from @{username} · 4 of 6" and then Stack 4; scrolling up from Stack 3's top shows Stack 2.
+- PS-2. The order and filter are the tab's: pins first; your Private and Invite Only list gives only those; Saved and Reposts give theirs; Drafts and Buckets tiles open as before (no sequence).
+- PS-3. The address becomes each Stack's own as it fills the screen, with no extra history entries. Back returns to the profile on the same tab and list, with the last Stack read in view.
+- PS-4. The action bar acts on the Stack on screen: a like on Stack 4 saves to Stack 4, and Share there shares Stack 4's address. It docks at each Stack's end.
+- PS-5. With comments open, the page doesn't scroll. After Done or Back the sheet closes and scrolling moves on.
+- PS-6. The browser's theme colour and the page background follow the Stack on screen.
+- PS-7. After the last Stack: "That's everything from @{username}" and Back to profile. There's nothing above the first Stack.
+- PS-8. Opening a Stack from the feed, Explore, a link or a notification gives the single Stack page, with no next or previous.
+- PS-9. A reload on a later Stack opens it alone (as a single Stack page).
+- PS-10. A profile of 30 Stacks keeps at most the opened Stack and its neighbours on the page (a few at a time). Neighbours come with comment counts only, and a Stack's comments load when opened.
+- PS-11. The owner's ⋯ on a later Stack works. Deleting it removes it from the sequence and the next one follows.
+- PS-12. Nothing scrolls sideways at 320 px, and the bar's slide-away and dock (SP-5, SP-9) still hold on each Stack.
+- PS-13. Owner's phone check on the preview.
+
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
