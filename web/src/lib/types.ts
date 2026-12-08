@@ -44,6 +44,8 @@ export type Comment = {
   created_at: string;
   /** The comment this replies to. Missing until the comment_replies migration has run. */
   parent_id?: string | null;
+  /** Who wrote it (for deleting: their own, or any on your Stack). */
+  author_id?: string;
   author: { handle: string } | null;
 };
 

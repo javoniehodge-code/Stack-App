@@ -176,6 +176,14 @@
   min-width: 0;
 }
 
+/* The author and, on comments you can delete, the trash button (12c-1). */
+.commentTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .commentAuthor {
   font-size: 12.5px;
   font-weight: 600;

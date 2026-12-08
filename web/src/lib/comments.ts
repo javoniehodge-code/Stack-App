@@ -4,16 +4,29 @@ import type { Comment } from "./types";
 /** An @handle not preceded by a letter/digit (so emails don't match). Mirrors the database trigger. */
 export const MENTION_RE = /(^|[^a-zA-Z0-9._])@([a-zA-Z0-9._]{2,30})/g;
 
-/** Top-level comments in order, each followed by its replies. Replies whose parent is gone become top-level. */
-export function thread(comments: Comment[]) {
+/** A row of a thread: a comment (a reply or not), or the "Comment deleted" line over the replies of a deleted one. */
+export type ThreadRow = { comment: Comment; isReply: boolean; deleted?: undefined } | { deleted: string; comment?: undefined; isReply?: undefined };
+
+/**
+ * Top-level comments in order, each followed by its replies. Replies to a deleted comment (12c-1, owner Dec 8) stay
+ * together under a "Comment deleted" line where their first reply comes; older ones whose parent link was cleared are
+ * plain comments.
+ */
+export function thread(comments: Comment[]): ThreadRow[] {
   const ids = new Set(comments.map((c) => c.id));
   const replies = new Map<string, Comment[]>();
-  const top: Comment[] = [];
+  for (const c of comments) if (c.parent_id) replies.set(c.parent_id, [...(replies.get(c.parent_id) ?? []), c]);
+  const under = (id: string) => (replies.get(id) ?? []).map((r) => ({ comment: r, isReply: true }));
+  const out: ThreadRow[] = [];
+  const shown = new Set<string>();
   for (const c of comments) {
-    if (c.parent_id && ids.has(c.parent_id)) replies.set(c.parent_id, [...(replies.get(c.parent_id) ?? []), c]);
-    else top.push(c);
+    if (!c.parent_id) out.push({ comment: c, isReply: false }, ...under(c.id));
+    else if (!ids.has(c.parent_id) && !shown.has(c.parent_id)) {
+      shown.add(c.parent_id);
+      out.push({ deleted: c.parent_id }, ...under(c.parent_id));
+    }
   }
-  return top.flatMap((c) => [{ comment: c, isReply: false }, ...(replies.get(c.id) ?? []).map((r) => ({ comment: r, isReply: true }))]);
+  return out;
 }
 
 /** The top-level comment a reply to `c` should attach to (threads are one level deep). */
@@ -60,3 +73,28 @@ export async function postComment(sb: SupabaseClient, stackId: string, body: str
   if (res.error || !res.data) return null;
   return res.data as Omit<Comment, "author">;
 }
+
+/**
+ * Deletes a comment (yours, or any on your Stack); it can be put back for a moment. "gone": someone else deleted it
+ * first (the other person in the pair, in another session), so there's nothing of yours to undo. "failed": it wasn't.
+ */
+export async function deleteComment(sb: SupabaseClient, id: string): Promise<"deleted" | "gone" | "failed"> {
+  const { data, error } = await sb.rpc("delete_comment", { p_id: id });
+  if (error) return "failed";
+  return data === true ? "deleted" : "gone";
+}
+
+/** Undo: puts a comment you just deleted back as it was. False if it's too late or couldn't be. */
+export async function restoreComment(sb: SupabaseClient, id: string) {
+  const { data, error } = await sb.rpc("restore_comment", { p_id: id });
+  return !error && data === true;
+}
+
+/** After the Undo bar's time: the deleted comment can't be put back any more. */
+export async function forgetDeletedComment(sb: SupabaseClient, id: string) {
+  await sb.rpc("forget_deleted_comment", { p_id: id });
+}
+
+/** Comments and replies are up to 150 characters (owner, Dec 8); "N left" shows from 120. */
+export const MAX_COMMENT = 150;
+export const COMMENT_COUNT_FROM = 120;

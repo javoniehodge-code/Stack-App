@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { fetchComments, postComment, thread, threadRoot } from "@/lib/comments";
+import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
+import { DeletedLine, useCommentDelete } from "./CommentDelete";
 import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
 import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
@@ -278,6 +279,12 @@ function useCardComments(stack: Stack) {
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<{ id: string; handle: string } | null>(null);
   const [posting, setPosting] = useState(false);
+  // Your own comments, and every comment on your own Stack, can be deleted, with Undo (12c-1); the count follows.
+  const del = useCommentDelete(
+    stack.author.id,
+    (f) => setComments((c) => (c ? f(c) : c)),
+    (delta) => setTotal((n) => Math.max(0, n + delta)),
+  );
 
   /** The comments, read once if the card came without them. */
   function ensureLoaded(): Promise<Comment[] | null> {
@@ -307,7 +314,7 @@ function useCardComments(stack: Stack) {
   const beginReply = (c: Comment) => {
     const handle = c.author?.handle;
     setReplyTo({ id: threadRoot(c), handle: handle ?? "deleted" });
-    if (handle && handle !== viewer?.handle) setDraft((d) => (d.includes(`@${handle}`) ? d : `@${handle} ${d}`.slice(0, 500)));
+    if (handle && handle !== viewer?.handle) setDraft((d) => (d.includes(`@${handle}`) ? d : `@${handle} ${d}`.slice(0, MAX_COMMENT)));
   };
 
   // Back from a Google sign-in started by commenting or replying: the sheet opens again with what was typed, and a
@@ -374,6 +381,7 @@ function useCardComments(stack: Stack) {
             return post();
           }}
           onDone={() => close()}
+          del={del}
         />
       )}
     </BackOverlay>
@@ -447,6 +455,7 @@ function FeedCommentsSheet({
   onReply,
   onPost,
   onDone,
+  del,
 }: {
   title: string;
   /** Still reading the comments, or couldn't (Try again calls onRetry). */
@@ -461,6 +470,8 @@ function FeedCommentsSheet({
   onReply: (c: Comment) => void;
   onPost: () => Promise<boolean | void> | void;
   onDone: () => void;
+  /** Deleting comments (12c-1): the trash button, the inline confirm and the Undo bar. */
+  del?: Pick<ReturnType<typeof useCommentDelete>, "trash" | "confirm" | "undoBar">;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -511,21 +522,33 @@ function FeedCommentsSheet({
               <div className={s.fcEmptyText}>Share a tip, a favorite, or what you&apos;d add.</div>
             </div>
           ) : (
-            thread(comments).map(({ comment: c, isReply }) => (
-              <div key={c.id} className={`${s.fcComment} ${isReply ? s.fcReply : ""}`}>
-                <div className={s.fcInitial}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</div>
-                <div className={s.fcBody}>
-                  <div className={s.fcAuthor}>@{c.author?.handle ?? "deleted"}</div>
-                  <div className={s.fcText}>
-                    <CommentBody text={c.body} linkClass={s.mention} />
+            thread(comments).map((row) => {
+              if (row.deleted !== undefined) return <DeletedLine key={`deleted-${row.deleted}`} />;
+              const { comment: c, isReply } = row;
+              return (
+                <div key={c.id} className={`${s.fcComment} ${isReply ? s.fcReply : ""}`}>
+                  <div className={s.fcInitial}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</div>
+                  <div className={s.fcBody}>
+                    <div className={s.fcTop}>
+                      <div className={s.fcAuthor}>@{c.author?.handle ?? "deleted"}</div>
+                      {del?.trash(c)}
+                    </div>
+                    {del?.confirm(c) ?? (
+                      <>
+                        <div className={s.fcText}>
+                          <CommentBody text={c.body} linkClass={s.mention} />
+                        </div>
+                        <button type="button" className={s.replyButton} onClick={() => onReply(c)}>
+                          Reply
+                        </button>
+                      </>
+                    )}
                   </div>
-                  <button type="button" className={s.replyButton} onClick={() => onReply(c)}>
-                    Reply
-                  </button>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
+          {del?.undoBar}
         </div>
         {replyTo && (
           <div className={s.fcReplying}>
@@ -547,7 +570,7 @@ function FeedCommentsSheet({
             ref={input}
             className={s.fcInput}
             value={draft}
-            maxLength={500}
+            maxLength={MAX_COMMENT}
             onChange={(e) => {
               setDraft(e.target.value);
               mentions.track(e.target);
@@ -561,6 +584,7 @@ function FeedCommentsSheet({
             Post
           </button>
         </form>
+        {draft.length >= COMMENT_COUNT_FROM && <div className={s.fcCount}>{MAX_COMMENT - draft.length} left</div>}
       </div>
     </div>
   );

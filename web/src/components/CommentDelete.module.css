@@ -1,0 +1,98 @@
+/* Deleting and removing comments (Task 12c-1, owner Dec 8): the trash button, the inline confirm, the Undo bar and
+   the line left where a deleted comment with replies was. */
+
+.trash {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: oklch(50% 0.03 300);
+}
+
+.trash:hover {
+  background: oklch(95% 0.02 95);
+  color: oklch(30% 0.04 300);
+}
+
+.confirm {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: oklch(96% 0.03 20);
+  border: 1px solid oklch(86% 0.06 20);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.question {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: oklch(25% 0.04 300);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.go,
+.cancel {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.go {
+  background: oklch(52% 0.2 25);
+  color: oklch(99% 0 0);
+}
+
+.cancel {
+  border: 1.5px solid oklch(80% 0.02 300);
+  color: oklch(30% 0.04 300);
+  background: oklch(99.5% 0.01 95);
+}
+
+.undo {
+  position: sticky;
+  bottom: 8px;
+  z-index: 2;
+  margin: 8px auto 4px;
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(97% 0.02 95);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px oklch(0% 0 0 / 0.25);
+}
+
+.undoButton {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: oklch(97% 0.02 95);
+  color: oklch(22% 0.04 300);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.deleted {
+  padding: 10px 0 4px;
+  font-size: 13px;
+  font-style: italic;
+  color: oklch(55% 0.02 300);
+}
