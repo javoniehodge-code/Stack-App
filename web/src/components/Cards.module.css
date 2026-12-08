@@ -571,6 +571,21 @@ button.seeAll {
   flex: 1;
   min-width: 0;
 }
+/* The author and, on comments you can delete, the trash button (12c-1). */
+.fcTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* "N left" under the box, from 120 of 150 characters. */
+.fcCount {
+  padding: 0 16px 8px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: oklch(45% 0.03 300);
+}
 .fcAuthor {
   font-size: 12.5px;
   font-weight: 700;

@@ -12,7 +12,8 @@ import { MentionList, useMentions } from "@/components/Mentions";
 import { FollowButton, StackBarButtons } from "@/components/StackCards";
 import { useStackBuckets } from "@/components/StackBuckets";
 import shell from "@/components/AppShell.module.css";
-import { fetchComments, postComment, thread, threadRoot } from "@/lib/comments";
+import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
+import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
 import { flatten, initials, suggestColor, suggestEmoji } from "@/lib/format";
 import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
@@ -53,6 +54,8 @@ export default function DetailScreen({
   const [read, setRead] = useState<Comment[] | null>(stack.comments ?? null);
   const comments = read ?? [];
   const setComments = (f: (c: Comment[]) => Comment[]) => setRead((c) => f(c ?? []));
+  // Your own comments, and every comment on your own Stack, can be deleted, with Undo (12c-1).
+  const del = useCommentDelete(stack.author.id, setComments);
   const [loadState, setLoadState] = useState<"loading" | "failed" | null>(null);
   // A reply to start once they're read (back from Google).
   const pendingReply = useRef<string | null>(null);
@@ -110,7 +113,7 @@ export default function DetailScreen({
   const beginReply = (c: Comment) => {
     const handle = c.author?.handle;
     setReplyTo({ id: threadRoot(c), handle: handle ?? "deleted" });
-    if (handle && handle !== viewer?.handle && !draft.includes(`@${handle}`)) setDraft((d) => `@${handle} ${d}`.slice(0, 500));
+    if (handle && handle !== viewer?.handle && !draft.includes(`@${handle}`)) setDraft((d) => `@${handle} ${d}`.slice(0, MAX_COMMENT));
   };
   // Read the comments when the sheet opens, if they didn't come with the Stack.
   const loading = useRef(false);
@@ -274,20 +277,32 @@ export default function DetailScreen({
                   )}
                 </div>
               )}
-              {thread(comments).map(({ comment: c, isReply }) => (
-                <div key={c.id} id={`comment-${c.id}`} className={`${s.comment} ${isReply ? s.reply : ""}`}>
-                  <span className={s.commentAvatar}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
-                  <div className={s.commentMain}>
-                    <div className={s.commentAuthor}>@{c.author?.handle ?? "deleted"}</div>
-                    <div className={s.commentText}>
-                      <CommentBody text={c.body} linkClass={s.mention} />
+              {thread(comments).map((row) => {
+                if (row.deleted !== undefined) return <DeletedLine key={`deleted-${row.deleted}`} />;
+                const { comment: c, isReply } = row;
+                return (
+                  <div key={c.id} id={`comment-${c.id}`} className={`${s.comment} ${isReply ? s.reply : ""}`}>
+                    <span className={s.commentAvatar}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
+                    <div className={s.commentMain}>
+                      <div className={s.commentTop}>
+                        <div className={s.commentAuthor}>@{c.author?.handle ?? "deleted"}</div>
+                        {del.trash(c)}
+                      </div>
+                      {del.confirm(c) ?? (
+                        <>
+                          <div className={s.commentText}>
+                            <CommentBody text={c.body} linkClass={s.mention} />
+                          </div>
+                          <button className={s.replyButton} onClick={() => startReply(c)}>
+                            Reply
+                          </button>
+                        </>
+                      )}
                     </div>
-                    <button className={s.replyButton} onClick={() => startReply(c)}>
-                      Reply
-                    </button>
                   </div>
-                </div>
-              ))}
+                );
+              })}
+              {del.undoBar}
               {read && comments.length === 0 && (
                 <div className={s.noComments}>
                   <div className={s.noCommentsTitle}>No comments yet</div>
@@ -313,7 +328,7 @@ export default function DetailScreen({
                     rows={1}
                     onFocus={() => !viewer && requireAuth(null, "Sign in to join the conversation.", `comment:${stack.id}`)}
                     onChange={(ev) => {
-                      setDraft(ev.target.value.slice(0, 500));
+                      setDraft(ev.target.value.slice(0, MAX_COMMENT));
                       mentions.track(ev.target);
                     }}
                     onKeyDown={(ev) => mentions.onKeyDown(ev)}
@@ -326,7 +341,7 @@ export default function DetailScreen({
                   {posting ? "Posting…" : replyTo ? "Reply" : "Post"}
                 </button>
               </div>
-              {draft.length > 400 && <div className={s.composerCount}>{500 - draft.length} left</div>}
+              {draft.length >= COMMENT_COUNT_FROM && <div className={s.composerCount}>{MAX_COMMENT - draft.length} left</div>}
             </form>
           </div>
         </div>
