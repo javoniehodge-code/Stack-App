@@ -279,6 +279,36 @@ Checks:
 
 **22. Report a Stack, comment or account.** Validate the reason and details, let the reporter submit once, and route delivery to the agreed support inbox and spreadsheet. Keep identities and details available only to authorized reviewers, and keep test reports out of real reviewer destinations. The spec’s report confirmation mentions a 24-hour review and Inbox update while review outcomes are out of scope. Confirm what the product can promise before finalizing the copy. Skip an admin UI for v1.
 
+**22a. Reporting, saved to the database (owner, Dec 8).** Decisions (owner, Dec 8):
+- Reports are saved in the database only, readable by the team in the Supabase dashboard and never by users. Emailing the support inbox and logging to a spreadsheet are 22b, once the address and a sending service are chosen.
+- The thank-you makes no promises: "Thanks for telling us. We'll take a look. @handle won't know it was you." (no 24-hour review, no Inbox update; v1 has no review outcomes).
+- All three entry points: the ⋯ on someone else's Stack, a flag on others' comments, Report in someone else's profile ⋯.
+
+How it works:
+- **Entry points.** On someone else's Stack, ⋯ opens Report this stack and Block @handle (today a "coming soon" toast). Each comment that isn't yours has a small flag, in the Stack page's comments and the feed's. Someone else's profile ⋯ has Report next to Block. Signed out, each asks to sign in first and then opens the report.
+- **The sheet.** "Report this stack / comment / account", the item (its title, the comment, or the person), and "@handle won't know who reported it." One reason: Spam or scam; Harassment or hate; Nudity or sexual content; Violence or dangerous acts; False or misleading; Copyright or trademark; Something else. Details are optional up to 500 characters, required for Something else. Send report stays off until it's complete.
+- **Sent.** "Thanks for telling us. We'll take a look. @handle won't know it was you." with Also block @handle (the existing block confirmation) and Done.
+- **Again.** Opening the report for something you've already reported says "You already reported this. We're reviewing it."
+- **Nothing else changes.** The content stays visible to the reporter (blocking hides it, reporting doesn't), and the reported person is never told.
+- **The database** (one migration, with its rollback): a `reports` table (reporter, kind, target, the reported person, a snapshot of the reported text for review, reason, details, time, status `open`), one per reporter per target. Reports are made only through a `report()` function that checks the reason and details, that the target exists and is one the reporter can see, that it isn't their own, and that they aren't blocked with its owner. A reporter can read only their own reports (for "already reported"); nobody else can read any, including the reported person.
+
+Checks:
+- RP-1. Someone else's Stack: ⋯ shows Report this stack and Block @handle (Block opens the block confirmation). Your own Stack's ⋯ is unchanged.
+- RP-2. The sheet shows the kind, the item, "@handle won't know who reported it.", the seven reasons; details up to 500 with a counter, required for Something else; Send report off until complete.
+- RP-3. Sending saves one report and shows the thank-you; Also block @handle opens the block confirmation; Done closes.
+- RP-4. Reporting the same thing again says "You already reported this. We're reviewing it." and saves nothing more.
+- RP-5. Others' comments have the flag (Stack page and feed comments); your own don't. Reporting a comment saves it with the comment's text.
+- RP-6. Someone else's profile ⋯ has Report next to Block; it reports the account.
+- RP-7. Signed out, Report asks to sign in, then opens the report (also back from Google).
+- RP-8. The database refuses: a direct insert; reporting your own Stack, comment or account; a Private Stack or an unknown target; someone you're blocked with; a missing or unknown reason; details over 500, or none for Something else; anyone signed out. Nobody but the reporter reads a report (not the reported person, not a third account). (`supabase/tests/reports.test.sql`)
+- RP-9. Reporting hides nothing and sends no notification to the reported person.
+- RP-10. At 320 px the sheet fits and scrolls with Send reachable; Back and Escape close it.
+- RP-11. Owner's phone check on the preview.
+
+Release: the migration goes to production first, after a read-only check of production and your go-ahead; then the merge.
+
+**22b. Reports to the support inbox and spreadsheet (later).** Each new report is emailed to the agreed support address and added as a spreadsheet row (reporter, item, reason, details, time), with test reports kept out of the real destinations. Needs the address, a sending service and the spreadsheet chosen first.
+
 **23. Delete or restore an account.** Implement typed-handle confirmation, immediate sign-out and hiding, then restoration within 30 days. Verify all relevant readers honor the hidden state, including requests from other sessions, old URLs and previews. Test expiry and one-time purge with test data and a controllable clock. Verify the agreed snapshot, remix and handle rules before enabling any production purge.
 
 **24a. Change notification preferences and receive a digest.** Add per-type switches, email cadence, unsubscribe and event deduplication. Keep transactional account email separate. Use a test delivery destination. Verify no digest is sent for disabled types or empty periods.
