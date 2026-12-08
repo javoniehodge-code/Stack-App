@@ -19,15 +19,21 @@ export function useCommentDelete(stackAuthorId: string, setComments: (f: (c: Com
   const { viewer } = useAuth();
   const toast = useToast();
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [undo, setUndo] = useState<{ comment: Comment; mine: boolean } | null>(null);
-  const timer = useRef(0);
-  // The comment waiting for Undo, so leaving forgets it at once (no Undo once the list is gone).
-  const pending = useRef<string | null>(null);
+  // The bar shows the latest deletion only, by its number (`token`).
+  const [undo, setUndo] = useState<{ token: number; mine: boolean } | null>(null);
+  // Each deletion gets a number when it starts; only the latest one started may own the Undo bar and its timer.
+  const started = useRef(0);
+  // The deletion that owns the bar now: its number, the comment (what Undo puts back) and its own timer.
+  const current = useRef<{ token: number; comment: Comment; timer: number } | null>(null);
 
+  // Leaving: the deletion waiting for Undo can't be brought back any more.
   useEffect(
     () => () => {
-      window.clearTimeout(timer.current);
-      if (pending.current) void forgetDeletedComment(createClient(), pending.current);
+      const cur = current.current;
+      current.current = null;
+      if (!cur) return;
+      window.clearTimeout(cur.timer);
+      void forgetDeletedComment(createClient(), cur.comment.id);
     },
     [],
   );
@@ -35,39 +41,52 @@ export function useCommentDelete(stackAuthorId: string, setComments: (f: (c: Com
   const mine = (c: Comment) => !!viewer && c.author_id === viewer.id;
   const canDelete = (c: Comment) => !!viewer && (mine(c) || stackAuthorId === viewer.id);
 
-  const finish = () => {
-    window.clearTimeout(timer.current);
-    const id = pending.current;
-    pending.current = null;
+  // The deletion owning the bar is final now: its timer stops, it's forgotten, the bar goes. Only if it's still `token`
+  // (a timer or a reply from an earlier deletion can't end a later one's).
+  const retire = (token?: number) => {
+    const cur = current.current;
+    if (!cur || (token !== undefined && cur.token !== token)) return;
+    current.current = null;
+    window.clearTimeout(cur.timer);
     setUndo(null);
-    if (id) void forgetDeletedComment(createClient(), id);
+    void forgetDeletedComment(createClient(), cur.comment.id);
   };
 
   async function remove(c: Comment) {
     setConfirming(null);
-    // A comment still waiting for Undo can't be brought back once another goes.
-    finish();
+    const token = ++started.current;
+    // A deletion still waiting for Undo is final once another starts.
+    retire();
     setComments((list) => list.filter((x) => x.id !== c.id));
     onCount?.(-1);
-    if (!(await deleteComment(createClient(), c.id))) {
+    const result = await deleteComment(createClient(), c.id);
+    if (result === "failed") {
       setComments((list) => insert(list, c));
       onCount?.(1);
       toast(mine(c) ? "Couldn't delete your comment. Try again." : "Couldn't remove this comment. Try again.");
       return;
     }
-    pending.current = c.id;
-    setUndo({ comment: c, mine: mine(c) });
-    timer.current = window.setTimeout(finish, UNDO_MS);
+    // Already deleted by the other person who could (its author or the Stack's author): it's gone here too, with
+    // nothing of ours to undo.
+    if (result === "gone") return;
+    // A later deletion started while this one was on its way: this one is final, and the bar stays the later one's.
+    if (token !== started.current) {
+      void forgetDeletedComment(createClient(), c.id);
+      return;
+    }
+    current.current = { token, comment: c, timer: window.setTimeout(() => retire(token), UNDO_MS) };
+    setUndo({ token, mine: mine(c) });
   }
 
   async function bringBack() {
-    const u = undo;
-    window.clearTimeout(timer.current);
-    pending.current = null;
+    const cur = current.current;
+    if (!cur) return;
+    current.current = null;
+    window.clearTimeout(cur.timer);
     setUndo(null);
-    if (!u) return;
-    if (await restoreComment(createClient(), u.comment.id)) {
-      setComments((list) => insert(list, u.comment));
+    // The comment this bar was for, and no other.
+    if (await restoreComment(createClient(), cur.comment.id)) {
+      setComments((list) => insert(list, cur.comment));
       onCount?.(1);
     } else toast("Couldn't bring it back.");
   }
@@ -107,7 +126,7 @@ export function useCommentDelete(stackAuthorId: string, setComments: (f: (c: Com
       </div>
     ) : null;
 
-  /** "Comment deleted · Undo", for 5 seconds after one goes. */
+  /** "Comment deleted · Undo", for 5 seconds after the latest one goes. */
   const undoBar = undo && (
     <div className={d.undo} role="status">
       <span>{undo.mine ? "Comment deleted" : "Comment removed"}</span>

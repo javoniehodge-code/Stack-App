@@ -1,5 +1,6 @@
 // Task 12c-1 (docs/party-mode-build-plan.md): deleting and removing comments, with Undo, and the 150-character limit
-// (CD-1 to CD-5, CD-8, CD-9; CD-6 and CD-7 are in supabase/tests/comment_delete.test.sql). Your own comments, and every
+// (CD-1 to CD-5, CD-8, CD-9, CD-11, CD-12; CD-6 and CD-7 are in supabase/tests/comment_delete.test.sql, the
+// database side of CD-11 in comment_delete_concurrency.sh). Your own comments, and every
 // comment on your own Stack, have a trash button, on the Stack page and on cards; it asks first, the comment goes, and
 // "Comment deleted · Undo" shows for 5 seconds. A deleted comment with replies leaves "Comment deleted" over them.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -265,6 +266,138 @@ check(
   at119 === 0 && at130 === "20 left" && stopped === 150 && zero === "0 left" && cardStopped === 150 && cardLeft === "0 left",
   { at119, at130, stopped, zero, cardStopped, cardLeft },
 );
+
+// CD-11 (review, Dec 8): the comment's author (B) and the Stack's author (A) delete the same comment from their own
+// sessions, A's request slowed so B's lands first. Both screens settle on it gone with the right count (💬 1): B with
+// its Undo, A with nothing to undo and no error; the count drops once.
+const sidU = addStack(uidA, `Delete U ${RUN}`, `del-u-${RUN}`);
+const pathU = `/${handleA}/del-u-${RUN}`;
+const k = { K: crypto.randomUUID(), L: crypto.randomUUID() };
+comment(k.K, sidU, uidB, `B both ${RUN}`, 3);
+comment(k.L, sidU, uidC, `C stays ${RUN}`, 2);
+const slow = (pg, delays) => {
+  const answered = [];
+  return pg
+    .route("**/rest/v1/rpc/delete_comment", async (route) => {
+      const wait = delays.shift() ?? 0;
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      const res = await route.fetch();
+      answered.push(Date.now());
+      await route.fulfill({ response: res });
+    })
+    .then(() => answered);
+};
+{
+  await openStack(pageA, pathU, 2);
+  await openStack(page, pathU, 2);
+  await slow(pageA, [1500]);
+  await sheet(pageA).getByRole("button", { name: `Remove @${handleB}'s comment` }).click();
+  await sheet(pageA).getByRole("button", { name: "Remove", exact: true }).click();
+  await sheet(page).getByRole("button", { name: "Delete your comment" }).click();
+  await sheet(page).getByRole("button", { name: "Delete", exact: true }).click();
+  await pageA.waitForTimeout(2500);
+  const r = {
+    b: { gone: await sheet(page).getByText(`B both ${RUN}`).count(), bar: await sheet(page).getByRole("status").innerText().catch(() => ""), count: await count(page) },
+    a: {
+      gone: await sheet(pageA).getByText(`B both ${RUN}`).count(),
+      bar: await sheet(pageA).getByRole("status").count(),
+      error: await pageA.getByText(/Couldn't (remove|delete)/).count(),
+      count: await count(pageA),
+    },
+    row: sql(`select count(*) from public.comments where id = '${k.K}'`),
+    stackCount: sql(`select comments_count from public.stacks where id = '${sidU}'`),
+  };
+  await pageA.unroute("**/rest/v1/rpc/delete_comment");
+  await page.waitForTimeout(5500);
+  for (const pg of [page, pageA]) await pg.reload();
+  r.after = [await page.getByRole("button", { name: "1 comment", exact: true }).first().isVisible(), await pageA.getByRole("button", { name: "1 comment", exact: true }).first().isVisible()];
+  check(
+    "CD-11. Author and Stack owner delete the same comment from their own sessions: both screens settle on it gone with 💬 1 (B with \"Comment deleted · Undo\", A with no Undo and no error), the count drops once, and a reload agrees",
+    r.b.gone === 0 && r.b.bar.replace(/\s+/g, " ").trim() === "Comment deleted Undo" && r.b.count === "1 comment" &&
+      r.a.gone === 0 && r.a.bar === 0 && r.a.error === 0 && r.a.count === "1 comment" && r.row === "0" && r.stackCount === "1" && r.after.every(Boolean),
+    r,
+  );
+}
+
+// CD-12 (review, Dec 8): two deletes overlap on a slow connection. Round 1: X starts first and its answer comes first;
+// Y starts before that answer and its own comes later. The bar is Y's for its whole 5 seconds (X's timer doesn't end
+// it). Round 2: X starts first but its answer comes after Y's; Undo then puts back Y (the latest), not X; X stays
+// gone and can't be brought back.
+{
+  const ids2 = { X1: crypto.randomUUID(), Y1: crypto.randomUUID(), X2: crypto.randomUUID(), Y2: crypto.randomUUID() };
+  comment(ids2.X1, sidU, uidB, `X one ${RUN}`, 1);
+  comment(ids2.Y1, sidU, uidB, `Y one ${RUN}`, 0.9);
+  comment(ids2.X2, sidU, uidB, `X two ${RUN}`, 0.8);
+  comment(ids2.Y2, sidU, uidB, `Y two ${RUN}`, 0.7);
+  // By the comment's id (its text gives way to the confirm).
+  const del = async (id) => {
+    const row = sheet(page).locator(`[id='comment-${id}']`);
+    await row.getByRole("button", { name: "Delete your comment" }).click();
+    await row.getByRole("button", { name: "Delete", exact: true }).click();
+  };
+  // Records, in the page, when the Undo bar shows and goes.
+  const watchBar = () =>
+    page.evaluate(
+      () =>
+        new Promise((done) => {
+          const spans = [];
+          let on = null;
+          const t0 = Date.now();
+          const tick = () => {
+            const shown = !!document.querySelector("[role=dialog] [role=status]");
+            if (shown && on === null) on = Date.now();
+            if (!shown && on !== null) {
+              spans.push([on, Date.now()]);
+              on = null;
+            }
+            if (Date.now() - t0 > 11000) {
+              if (on !== null) spans.push([on, Date.now()]);
+              return done(spans);
+            }
+            setTimeout(tick, 50);
+          };
+          tick();
+        }),
+    );
+
+  // Round 1.
+  await openStack(page, pathU, 5);
+  const answered1 = await slow(page, [800, 2500]);
+  const watching = watchBar();
+  await del(ids2.X1);
+  await del(ids2.Y1);
+  const spans = await watching;
+  await page.unroute("**/rest/v1/rpc/delete_comment");
+  const yAnswer = answered1[1];
+  const lasting = spans.filter(([, end]) => end > yAnswer).map(([start, end]) => end - Math.max(start, yAnswer));
+  const r1 = {
+    answers: answered1.length,
+    spans: spans.map(([a, b]) => b - a),
+    afterY: lasting,
+    gone: sql(`select count(*) from public.comments where id in ('${ids2.X1}', '${ids2.Y1}')`),
+    kept: psql(`select count(*) from private.comment_trash where comment_id in ('${ids2.X1}', '${ids2.Y1}')`, true),
+  };
+  // Round 2.
+  await openStack(page, pathU, 3);
+  const answered2 = await slow(page, [2500, 0]);
+  await del(ids2.X2);
+  await del(ids2.Y2);
+  while (answered2.length < 2) await page.waitForTimeout(100);
+  await page.waitForTimeout(300);
+  const r2 = { bar: await sheet(page).getByRole("status").innerText().catch(() => "") };
+  await sheet(page).getByRole("button", { name: "Undo" }).click().catch(() => {});
+  await page.waitForTimeout(1200);
+  await page.unroute("**/rest/v1/rpc/delete_comment");
+  r2.shown = { X: await sheet(page).getByText(`X two ${RUN}`).count(), Y: await sheet(page).getByText(`Y two ${RUN}`).count() };
+  r2.db = { X: sql(`select count(*) from public.comments where id = '${ids2.X2}'`), Y: sql(`select count(*) from public.comments where id = '${ids2.Y2}'`) };
+  r2.xKept = psql(`select count(*) from private.comment_trash where comment_id = '${ids2.X2}'`, true);
+  check(
+    "CD-12. Overlapping deletes on a slow connection: the Undo bar is the latest deletion's for its full 5 seconds (an earlier one's answer or timer doesn't end it), and Undo puts back the latest (Y), not the earlier (X), which stays gone and can't be brought back",
+    r1.answers === 2 && r1.afterY.length === 1 && r1.afterY[0] >= 4800 && r1.afterY[0] <= 6500 && r1.gone === "0" && r1.kept === "0" &&
+      r2.bar.replace(/\s+/g, " ").trim() === "Comment deleted Undo" && r2.shown.X === 0 && r2.shown.Y === 1 && r2.db.X === "0" && r2.db.Y === "1" && r2.xKept === "0",
+    { r1, r2 },
+  );
+}
 
 // CD-9: at 320 px the confirm and the Undo bar fit (nothing sideways).
 const ctxN = await browser.newContext({ ...phone, viewport: { width: 320, height: 640 }, storageState: await ctx.storageState() });

@@ -129,7 +129,7 @@ do $$ declare c record; begin
   if not exists (select 1 from public.notifications where comment_id = 'c0c0c0c0-0000-4000-8000-0000000001b1') then
     raise exception 'CD-3 failed: the notification lost its comment';
   end if;
-  if exists (select 1 from private.comment_trash) then raise exception 'CD-3 failed: Undo left it in the trash'; end if;
+  if exists (select 1 from private.comment_trash where comment_id = 'c0c0c0c0-0000-4000-8000-0000000001b1') then raise exception 'CD-3 failed: Undo left it in the trash'; end if;
 end $$;
 
 -- 5. A (the Stack's author) removes B's comment; B can't undo A's removal; A can.

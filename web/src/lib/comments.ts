@@ -74,10 +74,14 @@ export async function postComment(sb: SupabaseClient, stackId: string, body: str
   return res.data as Omit<Comment, "author">;
 }
 
-/** Deletes a comment (yours, or any on your Stack); it can be put back for a moment. False if it couldn't be. */
-export async function deleteComment(sb: SupabaseClient, id: string) {
-  const { error } = await sb.rpc("delete_comment", { p_id: id });
-  return !error;
+/**
+ * Deletes a comment (yours, or any on your Stack); it can be put back for a moment. "gone": someone else deleted it
+ * first (the other person in the pair, in another session), so there's nothing of yours to undo. "failed": it wasn't.
+ */
+export async function deleteComment(sb: SupabaseClient, id: string): Promise<"deleted" | "gone" | "failed"> {
+  const { data, error } = await sb.rpc("delete_comment", { p_id: id });
+  if (error) return "failed";
+  return data === true ? "deleted" : "gone";
 }
 
 /** Undo: puts a comment you just deleted back as it was. False if it's too late or couldn't be. */
