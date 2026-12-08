@@ -350,7 +350,7 @@ Link page links (owner, Dec 7, the question left from PR 2): the author's name l
 - S-21. In the share sheet's Link tab preview neither is a link (the preview stays put, as the bucket-list button does), and the share images are unchanged (no underline or link styling; S-1 to S-6 still pass).
 - S-22. Owner's phone check on the preview.
 
-**Status: built Dec 7 (branch `link-page-links`, no database change).** The link page's author row is a link to their profile (`CardIntro`'s `authorHref`, only on the link page, so the share images are unchanged), and "made with stack." a link to the feed; both look as before. In the share sheet's preview neither is a link. `share-link-page.e2e.mjs` 12/12 (S-19 and S-20 failed on the earlier code; S-21 guards the preview); `share-images` 9/9, `links` 10/10. Phone check (S-22) pending.
+**Status: built Dec 7 (branch `link-page-links`, no database change).** The link page's author row is a link to their profile (`CardIntro`'s `authorHref`, only on the link page, so the share images are unchanged), and "made with stack." a link to the feed; both look as before. In the share sheet's preview neither is a link. `share-link-page.e2e.mjs` 12/12 (S-19 and S-20 failed on the earlier code; S-21 guards the preview); `share-images` 9/9, `links` 10/10. **Owner's phone check (S-22) passed; merged Dec 8 (#126).**
 
 
 ## Phase 6 · Release checks
