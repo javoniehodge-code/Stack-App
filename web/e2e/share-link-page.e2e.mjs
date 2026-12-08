@@ -1,7 +1,8 @@
-// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14 to S-21): what someone who
-// isn't signed in sees at a Stack's link (Dec 6 sharing handoff § 5, project/party-mode/sharing-dec6): the Stack fully
-// expanded with link arrows and its comments collapsed, then "Save these picks to your bucket list" (sign in, then
-// choosing picks) and "made with stack."; signed in, the normal Stack page.
+// The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14, S-16, S-17, S-19 to
+// S-21, S-23 to S-26): what someone who isn't signed in sees at a Stack's link (Dec 6 sharing handoff § 5,
+// project/party-mode/sharing-dec6): the Stack fully expanded with link arrows and the activity row (💬 ♡ 🔖 ↻ with
+// counts; signed out, no comments, and each part asks to sign in, owner Dec 8), then "Save these picks to your bucket
+// list" (sign in, then choosing picks) and "made with stack."; signed in, the normal Stack page.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (link.<run>.*@stack.test) and its Stacks, and removes them.
 //
@@ -128,79 +129,130 @@ await shot(out, "s7-link-page");
   r.author = text.includes("Renata Díaz") && text.includes(`@${handle}`) && (await out.getByRole("button", { name: /^Follow/ }).count()) === 0;
   r.picks = ["Licorería Limantour", "Departamento", "Baltra Bar", "Salón Cielito Lindo"].every((t) => text.includes(t)) && ["Must-do", "Late night", "Walk-in", "Cash only"].every((t) => text.includes(t));
   r.arrows = await out.locator('a[target="_blank"][rel="nofollow noopener noreferrer ugc"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  r.collapsed = !(await out.getByText("Baltra Bar is no joke, bring cash.").isVisible()) && (await out.getByRole("button", { name: /View 2 comments/ }).getAttribute("aria-expanded")) === "false";
-  await out.getByRole("button", { name: /View 2 comments/ }).click();
-  // The thread is read when opened (S-15).
-  r.opened = (await out.getByText("Baltra Bar is no joke, bring cash.").waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) && (await out.getByText(`@${handle}`).count()) >= 2 && (await out.getByRole("button", { name: /Hide comments/ }).getAttribute("aria-expanded")) === "true";
-  r.readOnly = (await out.getByRole("textbox").count()) === 0;
+  // The activity row (owner, Dec 8): 💬 ♡ 🔖 ↻ with their counts, and no comments on the page.
+  r.row = (await out.locator("[class*=activity]").innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+  r.noComments = !text.includes("Baltra Bar is no joke") && (await out.getByRole("textbox").count()) === 0;
   r.cta = await out.getByRole("button", { name: /Save these picks to your bucket list/ }).isVisible();
+  // Styled as designed: the dark rounded button (not plain text).
+  r.ctaStyled = await out.getByRole("button", { name: /Save these picks to your bucket list/ }).evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return cs.backgroundColor !== "rgba(0, 0, 0, 0)" && parseFloat(cs.borderTopLeftRadius) >= 12;
+  });
   r.made = text.includes("made with stack.");
   r.noAppBits = (await out.getByRole("button", { name: "Share", exact: true }).count()) === 0 && (await out.locator("nav[aria-label=Main]").count()) === 0;
-  await shot(out, "s7-comments-open");
+  await shot(out, "s7-link-page-row");
   check(
-    "S-7. Signed out, the link shows the link page: the band (🍸 4 picks, 2d), the author without Follow, every pick with its tags, an arrow (new tab, nofollow noopener noreferrer ugc) on each pick with a link, \"View 2 comments\" collapsed then shown read only (\"Hide comments\"), the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
-    r.band && r.author && r.picks && r.arrows.join("|") === "https://limantour.com.mx|https://departamento.mx/reservas" && r.collapsed && r.opened && r.readOnly && r.cta && r.made && r.noAppBits,
+    "S-7. Signed out, the link shows the link page: the band (🍸 4 picks, 2d), the author without Follow, every pick with its tags, an arrow (new tab, nofollow noopener noreferrer ugc) on each pick with a link, the activity row (💬 2 ♡ 0 🔖 0 ↻ 0) and no comments, the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
+    r.band && r.author && r.picks && r.arrows.join("|") === "https://limantour.com.mx|https://departamento.mx/reservas" && r.row === "💬 2 ♡ 0 🔖 0 ↻ 0" && r.noComments && r.cta && r.ctaStyled && r.made && r.noAppBits,
     JSON.stringify(r),
   );
 }
 {
   await out.goto(`${APP}/${handle}/quiet`);
   await out.getByRole("heading", { level: 1, name: `Quiet ${RUN}` }).waitFor({ timeout: 15000 });
-  const none = await out.getByText("No comments yet").isVisible();
+  const none = (await out.getByRole("button", { name: "Comments", exact: true }).innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim() === "💬 0";
   await out.goto(`${APP}/${handle}/private-one`);
   await out.waitForLoadState("networkidle");
   const gone = (await out.locator("main").innerText()).replace(/\s+/g, " ");
   check(
-    "S-14. A Stack with no comments says \"No comments yet\"; a Private Stack's link, signed out, shows the not-available page (no link page)",
+    "S-14. A Stack with no comments shows 💬 0; a Private Stack's link, signed out, shows the not-available page (no link page)",
     none && /Nothing here/.test(gone) && !gone.includes("made with stack."),
     JSON.stringify({ none, gone: gone.slice(0, 80) }),
   );
 }
 
-// S-15: a Stack with 1,003 visible comments (more than the API's 1,000-row limit): the page comes with only the count;
-// opening reads the thread page by page (a failed first read offers Try again), and the last comment is there.
+// S-23 (owner, Dec 8; replaces S-15): signed out, a Stack with 1,003 comments shows only their count (💬 1K) and reads
+// none: no comment text in the page, no comment requests, even after tapping 💬 (which asks to sign in).
 {
   const busy = (busyId = insert(`Busy ${RUN}`, "busy", [{ label: null, lines: [pick("One", "", [])] }]));
   extra.push(busy);
   psql(`insert into public.comments (stack_id, author_id, body, created_at) select '${busy}', '${uid}', 'Note ' || g || ' ${RUN}', now() - ((2000 - g) || ' seconds')::interval from generate_series(1, 1003) g`, false);
   const r = {};
-  r.capped = (await (await fetch(`${API}/rest/v1/comments?select=id&stack_id=eq.${busy}`, { headers: { apikey: process.env.ANON_KEY } })).json()).length;
-  const html = await (await fetch(`${APP}/${handle}/busy`)).text();
-  r.noBodiesInPage = !html.includes(`Note 1 ${RUN}`) && !html.includes(`Note 1003 ${RUN}`);
+  const ctxFresh = await browser.newContext(phone);
+  const pg = await ctxFresh.newPage();
   const reads = [];
-  let failNext = true;
-  await out.route(`**/rest/v1/comments?**stack_id=eq.${busy}**`, (route) => {
-    if (route.request().method() !== "GET") return route.continue();
-    reads.push(route.request().url());
-    if (failNext) {
-      failNext = false;
-      return route.fulfill({ status: 500, body: "{}" });
-    }
-    return route.continue();
-  });
-  await out.goto(`${APP}/${handle}/busy`);
-  await out.getByRole("heading", { level: 1, name: `Busy ${RUN}` }).waitFor({ timeout: 15000 });
-  await out.waitForTimeout(800);
-  r.label = (await out.getByRole("button", { name: /comments$/ }).innerText()).replace(/\s+/g, " ").trim();
-  r.readsBefore = reads.length;
-  await out.getByRole("button", { name: "View 1003 comments" }).click();
-  r.failed = await out.getByText("Couldn't load comments.").waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-  await out.getByRole("button", { name: "Try again" }).click();
-  // Each comment reads "@handle {text}".
-  r.first = await out.getByText(`Note 1 ${RUN}`).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
-  const last = out.getByText(`Note 1003 ${RUN}`);
-  r.last = await last.waitFor({ state: "attached", timeout: 15000 }).then(() => true).catch(() => false);
-  if (r.last) {
-    await last.scrollIntoViewIfNeeded();
-    r.lastVisible = await last.isVisible();
-  }
-  r.shown = await out.locator("main li").count();
+  pg.on("request", (q) => q.url().includes("/rest/v1/comments") && reads.push(q.url()));
+  const html = await (await pg.request.get(`${APP}/${handle}/busy`)).text();
+  r.noBodiesInPage = !html.includes(`Note 1 ${RUN}`) && !html.includes(`Note 1003 ${RUN}`);
+  await pg.goto(`${APP}/${handle}/busy`);
+  await pg.getByRole("heading", { level: 1, name: `Busy ${RUN}` }).waitFor({ timeout: 15000 });
+  r.button = (await pg.getByRole("button", { name: "1003 comments" }).innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+  await pg.getByRole("button", { name: /1003 comments/ }).first().click({ timeout: 3000 }).catch(() => {});
+  r.asked = await pg.getByText("Sign in or create a free account to see the comments.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await pg.waitForTimeout(600);
+  r.shown = await pg.getByText(`Note 1 ${RUN}`).count();
   r.reads = reads.length;
-  await out.unroute(`**/rest/v1/comments?**stack_id=eq.${busy}**`);
-  await shot(out, "s15-busy-open");
+  await ctxFresh.close();
   check(
-    "S-15. With 1,003 visible comments (API capped at 1,000 rows): the page holds no comment text and reads none before opening; the row says \"View 1003 comments\"; a failed first read offers Try again, which reads them all page by page, the last one reachable",
-    r.capped === 1000 && r.noBodiesInPage && r.readsBefore === 0 && r.label === "💬 View 1003 comments" && r.failed && r.first && r.last && r.lastVisible && r.shown === 1003 && r.reads >= 3,
+    "S-23. Signed out, a Stack with 1,003 comments shows only their count (💬 1K): no comment text in the page and no comment requests, even after tapping 💬",
+    r.noBodiesInPage && r.button === "💬 1K" && r.asked && r.shown === 0 && r.reads === 0,
+    JSON.stringify(r),
+  );
+}
+
+/** Makes a new account in the sign-in sheet that's open (email code). */
+async function createInSheet(pg, tag, name) {
+  const email = `link.${RUN}.${tag}@stack.test`;
+  created.push(email);
+  await pg.getByRole("button", { name: "Continue with email" }).click();
+  await pg.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await pg.getByRole("button", { name: "Send code" }).click();
+  await pg.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await pg.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await pg.getByLabel("Display name").fill(name);
+  await pg.getByLabel("Username").fill(`l${RUN}${tag}`.slice(0, 30));
+  await pg.getByText("✓ Available").waitFor();
+  await pg.getByRole("button", { name: "Create account", exact: true }).click();
+  return email;
+}
+
+// S-24: tapping 💬 asks to sign in or create an account; once made, the Stack page opens with its comments.
+{
+  const r = {};
+  const ctxFresh = await browser.newContext(phone);
+  const pg = await ctxFresh.newPage();
+  await pg.goto(APP + link);
+  await pg.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 });
+  await pg.getByRole("button", { name: "2 comments" }).click({ timeout: 3000 }).catch(() => {});
+  r.asked = await pg.getByText("Sign in or create a free account to see the comments.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  r.create = (await pg.getByRole("button", { name: "Continue with email" }).count()) === 1;
+  await shot(pg, "s24-sign-in");
+  if (r.asked) await createInSheet(pg, "d", "Visitor D");
+  r.sheet = await pg.getByRole("dialog", { name: "Comments" }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  r.comment = await pg.getByText("Baltra Bar is no joke, bring cash.").isVisible().catch(() => false);
+  r.stackPage = (await pg.getByText("made with stack.").count()) === 0;
+  await ctxFresh.close();
+  check(
+    "S-24. Signed out, tapping 💬 asks to sign in or create a free account (\"Sign in or create a free account to see the comments.\"); once an account is made, the Stack page opens with its comments",
+    r.asked && r.create && r.sheet && r.comment && r.stackPage,
+    JSON.stringify(r),
+  );
+}
+
+// S-25: ♡, 🔖 and ↻ each ask to sign in; nothing is done; once signed in, the normal Stack page shows.
+{
+  const r = { asked: [] };
+  const ctxFresh = await browser.newContext(phone);
+  const pg = await ctxFresh.newPage();
+  await pg.goto(APP + link);
+  await pg.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 });
+  for (const name of [/^Like/, /^Save \(/, /^Repost/]) {
+    await pg.getByRole("button", { name }).click({ timeout: 3000 }).catch(() => {});
+    r.asked.push(await pg.getByText("Sign in or create a free account to like, save and repost Stacks.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+    await pg.keyboard.press("Escape");
+    await pg.getByText("Sign in or create a free account to like, save and repost Stacks.").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  }
+  await pg.getByRole("button", { name: /^Like/ }).click({ timeout: 3000 }).catch(() => {});
+  const email = r.asked.every(Boolean) ? await createInSheet(pg, "e", "Visitor E") : `link.${RUN}.none@stack.test`;
+  r.stackPage = await pg.getByRole("button", { name: "Share", exact: true }).first().waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  r.noLinkPage = (await pg.getByText("made with stack.").count()) === 0;
+  const uidE = sql(`select id from auth.users where email = '${email}'`);
+  r.nothingDone = !!uidE && sql(`select (select count(*) from public.likes where user_id = '${uidE}') + (select count(*) from public.saves where user_id = '${uidE}') + (select count(*) from public.reposts where user_id = '${uidE}')`) === "0";
+  await ctxFresh.close();
+  check(
+    "S-25. Signed out, ♡, 🔖 and ↻ each ask to sign in or create a free account (\"…to like, save and repost Stacks.\"); signed in that way the normal Stack page shows, with nothing liked, saved or reposted",
+    r.asked.length === 3 && r.asked.every(Boolean) && r.stackPage && r.noLinkPage && r.nothingDone,
     JSON.stringify(r),
   );
 }
@@ -330,40 +382,36 @@ await shot(out, "s7-link-page");
   );
 }
 
-// S-18: the signed-in preview (?preview=link) comes with only the count too; the thread loads when it's opened there.
+// S-26 (replaces S-18): in the Link tab's preview, signed in, the row shows the same counts (💬 1K for the busy Stack;
+// no comment text in its page) and does nothing when tapped: no sign-in, no comment requests, the preview stays put.
 {
   const r = {};
   const html = await (await pageA.request.get(`${APP}/${handle}/busy?preview=link`)).text();
   r.noBodiesInPage = !html.includes(`Note 1 ${RUN}`) && !html.includes(`Note 1003 ${RUN}`);
-  r.countInPage = html.includes("View 1003 comments");
   const reads = [];
-  const onReq = (q) => q.method() === "GET" && q.url().includes("/rest/v1/comments?") && q.url().includes(busyId) && reads.push(q.url());
+  const onReq = (q) => q.url().includes("/rest/v1/comments") && q.url().includes(busyId) && reads.push(q.url());
   pageA.on("request", onReq);
   await pageA.goto(`${APP}/${handle}/busy`);
   await pageA.getByRole("button", { name: "Share", exact: true }).first().click();
   await pageA.getByRole("dialog", { name: "Share stack" }).waitFor();
   await pageA.getByRole("tab", { name: /Link/ }).click();
+  const frameEl = pageA.locator('iframe[title="Link page preview"]');
   const frame = pageA.frameLocator('iframe[title="Link page preview"]');
-  const toggle = frame.getByRole("button", { name: "View 1003 comments" });
-  r.label = await toggle.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  const bubble = frame.getByRole("button", { name: "1003 comments" });
+  r.label = await bubble.waitFor({ timeout: 15000 }).then(async () => (await bubble.innerText()).replace(/\s+/g, " ").trim()).catch(() => null);
+  const before = reads.length;
+  await bubble.click({ force: true, timeout: 3000 }).catch(() => {});
+  await frame.getByRole("button", { name: /^Like/ }).click({ force: true, timeout: 3000 }).catch(() => {});
   await pageA.waitForTimeout(800);
-  r.readsBefore = reads.length;
-  await toggle.click();
-  r.first = await frame.getByText(`Note 1 ${RUN}`).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
-  const last = frame.getByText(`Note 1003 ${RUN}`);
-  r.last = await last.waitFor({ state: "attached", timeout: 15000 }).then(() => true).catch(() => false);
-  if (r.last) {
-    await last.scrollIntoViewIfNeeded();
-    r.lastVisible = await last.isVisible();
-  }
-  r.shown = await frame.locator("main li").count();
-  r.reads = reads.length;
+  r.noSignIn = (await frame.getByText(/Sign in or create a free account/).count()) === 0;
+  r.stayed = (await frameEl.evaluate((el) => el.contentWindow.location.pathname + el.contentWindow.location.search)) === `/${handle}/busy?preview=link`;
+  r.reads = reads.length - before;
   pageA.off("request", onReq);
-  await shot(pageA, "s18-preview-busy");
+  await shot(pageA, "s26-preview-busy");
   await pageA.keyboard.press("Escape");
   check(
-    "S-18. Signed in, the Link tab's preview of a Stack with 1,003 comments comes with only the count (\"View 1003 comments\", no comment text in its page, no reads before opening); opening reads them page by page and reaches comment 1,003",
-    r.noBodiesInPage && r.countInPage && r.label && r.readsBefore === 0 && r.first && r.last && r.lastVisible && r.shown === 1003 && r.reads >= 3,
+    "S-26. In the Link tab's preview the row shows the same counts (💬 1K, no comment text in its page) and does nothing when tapped: no sign-in, no comment reads, the preview stays put",
+    r.noBodiesInPage && r.label === "💬 1K" && r.noSignIn && r.stayed && r.reads === 0,
     JSON.stringify(r),
   );
 }

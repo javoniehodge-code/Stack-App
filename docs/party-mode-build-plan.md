@@ -352,6 +352,15 @@ Link page links (owner, Dec 7, the question left from PR 2): the author's name l
 
 **Status: built Dec 7 (branch `link-page-links`, no database change).** The link page's author row is a link to their profile (`CardIntro`'s `authorHref`, only on the link page, so the share images are unchanged), and "made with stack." a link to the feed; both look as before. In the share sheet's preview neither is a link. `share-link-page.e2e.mjs` 12/12 (S-19 and S-20 failed on the earlier code; S-21 guards the preview); `share-images` 9/9, `links` 10/10. **Owner's phone check (S-22) passed; merged Dec 8 (#126).**
 
+Signed out, activity only after signing in (owner, Dec 8): "no comments if you are signed out… a non-signed in user just can't access more data until they sign up or sign in." Checks:
+- S-23. Signed out, the link page shows no comments and reads none (no comment text in the page, no comment requests). The bottom of the card is an activity row like the feed card's: 💬 comments, ♡ likes, 🔖 saves, ↻ reposts, each with its count.
+- S-24. Tapping 💬 opens the sign-in sheet ("Sign in or create a free account to see the comments."), with Create account offered. Signed in that way, the Stack page opens with its comments.
+- S-25. Tapping ♡, 🔖 or ↻ opens the sign-in sheet too ("Sign in or create a free account to like, save and repost Stacks."); nothing is liked, saved or reposted. Signed in, the normal Stack page shows.
+- S-26. In the share sheet's Link tab preview the row shows the same counts and does nothing when tapped (no sign-in, the preview stays put).
+- S-27. Owner's phone check on the preview.
+
+**Status: built Dec 8 (branch `link-page-gate`, no database change).** Signed out, the link page's comments are gone (it never reads them); the card ends with the feed card's activity row, 💬 ♡ 🔖 ↻ with their counts, and each part opens the sign-in sheet (💬: "…to see the comments.", then the Stack page with its comments open; ♡ 🔖 ↻: "…to like, save and repost Stacks.", then the Stack page as it is). In the share sheet's preview the row does nothing. S-23 to S-26 replace S-15 and S-18 (the comments no longer open on the link page); S-7 and S-14 now read the row. All six failed on the earlier code and pass now. S-7 also checks the bucket-list button keeps its styling (caught on the way: removing the comment styles had taken its rules too). `share-link-page.e2e.mjs` 14/14; `links` 10/10, `published` 9/9, `picks` 44/44, `buckets-add` 12/12, `share-images` 9/9, `stack-page` 9/9. Phone check (S-27) pending.
+
 
 ## Phase 6 · Release checks
 
