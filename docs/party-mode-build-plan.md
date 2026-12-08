@@ -99,6 +99,35 @@ Checks:
 
 **Owner's phone check (PS-13) passed Dec 7. Full set on the branch (at ca4cfa9): 58 suites, all passed, including `profile-scroll` 15/15 (now part of the full set), `sign-in` 79/79 and `explore` 34/34.**
 
+**9c. Profile photo (owner, Dec 8).** Today every avatar shows initials. This adds the designed photo (spec: Flow 8 › Profile photo) and shows it everywhere an avatar shows. Decisions (owner, Dec 8):
+- Photos live in Supabase Storage: a public `avatars` bucket, read by anyone, written only by the photo's owner.
+- Everywhere an avatar shows; initials stay for anyone without a photo.
+- The share images and the profile share card draw the photo too.
+
+How it works:
+- **Edit profile.** The photo (or initials) with Add photo / Change photo. Tapping either opens a sheet: Choose from library, Take photo, Remove photo (only when there is one) and Cancel, with "JPG, PNG or HEIC, up to 10 MB. Your photo is public on your profile."
+- **Move and scale.** A chosen image opens a circle guide: drag to place it, a zoom slider from 1× to 3×, Cancel and Use photo. Use photo puts a 400×400 square crop in the Edit profile draft; nothing changes until Save, and Cancel in Edit profile drops it.
+- **Save.** The crop is uploaded as a 400×400 JPEG to your own folder, your profile points at it, and the previous photo's file is removed. If saving the profile fails, the new file is removed and nothing changes. Remove photo then Save goes back to initials and removes the file.
+- **Can't read it.** A file over 10 MB, or one the browser can't open (a HEIC outside Safari, a broken image), shows a toast and changes nothing.
+- **Where it shows.** The profile header (yours and visitors'), Edit profile, the Stack page's author, feed, Explore and search cards, comments, Inbox, follower and following lists, Settings › Blocked accounts, @mention suggestions, the signed-out link page, bucket pages, the share images and the profile share card. Initials where there's no photo.
+- **The database and storage** (one migration, with its rollback): a `photo` column on profiles holding the file's path, which can only point into the person's own folder. The `avatars` bucket: anyone reads; only you write, replace or delete in your own folder; JPEG only, up to 1 MB (the 400×400 crop is far smaller). Every read of a person (profiles, authors, commenters, Inbox actors) brings the photo with it.
+- **Testing.** The test setup gets Supabase's storage service, so uploads, reads and the folder rules are tested for real.
+
+Checks:
+- PH-1. Edit profile shows your photo or initials with Add photo / Change photo; tapping opens the sheet (Choose from library, Take photo, Remove photo only when there's a photo, Cancel) with the note.
+- PH-2. Choosing a JPG or PNG opens Move and scale (circle guide, drag, zoom 1–3×, Cancel, Use photo); Use photo shows the crop in Edit profile; nothing is saved until Save, and Cancel drops it.
+- PH-3. Save: the photo shows on your profile at once and for another account after a reload; the stored file is a 400×400 JPEG in your folder; the previous file is gone.
+- PH-4. Remove photo, then Save: initials everywhere again, and the file is gone.
+- PH-5. A file over 10 MB, or one that can't be read, shows a toast and changes nothing.
+- PH-6. The photo shows everywhere listed above, with initials for someone without one.
+- PH-7. The share images (preview and the saved PNG) and the profile share card include the photo, and initials without one.
+- PH-8. Storage and the database refuse: writing in someone else's folder, replacing or deleting someone else's photo, a file that isn't a JPEG or is over 1 MB, uploading signed out, and pointing your profile at a file outside your own folder. Anyone, signed out too, can read a photo. (`supabase/tests/profile_photo.test.sql` and a storage test)
+- PH-9. A photo that identifies someone has alt text ("Renata Díaz"); repeats next to their name are hidden from screen readers.
+- PH-10. At 320 px Move and scale fits, and the slider and buttons are reachable.
+- PH-11. Owner's phone check on the preview, including Take photo with the phone's camera and a HEIC from an iPhone's library.
+
+Release: the bucket, its rules and the migration go to production first, after a read-only check of production and your go-ahead; then the merge.
+
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
