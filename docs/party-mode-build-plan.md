@@ -139,8 +139,8 @@ Checks:
 
 **12c. Comment and remove a comment.** Add the 150-character rule, author/Stack-owner deletion and five-second undo. Verify someone else cannot delete the comment and blocked users cannot interact. Use the same behavior wherever the spec shows comments.
 
-**12c-1. Delete or remove a comment, with Undo (owner, Dec 8).** Commenting is built; this adds removing one, as designed (spec: Comments on cards). Decisions:
-- The length limit stays 500 characters (owner, Dec 4), which replaces this task's earlier 150.
+**12c-1. Delete or remove a comment, with Undo, and the 150-character limit (owner, Dec 8).** Commenting is built; this adds removing one, as designed (spec: Comments on cards), and brings comments back to 150 characters. Decisions:
+- Comments are up to 150 characters (owner, Dec 8; replaces the 500 of Dec 4). New comments and replies only: comments already longer stay as they are.
 - Comments have replies now. A deleted comment with replies leaves a grey "Comment deleted" line with its replies under it (owner, Dec 8); one with no replies just disappears.
 
 How it works:
@@ -149,7 +149,8 @@ How it works:
 - **Confirm.** Tapping the trash turns the comment into an inline confirm: "Delete your comment?" with Delete and Cancel, or on your Stack "Remove @handle's comment? They won't be notified. You can also report it." with Remove and Cancel.
 - **Undo.** The comment goes at once, the 💬 count drops, and a bar says "Comment deleted · Undo" (or "Comment removed · Undo") for 5 seconds. Undo puts it back as it was, in its place, with no new notification. After that it's gone for good.
 - **Replies.** With replies, a "Comment deleted" line stays where it was, without its text or author, and the replies stay under it. When its last reply goes, the line goes too. Counts include replies, never the line.
-- **The database** (one migration, with its rollback): deleting goes through a `delete_comment()` function, allowed for the comment's author and the Stack's owner only (not for someone blocked with them, or signed out). The text is kept aside for a short while so `restore_comment()` can undo it (only by whoever deleted it, within the window), then removed for good. A comment with replies keeps its row as the empty "Comment deleted" line.
+- **150 characters.** The composer stops at 150, with "N left" from 120; Post stays off past it. The database refuses a new comment over 150, while comments already longer stay.
+- **The database** (one migration, with its rollback): new comments are limited to 150 characters (a check that applies to new rows, so longer existing ones stay); deleting goes through a `delete_comment()` function, allowed for the comment's author and the Stack's owner only (not for someone blocked with them, or signed out). The text is kept aside for a short while so `restore_comment()` can undo it (only by whoever deleted it, within the window), then removed for good. A comment with replies keeps its row as the empty "Comment deleted" line.
 
 Checks:
 - CD-1. The trash shows on your own comments and on every comment on your own Stack, in the Stack page's sheet and the cards' sheet; on someone else's comment on someone else's Stack, none.
@@ -159,7 +160,7 @@ Checks:
 - CD-5. A comment with replies leaves "Comment deleted" with its replies under it; its text and author can't be read by anyone (the page or the API). Deleting its last reply removes the line too.
 - CD-6. The database refuses deleting someone else's comment on someone else's Stack, deleting while blocked with the Stack's owner or signed out, a direct delete of another person's comment, and an Undo by anyone else or after the window. (`supabase/tests/comment_delete.test.sql`)
 - CD-7. Blocked people still can't comment on each other's Stacks or see each other's comments.
-- CD-8. A comment is still up to 500 characters.
+- CD-8. A comment or reply is up to 150 characters: the composer stops at 150 and shows "N left" from 120; the database refuses 151 (as a direct insert too); a comment already longer than 150 still shows in full.
 - CD-9. At 320 px the confirm and the Undo bar fit; Escape cancels the confirm.
 - CD-10. Owner's phone check on the preview.
 
