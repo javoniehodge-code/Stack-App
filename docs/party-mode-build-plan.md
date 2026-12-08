@@ -139,6 +139,32 @@ Checks:
 
 **12c. Comment and remove a comment.** Add the 150-character rule, author/Stack-owner deletion and five-second undo. Verify someone else cannot delete the comment and blocked users cannot interact. Use the same behavior wherever the spec shows comments.
 
+**12c-1. Delete or remove a comment, with Undo (owner, Dec 8).** Commenting is built; this adds removing one, as designed (spec: Comments on cards). Decisions:
+- The length limit stays 500 characters (owner, Dec 4), which replaces this task's earlier 150.
+- Comments have replies now. A deleted comment with replies leaves a grey "Comment deleted" line with its replies under it (owner, Dec 8); one with no replies just disappears.
+
+How it works:
+- **Who.** Your own comments have a trash button, and so does every comment on your own Stack (next to the report flag on others' comments, once 22a is built). Nobody else sees one.
+- **Where.** Everywhere comments show: the Stack page's comments sheet and the comments sheet on feed, Trending and search cards.
+- **Confirm.** Tapping the trash turns the comment into an inline confirm: "Delete your comment?" with Delete and Cancel, or on your Stack "Remove @handle's comment? They won't be notified. You can also report it." with Remove and Cancel.
+- **Undo.** The comment goes at once, the 💬 count drops, and a bar says "Comment deleted · Undo" (or "Comment removed · Undo") for 5 seconds. Undo puts it back as it was, in its place, with no new notification. After that it's gone for good.
+- **Replies.** With replies, a "Comment deleted" line stays where it was, without its text or author, and the replies stay under it. When its last reply goes, the line goes too. Counts include replies, never the line.
+- **The database** (one migration, with its rollback): deleting goes through a `delete_comment()` function, allowed for the comment's author and the Stack's owner only (not for someone blocked with them, or signed out). The text is kept aside for a short while so `restore_comment()` can undo it (only by whoever deleted it, within the window), then removed for good. A comment with replies keeps its row as the empty "Comment deleted" line.
+
+Checks:
+- CD-1. The trash shows on your own comments and on every comment on your own Stack, in the Stack page's sheet and the cards' sheet; on someone else's comment on someone else's Stack, none.
+- CD-2. The trash opens the inline confirm with the right words (yours: "Delete your comment?" · Delete; on your Stack: "Remove @handle's comment? They won't be notified. You can also report it." · Remove); Cancel leaves it as it was.
+- CD-3. Delete: the comment goes, the 💬 count drops (sheet and bar), "Comment deleted · Undo" shows for 5 seconds; Undo brings it back in place (same text, time and replies) and the count back, with no new notification.
+- CD-4. After 5 seconds it's gone for good: after a reload, for another account, and in the signed-out link page's count; Undo can no longer bring it back.
+- CD-5. A comment with replies leaves "Comment deleted" with its replies under it; its text and author can't be read by anyone (the page or the API). Deleting its last reply removes the line too.
+- CD-6. The database refuses deleting someone else's comment on someone else's Stack, deleting while blocked with the Stack's owner or signed out, a direct delete of another person's comment, and an Undo by anyone else or after the window. (`supabase/tests/comment_delete.test.sql`)
+- CD-7. Blocked people still can't comment on each other's Stacks or see each other's comments.
+- CD-8. A comment is still up to 500 characters.
+- CD-9. At 320 px the confirm and the Undo bar fit; Escape cancels the confirm.
+- CD-10. Owner's phone check on the preview.
+
+Release: the migration goes to production first, after a read-only check of production and your go-ahead; then the merge.
+
 **13. Share update — retired Nov 29.** Do not implement this task. The v4 decision removes its editor actions, note, cooldown, banners and edit-driven feed/profile resurfacing. V8–V9 retire reachable paths while preserving stored history and prior ordering.
 
 **14. Remix an eligible Stack — replaced Dec 5 by Duplicate (owner).** Do not build Remix. Instead you can duplicate your own Stacks, so a weekly collection doesn't start from scratch. The Remix button ("coming soon") and the "Allow others to remix your stacks" switch go; earlier remix data in the database is left as it is. (The earlier wording, for the record: Respect the creator’s toggle on the server. Copy supported fields into an independent draft with a freshly suggested theme and attribution. Count and notify only after publishing. Verify blocked, disabled and inaccessible originals cannot be remixed and attribution does not leak a source the viewer cannot open.)
