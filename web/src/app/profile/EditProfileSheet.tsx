@@ -1,18 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useAuth } from "@/components/AppProviders";
+import { useEffect, useState } from "react";
+import { useAuth, useToast } from "@/components/AppProviders";
+import Avatar from "@/components/Avatar";
 import sheet from "@/components/Sheet.module.css";
 import { handleProblem, normalizeHandle } from "@/lib/handles";
 import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
 import type { Profile } from "@/lib/types";
-import { initials } from "@/lib/format";
+import { removePhotoFile, uploadPhoto } from "@/lib/photo";
+import { PhotoMenu } from "./PhotoPicker";
 import e from "./EditProfile.module.css";
 
-/** Edits name, username and bio (with Sign out). Links have their own sheet, EditLinksSheet. */
+/** Edits the photo, name, username and bio (with Sign out). Links have their own sheet, EditLinksSheet. */
 export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { viewer, setViewer } = useAuth();
@@ -21,9 +23,15 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const [bio, setBio] = useState(viewer?.bio ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The photo draft (9c): undefined keeps the saved one, null removes it, a crop replaces it. Only Save changes anything.
+  const [crop, setCrop] = useState<{ jpeg: Blob; url: string } | null | undefined>(undefined);
+  const [menu, setMenu] = useState(false);
+  const toast = useToast();
+  useEffect(() => () => (crop ? URL.revokeObjectURL(crop.url) : undefined), [crop]);
   // Back closes the sheet and stays on the page under it (Profile › Connect, Settings).
   const close = useBackClose("editSheet", onClose);
   if (!viewer) return null;
+  const shown = crop ? true : crop === null ? false : !!viewer.photo;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -42,7 +50,22 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     const sb = createClient();
+    const old = viewer!.photo ?? null;
+    let added: string | null = null;
+    if (crop) {
+      try {
+        added = await uploadPhoto(sb, viewer!.id, crop.jpeg);
+      } catch {
+        setBusy(false);
+        setError("Couldn’t upload your photo. Try again.");
+        return;
+      }
+    }
+    if (crop !== undefined) changes.photo = added;
     const { error } = await sb.from("profiles").update(changes).eq("id", viewer!.id);
+    // Saving failed: the new file goes, and the old photo stays as it was.
+    if (error) await removePhotoFile(sb, added);
+    else if (crop !== undefined && old && old !== added) await removePhotoFile(sb, old);
     const data = error ? null : await fetchProfile(sb, "id", viewer!.id);
     setBusy(false);
     if (error) {
@@ -76,8 +99,23 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
             {busy ? "Saving…" : "Save"}
           </button>
         </div>
-        <div className={e.avatar} aria-hidden>
-          {initials(name || handle)}
+        <div className={e.photo}>
+          <button type="button" className={e.avatarButton} onClick={() => setMenu(true)} aria-label={shown ? "Change profile photo" : "Add profile photo"}>
+            {crop ? (
+              <span className={e.avatar}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- the unsaved crop, from a local object URL */}
+                <img src={crop.url} alt="" className={e.avatarImg} />
+              </span>
+            ) : (
+              <Avatar className={e.avatar} name={name || handle} photo={crop === null ? null : viewer.photo} />
+            )}
+            <span className={e.camera} aria-hidden>
+              📷
+            </span>
+          </button>
+          <button type="button" className={e.photoAction} onClick={() => setMenu(true)} aria-hidden tabIndex={-1}>
+            {shown ? "Change photo" : "Add photo"}
+          </button>
         </div>
         <label className={e.label} htmlFor="ep-name">
           Name
@@ -107,6 +145,22 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
         <button type="button" className={e.signOut} onClick={signOut}>
           Sign out
         </button>
+        {menu && (
+          <PhotoMenu
+            hasPhoto={shown}
+            onClose={() => setMenu(false)}
+            onCrop={(jpeg) => {
+              setCrop({ jpeg, url: URL.createObjectURL(jpeg) });
+              setMenu(false);
+              toast("Looks good · tap Save to update your profile");
+            }}
+            onRemove={() => {
+              setCrop(null);
+              setMenu(false);
+              toast("Photo removed · tap Save to keep it");
+            }}
+          />
+        )}
       </form>
     </div>
   );

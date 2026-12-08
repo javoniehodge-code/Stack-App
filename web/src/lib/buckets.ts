@@ -41,7 +41,7 @@ export type BucketItem = {
 
 export type BucketPage = {
   bucket: { id: string | null; name: string; emoji: string; color: string | null; visibility: BucketVisibility; slug: string; unsorted: boolean; created_at?: string };
-  owner: { id: string; handle: string; name: string };
+  owner: { id: string; handle: string; name: string; photo?: string | null };
   mine: boolean;
   items: BucketItem[];
 };
@@ -82,7 +82,11 @@ export async function fetchBucketTiles(sb: SupabaseClient, ownerId: string, stri
 export async function fetchBucketPage(sb: SupabaseClient, handle: string, slug: string) {
   const { data, error } = await sb.rpc("bucket_page", { p_handle: handle, p_slug: slug });
   if (error) throw error;
-  return (data ?? null) as BucketPage | null;
+  const page = (data ?? null) as BucketPage | null;
+  if (!page) return null;
+  // bucket_page doesn't carry the owner's photo (9c); a missing one shows initials.
+  const { data: who } = await sb.from("profiles").select("photo").eq("id", page.owner.id).maybeSingle();
+  return { ...page, owner: { ...page.owner, photo: (who as { photo?: string | null } | null)?.photo ?? null } };
 }
 
 /** Items in their order: to do first, then done, each by place. */

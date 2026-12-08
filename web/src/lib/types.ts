@@ -34,6 +34,8 @@ export type Author = {
   id: string;
   handle: string;
   name: string;
+  /** Their profile photo's path in the avatars bucket (9c); missing or null shows initials. */
+  photo?: string | null;
   /** Whether others may remix this author's Stacks (P1b). Read on the Stack page only; missing means allowed. */
   allow_remix?: boolean;
 };
@@ -46,7 +48,7 @@ export type Comment = {
   parent_id?: string | null;
   /** Who wrote it (for deleting: their own, or any on your Stack). */
   author_id?: string;
-  author: { handle: string } | null;
+  author: { handle: string; name?: string; photo?: string | null } | null;
 };
 
 /** Who can see a stack: everyone, people with the link, or only the author. */
@@ -114,6 +116,8 @@ export type Profile = {
   handle: string;
   name: string;
   bio: string;
+  /** Profile photo path in the avatars bucket (9c). */
+  photo?: string | null;
   socials: Socials;
   featured_link_label: string | null;
   featured_link_url: string | null;

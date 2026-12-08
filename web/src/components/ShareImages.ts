@@ -45,7 +45,9 @@ type Fonts = { sans: string; display: string };
 type TextOp = { k: "t"; t: string; x: number; y: number; h: number; font: string; color: string };
 type FillOp = { k: "f"; x: number; y: number; w: number; h: number; r: number; color: string };
 type StrokeOp = { k: "s"; x: number; y: number; w: number; h: number; r: number; color: string; width: number };
-type Op = TextOp | FillOp | StrokeOp;
+/** A photo (the author's, 9c), filling a rounded box. */
+type ImageOp = { k: "i"; x: number; y: number; w: number; h: number; r: number; img: HTMLImageElement };
+type Op = TextOp | FillOp | StrokeOp | ImageOp;
 
 export type SharePage = {
   /** Where this image's content starts and ends in the long card (px from its top). */
@@ -111,6 +113,19 @@ export function measureShareCard(root: HTMLElement): Measure {
       if (!r.width || !r.height) continue;
       const x = r.left - o.left, y = r.top - o.top;
       const rad = radiusOf(cs.borderTopLeftRadius, r.width, r.height);
+      if (el instanceof HTMLImageElement) {
+        // Drawn only once loaded (the sheet waits for it); the avatar's border goes back on top of it.
+        if (el.complete && el.naturalWidth) ops.push({ k: "i", x, y, w: r.width, h: r.height, r: rad, img: el });
+        const box = el.parentElement!;
+        const pcs = getComputedStyle(box);
+        const bw = parseFloat(pcs.borderTopWidth) || 0;
+        if (bw && pcs.borderTopStyle !== "none") {
+          const pr = box.getBoundingClientRect();
+          const prad = radiusOf(pcs.borderTopLeftRadius, pr.width, pr.height);
+          ops.push({ k: "s", x: pr.left - o.left + bw / 2, y: pr.top - o.top + bw / 2, w: pr.width - bw, h: pr.height - bw, r: Math.max(0, prad - bw / 2), color: pcs.borderTopColor, width: bw });
+        }
+        continue;
+      }
       if (!transparent(cs.backgroundColor)) ops.push({ k: "f", x, y, w: r.width, h: r.height, r: rad, color: cs.backgroundColor });
       const bw = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map((v) => parseFloat(v) || 0);
       const bc = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor];
@@ -272,6 +287,14 @@ function paintOps(c: CanvasRenderingContext2D, ops: Op[], top: number, bottom: n
       roundRect(c, op.x, op.y, op.w, op.h, op.r);
       c.fillStyle = op.color;
       c.fill();
+    } else if (op.k === "i") {
+      c.save();
+      roundRect(c, op.x, op.y, op.w, op.h, op.r);
+      c.clip();
+      const im = op.img;
+      const sc = Math.max(op.w / im.naturalWidth, op.h / im.naturalHeight);
+      c.drawImage(im, op.x + (op.w - im.naturalWidth * sc) / 2, op.y + (op.h - im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc);
+      c.restore();
     } else if (op.k === "s") {
       roundRect(c, op.x, op.y, op.w, op.h, op.r);
       c.strokeStyle = op.color;

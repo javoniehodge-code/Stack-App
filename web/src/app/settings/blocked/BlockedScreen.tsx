@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { type BlockedAccount, fetchMyBlocks, unblockUser } from "@/lib/blocks";
-import { initials } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import SettingsHeader from "../SettingsHeader";
 import s from "../Settings.module.css";
+import Avatar from "@/components/Avatar";
 
 export default function BlockedScreen() {
   const router = useRouter();
@@ -42,7 +42,7 @@ export default function BlockedScreen() {
         )}
         {people?.map((person) => (
           <div key={person.id} className={s.person}>
-            <span className={s.personAvatar}>{initials(person.name)}</span>
+            <Avatar className={s.personAvatar} name={person.name} photo={person.photo} />
             <span className={s.personNames}>
               <span className={s.personName}>{person.name}</span>
               <span className={s.personHandle}>@{person.handle}</span>

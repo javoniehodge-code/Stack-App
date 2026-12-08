@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { initials, linkDomain, richParts, tagInfo, type FlatLine } from "@/lib/format";
+import { linkDomain, richParts, tagInfo, type FlatLine } from "@/lib/format";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
 import sc from "./ShareCard.module.css";
+import Avatar from "@/components/Avatar";
 
 /*
  * The share card's content (Dec 6 sharing handoff): the share images measure it off screen (Share.tsx), and the
@@ -18,7 +19,7 @@ export function CardIntro({ stack, block, heading, authorHref }: { stack: Stack;
   const Title = heading ? "h1" : "div";
   const who = (
     <>
-      <span className={sc.mAvatar}>{initials(stack.author.name)}</span>
+      <Avatar className={sc.mAvatar} name={stack.author.name} photo={stack.author.photo} />
       <span className={sc.mName}>{stack.author.name}</span>
       <span className={sc.mHandle}>@{stack.author.handle}</span>
     </>

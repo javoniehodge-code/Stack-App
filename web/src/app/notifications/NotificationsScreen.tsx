@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
-import { initials, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import {
   NOTIFICATIONS_PAGE,
   type Notification,
@@ -19,6 +19,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import p from "../profile/Profile.module.css";
 import s from "./Notifications.module.css";
+import Avatar from "@/components/Avatar";
 
 const FILTERS: [NotificationFilter | null, string, string][] = [
   [null, "All", ""],
@@ -231,7 +232,7 @@ export default function NotificationsScreen() {
               return (
                 <button key={n.id} className={`${s.row} ${!n.read_at ? s.rowUnread : ""}`} onClick={() => open(n)}>
                   <span className={s.avatarWrap}>
-                    <span className={s.avatar}>{n.actor ? initials(n.actor.name) : "?"}</span>
+                    <Avatar className={s.avatar} name={n.actor?.name ?? ""} photo={n.actor?.photo} text={n.actor ? undefined : "?"} />
                     <span className={s.typeBadge}>
                       <TypeIcon type={n.type} />
                     </span>

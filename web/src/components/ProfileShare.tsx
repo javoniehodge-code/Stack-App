@@ -1,6 +1,7 @@
 "use client";
 
 import { initials, plural } from "@/lib/format";
+import { drawCircle, loadPhoto } from "@/lib/photo";
 import type { Profile } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { ShareIcon } from "./icons";
@@ -8,6 +9,7 @@ import { ellipsize, roundRect, saveImageFile, systemShare, wrap } from "./Share"
 import ps from "./ProfileShare.module.css";
 import sh from "./Share.module.css";
 import { profilePath } from "@/lib/links";
+import Avatar from "@/components/Avatar";
 
 /** The profile share card and its actions. `stackCount` is shown on the card, so it must be the Public count. */
 export function ProfileShareSheet({
@@ -65,7 +67,7 @@ export function ProfileShareSheet({
       <div className={ps.preview} onClick={(e) => e.target !== e.currentTarget && e.stopPropagation()}>
         <div className={sh.card}>
           <div className={ps.cardBody}>
-            <span className={ps.avatar}>{initials(profile.name)}</span>
+            <Avatar className={ps.avatar} name={profile.name} photo={profile.photo} />
             <div className={ps.name}>{profile.name}</div>
             <div className={ps.handle}>
               {handleLine}
@@ -190,9 +192,13 @@ async function renderProfileCard(profile: Profile, handleLine: string, shortUrl:
   c.arc(W / 2, y + 28, 28, 0, Math.PI * 2);
   c.fillStyle = "oklch(64% 0.16 50)";
   c.fill();
-  c.fillStyle = "oklch(99.6% 0.002 80)";
-  c.font = `700 19px ${font}`;
-  c.fillText(initials(profile.name), W / 2, y + 35);
+  const photo = await loadPhoto(profile.photo);
+  if (photo) drawCircle(c, photo, W / 2, y + 28, 28);
+  else {
+    c.fillStyle = "oklch(99.6% 0.002 80)";
+    c.font = `700 19px ${font}`;
+    c.fillText(initials(profile.name), W / 2, y + 35);
+  }
   y += 56 + 10 + 17;
 
   c.fillStyle = "oklch(17.5% 0.006 80)";

@@ -47,7 +47,7 @@ export async function fetchComments(sb: SupabaseClient, stackId: string) {
     const from = comments.length;
     const { data, error, count } = await sb
       .from("comments")
-      .select("*,author:profiles!author_id(handle)", from === 0 ? { count: "exact" } : undefined)
+      .select("*,author:profiles!author_id(handle,name,photo)", from === 0 ? { count: "exact" } : undefined)
       .eq("stack_id", stackId)
       .order("created_at")
       .order("id")

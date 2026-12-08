@@ -14,12 +14,13 @@ import { useStackBuckets } from "@/components/StackBuckets";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
-import { flatten, initials, suggestColor, suggestEmoji } from "@/lib/format";
+import { flatten, suggestColor, suggestEmoji } from "@/lib/format";
 import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { Comment, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import s from "./Detail.module.css";
+import Avatar from "@/components/Avatar";
 
 /** A stack as a paper card, with its actions in the card's bottom bar and comments in a sheet. */
 export default function DetailScreen({
@@ -175,7 +176,7 @@ export default function DetailScreen({
   const author = (
     <div className={t.pmAuthor}>
       <Link href={a.authorHref(stack.author)} className={s.authorLink}>
-        <span className={t.pmAvatar}>{initials(stack.author.name)}</span>
+        <Avatar className={t.pmAvatar} name={stack.author.name} photo={stack.author.photo} />
         <span className={`${t.pmName} ${s.authorName}`}>{stack.author.name}</span>
         <span className={`${t.pmHandle} ${s.authorHandle}`}>@{stack.author.handle}</span>
       </Link>
@@ -282,7 +283,7 @@ export default function DetailScreen({
                 const { comment: c, isReply } = row;
                 return (
                   <div key={c.id} id={`comment-${c.id}`} className={`${s.comment} ${isReply ? s.reply : ""}`}>
-                    <span className={s.commentAvatar}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
+                    <Avatar className={s.commentAvatar} name={c.author?.name ?? ""} photo={c.author?.photo} text={(c.author?.handle ?? "?").charAt(0).toUpperCase()} />
                     <div className={s.commentMain}>
                       <div className={s.commentTop}>
                         <div className={s.commentAuthor}>@{c.author?.handle ?? "deleted"}</div>

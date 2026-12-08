@@ -75,6 +75,8 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
       const fonts = resolveFonts();
       await Promise.all([`800 24px ${fonts.display}`, `800 18px ${fonts.display}`, `900 17px ${fonts.display}`, `400 12px ${getComputedStyle(root).getPropertyValue("--mono") || "monospace"}`].map((f) => document.fonts.load(f).catch(() => [])));
       await document.fonts.ready;
+      // The author's photo (9c): drawn once it has loaded; one that fails leaves the avatar's circle.
+      if (measureRef.current) await Promise.all([...measureRef.current.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
       if (!live || !measureRef.current) return;
       const m = measureShareCard(measureRef.current);
       setImages({

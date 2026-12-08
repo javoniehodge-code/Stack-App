@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { initials } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import s from "./Mentions.module.css";
+import Avatar from "@/components/Avatar";
 
-type Person = { handle: string; name: string };
+type Person = { handle: string; name: string; photo?: string | null };
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
 // The "@partial" being typed just before the caret.
@@ -26,7 +26,7 @@ export function useMentions(value: string, setValue: (v: string) => void) {
     const t = setTimeout(async () => {
       const { data } = await createClient()
         .from("profiles")
-        .select("handle,name")
+        .select("handle,name,photo")
         .or(`handle.ilike."${q}*",name.ilike."${q}*"`)
         .order("handle")
         .limit(5);
@@ -100,7 +100,7 @@ export function MentionList({ people, active, choose }: { people: Person[]; acti
             choose(p);
           }}
         >
-          <span className={s.avatar}>{initials(p.name)}</span>
+          <Avatar className={s.avatar} name={p.name} photo={p.photo} />
           <span className={s.names}>
             <span className={s.name}>{p.name}</span>
             <span className={s.handle}>@{p.handle}</span>

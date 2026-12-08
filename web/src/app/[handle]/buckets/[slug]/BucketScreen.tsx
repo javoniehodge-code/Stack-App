@@ -10,8 +10,8 @@ import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
 import b from "@/components/Buckets.module.css";
 import { type BucketItem, type BucketPage, BUCKET_VISIBILITY, bucketPath, sortItems, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
-import { initials } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
+import Avatar from "@/components/Avatar";
 
 /**
  * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
@@ -172,9 +172,7 @@ function Bucket({ page }: { page: BucketPage }) {
           </div>
         </div>
         <Link href={`/${owner.handle}`} className={b.owner}>
-          <span className={b.avatar} aria-hidden>
-            {initials(owner.name || owner.handle)}
-          </span>
+          <Avatar className={b.avatar} hidden name={owner.name || owner.handle} photo={owner.photo} />
           <span className={b.ownerName}>{owner.name}</span>
           <span className={b.ownerHandle}>@{owner.handle}</span>
         </Link>
