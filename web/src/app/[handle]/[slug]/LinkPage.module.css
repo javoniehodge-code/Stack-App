@@ -186,6 +186,11 @@
 
 .madeWith {
   position: relative;
+  /* A link to the feed (owner, Dec 7): centred on its own, no underline. */
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+  text-decoration: none;
   text-align: center;
   font-family: var(--display);
   font-weight: 900;

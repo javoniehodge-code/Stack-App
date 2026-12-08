@@ -25,6 +25,16 @@
   gap: 9px;
 }
 
+/* On the link page the author opens their profile (owner, Dec 7): the same row, as a link (no underline). */
+.mAuthorLink {
+  align-self: flex-start;
+  max-width: 100%;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
 .mAvatar {
   width: 30px;
   height: 30px;
