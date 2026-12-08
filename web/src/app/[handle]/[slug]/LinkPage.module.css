@@ -81,81 +81,15 @@
   padding: 18px 18px 4px;
 }
 
-.comments {
+/* The activity row at the card's end (owner, Dec 8): the feed card's 💬 ♡ 🔖 ↻ with their counts; signed out, each
+   asks to sign in. */
+.activity {
   border-top: 1px solid oklch(91.2% 0.025 95);
-}
-
-.toggle {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 18px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 700;
+  justify-content: space-around;
+  padding: 2px 8px;
   color: oklch(30% 0.04 300);
-  text-align: left;
-}
-
-.toggle:disabled {
-  cursor: default;
-}
-
-.bubble {
-  font-size: 16px;
-}
-
-.toggleLabel {
-  flex: 1;
-}
-
-.chevron {
-  transition: transform 0.15s;
-}
-
-.chevron[data-open] {
-  transform: rotate(180deg);
-}
-
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0 18px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.comment {
-  display: flex;
-  gap: 10px;
-}
-
-.initial {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: oklch(90.7% 0.05 350);
-  color: oklch(23% 0.06 350);
-  font-size: 11px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.commentText {
-  min-width: 0;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: oklch(20% 0.035 300);
-  overflow-wrap: anywhere;
-}
-
-.commentText b {
-  font-weight: 700;
 }
 
 .cta {
@@ -203,14 +137,3 @@
   color: oklch(48% 0.22 350);
 }
 
-.listNote {
-  padding: 0 18px 14px;
-  font-size: 13px;
-  color: oklch(38% 0.035 300);
-}
-
-.retry {
-  font-weight: 800;
-  color: var(--pm-pink);
-  text-decoration: underline;
-}
