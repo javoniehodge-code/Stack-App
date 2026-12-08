@@ -9,8 +9,9 @@
 | Postgres | 16 (local, Unix socket) | Test database `stack_test`, with Supabase's roles (`anon`, `authenticated`, `service_role`, `authenticator`, `supabase_auth_admin`) and default grants |
 | Supabase Auth | `supabase/gotrue` v2.198.0 | Email-code sign-in. It runs its own migrations into `auth`. |
 | PostgREST | `postgrest/postgrest` v16.6 | Database API (`/rest/v1`) |
+| Supabase Storage | `supabase/storage` v1.80.0 (built from source with Node 24) | Profile photos (9c, Dec 8), `/storage/v1`, file backend. Its `storage` schema is loaded before the app's migrations, with `DB_INSTALL_ROLES=false`; `storage.protect_delete` blocks SQL deletes unless `storage.allow_delete_query` is set, which the photo tests set only to clean up their own files. |
 | Mailpit | `axllent/mailpit` v1.34.0 | SMTP test inbox. Codes are read through its API. |
-| Gateway | small Node proxy | Routes `/auth/v1` and `/rest/v1`, answers CORS like Supabase's gateway, and serves `supabase/templates/` to Auth |
+| Gateway | small Node proxy | Routes `/auth/v1`, `/rest/v1` and `/storage/v1`, answers CORS like Supabase's gateway, and serves `supabase/templates/` to Auth |
 
 The binaries came from the official Docker Hub images, checked against their layer digests. Docker itself wasn't available.
 

@@ -35,7 +35,7 @@ export function PhotoMenu({ hasPhoto, onClose, onCrop, onRemove }: { hasPhoto: b
         img={img}
         onCancel={() => {
           URL.revokeObjectURL(img.src);
-          setImg(null);
+          onClose();
         }}
         onUse={(jpeg) => {
           URL.revokeObjectURL(img.src);
