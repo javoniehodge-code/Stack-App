@@ -128,6 +128,8 @@ Checks:
 
 Release: the bucket, its rules and the migration go to production first, after a read-only check of production and your go-ahead; then the merge.
 
+**Status: built Dec 8 (branch `profile-photo`; migration `20261215000000_profile_photo.sql` with its rollback, not yet on production).** `profile-photo.e2e.mjs` 11/11 (PH-1 to PH-10, and PH-3b: a failed profile save removes the new file), with real uploads through Supabase Storage in the test setup; `profile_photo.test.sql` passes, fails on the old schema, and the rollback runs twice cleanly. Affected suites pass: `cards` 22, `stack-page` 9, `share-images` 9, `share-link-page` 14, `profile-menu` 17, `profile-visitor` 9 (one earlier run timed out on VP-8's backdrop tap; two reruns passed), `comment-delete` 9, `buckets-page` 14, `explore` 34, `back-sheets` 6, `settings-panels` 14, `feed-actions` 8, `finalize-preview` 12. Every read of a person brings `photo`, so production needs the migration before the preview works.
+
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
