@@ -49,6 +49,9 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const toast = useToast();
   const [buckets, setBuckets] = useState<MyBucket[]>([]);
   const [items, setItems] = useState<Map<string, MyItem>>(() => new Map());
+  // Whose saved picks `items` holds, once read: select mode waits for them, so a tap is never taken as adding a pick
+  // that's already saved (it would then be both added and removed).
+  const [itemsFor, setItemsFor] = useState<string | null>(null);
   const [open, setOpen] = useState<Open>(null);
   // Select mode, as changes to what's in your bucket list (Dec 9): picks already in it start ticked; `added` are newly
   // ticked, `removed` are ones of yours unticked. Kept relative to your items, so it holds while they load.
@@ -74,7 +77,10 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     // An answer for an account that's no longer signed in is dropped.
     if (viewerNow.current !== viewerId) return;
     if (!bk.error) setBuckets((bk.data ?? []) as MyBucket[]);
-    if (!it.error) setItems(new Map((it.data ?? []).map((r) => [r.pick_id as string, { id: r.id as string, bucketId: (r.bucket_id as string | null) ?? null }])));
+    if (!it.error) {
+      setItems(new Map((it.data ?? []).map((r) => [r.pick_id as string, { id: r.id as string, bucketId: (r.bucket_id as string | null) ?? null }])));
+      setItemsFor(viewerId);
+    }
   }, [viewerId, stack.id]);
   // Another account (or signed out): nothing of the last one's buckets or items.
   const [shownFor, setShownFor] = useState(viewerId);
@@ -82,7 +88,9 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     setShownFor(viewerId);
     setBuckets([]);
     setItems(new Map());
+    setItemsFor(null);
   }
+  const itemsLoaded = !!viewerId && itemsFor === viewerId;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads once signed in (load does nothing signed out)
     void load();
@@ -120,23 +128,35 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const startSelect = (pre: string[]) => setSelecting({ added: new Set(pre.filter((id) => !items.has(id))), removed: new Set() });
   const toggle = (id: string) =>
     setSelecting((s) => {
-      if (!s) return s;
+      // Until your saved picks have loaded, taps wait (the bar says so).
+      if (!s || !itemsLoaded) return s;
       // One of yours: unticking marks it for removal (ticking it again undoes that). Anything else: newly added.
       const key = items.has(id) ? "removed" : "added";
       const next = new Set(s[key]);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      return { ...s, [key]: next };
+      const other = new Set(s[key === "added" ? "removed" : "added"]);
+      other.delete(id);
+      return key === "added" ? { added: next, removed: other } : { added: other, removed: next };
     });
-  const selected = selecting ? new Set([...[...items.keys()].filter((id) => !selecting.removed.has(id)), ...selecting.added]) : null;
+  // What a confirm would do, read against your saved picks: an add only for a pick that isn't saved, a removal only for
+  // one that is. So a pick is never both, whatever the sets held while things loaded or changed.
+  const toAdd = selecting ? [...selecting.added].filter((id) => !items.has(id)) : [];
+  const toRemove = selecting ? [...selecting.removed].filter((id) => items.has(id)) : [];
+  const selected = selecting ? new Set([...[...items.keys()].filter((id) => !toRemove.includes(id)), ...toAdd]) : null;
 
-  /** Removes these picks' items; false (with a toast) if that failed. */
-  async function removeIds(ids: string[]) {
+  /** Removes these picks' items; false if that failed (with a toast unless `quiet`). */
+  async function removeIds(ids: string[], quiet = false) {
     const itemIds = ids.map((id) => items.get(id)?.id).filter((x): x is string => !!x);
     if (!itemIds.length) return true;
-    const { error } = await createClient().rpc("remove_bucket_items", { p_items: itemIds });
-    if (error) {
-      toast("Couldn't remove them. Try again.");
+    const res = await createClient()
+      .rpc("remove_bucket_items", { p_items: itemIds })
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (!res || res.error) {
+      if (!quiet) toast(ids.length > 1 ? `Couldn't remove ${ids.length} picks. Try again.` : "Couldn't remove it. Try again.");
       return false;
     }
     return true;
@@ -208,14 +228,31 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
                   try {
                     localStorage.setItem(lastKey(viewerId), bk.id);
                   } catch {}
-                  // Unticked in the same go (select mode): those leave the bucket list too.
-                  const unticked = open.removed ?? [];
-                  void (unticked.length ? removeIds(unticked) : Promise.resolve(true)).then(() => load());
-                  if (closed) return;
                   const n = open.picks.length;
-                  if (unticked.length) {
-                    toast(`${n > 1 ? `${n} picks` : "1 pick"} added to ${label(bk)} · ${unticked.length} removed`);
-                    return close(() => endSelect.current?.());
+                  const unticked = open.removed ?? [];
+                  // The added picks are saved now: select mode no longer counts them as changes.
+                  const addedIds = open.picks.map((p) => p.id);
+                  setSelecting((s) => (s ? { added: new Set([...s.added].filter((id) => !addedIds.includes(id))), removed: s.removed } : s));
+                  if (!unticked.length || closed) {
+                    // (A late answer after the chooser closed: the removals stay ticked off in select mode, to confirm.)
+                    void load();
+                    if (closed) return;
+                  } else {
+                    // Unticked in the same go: removed after the add, and the toast says what each did. A failed removal
+                    // stays in select mode as "Remove N", so trying again doesn't add anything twice.
+                    const added = `${n > 1 ? `${n} picks` : "1 pick"} added to ${label(bk)}`;
+                    void removeIds(unticked, true).then(async (ok) => {
+                      await load();
+                      if (ok) {
+                        setSelecting((s) => (s ? { added: s.added, removed: new Set() } : s));
+                        toast(`${added} · ${unticked.length} removed`);
+                        close(() => endSelect.current?.());
+                      } else {
+                        toast(`${added} · Couldn't remove ${unticked.length}. Try again.`);
+                        close();
+                      }
+                    });
+                    return;
                   }
                   toast(
                     n > 1
@@ -240,8 +277,9 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const selectBar = selecting && selected ? (
     <SelectBar
       count={selected.size}
-      added={selecting.added.size}
-      removed={selecting.removed.size}
+      added={toAdd.length}
+      removed={toRemove.length}
+      loading={!itemsLoaded}
       onEnded={() => {
         endSelect.current = null;
         setSelecting(null);
@@ -250,11 +288,12 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
         endSelect.current = fn;
       }}
       onAdd={async () => {
-        const chosen = [...selecting.added].map(pickOf).filter((p): p is Pick => !!p);
-        const removed = [...selecting.removed];
+        const chosen = toAdd.map(pickOf).filter((p): p is Pick => !!p);
+        const removed = toRemove;
         if (chosen.length) return setOpen({ kind: "choose", picks: chosen, removed });
         // Only unticked: they're removed now, and select mode ends.
         if (!removed.length || !(await removeIds(removed))) return;
+        setSelecting((s) => (s ? { added: s.added, removed: new Set() } : s));
         toast(removed.length > 1 ? `Removed ${removed.length} picks from your bucket list` : "Removed from your bucket list");
         void load();
         endSelect.current?.();
@@ -395,6 +434,7 @@ function SelectBar({
   count,
   added,
   removed,
+  loading,
   onEnded,
   onAdd,
   registerEnd,
@@ -403,6 +443,8 @@ function SelectBar({
   /** Newly ticked, and yours unticked (Dec 9). */
   added: number;
   removed: number;
+  /** Your saved picks haven't loaded yet: nothing to do until they have. */
+  loading: boolean;
   onEnded: () => void;
   onAdd: () => void;
   registerEnd: (end: (then?: () => void) => void) => void;
@@ -417,9 +459,9 @@ function SelectBar({
         Cancel
       </button>
       <span className={b.selectCount} role="status">
-        {count ? `${count} selected` : "Tap picks"}
+        {loading ? "Loading your picks…" : count ? `${count} selected` : "Tap picks"}
       </span>
-      <button type="button" className={b.selectAdd} disabled={!added && !removed} onClick={onAdd}>
+      <button type="button" className={b.selectAdd} disabled={loading || (!added && !removed)} onClick={onAdd}>
         <span aria-hidden>🪣</span> {added ? `Add ${added} to bucket list` : removed ? `Remove ${removed} from bucket list` : "Add to bucket list"}
       </button>
     </div>

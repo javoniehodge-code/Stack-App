@@ -430,6 +430,108 @@ check(
   /Add 1 to bucket list$/.test(sc.mixed.button) && sc.mixedToast && JSON.stringify(sc.afterMixed.slots) === '["01","02","✓","04","05","06"]' && sc.afterMixed.db === "Baltra Bar@Mexico City trip",
   JSON.stringify({ mixed: sc.mixed, toast: sc.mixedToast, after: sc.afterMixed }),
 );
+// SC-4: a mixed edit whose add succeeds and whose removal fails: the toast says so, select mode stays with only the
+// removal pending ("Remove 1"), and trying again removes it without adding anything twice.
+{
+  let removeFails = 1;
+  sc.addCalls = 0;
+  sc.removeCalls = 0;
+  await pageO.route("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}", async (route) => {
+    if (route.request().url().includes("add_bucket_picks")) {
+      sc.addCalls++;
+      return route.continue();
+    }
+    sc.removeCalls++;
+    if (removeFails) {
+      removeFails--;
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ code: "XX000", message: "test: removal failed", details: null, hint: null }) });
+    }
+    return route.continue();
+  });
+  await choosePicks();
+  await pageO.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  await selBar().click();
+  const chooseDep = pageO.getByRole("dialog", { name: /^Add “Departamento”/ });
+  await chooseDep.waitFor();
+  await chooseDep.getByRole("radio", { name: /Mexico City trip/ }).click();
+  await chooseDep.getByRole("button", { name: /^Add to / }).click();
+  sc.failToast = await toast(pageO, "1 pick added to 🌮 Mexico City trip · Couldn't remove 1. Try again.");
+  sc.wrongToast = await pageO.getByText(/· 1 removed$/).count();
+  await chooseDep.waitFor({ state: "detached" });
+  await pageO.waitForTimeout(600);
+  sc.afterFail = {
+    selecting: await pageO.getByRole("checkbox").count(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked"),
+    baltra: await boxOf("Baltra Bar").getAttribute("aria-checked"),
+    button: (await selBar().innerText()).trim(),
+    db: items(),
+  };
+  await selBar().click();
+  sc.retryToast = await toast(pageO, "Removed from your bucket list");
+  await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await pageO.waitForTimeout(600);
+  sc.afterRetry = { db: items(), depItems: sql(`select count(*) from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(2)}'`), slots: (await slots(pageO)).map((r) => r.slot) };
+  await pageO.unroute("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}");
+}
+check(
+  "SC-4. Unticking Baltra Bar and adding Departamento when the removal fails: \"1 pick added to 🌮 Mexico City trip · Couldn't remove 1. Try again.\" (never \"1 removed\"); select mode stays with Departamento ticked, Baltra Bar unticked and \"Remove 1 from bucket list\"; trying again removes Baltra Bar and adds nothing twice",
+  sc.failToast && sc.wrongToast === 0 && sc.afterFail.selecting === 6 && sc.afterFail.dep === "true" && sc.afterFail.baltra === "false" && /Remove 1 from bucket list$/.test(sc.afterFail.button) &&
+    sc.afterFail.db === "Baltra Bar@Mexico City trip,Departamento@Mexico City trip" && sc.retryToast && sc.afterRetry.db === "Departamento@Mexico City trip" &&
+    sc.afterRetry.depItems === "1" && sc.addCalls === 1 && sc.removeCalls === 2 && JSON.stringify(sc.afterRetry.slots) === '["01","✓","03","04","05","06"]',
+  JSON.stringify({ failToast: sc.failToast, wrongToast: sc.wrongToast, afterFail: sc.afterFail, retryToast: sc.retryToast, afterRetry: sc.afterRetry, addCalls: sc.addCalls, removeCalls: sc.removeCalls }),
+);
+
+// SC-5: your saved picks load slowly; tapping Departamento (saved) before they arrive does nothing ("Loading your
+// picks…"), then it shows ticked and nothing is pending: it's never both added and removed.
+{
+  sc.writes = 0;
+  await pageO.route("**/rest/v1/bucket_items*", async (route) => {
+    if (route.request().method() === "GET") await new Promise((r) => setTimeout(r, 4000));
+    return route.continue();
+  });
+  await pageO.route("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}", (route) => {
+    sc.writes++;
+    return route.continue();
+  });
+  await pageO.goto(APP + stackPath);
+  await pageO.getByRole("heading", { level: 1, name: TITLE }).waitFor();
+  await saveBtn.click();
+  await saveSheet.getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+  await pageO.getByRole("checkbox").first().waitFor();
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.during = {
+    status: await pageO.getByRole("status").filter({ hasText: /Loading|selected|Tap/ }).innerText(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked"),
+    off: await selBar().isDisabled(),
+  };
+  await pageO.getByRole("status").filter({ hasText: /selected/ }).waitFor({ timeout: 10000 }).catch(() => {});
+  await pageO.waitForTimeout(300);
+  sc.loaded = {
+    status: await pageO.getByRole("status").filter({ hasText: /Loading|selected|Tap/ }).innerText(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked"),
+    button: (await selBar().innerText()).trim(),
+    off: await selBar().isDisabled(),
+  };
+  // Tapping it now unticks it (a removal), and again ticks it back: nothing pending either way.
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.untick = (await selBar().innerText()).trim();
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.retick = { button: (await selBar().innerText()).trim(), off: await selBar().isDisabled() };
+  await pageO.goBack();
+  await pageO.waitForTimeout(400);
+  await pageO.unroute("**/rest/v1/bucket_items*");
+  await pageO.unroute("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}");
+  sc.db = items();
+}
+check(
+  "SC-5. While your saved picks load, tapping Departamento (saved) does nothing (\"Loading your picks…\", the button off); once loaded it shows ticked, \"1 selected\", nothing to add; unticking and ticking it again leaves nothing pending, and nothing was written",
+  sc.during.status === "Loading your picks…" && sc.during.dep === "false" && sc.during.off && sc.loaded.status === "1 selected" && sc.loaded.dep === "true" &&
+    /^🪣 Add to bucket list$/.test(sc.loaded.button) && sc.loaded.off && /Remove 1 from bucket list$/.test(sc.untick) && /^🪣 Add to bucket list$/.test(sc.retick.button) && sc.retick.off &&
+    sc.writes === 0 && sc.db === "Departamento@Mexico City trip",
+  JSON.stringify({ during: sc.during, loaded: sc.loaded, untick: sc.untick, retick: sc.retick, writes: sc.writes, db: sc.db }),
+);
+
 // Back to where the checks below start: Hanky Panky in Tokyo eats, nothing else.
 asO(`select public.remove_bucket_items(array(select id from public.bucket_items where owner_id = '${uidO}'))`);
 asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${SID}","pick":"${pid(4)}"}]')`);

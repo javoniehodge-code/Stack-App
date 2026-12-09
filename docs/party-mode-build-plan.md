@@ -341,6 +341,8 @@ Release: the migration goes to production first, after a read-only check of prod
 - SC-1. Choose picks with a pick already in your bucket list: it starts ticked, "1 selected", and the button is the faded "Add to bucket list" until something changes.
 - SC-2. Unticking it: "Remove 1 from bucket list"; that removes it ("Removed from your bucket list"), select mode ends and its number is back.
 - SC-3. Unticking one and ticking another: "Add 1 to bucket list" opens the bucket chooser; adding says "1 pick added to … · 1 removed", and only the new one is in the bucket list.
+- SC-4. Unticking one and adding another when the removal fails: the toast says the add worked and the removal didn't ("… added to … · Couldn't remove 1. Try again."); select mode stays with only the removal pending ("Remove 1 from bucket list"), and trying again removes it without adding anything twice.
+- SC-5. Choosing picks while your saved picks are still loading: taps wait ("Loading your picks…"), so a saved pick tapped early shows ticked once they arrive and is never both added and removed.
 
 **Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 19/19 (BC-1 to BC-5 and SC-1 to SC-3 added; AP-7 now expects the picks already in your bucket list ticked too); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
 
