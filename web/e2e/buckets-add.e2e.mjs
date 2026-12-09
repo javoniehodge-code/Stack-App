@@ -274,6 +274,338 @@ ap5.marks = await marks(pageO);
 ap5.db = items();
 check("AP-5. Remove from bucket list removes it (\"Removed from your bucket list\") and its 🪣 goes", ap5.toast && JSON.stringify(ap5.marks) === '["Hanky Panky"]' && ap5.db === "Hanky Panky@Tokyo eats", JSON.stringify(ap5));
 
+// ── BC-1 to BC-5 (Dec 9): a pick in your bucket list shows a check in the Stack's colour in place of its number. ──
+// What each row shows in the number's place: its number, "•", or "✓" (the check), and whether a 🪣 is anywhere.
+const slots = (pg) =>
+  pg.locator("div[data-holdable]").evaluateAll((els) =>
+    els.map((el) => {
+      const check = el.querySelector("[role=img][aria-label='In your bucket list']");
+      const first = el.firstElementChild;
+      const num = first?.textContent.trim();
+      return { head: el.innerText.split("\n").find((t) => t && !/^\d+$/.test(t)), slot: check ? "✓" : num || (first?.querySelector("span") ? "•" : "") };
+    }),
+  );
+const checkStyle = (pg) =>
+  pg.locator("[role=img][aria-label='In your bucket list']").first().evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const screen = el.closest("[style*='--frame']");
+    const probe = document.createElement("span");
+    probe.style.color = screen ? getComputedStyle(screen).getPropertyValue("--frame") : "";
+    document.body.append(probe);
+    const theme = getComputedStyle(probe).color;
+    probe.remove();
+    const r = el.getBoundingClientRect();
+    return { bg: cs.backgroundColor, theme, border: `${cs.borderTopWidth} ${cs.borderTopColor}`, w: Math.round(r.width), h: Math.round(r.height), title: el.getAttribute("title") };
+  });
+const bc = {};
+await pageO.evaluate(() => (window.__noReload = true));
+bc.rows = await slots(pageO);
+bc.bucketEmoji = await pageO.locator("div[data-holdable]").evaluateAll((els) => els.some((el) => el.textContent.includes("🪣")));
+bc.style = await checkStyle(pageO);
+check(
+  "BC-1. Hanky Panky (in your bucket) shows the check in place of 04; its neighbours keep 03 and 05 and numbering doesn't shift; no 🪣",
+  JSON.stringify(bc.rows.map((r) => r.slot)) === '["01","02","03","✓","05","06"]' && bc.rows[3].head === "Hanky Panky" && !bc.bucketEmoji &&
+    bc.style.w === 20 && bc.style.h === 20 && ["1px", "1.5px"].includes(bc.style.border.split(" ")[0]) /* 1.5 px; Chrome draws it as 1 px at 1× */ && bc.style.title === "In your bucket list",
+  JSON.stringify(bc),
+);
+// BC-2: add Baltra Bar, then remove it: the check comes and goes on the same page (no reload).
+await hold(pageO, pickRow(pageO, "Baltra Bar"));
+await pageO.getByRole("dialog", { name: "Baltra Bar" }).getByRole("button", { name: /Add to bucket list/ }).click();
+const chooser = pageO.getByRole("dialog", { name: /Add 1 pick|Add to bucket|Baltra Bar/ }).last();
+await chooser.getByRole("button", { name: /^Add to / }).click();
+await pageO.waitForTimeout(700);
+bc.afterAdd = (await slots(pageO)).map((r) => r.slot);
+await hold(pageO, pickRow(pageO, "Baltra Bar"));
+await pageO.getByRole("dialog", { name: "Baltra Bar" }).getByRole("button", { name: /Remove from bucket list/ }).click();
+await pageO.waitForTimeout(700);
+bc.afterRemove = (await slots(pageO)).map((r) => r.slot);
+bc.sameLoad = await pageO.evaluate(() => window.__noReload === true);
+check(
+  "BC-2. Adding Baltra Bar shows the check in place of 03 at once; removing it brings 03 back, on the same page (no reload)",
+  JSON.stringify(bc.afterAdd) === '["01","02","✓","✓","05","06"]' && JSON.stringify(bc.afterRemove) === '["01","02","03","✓","05","06"]' && bc.sameLoad,
+  JSON.stringify({ afterAdd: bc.afterAdd, afterRemove: bc.afterRemove, sameLoad: bc.sameLoad }),
+);
+// BC-4: select mode shows selection circles, not checks.
+await hold(pageO, pickRow(pageO, "Hanky Panky"));
+await pageO.getByRole("dialog", { name: "Hanky Panky" }).getByRole("button", { name: /Select more picks/ }).click();
+await pageO.waitForTimeout(500);
+bc.select = { checks: await pageO.locator("[role=img][aria-label='In your bucket list']").count(), boxes: await pageO.getByRole("checkbox").count() };
+await shot(pageO, "bc-4-select");
+await pageO.goBack();
+await pageO.waitForTimeout(500);
+bc.selectEnded = { boxes: await pageO.getByRole("checkbox").count(), checks: await pageO.locator("[role=img][aria-label='In your bucket list']").count() };
+check(
+  "BC-4. In select mode every pick has its selection circle and no check shows; leaving it, the check is back",
+  bc.select.checks === 0 && bc.select.boxes === 6 && bc.selectEnded.boxes === 0 && bc.selectEnded.checks === 1,
+  JSON.stringify({ select: bc.select, ended: bc.selectEnded }),
+);
+// BC-5: the screen reader's name for the check; BC-3: the circle takes each Stack's colour (pink, yellow), and replaces a bullet.
+bc.a11y = await pickRow(pageO, "Hanky Panky").getByRole("img", { name: "In your bucket list" }).count();
+await shot(pageO, "bc-1-default");
+const themed = (title, slug, color, emoji, style, fmt) =>
+  psql(
+    `insert into public.stacks (author_id, title, slug, sections, status, visibility, line_count, published_at, theme_color, theme_emoji, style) values ('${uidR}', '${title}', '${slug}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"First","link":null,"format":"${fmt}"},{"id":"${crypto.randomUUID()}","text":"Second","link":null,"format":"${fmt}"}]}]', 'published', 'public', 2, now(), '${color}', '${emoji}', '${style}') returning id`,
+    false,
+  ).split("\n")[0];
+bc.colours = {};
+for (const [name, color, emoji, style, fmt] of [["pink", "oklch(85% 0.1 340)", "🎧", "numbered", "num"], ["yellow", "oklch(86% 0.13 85)", "🍸", "bulleted", "bullet"]]) {
+  const id = themed(`BC ${name} ${RUN}`, `bc-${name}-${RUN}`, color, emoji, style, fmt);
+  const second = sql(`select sections->0->'lines'->1->>'id' from public.stacks where id = '${id}'`);
+  asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${id}","pick":"${second}"}]')`);
+  await pageO.goto(`${APP}/${handleR}/bc-${name}-${RUN}`);
+  await pageO.getByRole("img", { name: "In your bucket list" }).waitFor({ timeout: 8000 }).catch(() => {});
+  await pageO.waitForTimeout(400);
+  bc.colours[name] = { ...(await checkStyle(pageO)), slots: (await slots(pageO)).map((r) => r.slot) };
+  await shot(pageO, `bc-3-${name}`);
+}
+const sameColour = (c) => c.bg === c.theme && c.bg !== "rgba(0, 0, 0, 0)";
+check(
+  "BC-3. The check is the Stack's colour (pink on a pink Stack, yellow on a yellow one) and replaces a bullet too; BC-5: it reads \"In your bucket list\"",
+  bc.a11y === 1 && sameColour(bc.colours.pink) && sameColour(bc.colours.yellow) && bc.colours.pink.bg !== bc.colours.yellow.bg &&
+    JSON.stringify(bc.colours.pink.slots) === '["01","✓"]' && JSON.stringify(bc.colours.yellow.slots) === '["•","✓"]',
+  JSON.stringify({ a11y: bc.a11y, colours: bc.colours }),
+);
+// Those two picks leave Tokyo eats again, so the checks below see only this Stack's items.
+asO(`select public.remove_bucket_items(array(select id from public.bucket_items where owner_id = '${uidO}' and copy->>'heading' = 'Second'))`);
+await openStack(pageO);
+
+// ── SC-1 to SC-3 (Dec 9): choosing picks starts with yours ticked; unticking removes, with or without new ones. ──
+const sc = {};
+const selBar = () => pageO.getByRole("button", { name: /bucket list$/ });
+const boxOf = (h) => pageO.locator("div[data-selecting]", { hasText: h }).getByRole("checkbox");
+async function choosePicks() {
+  await saveBtn.click();
+  await saveSheet.waitFor();
+  await saveSheet.getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+  await saveSheet.waitFor({ state: "detached" });
+  await pageO.getByRole("checkbox").first().waitFor();
+  await pageO.waitForTimeout(300);
+}
+await choosePicks();
+sc.start = {
+  hanky: await boxOf("Hanky Panky").getAttribute("aria-checked"),
+  others: await pageO.getByRole("checkbox", { checked: true }).count(),
+  count: await pageO.getByRole("status").filter({ hasText: /Tap picks|selected/ }).innerText(),
+  button: (await selBar().innerText()).trim(),
+  off: await selBar().isDisabled(),
+};
+await shot(pageO, "sc-1-start");
+// SC-2: untick it → Remove 1 from bucket list.
+await pageO.locator("div[data-selecting]", { hasText: "Hanky Panky" }).click();
+sc.unticked = { button: (await selBar().innerText()).trim(), count: await pageO.getByRole("status").filter({ hasText: /Tap picks|selected/ }).innerText() };
+await selBar().click();
+sc.removedToast = await toast(pageO, "Removed from your bucket list");
+await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+await pageO.waitForTimeout(600);
+sc.afterRemove = { slots: (await slots(pageO)).map((r) => r.slot), db: items(), selecting: await pageO.getByRole("checkbox").count() };
+// SC-3: Hanky Panky back in Tokyo eats; untick it and tick Baltra Bar → Add 1 → chooser → "1 pick added to … · 1 removed".
+asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${SID}","pick":"${pid(4)}"}]')`);
+await openStack(pageO);
+await choosePicks();
+await pageO.locator("div[data-selecting]", { hasText: "Hanky Panky" }).click();
+await pageO.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
+sc.mixed = { button: (await selBar().innerText()).trim() };
+await selBar().click();
+const chooseMixed = pageO.getByRole("dialog", { name: /^Add “Baltra Bar”/ });
+await chooseMixed.waitFor();
+await chooseMixed.getByRole("radio", { name: /Mexico City trip/ }).click();
+await chooseMixed.getByRole("button", { name: /^Add to / }).click();
+sc.mixedToast = await toast(pageO, "1 pick added to 🌮 Mexico City trip · 1 removed");
+await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+await pageO.waitForTimeout(800);
+sc.afterMixed = { slots: (await slots(pageO)).map((r) => r.slot), db: items() };
+check(
+  "SC-1. Choose picks with Hanky Panky in your bucket list: it starts ticked (only it), \"1 selected\", and the button is the faded \"Add to bucket list\"",
+  sc.start.hanky === "true" && sc.start.others === 1 && sc.start.count === "1 selected" && /^🪣 Add to bucket list$/.test(sc.start.button) && sc.start.off,
+  JSON.stringify(sc.start),
+);
+check(
+  "SC-2. Unticking it: \"Remove 1 from bucket list\" removes it (\"Removed from your bucket list\"), select mode ends and 04 is back",
+  /Remove 1 from bucket list$/.test(sc.unticked.button) && sc.unticked.count === "Tap picks" && sc.removedToast && sc.afterRemove.selecting === 0 &&
+    JSON.stringify(sc.afterRemove.slots) === '["01","02","03","04","05","06"]' && sc.afterRemove.db === "",
+  JSON.stringify({ unticked: sc.unticked, toast: sc.removedToast, after: sc.afterRemove }),
+);
+check(
+  "SC-3. Unticking Hanky Panky and ticking Baltra Bar: \"Add 1 to bucket list\" opens the chooser; adding says \"1 pick added to 🌮 Mexico City trip · 1 removed\" and only Baltra Bar is in",
+  /Add 1 to bucket list$/.test(sc.mixed.button) && sc.mixedToast && JSON.stringify(sc.afterMixed.slots) === '["01","02","✓","04","05","06"]' && sc.afterMixed.db === "Baltra Bar@Mexico City trip",
+  JSON.stringify({ mixed: sc.mixed, toast: sc.mixedToast, after: sc.afterMixed }),
+);
+// SC-4: a mixed edit whose add succeeds and whose removal fails: the toast says so, select mode stays with only the
+// removal pending ("Remove 1"), and trying again removes it without adding anything twice.
+{
+  let removeFails = 1;
+  sc.addCalls = 0;
+  sc.removeCalls = 0;
+  await pageO.route("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}", async (route) => {
+    if (route.request().url().includes("add_bucket_picks")) {
+      sc.addCalls++;
+      return route.continue();
+    }
+    sc.removeCalls++;
+    if (removeFails) {
+      removeFails--;
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ code: "XX000", message: "test: removal failed", details: null, hint: null }) });
+    }
+    return route.continue();
+  });
+  await choosePicks();
+  await pageO.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  await selBar().click();
+  const chooseDep = pageO.getByRole("dialog", { name: /^Add “Departamento”/ });
+  await chooseDep.waitFor();
+  await chooseDep.getByRole("radio", { name: /Mexico City trip/ }).click();
+  await chooseDep.getByRole("button", { name: /^Add to / }).click();
+  sc.failToast = await toast(pageO, "1 pick added to 🌮 Mexico City trip · Couldn't remove 1. Try again.");
+  sc.wrongToast = await pageO.getByText(/· 1 removed$/).count();
+  await chooseDep.waitFor({ state: "detached" });
+  await pageO.waitForTimeout(600);
+  // (Read without waiting long: on the earlier code select mode had already ended here.)
+  const quick = { timeout: 1500 };
+  sc.afterFail = {
+    selecting: await pageO.getByRole("checkbox").count(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked", quick).catch(() => null),
+    baltra: await boxOf("Baltra Bar").getAttribute("aria-checked", quick).catch(() => null),
+    button: (await selBar().innerText(quick).catch(() => "")).trim(),
+    db: items(),
+  };
+  if (sc.afterFail.selecting) await selBar().click();
+  sc.retryToast = await toast(pageO, "Removed from your bucket list");
+  await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await pageO.waitForTimeout(600);
+  sc.afterRetry = { db: items(), depItems: sql(`select count(*) from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(2)}'`), slots: (await slots(pageO)).map((r) => r.slot) };
+  await pageO.unroute("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}");
+}
+check(
+  "SC-4. Unticking Baltra Bar and adding Departamento when the removal fails: \"1 pick added to 🌮 Mexico City trip · Couldn't remove 1. Try again.\" (never \"1 removed\"); select mode stays with Departamento ticked, Baltra Bar unticked and \"Remove 1 from bucket list\"; trying again removes Baltra Bar and adds nothing twice",
+  sc.failToast && sc.wrongToast === 0 && sc.afterFail.selecting === 6 && sc.afterFail.dep === "true" && sc.afterFail.baltra === "false" && /Remove 1 from bucket list$/.test(sc.afterFail.button) &&
+    sc.afterFail.db === "Baltra Bar@Mexico City trip,Departamento@Mexico City trip" && sc.retryToast && sc.afterRetry.db === "Departamento@Mexico City trip" &&
+    sc.afterRetry.depItems === "1" && sc.addCalls === 1 && sc.removeCalls === 2 && JSON.stringify(sc.afterRetry.slots) === '["01","✓","03","04","05","06"]',
+  JSON.stringify({ failToast: sc.failToast, wrongToast: sc.wrongToast, afterFail: sc.afterFail, retryToast: sc.retryToast, afterRetry: sc.afterRetry, addCalls: sc.addCalls, removeCalls: sc.removeCalls }),
+);
+
+// SC-5: your saved picks load slowly; tapping Departamento (saved) before they arrive does nothing ("Loading your
+// picks…"), then it shows ticked and nothing is pending: it's never both added and removed.
+{
+  sc.writes = 0;
+  await pageO.route("**/rest/v1/bucket_items*", async (route) => {
+    if (route.request().method() === "GET") await new Promise((r) => setTimeout(r, 4000));
+    return route.continue();
+  });
+  await pageO.route("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}", (route) => {
+    sc.writes++;
+    return route.continue();
+  });
+  await pageO.goto(APP + stackPath);
+  await pageO.getByRole("heading", { level: 1, name: TITLE }).waitFor();
+  await saveBtn.click();
+  await saveSheet.getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+  await pageO.getByRole("checkbox").first().waitFor();
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.during = {
+    status: await pageO.getByRole("status").filter({ hasText: /Loading|selected|Tap/ }).innerText(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked"),
+    off: await selBar().isDisabled(),
+  };
+  await pageO.getByRole("status").filter({ hasText: /selected/ }).waitFor({ timeout: 10000 }).catch(() => {});
+  await pageO.waitForTimeout(300);
+  sc.loaded = {
+    status: await pageO.getByRole("status").filter({ hasText: /Loading|selected|Tap/ }).innerText(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked"),
+    button: (await selBar().innerText()).trim(),
+    off: await selBar().isDisabled(),
+  };
+  // Tapping it now unticks it (a removal), and again ticks it back: nothing pending either way.
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.untick = (await selBar().innerText()).trim();
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.retick = { button: (await selBar().innerText()).trim(), off: await selBar().isDisabled() };
+  await pageO.goBack();
+  await pageO.waitForTimeout(400);
+  await pageO.unroute("**/rest/v1/bucket_items*");
+  await pageO.unroute("**/rest/v1/rpc/{add_bucket_picks,remove_bucket_items}");
+  sc.db = items();
+}
+check(
+  "SC-5. While your saved picks load, tapping Departamento (saved) does nothing (\"Loading your picks…\", the button off); once loaded it shows ticked, \"1 selected\", nothing to add; unticking and ticking it again leaves nothing pending, and nothing was written",
+  sc.during.status === "Loading your picks…" && sc.during.dep === "false" && sc.during.off && sc.loaded.status === "1 selected" && sc.loaded.dep === "true" &&
+    /^🪣 Add to bucket list$/.test(sc.loaded.button) && sc.loaded.off && /Remove 1 from bucket list$/.test(sc.untick) && /^🪣 Add to bucket list$/.test(sc.retick.button) && sc.retick.off &&
+    sc.writes === 0 && sc.db === "Departamento@Mexico City trip",
+  JSON.stringify({ during: sc.during, loaded: sc.loaded, untick: sc.untick, retick: sc.retick, writes: sc.writes, db: sc.db }),
+);
+
+// SC-6: the first read of your saved picks fails: "Couldn't load your picks" with Try again, and taps wait; Try again
+// (from the same chooser) reads them, Departamento (saved) shows ticked and can be unticked.
+{
+  let failReads = 1;
+  sc.reads = 0;
+  await pageO.route("**/rest/v1/bucket_items*", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    sc.reads++;
+    if (failReads) {
+      failReads--;
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ code: "XX000", message: "test: read failed", details: null, hint: null }) });
+    }
+    return route.continue();
+  });
+  await pageO.goto(APP + stackPath);
+  await pageO.getByRole("heading", { level: 1, name: TITLE }).waitFor();
+  await saveBtn.click();
+  await saveSheet.getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+  await pageO.getByRole("checkbox").first().waitFor();
+  await pageO.getByRole("status").filter({ hasText: /Couldn’t load your picks/ }).waitFor({ timeout: 8000 }).catch(() => {});
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  await pageO.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
+  sc.failed = {
+    status: await pageO.getByRole("status").filter({ hasText: /load|selected|tap/i }).innerText({ timeout: 3000 }).catch(() => ""),
+    retry: await pageO.getByRole("button", { name: "Try again" }).count(),
+    add: await pageO.getByRole("button", { name: /bucket list$/ }).count(),
+    ticked: await pageO.getByRole("checkbox", { checked: true }).count(),
+  };
+  // At 320 px the message stays clear of Cancel and Try again.
+  await pageO.setViewportSize({ width: 320, height: 640 });
+  await pageO.waitForTimeout(200);
+  sc.failed.clear320 = await pageO.getByRole("status").filter({ hasText: /Couldn’t load/ }).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const bar = el.parentElement;
+    return [...bar.querySelectorAll("button")].every((b) => {
+      const q = b.getBoundingClientRect();
+      return q.right <= r.left + 1 || q.left >= r.right - 1;
+    }) && el.scrollWidth <= el.clientWidth + 1;
+  }).catch(() => false);
+  await shot(pageO, "sc-6-failed");
+  await pageO.setViewportSize({ width: 390, height: 844 });
+  if (sc.failed.retry) await pageO.getByRole("button", { name: "Try again" }).click();
+  await pageO.getByRole("status").filter({ hasText: /selected/ }).waitFor({ timeout: 8000 }).catch(() => {});
+  sc.retried = {
+    status: await pageO.getByRole("status").filter({ hasText: /load|selected|tap/i }).innerText({ timeout: 3000 }).catch(() => ""),
+    dep: await boxOf("Departamento").getAttribute("aria-checked", { timeout: 3000 }).catch(() => null),
+    ticked: await pageO.getByRole("checkbox", { checked: true }).count(),
+    still: await pageO.getByRole("checkbox").count(),
+  };
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.untickedAfter = { dep: await boxOf("Departamento").getAttribute("aria-checked", { timeout: 3000 }).catch(() => null), button: (await selBar().innerText({ timeout: 3000 }).catch(() => "")).trim() };
+  await pageO.goBack();
+  await pageO.waitForTimeout(400);
+  await pageO.unroute("**/rest/v1/bucket_items*");
+  sc.db6 = items();
+}
+check(
+  "SC-6. When reading your saved picks fails: \"Couldn’t load your picks\" with Try again (no add button), and taps do nothing; Try again in the same chooser reads them, Departamento shows ticked (\"1 selected\") and unticking it offers \"Remove 1 from bucket list\"",
+  sc.failed.status === "Couldn’t load your picks" && sc.failed.clear320 && sc.failed.retry === 1 && sc.failed.add === 0 && sc.failed.ticked === 0 &&
+    sc.retried.status === "1 selected" && sc.retried.dep === "true" && sc.retried.ticked === 1 && sc.retried.still === 6 && sc.reads >= 2 &&
+    sc.untickedAfter.dep === "false" && /Remove 1 from bucket list$/.test(sc.untickedAfter.button) && sc.db6 === "Departamento@Mexico City trip",
+  JSON.stringify({ failed: sc.failed, retried: sc.retried, unticked: sc.untickedAfter, reads: sc.reads, db: sc.db6 }),
+);
+
+// Back to where the checks below start: Hanky Panky in Tokyo eats, nothing else.
+asO(`select public.remove_bucket_items(array(select id from public.bucket_items where owner_id = '${uidO}'))`);
+asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${SID}","pick":"${pid(4)}"}]')`);
+// …and the last bucket used is Tokyo eats again (AP-7 starts there).
+const tokyo = sql(`select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'`);
+await pageO.evaluate(([k, v]) => localStorage.setItem(k, v), [`stack:lastBucket:${uidO}`, tokyo]);
+await openStack(pageO);
+
 // ── AP-7 (default bucket, Select more picks) and AP-6 (inline New bucket). ──
 const ap7 = {};
 await hold(pageO, pickRow(pageO, "Baltra Bar"));
@@ -319,8 +651,8 @@ check(
   JSON.stringify(ap6),
 );
 check(
-  "AP-7. The sheet starts on the last bucket used (Tokyo eats); Select more picks starts select mode with that pick ticked",
-  /Tokyo eats/.test(ap7.lastUsed) && JSON.stringify(ap7.preTicked) === '["Departamento"]',
+  "AP-7. The sheet starts on the last bucket used (Tokyo eats); Select more picks starts select mode with that pick ticked (and the ones already in your bucket list)",
+  /Tokyo eats/.test(ap7.lastUsed) && JSON.stringify(ap7.preTicked) === '["Departamento","Baltra Bar","Hanky Panky"]' /* and the ones already in your bucket list (SC-1) */,
   JSON.stringify(ap7),
 );
 check("AP-8. Back leaves select mode and closes the Save sheet, staying on the Stack", ap8.afterSelectBack.checks === 0 && ap8.afterSelectBack.at === stackPath && ap8.afterSheetBack === stackPath, JSON.stringify(ap8));

@@ -206,7 +206,9 @@
   font-size: 13.5px;
   font-weight: 700;
   color: oklch(41.5% 0.035 300);
-  white-space: nowrap;
+  /* Short states stay on one line; a longer one ("Couldn’t load your picks") wraps rather than run under the buttons. */
+  line-height: 1.25;
+  text-wrap: balance;
 }
 .selectAdd {
   flex-shrink: 0;
