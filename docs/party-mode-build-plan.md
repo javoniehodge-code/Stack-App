@@ -344,7 +344,7 @@ Release: the migration goes to production first, after a read-only check of prod
 - SC-4. Unticking one and adding another when the removal fails: the toast says the add worked and the removal didn't ("… added to … · Couldn't remove 1. Try again."); select mode stays with only the removal pending ("Remove 1 from bucket list"), and trying again removes it without adding anything twice.
 - SC-5. Choosing picks while your saved picks are still loading: taps wait ("Loading your picks…"), so a saved pick tapped early shows ticked once they arrive and is never both added and removed.
 
-**Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 19/19 (BC-1 to BC-5 and SC-1 to SC-3 added; AP-7 now expects the picks already in your bucket list ticked too); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
+**Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 21/21 (BC-1 to BC-5 and SC-1 to SC-5 added; SC-4 and SC-5 failed on the earlier code: a failed removal ended select mode with no retry, and an early tap counted a saved pick as new; AP-7 now expects the picks already in your bucket list ticked too); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
 
 ## Phase 5 · Conversation, sharing and account controls
 
