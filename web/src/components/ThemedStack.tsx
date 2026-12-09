@@ -60,7 +60,7 @@ export function ThemedStack({
   preview?: boolean;
   /** Extra handlers for a pick's row (the Stack page: press and hold for its menu, Phase 4). */
   pickProps?: (ln: ViewLine) => React.HTMLAttributes<HTMLDivElement> | undefined;
-  /** Picks in your bucket list: a small 🪣 under the number. */
+  /** Picks in your bucket list: a check in the Stack's colour in place of the number (Stack page only). */
   marked?: (ln: ViewLine) => boolean;
   /** Select mode: every pick gets a round checkbox, tapping it ticks it (pink), and the bar stays put. */
   select?: { selected: Set<string>; toggle: (id: string) => void };
@@ -137,10 +137,12 @@ export function ThemedStack({
                         )}
                       </button>
                     ) : marked?.(ln) ? (
-                      <span className={t.pmMarkCol}>
-                        <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
-                        <span className={t.pmBucketMark} role="img" aria-label="In your bucket list">
-                          🪣
+                      // In your bucket list (Dec 9): a check in the Stack's colour in place of the number or bullet.
+                      <span className={t.pmNumSlot}>
+                        <span className={t.pmBucketCheck} role="img" aria-label="In your bucket list" title="In your bucket list">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
                         </span>
                       </span>
                     ) : (

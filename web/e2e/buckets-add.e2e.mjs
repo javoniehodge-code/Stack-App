@@ -274,6 +274,101 @@ ap5.marks = await marks(pageO);
 ap5.db = items();
 check("AP-5. Remove from bucket list removes it (\"Removed from your bucket list\") and its 🪣 goes", ap5.toast && JSON.stringify(ap5.marks) === '["Hanky Panky"]' && ap5.db === "Hanky Panky@Tokyo eats", JSON.stringify(ap5));
 
+// ── BC-1 to BC-5 (Dec 9): a pick in your bucket list shows a check in the Stack's colour in place of its number. ──
+// What each row shows in the number's place: its number, "•", or "✓" (the check), and whether a 🪣 is anywhere.
+const slots = (pg) =>
+  pg.locator("div[data-holdable]").evaluateAll((els) =>
+    els.map((el) => {
+      const check = el.querySelector("[role=img][aria-label='In your bucket list']");
+      const first = el.firstElementChild;
+      const num = first?.textContent.trim();
+      return { head: el.innerText.split("\n").find((t) => t && !/^\d+$/.test(t)), slot: check ? "✓" : num || (first?.querySelector("span") ? "•" : "") };
+    }),
+  );
+const checkStyle = (pg) =>
+  pg.locator("[role=img][aria-label='In your bucket list']").first().evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const screen = el.closest("[style*='--frame']");
+    const probe = document.createElement("span");
+    probe.style.color = screen ? getComputedStyle(screen).getPropertyValue("--frame") : "";
+    document.body.append(probe);
+    const theme = getComputedStyle(probe).color;
+    probe.remove();
+    const r = el.getBoundingClientRect();
+    return { bg: cs.backgroundColor, theme, border: `${cs.borderTopWidth} ${cs.borderTopColor}`, w: Math.round(r.width), h: Math.round(r.height), title: el.getAttribute("title") };
+  });
+const bc = {};
+await pageO.evaluate(() => (window.__noReload = true));
+bc.rows = await slots(pageO);
+bc.bucketEmoji = await pageO.locator("div[data-holdable]").evaluateAll((els) => els.some((el) => el.textContent.includes("🪣")));
+bc.style = await checkStyle(pageO);
+check(
+  "BC-1. Hanky Panky (in your bucket) shows the check in place of 04; its neighbours keep 03 and 05 and numbering doesn't shift; no 🪣",
+  JSON.stringify(bc.rows.map((r) => r.slot)) === '["01","02","03","✓","05","06"]' && bc.rows[3].head === "Hanky Panky" && !bc.bucketEmoji &&
+    bc.style.w === 20 && bc.style.h === 20 && ["1px", "1.5px"].includes(bc.style.border.split(" ")[0]) /* 1.5 px; Chrome draws it as 1 px at 1× */ && bc.style.title === "In your bucket list",
+  JSON.stringify(bc),
+);
+// BC-2: add Baltra Bar, then remove it: the check comes and goes on the same page (no reload).
+await hold(pageO, pickRow(pageO, "Baltra Bar"));
+await pageO.getByRole("dialog", { name: "Baltra Bar" }).getByRole("button", { name: /Add to bucket list/ }).click();
+const chooser = pageO.getByRole("dialog", { name: /Add 1 pick|Add to bucket|Baltra Bar/ }).last();
+await chooser.getByRole("button", { name: /^Add to / }).click();
+await pageO.waitForTimeout(700);
+bc.afterAdd = (await slots(pageO)).map((r) => r.slot);
+await hold(pageO, pickRow(pageO, "Baltra Bar"));
+await pageO.getByRole("dialog", { name: "Baltra Bar" }).getByRole("button", { name: /Remove from bucket list/ }).click();
+await pageO.waitForTimeout(700);
+bc.afterRemove = (await slots(pageO)).map((r) => r.slot);
+bc.sameLoad = await pageO.evaluate(() => window.__noReload === true);
+check(
+  "BC-2. Adding Baltra Bar shows the check in place of 03 at once; removing it brings 03 back, on the same page (no reload)",
+  JSON.stringify(bc.afterAdd) === '["01","02","✓","✓","05","06"]' && JSON.stringify(bc.afterRemove) === '["01","02","03","✓","05","06"]' && bc.sameLoad,
+  JSON.stringify({ afterAdd: bc.afterAdd, afterRemove: bc.afterRemove, sameLoad: bc.sameLoad }),
+);
+// BC-4: select mode shows selection circles, not checks.
+await hold(pageO, pickRow(pageO, "Hanky Panky"));
+await pageO.getByRole("dialog", { name: "Hanky Panky" }).getByRole("button", { name: /Select more picks/ }).click();
+await pageO.waitForTimeout(500);
+bc.select = { checks: await pageO.locator("[role=img][aria-label='In your bucket list']").count(), boxes: await pageO.getByRole("checkbox").count() };
+await shot(pageO, "bc-4-select");
+await pageO.goBack();
+await pageO.waitForTimeout(500);
+bc.selectEnded = { boxes: await pageO.getByRole("checkbox").count(), checks: await pageO.locator("[role=img][aria-label='In your bucket list']").count() };
+check(
+  "BC-4. In select mode every pick has its selection circle and no check shows; leaving it, the check is back",
+  bc.select.checks === 0 && bc.select.boxes === 6 && bc.selectEnded.boxes === 0 && bc.selectEnded.checks === 1,
+  JSON.stringify({ select: bc.select, ended: bc.selectEnded }),
+);
+// BC-5: the screen reader's name for the check; BC-3: the circle takes each Stack's colour (pink, yellow), and replaces a bullet.
+bc.a11y = await pickRow(pageO, "Hanky Panky").getByRole("img", { name: "In your bucket list" }).count();
+await shot(pageO, "bc-1-default");
+const themed = (title, slug, color, emoji, style, fmt) =>
+  psql(
+    `insert into public.stacks (author_id, title, slug, sections, status, visibility, line_count, published_at, theme_color, theme_emoji, style) values ('${uidR}', '${title}', '${slug}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"First","link":null,"format":"${fmt}"},{"id":"${crypto.randomUUID()}","text":"Second","link":null,"format":"${fmt}"}]}]', 'published', 'public', 2, now(), '${color}', '${emoji}', '${style}') returning id`,
+    false,
+  ).split("\n")[0];
+bc.colours = {};
+for (const [name, color, emoji, style, fmt] of [["pink", "oklch(85% 0.1 340)", "🎧", "numbered", "num"], ["yellow", "oklch(86% 0.13 85)", "🍸", "bulleted", "bullet"]]) {
+  const id = themed(`BC ${name} ${RUN}`, `bc-${name}-${RUN}`, color, emoji, style, fmt);
+  const second = sql(`select sections->0->'lines'->1->>'id' from public.stacks where id = '${id}'`);
+  asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${id}","pick":"${second}"}]')`);
+  await pageO.goto(`${APP}/${handleR}/bc-${name}-${RUN}`);
+  await pageO.getByRole("img", { name: "In your bucket list" }).waitFor({ timeout: 8000 }).catch(() => {});
+  await pageO.waitForTimeout(400);
+  bc.colours[name] = { ...(await checkStyle(pageO)), slots: (await slots(pageO)).map((r) => r.slot) };
+  await shot(pageO, `bc-3-${name}`);
+}
+const sameColour = (c) => c.bg === c.theme && c.bg !== "rgba(0, 0, 0, 0)";
+check(
+  "BC-3. The check is the Stack's colour (pink on a pink Stack, yellow on a yellow one) and replaces a bullet too; BC-5: it reads \"In your bucket list\"",
+  bc.a11y === 1 && sameColour(bc.colours.pink) && sameColour(bc.colours.yellow) && bc.colours.pink.bg !== bc.colours.yellow.bg &&
+    JSON.stringify(bc.colours.pink.slots) === '["01","✓"]' && JSON.stringify(bc.colours.yellow.slots) === '["•","✓"]',
+  JSON.stringify({ a11y: bc.a11y, colours: bc.colours }),
+);
+// Those two picks leave Tokyo eats again, so the checks below see only this Stack's items.
+asO(`select public.remove_bucket_items(array(select id from public.bucket_items where owner_id = '${uidO}' and copy->>'heading' = 'Second'))`);
+await openStack(pageO);
+
 // ── AP-7 (default bucket, Select more picks) and AP-6 (inline New bucket). ──
 const ap7 = {};
 await hold(pageO, pickRow(pageO, "Baltra Bar"));

@@ -337,6 +337,8 @@ Release: the migration goes to production first, after a read-only check of prod
 - BC-5. A screen reader reads "In your bucket list" for that pick; signed out, or for another account, plain numbers.
 - BC-6. Owner's phone check on the preview.
 
+**Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 16/16 (BC-1 to BC-5 added; AP-1 to AP-13 unchanged); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.

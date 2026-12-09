@@ -548,20 +548,24 @@
 /* Buckets on the Stack page (Phase 4, PR 3; handoff screens 09, 11). */
 /* A pick you've added: a small 🪣 under its number. */
 /* The mark hangs under the number without making the row taller (no jump when a pick is added). */
-.pmMarkCol {
-  position: relative;
+.pmNumSlot {
   flex-shrink: 0;
   width: 20px;
+  height: 22px;
 }
-.pmMarkCol > .pmBullet {
+/* A pick in your bucket list (Dec 9): the Stack's colour, an ink ring and ink ✓, lined up with the number's line. */
+.pmBucketCheck {
   width: 20px;
-}
-.pmBucketMark {
-  position: absolute;
-  top: 22px;
-  left: 0;
-  font-size: 11px;
-  line-height: 14px;
+  height: 20px;
+  margin: 1px 0 0 -1px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--frame);
+  border: 1.5px solid oklch(22% 0.04 300);
+  color: oklch(22% 0.04 300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 /* Held for its menu: no browser link preview or text selection on a long touch. */
 .pmLine[data-holdable] {
