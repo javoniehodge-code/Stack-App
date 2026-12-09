@@ -221,7 +221,27 @@ await choose.waitFor();
 ap3.sheet = { sub: await choose.getByText(`from ${TITLE} by Renata`).count(), pills: await choose.getByRole("radio").allInnerTexts(), checked: await choose.getByRole("radio", { checked: true }).innerText(), button: await choose.getByRole("button", { name: /^Add to / }).innerText() };
 await shot(pageO, "ap-3-choose");
 await choose.getByRole("radio", { name: /Mexico City trip/ }).click();
-await choose.getByRole("button", { name: /^Add to / }).click();
+// AB-1 (Dec 9): the Add button's text is centred and it has depth; pressing it sinks it into its shadow.
+{
+  const btn = choose.getByRole("button", { name: /^Add to / });
+  const look = () =>
+    btn.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const t = range.getBoundingClientRect();
+      return { align: cs.textAlign, shadow: cs.boxShadow, transform: cs.transform, textMid: Math.round(t.left + t.width / 2 - (r.left + r.width / 2)) };
+    });
+  ap3.button = { rest: await look() };
+  const box = await btn.boundingBox();
+  await pageO.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await pageO.mouse.down();
+  await pageO.waitForTimeout(150);
+  ap3.button.pressed = await look();
+  await shot(pageO, "ab-1-pressed");
+  await pageO.mouse.up();
+}
 ap3.toast = await toast(pageO, "2 picks added to 🌮 Mexico City trip");
 await choose.waitFor({ state: "detached" });
 await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
@@ -230,6 +250,12 @@ ap3.after = { checks: await pageO.getByRole("checkbox").count(), bar: await save
 ap3.db = items();
 ap3.copy = sql(`select copy->>'stack_title' || '|' || (copy->>'author') from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(4)}'`);
 await shot(pageO, "ap-3-marks");
+check(
+  "AB-1. The bucket chooser's Add button has its text centred and an offset shadow; pressed, it moves into its shadow (shadow gone)",
+  ap3.button.rest.align === "center" && Math.abs(ap3.button.rest.textMid) <= 2 && /4px 4px 0px/.test(ap3.button.rest.shadow) && ap3.button.rest.transform === "none" &&
+    /matrix\(1, 0, 0, 1, 4, 4\)/.test(ap3.button.pressed.transform) && /0px 0px 0px/.test(ap3.button.pressed.shadow),
+  JSON.stringify(ap3.button),
+);
 check(
   "AP-3. Choose picks enters select mode (a checkbox on each of the 6 picks, \"Tap picks\", Add faded); ticking 2 tints them and says \"2 selected\" / \"Add 2 to bucket list\" (a link doesn't open); \"Add 2 picks\" from {Stack} by Renata lists your buckets; adding says \"2 picks added to 🌮 Mexico City trip\", select mode ends and both show 🪣; the items carry the server's copy",
   ap3.start.checks === 6 && ap3.start.count === "Tap picks" && ap3.start.off && ap3.ticked.count === "2 selected" && /Add 2 to bucket list/.test(ap3.ticked.add) && ap3.ticked.tinted === 2 && ap3.popups === 0 &&

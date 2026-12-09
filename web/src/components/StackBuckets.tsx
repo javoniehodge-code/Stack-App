@@ -624,7 +624,7 @@ function ChooseSheet({
             {error}
           </div>
         )}
-        <button type="button" className={b.primary} disabled={!bucket || busy} onClick={add}>
+        <button type="button" className={b.primary} disabled={!bucket || busy} data-busy={busy || undefined} onClick={add}>
           {!bucket ? "Pick a bucket" : busy ? "Adding…" : change ? `Save · ${label(bucket)}` : `Add to ${label(bucket)}`}
         </button>
       </div>
