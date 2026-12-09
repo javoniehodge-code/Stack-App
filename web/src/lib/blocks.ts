@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type BlockedAccount = { id: string; handle: string; name: string };
+export type BlockedAccount = { id: string; handle: string; name: string; photo?: string | null };
 
 /** Before the blocks migration runs the table and my_blocks() don't exist. */
 const missing = (code?: string) => code === "42P01" || code === "PGRST205" || code === "PGRST202" || code === "42883";

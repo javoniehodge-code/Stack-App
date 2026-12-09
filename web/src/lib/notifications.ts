@@ -16,7 +16,7 @@ export type Notification = {
   fork_id: string | null;
   metadata: { stack_title?: string; note?: string };
   /** Null when the person, stack, comment or fork has since been deleted. */
-  actor: { handle: string; name: string } | null;
+  actor: { handle: string; name: string; photo?: string | null } | null;
   stack: { id: string; title: string } | null;
   fork: { id: string; title: string } | null;
   comment: { id: string; body: string } | null;
@@ -28,7 +28,7 @@ export const NOTIFICATIONS_PAGE = 30;
 
 const SELECT =
   "id,type,created_at,read_at,stack_id,comment_id,fork_id,metadata," +
-  "actor:profiles!notifications_actor_id_fkey(handle,name)," +
+  "actor:profiles!notifications_actor_id_fkey(handle,name,photo)," +
   "stack:stacks!notifications_stack_id_fkey(id,title)," +
   "fork:stacks!notifications_fork_id_fkey(id,title)," +
   "comment:comments!notifications_comment_id_fkey(id,body)";

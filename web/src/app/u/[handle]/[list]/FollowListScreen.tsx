@@ -5,13 +5,13 @@ import { useAuth, useBack } from "@/components/AppProviders";
 import { BackIcon } from "@/components/icons";
 import { FollowButton } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
-import { initials } from "@/lib/format";
 import type { FollowPerson } from "@/lib/queries";
 import { useIsFollowing } from "@/lib/store";
 import type { Profile } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import p from "@/app/profile/Profile.module.css";
 import s from "./FollowList.module.css";
+import Avatar from "@/components/Avatar";
 
 function Row({ person, following }: { person: FollowPerson; following: boolean }) {
   const { viewer } = useAuth();
@@ -21,7 +21,7 @@ function Row({ person, following }: { person: FollowPerson; following: boolean }
   return (
     <div className={s.row}>
       <Link href={a.authorHref(person)} className={s.person}>
-        <span className={s.avatar}>{initials(person.name)}</span>
+        <Avatar className={s.avatar} name={person.name} photo={person.photo} />
         <span className={s.names}>
           <span className={s.name}>{person.name}</span>
           <span className={s.handle}>@{person.handle}</span>

@@ -5,9 +5,9 @@ import type { Author, FeedItem, MyRepost, Profile, Stack, StackRow } from "./typ
 
 // `*` so newer columns (e.g. description) come through once their migration
 // runs, without breaking reads before it does.
-const STACK_COLUMNS = "*,author:profiles!author_id(id,handle,name)";
+const STACK_COLUMNS = "*,author:profiles!author_id(id,handle,name,photo)";
 // `*` picks up parent_id once the comment_replies migration has run.
-const COMMENTS = "comments(*,author:profiles!author_id(handle))";
+const COMMENTS = "comments(*,author:profiles!author_id(handle,name,photo))";
 export const STACK_SELECT = STACK_COLUMNS;
 export const STACK_WITH_COMMENTS = `${STACK_COLUMNS},${COMMENTS}`;
 /** With only the number of comments the viewer can see (the same rules as reading them), not the threads. */
@@ -33,9 +33,9 @@ const PROFILE_DEFAULTS = { socials: {}, featured_link_label: null, featured_link
  * so sign-in keeps working.
  */
 export async function fetchProfile(sb: SupabaseClient, column: "id" | "handle", value: string) {
-  const withLinks = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix,links`).eq(column, value).maybeSingle();
+  const withLinks = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix,links,photo`).eq(column, value).maybeSingle();
   if (!withLinks.error) return withLinks.data as Profile | null;
-  // Before the profile_links migration.
+  // Before the profile_photo migration (9c), or the profile_links one.
   const withRemix = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix`).eq(column, value).maybeSingle();
   if (!withRemix.error) return withRemix.data as Profile | null;
   // Before the allow_remix migration.
@@ -129,7 +129,7 @@ async function fetchFollowingFeed(sb: SupabaseClient, viewerId: string, page: nu
   const reposterIds = [...new Set(rows.flatMap((r) => (r.reposter_id ? [r.reposter_id] : [])))];
   const [stacks, people] = await Promise.all([
     sb.from("stacks").select(STACK_WITH_COMMENTS).in("id", rows.map((r) => r.stack_id)).eq("status", "published"),
-    reposterIds.length ? sb.from("profiles").select("id,handle,name").in("id", reposterIds) : Promise.resolve({ data: [] as Author[], error: null }),
+    reposterIds.length ? sb.from("profiles").select("id,handle,name,photo").in("id", reposterIds) : Promise.resolve({ data: [] as Author[], error: null }),
   ]);
   if (stacks.error) throw stacks.error;
   const withState = await withViewerState(sb, viewerId, (stacks.data ?? []) as unknown as StackRow[]);
@@ -175,7 +175,7 @@ export async function fetchStackByHandle(sb: SupabaseClient, viewerId: string | 
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const { data, error } = await sb
     .from("stacks")
-    .select(`*,author:profiles!author_id!inner(id,handle,name),${comments === "count" ? "comment_count:comments(count)" : COMMENTS}`)
+    .select(`*,author:profiles!author_id!inner(id,handle,name,photo),${comments === "count" ? "comment_count:comments(count)" : COMMENTS}`)
     .eq("author.handle", handle.toLowerCase())
     .eq("slug", slug)
     .eq("status", "published")
@@ -214,7 +214,7 @@ export async function fetchFollowCounts(sb: SupabaseClient, userId: string) {
   return { followers: followers.count ?? 0, following: following.count ?? 0 };
 }
 
-export type FollowPerson = { id: string; handle: string; name: string; bio: string };
+export type FollowPerson = { id: string; handle: string; name: string; bio: string; photo?: string | null };
 
 /** Who follows `userId` ("followers") or whom they follow ("following"), newest first. */
 export async function fetchFollowList(sb: SupabaseClient, userId: string, kind: "followers" | "following") {
@@ -222,7 +222,7 @@ export async function fetchFollowList(sb: SupabaseClient, userId: string, kind: 
     kind === "followers" ? ["followee_id", "profiles!follows_follower_id_fkey"] : ["follower_id", "profiles!follows_followee_id_fkey"];
   const { data } = await sb
     .from("follows")
-    .select(`created_at, person:${person}(id,handle,name,bio)`)
+    .select(`created_at, person:${person}(id,handle,name,bio,photo)`)
     .eq(match, userId)
     .order("created_at", { ascending: false })
     .limit(500);

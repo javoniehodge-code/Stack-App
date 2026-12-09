@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { fmtCount, initials } from "@/lib/format";
+import { fmtCount } from "@/lib/format";
 import { profileLinkList, socialLinks, toUrl } from "@/lib/socials";
 import type { Profile } from "@/lib/types";
 import p from "./Profile.module.css";
+import Avatar from "@/components/Avatar";
 
 /** The fixed bar above a profile: a wordmark or Back on the left, the share button on the right. */
 export function ProfileBar({ children, right }: { children: React.ReactNode; right: React.ReactNode }) {
@@ -38,7 +39,7 @@ export function ProfileHero({
   return (
     <div className={p.hero}>
       <div className={p.heroTop}>
-        <div className={p.heroAvatar}>{initials(profile.name)}</div>
+        <Avatar className={p.heroAvatar} name={profile.name} photo={profile.photo} alt={profile.name} />
         <div className={p.heroNames}>
           {nameAction ? (
             <div className={p.heroNameRow}>

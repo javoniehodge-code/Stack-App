@@ -1,0 +1,198 @@
+/* Edit profile's photo sheet and Move and scale (9c), from the Party Mode design. Both sit over Edit profile. */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  max-width: 440px;
+  margin-inline: auto;
+  background: oklch(22% 0.04 300 / 0.55);
+  display: flex;
+  align-items: flex-end;
+  z-index: 70;
+}
+
+.sheet {
+  width: 100%;
+  background: oklch(98% 0.02 95);
+  border-radius: 28px 28px 0 0;
+  border-top: 2px solid var(--pm-ink);
+  padding: 12px 18px calc(30px + var(--safe-bottom));
+  color: var(--pm-ink);
+}
+
+.grabber {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: oklch(80% 0.03 300);
+  margin: 0 auto 14px;
+}
+
+.title {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 4px 12px;
+}
+
+.list {
+  border-radius: 18px;
+  border: 2px solid var(--pm-ink);
+  background: oklch(100% 0 0);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pm-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.row + .row {
+  border-top: 1px solid oklch(92% 0.02 95);
+}
+
+.row:focus-within {
+  outline: 2px solid var(--pm-pink);
+  outline-offset: -4px;
+}
+
+.remove {
+  color: oklch(50% 0.2 25);
+}
+
+/* Off screen, still focusable through its label. */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.note {
+  font-size: 12px;
+  color: oklch(45% 0.04 300);
+  margin: 10px 6px 0;
+}
+
+.cancel {
+  width: 100%;
+  height: 46px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: oklch(40% 0.04 300);
+}
+
+.crop {
+  position: fixed;
+  inset: 0;
+  max-width: 440px;
+  margin-inline: auto;
+  z-index: 75;
+  background: oklch(16% 0.03 300);
+  color: oklch(98% 0.02 95);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: var(--safe-top);
+}
+
+.cropTop {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 16px 18px 10px;
+}
+
+.cropCancel {
+  justify-self: start;
+  height: 40px;
+  font-size: 15px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.cropTitle {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.use {
+  justify-self: end;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: oklch(92% 0.17 100);
+  color: oklch(22% 0.04 300);
+  border: 2px solid oklch(98% 0.02 95);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.use:disabled {
+  opacity: 0.6;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.frame {
+  position: relative;
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.cropImg {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 400px oklch(16% 0.03 300 / 0.72);
+  border: 2px solid oklch(98% 0.02 95);
+  pointer-events: none;
+}
+
+.zoomRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 32px 0;
+  font-size: 13px;
+}
+
+.zoom {
+  flex: 1;
+  accent-color: oklch(92% 0.17 100);
+}
+
+.hint {
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.75;
+  margin: 10px 0 calc(44px + var(--safe-bottom));
+}

@@ -51,10 +51,53 @@
   color: oklch(19.4% 0.035 300);
 }
 
+.photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+
+.avatarButton {
+  position: relative;
+  border-radius: 50%;
+}
+
+.camera {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: oklch(92% 0.17 100);
+  border: 2px solid var(--pm-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.photoAction {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pm-pink);
+  height: 28px;
+}
+
+.avatarImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
 .avatar {
   width: 84px;
   height: 84px;
-  margin: 18px auto 4px;
+  overflow: hidden;
   border-radius: 50%;
   background: var(--pm-ink);
   color: oklch(99.5% 0.01 95);

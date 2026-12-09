@@ -2708,6 +2708,7 @@ export default function CreateScreen({
               color={fin.color}
               name={viewer.name}
               handle={viewer.handle}
+              photo={viewer.photo}
               title={shownTitle}
               description={work.description.trim()}
               city={fin.city}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
-import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
+import { type FlatLine, flatten, fmtCount, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
 import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
@@ -22,6 +22,7 @@ import { sortTags, ThemeBand, themed } from "./ThemedStack";
 import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
 import { stackPath } from "@/lib/links";
+import Avatar from "@/components/Avatar";
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -121,7 +122,7 @@ export function FeedCard({ stack, following = false }: { stack: FeedItem; follow
         note={
           rp.note && (
             <div className={s.repostNote}>
-              <span className={s.repostNoteAvatar}>{initials(rp.by.name)}</span>
+              <Avatar className={s.repostNoteAvatar} name={rp.by.name} photo={rp.by.photo} />
               <span className={s.repostNoteText}>{rp.note}</span>
             </div>
           )
@@ -410,7 +411,7 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
       <div className={s.pmFeedBody}>
         <div className={s.pmAuthorRow}>
           <Link href={authorHref(stack.author)} className={s.pmAuthorLink}>
-            <span className={s.pmAvatar}>{initials(stack.author.name)}</span>
+            <Avatar className={s.pmAvatar} name={stack.author.name} photo={stack.author.photo} />
             <span className={s.pmName}>{stack.author.name}</span>
             <span className={s.pmHandle}>@{stack.author.handle}</span>
           </Link>
@@ -527,7 +528,7 @@ function FeedCommentsSheet({
               const { comment: c, isReply } = row;
               return (
                 <div key={c.id} className={`${s.fcComment} ${isReply ? s.fcReply : ""}`}>
-                  <div className={s.fcInitial}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</div>
+                  <Avatar className={s.fcInitial} name={c.author?.name ?? ""} photo={c.author?.photo} text={(c.author?.handle ?? "?").charAt(0).toUpperCase()} />
                   <div className={s.fcBody}>
                     <div className={s.fcTop}>
                       <div className={s.fcAuthor}>@{c.author?.handle ?? "deleted"}</div>
@@ -604,7 +605,7 @@ export function TrendingCard({ stack }: { stack: Stack }) {
       </div>
       <div {...open} className={s.pmTrendBody}>
         <div className={s.pmTrendAuthor}>
-          <span className={s.pmTrendAvatar}>{initials(stack.author.name)}</span>
+          <Avatar className={s.pmTrendAvatar} name={stack.author.name} photo={stack.author.photo} />
           <span className={s.pmTrendName}>{stack.author.name}</span>
         </div>
         <div className={s.pmTrendTitle}>{stack.title}</div>
@@ -903,6 +904,7 @@ export function FeedCardPreview({
   color,
   name,
   handle,
+  photo,
   title,
   description,
   city,
@@ -913,6 +915,7 @@ export function FeedCardPreview({
   color: string;
   name: string;
   handle: string;
+  photo?: string | null;
   title: string;
   description: string;
   city: string;
@@ -932,7 +935,7 @@ export function FeedCardPreview({
       <div className={s.pmFeedBody}>
         <div className={s.pmAuthorRow}>
           <span className={s.pmAuthorLink}>
-            <span className={s.pmAvatar}>{initials(name)}</span>
+            <Avatar className={s.pmAvatar} name={name} photo={photo} />
             <span className={s.pmName}>{name}</span>
             <span className={s.pmHandle}>@{handle}</span>
           </span>
