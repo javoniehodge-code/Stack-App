@@ -337,7 +337,12 @@ Release: the migration goes to production first, after a read-only check of prod
 - BC-5. A screen reader reads "In your bucket list" for that pick; signed out, or for another account, plain numbers.
 - BC-6. Owner's phone check on the preview.
 
-**Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 16/16 (BC-1 to BC-5 added; AP-1 to AP-13 unchanged); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
+**Choosing picks shows what's already in (owner, Dec 9).** In "Choose picks for my bucket list", picks already in your bucket list start ticked; unticking one removes it when you confirm. The Save button stays as it is (red when the whole Stack is saved, with everyone's count). Checks:
+- SC-1. Choose picks with a pick already in your bucket list: it starts ticked, "1 selected", and the button is the faded "Add to bucket list" until something changes.
+- SC-2. Unticking it: "Remove 1 from bucket list"; that removes it ("Removed from your bucket list"), select mode ends and its number is back.
+- SC-3. Unticking one and ticking another: "Add 1 to bucket list" opens the bucket chooser; adding says "1 pick added to … · 1 removed", and only the new one is in the bucket list.
+
+**Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 19/19 (BC-1 to BC-5 and SC-1 to SC-3 added; AP-7 now expects the picks already in your bucket list ticked too); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
 
 ## Phase 5 · Conversation, sharing and account controls
 

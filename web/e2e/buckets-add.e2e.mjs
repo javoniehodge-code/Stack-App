@@ -369,6 +369,75 @@ check(
 asO(`select public.remove_bucket_items(array(select id from public.bucket_items where owner_id = '${uidO}' and copy->>'heading' = 'Second'))`);
 await openStack(pageO);
 
+// ── SC-1 to SC-3 (Dec 9): choosing picks starts with yours ticked; unticking removes, with or without new ones. ──
+const sc = {};
+const selBar = () => pageO.getByRole("button", { name: /bucket list$/ });
+const boxOf = (h) => pageO.locator("div[data-selecting]", { hasText: h }).getByRole("checkbox");
+async function choosePicks() {
+  await saveBtn.click();
+  await saveSheet.waitFor();
+  await saveSheet.getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+  await saveSheet.waitFor({ state: "detached" });
+  await pageO.getByRole("checkbox").first().waitFor();
+  await pageO.waitForTimeout(300);
+}
+await choosePicks();
+sc.start = {
+  hanky: await boxOf("Hanky Panky").getAttribute("aria-checked"),
+  others: await pageO.getByRole("checkbox", { checked: true }).count(),
+  count: await pageO.getByRole("status").filter({ hasText: /Tap picks|selected/ }).innerText(),
+  button: (await selBar().innerText()).trim(),
+  off: await selBar().isDisabled(),
+};
+await shot(pageO, "sc-1-start");
+// SC-2: untick it → Remove 1 from bucket list.
+await pageO.locator("div[data-selecting]", { hasText: "Hanky Panky" }).click();
+sc.unticked = { button: (await selBar().innerText()).trim(), count: await pageO.getByRole("status").filter({ hasText: /Tap picks|selected/ }).innerText() };
+await selBar().click();
+sc.removedToast = await toast(pageO, "Removed from your bucket list");
+await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+await pageO.waitForTimeout(600);
+sc.afterRemove = { slots: (await slots(pageO)).map((r) => r.slot), db: items(), selecting: await pageO.getByRole("checkbox").count() };
+// SC-3: Hanky Panky back in Tokyo eats; untick it and tick Baltra Bar → Add 1 → chooser → "1 pick added to … · 1 removed".
+asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${SID}","pick":"${pid(4)}"}]')`);
+await openStack(pageO);
+await choosePicks();
+await pageO.locator("div[data-selecting]", { hasText: "Hanky Panky" }).click();
+await pageO.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
+sc.mixed = { button: (await selBar().innerText()).trim() };
+await selBar().click();
+const chooseMixed = pageO.getByRole("dialog", { name: /^Add “Baltra Bar”/ });
+await chooseMixed.waitFor();
+await chooseMixed.getByRole("radio", { name: /Mexico City trip/ }).click();
+await chooseMixed.getByRole("button", { name: /^Add to / }).click();
+sc.mixedToast = await toast(pageO, "1 pick added to 🌮 Mexico City trip · 1 removed");
+await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+await pageO.waitForTimeout(800);
+sc.afterMixed = { slots: (await slots(pageO)).map((r) => r.slot), db: items() };
+check(
+  "SC-1. Choose picks with Hanky Panky in your bucket list: it starts ticked (only it), \"1 selected\", and the button is the faded \"Add to bucket list\"",
+  sc.start.hanky === "true" && sc.start.others === 1 && sc.start.count === "1 selected" && /^🪣 Add to bucket list$/.test(sc.start.button) && sc.start.off,
+  JSON.stringify(sc.start),
+);
+check(
+  "SC-2. Unticking it: \"Remove 1 from bucket list\" removes it (\"Removed from your bucket list\"), select mode ends and 04 is back",
+  /Remove 1 from bucket list$/.test(sc.unticked.button) && sc.unticked.count === "Tap picks" && sc.removedToast && sc.afterRemove.selecting === 0 &&
+    JSON.stringify(sc.afterRemove.slots) === '["01","02","03","04","05","06"]' && sc.afterRemove.db === "",
+  JSON.stringify({ unticked: sc.unticked, toast: sc.removedToast, after: sc.afterRemove }),
+);
+check(
+  "SC-3. Unticking Hanky Panky and ticking Baltra Bar: \"Add 1 to bucket list\" opens the chooser; adding says \"1 pick added to 🌮 Mexico City trip · 1 removed\" and only Baltra Bar is in",
+  /Add 1 to bucket list$/.test(sc.mixed.button) && sc.mixedToast && JSON.stringify(sc.afterMixed.slots) === '["01","02","✓","04","05","06"]' && sc.afterMixed.db === "Baltra Bar@Mexico City trip",
+  JSON.stringify({ mixed: sc.mixed, toast: sc.mixedToast, after: sc.afterMixed }),
+);
+// Back to where the checks below start: Hanky Panky in Tokyo eats, nothing else.
+asO(`select public.remove_bucket_items(array(select id from public.bucket_items where owner_id = '${uidO}'))`);
+asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${SID}","pick":"${pid(4)}"}]')`);
+// …and the last bucket used is Tokyo eats again (AP-7 starts there).
+const tokyo = sql(`select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'`);
+await pageO.evaluate(([k, v]) => localStorage.setItem(k, v), [`stack:lastBucket:${uidO}`, tokyo]);
+await openStack(pageO);
+
 // ── AP-7 (default bucket, Select more picks) and AP-6 (inline New bucket). ──
 const ap7 = {};
 await hold(pageO, pickRow(pageO, "Baltra Bar"));
@@ -414,8 +483,8 @@ check(
   JSON.stringify(ap6),
 );
 check(
-  "AP-7. The sheet starts on the last bucket used (Tokyo eats); Select more picks starts select mode with that pick ticked",
-  /Tokyo eats/.test(ap7.lastUsed) && JSON.stringify(ap7.preTicked) === '["Departamento"]',
+  "AP-7. The sheet starts on the last bucket used (Tokyo eats); Select more picks starts select mode with that pick ticked (and the ones already in your bucket list)",
+  /Tokyo eats/.test(ap7.lastUsed) && JSON.stringify(ap7.preTicked) === '["Departamento","Baltra Bar","Hanky Panky"]' /* and the ones already in your bucket list (SC-1) */,
   JSON.stringify(ap7),
 );
 check("AP-8. Back leaves select mode and closes the Save sheet, staying on the Stack", ap8.afterSelectBack.checks === 0 && ap8.afterSelectBack.at === stackPath && ap8.afterSheetBack === stackPath, JSON.stringify(ap8));

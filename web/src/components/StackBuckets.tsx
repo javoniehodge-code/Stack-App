@@ -19,7 +19,10 @@ type MyBucket = { id: string; name: string; emoji: string; color: string; visibi
 /** One of your items from this Stack: which bucket it's in (null: Unsorted). */
 type MyItem = { id: string; bucketId: string | null };
 type Pick = { id: string; heading: string };
-type Open = null | { kind: "save" } | { kind: "menu"; pick: Pick } | { kind: "choose"; picks: Pick[]; change?: boolean };
+type Open = null | { kind: "save" } | { kind: "menu"; pick: Pick } | { kind: "choose"; picks: Pick[]; change?: boolean; removed?: string[] };
+/** Select mode's changes: picks newly ticked, and picks of yours unticked. */
+type Edit = { added: Set<string>; removed: Set<string> };
+const fresh = (): Edit => ({ added: new Set(), removed: new Set() });
 
 const lastKey = (viewer: string) => `stack:lastBucket:${viewer}`;
 const readLast = (viewer: string) => {
@@ -47,8 +50,10 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const [buckets, setBuckets] = useState<MyBucket[]>([]);
   const [items, setItems] = useState<Map<string, MyItem>>(() => new Map());
   const [open, setOpen] = useState<Open>(null);
+  // Select mode, as changes to what's in your bucket list (Dec 9): picks already in it start ticked; `added` are newly
+  // ticked, `removed` are ones of yours unticked. Kept relative to your items, so it holds while they load.
   // Opened as ?choose=picks (the link page's "Save these picks to your bucket list", once signed in): choosing picks.
-  const [selecting, setSelecting] = useState<null | Set<string>>(() => (openChoose && viewer ? new Set() : null));
+  const [selecting, setSelecting] = useState<null | Edit>(() => (openChoose && viewer ? fresh() : null));
   // The select bar's own way out (it steps back over its history entry), once it's showing.
   const endSelect = useRef<((then?: () => void) => void) | null>(null);
   const viewerId = viewer?.id ?? null;
@@ -91,7 +96,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   // Back from a Google sign-in started here: the Save sheet or the pick's menu opens.
   useResume(`bucketsave:${stack.id}`, () => setOpen({ kind: "save" }));
   // Back from Google, started by the link page's bucket-list button: choosing picks.
-  useResume(`bucketchoose:${stack.id}`, () => setSelecting(new Set()));
+  useResume(`bucketchoose:${stack.id}`, () => setSelecting(fresh()));
   // ?choose=picks is used once: it leaves the address, so a reload or Back doesn't choose again.
   useEffect(() => {
     if (!openChoose) return;
@@ -112,15 +117,30 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const { bind, swallowed } = useHold(openMenu, { throughLinks: true });
   const openSave = () => requireAuth(() => setOpen({ kind: "save" }), "Sign in to save stacks.", `bucketsave:${stack.id}`);
 
-  const startSelect = (pre: string[]) => setSelecting(new Set(pre));
+  const startSelect = (pre: string[]) => setSelecting({ added: new Set(pre.filter((id) => !items.has(id))), removed: new Set() });
   const toggle = (id: string) =>
     setSelecting((s) => {
       if (!s) return s;
-      const next = new Set(s);
+      // One of yours: unticking marks it for removal (ticking it again undoes that). Anything else: newly added.
+      const key = items.has(id) ? "removed" : "added";
+      const next = new Set(s[key]);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      return next;
+      return { ...s, [key]: next };
     });
+  const selected = selecting ? new Set([...[...items.keys()].filter((id) => !selecting.removed.has(id)), ...selecting.added]) : null;
+
+  /** Removes these picks' items; false (with a toast) if that failed. */
+  async function removeIds(ids: string[]) {
+    const itemIds = ids.map((id) => items.get(id)?.id).filter((x): x is string => !!x);
+    if (!itemIds.length) return true;
+    const { error } = await createClient().rpc("remove_bucket_items", { p_items: itemIds });
+    if (error) {
+      toast("Couldn't remove them. Try again.");
+      return false;
+    }
+    return true;
+  }
 
   async function removeItem(pick: Pick) {
     const item = items.get(pick.id);
@@ -188,9 +208,15 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
                   try {
                     localStorage.setItem(lastKey(viewerId), bk.id);
                   } catch {}
-                  void load();
+                  // Unticked in the same go (select mode): those leave the bucket list too.
+                  const unticked = open.removed ?? [];
+                  void (unticked.length ? removeIds(unticked) : Promise.resolve(true)).then(() => load());
                   if (closed) return;
                   const n = open.picks.length;
+                  if (unticked.length) {
+                    toast(`${n > 1 ? `${n} picks` : "1 pick"} added to ${label(bk)} · ${unticked.length} removed`);
+                    return close(() => endSelect.current?.());
+                  }
                   toast(
                     n > 1
                       ? `${n} picks added to ${label(bk)}`
@@ -211,9 +237,11 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     </>
   );
 
-  const selectBar = selecting ? (
+  const selectBar = selecting && selected ? (
     <SelectBar
-      count={selecting.size}
+      count={selected.size}
+      added={selecting.added.size}
+      removed={selecting.removed.size}
       onEnded={() => {
         endSelect.current = null;
         setSelecting(null);
@@ -221,9 +249,15 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
       registerEnd={(fn) => {
         endSelect.current = fn;
       }}
-      onAdd={() => {
-        const chosen = [...selecting].map(pickOf).filter((p): p is Pick => !!p);
-        if (chosen.length) setOpen({ kind: "choose", picks: chosen });
+      onAdd={async () => {
+        const chosen = [...selecting.added].map(pickOf).filter((p): p is Pick => !!p);
+        const removed = [...selecting.removed];
+        if (chosen.length) return setOpen({ kind: "choose", picks: chosen, removed });
+        // Only unticked: they're removed now, and select mode ends.
+        if (!removed.length || !(await removeIds(removed))) return;
+        toast(removed.length > 1 ? `Removed ${removed.length} picks from your bucket list` : "Removed from your bucket list");
+        void load();
+        endSelect.current?.();
       }}
     />
   ) : null;
@@ -232,7 +266,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     openSave,
     sheets,
     selectBar,
-    select: selecting ? { selected: selecting, toggle } : undefined,
+    select: selected ? { selected, toggle } : undefined,
     marked: (ln: ViewLine) => !!ln.id && items.has(ln.id),
     pickProps: (ln: ViewLine): React.HTMLAttributes<HTMLDivElement> | undefined =>
       ln.id
@@ -355,15 +389,20 @@ function MenuSheet({
   );
 }
 
-/** Select mode's bar, in place of the action row (screen 11): Cancel · "N selected" · Add N to bucket list. Back or
- * Cancel leaves select mode. */
+/** Select mode's bar, in place of the action row (screen 11): Cancel · "N selected" · Add N to bucket list (or Remove N
+ * when only picks of yours were unticked). Back or Cancel leaves select mode. */
 function SelectBar({
   count,
+  added,
+  removed,
   onEnded,
   onAdd,
   registerEnd,
 }: {
   count: number;
+  /** Newly ticked, and yours unticked (Dec 9). */
+  added: number;
+  removed: number;
   onEnded: () => void;
   onAdd: () => void;
   registerEnd: (end: (then?: () => void) => void) => void;
@@ -380,8 +419,8 @@ function SelectBar({
       <span className={b.selectCount} role="status">
         {count ? `${count} selected` : "Tap picks"}
       </span>
-      <button type="button" className={b.selectAdd} disabled={!count} onClick={onAdd}>
-        <span aria-hidden>🪣</span> {count ? `Add ${count} to bucket list` : "Add to bucket list"}
+      <button type="button" className={b.selectAdd} disabled={!added && !removed} onClick={onAdd}>
+        <span aria-hidden>🪣</span> {added ? `Add ${added} to bucket list` : removed ? `Remove ${removed} from bucket list` : "Add to bucket list"}
       </button>
     </div>
   );
