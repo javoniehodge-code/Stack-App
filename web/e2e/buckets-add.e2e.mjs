@@ -460,14 +460,16 @@ check(
   sc.wrongToast = await pageO.getByText(/· 1 removed$/).count();
   await chooseDep.waitFor({ state: "detached" });
   await pageO.waitForTimeout(600);
+  // (Read without waiting long: on the earlier code select mode had already ended here.)
+  const quick = { timeout: 1500 };
   sc.afterFail = {
     selecting: await pageO.getByRole("checkbox").count(),
-    dep: await boxOf("Departamento").getAttribute("aria-checked"),
-    baltra: await boxOf("Baltra Bar").getAttribute("aria-checked"),
-    button: (await selBar().innerText()).trim(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked", quick).catch(() => null),
+    baltra: await boxOf("Baltra Bar").getAttribute("aria-checked", quick).catch(() => null),
+    button: (await selBar().innerText(quick).catch(() => "")).trim(),
     db: items(),
   };
-  await selBar().click();
+  if (sc.afterFail.selecting) await selBar().click();
   sc.retryToast = await toast(pageO, "Removed from your bucket list");
   await pageO.getByRole("checkbox").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
   await pageO.waitForTimeout(600);
