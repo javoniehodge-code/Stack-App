@@ -163,15 +163,15 @@
   margin-top: 22px;
   padding: 0 16px;
   border-radius: 999px;
-  /* Yellow with an ink edge and offset shadow, like the select bar's Add (Dec 9): it reads as a button, and pressing it
-     sinks it into its shadow so a tap is felt. While adding, it stays pressed in. */
+  /* Ink with an offset shadow (owner, Dec 9), in a lighter ink so it shows against the button: it reads as a button,
+     and pressing it sinks it into its shadow so a tap is felt. While adding, it stays pressed in. */
   border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
-  background: oklch(92% 0.17 100);
+  box-shadow: 4px 4px 0 oklch(62% 0.03 300);
+  background: oklch(22% 0.04 300);
   font: inherit;
   font-size: 16px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: oklch(99% 0.01 95);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -184,12 +184,11 @@
 .primary:active:not(:disabled),
 .primary[data-busy] {
   transform: translate(4px, 4px);
-  box-shadow: 0 0 0 oklch(22% 0.04 300);
+  box-shadow: 0 0 0 oklch(62% 0.03 300);
 }
 .primary:disabled:not([data-busy]) {
-  background: oklch(92% 0.02 95);
-  color: oklch(55% 0.02 300);
-  border-color: oklch(75% 0.02 300);
+  background: oklch(72% 0.01 300);
+  border-color: oklch(72% 0.01 300);
   box-shadow: none;
   cursor: default;
 }
