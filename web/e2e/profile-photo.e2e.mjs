@@ -463,7 +463,14 @@ const ph14 = {};
   for (let i = 0; i < 40 && filesOf(uidA) !== ph14.active; i++) await settle(page, 250);
   ph14.filesAfterSignIn = filesOf(uidA);
   ph14.settled = await page.evaluate(() => localStorage.getItem("stack.photoSaves"));
-  ph14.record = sql(`select applied || ' ' || coalesce(new_photo, '') from public.photo_saves where owner_id = '${uidA}' and new_photo = '${ph14.active}'`);
+  // (Before settle_photo_save there's no applied column: recorded as missing.)
+  ph14.record = (() => {
+    try {
+      return sql(`select applied || ' ' || coalesce(new_photo, '') from public.photo_saves where owner_id = '${uidA}' and new_photo = '${ph14.active}'`);
+    } catch {
+      return "no settle record";
+    }
+  })();
   await page.goto(APP + "/profile");
   await settle(page, 800);
   ph14.header = await avatarImgs(page.locator("main"));
