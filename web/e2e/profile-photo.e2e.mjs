@@ -340,6 +340,78 @@ check(
   ph3b,
 );
 
+// PH-12: the save goes through but its answer is lost (the connection drops as it comes back). The app settles what
+// happened before deleting anything: the new photo stays loadable and the one it replaced is removed.
+const ph12 = {};
+{
+  let dropped = 0;
+  // The photo's save, in either form (the function, or before it a profiles update carrying `photo`): sent to the
+  // database, then the connection drops before the app gets the answer.
+  await page.route("**/rest/v1/**", async (route) => {
+    const rq = route.request();
+    const isPhotoSave = rq.url().includes("/rpc/set_profile_photo") || (rq.method() === "PATCH" && rq.url().includes("/profiles") && (rq.postData() ?? "").includes('"photo"'));
+    if (!isPhotoSave || dropped) return route.continue();
+    dropped++;
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+  const before = photoOf(uidA);
+  await openEdit(page);
+  await editSheet(page).getByRole("button", { name: "Change profile photo" }).click();
+  await pickFile(page, "split.png");
+  await cropper(page).getByRole("button", { name: "Use photo" }).click();
+  await editSheet(page).getByRole("button", { name: "Save" }).click();
+  await Promise.race([editSheet(page).waitFor({ state: "detached", timeout: 10000 }), editSheet(page).getByRole("alert").waitFor({ timeout: 10000 })]).catch(() => {});
+  await settle(page, 1000);
+  await page.unroute("**/rest/v1/**");
+  ph12.dropped = dropped;
+  ph12.closed = (await editSheet(page).count()) === 0;
+  ph12.active = photoOf(uidA);
+  ph12.changed = ph12.active !== before;
+  ph12.files = filesOf(uidA);
+  ph12.load = (await fetch(`${API}/storage/v1/object/public/avatars/${ph12.active}`)).status;
+  await page.goto(APP + "/profile");
+  await settle(page, 800);
+  ph12.header = (await avatarImgs(page.locator("main"))).map((i) => i.ok);
+}
+check(
+  "PH-12. A save that goes through but whose answer is lost: the profile points at the new photo, it still loads (on the profile and from storage), and only it is left in your folder",
+  ph12.dropped === 1 && ph12.closed && ph12.changed && ph12.files === ph12.active && ph12.load === 200 && ph12.header.length === 1 && ph12.header[0] === true,
+  ph12,
+);
+
+// PH-13: two tabs open Edit profile on the same photo and each replaces it, one after the other. Only the last one's
+// photo is left in storage.
+const ph13 = {};
+{
+  const tab2 = await ctxA.newPage();
+  const start = photoOf(uidA);
+  await openEdit(page);
+  await openEdit(tab2);
+  for (const [pg, file] of [[page, "split.png"], [tab2, "blue.jpg"]]) {
+    await editSheet(pg).getByRole("button", { name: "Change profile photo" }).click();
+    await pickFile(pg, file);
+    await cropper(pg).getByRole("button", { name: "Use photo" }).click();
+  }
+  await editSheet(page).getByRole("button", { name: "Save" }).click();
+  await editSheet(page).waitFor({ state: "detached" });
+  ph13.first = photoOf(uidA);
+  await editSheet(tab2).getByRole("button", { name: "Save" }).click();
+  await editSheet(tab2).waitFor({ state: "detached" });
+  await settle(tab2, 800);
+  ph13.final = photoOf(uidA);
+  ph13.files = filesOf(uidA);
+  ph13.distinct = new Set([start, ph13.first, ph13.final]).size === 3;
+  ph13.blue = await colourAt(tab2, `${API}/storage/v1/object/public/avatars/${ph13.final}`, 0.5, 0.5);
+  await tab2.close();
+}
+check(
+  "PH-13. Two tabs replace the same starting photo, one after the other: the profile ends on the second tab's photo and it's the only file left in your folder (the first tab's is removed too)",
+  ph13.distinct && ph13.files === ph13.final && near(ph13.blue.rgb, [20, 60, 230]),
+  ph13,
+);
+ph3.second = photoOf(uidA);
+
 // ── PH-9: alt text. ──
 const ph9 = {};
 ph9.header = (await avatarImgs(page.locator("main")))[0]?.alt;

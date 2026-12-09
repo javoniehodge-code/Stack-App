@@ -1,4 +1,5 @@
--- Regression tests for 20261215000000_profile_photo.sql (Task 9c: PH-8 in the database). Run only on a disposable test
+-- Regression tests for 20261215000000_profile_photo.sql and 20261216000000_profile_photo_replace.sql (Task 9c: PH-8
+-- in the database). Run only on a disposable test
 -- database that has it applied (never on live), with Supabase Storage's tables. Everything runs in one transaction and
 -- is rolled back. Real uploads through the storage service are in e2e/profile-photo.e2e.mjs.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/profile_photo.test.sql
@@ -24,27 +25,37 @@ do $$ begin
   end if;
 end $$;
 
--- 1. A points their profile at a photo in their own folder; not at one in B's, nor anything else.
+-- 1. A points their profile at a photo in their own folder (through set_profile_photo, the only way since
+-- 20261216000000_profile_photo_replace); not at one in B's, nor anything else; nobody changes the column directly.
 set local role authenticated;
 select pg_temp.as_user('fa0fa0fa-0000-4000-8000-0000000000a1');
-update public.profiles set photo = 'fa0fa0fa-0000-4000-8000-0000000000a1/11111111-1111-4111-8111-111111111111.jpg' where id = 'fa0fa0fa-0000-4000-8000-0000000000a1';
+select public.set_profile_photo(gen_random_uuid(), 'fa0fa0fa-0000-4000-8000-0000000000a1/11111111-1111-4111-8111-111111111111.jpg');
 do $$ begin
-  update public.profiles set photo = 'fa0fa0fa-0000-4000-8000-0000000000b1/11111111-1111-4111-8111-111111111111.jpg' where id = 'fa0fa0fa-0000-4000-8000-0000000000a1';
+  perform public.set_profile_photo(gen_random_uuid(), 'fa0fa0fa-0000-4000-8000-0000000000b1/11111111-1111-4111-8111-111111111111.jpg');
   raise exception 'PH-8 failed: a profile pointed at someone else''s folder';
 exception when check_violation then null;
 end $$;
 do $$ begin
-  update public.profiles set photo = 'https://example.com/x.jpg' where id = 'fa0fa0fa-0000-4000-8000-0000000000a1';
+  perform public.set_profile_photo(gen_random_uuid(), 'https://example.com/x.jpg');
   raise exception 'PH-8 failed: a profile pointed outside the bucket';
 exception when check_violation then null;
 end $$;
--- A can't change B's photo (nothing changes).
-update public.profiles set photo = null where id = 'fa0fa0fa-0000-4000-8000-0000000000b1';
+-- Not directly, on your own row or anyone else's.
+do $$ begin
+  update public.profiles set photo = null where id in ('fa0fa0fa-0000-4000-8000-0000000000a1', 'fa0fa0fa-0000-4000-8000-0000000000b1');
+  raise exception 'PH-8 failed: a photo changed without set_profile_photo';
+exception when insufficient_privilege then null;
+end $$;
 reset role;
 set local role anon;
 do $$ begin
   update public.profiles set photo = null where id = 'fa0fa0fa-0000-4000-8000-0000000000a1';
   raise exception 'PH-8 failed: a signed-out request changed a photo';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  perform public.set_profile_photo(gen_random_uuid(), null);
+  raise exception 'PH-8 failed: a signed-out request called set_profile_photo';
 exception when insufficient_privilege then null;
 end $$;
 reset role;

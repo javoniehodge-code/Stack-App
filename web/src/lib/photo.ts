@@ -47,6 +47,39 @@ export async function uploadPhoto(sb: SupabaseClient, userId: string, blob: Blob
   return path;
 }
 
+/**
+ * Points your profile at `path` (null: initials) through set_profile_photo, which answers with the path it really
+ * replaced: the only file that may be deleted (another tab may have replaced the photo since this one opened).
+ * `request` identifies this save: when an answer is lost the same request is asked again, which changes nothing if it
+ * went through and answers from the database's record. "unknown": no answer after retries, so the upload may be live
+ * and mustn't be deleted.
+ */
+export type PhotoSave = { kind: "done"; replaced: string | null } | { kind: "refused" } | { kind: "unknown" };
+export async function setPhoto(sb: SupabaseClient, request: string, path: string | null, tries = 3): Promise<PhotoSave> {
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 400 * i));
+    const res = await sb.rpc("set_profile_photo", { p_request: request, p_photo: path }).then(
+      (r) => r,
+      () => null,
+    );
+    if (res && !res.error) {
+      const row = (Array.isArray(res.data) ? res.data[0] : res.data) as { replaced: string | null } | undefined;
+      return { kind: "done", replaced: row?.replaced ?? null };
+    }
+    // A refusal from the database (a 4xx with its code) is an answer: nothing changed. Anything else (no response,
+    // a gateway error) might have gone through, so ask again.
+    if (res?.error && res.status >= 400 && res.status < 500 && res.error.code) return { kind: "refused" };
+  }
+  return { kind: "unknown" };
+}
+
+/** A save whose answer never came (per tab): asked again before the next one, so its result is settled first. */
+let unsettled: { user: string; request: string; path: string | null } | null = null;
+export const photoUnsettled = (user: string) => (unsettled?.user === user ? unsettled : null);
+export const setPhotoUnsettled = (v: typeof unsettled) => {
+  unsettled = v;
+};
+
 /** Removes a stored photo; a failure leaves only an unused file, so it's ignored. */
 export async function removePhotoFile(sb: SupabaseClient, path: string | null | undefined) {
   if (!path) return;
