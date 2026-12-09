@@ -107,6 +107,14 @@
   padding-top: var(--safe-top);
 }
 
+/* The bar and the zoom row sit above the circle's dimmed surround (its wide shadow would otherwise shade them). */
+.cropTop,
+.zoomRow,
+.hint {
+  position: relative;
+  z-index: 1;
+}
+
 .cropTop {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
