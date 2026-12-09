@@ -10,7 +10,7 @@ import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
 import type { Profile } from "@/lib/types";
-import { keepUnsettled, removePhotoFile, setPhoto, settlePhotoSaves, uploadPhoto } from "@/lib/photo";
+import { discardPhoto, keepUnsettled, setPhoto, settlePhotoSaves, uploadPhoto } from "@/lib/photo";
 import { PhotoMenu } from "./PhotoPicker";
 import e from "./EditProfile.module.css";
 
@@ -51,7 +51,8 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
     setError(null);
     const sb = createClient();
     const me = viewer!.id;
-    // Earlier saves whose outcome isn't known: settled first, so this one replaces the photo that's really live.
+    // Earlier saves whose outcome isn't known: settled first, so this one replaces the photo that's really live (and
+    // removals Storage hasn't confirmed are tried again).
     if (crop !== undefined) await settlePhotoSaves(sb, me);
     let added: string | null = null;
     if (crop) {
@@ -64,14 +65,14 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
     // Name, username and bio first: if they're refused the new file isn't used anywhere, so it goes.
     const { error } = await sb.from("profiles").update(changes).eq("id", me);
     if (error) {
-      await removePhotoFile(sb, added);
+      await discardPhoto(sb, added);
       return failed(error.code === "23505" ? "That handle is taken." : error.code === "23514" ? "That username isn’t available. Try another." : error.message);
     }
     if (crop !== undefined) {
       const request = crypto.randomUUID();
       const r = await setPhoto(sb, request, added);
       if (r.kind === "refused") {
-        await removePhotoFile(sb, added);
+        await discardPhoto(sb, added);
         return failed("Couldn’t save your photo. Try again.");
       }
       if (r.kind === "unknown") {
@@ -81,11 +82,11 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
       }
       // Closed before it arrived (an earlier settle): it never went live, so its upload goes.
       if (!r.applied) {
-        await removePhotoFile(sb, added);
+        await discardPhoto(sb, added);
         return failed("Couldn’t save your photo. Try again.");
       }
       // Only the photo this save actually replaced.
-      if (r.replaced !== added) await removePhotoFile(sb, r.replaced);
+      if (r.replaced !== added) await discardPhoto(sb, r.replaced);
     }
     const data = await fetchProfile(sb, "id", me);
     setBusy(false);

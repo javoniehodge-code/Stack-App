@@ -484,6 +484,47 @@ check(
     ph14.header.length === 1 && ph14.header[0].file === ph14.active && ph14.header[0].ok,
   ph14,
 );
+// PH-15: replacing A with B succeeds, but removing A fails once (Storage unreachable). A stays on the list of removals
+// to confirm; on the next visit it's removed, and B is untouched and loads throughout.
+const ph15 = {};
+{
+  let failed = 0;
+  await page.route("**/storage/v1/object/avatars", async (route) => {
+    if (route.request().method() === "DELETE" && !failed) {
+      failed++;
+      return route.abort("connectionreset");
+    }
+    return route.continue();
+  });
+  ph15.a = photoOf(uidA);
+  await openEdit(page);
+  await editSheet(page).getByRole("button", { name: "Change profile photo" }).click();
+  await pickFile(page, "blue.jpg");
+  await cropper(page).getByRole("button", { name: "Use photo" }).click();
+  await editSheet(page).getByRole("button", { name: "Save" }).click();
+  await editSheet(page).waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  await settle(page, 500);
+  await page.unroute("**/storage/v1/object/avatars");
+  ph15.failed = failed;
+  ph15.saved = (await editSheet(page).count()) === 0;
+  ph15.b = photoOf(uidA);
+  ph15.filesAfterSave = filesOf(uidA).split(",").sort().join(",");
+  ph15.pending = await page.evaluate(() => localStorage.getItem("stack.photoTrash"));
+  ph15.bLoads = (await fetch(`${API}/storage/v1/object/public/avatars/${ph15.b}`)).status;
+  // Recovery: the next visit tries the removal again.
+  await page.goto(APP + "/profile");
+  for (let i = 0; i < 40 && filesOf(uidA) !== ph15.b; i++) await settle(page, 250);
+  ph15.filesAfterRecovery = filesOf(uidA);
+  ph15.pendingAfter = await page.evaluate(() => localStorage.getItem("stack.photoTrash"));
+  ph15.bLoadsAfter = (await fetch(`${API}/storage/v1/object/public/avatars/${ph15.b}`)).status;
+  ph15.header = await avatarImgs(page.locator("main"));
+}
+check(
+  "PH-15. Replacing A with B succeeds while removing A fails once: B is live and loads, A stays listed for removal; on the next visit A is removed, the list is empty, and B still loads",
+  ph15.failed === 1 && ph15.saved && ph15.b !== ph15.a && ph15.filesAfterSave === [ph15.a, ph15.b].sort().join(",") && ph15.pending === JSON.stringify([ph15.a]) && ph15.bLoads === 200 &&
+    ph15.filesAfterRecovery === ph15.b && ph15.pendingAfter === null && ph15.bLoadsAfter === 200 && ph15.header.length === 1 && ph15.header[0].file === ph15.b && ph15.header[0].ok,
+  ph15,
+);
 ph3.second = photoOf(uidA);
 
 // ── PH-9: alt text. ──

@@ -101,7 +101,8 @@ export const keepUnsettled = (u: Unsettled) => writeUnsettled([...readUnsettled(
 
 /**
  * Settles `user`'s unknown saves: settle_photo_save answers for each, closing any that never arrived. Went through:
- * the photo it replaced goes. Didn't: its upload goes. No answer: kept for next time. True when one had gone through
+ * the photo it replaced goes. Didn't: its upload goes. No answer: kept for next time. Then retries removals that
+ * Storage hasn't confirmed yet. True when one had gone through
  * (the profile's photo may have changed). Each runs once at a time per browser tab.
  */
 let settling: Promise<boolean> | null = null;
@@ -118,19 +119,66 @@ export function settlePhotoSaves(sb: SupabaseClient, user: string): Promise<bool
       if (!row) continue;
       if (row.applied) {
         changed = true;
-        if (row.replaced && row.replaced !== u.path) await removePhotoFile(sb, row.replaced);
-      } else await removePhotoFile(sb, u.path);
+        if (row.replaced && row.replaced !== u.path) await discardPhoto(sb, row.replaced);
+      } else await discardPhoto(sb, u.path);
       writeUnsettled(readUnsettled().filter((x) => x.request !== u.request));
     }
+    await flushTrash(sb, user);
     return changed;
   })().finally(() => (settling = null));
   return settling;
 }
 
-/** Removes a stored photo; a failure leaves only an unused file, so it's ignored. */
-export async function removePhotoFile(sb: SupabaseClient, path: string | null | undefined) {
+/**
+ * Photos the database has said are no longer used (one a save replaced, or an upload that never went live), kept in
+ * this browser until Storage confirms each is gone: removed now, or already absent from your folder. A failed removal
+ * stays on the list and is tried again on the next save, a reload or after signing in.
+ */
+const TRASH = "stack.photoTrash";
+function readTrash(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(TRASH) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function writeTrash(list: string[]) {
+  try {
+    if (list.length) localStorage.setItem(TRASH, JSON.stringify(list));
+    else localStorage.removeItem(TRASH);
+  } catch {}
+}
+
+/** Whether Storage confirms `path` is gone: it reports removing it, or your folder's listing no longer has it. */
+async function removeConfirmed(sb: SupabaseClient, path: string) {
+  const res = await sb.storage.from(AVATARS).remove([path]).then(
+    (r) => r,
+    () => null,
+  );
+  if (!res || res.error) return false;
+  if ((res.data ?? []).some((o) => o.name === path)) return true;
+  // Nothing reported removed: it's gone only if the folder (readable by you alone) doesn't list it.
+  const [folder, file] = path.split("/");
+  const listed = await sb.storage.from(AVATARS).list(folder, { search: file }).then(
+    (r) => r,
+    () => null,
+  );
+  return !!listed && !listed.error && !(listed.data ?? []).some((o) => o.name === file);
+}
+
+/** Removes a photo the database has said is unused, keeping it on the list until Storage confirms it's gone. */
+export async function discardPhoto(sb: SupabaseClient, path: string | null | undefined) {
   if (!path) return;
-  await sb.storage.from(AVATARS).remove([path]).catch(() => {});
+  writeTrash([...readTrash().filter((x) => x !== path), path]);
+  if (await removeConfirmed(sb, path)) writeTrash(readTrash().filter((x) => x !== path));
+}
+
+/** Tries `user`'s listed removals again; only their own folder (Storage refuses anyone else's anyway). */
+async function flushTrash(sb: SupabaseClient, user: string) {
+  for (const path of readTrash().filter((x) => x.startsWith(`${user}/`))) {
+    if (await removeConfirmed(sb, path)) writeTrash(readTrash().filter((x) => x !== path));
+  }
 }
 
 /** Loads a photo for drawing on a canvas (share images), or null when there's none or it won't load. */
