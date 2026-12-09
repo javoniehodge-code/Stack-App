@@ -125,10 +125,14 @@ Checks:
 - PH-9. A photo that identifies someone has alt text ("Renata Díaz"); repeats next to their name are hidden from screen readers.
 - PH-10. At 320 px Move and scale fits, and the slider and buttons are reachable.
 - PH-11. Owner's phone check on the preview, including Take photo with the phone's camera and a HEIC from an iPhone's library.
+- PH-12. A save that goes through but whose answer is lost: the app settles what happened before deleting anything, so the new photo stays live and loadable, and only the photo it replaced is removed.
+- PH-13. Two tabs replacing the same starting photo, one after the other: only the last photo is left in storage (each deletes the photo its save actually replaced, not the one it opened with).
 
 Release: the bucket, its rules and the migration go to production first, after a read-only check of production and your go-ahead; then the merge.
 
 **Status: built Dec 8 (branch `profile-photo`; migration `20261215000000_profile_photo.sql` with its rollback, not yet on production).** `profile-photo.e2e.mjs` 11/11 (PH-1 to PH-10, and PH-3b: a failed profile save removes the new file), with real uploads through Supabase Storage in the test setup; `profile_photo.test.sql` passes, fails on the old schema, and the rollback runs twice cleanly. Affected suites pass: `cards` 22, `stack-page` 9, `share-images` 9, `share-link-page` 14, `profile-menu` 17, `profile-visitor` 9 (one earlier run timed out on VP-8's backdrop tap; two reruns passed), `comment-delete` 9, `buckets-page` 14, `explore` 34, `back-sheets` 6, `settings-panels` 14, `feed-actions` 8, `finalize-preview` 12. Every read of a person brings `photo`, so production needs the migration before the preview works.
+
+**Replacement fix (Dec 9; migration `20261216000000_profile_photo_replace.sql` with its rollback, not yet on production; the first migration went live Dec 8 and the owner's phone check passed).** `set_profile_photo(request, photo)` is now the only way to change the photo: it returns the path it actually replaced, which is the only file the app deletes, and asking again with the same request changes nothing and answers from its record. A lost answer is asked again before anything is deleted; if no answer comes, the upload is kept and settled before the next save. PH-12 and PH-13 failed on the earlier code (the profile pointed at a deleted file, which returned 400; the first tab's photo stayed in storage) and pass now: `profile-photo.e2e.mjs` 13/13, `profile_photo.test.sql` and `profile_photo_replace.test.sql` pass (the new test fails without the migration; the rollback runs twice cleanly), `profile-menu` 17, `profile-tabs` 47, `share-images` 9, `settings-panels` 14.
 
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
