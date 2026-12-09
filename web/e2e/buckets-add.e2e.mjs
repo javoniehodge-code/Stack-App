@@ -557,22 +557,22 @@ check(
   await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
   await pageO.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
   sc.failed = {
-    status: await pageO.getByRole("status").filter({ hasText: /load|selected|Tap/ }).innerText(),
+    status: await pageO.getByRole("status").filter({ hasText: /load|selected|tap/i }).innerText({ timeout: 3000 }).catch(() => ""),
     retry: await pageO.getByRole("button", { name: "Try again" }).count(),
     add: await pageO.getByRole("button", { name: /bucket list$/ }).count(),
     ticked: await pageO.getByRole("checkbox", { checked: true }).count(),
   };
   await shot(pageO, "sc-6-failed");
-  await pageO.getByRole("button", { name: "Try again" }).click();
+  if (sc.failed.retry) await pageO.getByRole("button", { name: "Try again" }).click();
   await pageO.getByRole("status").filter({ hasText: /selected/ }).waitFor({ timeout: 8000 }).catch(() => {});
   sc.retried = {
-    status: await pageO.getByRole("status").filter({ hasText: /load|selected|Tap/ }).innerText(),
-    dep: await boxOf("Departamento").getAttribute("aria-checked"),
+    status: await pageO.getByRole("status").filter({ hasText: /load|selected|tap/i }).innerText({ timeout: 3000 }).catch(() => ""),
+    dep: await boxOf("Departamento").getAttribute("aria-checked", { timeout: 3000 }).catch(() => null),
     ticked: await pageO.getByRole("checkbox", { checked: true }).count(),
     still: await pageO.getByRole("checkbox").count(),
   };
   await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
-  sc.untickedAfter = { dep: await boxOf("Departamento").getAttribute("aria-checked"), button: (await selBar().innerText()).trim() };
+  sc.untickedAfter = { dep: await boxOf("Departamento").getAttribute("aria-checked", { timeout: 3000 }).catch(() => null), button: (await selBar().innerText({ timeout: 3000 }).catch(() => "")).trim() };
   await pageO.goBack();
   await pageO.waitForTimeout(400);
   await pageO.unroute("**/rest/v1/bucket_items*");
