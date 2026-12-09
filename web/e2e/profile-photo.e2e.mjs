@@ -746,9 +746,42 @@ ph10.cancel = await inView(cropper(page).getByRole("button", { name: "Cancel" })
 ph10.slider = await inView(cropper(page).getByRole("slider", { name: "Zoom" }));
 ph10.frame = await inView(cropper(page).locator("[data-crop-frame]"));
 ph10.scroll = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+// The title keeps clear of Cancel and Use photo.
+ph10.titleClear = await cropper(page).evaluate((el) => {
+  const r = (q) => el.querySelector(q).getBoundingClientRect();
+  const t = el.querySelector("h2").getBoundingClientRect();
+  const btns = [...el.querySelectorAll("button")].slice(0, 2).map((b) => b.getBoundingClientRect());
+  return btns.every((b) => b.right + 4 <= t.left || t.right + 4 <= b.left);
+});
 await shot(page, "ph-10-320");
+// PH-16: Cancel, Use photo and the zoom row aren't shaded by the circle's dimmed surround: the pixels in the middle of
+// Use photo are its own yellow, and Cancel's text is near-white.
+const ph16 = {};
+{
+  const probe = async (loc) => {
+    const b = await loc.boundingBox();
+    const buf = await page.screenshot({ clip: { x: b.x + b.width / 2 - 2, y: b.y + b.height / 2 - 2, width: 4, height: 4 } });
+    return page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const cv = document.createElement("canvas");
+      cv.width = img.width;
+      cv.height = img.height;
+      const c = cv.getContext("2d");
+      c.drawImage(img, 0, 0);
+      const d = c.getImageData(0, 0, img.width, img.height).data;
+      let max = 0;
+      for (let i = 0; i < d.length; i += 4) max = Math.max(max, (d[i] + d[i + 1] + d[i + 2]) / 3);
+      return Math.round(max);
+    }, `data:image/png;base64,${buf.toString("base64")}`);
+  };
+  ph16.use = await probe(cropper(page).getByRole("button", { name: "Use photo" }));
+  ph16.cancel = await probe(cropper(page).getByRole("button", { name: "Cancel" }));
+}
+check("PH-16. Move and scale's Use photo and Cancel aren't shaded by the dimmed surround (their brightest pixels stay bright)", ph16.use > 170 && ph16.cancel > 170, ph16);
 await cropper(page).getByRole("button", { name: "Cancel" }).click();
-check("PH-10. At 320 × 568, Move and scale fits: the circle, the Zoom slider, Cancel and Use photo are all on screen, with no sideways scroll", Object.values(ph10).every(Boolean), ph10);
+check("PH-10. At 320 × 568, Move and scale fits: the circle, the Zoom slider, Cancel and Use photo are all on screen and clear of the title, with no sideways scroll", Object.values(ph10).every(Boolean), ph10);
 
 await browser.close();
 cleanup();

@@ -119,6 +119,7 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  gap: 8px;
   padding: 16px 18px 10px;
 }
 
@@ -135,6 +136,17 @@
   font-family: var(--display);
   font-size: 17px;
   font-weight: 800;
+}
+
+/* On the narrowest phones the title keeps clear of Use photo. */
+@media (max-width: 340px) {
+  .cropTop {
+    padding-inline: 14px;
+  }
+
+  .cropTitle {
+    font-size: 15px;
+  }
 }
 
 .use {

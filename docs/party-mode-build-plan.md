@@ -140,6 +140,8 @@ Release: the bucket, its rules and the migration go to production first, after a
 
 **Retryable cleanup (Dec 9, app only).** A photo the database has said is unused (replaced by a normal or settled save, or an upload that never went live) stays on a list in the browser until Storage reports removing it, or your folder no longer lists it; a failed removal is tried again on the next save, a reload or after signing in. PH-15 failed on the earlier code (A stayed in storage after the next visit) and passes now: `profile-photo.e2e.mjs` 15/15, both photo database tests, `profile-menu` 17.
 
+**Merged Dec 9 (#130)** after the owner's phone check and a clean full set (64 suites). **Follow-up (Dec 9, branch `photo-crop-buttons`):** Move and scale's Cancel, Use photo and zoom row were shaded by the circle's dimmed surround (owner's phone check); they now sit above it, and the title keeps clear of the buttons at 320 px. `profile-photo.e2e.mjs` 16/16 (new PH-16: the buttons stay bright; PH-10 now also checks the title is clear).
+
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
