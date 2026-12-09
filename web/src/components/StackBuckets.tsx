@@ -52,6 +52,8 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   // Whose saved picks `items` holds, once read: select mode waits for them, so a tap is never taken as adding a pick
   // that's already saved (it would then be both added and removed).
   const [itemsFor, setItemsFor] = useState<string | null>(null);
+  // The last read of them failed (shown in select mode with Try again, until a read succeeds).
+  const [itemsFailed, setItemsFailed] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   // Select mode, as changes to what's in your bucket list (Dec 9): picks already in it start ticked; `added` are newly
   // ticked, `removed` are ones of yours unticked. Kept relative to your items, so it holds while they load.
@@ -70,9 +72,10 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const load = useCallback(async () => {
     if (!viewerId) return;
     const sb = createClient();
+    const failed = { data: null, error: { message: "no answer" } };
     const [bk, it] = await Promise.all([
-      sb.from("buckets").select("id,name,emoji,color,visibility").eq("owner_id", viewerId).order("created_at", { ascending: false }),
-      sb.from("bucket_items").select("id,pick_id,bucket_id").eq("owner_id", viewerId).eq("stack_id", stack.id),
+      sb.from("buckets").select("id,name,emoji,color,visibility").eq("owner_id", viewerId).order("created_at", { ascending: false }).then((r) => r, () => failed),
+      sb.from("bucket_items").select("id,pick_id,bucket_id").eq("owner_id", viewerId).eq("stack_id", stack.id).then((r) => r, () => failed),
     ]);
     // An answer for an account that's no longer signed in is dropped.
     if (viewerNow.current !== viewerId) return;
@@ -80,7 +83,8 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     if (!it.error) {
       setItems(new Map((it.data ?? []).map((r) => [r.pick_id as string, { id: r.id as string, bucketId: (r.bucket_id as string | null) ?? null }])));
       setItemsFor(viewerId);
-    }
+      setItemsFailed(false);
+    } else setItemsFailed(true);
   }, [viewerId, stack.id]);
   // Another account (or signed out): nothing of the last one's buckets or items.
   const [shownFor, setShownFor] = useState(viewerId);
@@ -89,6 +93,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     setBuckets([]);
     setItems(new Map());
     setItemsFor(null);
+    setItemsFailed(false);
   }
   const itemsLoaded = !!viewerId && itemsFor === viewerId;
   useEffect(() => {
@@ -280,6 +285,11 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
       added={toAdd.length}
       removed={toRemove.length}
       loading={!itemsLoaded}
+      failed={!itemsLoaded && itemsFailed}
+      onRetry={() => {
+        setItemsFailed(false);
+        void load();
+      }}
       onEnded={() => {
         endSelect.current = null;
         setSelecting(null);
@@ -435,6 +445,8 @@ function SelectBar({
   added,
   removed,
   loading,
+  failed,
+  onRetry,
   onEnded,
   onAdd,
   registerEnd,
@@ -445,6 +457,9 @@ function SelectBar({
   removed: number;
   /** Your saved picks haven't loaded yet: nothing to do until they have. */
   loading: boolean;
+  /** Reading them failed: "Couldn't load your picks" with Try again, in place of the add button. */
+  failed: boolean;
+  onRetry: () => void;
   onEnded: () => void;
   onAdd: () => void;
   registerEnd: (end: (then?: () => void) => void) => void;
@@ -459,11 +474,17 @@ function SelectBar({
         Cancel
       </button>
       <span className={b.selectCount} role="status">
-        {loading ? "Loading your picks…" : count ? `${count} selected` : "Tap picks"}
+        {failed ? "Couldn’t load your picks" : loading ? "Loading your picks…" : count ? `${count} selected` : "Tap picks"}
       </span>
-      <button type="button" className={b.selectAdd} disabled={loading || (!added && !removed)} onClick={onAdd}>
-        <span aria-hidden>🪣</span> {added ? `Add ${added} to bucket list` : removed ? `Remove ${removed} from bucket list` : "Add to bucket list"}
-      </button>
+      {failed ? (
+        <button type="button" className={b.selectAdd} onClick={onRetry}>
+          Try again
+        </button>
+      ) : (
+        <button type="button" className={b.selectAdd} disabled={loading || (!added && !removed)} onClick={onAdd}>
+          <span aria-hidden>🪣</span> {added ? `Add ${added} to bucket list` : removed ? `Remove ${removed} from bucket list` : "Add to bucket list"}
+        </button>
+      )}
     </div>
   );
 }

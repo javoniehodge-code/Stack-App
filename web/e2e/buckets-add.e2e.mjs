@@ -534,6 +534,58 @@ check(
   JSON.stringify({ during: sc.during, loaded: sc.loaded, untick: sc.untick, retick: sc.retick, writes: sc.writes, db: sc.db }),
 );
 
+// SC-6: the first read of your saved picks fails: "Couldn't load your picks" with Try again, and taps wait; Try again
+// (from the same chooser) reads them, Departamento (saved) shows ticked and can be unticked.
+{
+  let failReads = 1;
+  sc.reads = 0;
+  await pageO.route("**/rest/v1/bucket_items*", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    sc.reads++;
+    if (failReads) {
+      failReads--;
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ code: "XX000", message: "test: read failed", details: null, hint: null }) });
+    }
+    return route.continue();
+  });
+  await pageO.goto(APP + stackPath);
+  await pageO.getByRole("heading", { level: 1, name: TITLE }).waitFor();
+  await saveBtn.click();
+  await saveSheet.getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+  await pageO.getByRole("checkbox").first().waitFor();
+  await pageO.getByRole("status").filter({ hasText: /Couldn’t load your picks/ }).waitFor({ timeout: 8000 }).catch(() => {});
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  await pageO.locator("div[data-selecting]", { hasText: "Baltra Bar" }).click();
+  sc.failed = {
+    status: await pageO.getByRole("status").filter({ hasText: /load|selected|Tap/ }).innerText(),
+    retry: await pageO.getByRole("button", { name: "Try again" }).count(),
+    add: await pageO.getByRole("button", { name: /bucket list$/ }).count(),
+    ticked: await pageO.getByRole("checkbox", { checked: true }).count(),
+  };
+  await shot(pageO, "sc-6-failed");
+  await pageO.getByRole("button", { name: "Try again" }).click();
+  await pageO.getByRole("status").filter({ hasText: /selected/ }).waitFor({ timeout: 8000 }).catch(() => {});
+  sc.retried = {
+    status: await pageO.getByRole("status").filter({ hasText: /load|selected|Tap/ }).innerText(),
+    dep: await boxOf("Departamento").getAttribute("aria-checked"),
+    ticked: await pageO.getByRole("checkbox", { checked: true }).count(),
+    still: await pageO.getByRole("checkbox").count(),
+  };
+  await pageO.locator("div[data-selecting]", { hasText: "Departamento" }).click();
+  sc.untickedAfter = { dep: await boxOf("Departamento").getAttribute("aria-checked"), button: (await selBar().innerText()).trim() };
+  await pageO.goBack();
+  await pageO.waitForTimeout(400);
+  await pageO.unroute("**/rest/v1/bucket_items*");
+  sc.db6 = items();
+}
+check(
+  "SC-6. When reading your saved picks fails: \"Couldn’t load your picks\" with Try again (no add button), and taps do nothing; Try again in the same chooser reads them, Departamento shows ticked (\"1 selected\") and unticking it offers \"Remove 1 from bucket list\"",
+  sc.failed.status === "Couldn’t load your picks" && sc.failed.retry === 1 && sc.failed.add === 0 && sc.failed.ticked === 0 &&
+    sc.retried.status === "1 selected" && sc.retried.dep === "true" && sc.retried.ticked === 1 && sc.retried.still === 6 && sc.reads >= 2 &&
+    sc.untickedAfter.dep === "false" && /Remove 1 from bucket list$/.test(sc.untickedAfter.button) && sc.db6 === "Departamento@Mexico City trip",
+  JSON.stringify({ failed: sc.failed, retried: sc.retried, unticked: sc.untickedAfter, reads: sc.reads, db: sc.db6 }),
+);
+
 // Back to where the checks below start: Hanky Panky in Tokyo eats, nothing else.
 asO(`select public.remove_bucket_items(array(select id from public.bucket_items where owner_id = '${uidO}'))`);
 asO(`select public.add_bucket_picks((select id from public.buckets where owner_id = '${uidO}' and name = 'Tokyo eats'), '[{"stack":"${SID}","pick":"${pid(4)}"}]')`);
