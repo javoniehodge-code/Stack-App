@@ -562,7 +562,19 @@ check(
     add: await pageO.getByRole("button", { name: /bucket list$/ }).count(),
     ticked: await pageO.getByRole("checkbox", { checked: true }).count(),
   };
+  // At 320 px the message stays clear of Cancel and Try again.
+  await pageO.setViewportSize({ width: 320, height: 640 });
+  await pageO.waitForTimeout(200);
+  sc.failed.clear320 = await pageO.getByRole("status").filter({ hasText: /Couldn’t load/ }).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const bar = el.parentElement;
+    return [...bar.querySelectorAll("button")].every((b) => {
+      const q = b.getBoundingClientRect();
+      return q.right <= r.left + 1 || q.left >= r.right - 1;
+    }) && el.scrollWidth <= el.clientWidth + 1;
+  }).catch(() => false);
   await shot(pageO, "sc-6-failed");
+  await pageO.setViewportSize({ width: 390, height: 844 });
   if (sc.failed.retry) await pageO.getByRole("button", { name: "Try again" }).click();
   await pageO.getByRole("status").filter({ hasText: /selected/ }).waitFor({ timeout: 8000 }).catch(() => {});
   sc.retried = {
@@ -580,7 +592,7 @@ check(
 }
 check(
   "SC-6. When reading your saved picks fails: \"Couldn’t load your picks\" with Try again (no add button), and taps do nothing; Try again in the same chooser reads them, Departamento shows ticked (\"1 selected\") and unticking it offers \"Remove 1 from bucket list\"",
-  sc.failed.status === "Couldn’t load your picks" && sc.failed.retry === 1 && sc.failed.add === 0 && sc.failed.ticked === 0 &&
+  sc.failed.status === "Couldn’t load your picks" && sc.failed.clear320 && sc.failed.retry === 1 && sc.failed.add === 0 && sc.failed.ticked === 0 &&
     sc.retried.status === "1 selected" && sc.retried.dep === "true" && sc.retried.ticked === 1 && sc.retried.still === 6 && sc.reads >= 2 &&
     sc.untickedAfter.dep === "false" && /Remove 1 from bucket list$/.test(sc.untickedAfter.button) && sc.db6 === "Departamento@Mexico City trip",
   JSON.stringify({ failed: sc.failed, retried: sc.retried, unticked: sc.untickedAfter, reads: sc.reads, db: sc.db6 }),
