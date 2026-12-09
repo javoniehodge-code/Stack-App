@@ -50,12 +50,14 @@ export async function uploadPhoto(sb: SupabaseClient, userId: string, blob: Blob
 /**
  * Points your profile at `path` (null: initials) through set_profile_photo, which answers with the path it really
  * replaced: the only file that may be deleted (another tab may have replaced the photo since this one opened).
- * `request` identifies this save: when an answer is lost the same request is asked again, which changes nothing if it
- * went through and answers from the database's record. "unknown": no answer after retries, so the upload may be live
- * and mustn't be deleted.
+ * `request` identifies this save; a lost answer is asked again with it, which changes nothing if it went through.
+ * Once any attempt may have gone through, only an answer from the database settles it: a later refusal (an expired
+ * sign-in, say) says nothing about the earlier attempt, so the result stays "unknown" and the upload is kept.
  */
-export type PhotoSave = { kind: "done"; replaced: string | null } | { kind: "refused" } | { kind: "unknown" };
+export type PhotoSave = { kind: "done"; applied: boolean; replaced: string | null } | { kind: "refused" } | { kind: "unknown" };
+type Answer = { applied: boolean; replaced: string | null };
 export async function setPhoto(sb: SupabaseClient, request: string, path: string | null, tries = 3): Promise<PhotoSave> {
+  let uncertain = false;
   for (let i = 0; i < tries; i++) {
     if (i) await new Promise((r) => setTimeout(r, 400 * i));
     const res = await sb.rpc("set_profile_photo", { p_request: request, p_photo: path }).then(
@@ -63,22 +65,67 @@ export async function setPhoto(sb: SupabaseClient, request: string, path: string
       () => null,
     );
     if (res && !res.error) {
-      const row = (Array.isArray(res.data) ? res.data[0] : res.data) as { replaced: string | null } | undefined;
-      return { kind: "done", replaced: row?.replaced ?? null };
+      const row = (Array.isArray(res.data) ? res.data[0] : res.data) as Answer | undefined;
+      return { kind: "done", applied: row?.applied ?? true, replaced: row?.replaced ?? null };
     }
-    // A refusal from the database (a 4xx with its code) is an answer: nothing changed. Anything else (no response,
-    // a gateway error) might have gone through, so ask again.
-    if (res?.error && res.status >= 400 && res.status < 500 && res.error.code) return { kind: "refused" };
+    // Refused before anything could have gone through: nothing changed.
+    if (!uncertain && res?.error && res.status >= 400 && res.status < 500) return { kind: "refused" };
+    // No answer, or a server error: it may have gone through.
+    if (!res || !res.status || res.status >= 500) uncertain = true;
+    else break; // A refusal after an uncertain attempt: stop asking, settle later.
   }
   return { kind: "unknown" };
 }
 
-/** A save whose answer never came (per tab): asked again before the next one, so its result is settled first. */
-let unsettled: { user: string; request: string; path: string | null } | null = null;
-export const photoUnsettled = (user: string) => (unsettled?.user === user ? unsettled : null);
-export const setPhotoUnsettled = (v: typeof unsettled) => {
-  unsettled = v;
-};
+/**
+ * Saves whose outcome isn't known yet (kept in this browser, so a reload or a new sign-in still settles them). Their
+ * uploads stay until settle_photo_save gives a final answer.
+ */
+type Unsettled = { user: string; request: string; path: string | null };
+const KEY = "stack.photoSaves";
+function readUnsettled(): Unsettled[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function writeUnsettled(list: Unsettled[]) {
+  try {
+    if (list.length) localStorage.setItem(KEY, JSON.stringify(list));
+    else localStorage.removeItem(KEY);
+  } catch {}
+}
+export const keepUnsettled = (u: Unsettled) => writeUnsettled([...readUnsettled().filter((x) => x.request !== u.request), u]);
+
+/**
+ * Settles `user`'s unknown saves: settle_photo_save answers for each, closing any that never arrived. Went through:
+ * the photo it replaced goes. Didn't: its upload goes. No answer: kept for next time. True when one had gone through
+ * (the profile's photo may have changed). Each runs once at a time per browser tab.
+ */
+let settling: Promise<boolean> | null = null;
+export function settlePhotoSaves(sb: SupabaseClient, user: string): Promise<boolean> {
+  settling ??= (async () => {
+    let changed = false;
+    for (const u of readUnsettled().filter((x) => x.user === user)) {
+      const res = await sb.rpc("settle_photo_save", { p_request: u.request }).then(
+        (r) => r,
+        () => null,
+      );
+      if (!res || res.error) continue;
+      const row = (Array.isArray(res.data) ? res.data[0] : res.data) as Answer | undefined;
+      if (!row) continue;
+      if (row.applied) {
+        changed = true;
+        if (row.replaced && row.replaced !== u.path) await removePhotoFile(sb, row.replaced);
+      } else await removePhotoFile(sb, u.path);
+      writeUnsettled(readUnsettled().filter((x) => x.request !== u.request));
+    }
+    return changed;
+  })().finally(() => (settling = null));
+  return settling;
+}
 
 /** Removes a stored photo; a failure leaves only an unused file, so it's ignored. */
 export async function removePhotoFile(sb: SupabaseClient, path: string | null | undefined) {

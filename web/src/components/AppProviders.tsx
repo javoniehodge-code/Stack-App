@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { usePathname, useRouter } from "next/navigation";
 import { clearPending, savePending, takePending, type PendingSignIn } from "@/lib/pendingSignIn";
 import { createClient } from "@/lib/supabase/client";
+import { settlePhotoSaves } from "@/lib/photo";
+import { fetchProfile } from "@/lib/queries";
 import { resetStore } from "@/lib/store";
 import type { Profile } from "@/lib/types";
 import AuthSheet from "./AuthSheet";
@@ -95,6 +97,23 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
   const [toast, setToast] = useState<{ msg: string; action?: ToastAction } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [resumers] = useState(() => new Map<string, Resumer>());
+
+  // Profile photo saves whose outcome isn't known (9c): settled once you're signed in (on load and after signing in),
+  // and the profile re-read when one had gone through.
+  const viewerId = viewer?.id ?? null;
+  useEffect(() => {
+    if (!viewerId) return;
+    let live = true;
+    const sb = createClient();
+    settlePhotoSaves(sb, viewerId).then(async (changed) => {
+      if (!changed || !live) return;
+      const fresh = await fetchProfile(sb, "id", viewerId);
+      if (live && fresh) setViewer(fresh);
+    });
+    return () => {
+      live = false;
+    };
+  }, [viewerId]);
 
   // Where the viewer is in the app's history, for Back and useLeave: how many app pages are behind this one, and the
   // path k pages back. The browser's own list (the Navigation API: Safari 26, Chrome, Firefox 147) answers exactly,

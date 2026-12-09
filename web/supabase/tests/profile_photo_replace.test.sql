@@ -1,4 +1,4 @@
--- Regression tests for 20261216000000_profile_photo_replace.sql (Task 9c, PH-12 and PH-13 in the database). Run only on
+-- Regression tests for 20261216000000_profile_photo_replace.sql (Task 9c, PH-12 to PH-14 in the database). Run only on
 -- a disposable test database that has it applied (never on live). Everything runs in one transaction and is rolled
 -- back. The app's side is in e2e/profile-photo.e2e.mjs.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/profile_photo_replace.test.sql
@@ -46,6 +46,21 @@ begin
     raise exception 'PH-12 failed: asking again changed the photo';
   end if;
 
+  -- PH-14. Settling a save that went through: applied, and what it replaced.
+  select * into got from public.settle_photo_save(r2);
+  if not got.applied or got.replaced is distinct from p1 then raise exception 'PH-14 failed: settling a saved request answered %', row_to_json(got); end if;
+  -- Settling one that never arrived closes it: not applied; when it arrives late it changes nothing.
+  declare r3 uuid := gen_random_uuid(); p3 text := 'fb0fb0fb-0000-4000-8000-0000000000a1/33333333-3333-4333-8333-333333333333.jpg';
+  begin
+    select * into got from public.settle_photo_save(r3);
+    if got.applied or got.replaced is not null then raise exception 'PH-14 failed: settling an unknown request answered %', row_to_json(got); end if;
+    select * into got from public.set_profile_photo(r3, p3);
+    if got.applied or got.replaced is not null or got.current_photo <> p2 then raise exception 'PH-14 failed: a closed request applied: %', row_to_json(got); end if;
+    if (select photo from public.profiles where id = 'fb0fb0fb-0000-4000-8000-0000000000a1') <> p2 then raise exception 'PH-14 failed: a closed request changed the photo'; end if;
+    select * into got from public.settle_photo_save(r3);
+    if got.applied then raise exception 'PH-14 failed: settling twice changed the answer'; end if;
+  end;
+
   -- Removing: replaces p2, leaves none.
   select * into got from public.set_profile_photo(gen_random_uuid(), null);
   if got.replaced is distinct from p2 or got.current_photo is not null then raise exception 'PH-4 failed: removing answered %', row_to_json(got); end if;
@@ -62,6 +77,11 @@ begin
   begin
     perform public.set_profile_photo(r, null);
     raise exception 'PH-12 failed: B answered from A''s record';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.settle_photo_save(r);
+    raise exception 'PH-14 failed: B settled A''s request';
   exception when insufficient_privilege then null;
   end;
   begin

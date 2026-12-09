@@ -10,7 +10,7 @@ import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
 import type { Profile } from "@/lib/types";
-import { photoUnsettled, removePhotoFile, setPhoto, setPhotoUnsettled, uploadPhoto } from "@/lib/photo";
+import { keepUnsettled, removePhotoFile, setPhoto, settlePhotoSaves, uploadPhoto } from "@/lib/photo";
 import { PhotoMenu } from "./PhotoPicker";
 import e from "./EditProfile.module.css";
 
@@ -51,16 +51,8 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
     setError(null);
     const sb = createClient();
     const me = viewer!.id;
-    // An earlier save whose answer never came: settle it first (asking again applies it or confirms it), then delete
-    // what it replaced. This save then replaces it in turn.
-    const earlier = crop !== undefined ? photoUnsettled(me) : null;
-    if (earlier) {
-      const r = await setPhoto(sb, earlier.request, earlier.path);
-      if (r.kind === "unknown") return failed("Couldn’t save your photo. Check your connection and try again.");
-      setPhotoUnsettled(null);
-      if (r.kind === "refused") await removePhotoFile(sb, earlier.path);
-      else if (r.replaced !== earlier.path) await removePhotoFile(sb, r.replaced);
-    }
+    // Earlier saves whose outcome isn't known: settled first, so this one replaces the photo that's really live.
+    if (crop !== undefined) await settlePhotoSaves(sb, me);
     let added: string | null = null;
     if (crop) {
       try {
@@ -83,9 +75,14 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
         return failed("Couldn’t save your photo. Try again.");
       }
       if (r.kind === "unknown") {
-        // It may have gone through: keep the upload, and settle this save before the next one.
-        setPhotoUnsettled({ user: me, request, path: added });
+        // It may have gone through: the upload stays until the database settles it (next save, reload or sign-in).
+        keepUnsettled({ user: me, request, path: added });
         return failed("Couldn’t save your photo. Check your connection and try again.");
+      }
+      // Closed before it arrived (an earlier settle): it never went live, so its upload goes.
+      if (!r.applied) {
+        await removePhotoFile(sb, added);
+        return failed("Couldn’t save your photo. Try again.");
       }
       // Only the photo this save actually replaced.
       if (r.replaced !== added) await removePhotoFile(sb, r.replaced);

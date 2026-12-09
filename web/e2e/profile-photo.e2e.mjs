@@ -410,6 +410,73 @@ check(
   ph13.distinct && ph13.files === ph13.final && near(ph13.blue.rgb, [20, 60, 230]),
   ph13,
 );
+// PH-14: the first save goes through but its answer is lost; the retry is refused (401, the sign-in expired). That
+// refusal says nothing about the first attempt, so the new upload stays (the profile points at it) until the database
+// settles the save, which happens after signing in again: the photo it replaced is removed then.
+const ph14 = {};
+{
+  // Until signing in again, every photo request is refused as an expired sign-in would be (saving and settling).
+  const PHOTO_RPC = "**/rest/v1/rpc/{set_profile_photo,settle_photo_save}";
+  let first = true;
+  ph14.settleAsked = 0;
+  await page.route(PHOTO_RPC, async (route) => {
+    if (route.request().url().includes("settle_photo_save")) ph14.settleAsked++;
+    else if (first) {
+      first = false;
+      await route.fetch();
+      return route.abort("connectionreset");
+    }
+    return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ code: "PGRST301", message: "JWT expired", details: null, hint: null }) });
+  });
+  const before = photoOf(uidA);
+  await openEdit(page);
+  await editSheet(page).getByRole("button", { name: "Change profile photo" }).click();
+  await pickFile(page, "blue.jpg");
+  await cropper(page).getByRole("button", { name: "Use photo" }).click();
+  await editSheet(page).getByRole("button", { name: "Save" }).click();
+  ph14.error = await editSheet(page).getByRole("alert").innerText({ timeout: 15000 }).catch(() => "");
+  await settle(page, 500);
+  ph14.active = photoOf(uidA);
+  ph14.committed = ph14.active !== before;
+  ph14.filesAfterError = filesOf(uidA).split(",").sort().join(",");
+  ph14.load = (await fetch(`${API}/storage/v1/object/public/avatars/${ph14.active}`)).status;
+  ph14.kept = await page.evaluate(() => localStorage.getItem("stack.photoSaves"));
+  await editSheet(page).getByRole("button", { name: "Cancel" }).click();
+  await editSheet(page).waitFor({ state: "detached" });
+  // Sign out and back in.
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Profile menu" }).click();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("button", { name: "Sign in / Create account" }).waitFor({ timeout: 10000 }).catch(() => page.goto(APP + "/profile"));
+  ph14.signedOutKept = await page.evaluate(() => localStorage.getItem("stack.photoSaves"));
+  ph14.filesWhileExpired = filesOf(uidA).split(",").length;
+  await page.unroute(PHOTO_RPC);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  const emailA = `photo.${RUN}.a@stack.test`;
+  await page.getByLabel("Email address").fill(emailA);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(emailA, after));
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  for (let i = 0; i < 40 && filesOf(uidA) !== ph14.active; i++) await settle(page, 250);
+  ph14.filesAfterSignIn = filesOf(uidA);
+  ph14.settled = await page.evaluate(() => localStorage.getItem("stack.photoSaves"));
+  ph14.record = sql(`select applied || ' ' || coalesce(new_photo, '') from public.photo_saves where owner_id = '${uidA}' and new_photo = '${ph14.active}'`);
+  await page.goto(APP + "/profile");
+  await settle(page, 800);
+  ph14.header = await avatarImgs(page.locator("main"));
+  ph14.before = before;
+}
+check(
+  "PH-14. First save goes through, its answer is lost, the retry gets a 401: the error shows, the upload is kept (the active photo loads); after signing in again the save is settled: the photo it replaced is removed and only the active one is left",
+  ph14.error === "Couldn’t save your photo. Check your connection and try again." && ph14.committed && ph14.load === 200 &&
+    ph14.filesAfterError === [ph14.before, ph14.active].sort().join(",") && ph14.kept?.includes(ph14.active) && ph14.settleAsked >= 1 && ph14.signedOutKept?.includes(ph14.active) && ph14.filesWhileExpired === 2 &&
+    ph14.filesAfterSignIn === ph14.active && ph14.settled === null && ph14.record === `true ${ph14.active}` &&
+    ph14.header.length === 1 && ph14.header[0].file === ph14.active && ph14.header[0].ok,
+  ph14,
+);
 ph3.second = photoOf(uidA);
 
 // ── PH-9: alt text. ──

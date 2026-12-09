@@ -3,6 +3,7 @@
 
 begin;
 
+drop function if exists public.settle_photo_save(uuid);
 drop function if exists public.set_profile_photo(uuid, text);
 drop table if exists public.photo_saves;
 grant update (photo) on public.profiles to authenticated;
