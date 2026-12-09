@@ -163,20 +163,43 @@
   margin-top: 22px;
   padding: 0 16px;
   border-radius: 999px;
-  border: none;
-  background: oklch(22% 0.04 300);
+  /* Yellow with an ink edge and offset shadow, like the select bar's Add (Dec 9): it reads as a button, and pressing it
+     sinks it into its shadow so a tap is felt. While adding, it stays pressed in. */
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: oklch(92% 0.17 100);
   font: inherit;
   font-size: 16px;
   font-weight: 800;
-  color: oklch(99% 0.01 95);
+  color: oklch(22% 0.04 300);
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
 }
-.primary:disabled {
-  background: oklch(72% 0.01 300);
+.primary:active:not(:disabled),
+.primary[data-busy] {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 oklch(22% 0.04 300);
+}
+.primary:disabled:not([data-busy]) {
+  background: oklch(92% 0.02 95);
+  color: oklch(55% 0.02 300);
+  border-color: oklch(75% 0.02 300);
+  box-shadow: none;
   cursor: default;
+}
+.primary[data-busy] {
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  .primary {
+    transition: none;
+  }
 }
 
 /* Select mode's bar, in place of the action row (screen 11). */
