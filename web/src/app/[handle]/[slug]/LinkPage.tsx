@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useAuth } from "@/components/AppProviders";
+import { useAuth, useBack } from "@/components/AppProviders";
 import { CardIntro, CardPicks } from "@/components/ShareCard";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
@@ -24,6 +24,7 @@ import s from "./LinkPage.module.css";
 export default function LinkPage({ stack, preview = false }: { stack: Stack; preview?: boolean }) {
   const router = useRouter();
   const { requireAuth } = useAuth();
+  const back = useBack();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const wall = Array(200).fill(theme.emoji).join("");
@@ -60,6 +61,16 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
       <span className={s.wall} aria-hidden>
         {wall}
       </span>
+      {/* Back (owner, Dec 10): to the screen they came from, or the feed when they opened the link from elsewhere; not in
+          the share sheet's preview. */}
+      {!preview && (
+        <button type="button" className={s.back} onClick={() => back()}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M14.5 5.5L8 12l6.5 6.5" />
+          </svg>
+          Back
+        </button>
+      )}
       <article className={s.card}>
         <div className={s.band} style={{ background: theme.color }}>
           <span className={s.bandWall} aria-hidden>
