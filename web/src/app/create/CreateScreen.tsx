@@ -1307,7 +1307,8 @@ export default function CreateScreen({
       if (!newSection && head && !head.label.trim()) {
         const l = newLine(type);
         focusId.current = l.id;
-        edit((w0) => headingToPick(prune(w0, null), sel.id, l));
+        // (The heading itself is kept until it's turned: tidying would drop it first, as never typed in.)
+        edit((w0) => headingToPick(prune(w0, sel.id), sel.id, l));
         setSel({ kind: "line", id: l.id });
         return;
       }
