@@ -1037,6 +1037,15 @@ export default function CreateScreen({
   /** Puts a step's content back (saved like any edit, not recorded) and opens what it had open, caret where it was. */
   function restore(snap: Snap) {
     edit((w) => ({ ...w, ...snap.content }), false);
+    // In Reorder mode only the content changes (owner, Dec 10): picks stay closed, no field gets the caret and the
+    // keyboard stays down, whatever was open when the step was taken.
+    if (reorder) {
+      focusId.current = null;
+      focusAt.current = null;
+      const a = document.activeElement as HTMLElement | null;
+      if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.blur();
+      return;
+    }
     setSel(snap.sel);
     if (!snap.sel) setToolsOpen(true);
     setTagFor(null);

@@ -239,6 +239,60 @@ check(
   JSON.stringify(r3),
 );
 
+// RM-6 (owner, Dec 10): Undo and Redo keep Reorder mode's rules: a typing step taken back or brought back while
+// reordering changes the words only; no pick opens, no field gets the caret (so no keyboard), Reorder stays on.
+{
+  // Nagi is open (from RM-3): type in it, then Reorder.
+  await heading().click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Kyoto");
+  await settle(1200);
+  await bar.getByRole("button", { name: "Reorder", exact: true }).click();
+  await settle();
+  const footer = page.locator("footer");
+  const state = async () => ({
+    rows: await rows(),
+    open: await page.locator("[data-line-box]").count(),
+    focus: await page.evaluate(() => document.activeElement?.tagName ?? ""),
+    reorder: await page.getByRole("button", { name: "Done reordering" }).isVisible(),
+    toolbar: await bar.count(),
+  });
+  const rules = (st) => st.open === 0 && !/^(TEXTAREA|INPUT)$/.test(st.focus) && st.reorder && st.toolbar === 0;
+  const r6 = {};
+  r6.start = await state();
+  await footer.getByRole("button", { name: "Undo" }).click();
+  await settle();
+  r6.undoTyping = await state();
+  await footer.getByRole("button", { name: "Redo" }).click();
+  await settle();
+  r6.redoTyping = await state();
+  // A move, then Undo it, then Undo the typing before it.
+  await page.getByRole("button", { name: "Move Nagi Kyoto down", exact: true }).click();
+  await settle();
+  r6.moved = await state();
+  await footer.getByRole("button", { name: "Undo" }).click();
+  await settle();
+  r6.undoMove = await state();
+  await footer.getByRole("button", { name: "Undo" }).click();
+  await settle();
+  r6.undoTyping2 = await state();
+  // The keyboard shortcut too.
+  await page.keyboard.press("Control+Shift+z");
+  await settle();
+  r6.redoKey = await state();
+  await shot("rm6-reorder-undo");
+  const names = (st) => st.rows.filter((r) => /Nagi/.test(r));
+  check(
+    "RM-6. In Reorder mode, Undo and Redo of a typing step (before any move), and Undo of a move then of the typing before it, change only the words and the order: no pick opens, no field gets the caret, Reorder stays on (buttons and Ctrl+Shift+Z)",
+    names(r6.start).join() === "Nagi Kyoto" && names(r6.undoTyping).join() === "Nagi" && names(r6.redoTyping).join() === "Nagi Kyoto" &&
+      r6.moved.rows.indexOf("Nagi Kyoto") === r6.start.rows.indexOf("Nagi Kyoto") + 1 && r6.undoMove.rows.join("|") === r6.start.rows.join("|") &&
+      names(r6.undoTyping2).join() === "Nagi" && r6.undoTyping2.rows.indexOf("Nagi") === r6.start.rows.indexOf("Nagi Kyoto") && names(r6.redoKey).join() === "Nagi Kyoto" &&
+      [r6.start, r6.undoTyping, r6.redoTyping, r6.moved, r6.undoMove, r6.undoTyping2, r6.redoKey].every(rules),
+    JSON.stringify(r6),
+  );
+  await page.getByRole("button", { name: "Done reordering" }).click();
+}
+
 await browser.close();
 cleanup();
 const failed = results.filter((r) => !r).length;
