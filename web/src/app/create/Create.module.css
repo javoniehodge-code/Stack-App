@@ -923,7 +923,7 @@
 .toolbar {
   display: flex;
   align-items: stretch;
-  margin: 2px 4px 6px;
+  margin: 2px 1px 6px;
   overflow: hidden;
   border-radius: 18px;
   border: 2px solid oklch(22% 0.04 300);
@@ -2330,4 +2330,101 @@ button.tagChip {
   background: oklch(94% 0.04 15);
   box-shadow: 3px 3px 0 oklch(22% 0.04 300);
   font-size: 26px;
+}
+
+/* ── The list type button and its menu (Dec 10 handoff § 3) ── */
+.toolList .toolLabel {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.listMenu {
+  position: absolute;
+  left: 52px;
+  top: calc(var(--safe-top) + 74px);
+  z-index: 12;
+  min-width: 170px;
+  padding: 5px;
+  border-radius: 16px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+}
+.listItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 700;
+  color: oklch(22% 0.04 300);
+  text-align: left;
+}
+.listItem[aria-checked="true"] {
+  background: oklch(95.5% 0.05 350);
+}
+
+/* ── Reorder mode (Dec 10 handoff § 4): every pick and heading a row in a box, ↑ ↓ on the right ── */
+.buildBody[data-reorder] .line,
+.buildBody[data-reorder] .sectionHead {
+  align-items: center;
+  margin: 0 -12px 8px;
+  padding: 10px 10px 10px 12px;
+  border: 1.5px solid oklch(88% 0.025 95);
+  border-radius: 14px;
+  background: oklch(100% 0 0);
+  cursor: default;
+}
+.buildBody[data-reorder] .lineDivided {
+  border-bottom: 1.5px solid oklch(88% 0.025 95);
+}
+.buildBody[data-reorder] .secArrows {
+  margin-left: auto;
+}
+.buildBody[data-reorder] .secArrow {
+  border-color: oklch(30% 0.035 300);
+}
+.buildBody[data-reorder] .sectionInput {
+  cursor: default;
+}
+
+/* Its bar, in place of Finalize: the hint, Undo and Redo (round pink outlines), Done (dark pill). */
+.reorderBar {
+  gap: 10px;
+}
+.reorderHint {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: oklch(38% 0.035 300);
+}
+.reorderHist {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid oklch(55% 0.22 350);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: oklch(55% 0.22 350);
+}
+.reorderHist[aria-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+.reorderDone {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: oklch(22% 0.04 300);
+  color: oklch(98% 0.02 95);
+  font-size: 14px;
+  font-weight: 800;
 }

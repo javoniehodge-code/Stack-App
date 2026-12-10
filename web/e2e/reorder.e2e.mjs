@@ -246,9 +246,17 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   );
 }
 
-// V4-7 (AC-6.1): the selected heading's ↑ and ↓ (no trash). ↑ with an ungrouped pick above: past it (A joins Centro).
-// ↓ on the last section: past its first pick (A leaves).
+/** Reorder mode (Dec 10: a heading's ↑ and ↓ are there, not on the open heading), from the toolbar. */
+async function enterReorder() {
+  if (!(await page.locator("header [role=toolbar]").count())) await page.getByRole("button", { name: "Show toolbar" }).click();
+  await page.locator("header [role=toolbar]").getByRole("button", { name: "Reorder", exact: true }).click();
+}
+const leaveReorder = () => page.getByRole("button", { name: "Done reordering" }).click();
+
+// V4-7 (AC-6.1): a heading's ↑ and ↓ in Reorder mode (no trash). ↑ with an ungrouped pick above: past it (A joins
+// Centro). ↓ on the last section: past its first pick (A leaves).
 {
+  await enterReorder();
   const up = page.getByRole("button", { name: "Move heading up" });
   const down = page.getByRole("button", { name: "Move heading down" });
   const look = await up.evaluate((el) => {
@@ -260,30 +268,29 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   const upOk = await untilDraft(id, (c) => shape(c) === "Centro:A+B+C+D");
   await down.click();
   const downOk = await untilDraft(id, (c) => shape(c) === ":A | Centro:B+C+D");
-  check("V4-7. A selected heading shows ↑ and ↓ (32px, 2px ink outline) and no trash; ↑ moves it up past the ungrouped pick A, ↓ moves it back down past its first pick (AC-6.1)", look === "32|2px|solid" && noTrash && upOk && downOk, `${look} / ${shape(content(id))}`);
+  await leaveReorder();
+  check("V4-7. In Reorder mode a heading shows ↑ and ↓ (32px, 2px ink outline) and no trash; ↑ moves it up past the ungrouped pick A, ↓ moves it back down past its first pick (AC-6.1)", look === "32|2px|solid" && noTrash && upOk && downOk, `${look} / ${shape(content(id))}`);
 }
 
 // V4-8 (AC-6.2, changed) and V4-9 (AC-6.3): two headed sections; ↑ on the second moves only its heading past one pick.
 {
   const P = pick("P"), Q = pick("Q"), R = pick("R");
   id = await openDraft(`Two sections ${RUN}`, [["Roma", [P, Q]], ["Centro", [R]]]);
-  await page.getByRole("textbox", { name: "Section title" }).nth(1).click();
-  await page.getByRole("button", { name: "Move heading up" }).click();
+  await enterReorder();
+  await page.getByRole("button", { name: "Move heading up" }).nth(1).click();
   const one = await untilDraft(id, (c) => shape(c) === "Roma:P | Centro:Q+R");
   check("V4-8. With two sections, ↑ on Centro moves only its heading up past Q (Roma keeps P); no whole-section swap (AC-6.2, agreed Nov 30)", one, shape(content(id)));
-  await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("textbox", { name: "Section title" }).first().click();
-  const topUp = page.getByRole("button", { name: "Move heading up" });
+  const topUp = page.getByRole("button", { name: "Move heading up" }).first();
   const fadedUp = { aria: await topUp.getAttribute("aria-disabled"), opacity: await topUp.evaluate((el) => getComputedStyle(el).opacity) };
   // It's marked unavailable, so the test has to force the tap; nothing should move.
   await topUp.click({ force: true });
   await page.waitForTimeout(600);
   const unchangedTop = shape(content(id)) === "Roma:P | Centro:Q+R";
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await leaveReorder();
   // A last section with no picks: ↓ is faded.
   const S = pick("S");
   id = await openDraft(`Empty last ${RUN}`, [["", [S]], ["Later", []]]);
-  await page.getByRole("textbox", { name: "Section title" }).click();
+  await enterReorder();
   const lastDown = page.getByRole("button", { name: "Move heading down" });
   const fadedDown = { aria: await lastDown.getAttribute("aria-disabled"), opacity: await lastDown.evaluate((el) => getComputedStyle(el).opacity) };
   check(
@@ -291,7 +298,7 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
     fadedUp.aria === "true" && fadedUp.opacity === "0.3" && unchangedTop && fadedDown.aria === "true" && fadedDown.opacity === "0.3",
     JSON.stringify({ fadedUp, fadedDown }),
   );
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await leaveReorder();
 }
 
 // V4-5: a long list, a short screen: dragging the first pick to the bottom edge scrolls the list, and the drop lands

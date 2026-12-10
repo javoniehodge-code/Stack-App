@@ -348,8 +348,11 @@ const id10 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 const shape = (secs) => (secs ?? []).filter((x) => x.label || x.lines?.length).map((x) => `${x.label}:${x.lines.map((l) => l.text).join("+")}`).join(" | ");
 await untilDraft(id10, (c) => shape(c.sections) === "Roma Norte:Licorería Limantour+Baltra | Condesa:Departamento");
 const before10 = shape(content(id10).sections);
-await page.getByRole("textbox", { name: "Section title" }).last().click();
-await page.getByRole("button", { name: "Move heading up" }).click();
+// (Dec 10: a heading's ↑ is in Reorder mode.)
+if (!(await page.locator("header [role=toolbar]").count())) await page.getByRole("button", { name: "Show toolbar" }).click();
+await page.locator("header [role=toolbar]").getByRole("button", { name: "Reorder", exact: true }).click();
+await page.getByRole("button", { name: "Move heading up" }).last().click();
+await page.getByRole("button", { name: "Done reordering" }).click();
 await untilDraft(id10, (c) => shape(c.sections) === "Roma Norte:Licorería Limantour | Condesa:Baltra+Departamento");
 const moved = shape(content(id10).sections);
 await page.reload();

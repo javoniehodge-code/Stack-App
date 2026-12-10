@@ -758,6 +758,24 @@ export default function CreateScreen({
   // The toolbar opened from the top row with nothing open (owner, Dec 10). While a pick or heading is open it shows
   // anyway; closing (Done, tapping away, the title or description) closes both.
   const [toolsOpen, setToolsOpen] = useState(false);
+  // The list type menu under the toolbar's Numbered ⌄ (Dec 10 handoff § 3), and Reorder mode (§ 4): every pick and
+  // heading a row with ↑ ↓, nothing to type, a bar with Undo, Redo and Done at the bottom.
+  const [listMenu, setListMenu] = useState(false);
+  const [reorder, setReorder] = useState(false);
+  // The menu closes on a tap anywhere else, or Escape.
+  useEffect(() => {
+    if (!listMenu) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest?.("[role=menu][aria-label='List type'], [aria-haspopup=menu]")) setListMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setListMenu(false);
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [listMenu]);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
   const [ownTag, setOwnTag] = useState("");
@@ -1178,6 +1196,7 @@ export default function CreateScreen({
     else {
       setToolsOpen(false);
       setTagFor(null);
+      setListMenu(false);
     }
     setSel(next);
   }
@@ -1791,6 +1810,26 @@ export default function CreateScreen({
    * Moves a section heading one line up or down, so the line it passes changes section. Past an empty headed
    * section, the two headings swap places.
    */
+  /** Whether a pick can move up or down one place (across sections), for Reorder mode's arrows. */
+  function canMovePick(id: string, dir: -1 | 1) {
+    const si = work.sections.findIndex((x) => x.lines.some((l) => l.id === id));
+    if (si < 0) return false;
+    const i = work.sections[si].lines.findIndex((l) => l.id === id);
+    return dir < 0 ? i > 0 || si > 0 || work.sections[0].headed : i < work.sections[si].lines.length - 1 || si < work.sections.length - 1;
+  }
+  /** A move from Reorder mode's arrows: the arrow keeps the focus (nothing opens). */
+  function moveRow(move: () => void) {
+    move();
+    focusId.current = null;
+  }
+  /** The toolbar's Reorder: closes what's open and switches the form to Reorder mode (Dec 10 handoff § 4). */
+  function startReorder() {
+    if (selLine) finishLinks(selLine.id);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    setListMenu(false);
+    select(null);
+    setReorder(true);
+  }
   function moveHeading(id: string, dir: -1 | 1) {
     focusId.current = id;
     edit((w) => {
@@ -2337,7 +2376,7 @@ export default function CreateScreen({
   // While writing, the page gets room to scroll the line up above the keyboard; the footer steps aside while the
   // caret is in the picks.
   const writing = step === "build" && !!sel;
-  const showTools = step === "build" && (!!sel || toolsOpen);
+  const showTools = step === "build" && !reorder && (!!sel || toolsOpen);
   const fullSections = headedCount(work) >= MAX_SECTIONS;
   const fullItems = lineCount(prune(work, null)) >= MAX_ITEMS;
   const titleCount = counter("", work.title.trim().length, MAX_TITLE);
@@ -2384,24 +2423,63 @@ export default function CreateScreen({
         : work.categories[0]?.split(" & ")[0] || "None";
 
 
+  // The open pick's list type (null on a section heading or a plain-text pick), and the type the list button shows.
+  const listFormat: ListFormat | null = selLine && (selLine.format === "num" || selLine.format === "bullet") ? selLine.format : null;
+  const listShown: ListFormat = listFormat ?? "num";
+  const chooseList = (type: ListFormat) => {
+    setListMenu(false);
+    pick(type);
+  };
+  const listMenuEl = listMenu && showTools && (
+    <div className={s.listMenu} role="menu" aria-label="List type" onMouseDown={keep}>
+      {(["num", "bullet"] as const).map((type) => (
+        <button key={type} className={s.listItem} role="menuitemradio" aria-checked={listFormat === type} onMouseDown={keep} onClick={() => chooseList(type)}>
+          {(type === "num" ? FORMATS[1] : FORMATS[2])[2]}
+          <span>{type === "num" ? "Numbered" : "Bulleted"}</span>
+        </button>
+      ))}
+    </div>
+  );
   // At the top, in place of Exit / Save draft, while a pick or heading is open or it's been opened (Dec 10 handoff § 1).
   const toolbar = (
     <div className={s.toolbar} onMouseDown={keep}>
       <div className={s.toolbarRow} role="toolbar" aria-label="Format">
-        {FORMATS.map(([type, label, icon]) => (
-          <button
-            key={type}
-            className={s.tool}
-            data-on={type === curFormat || undefined}
-            aria-disabled={(type === "section" && fullSections) || undefined}
-            title={type === "section" && fullSections ? FULL_SECTIONS : undefined}
-            onMouseDown={keep}
-            onClick={() => pick(type)}
-          >
-            {icon}
-            <span className={s.toolLabel}>{label}</span>
-          </button>
-        ))}
+        <button
+          className={s.tool}
+          data-on={curFormat === "section" || undefined}
+          aria-disabled={fullSections || undefined}
+          title={fullSections ? FULL_SECTIONS : undefined}
+          onMouseDown={keep}
+          onClick={() => pick("section")}
+        >
+          {FORMATS[0][2]}
+          <span className={s.toolLabel}>Section</span>
+        </button>
+        {/* One button for the list type (Dec 10 handoff § 3): it shows the open pick's, and opens a menu of both. */}
+        <button
+          className={`${s.tool} ${s.toolList}`}
+          data-on={listFormat ? "" : undefined}
+          aria-haspopup="menu"
+          aria-expanded={listMenu}
+          aria-label={`List type: ${listShown === "bullet" ? "Bulleted" : "Numbered"}`}
+          onMouseDown={keep}
+          onClick={() => setListMenu((o) => !o)}
+        >
+          {(listShown === "bullet" ? FORMATS[2] : FORMATS[1])[2]}
+          <span className={s.toolLabel}>
+            {listShown === "bullet" ? "Bulleted" : "Numbered"}
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={listMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
+            </svg>
+          </span>
+        </button>
+        <button className={s.tool} onMouseDown={keep} onClick={startReorder} aria-label="Reorder">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M8 4v16M4 8l4-4 4 4" />
+            <path d="M16 20V4M12 16l4 4 4-4" />
+          </svg>
+          <span className={s.toolLabel}>Reorder</span>
+        </button>
         <span className={s.toolDivider} />
         <button className={s.tool} disabled={!selLine} onMouseDown={keep} onClick={() => selLine && openLinkSheet(selLine.id)}>
           {linkIcon(16)}
@@ -2502,6 +2580,7 @@ export default function CreateScreen({
     </header>
   ) : (
     <header className={s.header} data-tools={showTools || undefined}>
+      {showTools && listMenuEl}
       {showTools ? toolbar : (
       <div className={s.headerRow}>
         <div>
@@ -2513,7 +2592,7 @@ export default function CreateScreen({
           </button>
         </div>
         {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
-        <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar">
+        <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <rect x="3" y="7" width="18" height="10" rx="3" />
             <path d="M7 12h2M11 12h2M15 12h2" />
@@ -2720,6 +2799,7 @@ export default function CreateScreen({
               }}
               onClick={tapAway}
               onFocus={leavePick}
+              readOnly={reorder}
               placeholder="Name your Stack"
               aria-label="Title"
             />
@@ -2752,6 +2832,7 @@ export default function CreateScreen({
                 leavePick();
               }}
               onBlur={() => setDescFocus(false)}
+              readOnly={reorder}
               placeholder="Add a description (optional)"
               aria-label="Description"
             />
@@ -2772,6 +2853,7 @@ export default function CreateScreen({
                 ref={bodyRef}
                 className={s.buildBody}
                 data-drag={drag ? "" : undefined}
+                data-reorder={reorder || undefined}
               >
                 <div style={{ height: 4 }} />
                 {drag && <div className={s.dropLine} style={{ top: dropLineTop - 1.5 }} data-drop-line aria-hidden />}
@@ -2803,8 +2885,9 @@ export default function CreateScreen({
                                   const v = oneLine(e.target.value);
                                   edit((w) => ({ ...w, sections: w.sections.map((x) => (x.id === sec.id ? { ...x, label: v } : x)) }));
                                 }}
+                                readOnly={reorder}
                                 onFocus={() => {
-                                  if (!secSel) select({ kind: "sec", id: sec.id });
+                                  if (!secSel && !reorder) select({ kind: "sec", id: sec.id });
                                 }}
                                 onKeyDown={(e) => {
                                   // Alt+↑ / Alt+↓: the heading moves by itself, one pick at a time (V4).
@@ -2822,14 +2905,15 @@ export default function CreateScreen({
                                 placeholder="Section heading"
                                 aria-label="Section title"
                               />
-                              {secSel && (
-                                // ↑ / ↓ move the heading by itself past one pick (agreed Nov 30); faded when it can't move.
+                              {reorder && (
+                                // Reorder mode (Dec 10; the open heading's own arrows are gone): ↑ / ↓ move the heading by
+                                // itself past one pick; faded when it can't move.
                                 <span className={s.secArrows}>
                                   <button
                                     className={s.secArrow}
                                     aria-disabled={si === 0 || undefined}
                                     onMouseDown={keep}
-                                    onClick={() => si > 0 && moveHeading(sec.id, -1)}
+                                    onClick={() => si > 0 && moveRow(() => moveHeading(sec.id, -1))}
                                     aria-label="Move heading up"
                                   >
                                     {secArrow("up")}
@@ -2838,7 +2922,7 @@ export default function CreateScreen({
                                     className={s.secArrow}
                                     aria-disabled={(!sec.lines.length && si === work.sections.length - 1) || undefined}
                                     onMouseDown={keep}
-                                    onClick={() => (sec.lines.length || si < work.sections.length - 1) && moveHeading(sec.id, 1)}
+                                    onClick={() => (sec.lines.length || si < work.sections.length - 1) && moveRow(() => moveHeading(sec.id, 1))}
                                     aria-label="Move heading down"
                                   >
                                     {secArrow("down")}
@@ -2885,14 +2969,14 @@ export default function CreateScreen({
                               role="button"
                               tabIndex={0}
                               onPointerDown={(e) => startPress(e, l.id)}
-                              onClick={() => !swallowClick.current && select({ kind: "line", id: l.id })}
+                              onClick={() => !swallowClick.current && !reorder && select({ kind: "line", id: l.id })}
                               onKeyDown={(e) => {
                                 // Alt+↑ / Alt+↓ moves the pick one place (V4), keeping it focused.
                                 if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
                                   e.preventDefault();
                                   moveLine(l.id, e.key === "ArrowUp" ? -1 : 1);
                                   focusId.current = `row-${l.id}`;
-                                } else if (e.key === "Enter") select({ kind: "line", id: l.id });
+                                } else if (e.key === "Enter" && !reorder && e.target === e.currentTarget) select({ kind: "line", id: l.id });
                               }}
                             >
                               {marker(l, n2)}
@@ -2916,7 +3000,7 @@ export default function CreateScreen({
                                         role="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          openLinkSheet(l.id, i);
+                                          if (!reorder) openLinkSheet(l.id, i);
                                         }}
                                       >
                                         {linkIcon(11)}
@@ -2926,6 +3010,37 @@ export default function CreateScreen({
                                   </div>
                                 )}
                               </div>
+                              {reorder && (
+                                // Reorder mode (Dec 10): ↑ / ↓ move the pick one place, across sections; faded at the ends.
+                                <span className={s.secArrows}>
+                                  <button
+                                    className={s.secArrow}
+                                    aria-disabled={!canMovePick(l.id, -1) || undefined}
+                                    onMouseDown={keep}
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (canMovePick(l.id, -1)) moveRow(() => moveLine(l.id, -1));
+                                    }}
+                                    aria-label={`Move ${l.text.trim() || "item"} up`}
+                                  >
+                                    {secArrow("up")}
+                                  </button>
+                                  <button
+                                    className={s.secArrow}
+                                    aria-disabled={!canMovePick(l.id, 1) || undefined}
+                                    onMouseDown={keep}
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (canMovePick(l.id, 1)) moveRow(() => moveLine(l.id, 1));
+                                    }}
+                                    aria-label={`Move ${l.text.trim() || "item"} down`}
+                                  >
+                                    {secArrow("down")}
+                                  </button>
+                                </span>
+                              )}
                             </div>
                           );
                         }
@@ -3044,7 +3159,7 @@ export default function CreateScreen({
                     </div>
                   );
                 })}
-                {!sel && (
+                {!sel && !reorder && (
                   <button className={s.addItem} aria-disabled={fullItems || undefined} onClick={() => (fullItems ? toast(FULL_ITEMS) : addItem())}>
                     <span className={s.addItemIcon}>
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
@@ -3057,7 +3172,28 @@ export default function CreateScreen({
               </div>
             )}
           </div>
-          {step === "build" && !showTools && (
+          {step === "build" && reorder && (
+            // Reorder mode's bar, in place of Finalize (Dec 10 handoff § 4; with Redo, owner Dec 10).
+            <footer className={`${s.footer} ${s.reorderBar}`}>
+              <span className={s.reorderHint}>Use the arrows to move items and sections.</span>
+              <button className={s.reorderHist} aria-label="Undo" aria-disabled={!histSize.undo || undefined} title={histSize.undo ? "Undo" : "Nothing to undo"} onClick={undo}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M9 14L4 9l5-5" />
+                  <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                </svg>
+              </button>
+              <button className={s.reorderHist} aria-label="Redo" aria-disabled={!histSize.redo || undefined} title={histSize.redo ? "Redo" : "Nothing to redo"} onClick={redo}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M15 14l5-5-5-5" />
+                  <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+                </svg>
+              </button>
+              <button className={s.reorderDone} aria-label="Done reordering" onClick={() => setReorder(false)}>
+                Done
+              </button>
+            </footer>
+          )}
+          {step === "build" && !showTools && !reorder && (
             // Editing follows the same steps as creating (agreed Nov 27): the picks, then Finalize. Build is the first
             // step, so there's no Back.
             <footer className={s.footer}>
