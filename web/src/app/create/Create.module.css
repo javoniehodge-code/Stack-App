@@ -923,7 +923,7 @@
 .toolbar {
   display: flex;
   align-items: stretch;
-  margin: 2px 1px 6px;
+  margin: 2px 4px 6px;
   overflow: hidden;
   border-radius: 18px;
   border: 2px solid oklch(22% 0.04 300);
@@ -948,7 +948,7 @@
 .toolbar .tool {
   flex: 1 0 auto;
   min-width: 32px;
-  padding: 0;
+  padding: 0 2px;
 }
 .toolbar .toolbarRow {
   gap: 0;

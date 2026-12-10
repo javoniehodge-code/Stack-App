@@ -386,9 +386,11 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
    - RM-4. An open section heading has no ↑ ↓ arrows (the ⌄ hide-toolbar button is already gone).
    - RM-5 (phone). The menu and Reorder mode are easy to use at 375 px.
 
+   **Status: ED-C built Dec 10 (branch `editor-list-reorder`, no database change).** The toolbar is Section · Numbered ⌄ · Reorder · │ · Link · Tags · │ · Undo · Redo · Done. The list button shows the open pick's type and opens the Numbered / Bulleted menu (closes on choosing, a tap elsewhere or Escape). Reorder closes what's open and puts every pick and heading in a box with ↑ ↓ (faded at the ends); the title, description and headings can't be typed in and nothing opens; the bottom bar has the hint, Undo, Redo and Done; drag still works. The open heading's ↑ ↓ are gone (moved here from ED-D, owner). **Location is out of the toolbar now (owner, Dec 10: for room; it goes to Finalize in ED-F):** until ED-F a new Stack can't be given a city on Build; a city already set keeps its 📍 chip, which opens the sheet. `location.e2e.mjs` is left out of runs until ED-F rewrites it for Finalize; `finalize` and `publish-checks` set a first city in the saved draft, and `back` B-6 and `finalize` 9 no longer open Location on Build. New `list-reorder.e2e.mjs` 4/4 (RM-1 to RM-4), fails on the earlier code. `editor-toolbar` 9 (E-2: the new toolbar, fits 375 wide), `reorder` 13 (V4-7 to V4-9 in Reorder mode), `finalize` 23, `publish-checks` 18, `back` 16, `undo-redo` 13, `build-typing` 16, `picks` 44, `drafts` 32, `links` 10, `edit-publish` 14, `finalize-preview` 12, `settings-panels` 14, `published` 9. RM-5 is the phone check.
+
 4. **ED-D · Sections behave like picks** (§ 5, § 6, § 7): one empty pick to start, blank headings pruned, Backspace into the heading, Section above or below by cursor, trash cans, the heading bubble, moving an open pick.
 5. **ED-E · Tags panel** (§ 8).
-6. **ED-F · Location in Finalize** (§ 9): the 4th tab, 📍 city at the bottom of the preview card.
+6. **ED-F · Location in Finalize** (§ 9): the 4th tab, 📍 city at the bottom of the preview card. (The toolbar's Location went in ED-C.) Rewrite `location.e2e.mjs` for it.
 
 **Checks.** The handoff's E-1 to E-14 (E-8 replaced by U-1 to U-12), plus:
 - ED-A1. With nothing open, the top row has a toolbar button; it opens the toolbar in place of Exit / Save draft; Section there adds a section at the end; Done closes it.

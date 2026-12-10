@@ -129,18 +129,25 @@ async function untilDraft(id, ok) {
 
 
 const toastText = async () => (await page.locator("[role=status], [class*=toast]").allInnerTexts().catch(() => [])).join(" | ");
-/** Sets the Stack's city on Build with Location (create flow v4, V3): from its chip, or a pick's toolbar. Then Done, so
- *  Finalize shows. */
+/** Sets the Stack's city (create flow v4, V3): from its 📍 chip when there's one. Since Dec 10 Build has no other way
+ *  in (Location moves to Finalize, ED-F), so a first city is written to the saved draft and the page reloaded. Then
+ *  Done, so Finalize shows. */
 async function setCity(page, city) {
   const chip = page.getByRole("button", { name: /^Location: / });
-  if (await chip.count()) await chip.click();
-  else {
-    if (!(await page.locator("[role=toolbar]").count())) await page.locator("[class*=__line]").first().click();
-    await page.locator("[role=toolbar]").getByRole("button", { name: "Location", exact: true }).click();
+  if (await chip.count()) {
+    await chip.click();
+    const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
+    await sheet.getByRole("textbox", { name: "City" }).fill(city);
+    await sheet.getByRole("button", { name: "Save" }).click();
+  } else {
+    if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
+    await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const id = (new URL(page.url()).pathname.match(/\/drafts\/([0-9a-f-]{36})/) || [])[1];
+    psql(`update public.drafts set content = content || '${JSON.stringify({ location: city, isPlace: true }).replace(/'/g, "''")}'::jsonb where id = '${id}'`, false);
+    await page.reload();
+    await page.getByRole("button", { name: /^Location: / }).waitFor({ timeout: 10000 });
   }
-  const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
-  await sheet.getByRole("textbox", { name: "City" }).fill(city);
-  await sheet.getByRole("button", { name: "Save" }).click();
   const done = page.getByRole("button", { name: "Done", exact: true });
   if (await done.count()) await done.first().click();
 }

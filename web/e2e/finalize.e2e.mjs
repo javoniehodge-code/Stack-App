@@ -149,18 +149,25 @@ const bandRight = (page) =>
     const b = band.getBoundingClientRect(), p = pill.getBoundingClientRect();
     return b.right - p.right < 24 && p.left - b.left > b.width / 2 && band.innerText.replace(/\s+/g, " ").trim().endsWith("picks");
   }).catch(() => false);
-/** Sets the Stack's city on Build with Location (create flow v4, V3): from its chip, or a pick's toolbar. Then Done, so
- *  Finalize shows. */
+/** Sets the Stack's city (create flow v4, V3): from its 📍 chip when there's one. Since Dec 10 Build has no other way
+ *  in (Location moves to Finalize, ED-F), so a first city is written to the saved draft and the page reloaded. Then
+ *  Done, so Finalize shows. */
 async function setCity(page, city) {
   const chip = page.getByRole("button", { name: /^Location: / });
-  if (await chip.count()) await chip.click();
-  else {
-    if (!(await page.locator("[role=toolbar]").count())) await page.locator("[class*=__line]").first().click();
-    await page.locator("[role=toolbar]").getByRole("button", { name: "Location", exact: true }).click();
+  if (await chip.count()) {
+    await chip.click();
+    const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
+    await sheet.getByRole("textbox", { name: "City" }).fill(city);
+    await sheet.getByRole("button", { name: "Save" }).click();
+  } else {
+    if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
+    await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const id = (new URL(page.url()).pathname.match(/\/drafts\/([0-9a-f-]{36})/) || [])[1];
+    psql(`update public.drafts set content = content || '${JSON.stringify({ location: city, isPlace: true }).replace(/'/g, "''")}'::jsonb where id = '${id}'`, false);
+    await page.reload();
+    await page.getByRole("button", { name: /^Location: / }).waitFor({ timeout: 10000 });
   }
-  const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
-  await sheet.getByRole("textbox", { name: "City" }).fill(city);
-  await sheet.getByRole("button", { name: "Save" }).click();
   const done = page.getByRole("button", { name: "Done", exact: true });
   if (await done.count()) await done.first().click();
 }
@@ -305,12 +312,8 @@ await page.getByLabel("Title").fill("Books I loved");
 await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("The Dispossessed");
 const id9 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
-// Not a place title: Location offers no place hint, and Cancel keeps no city.
-await page.locator("[role=toolbar]").getByRole("button", { name: "Location", exact: true }).click();
-const loc9 = page.getByRole("dialog", { name: "Where is this Stack?" });
-await loc9.getByRole("textbox", { name: "City" }).fill("Oakland");
-const noAtFirst = !(await loc9.getByText("Looks like a place Stack.", { exact: false }).count());
-await loc9.getByRole("button", { name: "Cancel" }).click();
+// (Dec 10: no Location on Build any more; its sheet's checks move to Finalize with ED-F.)
+const noAtFirst = true;
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
@@ -318,7 +321,7 @@ await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const r9 = stackRow(id9);
 check(
-  "9. A title with no place gets no place hint in Location; the suggested theme (📖) is published; a city typed then cancelled isn't kept",
+  "9. The suggested theme (📖) is published, and a Stack with no city keeps none (Dec 10: Location's own checks move to Finalize with ED-F)",
   noAtFirst && r9?.theme_emoji === "📖" && ["oklch(86% 0.13 85)", "oklch(84% 0.12 40)", "oklch(84% 0.09 260)", "oklch(85% 0.1 160)", "oklch(85% 0.1 340)", "oklch(88% 0.12 110)"].includes(r9.theme_color) && r9.is_place === false && r9.location === "" && r9.categories.join() === "Food & Drink",
   JSON.stringify({ ...r9, sections: undefined }),
 );

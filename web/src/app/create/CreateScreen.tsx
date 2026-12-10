@@ -232,12 +232,6 @@ const secArrow = (d: "up" | "down") => (
     <path d={d === "up" ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"} />
   </svg>
 );
-const pinIcon = (size: number) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-    <circle cx="12" cy="10" r="2.4" />
-  </svg>
-);
 const linkIcon = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
@@ -2505,11 +2499,8 @@ export default function CreateScreen({
             </span>
           </button>
         )}
-        {/* One optional city for the whole Stack (V3); filled dark once it's set. */}
-        <button className={s.tool} data-filled={fin.city ? "" : undefined} onMouseDown={keep} onClick={openLocation} title={fin.city ? `Location: ${fin.city}` : "Add a city"}>
-          {pinIcon(16)}
-          <span className={s.toolLabel}>Location</span>
-        </button>
+        {/* No Location here since Dec 10 (owner): it moves to Finalize (handoff § 9, ED-F). A city already set keeps its
+            📍 chip under the description, which opens the sheet. */}
         <span className={s.toolDivider} />
         {/* Undo and Redo (owner, Dec 10): compact, solid pink when there's a step to take, a faded outline (and
             announced as unavailable) when not. Ctrl/⌘+Z, Ctrl/⌘+Shift+Z and Ctrl+Y do the same. */}
