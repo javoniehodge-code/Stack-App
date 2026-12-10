@@ -260,7 +260,7 @@ const fa3 = await fc.evaluate((a) => {
   return {
     shown: Math.round(c.height),
     full: Math.round(content.getBoundingClientRect().height),
-    capOk: c.bottom - top <= 518.5,
+    capOk: c.bottom - top <= 283.5,
     see: see?.textContent.trim(),
     seeColor: see && getComputedStyle(see).color,
     seeSize: see && getComputedStyle(see).fontSize,
@@ -275,8 +275,8 @@ await fc.getByText("… See all").click();
 await page.waitForURL((u) => u.pathname !== "/", { timeout: 10000 }).catch(() => {});
 const opened = new URL(page.url()).pathname;
 check(
-  "FA-3. A long card stops on its last whole line within 515 px (no line cut through) with … See all at that line's end (pink, 14.5 px); no fade or See all bar; tapping it opens the Stack page; a card that fits has none",
-  fa3.full > 515 && fa3.capOk && fa3.cutThrough === 0 && fa3.onLine && fa3.see === "… See all" && fa3.seeSize === "14.5px" && !fa3.old && shortSee === 0 && opened !== "/",
+  "FA-3. A long card stops on its last whole line within 280 px (Dec 10) (no line cut through) with … See all at that line's end (pink, 14.5 px); no fade or See all bar; tapping it opens the Stack page; a card that fits has none",
+  fa3.full > 280 && fa3.capOk && fa3.cutThrough === 0 && fa3.onLine && fa3.see === "… See all" && fa3.seeSize === "14.5px" && !fa3.old && shortSee === 0 && opened !== "/",
   JSON.stringify({ ...fa3, shortSee, opened }),
 );
 

@@ -1047,6 +1047,10 @@ button.seeAll {
   max-height: 518px;
   overflow: hidden;
 }
+/* The feed's cards: 280 px since Dec 10 (Finalize's preview keeps 515 px). */
+.pmFeedCard:not(.previewFeedCard) .pmClip {
+  max-height: 283px;
+}
 .pmTitle {
   font-family: Outfit, Inter, sans-serif;
   font-size: 24px;

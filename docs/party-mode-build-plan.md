@@ -351,6 +351,8 @@ Release: the migration goes to production first, after a read-only check of prod
 
 **Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 22/22 (BC-1 to BC-5 and SC-1 to SC-6 added; SC-4 to SC-6 failed on the earlier code: a failed removal ended select mode with no retry, an early tap counted a saved pick as new, and a failed read left "Loading your picks…" with no way out; AP-7 now expects the picks already in your bucket list ticked too); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
 
+**Feed card height (owner, Dec 10; branch `feed-card-280b`).** Feed cards stop at 280 px instead of 515 px; nothing else changes (Finalize's preview keeps 515 px; #135 was reverted in #136 for also changing that). `feed-actions` 8/8 (FA-3 at 280 px, fails on the earlier code), `cards` 21/21, `finalize-preview` 12/12, `settings-panels` 14/14; screenshots show links unchanged.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.
