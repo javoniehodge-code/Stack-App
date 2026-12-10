@@ -2736,10 +2736,7 @@ export default function CreateScreen({
                           // The same press, already acted on from its key (within 150 ms): nothing more.
                           if (r && Date.now() - lastReturn.current < 150) return;
                           const emptyReturn = r === "composing" && !oneLine(e.target.value).trim();
-                          if (emptyReturn || r === "return") {
-                            lastReturn.current = Date.now();
-                            return void enterLine(sec.id, l, field);
-                          }
+                          if (emptyReturn || r === "return") return void enterLine(sec.id, l, field);
                           if (r) return;
                           writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste");
                         };
