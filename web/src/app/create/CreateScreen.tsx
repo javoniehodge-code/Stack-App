@@ -1279,29 +1279,51 @@ export default function CreateScreen({
   // pinned to the visual viewport and cut to its height, so the top row (and the toolbar) stays at the top of the
   // screen and the picks scroll under it; the page itself is held still, so iOS has nothing to move. The field being
   // typed in is kept in the middle of the space between the top row and the keyboard, with room above and below.
-  // iOS reports the view moving late, so while the keyboard is up it's checked on every frame.
+  // iOS reports the view moving late, so while the keyboard is up it's checked on every frame. Scrolling is left to the
+  // person (owner, Dec 10: pulling the screen up or down glitched): the field is centred only on moving to a field or
+  // after typing, never while a finger is on the screen or the list is still gliding, and the page can't bounce.
   useEffect(() => {
     let raf = 0;
     let up = false;
     let last = "";
     let centredFor: Element | null = null;
+    let typed = false;
+    let touching = false;
+    let touchEnded = 0;
     const html = document.documentElement;
     const reset = () => {
       const m = mainRef.current;
       if (m) m.style.position = m.style.top = m.style.left = m.style.width = m.style.height = m.style.zIndex = "";
-      html.style.height = document.body.style.height = html.style.overflow = "";
+      html.style.height = document.body.style.height = html.style.overflow = html.style.overscrollBehavior = "";
       centredFor = null;
       last = "";
     };
+    const onInput = () => (typed = true);
+    const onTouchStart = () => (touching = true);
+    const onTouchEnd = () => {
+      touching = false;
+      touchEnded = Date.now();
+    };
+    // Outside the picks (the top row, the space around), a drag would move the whole page: not while the keyboard is up.
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.target as HTMLElement;
+      // (The toolbar's own sideways scroll on narrow phones, and sheets, still move.)
+      if (up && !scrollRef.current?.contains(t) && !t.closest?.("[role=toolbar], [role=menu], [role=dialog]") && e.cancelable) e.preventDefault();
+    };
+    document.addEventListener("input", onInput, true);
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: true });
+    document.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
     /** Scrolls the picks so the field with the caret is in the middle of what can be seen of them; `always` on moving
-     *  to a field, otherwise only once it drifts out of the middle half (as it grows, or the caret moves on). */
+     *  to a field, otherwise only once it's drifted more than an eighth of that height from the middle. */
     const centre = (always: boolean) => {
       const a = document.activeElement as HTMLElement | null;
       const sc = scrollRef.current;
       if (!a || !sc?.contains(a) || !/^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
       const r = a.getBoundingClientRect(), box = sc.getBoundingClientRect();
       const mid = r.top + Math.min(r.height, box.height / 2) / 2, centre = box.top + box.height / 2;
-      if (!always && mid > box.top + box.height / 4 && mid < box.bottom - box.height / 4) return;
+      if (!always && Math.abs(mid - centre) <= box.height / 8) return;
       sc.scrollTop += mid - centre;
     };
     const fit = () => {
@@ -1315,10 +1337,13 @@ export default function CreateScreen({
         return;
       }
       up = true;
-      // Hold the page still: as tall as what can be seen, and back at the top if iOS moved it.
+      // Hold the page still: as tall as what can be seen, no bounce, and back at the top if iOS moved it (not while
+      // a finger is on the screen, or just after).
+      const busy = touching || Date.now() - touchEnded < 500;
       html.style.height = document.body.style.height = `${Math.round(vv.height)}px`;
       html.style.overflow = "hidden";
-      if (window.scrollY) window.scrollTo(0, 0);
+      html.style.overscrollBehavior = "none";
+      if (window.scrollY && !busy) window.scrollTo(0, 0);
       const key = `${vv.offsetTop}|${vv.height}`;
       if (key !== last) {
         last = key;
@@ -1330,9 +1355,13 @@ export default function CreateScreen({
         m.style.height = `${vv.height}px`;
         m.style.zIndex = "20";
       }
+      // Centre on moving to a field; after typing, only if it drifted from the middle. Never while scrolling.
       const a = document.activeElement;
-      centre(a !== centredFor);
+      if (busy) return;
+      if (a !== centredFor) centre(true);
+      else if (typed) centre(false);
       centredFor = a;
+      typed = false;
     };
     const loop = () => {
       fit();
@@ -1341,6 +1370,11 @@ export default function CreateScreen({
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener("input", onInput, true);
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("touchcancel", onTouchEnd);
+      document.removeEventListener("touchmove", onTouchMove);
       reset();
     };
   }, []);

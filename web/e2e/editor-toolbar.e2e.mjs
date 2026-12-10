@@ -316,15 +316,25 @@ await page.getByRole("button", { name: "Done editing" }).click();
   await kp.evaluate(() => window.__keyboard(420, 300));
   await kp.waitForTimeout(200);
   const k2 = await where();
+  // E-14b (owner, Dec 10: pulling the screen glitched): scrolling the picks by hand with the keyboard up stays where
+  // it's put; the field isn't pulled back to the middle until something is typed.
+  const sc = kp.locator("[class*=__scroll]");
+  await sc.evaluate((el) => (el.scrollTop -= 120));
+  await kp.waitForTimeout(400);
+  const k3 = { offCentre: (await where()).offCentre, scrolled: await sc.evaluate((el) => el.scrollTop) };
+  await kp.keyboard.type("x");
+  await kp.waitForTimeout(300);
+  const k4 = await where();
   await kp.evaluate(() => window.__keyboard(0, 0));
   await kp.waitForTimeout(300);
   const after = await kp.evaluate(() => ({ pos: getComputedStyle(document.querySelector("main")).position, top: Math.round(document.querySelector("header").getBoundingClientRect().top) }));
   await kp.close();
   check(
-    "E-14 (simulated). With the keyboard up the editor is pinned to what can be seen: the toolbar at its top, the field being typed in centred in the space below it; when the view moves again (no event) the toolbar follows; with the keyboard down it's back in place",
+    "E-14 (simulated). With the keyboard up the editor is pinned to what can be seen: the toolbar at its top, the field being typed in centred in the space below it; when the view moves again (no event) the toolbar follows; scrolling the picks by hand stays put until something is typed (E-14b); with the keyboard down it's back in place",
     k.mainTop === 260 && k.mainH === 420 && k.headTop === 260 && k.toolbar && k.label === "Item heading" && k.fieldTop >= k.headBottom && k.fieldBottom <= 260 + 420 && Math.abs(k.offCentre) <= 24 &&
-      k2.headTop === 300 && k2.toolbar && after.pos !== "fixed" && after.top >= 0,
-    JSON.stringify({ k, k2, after }),
+      k2.headTop === 300 && k2.toolbar && after.pos !== "fixed" && after.top >= 0 &&
+      k3.offCentre >= 80 && Math.abs(k4.offCentre) <= 24,
+    JSON.stringify({ k, k2, k3, k4, after }),
   );
 }
 

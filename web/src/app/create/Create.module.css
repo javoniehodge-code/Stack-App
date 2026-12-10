@@ -122,6 +122,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Scrolling the picks past their ends doesn't move the page (with the keyboard up it glitched, Dec 10). */
+  overscroll-behavior: contain;
   padding: 12px 20px 28px;
 }
 
