@@ -153,8 +153,8 @@ const open1 = {
 };
 await page.waitForTimeout(1500);
 check(
-  "V3-1. The toolbar reads Section, Numbered, Bulleted, Link, Tags, Location, Undo, Redo; Location opens Where is this Stack? with its help line, the focused City field and Cancel and Save, no Remove; opening writes nothing (AC-4.1)",
-  tools.join(",") === "Section,Numbered,Bulleted,Link,Tags,Location,Undo,Redo" && open1.help && open1.focused === "City" && open1.placeholder === "City, e.g. Mexico City" && open1.cancel && open1.save && open1.remove === 0 && stamp(id) === before1.stamp && writes.length === before1.writes,
+  "V3-1. The toolbar reads Section, Numbered ⌄, Reorder, Link, Tags, Location, Undo, Redo; Location opens Where is this Stack? with its help line, the focused City field and Cancel and Save, no Remove; opening writes nothing (AC-4.1)",
+  tools.join(",") === "Section,Numbered,Reorder,Link,Tags,Location,Undo,Redo" && open1.help && open1.focused === "City" && open1.placeholder === "City, e.g. Mexico City" && open1.cancel && open1.save && open1.remove === 0 && stamp(id) === before1.stamp && writes.length === before1.writes,
   JSON.stringify({ tools, open1 }),
 );
 

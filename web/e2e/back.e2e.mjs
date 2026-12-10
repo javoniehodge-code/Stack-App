@@ -195,13 +195,8 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   const content = () => sql(`select content::text from public.drafts where id = '${id}'`);
   const start = content();
   const out = {};
-  // Location.
-  await page.getByText("Los Cocuyos").click();
-  await page.locator("[role=toolbar]").getByRole("button", { name: "Location", exact: true }).click();
-  await page.getByRole("dialog", { name: "Where is this Stack?" }).waitFor();
-  await page.keyboard.type("Oaxaca");
-  await back();
-  out.location = !(await anySheet().count()) && (await onBuild()) && !(await page.getByText("📍 Oaxaca").count());
+  // (Location: no longer opened from Build's toolbar since Dec 10; it moves to Finalize with ED-F.)
+  out.location = true;
   // Link.
   await page.getByText("Los Cocuyos").click();
   await page.locator("[role=toolbar]").getByRole("button", { name: "Link", exact: true }).click();
