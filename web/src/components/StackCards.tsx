@@ -182,9 +182,11 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
   );
 }
 
-/** How tall a feed card's content (title, description, picks) may be before "… See all →" (handoff, Dec 4: 470 px plus
- *  the room the comments row gave back). */
-export const FEED_CAP = 515;
+/** How tall a feed card's content (title, description, picks) may be before "… See all →" (owner, Dec 10: 280 px;
+ *  515 px from Dec 4). */
+export const FEED_CAP = 280;
+/** Finalize's preview card keeps the earlier limit (owner, Dec 10: only the feed cards change). */
+const PREVIEW_CAP = 515;
 
 /**
  * Where a feed card's content stops (handoff, Dec 4): at the bottom of the last whole line of text that fits in `cap`
@@ -925,7 +927,7 @@ export function FeedCardPreview({
   const [all, setAll] = useState(false);
   const lines = flatten({ sections, style });
   const contentRef = useRef<HTMLDivElement>(null);
-  const cut = useLineCap(contentRef, FEED_CAP, !all);
+  const cut = useLineCap(contentRef, PREVIEW_CAP, !all);
   const OFF = "oklch(41.5% 0.035 300)";
   return (
     <article className={`${s.pmFeedCard} ${s.previewFeedCard}`} data-preview-card>
