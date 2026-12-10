@@ -526,7 +526,9 @@ function ChooseSheet({
       open.current = false;
     };
   }, []);
-  const bucket = buckets.find((x) => x.id === chosen) ?? null;
+  // Where the main button adds: a new bucket while its name field is open (none until it has a name), else the chosen
+  // bucket. Never both: opening the field un-chooses the pills, and choosing a pill closes the field.
+  const bucket = naming === null ? (buckets.find((x) => x.id === chosen) ?? null) : null;
 
   // A name typed under ＋ New bucket: Enter makes the bucket and chooses it; the main button makes it and adds to it.
   const newName = (naming ?? "").trim();
@@ -595,10 +597,13 @@ function ChooseSheet({
               key={bk.id}
               type="button"
               role="radio"
-              aria-checked={bk.id === chosen}
+              aria-checked={naming === null && bk.id === chosen}
               className={b.pill}
-              style={bk.id === chosen ? { background: bk.color } : undefined}
-              onClick={() => setChosen(bk.id)}
+              style={naming === null && bk.id === chosen ? { background: bk.color } : undefined}
+              onClick={() => {
+                setChosen(bk.id);
+                setNaming(null);
+              }}
             >
               <span aria-hidden>{bk.emoji}</span> {bk.name}
             </button>
@@ -651,7 +656,7 @@ function ChooseSheet({
           </button>
         ) : (
           <button type="button" className={b.primary} disabled={!bucket || busy} data-busy={busy || undefined} onClick={() => add()}>
-            {!bucket ? (naming !== null ? "Name your bucket" : "Pick a bucket") : busy ? "Adding…" : change ? `Save · ${label(bucket)}` : `Add to ${label(bucket)}`}
+            {naming !== null ? "Name your bucket" : !bucket ? "Pick a bucket" : busy ? "Adding…" : change ? `Save · ${label(bucket)}` : `Add to ${label(bucket)}`}
           </button>
         )}
       </div>

@@ -839,6 +839,57 @@ check(
   JSON.stringify(nb),
 );
 
+// ── CB-1, CB-2 (Dec 10): one destination at a time in the chooser. Paris trip is chosen (the last used); opening
+//    ＋ New bucket un-chooses it and, while the name is empty, the button is "Name your bucket" (off); typing a name
+//    targets it; tapping Paris trip closes the field and the button targets Paris trip again. ──
+const cb = {};
+{
+  const uidV = sql(`select id from auth.users where email = 'addpick.${RUN}.v@stack.test'`);
+  await openStack(pageV);
+  await pageV.getByRole("button", { name: "Save", exact: true }).click();
+  await pageV.getByRole("dialog", { name: "Save" }).getByRole("button", { name: /Choose picks for my bucket list/ }).click();
+  await pageV.getByRole("status").filter({ hasText: /selected|Tap picks/ }).waitFor();
+  await pageV.locator("div[data-selecting]", { hasText: "Hanky Panky" }).click();
+  await pageV.getByRole("button", { name: /Add 1 to bucket list$/ }).click();
+  const ch = pageV.getByRole("dialog", { name: /^Add “Hanky Panky”/ });
+  await ch.waitFor();
+  const main = ch.locator("button[class*=primary]");
+  const state = async () => ({
+    text: (await main.innerText()).trim(),
+    off: await main.isDisabled(),
+    checked: await ch.getByRole("radio", { checked: true }).allInnerTexts(),
+    field: await ch.getByLabel("New bucket name").count(),
+  });
+  cb.start = await state();
+  await ch.getByRole("button", { name: /New bucket/ }).click();
+  cb.emptyName = await state();
+  await ch.getByLabel("New bucket name").fill("Rome");
+  cb.named = await state();
+  await ch.getByRole("radio", { name: /Paris trip/ }).click();
+  cb.backToPill = { ...(await state()), newPill: await ch.getByRole("button", { name: /New bucket/ }).count() };
+  await shot(pageV, "cb-1-pill");
+  await main.click();
+  cb.toast = await pageV.getByText(/^Added to .+ Paris trip$/).waitFor({ timeout: 6000 }).then(() => true).catch(() => false);
+  await pageV.waitForTimeout(600);
+  cb.db = {
+    buckets: sql(`select string_agg(name, ',' order by name) from public.buckets where owner_id = '${uidV}'`),
+    hanky: sql(`select coalesce(b.name, '') from public.bucket_items i join public.buckets b on b.id = i.bucket_id where i.owner_id = '${uidV}' and i.copy->>'heading' = 'Hanky Panky'`),
+  };
+}
+check(
+  "CB-2. With Paris trip chosen, opening ＋ New bucket un-chooses it, and while the name is empty the button is \"Name your bucket\" (off)",
+  /^Add to \S+ Paris trip$/.test(cb.start.text) && JSON.stringify(cb.start.checked.map((t) => t.replace(/\s+/g, " ").trim())).includes("Paris trip") &&
+    cb.emptyName.text === "Name your bucket" && cb.emptyName.off && cb.emptyName.checked.length === 0 && cb.emptyName.field === 1,
+  JSON.stringify({ start: cb.start, emptyName: cb.emptyName }),
+);
+check(
+  "CB-1. With \"Rome\" typed (button \"Add to … Rome\"), tapping Paris trip closes the name field, chooses Paris trip and the button adds there: \"Added to … Paris trip\", and no Rome bucket is made",
+  /^Add to \S+ Rome$/.test(cb.named.text) && !cb.named.off && cb.named.checked.length === 0 &&
+    cb.backToPill.field === 0 && cb.backToPill.newPill === 1 && cb.backToPill.checked.length === 1 && /Paris trip/.test(cb.backToPill.checked[0]) &&
+    /^Add to \S+ Paris trip$/.test(cb.backToPill.text) && !cb.backToPill.off && cb.toast && cb.db.buckets === "Paris trip" && cb.db.hanky === "Paris trip",
+  JSON.stringify({ named: cb.named, backToPill: cb.backToPill, toast: cb.toast, db: cb.db }),
+);
+
 await browser.close();
 cleanup();
 const passed = results.filter(Boolean).length;
