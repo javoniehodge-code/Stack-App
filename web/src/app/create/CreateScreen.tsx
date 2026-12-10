@@ -417,6 +417,40 @@ function mergeHeading(w: Work, id: string): Work {
   return { ...w, sections: secs };
 }
 
+/** Where a textarea's caret is on screen (its line's top and bottom), measured with a hidden copy of the field's text
+ *  up to the caret, styled like the field. */
+function caretRect(el: HTMLTextAreaElement): { top: number; bottom: number } {
+  const cs = getComputedStyle(el);
+  const copy = document.createElement("div");
+  for (const p of ["boxSizing", "width", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderLeftWidth", "borderRightWidth", "fontFamily", "fontSize", "fontWeight", "letterSpacing", "lineHeight", "textTransform", "wordSpacing", "textIndent"] as const)
+    copy.style[p] = cs[p];
+  copy.style.position = "absolute";
+  copy.style.visibility = "hidden";
+  copy.style.whiteSpace = "pre-wrap";
+  copy.style.overflowWrap = "break-word";
+  copy.style.top = "0";
+  copy.style.left = "-9999px";
+  copy.textContent = el.value.slice(0, el.selectionEnd ?? el.value.length);
+  const mark = document.createElement("span");
+  mark.textContent = "\u200b";
+  copy.appendChild(mark);
+  document.body.appendChild(copy);
+  const top = mark.offsetTop, h = mark.offsetHeight || parseFloat(cs.lineHeight) || 20;
+  copy.remove();
+  const r = el.getBoundingClientRect();
+  return { top: r.top + top - el.scrollTop, bottom: r.top + top - el.scrollTop + h };
+}
+
+/** A section heading turned into the pick `l` in its place: its own picks join the section above, after `l`. */
+function headingToPick(w: Work, id: string, l: Line): Work {
+  const i = w.sections.findIndex((x) => x.id === id);
+  if (i < 0) return w;
+  const at = i === 0 ? 0 : w.sections[i - 1].lines.length;
+  const merged = mergeHeading(w, id);
+  const k = i === 0 ? 0 : i - 1;
+  return { ...merged, sections: merged.sections.map((x, j) => (j === k ? { ...x, lines: [...x.lines.slice(0, at), l, ...x.lines.slice(at)] } : x)) };
+}
+
 function fromDraft(d: Draft): Work {
   // Ids by position, so the server's HTML and the browser agree on them (a counter runs separately in each, and a
   // section the page knew by another id couldn't be dragged). Sections added later get uid()'s k-ids.
@@ -598,7 +632,7 @@ export default function CreateScreen({
   const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
-  // Build opens with one empty numbered pick, selected, below the title and description when there are no picks yet
+  // Build opens with one empty numbered pick (not open since Dec 10), below the title and description when there are no picks yet
   // (AC-1.1). It lives only on screen: an empty pick isn't content, so no draft is saved until something is typed.
   const [opening] = useState(() => {
     const w = fromDraft(initial);
@@ -695,11 +729,14 @@ export default function CreateScreen({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [viewer, guard]);
-  const [sel, setSel] = useState<Sel>(opening.line ? { kind: "line", id: opening.line } : null);
+  // Nothing is open at first (Dec 10 handoff, E-1): the empty pick shows as a row to tap, and the top row is Exit /
+  // Save draft, not the toolbar.
+  const [sel, setSel] = useState<Sel>(null);
   // A drag in progress (V4): see startPress / beginDrag.
   const [drag, setDrag] = useState<Drag | null>(null);
-  // The formatting toolbar under the selected line or heading can be tucked away (and brought back).
-  const [toolsHidden, setToolsHidden] = useState(false);
+  // The toolbar opened from the top row with nothing open (owner, Dec 10). While a pick or heading is open it shows
+  // anyway; closing (Done, tapping away, the title or description) closes both.
+  const [toolsOpen, setToolsOpen] = useState(false);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
   const [lastRemoval, setLastRemoval] = useState<Removal | null>(null);
@@ -709,9 +746,6 @@ export default function CreateScreen({
   const [ownTag, setOwnTag] = useState("");
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
-  // Whether the caret is in a pick or section (Build's picks area). Finalize steps aside only then, so it shows, grey
-  // until a pick has text, while the title or description is being written (AC-1.1).
-  const [inPicks, setInPicks] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
   // The Location sheet (create flow v4, V3): the city being typed; the pick or section to go back to when it closes.
   const [locSheet, setLocSheet] = useState<{ value: string; back: string | null } | null>(null);
@@ -722,6 +756,14 @@ export default function CreateScreen({
   const [publishFailed, setPublishFailed] = useState<{ title: string; kind: "save" | "draft" | "edit" | "unknown"; again?: boolean } | null>(null);
   const [titleDraft, setTitleDraft] = useState("");
   const [save, setSave] = useState<SaveState>(initial.id ? "saved" : "idle");
+  // Save draft reads "Saved just now" for 5 s after a save lands (owner, Dec 10).
+  const [savedFlash, setSavedFlash] = useState(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashSaved = useCallback(() => {
+    setSavedFlash(true);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setSavedFlash(false), 5000);
+  }, []);
   const [published, setPublished] = useState<string | null>(null);
   // The just-published stack, loaded for the share sheet's story images; and whether that sheet is open.
   const [publishedStack, setPublishedStack] = useState<Stack | null>(null);
@@ -861,9 +903,11 @@ export default function CreateScreen({
         persist("draft").then(settle);
         return;
       }
-      setSave(err ? "error" : confirmed.current >= version.current ? "saved" : "saving");
+      const done = !err && confirmed.current >= version.current;
+      setSave(err ? "error" : done ? "saved" : "saving");
+      if (done) flashSaved();
     },
-    [persist],
+    [persist, flashSaved],
   );
 
   // Moving to another step is saved too (once the draft exists), so it reopens at that step. Opening a draft
@@ -922,7 +966,7 @@ export default function CreateScreen({
     const el = document.querySelector<HTMLElement>(`[data-fid="${id}"]`);
     if (!el) return;
     focusId.current = null;
-    el.focus();
+    focusField(el);
     if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.setSelectionRange(el.value.length, el.value.length);
     else caretEnd(el);
   });
@@ -937,6 +981,10 @@ export default function CreateScreen({
   function select(next: Sel) {
     setWork((w) => prune(w, next?.kind === "line" ? next.id : null));
     if (next) focusId.current = next.id;
+    else {
+      setToolsOpen(false);
+      setTagFor(null);
+    }
     setSel(next);
   }
 
@@ -1007,6 +1055,16 @@ export default function CreateScreen({
       return reflowToast(mid, n, type, line.id);
     }
     if (sel?.kind === "sec") {
+      // A heading with nothing typed in it turns back into a pick in its place (owner, Dec 10): Section then Numbered
+      // on an empty pick just switches it, leaving no blank heading behind. Its picks, if any, join the section above.
+      const head = w.sections.find((x) => x.id === sel.id);
+      if (!newSection && head && !head.label.trim()) {
+        const l = newLine(type);
+        focusId.current = l.id;
+        edit((w0) => headingToPick(prune(w0, null), sel.id, l));
+        setSel({ kind: "line", id: l.id });
+        return;
+      }
       if (newSection) {
         const i = w.sections.findIndex((x) => x.id === sel.id);
         const sid = uid();
@@ -1065,7 +1123,7 @@ export default function CreateScreen({
   function caretTo(fid: string) {
     const el = document.querySelector<HTMLTextAreaElement>(`[data-fid="${fid}"]`);
     if (!el) return false;
-    el.focus();
+    focusField(el);
     el.setSelectionRange(el.value.length, el.value.length);
     return true;
   }
@@ -1150,11 +1208,22 @@ export default function CreateScreen({
     select({ kind: "sec", id: r.head.id });
   }
 
-  /** A tap on the title, the description or the page: an empty selected pick goes (taps on its tools don't count). */
+  /**
+   * Tapping the title, the description or empty space closes what's open and the toolbar (Dec 10 handoff § 1), even
+   * an empty pick (which goes). Judged where the finger went down (pointerdown), so opening a heading, which swaps in
+   * the toolbar and shifts the page mid-tap, doesn't count as tapping away.
+   */
   function tapAway() {
-    if (sel?.kind !== "line") return;
-    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === sel.id);
-    if (l && isEmpty(l)) select(null);
+    if (!sel && !toolsOpen) return;
+    if (selLine) finishLinks(selLine.id);
+    select(null);
+  }
+
+  /** The toolbar's Done: closes what's open (blank picks go) and the toolbar; Exit and Save draft come back. */
+  function closeTools() {
+    if (selLine) finishLinks(selLine.id);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    select(null);
   }
 
   /**
@@ -1228,6 +1297,111 @@ export default function CreateScreen({
   // pink line shows where it will land. Moving more than 8px before the hold is a scroll, not a drag. Escape, a cancelled
   // touch or pointer, leaving the window or the page cancel it, and nothing moves.
   const scrollRef = useRef<HTMLDivElement>(null);
+  const downAt = useRef<HTMLElement | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  // With a phone's keyboard up, the editor fits what can be seen (Dec 10 handoff § 1, owner's phone checks). The editor
+  // (this <main>) is pinned to the visual viewport and cut to its height, so the top row and the toolbar stay at the top
+  // of the screen and the picks scroll in their own container (scrollRef), the only thing that scrolls here. Driven by
+  // visualViewport's events: each event schedules one animation frame (several in a row share it), which measures
+  // and writes the editor's place only when it changed. Nothing on the document is touched, and the editor's own
+  // inline styles are put back when the keyboard goes down. The field being typed in is revealed only when its caret
+  // would be hidden behind the top row or the keyboard, by the smallest scroll that shows it.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const m = mainRef.current;
+    if (!vv || !m) return;
+    const keys = ["position", "top", "left", "width", "height", "zIndex"] as const;
+    let saved: Partial<Record<(typeof keys)[number], string>> | null = null;
+    let lastKey = "";
+    let raf = 0;
+    let reveal = false;
+    const update = () => {
+      raf = 0;
+      const keyboard = vv.height < window.innerHeight - 80;
+      if (!keyboard) {
+        if (saved) {
+          for (const k of keys) m.style[k] = saved[k] ?? "";
+          saved = null;
+          lastKey = "";
+        }
+      } else {
+        const app = m.parentElement?.getBoundingClientRect();
+        const next = { position: "fixed", top: `${Math.round(vv.offsetTop)}px`, left: `${Math.round(app?.left ?? 0)}px`, width: `${Math.round(app?.width ?? vv.width)}px`, height: `${Math.round(vv.height)}px`, zIndex: "20" };
+        const key = keys.map((k) => next[k]).join("|");
+        if (key !== lastKey) {
+          if (!saved) saved = Object.fromEntries(keys.map((k) => [k, m.style[k]]));
+          for (const k of keys) if (m.style[k] !== next[k]) m.style[k] = next[k];
+          lastKey = key;
+        }
+      }
+      if (reveal) {
+        reveal = false;
+        revealCaret();
+      }
+    };
+    const schedule = (alsoReveal = false) => {
+      if (alsoReveal) reveal = true;
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    const onViewport = () => schedule(true);
+    // Once more a moment after the caret moves: if Safari slid the view anyway (it can, without an event), the editor
+    // catches up then. One pending check at a time.
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const onFocus = (e: FocusEvent) => {
+      if (!scrollRef.current?.contains(e.target as Node)) return;
+      schedule(true);
+      clearTimeout(later);
+      later = setTimeout(() => schedule(true), 350);
+    };
+    const onInput = (e: Event) => scrollRef.current?.contains(e.target as Node) && schedule(true);
+    vv.addEventListener("resize", onViewport);
+    vv.addEventListener("scroll", onViewport);
+    window.addEventListener("resize", onViewport);
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("input", onInput, true);
+    schedule();
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      clearTimeout(later);
+      vv.removeEventListener("resize", onViewport);
+      vv.removeEventListener("scroll", onViewport);
+      window.removeEventListener("resize", onViewport);
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("input", onInput, true);
+      if (saved) for (const k of keys) m.style[k] = saved[k] ?? "";
+    };
+  }, []);
+  /**
+   * Gives a field the caret without the browser scrolling anything (owner, Dec 10: from about the 5th pick the toolbar
+   * went off screen). A field the app opens below the space above the keyboard made iPhone Safari slide the whole view
+   * up to show it, without always saying so, taking the toolbar with it. So the field is first brought into view inside
+   * the picks' own scroll container, by the least scroll, and focused with preventScroll: Safari has nothing to move.
+   */
+  function focusField(el: HTMLElement) {
+    const sc = scrollRef.current;
+    if (sc?.contains(el)) {
+      const box = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const room = 12;
+      // Its first line is enough: the caret's own reveal follows once it's focused.
+      const bottom = Math.min(r.bottom, r.top + 40);
+      if (bottom > box.bottom - room) sc.scrollTop += bottom - (box.bottom - room);
+      else if (r.top < box.top + room) sc.scrollTop -= box.top + room - r.top;
+    }
+    el.focus({ preventScroll: true });
+  }
+
+  /** Scrolls the picks by the least that shows the caret of the field being typed in, with a little room, when it's
+   *  behind the top row or the keyboard (above or below what the picks container shows). Otherwise nothing moves. */
+  function revealCaret() {
+    const sc = scrollRef.current;
+    const el = document.activeElement;
+    if (!sc || !(el instanceof HTMLTextAreaElement) || !sc.contains(el)) return;
+    const box = sc.getBoundingClientRect();
+    const caret = caretRect(el);
+    const room = 12;
+    if (caret.bottom > box.bottom - room) sc.scrollTop += caret.bottom - (box.bottom - room);
+    else if (caret.top < box.top + room) sc.scrollTop -= box.top + room - caret.top;
+  }
   const bodyRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   // Each gesture has a number; ending or cancelling it (or leaving the page) moves the number on, so a hold timer or an
@@ -1587,7 +1761,7 @@ export default function CreateScreen({
       // Straight into the selected pick, so typing right after Enter lands there, not in the description.
       const el = document.querySelector<HTMLTextAreaElement>(`[data-fid="${sel.id}"]`);
       if (el) {
-        el.focus();
+        focusField(el);
         el.setSelectionRange(el.value.length, el.value.length);
         return;
       }
@@ -1972,18 +2146,11 @@ export default function CreateScreen({
 
   const [stepNum, stepName] = STEPS[step];
   const clearSel = () => select(null);
-  // Moving to the title or description deselects the pick, except an empty one, which stays selected so Enter
-  // from the description lands in it (AC-1.2). Removing blank picks on tap-away is V2's.
+  // Moving to the title or description closes what's open and the toolbar, an empty pick too (Dec 10 handoff § 1);
+  // Enter from the description then opens the first pick, or a new one (AC-1.2).
   const leavePick = () => {
-    if (sel?.kind === "line" && work.sections.some((sec) => sec.lines.some((l) => l.id === sel.id && isEmpty(l)))) return;
-    clearSel();
+    if (sel || toolsOpen) clearSel();
   };
-
-  const arrow = (d: "up" | "down") => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-72)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={d === "up" ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
-    </svg>
-  );
 
   // A failed autosave: tapping it saves again (the same flush as Save draft and Exit use).
   const retryButton = (
@@ -1991,69 +2158,6 @@ export default function CreateScreen({
       <span aria-hidden>⚠️</span>
       Not saved · Retry
     </button>
-  );
-
-  // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
-  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
-  const header = step === "review" ? (
-    <header className={`${s.header} ${s.fzTop}`}>
-      <span className={s.stepPill}>2/2 · Finalize</span>
-    </header>
-  ) : (
-    <header className={s.header}>
-      <div className={s.headerRow}>
-        <div>
-          <button className={s.exit} onClick={exit}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-            </svg>
-            Exit
-          </button>
-        </div>
-        <div className={s.status} role="status" aria-live="polite">
-          {save === "error" ? (
-            retryButton
-          ) : (
-            <>
-              <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
-              {save === "over"
-                ? "Too long to save"
-                : target
-                    ? save === "saving" && edited
-                      ? "Saving draft…"
-                      : edited
-                        ? "Unsaved changes"
-                        : "No changes yet"
-                    : save === "saving"
-                      ? "Saving…"
-                      : save === "saved"
-                        ? "Saved just now"
-                        : "New draft"}
-            </>
-          )}
-        </div>
-        <div className={s.headerEnd}>
-          <button className={s.saveDraft} onClick={saveDraft}>
-            Save draft
-          </button>
-        </div>
-      </div>
-      {target ? (
-        <div className={s.editingLabel}>Editing a published stack</div>
-      ) : (
-        <div className={s.progress}>
-          <div className={s.segments}>
-            {[1, 2].map((i) => (
-              <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
-            ))}
-          </div>
-          <span className={s.stepLabel}>
-            {stepNum}/2 · {stepName}
-            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
-          </span>
-        </div>
-      )}
-    </header>
   );
 
   let num = 0;
@@ -2064,6 +2168,7 @@ export default function CreateScreen({
   // While writing, the page gets room to scroll the line up above the keyboard; the footer steps aside while the
   // caret is in the picks.
   const writing = step === "build" && !!sel;
+  const showTools = step === "build" && (!!sel || toolsOpen);
   const fullSections = headedCount(work) >= MAX_SECTIONS;
   const fullItems = lineCount(prune(work, null)) >= MAX_ITEMS;
   const titleCount = counter("", work.title.trim().length, MAX_TITLE);
@@ -2110,8 +2215,9 @@ export default function CreateScreen({
         : work.categories[0]?.split(" & ")[0] || "None";
 
 
-  const toolbar = toolsHidden ? null : (
-    <div className={s.toolbar} data-list={!!selLine || undefined} onMouseDown={keep}>
+  // At the top, in place of Exit / Save draft, while a pick or heading is open or it's been opened (Dec 10 handoff § 1).
+  const toolbar = (
+    <div className={s.toolbar} onMouseDown={keep}>
       <div className={s.toolbarRow} role="toolbar" aria-label="Format">
         {FORMATS.map(([type, label, icon]) => (
           <button
@@ -2167,11 +2273,105 @@ export default function CreateScreen({
           <span className={s.toolLabel}>Undo</span>
         </button>
       </div>
-      <button className={s.toolHide} onMouseDown={keep} onClick={() => setToolsHidden(true)} aria-label="Hide toolbar">
-        {arrow("down")}
+      <button className={s.toolDone} onMouseDown={keep} onClick={closeTools} aria-label="Done editing" title="Done">
+        Done
       </button>
     </div>
   );
+  // The save status, for screen readers (announced). On screen, Save draft reads "Saved just now" for 5 s after a save
+  // (owner, Dec 10); a failed save (or one too long to save) takes Save draft's place, or shows under the toolbar.
+  const saveProblem = save === "error" || save === "over";
+  const statusLine = (
+    <div className={showTools && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
+      {save === "error" ? (
+        showTools ? retryButton : "Not saved"
+      ) : (
+        <>
+          <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
+          {save === "over"
+            ? "Too long to save"
+            : target
+                ? save === "saving" && edited
+                  ? "Saving draft…"
+                  : edited
+                    ? "Unsaved changes"
+                    : "No changes yet"
+                : save === "saving"
+                  ? "Saving…"
+                  : save === "saved"
+                    ? "Saved just now"
+                    : "New draft"}
+        </>
+      )}
+    </div>
+  );
+  // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
+  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
+  const header = step === "review" ? (
+    <header className={`${s.header} ${s.fzTop}`}>
+      <span className={s.stepPill}>2/2 · Finalize</span>
+    </header>
+  ) : (
+    <header className={s.header} data-tools={showTools || undefined}>
+      {showTools ? toolbar : (
+      <div className={s.headerRow}>
+        <div>
+          <button className={s.exit} onClick={exit}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+            </svg>
+            Exit
+          </button>
+        </div>
+        {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
+        <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="7" width="18" height="10" rx="3" />
+            <path d="M7 12h2M11 12h2M15 12h2" />
+          </svg>
+        </button>
+        <div className={s.headerEnd}>
+          {save === "error" ? (
+            retryButton
+          ) : save === "over" ? (
+            <span className={s.status}>
+              <span className={s.statusDot} data-state="error" />
+              Too long to save
+            </span>
+          ) : (
+            <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
+              {savedFlash ? (
+                <>
+                  <span className={s.statusDot} data-state="saved" aria-hidden />
+                  Saved just now
+                </>
+              ) : (
+                "Save draft"
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+      )}
+      {statusLine}
+      {target ? (
+        <div className={s.editingLabel}>Editing a published stack</div>
+      ) : (
+        <div className={s.progress}>
+          <div className={s.segments}>
+            {[1, 2].map((i) => (
+              <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
+            ))}
+          </div>
+          <span className={s.stepLabel}>
+            {stepNum}/2 · {stepName}
+            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
+          </span>
+        </div>
+      )}
+    </header>
+  );
+
   /** The tags tray, as in the design: a panel under the toolbar, inside the pick being edited. */
   const tagsPanel = (l: Line) => {
     const full = l.tags.length >= MAX_TAGS;
@@ -2290,7 +2490,7 @@ export default function CreateScreen({
     );
 
   return (
-    <main className={`${shell.screen} ${s.pm}`}>
+    <main ref={mainRef} className={`${shell.screen} ${s.pm}`}>
       {header}
 
       {step !== "review" && (
@@ -2300,8 +2500,14 @@ export default function CreateScreen({
             className={s.scroll}
             data-writing={writing || undefined}
             onPointerDown={(e) => {
-              // The page itself (not a field, a pick, its tools or a button) counts as tapping away.
-              if (!(e.target as HTMLElement).closest("textarea, input, button, a, [role=button], [data-line-box], [role=menu], [role=toolbar]")) tapAway();
+              downAt.current = e.target as HTMLElement;
+            }}
+            onClick={(e) => {
+              // The page itself (not a field, a pick, its tools or a button) counts as tapping away, judged by where the
+              // finger went down: what's under it when the click lands may have moved (Dec 10 handoff § 1).
+              const t = downAt.current ?? (e.target as HTMLElement);
+              downAt.current = null;
+              if (!t.closest("textarea, input, button, a, label, [role=button], [data-line-box], [role=menu], [role=toolbar], [contenteditable=true]")) tapAway();
             }}
           >
             <div className={s.composeSpacer} style={{ height: 6 }} />
@@ -2323,7 +2529,7 @@ export default function CreateScreen({
                 // On to the description (AC-1.2).
                 if (isReturnKey(e)) caretTo("desc");
               }}
-              onPointerDown={tapAway}
+              onClick={tapAway}
               onFocus={leavePick}
               placeholder="Name your Stack"
               aria-label="Title"
@@ -2351,7 +2557,7 @@ export default function CreateScreen({
                 e.preventDefault();
                 if (isReturnKey(e)) toPicks();
               }}
-              onPointerDown={tapAway}
+              onClick={tapAway}
               onFocus={() => {
                 setDescFocus(true);
                 leavePick();
@@ -2377,10 +2583,6 @@ export default function CreateScreen({
                 ref={bodyRef}
                 className={s.buildBody}
                 data-drag={drag ? "" : undefined}
-                onFocus={() => setInPicks(true)}
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInPicks(false);
-                }}
               >
                 <div style={{ height: 4 }} />
                 {drag && <div className={s.dropLine} style={{ top: dropLineTop - 1.5 }} data-drop-line aria-hidden />}
@@ -2482,7 +2684,6 @@ export default function CreateScreen({
                                     Done
                                   </button>
                                 </div>
-                                {toolbar}
                               </>
                             )}
                           </div>
@@ -2558,7 +2759,8 @@ export default function CreateScreen({
                             e.preventDefault();
                             return moveLine(l.id, e.key === "ArrowUp" ? -1 : 1);
                           }
-                          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                          // (A composing Enter in an empty field is Return too, as in change() below.)
+                          if (e.key === "Enter" && (!e.nativeEvent.isComposing || e.currentTarget.value === "")) {
                             e.preventDefault();
                             // Shift+Enter does nothing: picks have no line breaks.
                             if (e.shiftKey) return;
@@ -2586,7 +2788,14 @@ export default function CreateScreen({
                         // A phone keyboard's return can arrive only as an input event: same rules, no line break kept.
                         const change = (field: "text" | "sub") => (e: React.ChangeEvent<HTMLTextAreaElement>) => {
                           const r = returnInput(e);
-                          if (r) return void (r === "return" && enterLine(sec.id, l, field));
+                          // In an empty field there's no word being finished, so a return the keyboard marks as composing
+                          // (an iPhone with caps on, just after moving to the subheading) is still Return (owner, Dec 10):
+                          // one Return from an empty subheading goes on to the next pick.
+                          // The same press, already acted on from its key (within 150 ms): nothing more.
+                          if (r && Date.now() - lastReturn.current < 150) return;
+                          const emptyReturn = r === "composing" && !oneLine(e.target.value).trim();
+                          if (emptyReturn || r === "return") return void enterLine(sec.id, l, field);
+                          if (r) return;
                           writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste");
                         };
                         return (
@@ -2641,12 +2850,6 @@ export default function CreateScreen({
                                 </div>
                               )}
                               <div className={s.toolRow}>
-                                {toolsHidden && (
-                                  <button className={s.showTools} onMouseDown={keep} onClick={() => setToolsHidden(false)}>
-                                    {arrow("up")}
-                                    Formatting
-                                  </button>
-                                )}
                                 <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
                                   {[hc.text, sc.text].filter(Boolean).join(" \u00b7 ")}
                                 </span>
@@ -2656,7 +2859,6 @@ export default function CreateScreen({
                               </div>
                             </div>
                             </div>
-                            {toolbar}
                             {tagFor === l.id && tagsPanel(l)}
                           </div>
                         );
@@ -2677,7 +2879,7 @@ export default function CreateScreen({
               </div>
             )}
           </div>
-          {step === "build" && !(writing && inPicks) && (
+          {step === "build" && !showTools && (
             // Editing follows the same steps as creating (agreed Nov 27): the picks, then Finalize. Build is the first
             // step, so there's no Back.
             <footer className={s.footer}>

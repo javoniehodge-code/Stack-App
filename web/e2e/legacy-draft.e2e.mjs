@@ -98,7 +98,7 @@ if (phase === "old") {
   await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("textbox", { name: "Item heading" }).first().click();
   await page.keyboard.type("Saved by the old app");
-  await page.getByText("Saved just now").waitFor({ timeout: 15000 });
+  await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 15000 });
   const uid = sql(`select id from auth.users where email = '${email}'`);
   const row = sql(`select id || '|' || status || '|' || title from public.stacks where author_id = '${uid}'`);
   check("old-1. The old app saved its draft in public.stacks (status draft), after the migration", row.endsWith(`|draft|Old-app draft ${run}`), row);

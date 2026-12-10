@@ -9,6 +9,14 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** Opens the first empty pick (Dec 10: a new Stack opens with nothing open; its empty pick is a row to tap). */
+async function openPick(pg) {
+  if (await pg.getByRole("textbox", { name: "Item heading" }).count()) return;
+  await pg.getByText("Empty item \u2014 tap to write").first().click();
+  await pg.getByRole("textbox", { name: "Item heading" }).first().waitFor();
+}
+
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -133,10 +141,11 @@ const uid = await signUp(page);
 // 1. The save status shows from the first page.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Late-night tacos ${RUN}`);
-await page.getByText("Saved just now").waitFor({ timeout: 10000 }).catch(() => {});
-check("1. On Build, after typing the title, the status says Saved just now", await page.getByText("Saved just now").isVisible());
+await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 }).catch(() => {});
+check("1. On Build, after typing the title, Save draft reads Saved just now (Dec 10: for 5 s after a save)", await page.getByRole("button", { name: "Saved just now" }).isVisible());
 
 // 2. A pick: heading and subheading, saved with a stable id. Line breaks become spaces.
+await openPick(page);
 const heading = page.getByRole("textbox", { name: "Item heading" });
 await heading.fill("Taquería\nOrinoco");
 await page.getByRole("textbox", { name: "Item subheading" }).fill("Trompo tacos until 3am.");
@@ -430,6 +439,7 @@ check(
 // 12. A new pick whose heading names a website keeps its heading and link through save, refresh and another save.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Ramen ${RUN}`);
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Ramen at fuunji.jp");
 await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
 await page.getByRole("textbox", { name: "Item subheading" }).press("Enter");
@@ -579,6 +589,7 @@ check(
 const WIKI = "https://example.com/wiki/It_(novel)";
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Books ${RUN}`);
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).click();
 await page.keyboard.type(`Read ${WIKI}. Great book`);
 await page.getByRole("textbox", { name: "Item subheading" }).click();
@@ -634,6 +645,7 @@ check(
 //     the address stays the Stack's, and coming back to the page (a reload) opens the Stack, not "Nothing here".
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Stays ${RUN}`);
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Stays up");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const stays = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
@@ -658,6 +670,7 @@ check(
 //     a note on a pick that needs a heading, and the published screen's three buttons.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Details ${RUN}`);
+await openPick(page);
 const h18 = page.getByRole("textbox", { name: "Item heading" });
 const placeholder18 = await h18.getAttribute("placeholder");
 // No contact autofill: every field on the page says autocomplete="off".
@@ -701,6 +714,7 @@ check("18e. Done goes to Profile › Stacks, with the new Stack before the earli
 //     is saved, and the pick's heading is unchanged.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Own tag ${RUN}`);
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Heading stays");
 const own19 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await until(page, own19, (ls) => ls[0]?.text === "Heading stays");

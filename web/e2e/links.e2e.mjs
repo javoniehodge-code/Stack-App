@@ -9,6 +9,14 @@ import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** Opens the first empty pick (Dec 10: a new Stack opens with nothing open; its empty pick is a row to tap). */
+async function openPick(pg) {
+  if (await pg.getByRole("textbox", { name: "Item heading" }).count()) return;
+  await pg.getByText("Empty item \u2014 tap to write").first().click();
+  await pg.getByRole("textbox", { name: "Item heading" }).first().waitFor();
+}
+
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -108,6 +116,7 @@ const draftIdOf = (pg) => (new URL(pg.url()).pathname.match(/^\/drafts\/([0-9a-f
 // A published Stack, as in the real account: "Cities to Travel To".
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Cities to Travel To");
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Tokyo");
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 const id = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));

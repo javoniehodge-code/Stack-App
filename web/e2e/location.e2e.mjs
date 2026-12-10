@@ -11,6 +11,18 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** Opens the toolbar from the top row when nothing is open (Dec 10: it's there only while something is open). */
+async function showTools(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) return;
+  await pg.getByRole("button", { name: "Show toolbar" }).click();
+}
+/** Exit, after closing what's open (Dec 10: the toolbar takes Exit's place while something is open). */
+async function exitEditor(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done editing" }).click();
+  await pg.getByRole("button", { name: /Exit|Close/ }).first().click();
+}
+
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -121,7 +133,7 @@ await page.keyboard.type(`Late-night tacos ${RUN}`);
 await page.keyboard.press("Enter");
 await page.keyboard.press("Enter");
 await page.keyboard.type("El Vilsito");
-await page.getByText("Saved just now").waitFor({ timeout: 10000 });
+await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 });
 const id = draftId();
 
 // V3-1 (AC-4.1)
@@ -255,7 +267,7 @@ await page.keyboard.type(`Books ${RUN}`);
 await page.keyboard.press("Enter");
 await page.keyboard.press("Enter");
 await page.keyboard.type("The Dispossessed");
-await page.getByText("Saved just now").waitFor({ timeout: 10000 });
+await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 });
 const noCityId = draftId();
 await page.getByRole("button", { name: "Done", exact: true }).click();
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -335,11 +347,12 @@ await page.goto(APP + "/new");
 await page.getByLabel("Title").waitFor();
 await page.waitForTimeout(2500);
 const emptyWarns = await warns();
-await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+await exitEditor(page);
 await page.waitForURL((u) => !u.pathname.startsWith("/new"));
 const emptyLeft = draftsOf();
 await page.goto(APP + "/new");
 await page.getByLabel("Title").waitFor();
+await showTools(page);
 await locationTool().click();
 await cityField.fill("Mexico City");
 await sheet.getByRole("button", { name: "Save" }).click();
@@ -347,13 +360,13 @@ const warnsWhileSaving = await warns();
 await page.waitForURL(/\/drafts\//, { timeout: 10000 }).catch(() => {});
 const cityOnly = draftId();
 await untilDraft(cityOnly, (c) => c?.location === "Mexico City");
-await page.getByText("Saved just now").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 }).catch(() => {});
 const row11 = content(cityOnly);
 const savedQuiet = !(await warns());
 await page.reload();
 await chip("Mexico City").waitFor({ timeout: 10000 }).catch(() => {});
 const afterRefresh = { url: new URL(page.url()).pathname === `/drafts/${cityOnly}`, chip: await chip("Mexico City").isVisible() };
-await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+await exitEditor(page);
 await page.waitForURL(/\/profile/, { timeout: 10000 }).catch(() => {});
 const exitToast = await page.getByText("Draft saved").first().isVisible().catch(() => false);
 const kept = cityOnly ? sql(`select count(*) from public.drafts where id = '${cityOnly}'`) : "0";

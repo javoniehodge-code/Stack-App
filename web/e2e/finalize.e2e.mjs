@@ -9,6 +9,26 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** Opens the toolbar from the top row when nothing is open (Dec 10: it's there only while something is open). */
+async function showTools(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) return;
+  await pg.getByRole("button", { name: "Show toolbar" }).click();
+}
+/** Exit, after closing what's open (Dec 10: the toolbar takes Exit's place while something is open). */
+async function exitEditor(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done editing" }).click();
+  await pg.getByRole("button", { name: /Exit|Close/ }).first().click();
+}
+
+
+/** Opens the first empty pick (Dec 10: a new Stack opens with nothing open; its empty pick is a row to tap). */
+async function openPick(pg) {
+  if (await pg.getByRole("textbox", { name: "Item heading" }).count()) return;
+  await pg.getByText("Empty item \u2014 tap to write").first().click();
+  await pg.getByRole("textbox", { name: "Item heading" }).first().waitFor();
+}
+
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -154,6 +174,7 @@ const metaText = async (page) => {
 // A draft with three picks, taken to Finalize.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Late-night tacos in CDMX");
+await openPick(page);
 for (const [i, t] of ["Orinoco", "El Huequito", "Los Cocuyos"].entries()) {
   if (i) {
     // Return to the subheading, Return again for the next pick (create flow v4, V2).
@@ -281,6 +302,7 @@ check(
 // 9. Untouched choices: the suggested theme is what's published; a Stack that isn't about a place keeps no city.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Books I loved");
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("The Dispossessed");
 const id9 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 // Not a place title: Location offers no place hint, and Cancel keeps no city.
@@ -309,6 +331,7 @@ check("9b. A Stack that isn't about a place shows the date and its category at t
 //     heading moves by itself; Finalize › Order is gone). The new grouping survives a refresh and publishing.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Two areas");
+await showTools(page);
 await page.getByRole("button", { name: "Section", exact: true }).click();
 await page.getByRole("textbox", { name: "Section title" }).fill("Roma Norte");
 await page.getByRole("textbox", { name: "Section title" }).press("Enter");

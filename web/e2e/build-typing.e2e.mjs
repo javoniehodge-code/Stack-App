@@ -111,7 +111,7 @@ const type = async (t) => {
 };
 const draftId = () => (new URL(page.url()).pathname.match(/^\/drafts\/([0-9a-f-]{36})$/) || [])[1];
 const content = (id) => JSON.parse(sql(`select content from public.drafts where id = '${id}'`) || "null");
-const settle = () => page.getByText("Saved just now").waitFor({ timeout: 10000 }).catch(() => {});
+const settle = () => page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 }).catch(() => {});
 
 await page.goto(APP + "/new");
 await page.getByLabel("Title").waitFor();
@@ -266,7 +266,7 @@ check(
 await page.getByRole("button", { name: "Done", exact: true }).first().click().catch(() => {});
 
 // V2-9 (AC-3.1, 3.2): the selected pick is a light-cream card (--paper, Dec 3; was white) with an ink outline and offset shadow; Done is its last
-// element; the toolbar and the tags tray sit below it, outside.
+// element; the tags tray sits below it, outside; the toolbar is at the top of the screen (Dec 10), not by the pick.
 await page.getByText("AX", { exact: true }).click();
 await page.waitForTimeout(150);
 await page.getByRole("button", { name: /^Tags/ }).click();
@@ -276,7 +276,7 @@ const card = await page.evaluate(() => {
   const c = box.querySelector("[data-pick-card]");
   const cs = getComputedStyle(c);
   const r = c.getBoundingClientRect();
-  const tb = box.querySelector("[role=toolbar]").closest("[class*=__toolbar]");
+  const tb = document.querySelector("header [role=toolbar]");
   const tray = box.querySelector("[role=menu][aria-label=Tags]");
   const buttons = [...c.querySelectorAll("button")];
   const done = [...c.querySelectorAll("button")].find((b) => b.textContent.trim() === "Done");
@@ -288,13 +288,13 @@ const card = await page.evaluate(() => {
     shadow: cs.boxShadow,
     doneLast: !!done && (lastText === done || done.contains(lastText) || Math.abs(done.getBoundingClientRect().bottom - lastText.getBoundingClientRect().bottom) < 1),
     endsBelowDone: !!done && r.bottom - done.getBoundingClientRect().bottom <= 12,
-    toolbarOutside: !c.contains(tb) && tb.getBoundingClientRect().top >= r.bottom,
-    trayOutside: !!tray && !c.contains(tray) && tray.getBoundingClientRect().top >= tb.getBoundingClientRect().bottom,
+    toolbarOutside: !!tb && !box.contains(tb) && tb.getBoundingClientRect().bottom <= r.top,
+    trayOutside: !!tray && !c.contains(tray) && tray.getBoundingClientRect().top >= r.bottom,
     buttons: buttons.length,
   };
 });
 check(
-  "V2-9. The selected pick is a light-cream card (oklch(99.5% 0.01 95)), 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the toolbar and tags tray are below it, outside (AC-3.1, AC-3.2)",
+  "V2-9. The selected pick is a light-cream card (oklch(99.5% 0.01 95)), 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the tags tray is below it, outside, and the toolbar is at the top of the screen (AC-3.1, AC-3.2; Dec 10)",
   /^lab\(99\.48|^oklch\(0\.995 0\.01 95\)$/.test(card.bg) && card.border === "2px solid" && card.radius === "16px" && /4px 4px 0px/.test(card.shadow) && card.doneLast && card.endsBelowDone && card.toolbarOutside && card.trayOutside,
   JSON.stringify(card),
 );
@@ -322,21 +322,20 @@ await page.getByRole("textbox", { name: "Item subheading" }).click();
 await phoneReturn("insertLineBreak");
 await page.waitForTimeout(120);
 const pr2 = { picks: await picks(), caret: await caret() };
-await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true })));
-await page.waitForTimeout(120);
 const composing = await picks();
 await phoneReturn("insertParagraph");
 await page.waitForTimeout(120);
 const pr3 = { picks: await picks(), open: await selected() };
 check(
-  "V2-10. A phone keyboard's return (input event only) follows the same rules: heading → subheading, one new pick from the last subheading, a blank pick closes; no line break kept; Return while composing does nothing (AC-2.8, emulated)",
+  "V2-10. A phone keyboard's return (input event only) follows the same rules: heading → subheading, one new pick from the last subheading, a blank pick closes; no line break kept (AC-2.8, emulated)",
   pr1.label === "Item subheading" && dValue === "D" && pr2.picks.join("|") === "AX|B|C|D|[]" && pr2.caret.label === "Item heading" && composing.join("|") === "AX|B|C|D|[]" && pr3.picks.join("|") === "AX|B|C|D" && pr3.open === 0,
   JSON.stringify({ pr1, dValue, pr2, composing, pr3 }),
 );
 
-// V2-10b: the same input-event returns while composing (IME) are ignored everywhere a return would act: on a heading
-// with text (would move to its subheading), on the last subheading (would add a pick) and on a blank pick (would remove
-// it). Both kinds, insertParagraph and insertLineBreak: the caret stays, no pick is added or removed, no line break.
+// V2-10b: the same input-event returns while composing (IME) are ignored where there's text being composed: on a heading
+// with text (would move to its subheading). In an empty field nothing is being composed, so it's Return (owner, Dec 10:
+// an iPhone marks the first Return in a just-opened subheading as composing): on the last, empty subheading it adds a
+// pick, and on a blank pick it closes it. Both kinds, insertParagraph and insertLineBreak: the caret stays, no pick is added or removed, no line break.
 const composingReturn = (kind) =>
   page.evaluate((k) => {
     // The caret has to be in a text field (an earlier event that wrongly moved it shows up as a failure below).
@@ -369,16 +368,17 @@ await page.waitForTimeout(150);
 await press("End");
 await tryComposing("heading with text");
 await page.getByRole("textbox", { name: "Item subheading" }).click();
-await tryComposing("last subheading");
-await press("Enter");
+await composingReturn("insertLineBreak");
+await page.waitForTimeout(150);
 const blankForIme = await picks();
-await tryComposing("blank pick");
-await press("Enter");
+const blankCaret = (await caret()).label;
+await composingReturn("insertParagraph");
+await page.waitForTimeout(150);
 const afterIme = { picks: await picks(), open: await selected() };
 check(
-  "V2-10b. Input-event returns while composing (insertParagraph and insertLineBreak) do nothing on a heading, the last subheading or a blank pick: the caret stays, no pick is added or removed, no line break is kept",
-  composed.length === 6 && composed.every((c) => c.same) && blankForIme.join("|") === "AX|B|C|D|[]" && afterIme.picks.join("|") === "AX|B|C|D" && afterIme.open === 0,
-  JSON.stringify({ composed, blankForIme, afterIme }),
+  "V2-10b. Input-event returns while composing (insertParagraph and insertLineBreak) do nothing on a heading with text (caret stays, no line break); in an empty field they're Return: the last empty subheading adds a pick, a blank pick closes (Dec 10)",
+  composed.length === 2 && composed.every((c) => c.same) && blankForIme.join("|") === "AX|B|C|D|[]" && blankCaret === "Item heading" && afterIme.picks.join("|") === "AX|B|C|D" && afterIme.open === 0,
+  JSON.stringify({ composed, blankForIme, blankCaret, afterIme }),
 );
 
 // V2-10c (Dec 1, iPhone): a return that iOS reports as key 229 (not composing). In a just-opened empty field with caps
