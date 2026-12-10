@@ -138,7 +138,8 @@ const id = draftId();
 
 // V3-1 (AC-4.1)
 // Each button's label is its last line (Numbered and Tags also draw their icon as text).
-const tools = (await page.locator("[role=toolbar]").getByRole("button").allInnerTexts()).map((t) => t.trim().split("\n").at(-1).trim());
+// (Undo and Redo are icons: their names are their aria-labels.)
+const tools = await page.locator("[role=toolbar]").getByRole("button").evaluateAll((bs) => bs.map((b) => b.innerText.trim().split("\n").at(-1).trim() || b.getAttribute("aria-label")));
 const before1 = { stamp: stamp(id), writes: writes.length };
 await locationTool().click();
 await sheet.waitFor();
@@ -152,8 +153,8 @@ const open1 = {
 };
 await page.waitForTimeout(1500);
 check(
-  "V3-1. The toolbar reads Section, Numbered, Bulleted, Link, Tags, Location, Undo; Location opens Where is this Stack? with its help line, the focused City field and Cancel and Save, no Remove; opening writes nothing (AC-4.1)",
-  tools.join(",") === "Section,Numbered,Bulleted,Link,Tags,Location,Undo" && open1.help && open1.focused === "City" && open1.placeholder === "City, e.g. Mexico City" && open1.cancel && open1.save && open1.remove === 0 && stamp(id) === before1.stamp && writes.length === before1.writes,
+  "V3-1. The toolbar reads Section, Numbered, Bulleted, Link, Tags, Location, Undo, Redo; Location opens Where is this Stack? with its help line, the focused City field and Cancel and Save, no Remove; opening writes nothing (AC-4.1)",
+  tools.join(",") === "Section,Numbered,Bulleted,Link,Tags,Location,Undo,Redo" && open1.help && open1.focused === "City" && open1.placeholder === "City, e.g. Mexico City" && open1.cancel && open1.save && open1.remove === 0 && stamp(id) === before1.stamp && writes.length === before1.writes,
   JSON.stringify({ tools, open1 }),
 );
 

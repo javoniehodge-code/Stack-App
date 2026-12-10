@@ -507,8 +507,9 @@ await page.getByRole("textbox", { name: "Item heading" }).fill("Menus");
 await until(page, twoUrls, (ls) => ls[0]?.text === "Menus");
 check("13b. Once the owner removes it, it's no longer listed", !(await page.getByText(leftover).isVisible()) && !lines(twoUrls)[0]?.legacyUrls);
 
-// 14. Remove a pick (cleared, then Backspace), edit another, then the toolbar's Undo: only the removed pick comes back,
-//     in its place, and the edit stays (V2/V4: no trash, Undo is in the toolbar).
+// 14. Remove a pick (cleared, then Backspace), edit another, then the toolbar's Undo (Dec 10: one history, newest step
+//     first): the first Undo takes back the edit, the second brings the removed pick back, in its place, with its id
+//     and its words; Redo twice puts both changes back.
 const three = await seed(page, uid, {
   title: "Undo",
   sections: [{ label: "", lines: ["A", "B", "C"].map((t) => ({ id: sql("select gen_random_uuid()"), text: t, link: null, format: "num" })) }],
@@ -523,12 +524,17 @@ await page.getByRole("button", { name: "Done", exact: true }).click();
 await page.getByText("C", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("C edited");
 await page.getByRole("button", { name: "Undo", exact: true }).click();
-await until(page, three, (ls) => ls.length === 3 && ls[2].text === "C edited");
+await page.getByRole("button", { name: "Undo", exact: true }).click();
+await until(page, three, (ls) => ls.length === 3 && ls[2].text === "C");
 const after14 = lines(three);
+await page.getByRole("button", { name: "Redo", exact: true }).click();
+await page.getByRole("button", { name: "Redo", exact: true }).click();
+await until(page, three, (ls) => ls.length === 2 && ls[1].text === "C edited");
+const redone14 = lines(three);
 check(
-  "14a. Remove a pick → edit another pick → Undo: the removed pick is back in its place with its id, and the edit is kept",
-  after14.map((l) => l.text).join() === "A,,C edited" && after14.map((l) => l.id).join() === ids14.join(),
-  after14.map((l) => l.text).join(),
+  "14a. Remove a pick → edit another pick → Undo twice: the edit is taken back, then the removed pick is back in its place with its id and its words; Redo twice puts both back",
+  after14.map((l) => l.text).join() === "A,B,C" && after14.map((l) => l.id).join() === ids14.join() && redone14.map((l) => l.text).join() === "A,C edited",
+  JSON.stringify({ after: after14.map((l) => l.text), redone: redone14.map((l) => l.text) }),
 );
 
 // 14b. The same for a removed section title (cleared, then Backspace).
@@ -547,9 +553,10 @@ await page.getByRole("button", { name: "Done", exact: true }).first().click().ca
 await page.getByText("First", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("First edited");
 await page.getByRole("button", { name: "Undo", exact: true }).click();
+await page.getByRole("button", { name: "Undo", exact: true }).click();
 const secsOf = () => JSON.parse(sql(`select content->'sections' from public.drafts where id = '${headed}'`) || "[]").map((x) => `${x.label}:${x.lines.map((l) => l.text).join("+")}`).join(" | ");
-for (let i = 0; i < 60 && secsOf() !== ":First edited | Area 2:Second"; i++) await page.waitForTimeout(250);
-check("14b. Remove a section title → edit a pick → Undo: the title is back over its pick, and the edit is kept", secsOf() === ":First edited | Area 2:Second", secsOf());
+for (let i = 0; i < 60 && secsOf() !== ":First | Area 2:Second"; i++) await page.waitForTimeout(250);
+check("14b. Remove a section title → edit a pick → Undo twice: the edit is taken back, then the title is back over its pick", secsOf() === ":First | Area 2:Second", secsOf());
 
 // 15. A full web address written into a pick's text becomes one of its links: once something follows it, or when
 //     leaving the text. A plain name like "fuunji.jp" stays text (check 12). Past 2 links it stays in the text and

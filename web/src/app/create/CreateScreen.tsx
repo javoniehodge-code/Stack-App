@@ -76,9 +76,66 @@ type Work = {
 };
 type Sel = { kind: "line" | "sec"; id: string } | null;
 /** Where a removed pick was, so Undo can put it back there. */
-type LineSpot = { secId: string; si: number; prevId: string | null; nextId: string | null };
+/** One step for Undo or Redo: the Build content as it was, and what was open and where the caret was. */
+type Snap = {
+  content: { title: string; description: string; sections: Sec[] };
+  sel: Sel;
+  focus: { fid: string; at: number | null } | null;
+  /** A typing step: its field's key, and whether the typing left the field empty. */
+  typing?: string;
+  emptied?: boolean;
+};
+/** The editing session's history: steps to undo and to redo; the typing burst in progress (its field, the time of its
+ *  last keystroke, whether that left the field empty); and the state last recorded from (to record a change once). */
+type History = {
+  past: Snap[];
+  future: Snap[];
+  burst: { key: string; at: number; empty: boolean } | null;
+  from: Work | null;
+  /** Each field's latest words, not counting the steps of deleting them (each shorter and the start of the one before):
+   *  what a cleared and deleted pick or heading comes back with. */
+  kept: Map<string, string>;
+};
+const MAX_UNDO = 30;
+const contentKey = (c: { title: string; description: string; sections: Sec[] }) => JSON.stringify([c.title, c.description, c.sections]);
+
+/**
+ * What kind of step a change to the Stack is, for Undo: none (only Finalize's choices changed), typing in one field
+ * (`key` names it: "title", "desc", "{section id}:label", "{pick id}:text" or "{pick id}:sub"; `empty` when it's left
+ * empty), or anything else, one action (with the picks and sections it removed).
+ */
+function stepKind(a: Work, b: Work): { typing: true; key: string; empty: boolean; from: string; to: string } | { typing: false; removed: string[] } | null {
+  if (a.title === b.title && a.description === b.description && a.sections === b.sections) return null;
+  const textOnly = a.sections.length === b.sections.length && a.sections.every((x, i) => {
+    const y = b.sections[i];
+    return x.id === y.id && x.headed === y.headed && x.lines.length === y.lines.length &&
+      x.lines.every((l, j) => {
+        const m = y.lines[j];
+        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && JSON.stringify(l.links) === JSON.stringify(m.links);
+      });
+  });
+  if (textOnly) {
+    const changed: { key: string; from: string; to: string }[] = [];
+    if (a.title !== b.title) changed.push({ key: "title", from: a.title, to: b.title });
+    if (a.description !== b.description) changed.push({ key: "desc", from: a.description, to: b.description });
+    a.sections.forEach((x, i) => {
+      const y = b.sections[i];
+      if (x.label !== y.label) changed.push({ key: `${x.id}:label`, from: x.label, to: y.label });
+      x.lines.forEach((l, j) => {
+        const m = y.lines[j];
+        if (l.text !== m.text) changed.push({ key: `${l.id}:text`, from: l.text, to: m.text });
+        if (l.sub !== m.sub) changed.push({ key: `${l.id}:sub`, from: l.sub, to: m.sub });
+      });
+    });
+    if (!changed.length) return null;
+    if (changed.length === 1) return { typing: true, ...changed[0], empty: !changed[0].to.trim() };
+  }
+  const after = new Set(b.sections.flatMap((x) => [x.headed ? x.id : "", ...x.lines.map((l) => l.id)]));
+  const removed = a.sections.flatMap((x) => [x.headed ? x.id : "", ...x.lines.map((l) => l.id)]).filter((id) => id && !after.has(id));
+  return { typing: false, removed };
+}
+
 /** The last thing removed on Build, for the toolbar's Undo (Q3, agreed Nov 29): a pick, or a section heading. */
-type Removal = { kind: "line"; line: Line; at: LineSpot } | { kind: "heading"; head: { id: string; label: string }; lineIds: string[]; si: number };
 /** Return, from a key press or from a phone keyboard's input event, but not while composing (IME). */
 const isReturnKey = (e: React.KeyboardEvent) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229;
 /** A return that arrived as an input event (phone keyboards): "return" to act on it, "composing" (IME) to ignore it
@@ -318,48 +375,12 @@ const leftoverUrls = (l: Line) => (l.legacyUrls?.length ? textLinks(l.text).link
  * Undo for a deleted pick: puts back just that pick, after the pick that was above it (or before the one that was
  * below it, or in its section), into the stack as it is now, so edits made since are kept.
  */
-function restoreLine(w: Work, line: Line, at: LineSpot): Work {
-  if (w.sections.some((sec) => sec.lines.some((l) => l.id === line.id))) return w;
-  const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
-  const find = (id: string | null) => {
-    if (!id) return null;
-    for (const sec of secs) {
-      const k = sec.lines.findIndex((l) => l.id === id);
-      if (k >= 0) return { sec, k };
-    }
-    return null;
-  };
-  const prev = find(at.prevId);
-  const next = prev ? null : find(at.nextId);
-  if (prev) prev.sec.lines.splice(prev.k + 1, 0, line);
-  else if (next) next.sec.lines.splice(next.k, 0, line);
-  else {
-    const sec = secs.find((x) => x.id === at.secId) ?? secs[Math.min(at.si, secs.length - 1)];
-    if (at.prevId) sec.lines.push(line);
-    else sec.lines.unshift(line);
-  }
-  return { ...w, sections: secs };
-}
 
 /**
  * Undo for a removed section title: puts back just the title. The picks that joined the section above get it
  * back, from the first of them still there to the end of that section (picks added among them since go with them);
  * other edits are kept.
  */
-function restoreHeading(w: Work, head: { id: string; label: string }, lineIds: string[], si: number): Work {
-  const own = w.sections.findIndex((x) => x.id === head.id);
-  if (own >= 0) return w.sections[own].headed ? w : { ...w, sections: w.sections.map((x, k) => (k === own ? { ...x, headed: true, label: head.label } : x)) };
-  const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
-  for (let k = 0; k < secs.length; k++) {
-    const at = secs[k].lines.findIndex((l) => lineIds.includes(l.id));
-    if (at >= 0) {
-      secs.splice(k + 1, 0, { id: head.id, headed: true, label: head.label, lines: secs[k].lines.splice(at) });
-      return { ...w, sections: secs };
-    }
-  }
-  secs.splice(Math.min(si, secs.length), 0, { id: head.id, headed: true, label: head.label, lines: [] });
-  return { ...w, sections: secs };
-}
 
 /** A drag in progress (V4): the row being dragged (a pick or a section heading), its place and the place it would
  *  land among the rows (picks and headings, top to bottom), how far it has moved, and every row's place and height
@@ -739,10 +760,6 @@ export default function CreateScreen({
   const [toolsOpen, setToolsOpen] = useState(false);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
-  const [lastRemoval, setLastRemoval] = useState<Removal | null>(null);
-  // Each section heading's name for Undo after clearing it and pressing Backspace: the name it had when it was opened
-  // or last finished (Done, or the caret leaving it), updated by typing or replacing but not by the steps of deleting.
-  const lastLabel = useRef(new Map<string, string>());
   const [ownTag, setOwnTag] = useState("");
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
@@ -776,6 +793,11 @@ export default function CreateScreen({
   const [edited, setEdited] = useState(!!(target && initial.id));
   // Edit mode (V8): the live Stack changed since this edit began (another device), for the title being published.
   const [conflict, setConflict] = useState<string | null>(null);
+  // The selection now, for Undo's steps (they're recorded from inside a state update).
+  const selRef = useRef<Sel>(null);
+  useEffect(() => {
+    selRef.current = sel;
+  }, [sel]);
   const selLine = sel?.kind === "line" ? (work.sections.flatMap((sec) => sec.lines).find((l) => l.id === sel.id) ?? null) : null;
 
   // The draft's id. The app makes it before the first save, and every save is an upsert on it, so a save that's
@@ -929,8 +951,174 @@ export default function CreateScreen({
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  const edit = (fn: (w: Work) => Work) => {
-    setWork(fn);
+  // ── Undo and Redo (owner, Dec 10) ──
+  // Up to 30 steps of the Build content (title, description, picks and sections; not Finalize's choices), for this
+  // editing session only. Every change to the content goes through edit(), which works out what kind it was: typing in
+  // one field (grouped into a burst until a 1 s pause, another field or any other change) or one completed action
+  // (add, delete or move a pick or section, list type, a link, a tag). Each step keeps the content before it and where
+  // the caret was, so Undo puts both back. A new change after Undo clears Redo. Undo and Redo save like any edit;
+  // saving itself never touches the history.
+  const hist = useRef<History>({ past: [], future: [], burst: null, from: null, kept: new Map() });
+  const [histSize, setHistSize] = useState({ undo: 0, redo: 0 });
+  // (Steps are recorded inside a state update, so the buttons are updated just after it.)
+  const histChanged = () => queueMicrotask(() => setHistSize({ undo: hist.current.past.length, redo: hist.current.future.length }));
+  /** Where the caret is now, for a step. */
+  const caretNow = (): Snap["focus"] => {
+    const el = document.activeElement;
+    const fid = el?.getAttribute?.("data-fid");
+    if (!fid) return null;
+    return { fid, at: el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement ? (el.selectionStart ?? null) : null };
+  };
+  const snapOf = (w: Work): Snap => ({ content: { title: w.title, description: w.description, sections: w.sections }, sel: selRef.current, focus: caretNow() });
+  /** Records the change from `before` to `after` (called from edit's state update; safe to call twice for the same one). */
+  function note(before: Work, after: Work) {
+    const h = hist.current;
+    if (h.from === before) return;
+    h.from = before;
+    const step = stepKind(before, after);
+    if (!step) return;
+    const now = Date.now();
+    if (step.typing) {
+      const trimming = step.to.length < step.from.length && step.from.startsWith(step.to);
+      if (!h.kept.has(step.key) && step.from.trim()) h.kept.set(step.key, step.from);
+      if (step.to.trim() && !trimming) h.kept.set(step.key, step.to);
+      // The same field within a second of the last keystroke: still the same step.
+      if (h.burst && h.burst.key === step.key && now - h.burst.at < 1000) {
+        h.burst = { ...h.burst, at: now, empty: step.empty };
+        const top = h.past.at(-1);
+        if (top?.typing === step.key) top.emptied = step.empty;
+        return;
+      }
+      push({ ...snapOf(before), typing: step.key, emptied: step.empty });
+      h.burst = { key: step.key, at: now, empty: step.empty };
+      return;
+    }
+    // Clearing a pick or heading (its fields, one after another) and then deleting it with Backspace is one step: Undo
+    // brings it back with its words. The clearing steps of what was removed fold into the delete.
+    h.burst = null;
+    let earliest: Snap | undefined;
+    while (h.past.length) {
+      const top = h.past.at(-1)!;
+      if (!top.typing || !top.emptied || !step.removed.includes(top.typing.split(":")[0])) break;
+      earliest = h.past.pop();
+    }
+    push(earliest ? { ...withKept(earliest, step.removed), typing: undefined, emptied: undefined } : snapOf(before));
+  }
+  /** A step with the removed picks' and headings' fields set to their latest words (see `kept`). */
+  function withKept(snap: Snap, removed: string[]): Snap {
+    const kept = hist.current.kept;
+    const word = (id: string, f: string, v: string) => (removed.includes(id) ? (kept.get(`${id}:${f}`) ?? v) : v);
+    const sections = snap.content.sections.map((x) => ({
+      ...x,
+      label: word(x.id, "label", x.label),
+      lines: x.lines.map((l) => ({ ...l, text: word(l.id, "text", l.text), sub: word(l.id, "sub", l.sub) })),
+    }));
+    return { ...snap, content: { ...snap.content, sections } };
+  }
+  function push(snap: Snap) {
+    const h = hist.current;
+    h.past.push(snap);
+    if (h.past.length > MAX_UNDO) h.past.shift();
+    h.future = [];
+    histChanged();
+  }
+  /** Puts a step's content back (saved like any edit, not recorded) and opens what it had open, caret where it was. */
+  function restore(snap: Snap) {
+    edit((w) => ({ ...w, ...snap.content }), false);
+    setSel(snap.sel);
+    if (!snap.sel) setToolsOpen(true);
+    setTagFor(null);
+    const fid = snap.focus?.fid ?? (snap.sel ? snap.sel.id : null);
+    focusId.current = fid;
+    focusAt.current = snap.focus?.at ?? null;
+  }
+  // For the toast's Undo and the keyboard, which hold on to them: the latest undo and redo.
+  const undoRef = useRef(() => {});
+  const redoRef = useRef(() => {});
+  useEffect(() => {
+    undoRef.current = undo;
+    redoRef.current = redo;
+  });
+  /** The next step from `list` that changes something (one can match the screen: an empty pick tidied away since). */
+  function nextStep(list: Snap[]) {
+    const now = contentKey(work);
+    let snap = list.pop();
+    while (snap && contentKey(snap.content) === now) snap = list.pop();
+    return snap;
+  }
+  function undo() {
+    const h = hist.current;
+    const snap = nextStep(h.past);
+    if (!snap) return histChanged();
+    h.future.push(snapOf(work));
+    h.burst = null;
+    histChanged();
+    restore(snap);
+  }
+  function redo() {
+    const h = hist.current;
+    const snap = nextStep(h.future);
+    if (!snap) return histChanged();
+    h.past.push(snapOf(work));
+    h.burst = null;
+    histChanged();
+    restore(snap);
+  }
+
+  // Leaving a field ends its typing burst, even when nothing is typed where the caret goes next (owner, Dec 10): typing
+  // in it again, however soon, is a new step. And a field left with words in it: those are the words a later
+  // clear-and-delete brings back (a finished rename counts, even one made by deleting words).
+  useEffect(() => {
+    const onOut = (e: FocusEvent) => {
+      const el = e.target as HTMLTextAreaElement;
+      const fid = el?.getAttribute?.("data-fid");
+      if (!fid) return;
+      hist.current.burst = null;
+      if (!el.value?.trim()) return;
+      const label = el.getAttribute("aria-label");
+      const key = label === "Section title" ? `${fid}:label` : label === "Item heading" ? `${fid}:text` : label === "Item subheading" ? `${fid.replace(/-sub$/, "")}:sub` : null;
+      if (key) hist.current.kept.set(key, oneLine(el.value));
+    };
+    document.addEventListener("focusout", onOut, true);
+    return () => document.removeEventListener("focusout", onOut, true);
+  }, []);
+
+  // Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z and Ctrl+Y redo, on Build, text fields included: one history, not the browser's own
+  // (whose undo, and the phone's shake-to-undo, are turned into ours too). Not in a sheet, whose fields keep their own.
+  useEffect(() => {
+    if (step !== "build") return;
+    const inSheet = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.("[role=dialog]");
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || inSheet(e.target)) return;
+      const k = e.key.toLowerCase();
+      if (k === "z") {
+        e.preventDefault();
+        (e.shiftKey ? redoRef : undoRef).current();
+      } else if (k === "y" && e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        redoRef.current();
+      }
+    };
+    const onBefore = (e: InputEvent) => {
+      if ((e.inputType !== "historyUndo" && e.inputType !== "historyRedo") || inSheet(e.target)) return;
+      e.preventDefault();
+      (e.inputType === "historyUndo" ? undoRef : redoRef).current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("beforeinput", onBefore, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("beforeinput", onBefore, true);
+    };
+  }, [step]);
+
+  /** A change to the Stack: saved, and (unless `record` is false: Undo and Redo themselves) a step for Undo. */
+  const edit = (fn: (w: Work) => Work, record = true) => {
+    setWork((w) => {
+      const n = fn(w);
+      if (record) note(w, n);
+      return n;
+    });
     version.current++;
     dirty.current = true;
     if (target) setEdited(true);
@@ -958,6 +1146,8 @@ export default function CreateScreen({
   // Focus the field that was just added or selected, with the cursor at the end.
   // A new Stack (or a draft with nothing in it yet) opens with the caret in the title.
   const focusId = useRef<string | null>(opening.fresh ? "title" : null);
+  /** Where in that field the caret goes (Undo and Redo put it back where it was); null: at the end. */
+  const focusAt = useRef<number | null>(null);
   /** When a pick last acted on a key-229 Return, so the same press's own Enter, if one follows, is ignored. */
   const lastReturn = useRef(0);
   useEffect(() => {
@@ -966,9 +1156,13 @@ export default function CreateScreen({
     const el = document.querySelector<HTMLElement>(`[data-fid="${id}"]`);
     if (!el) return;
     focusId.current = null;
+    const at = focusAt.current;
+    focusAt.current = null;
     focusField(el);
-    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.setSelectionRange(el.value.length, el.value.length);
-    else caretEnd(el);
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      const p = at === null ? el.value.length : Math.min(at, el.value.length);
+      el.setSelectionRange(p, p);
+    } else caretEnd(el);
   });
 
   const mapLineIn = (w: Work, id: string, fn: (l: Line) => Line): Work => ({ ...w, sections: w.sections.map((sec) => ({ ...sec, lines: sec.lines.map((l) => (l.id === id ? fn(l) : l)) })) });
@@ -1052,7 +1246,7 @@ export default function CreateScreen({
       const mid = mapLineIn(w, line.id, (x) => ({ ...x, format: type }));
       const [next, n] = reflow(mid, si, li, type);
       edit(() => next);
-      return reflowToast(mid, n, type, line.id);
+      return reflowToast(n, type);
     }
     if (sel?.kind === "sec") {
       // A heading with nothing typed in it turns back into a pick in its place (owner, Dec 10): Section then Numbered
@@ -1100,14 +1294,12 @@ export default function CreateScreen({
   }
 
   /** Says the picks above were switched, with Undo to put them back. */
-  function reflowToast(before: Work, n: number, type: ListFormat, focus: string | null) {
+  function reflowToast(n: number, type: ListFormat) {
     if (!n) return;
     toast(`Switched ${n} ${n === 1 ? "item" : "items"} above to ${type === "num" ? "numbered" : "bullets"}`, {
       label: "Undo",
-      run: () => {
-        if (focus) focusId.current = focus;
-        edit(() => before);
-      },
+      // The same history as the toolbar's Undo: the switch was one step.
+      run: () => undoRef.current(),
     });
   }
 
@@ -1155,14 +1347,6 @@ export default function CreateScreen({
     addLine(secId, l.id, l.format);
   }
 
-  /** Where a pick is, for Undo. */
-  function spotOf(id: string): LineSpot | null {
-    const si = work.sections.findIndex((sec) => sec.lines.some((x) => x.id === id));
-    if (si < 0) return null;
-    const lines = work.sections[si].lines;
-    const i = lines.findIndex((x) => x.id === id);
-    return { secId: work.sections[si].id, si, prevId: lines[i - 1]?.id ?? null, nextId: lines[i + 1]?.id ?? null };
-  }
 
   /** The caret after something above it went: the end of this pick (its subheading if it has one), or the description. */
   function caretAfterRemoval(prev: Line | undefined) {
@@ -1175,11 +1359,9 @@ export default function CreateScreen({
 
   /** Backspace on an empty pick: it goes, and the caret moves to the end of the pick above (or the description). */
   function backspaceLine(l: Line) {
-    const at = spotOf(l.id);
-    if (!at) return;
+    if (!work.sections.some((sec) => sec.lines.some((x) => x.id === l.id))) return;
     const flat = work.sections.flatMap((sec) => sec.lines);
     const prev = flat[flat.findIndex((x) => x.id === l.id) - 1];
-    setLastRemoval({ kind: "line", line: l, at });
     if (tagFor === l.id) setTagFor(null);
     edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) })) }));
     caretAfterRemoval(prev);
@@ -1190,23 +1372,10 @@ export default function CreateScreen({
     const si = work.sections.findIndex((x) => x.id === sec.id);
     if (si < 0) return;
     const prev = work.sections.slice(0, si).flatMap((x) => x.lines).at(-1);
-    setLastRemoval({ kind: "heading", head: { id: sec.id, label: lastLabel.current.get(sec.id) ?? sec.label }, lineIds: sec.lines.map((l) => l.id), si });
     edit((w) => mergeHeading(w, sec.id));
     caretAfterRemoval(prev);
   }
 
-  /** The toolbar's Undo: brings back the last pick or section heading removed, where it was. */
-  function undoRemoval() {
-    const r = lastRemoval;
-    if (!r) return;
-    setLastRemoval(null);
-    if (r.kind === "line") {
-      edit((w) => restoreLine(w, r.line, r.at));
-      return goToLine(r.line.id);
-    }
-    edit((w) => restoreHeading(w, r.head, r.lineIds, r.si));
-    select({ kind: "sec", id: r.head.id });
-  }
 
   /**
    * Tapping the title, the description or empty space closes what's open and the toolbar (Dec 10 handoff § 1), even
@@ -2264,13 +2433,33 @@ export default function CreateScreen({
           <span className={s.toolLabel}>Location</span>
         </button>
         <span className={s.toolDivider} />
-        {/* Brings back the last pick or section heading removed (Q3, agreed Nov 29); greyed out with nothing to undo. */}
-        <button className={s.tool} disabled={!lastRemoval} onMouseDown={keep} onClick={undoRemoval} title={lastRemoval?.kind === "heading" ? "Bring back the section heading" : lastRemoval ? "Bring back the removed item" : "Nothing to undo"}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {/* Undo and Redo (owner, Dec 10): compact, solid pink when there's a step to take, a faded outline (and
+            announced as unavailable) when not. Ctrl/⌘+Z, Ctrl/⌘+Shift+Z and Ctrl+Y do the same. */}
+        <button
+          className={s.toolHist}
+          aria-label="Undo"
+          aria-disabled={!histSize.undo || undefined}
+          title={histSize.undo ? "Undo" : "Nothing to undo"}
+          onMouseDown={keep}
+          onClick={undo}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M9 14L4 9l5-5" />
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </svg>
-          <span className={s.toolLabel}>Undo</span>
+        </button>
+        <button
+          className={s.toolHist}
+          aria-label="Redo"
+          aria-disabled={!histSize.redo || undefined}
+          title={histSize.redo ? "Redo" : "Nothing to redo"}
+          onMouseDown={keep}
+          onClick={redo}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M15 14l5-5-5-5" />
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </svg>
         </button>
       </div>
       <button className={s.toolDone} onMouseDown={keep} onClick={closeTools} aria-label="Done editing" title="Done">
@@ -2612,21 +2801,10 @@ export default function CreateScreen({
                                   const r = returnInput(e);
                                   if (r) return void (r === "return" && enterSec(sec));
                                   const v = oneLine(e.target.value);
-                                  // Remember the latest name, but not the steps of deleting it (each one shorter and the start of the
-                                  // one before), so Undo after clearing brings back the name as it was, even a shorter replacement.
-                                  const trimming = v.length < sec.label.length && sec.label.startsWith(v);
-                                  if (v.trim() && !trimming) lastLabel.current.set(sec.id, v);
                                   edit((w) => ({ ...w, sections: w.sections.map((x) => (x.id === sec.id ? { ...x, label: v } : x)) }));
                                 }}
                                 onFocus={() => {
-                                  // The name as it is now, opening it, is what Undo brings back if it's cleared this time.
-                                  if (sec.label.trim()) lastLabel.current.set(sec.id, sec.label);
                                   if (!secSel) select({ kind: "sec", id: sec.id });
-                                }}
-                                onBlur={(e) => {
-                                  // A finished rename (even one made by deleting words) becomes the name Undo remembers.
-                                  const v = oneLine(e.currentTarget.value);
-                                  if (v.trim()) lastLabel.current.set(sec.id, v);
                                 }}
                                 onKeyDown={(e) => {
                                   // Alt+↑ / Alt+↓: the heading moves by itself, one pick at a time (V4).

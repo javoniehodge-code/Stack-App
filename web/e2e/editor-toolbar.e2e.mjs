@@ -143,11 +143,13 @@ e2.look = await toolbar.evaluate((row) => {
     // Every button wholly inside the bar at 375 wide (nothing scrolled out of sight).
     // and each label within its button.
     labelsFit: [...bar.querySelectorAll("[class*=toolLabel]")].every((l) => l.scrollWidth <= l.closest("button").clientWidth),
+    over: row.scrollWidth - row.clientWidth,
+    widths: [...row.children].map((c) => Math.round(c.getBoundingClientRect().width)),
     allShown: (() => {
       const rr = row.getBoundingClientRect();
       return row.scrollWidth <= row.clientWidth + 1 && [...row.querySelectorAll("button")].every((b) => b.getBoundingClientRect().right <= rr.right + 0.5 && b.getBoundingClientRect().left >= rr.left - 0.5);
     })(),
-    labels: [...bar.querySelectorAll("button")].map((b) => (b.getAttribute("aria-label") === "Done editing" ? "Done" : b.innerText.trim().split("\n").at(-1).trim())),
+    labels: [...bar.querySelectorAll("button")].map((b) => (b.getAttribute("aria-label") === "Done editing" ? "Done" : b.innerText.trim().split("\n").at(-1).trim() || b.getAttribute("aria-label"))),
     label: getComputedStyle(bar.querySelector("[class*=toolLabel]")).fontSize + "/" + getComputedStyle(bar.querySelector("[class*=toolLabel]")).fontWeight,
   };
 });
@@ -165,9 +167,9 @@ await page.getByRole("button", { name: "Add item" }).click();
 await blankTap();
 e2.blank = await topRow();
 check(
-  "E-2. Opening a pick puts the toolbar (2px ink border, 18px corners, 3px ink shadow; 9px/700 labels; Section, Numbered, Bulleted, Link, Tags, Location, Undo, Done, all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
+  "E-2. Opening a pick puts the toolbar (2px ink border, 18px corners, 3px ink shadow; 9px/700 labels; Section, Numbered, Bulleted, Link, Tags, Location, Undo, Redo, Done, all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
   openOk(e2.opened) && e2.opened.open === 1 && e2.look.border === "2px solid" && e2.look.radius === "18px" && /3px 3px 0px/.test(e2.look.shadow) && e2.look.inHeader && e2.look.allShown && e2.look.labelsFit &&
-    e2.look.labels.join("|") === "Section|Numbered|Bulleted|Link|Tags|Location|Undo|Done" && e2.look.label === "9px/700" &&
+    e2.look.labels.join("|") === "Section|Numbered|Bulleted|Link|Tags|Location|Undo|Redo|Done" && e2.look.label === "9px/700" &&
     closedOk(e2.title) && e2.titleRowGone && closedOk(e2.desc) && closedOk(e2.blank),
   JSON.stringify(e2),
 );
