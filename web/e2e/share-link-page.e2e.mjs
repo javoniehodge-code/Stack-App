@@ -1,6 +1,6 @@
 // The link page (docs/party-mode-build-plan.md › Task 25b, PR 2; checks S-7, S-8, S-8b, S-9, S-14, S-16, S-17, S-19 to
 // S-21, S-23 to S-26): what someone who isn't signed in sees at a Stack's link (Dec 6 sharing handoff § 5,
-// project/party-mode/sharing-dec6): the Stack fully expanded with link arrows and the activity row (💬 ♡ 🔖 ↻ with
+// project/party-mode/sharing-dec6): the Stack fully expanded with link chips (Dec 10; round ↗ before) and the activity row (💬 ♡ 🔖 ↻ with
 // counts; signed out, no comments, and each part asks to sign in, owner Dec 8), then "Save these picks to your bucket
 // list" (sign in, then choosing picks) and "made with stack."; signed in, the normal Stack page.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -128,7 +128,15 @@ await shot(out, "s7-link-page");
   r.band = /🍸\s*4 picks/.test(text) && text.includes("2d");
   r.author = text.includes("Renata Díaz") && text.includes(`@${handle}`) && (await out.getByRole("button", { name: /^Follow/ }).count()) === 0;
   r.picks = ["Licorería Limantour", "Departamento", "Baltra Bar", "Salón Cielito Lindo"].every((t) => text.includes(t)) && ["Must-do", "Late night", "Walk-in", "Cash only"].every((t) => text.includes(t));
+  // Links are chips under the pick's note, as on the feed (owner, Dec 10): the domain with the link icon, no round ↗.
   r.arrows = await out.locator('a[target="_blank"][rel="nofollow noopener noreferrer ugc"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  r.chips = await out.locator('main a[target="_blank"][class*=mLink]').evaluateAll((as) =>
+    as.map((a) => {
+      const cs = getComputedStyle(a);
+      return [a.innerText.trim(), cs.borderTopLeftRadius === "999px" && Math.round(a.getBoundingClientRect().width) > 40 && !!a.querySelector("svg") && !a.closest("[class*=mSub]")];
+    }),
+  );
+  r.noArrow = (await out.locator("[class*=mArrow]").count()) === 0;
   // The activity row (owner, Dec 8): 💬 ♡ 🔖 ↻ with their counts, and no comments on the page.
   r.row = (await out.locator("[class*=activity]").innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim();
   r.noComments = !text.includes("Baltra Bar is no joke") && (await out.getByRole("textbox").count()) === 0;
@@ -142,8 +150,8 @@ await shot(out, "s7-link-page");
   r.noAppBits = (await out.getByRole("button", { name: "Share", exact: true }).count()) === 0 && (await out.locator("nav[aria-label=Main]").count()) === 0;
   await shot(out, "s7-link-page-row");
   check(
-    "S-7. Signed out, the link shows the link page: the band (🍸 4 picks, 2d), the author without Follow, every pick with its tags, an arrow (new tab, nofollow noopener noreferrer ugc) on each pick with a link, the activity row (💬 2 ♡ 0 🔖 0 ↻ 0) and no comments, the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
-    r.band && r.author && r.picks && r.arrows.join("|") === "https://limantour.com.mx|https://departamento.mx/reservas" && r.row === "💬 2 ♡ 0 🔖 0 ↻ 0" && r.noComments && r.cta && r.ctaStyled && r.made && r.noAppBits,
+    "S-7. Signed out, the link shows the link page: the band (🍸 4 picks, 2d), the author without Follow, every pick with its tags, each link as a chip with its domain (new tab, nofollow noopener noreferrer ugc) on each pick with a link, the activity row (💬 2 ♡ 0 🔖 0 ↻ 0) and no comments, the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
+    r.band && r.author && r.picks && r.arrows.join("|") === "https://limantour.com.mx|https://departamento.mx/reservas" && r.chips.map((c) => c[0]).join("|") === "limantour.com.mx|departamento.mx" && r.chips.every((c) => c[1]) && r.noArrow && r.row === "💬 2 ♡ 0 🔖 0 ↻ 0" && r.noComments && r.cta && r.ctaStyled && r.made && r.noAppBits,
     JSON.stringify(r),
   );
 }

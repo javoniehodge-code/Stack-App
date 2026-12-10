@@ -15,7 +15,7 @@ import s from "./LinkPage.module.css";
 /**
  * The link page (Dec 6 sharing handoff § 5, screens 04–06): what someone who isn't signed in sees at a Stack's link.
  * The Stack fully expanded on its theme: one card with the header band, the author, every pick with its tags and link
- * arrow, and at its end the activity row (💬 ♡ 🔖 ↻ with their counts). Signed out, nothing more is shown (owner, Dec 8):
+ * chips, and at its end the activity row (💬 ♡ 🔖 ↻ with their counts). Signed out, nothing more is shown (owner, Dec 8):
  * no comments, and tapping the row asks to sign in or create an account, then shows the Stack page (with its comments,
  * from 💬). Under it, "Save these picks to your bucket list" asks the
  * visitor to sign in, then opens the Stack choosing picks (owner, Dec 6); then "made with stack.". Signed in, the same
@@ -75,7 +75,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
               preview, which stays put. */}
           <CardIntro stack={stack} heading authorHref={preview ? undefined : profilePath(stack.author.handle)} />
-          <CardPicks lines={lines} arrows />
+          <CardPicks lines={lines} links />
         </div>
         <div className={s.activity}>
           <button type="button" className={cards.barItem} onClick={seeComments} aria-label={comments ? plural(comments, "comment") : "Comments"} tabIndex={preview ? -1 : undefined}>

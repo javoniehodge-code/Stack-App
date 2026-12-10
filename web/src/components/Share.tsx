@@ -293,7 +293,7 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
 }
 
 /** The long card the images are cut from, laid out off screen at the images' content width (329 px): the author,
- *  title and description, then every pick with all its tags and no link arrows. */
+ *  title and description, then every pick with all its tags and no links. */
 function ShareCardMeasure({ ref, stack, lines }: { ref: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[] }) {
   return (
     <div ref={ref} className={sc.measure} aria-hidden data-share-measure>

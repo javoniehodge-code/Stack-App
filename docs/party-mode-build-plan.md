@@ -353,6 +353,8 @@ Release: the migration goes to production first, after a read-only check of prod
 
 **Feed card height (owner, Dec 10; branch `feed-card-280b`).** Feed cards stop at 280 px instead of 515 px; nothing else changes (Finalize's preview keeps 515 px; #135 was reverted in #136 for also changing that). `feed-actions` 8/8 (FA-3 at 280 px, fails on the earlier code), `cards` 21/21, `finalize-preview` 12/12, `settings-panels` 14/14; screenshots show links unchanged.
 
+**Link page links as chips (owner, Dec 10; branch `link-page-chips`).** Signed out, the link page shows each pick's links as chips under its note (the domain with the link icon, as on the feed and the Stack page), not the round ↗. Check S-7 (updated): the chips read limantour.com.mx and departamento.mx, open in a new tab with nofollow noopener noreferrer ugc, and there is no ↗. Share images still show no links.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.
@@ -411,7 +413,7 @@ PR 1, share images and the Images tab (branch `share-images`):
 - **Review fix (Dec 6).** The author's name is cut with "…" by the browser, but the canvas drew all of its letters, including the hidden ones, over the gap and the username. Text in a box that hides its overflow is now drawn only where it shows, ending with "…" where the browser puts one. New S-13 (a 50-character display name beside a 30-character username, checked in the preview and the saved PNG) failed on the earlier code (name letters in the gap and over the username) and passes now. `share-images` 9/9 twice; `published` 9/9, `stack-page` 9/9.
 
 PR 2, the link page (signed out):
-- S-7. The link page shows every pick with its arrow, comments collapsed at the end, then the bucket-list button and "made with stack."
+- S-7. The link page shows every pick with its link chips (Dec 10; was its arrow), comments collapsed at the end, then the bucket-list button and "made with stack."
 - S-8. Signed out, the bucket-list button asks the visitor to sign in or create a free account ("Sign in or create a free account to save these picks to your bucket list.", owner, Dec 6: the handoff's "Sign in to…" read as existing accounts only), then opens the Stack choosing picks; a new account works the same.
 - S-9. Signed in, opening the same link shows the normal Stack page, not the link page.
 - S-8b. Back from a Google sign-in started by that button, the Stack page opens choosing picks too.

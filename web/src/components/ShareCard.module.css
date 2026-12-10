@@ -220,29 +220,26 @@
 .mTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
 .mTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
 
-/* The link page's link arrow: a 30 px white circle at the pick's top right; the pick's text keeps 44 px clear of it. */
-.mLine {
-  position: relative;
-}
-
-.mLine[data-linked] .mBody {
-  padding-right: 44px;
-}
-
-.mArrow {
-  position: absolute;
-  top: 10px;
-  right: 4px;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: oklch(100% 0 0);
-  border: 1.5px solid var(--pm-ink);
-  box-shadow: 2px 2px 0 var(--pm-ink);
+/* The link page's links (owner, Dec 10): chips under the pick's note, as on the feed and the Stack page. */
+.mLinks {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.mLink {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: oklch(50% 0.2 255);
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: oklch(95.5% 0.025 255);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: oklch(42% 0.17 255);
+  text-decoration: none;
 }
 
 h1.mTitle,
