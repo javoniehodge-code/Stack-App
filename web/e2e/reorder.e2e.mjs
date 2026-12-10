@@ -342,16 +342,18 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   await page.keyboard.press("Backspace");
   const removed = await untilDraft(id, (c) => shape(c) === ":Keep");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  const back = (await rows()).join("|") === "Keep|";
+  // It comes back with its words (Dec 10: clearing and deleting it were one step).
+  const backRows = await rows();
+  const back = backRows.length === 2 && backRows[0] === "Keep" && /Remove me/.test(backRows[1]);
   await page.getByRole("button", { name: "Done", exact: true }).click().catch(() => {});
   await page.getByRole("button", { name: "Finalize" }).click();
   await page.getByText("2/2 · Finalize").waitFor();
   const order = await page.getByText("Order", { exact: true }).count();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   check(
-    "V4-10. No Edit button, no Reorder or Delete modes, no trash on picks or headings, no Finalize › Order; a pick is still removed by clearing it and Backspace, and Undo brings it back (AC-3.3)",
+    "V4-10. No Edit button, no Reorder or Delete modes, no trash on picks or headings, no Finalize › Order; a pick is still removed by clearing it and Backspace, and Undo brings it back with its words (AC-3.3; Dec 10)",
     build.edit === 0 && build.trash === 0 && build.modes === 0 && order === 0 && removed && back,
-    JSON.stringify({ build, order, removed, back }),
+    JSON.stringify({ build, order, removed, back, backRows }),
   );
 }
 
