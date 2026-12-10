@@ -299,7 +299,8 @@ await shot("v5-finalize");
   const onBuild = {
     title: await page.getByLabel("Title", { exact: true }).inputValue(),
     desc: await page.getByLabel("Description").inputValue(),
-    chip: await page.getByRole("button", { name: /^Location: Mexico City/ }).count(),
+    // (No Location on Build since Dec 10: the city is on Finalize, ED-F.)
+    chip: await page.getByRole("button", { name: /^Location: / }).count(),
     rows: await page.evaluate(() =>
       [...document.querySelectorAll("[data-row-id]")].map((el) => el.querySelector("textarea[aria-label='Section title']")?.value ?? el.querySelector("[class*=__head]")?.textContent?.trim() ?? el.querySelector("textarea[aria-label='Item heading']")?.value),
     ),
@@ -311,8 +312,8 @@ await shot("v5-finalize");
   await card().waitFor();
   const cardAgain = clean(await card().innerText());
   check(
-    "V5-6. ‹ Edit returns to Build with the title, description, city chip, the Centro section and all 7 picks (same ids) kept; Finalize again shows the same card",
-    onBuild.title === `Tacos ${RUN}` && onBuild.desc === "Where to eat after midnight" && onBuild.chip === 1 &&
+    "V5-6. ‹ Edit returns to Build with the title, description (no city chip: it's on Finalize), the Centro section and all 7 picks (same ids) kept; Finalize again shows the same card",
+    onBuild.title === `Tacos ${RUN}` && onBuild.desc === "Where to eat after midnight" && onBuild.chip === 0 &&
       onBuild.rows.join("|") === [...picks7.slice(0, 4).map((p) => p.text), "Centro", ...picks7.slice(4).map((p) => p.text)].join("|") &&
       ids(after) === ids(before) && ids(after) === picks7.map((p) => p.id).join() && after.location === "Mexico City" && cardAgain === cardBefore,
     JSON.stringify({ onBuild, sameIds: ids(after) === ids(before) }),

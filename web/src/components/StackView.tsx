@@ -96,6 +96,7 @@ export function dateLabel(publishedAt: string | null, updatedAt?: string | null)
   return updatedAt && Date.parse(updatedAt) > Date.parse(publishedAt) ? `Updated ${day(updatedAt)}` : `Published ${day(publishedAt)}`;
 }
 
-/** "📍 Mexico City · Published Nov 24 · Food & Drink, Travel & Places": the city and categories only when set. */
+/** "Published Nov 24 · Food & Drink, Travel & Places · 📍 Mexico City": the date, then the categories and the city
+ *  (red pin) when set (owner, Dec 10: date, category, then location). */
 export const metaLabel = (city: string, date: string, categories: string[] = []) =>
-  [city && `📍 ${city}`, date, categories.join(", ")].filter(Boolean).join(" · ");
+  [date, categories.join(", "), city && `📍 ${city}`].filter(Boolean).join(" · ");

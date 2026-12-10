@@ -392,6 +392,16 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
 5. **ED-E · Tags panel** (§ 8).
 6. **ED-F · Location in Finalize** (§ 9): the 4th tab, 📍 city at the bottom of the preview card. (The toolbar's Location went in ED-C.) Rewrite `location.e2e.mjs` for it.
 
+   **ED-F checks (written Dec 10, before coding; done before ED-D, owner).**
+   - LF-1 (E-13). Finalize has four tabs, Theme · Privacy · Category · Location, that fit at 375 px: labels 10px/800 with 0.03em spacing on one line, "LOCATION" not cut; the bar's corners are rounded on its last tab. Location's tab reads the city, or "None".
+   - LF-2. Location's panel: the title "Location", "Optional · where this Stack is about, like a city or neighbourhood", and a 46px field with a pin and "e.g. Mexico City" (80 characters at most). Typing a city saves it as a place; emptying it leaves no city. It isn't an Undo step (Finalize's choices aren't).
+   - LF-3. Build has no Location: no 📍 chip under the description, no Location sheet.
+   - LF-4. The Finalize preview card shows "📍 {city}" at the very bottom, after the last pick and above the action row (12.5px/700, muted; the red pin), also when the card is cut short; nothing under the title. No city: no row.
+   - LF-5 (owner, Dec 10). The published Stack page has the city where the date and categories are, last, with the red pin: "Published … · Food & Drink · 📍 Mexico City" (date, category, then location; owner after the phone check).
+   - `location.e2e.mjs` rewritten for these (LF-1 to LF-5, plus publishing with and without a city, and an edit of a published Stack).
+
+   **Status: ED-F built Dec 10 (branch `editor-location-finalize`, no database change).** Finalize's fourth tab, Location: the city or None; its panel has the note and a 46px field with a red pin (80 at most); typing a city makes the Stack a place, emptying it leaves none; not an Undo step. The Build chip and the Location sheet are gone. Finalize's preview card shows "📍 {city}" in a muted 12.5px/700 row after the picks and above the action row, also when cut short. The published Stack page's bottom row is now date · categories · 📍 city ("Published Dec 10 · Food & Drink · 📍 Mexico City"; owner after the phone check: date, category, then location; red pin). `location.e2e.mjs` rewritten, 8/8 (LF-1 to LF-7, LF-4b); LF-1 fails on the earlier code. `finalize` and `publish-checks` set a city on the Location tab (4b writes an older 85-character city to the draft); `finalize-preview` V5-6, `edit-publish` V8-1 and `settings-panels` V6-12 updated (no chip on Build; four tabs). Passing: `finalize` 23, `publish-checks` 18, `finalize-preview` 12, `settings-panels` 14, `edit-publish` 14, `back` 16, `build-typing` 16, `picks` 44, `drafts` 32, `editor-toolbar` 9, `list-reorder` 5, `undo-redo` 13, `reorder` 13, `links` 10, `published` 9, `publish-feedback` 9, `cards` 21, `feed-actions` 8, `stack-page` 9.
+
 **Checks.** The handoff's E-1 to E-14 (E-8 replaced by U-1 to U-12), plus:
 - ED-A1. With nothing open, the top row has a toolbar button; it opens the toolbar in place of Exit / Save draft; Section there adds a section at the end; Done closes it.
 - U-1. Type "Fuunji", pause, type " ramen": Undo removes " ramen", Undo again removes "Fuunji"; Redo brings each back in turn.

@@ -129,27 +129,19 @@ async function untilDraft(id, ok) {
 
 
 const toastText = async () => (await page.locator("[role=status], [class*=toast]").allInnerTexts().catch(() => [])).join(" | ");
-/** Sets the Stack's city (create flow v4, V3): from its 📍 chip when there's one. Since Dec 10 Build has no other way
- *  in (Location moves to Finalize, ED-F), so a first city is written to the saved draft and the page reloaded. Then
- *  Done, so Finalize shows. */
+/** Sets the Stack's city: on Finalize's Location tab since Dec 10 (ED-F; it's no longer on Build), then ‹ Edit back
+ *  to Build, where the callers carry on. */
 async function setCity(page, city) {
-  const chip = page.getByRole("button", { name: /^Location: / });
-  if (await chip.count()) {
-    await chip.click();
-    const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
-    await sheet.getByRole("textbox", { name: "City" }).fill(city);
-    await sheet.getByRole("button", { name: "Save" }).click();
-  } else {
-    if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
-    await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
-    await page.waitForTimeout(1500);
-    const id = (new URL(page.url()).pathname.match(/\/drafts\/([0-9a-f-]{36})/) || [])[1];
-    psql(`update public.drafts set content = content || '${JSON.stringify({ location: city, isPlace: true }).replace(/'/g, "''")}'::jsonb where id = '${id}'`, false);
-    await page.reload();
-    await page.getByRole("button", { name: /^Location: / }).waitFor({ timeout: 10000 });
-  }
-  const done = page.getByRole("button", { name: "Done", exact: true });
-  if (await done.count()) await done.first().click();
+  if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
+  await page.getByRole("button", { name: "Finalize" }).click();
+  const tab = page.locator("[data-fz-tab=location]");
+  await tab.waitFor({ timeout: 10000 });
+  if ((await tab.getAttribute("aria-expanded")) !== "true") await tab.click();
+  await page.locator("#fz-panel").getByRole("textbox", { name: "City" }).fill(city);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 10000 });
 }
 
 const publishBtn = () => page.getByRole("button", { name: "Publish", exact: true });
@@ -200,17 +192,17 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "checks-city");
 check(
-  "4. With those fixed, nothing is left to fix, though it's a place Stack with no city and no category: Publish looks on, Finalize asks nothing about a place or a city (Location is on Build, V3), and categories are optional",
+  "4. With those fixed, nothing is left to fix, though it's a place Stack with no city and no category: Publish looks on, Finalize asks nothing about a place, needs no city (Location is an optional tab, ED-F), and categories are optional",
   (await noList()) && (await publishBtn().getAttribute("aria-disabled")) !== "true" &&
     !(await page.getByLabel("City").count()) && !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByText("Add a city to publish.").count()) &&
     (await page.locator("[data-fz-tab=category]").innerText()).includes("None"),
 );
-// 4b. The city's 80-character limit is still listed, for a city set on Build.
-await page.getByRole("button", { name: "Edit", exact: true }).click();
-await setCity(page, "M".repeat(85));
-await untilDraft(id, (c) => (c.location ?? "").length === 85);
-await page.getByRole("button", { name: "Finalize" }).click();
+// 4b. The city's 80-character limit is still listed for an older draft with a longer one (Finalize's field takes at
+// most 80 since Dec 10, ED-F): written to the saved draft, then the page reloaded.
+await page.waitForTimeout(1500);
+psql(`update public.drafts set content = content || '${JSON.stringify({ location: "M".repeat(85), isPlace: true })}'::jsonb where id = '${id}'`, false);
+await page.reload();
 await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
 const t4c = await tapPublish();
 check(
