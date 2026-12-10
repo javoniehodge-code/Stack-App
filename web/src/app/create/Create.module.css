@@ -401,7 +401,8 @@
 
 .pickCard {
   position: relative;
-  padding: 10px 12px 8px;
+  /* 18px at the top for the grip (Dec 10 handoff § 7). */
+  padding: 18px 12px 8px;
   border-radius: 16px;
   background: var(--paper);
   border: 2px solid oklch(22% 0.04 300);
@@ -2415,4 +2416,56 @@ button.tagChip {
   color: oklch(98% 0.02 95);
   font-size: 14px;
   font-weight: 800;
+}
+
+/* ── Sections like picks (Dec 10 handoff § 6, § 7) ── */
+/* The open pick's grip: six 4px dots (3×2), centred on its top edge. */
+.pickGrip {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 2px 3px;
+  pointer-events: none;
+}
+.pickGrip span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: oklch(70% 0.02 300);
+}
+/* The trash, inside the open pick's (or heading's) box at its top right, 8px in. */
+.pickTrash {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: oklch(48% 0.16 30);
+}
+.pickTrash:hover {
+  background: oklch(96% 0.03 30);
+}
+.pickCard .lineEditRow {
+  padding-right: 26px;
+}
+/* The open heading: a bubble like the open pick, its text clear of the trash. */
+.sectionBox[data-open] {
+  position: relative;
+  margin: 0 -12px;
+  padding: 6px 12px 8px;
+  border-radius: 16px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+}
+.sectionBox[data-open] .sectionRule {
+  margin-right: 38px;
 }

@@ -24,7 +24,7 @@ async function exitEditor(pg) {
 /** Opens the first empty pick (Dec 10: a new Stack opens with nothing open; its empty pick is a row to tap). */
 async function openPick(pg) {
   if (await pg.getByRole("textbox", { name: "Item heading" }).count()) return;
-  await pg.getByText("Empty item \u2014 tap to write").first().click();
+  await pg.getByText("Empty line \u2014 tap to write").first().click();
   await pg.getByRole("textbox", { name: "Item heading" }).first().waitFor();
 }
 
@@ -447,7 +447,7 @@ let uid, draftId;
   const startState = async () => {
     const title = page.getByLabel("Title");
     // Dec 10: the empty pick is a row to tap, not open; nothing is open, so the top row is Exit / Save draft.
-    const head = page.getByText("Empty item \u2014 tap to write");
+    const head = page.getByText("Empty line \u2014 tap to write");
     const [tBox, dBox, hBox] = await Promise.all([title.boundingBox(), page.getByLabel("Description").boundingBox(), head.first().boundingBox()]);
     return {
       focus: await focused(),
@@ -537,7 +537,7 @@ let uid, draftId;
       title: onBuild ? (await page.getByLabel("Title").inputValue()) === `Old ${step} ${RUN}` : true,
       desc: onBuild ? (await page.getByLabel("Description").inputValue()) === (step === "title" ? "" : `Saved at ${step}`) : true,
       // A draft with no picks gets the empty pick (a row to tap since Dec 10); the others show theirs.
-      pick: onBuild ? (step === "title" ? await page.getByText("Empty item \u2014 tap to write").isVisible() : await page.getByText(`Pick from ${step}`).isVisible()) : true,
+      pick: onBuild ? (step === "title" ? await page.getByText("Empty line \u2014 tap to write").isVisible() : await page.getByText(`Pick from ${step}`).isVisible()) : true,
       unchanged: sql(`select step || '|' || updated_at from public.drafts where id = '${id}'`) === `${step}|${stamp}`,
     };
   }

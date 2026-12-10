@@ -107,7 +107,7 @@ const rows = () =>
 // Three numbered picks, then a section (Centro) with one more.
 await page.goto(APP + "/new");
 await page.getByLabel("Title", { exact: true }).fill(`Lists ${RUN}`);
-await page.getByText("Empty item — tap to write").click();
+await page.getByText("Empty line — tap to write").click();
 for (const [i, t] of ["Fuunji", "Nagi", "Afuri"].entries()) {
   if (i) {
     await page.keyboard.press("Enter");

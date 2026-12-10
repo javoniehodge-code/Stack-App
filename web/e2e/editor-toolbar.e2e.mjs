@@ -101,7 +101,7 @@ const topRow = async () => ({
 });
 const closedOk = (r) => r.toolbar === 0 && r.exit && r.saveDraft && r.open === 0;
 const openOk = (r) => r.toolbar === 1 && !r.exit && !r.saveDraft && !r.finalize;
-const emptyRow = () => page.getByText("Empty item — tap to write");
+const emptyRow = () => page.getByText("Empty line — tap to write");
 /** A tap at a blank spot of the editor's page (no field, pick, button or link under it). */
 const blankTap = async () => {
   const pt = await page.evaluate(() => {
