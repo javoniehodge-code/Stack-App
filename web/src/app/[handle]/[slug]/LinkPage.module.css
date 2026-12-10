@@ -23,6 +23,31 @@
   letter-spacing: 18px;
 }
 
+/* Back (owner, Dec 10): a white pill above the card, in the card's ink border and shadow. */
+.back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  margin-bottom: 14px;
+  padding: 0 16px 0 11px;
+  border-radius: 999px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid var(--pm-ink);
+  box-shadow: 3px 3px 0 var(--pm-ink);
+  color: var(--pm-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.back:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
 .card {
   position: relative;
   background: oklch(99.5% 0.01 95);

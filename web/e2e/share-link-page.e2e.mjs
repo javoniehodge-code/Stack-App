@@ -169,6 +169,44 @@ await shot(out, "s7-link-page");
   );
 }
 
+// S-28 (owner, Dec 10): signed out, the link page has a clear Back above the card: opened from the feed it goes back to
+// the feed; opened directly (from another app) it goes to the feed too. Not in the share sheet's preview (S-28b, below).
+{
+  const r = {};
+  const backBtn = out.getByRole("button", { name: "Back", exact: true });
+  // Opened directly: a new tab with nothing behind it.
+  const fresh = await ctxOut.newPage();
+  await fresh.goto(APP + link);
+  await fresh.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 });
+  const freshBack = fresh.getByRole("button", { name: "Back", exact: true });
+  r.look = await freshBack.evaluate((el) => {
+    const b = el.getBoundingClientRect(), c = document.querySelector("main article").getBoundingClientRect(), cs = getComputedStyle(el);
+    return { h: Math.round(b.height), above: b.bottom <= c.top, left: Math.round(b.left), border: cs.borderTopStyle !== "none", visible: cs.visibility === "visible" && cs.opacity !== "0" };
+  });
+  await shot(fresh, "s28-back");
+  await freshBack.click();
+  await fresh.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  r.direct = new URL(fresh.url()).pathname;
+  await fresh.close();
+  // From the feed: make it the newest, tap its card, then Back.
+  psql(`update public.stacks set published_at = now() + interval '1 minute' where id = '${sid}'`, false);
+  await out.goto(APP + "/");
+  const card = out.locator("article").filter({ has: out.getByText(`Mexico City Bars ${RUN}`, { exact: true }) }).first();
+  await card.waitFor({ timeout: 15000 });
+  await card.getByText(`Mexico City Bars ${RUN}`, { exact: true }).click();
+  await out.getByRole("heading", { level: 1, name: `Mexico City Bars ${RUN}` }).waitFor({ timeout: 15000 });
+  r.opened = new URL(out.url()).pathname;
+  await backBtn.click();
+  await out.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  r.fromFeed = new URL(out.url()).pathname;
+  psql(`update public.stacks set published_at = now() - interval '2 days' where id = '${sid}'`, false);
+  check(
+    "S-28. Signed out, the link page shows Back (44 px, bordered) above the card; from the feed it goes back to the feed, and opened directly it goes to the feed",
+    r.look.h === 44 && r.look.above && r.look.border && r.look.visible && r.direct === "/" && r.opened === link && r.fromFeed === "/",
+    JSON.stringify(r),
+  );
+}
+
 // S-23 (owner, Dec 8; replaces S-15): signed out, a Stack with 1,003 comments shows only their count (💬 1K) and reads
 // none: no comment text in the page, no comment requests, even after tapping 💬 (which asks to sign in).
 {
@@ -374,6 +412,8 @@ async function createInSheet(pg, tag, name) {
     JSON.stringify(r),
   );
   check("S-21. In the Link tab's preview neither the author nor \"made with stack.\" is a link", s21.links.length === 0, JSON.stringify(s21));
+  const backs = await frame.getByRole("button", { name: "Back", exact: true }).count();
+  check("S-28b. The Link tab's preview has no Back button", backs === 0, JSON.stringify({ backs }));
   const s17 = {};
   await frame.getByRole("button", { name: /Save these picks to your bucket list/ }).click({ force: true });
   await pageA.waitForTimeout(800);
