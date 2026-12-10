@@ -151,9 +151,9 @@ const picks = await fc.evaluate((a) => {
   const clip = a.querySelector("[class*=pmClip]").getBoundingClientRect();
   return [...a.querySelectorAll("[class*=pmNum]")].filter((n) => n.getBoundingClientRect().bottom <= clip.bottom).length;
 });
-// Whether it's cut depends on the card's height (a 515 px limit since Dec 4): over it, some picks and … See all; under
+// Whether it's cut depends on the card's height (280 px since Dec 10; 515 px from Dec 4): over it, some picks and … See all; under
 // it, all 7 and no See all.
-const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 515);
+const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 280);
 const see3 = await fc.getByText("… See all").isVisible();
 check("3. It shows the picks that fit within the height limit, with … See all only when it cuts some off (Dec 4: not 5 picks)", tall ? picks > 0 && picks < 7 && see3 : picks === 7 && !see3, `${picks} picks, ${tall ? "over" : "under"} the limit, See all ${see3}`);
 await shot(page, "feed-card");
