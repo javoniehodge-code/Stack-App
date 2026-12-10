@@ -1043,8 +1043,8 @@ button.seeAll {
 }
 .pmClip {
   position: relative;
-  /* useLineCap sets the height to the last whole line in 515 px; until it has measured, about that. */
-  max-height: 518px;
+  /* useLineCap sets the height to the last whole line in 280 px (FEED_CAP); until it has measured, about that. */
+  max-height: 283px;
   overflow: hidden;
 }
 .pmTitle {
