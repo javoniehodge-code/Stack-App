@@ -268,8 +268,12 @@ await page.getByRole("button", { name: "Done editing" }).click();
   );
 }
 
-// E-14 (simulated): with the keyboard up (the visual viewport 420 px tall and moved down 260 px), the editor fits what
-// can be seen: the top row at its top, and the field with the caret in view below it.
+// E-14 (simulated; owner, Dec 10 rework): with the keyboard up (the visual viewport 420 px tall and moved down 260 px,
+// reported by its events as Safari does), the editor is pinned to what can be seen, from those events alone: the top
+// row at its top, the caret of the field being typed in visible in the picks' own scroll container. Several events in a
+// row are one update, and nothing is written when nothing changed. Scrolling by hand stays put while the caret can be
+// seen; when the caret is hidden, typing scrolls by the least that shows it. Nothing on the document is changed, and
+// the editor's own styles come back when the keyboard goes down. (Smoothness needs an iPhone: phone check.)
 {
   const kp = await ctx.newPage();
   await kp.addInitScript(() => {
@@ -285,56 +289,80 @@ await page.getByRole("button", { name: "Done editing" }).click();
     }
     const vv = new VV();
     Object.defineProperty(window, "visualViewport", { get: () => vv, configurable: true });
-    // No event: iOS reports the view moving late, so the editor has to notice by itself.
-    window.__keyboard = (h, top) => {
+    window.__keyboard = (h, top, times = 1) => {
       st.h = h;
       st.top = top;
+      for (let i = 0; i < times; i++) vv.dispatchEvent(new Event(i % 2 ? "scroll" : "resize"));
     };
+    // Counts writes to <main>'s style (attribute changes).
+    window.__writes = 0;
+    new MutationObserver((ms) => (window.__writes += ms.filter((x) => x.target.tagName === "MAIN").length)).observe(document, { attributes: true, attributeFilter: ["style"], subtree: true });
   });
   await kp.goto(page.url());
-  // The last pick, far enough down to be centred.
+  const sc = kp.locator("[class*=__scroll]");
+  const docStyle = () => kp.evaluate(() => `${document.documentElement.getAttribute("style") ?? ""}|${document.body.getAttribute("style") ?? ""}|${scrollY}`);
+  const doc0 = await docStyle();
+  const main0 = await kp.evaluate(() => document.querySelector("main").getAttribute("style") ?? "");
   await kp.getByText("Afuri", { exact: true }).click();
   await kp.getByRole("textbox", { name: "Item heading" }).waitFor();
-  await kp.evaluate(() => window.__keyboard(420, 260));
-  await kp.waitForTimeout(300);
   const where = () =>
     kp.evaluate(() => {
       const head = document.querySelector("header").getBoundingClientRect();
-      const field = document.activeElement.getBoundingClientRect();
+      const el = document.activeElement;
+      const field = el.getBoundingClientRect();
       const main = document.querySelector("main").getBoundingClientRect();
-      const sc = document.querySelector("[class*=__scroll]").getBoundingClientRect();
+      const box = document.querySelector("[class*=__scroll]").getBoundingClientRect();
       return {
         mainTop: Math.round(main.top), mainH: Math.round(main.height), headTop: Math.round(head.top), headBottom: Math.round(head.bottom),
-        fieldTop: Math.round(field.top), fieldBottom: Math.round(field.bottom),
-        // How far the field's middle is from the middle of the picks' visible area.
-        offCentre: Math.round(field.top + field.height / 2 - (sc.top + sc.height / 2)),
-        label: document.activeElement.getAttribute("aria-label"), toolbar: !!document.querySelector("header [role=toolbar]"),
+        boxTop: Math.round(box.top), boxBottom: Math.round(box.bottom), fieldTop: Math.round(field.top), fieldBottom: Math.round(field.bottom),
+        label: el.getAttribute("aria-label"), toolbar: !!document.querySelector("header [role=toolbar]"),
       };
     });
-  const k = await where();
-  // iOS moves the view again (typing further down): the editor follows, toolbar still at the top.
-  await kp.evaluate(() => window.__keyboard(420, 300));
+  const r = {};
+  await kp.evaluate(() => window.__keyboard(420, 260));
   await kp.waitForTimeout(200);
-  const k2 = await where();
-  // E-14b (owner, Dec 10: pulling the screen glitched): scrolling the picks by hand with the keyboard up stays where
-  // it's put; the field isn't pulled back to the middle until something is typed.
-  const sc = kp.locator("[class*=__scroll]");
-  await sc.evaluate((el) => (el.scrollTop -= 120));
-  await kp.waitForTimeout(400);
-  const k3 = { offCentre: (await where()).offCentre, scrolled: await sc.evaluate((el) => el.scrollTop) };
-  await kp.keyboard.type("x");
-  await kp.waitForTimeout(300);
-  const k4 = await where();
+  r.up = await where();
+  // Five events, nothing changed: no writes. Five events with the view moved: one update (one write, to top).
+  await kp.evaluate(() => (window.__writes = 0));
+  await kp.evaluate(() => window.__keyboard(420, 260, 5));
+  await kp.waitForTimeout(200);
+  r.sameWrites = await kp.evaluate(() => window.__writes);
+  await kp.evaluate(() => window.__keyboard(420, 300, 5));
+  await kp.waitForTimeout(200);
+  r.movedWrites = await kp.evaluate(() => window.__writes);
+  r.moved = await where();
+  // A hand scroll that leaves the caret in view stays put, typing included.
+  await sc.evaluate((el) => (el.scrollTop = Math.max(0, el.scrollTop - 30)));
+  const s1 = await sc.evaluate((el) => el.scrollTop);
+  await kp.keyboard.type("a");
+  await kp.waitForTimeout(200);
+  r.stayed = (await sc.evaluate((el) => el.scrollTop)) === s1;
+  // Scrolled so the field is hidden below the keyboard: typing shows the caret by the least scroll (its line just above
+  // the keyboard edge, not the middle).
+  await sc.evaluate((el) => (el.scrollTop = 0));
+  await kp.evaluate(() => window.__keyboard(220, 300));
+  await kp.waitForTimeout(200);
+  await sc.evaluate((el) => (el.scrollTop = 0));
+  r.hidden = await where();
+  await kp.keyboard.type("b");
+  await kp.waitForTimeout(250);
+  r.revealed = await where();
+  await kp.keyboard.press("Backspace");
+  await kp.keyboard.press("Backspace");
+  r.doc = (await docStyle()) === doc0;
   await kp.evaluate(() => window.__keyboard(0, 0));
-  await kp.waitForTimeout(300);
-  const after = await kp.evaluate(() => ({ pos: getComputedStyle(document.querySelector("main")).position, top: Math.round(document.querySelector("header").getBoundingClientRect().top) }));
+  await kp.waitForTimeout(200);
+  r.restored = (await kp.evaluate(() => document.querySelector("main").getAttribute("style") ?? "")) === main0;
+  r.headAfter = (await where()).headTop;
   await kp.close();
+  const u = r.up, v = r.revealed;
   check(
-    "E-14 (simulated). With the keyboard up the editor is pinned to what can be seen: the toolbar at its top, the field being typed in centred in the space below it; when the view moves again (no event) the toolbar follows; scrolling the picks by hand stays put until something is typed (E-14b); with the keyboard down it's back in place",
-    k.mainTop === 260 && k.mainH === 420 && k.headTop === 260 && k.toolbar && k.label === "Item heading" && k.fieldTop >= k.headBottom && k.fieldBottom <= 260 + 420 && Math.abs(k.offCentre) <= 24 &&
-      k2.headTop === 300 && k2.toolbar && after.pos !== "fixed" && after.top >= 0 &&
-      k3.offCentre >= 80 && Math.abs(k4.offCentre) <= 24,
-    JSON.stringify({ k, k2, k3, k4, after }),
+    "E-14 (simulated). Keyboard up: the editor pinned to what can be seen from visualViewport events (toolbar at its top, the picks' scroll area ending at the keyboard, the field in view); repeated events with nothing changed write nothing, a move is one write; a hand scroll with the caret in view stays put while typing; a hidden caret is shown by the least scroll; the document untouched; the editor's styles restored when the keyboard goes down",
+    u.mainTop === 260 && u.mainH === 420 && u.headTop === 260 && u.boxBottom <= 260 + 420 && r.hidden.boxBottom <= 300 + 220 && u.toolbar && u.label === "Item heading" && u.fieldTop >= u.boxTop && u.fieldBottom <= u.boxBottom &&
+      r.sameWrites === 0 && r.movedWrites === 1 && r.moved.headTop === 300 &&
+      r.stayed && r.hidden.fieldTop >= r.hidden.boxBottom && v.fieldBottom <= v.boxBottom && v.fieldBottom >= v.boxBottom - 40 &&
+      r.doc && r.restored && r.headAfter === 0,
+    JSON.stringify(r),
   );
 }
 

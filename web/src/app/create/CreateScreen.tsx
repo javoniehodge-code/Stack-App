@@ -417,6 +417,30 @@ function mergeHeading(w: Work, id: string): Work {
   return { ...w, sections: secs };
 }
 
+/** Where a textarea's caret is on screen (its line's top and bottom), measured with a hidden copy of the field's text
+ *  up to the caret, styled like the field. */
+function caretRect(el: HTMLTextAreaElement): { top: number; bottom: number } {
+  const cs = getComputedStyle(el);
+  const copy = document.createElement("div");
+  for (const p of ["boxSizing", "width", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderLeftWidth", "borderRightWidth", "fontFamily", "fontSize", "fontWeight", "letterSpacing", "lineHeight", "textTransform", "wordSpacing", "textIndent"] as const)
+    copy.style[p] = cs[p];
+  copy.style.position = "absolute";
+  copy.style.visibility = "hidden";
+  copy.style.whiteSpace = "pre-wrap";
+  copy.style.overflowWrap = "break-word";
+  copy.style.top = "0";
+  copy.style.left = "-9999px";
+  copy.textContent = el.value.slice(0, el.selectionEnd ?? el.value.length);
+  const mark = document.createElement("span");
+  mark.textContent = "\u200b";
+  copy.appendChild(mark);
+  document.body.appendChild(copy);
+  const top = mark.offsetTop, h = mark.offsetHeight || parseFloat(cs.lineHeight) || 20;
+  copy.remove();
+  const r = el.getBoundingClientRect();
+  return { top: r.top + top - el.scrollTop, bottom: r.top + top - el.scrollTop + h };
+}
+
 /** A section heading turned into the pick `l` in its place: its own picks join the section above, after `l`. */
 function headingToPick(w: Work, id: string, l: Line): Work {
   const i = w.sections.findIndex((x) => x.id === id);
@@ -1275,109 +1299,81 @@ export default function CreateScreen({
   const scrollRef = useRef<HTMLDivElement>(null);
   const downAt = useRef<HTMLElement | null>(null);
   const mainRef = useRef<HTMLElement>(null);
-  // With a phone's keyboard up, the editor fits what can be seen (Dec 10 handoff § 1, owner's phone checks): it's
-  // pinned to the visual viewport and cut to its height, so the top row (and the toolbar) stays at the top of the
-  // screen and the picks scroll under it; the page itself is held still, so iOS has nothing to move. The field being
-  // typed in is kept in the middle of the space between the top row and the keyboard, with room above and below.
-  // iOS reports the view moving late, so while the keyboard is up it's checked on every frame. Scrolling is left to the
-  // person (owner, Dec 10: pulling the screen up or down glitched): the field is centred only on moving to a field or
-  // after typing, never while a finger is on the screen or the list is still gliding, and the page can't bounce.
+  // With a phone's keyboard up, the editor fits what can be seen (Dec 10 handoff § 1, owner's phone checks). The editor
+  // (this <main>) is pinned to the visual viewport and cut to its height, so the top row and the toolbar stay at the top
+  // of the screen and the picks scroll in their own container (scrollRef), the only thing that scrolls here. Driven by
+  // visualViewport's events: each event schedules one animation frame (several in a row share it), which measures
+  // and writes the editor's place only when it changed. Nothing on the document is touched, and the editor's own
+  // inline styles are put back when the keyboard goes down. The field being typed in is revealed only when its caret
+  // would be hidden behind the top row or the keyboard, by the smallest scroll that shows it.
   useEffect(() => {
+    const vv = window.visualViewport;
+    const m = mainRef.current;
+    if (!vv || !m) return;
+    const keys = ["position", "top", "left", "width", "height", "zIndex"] as const;
+    let saved: Partial<Record<(typeof keys)[number], string>> | null = null;
+    let lastKey = "";
     let raf = 0;
-    let up = false;
-    let last = "";
-    let centredFor: Element | null = null;
-    let typed = false;
-    let touching = false;
-    let touchEnded = 0;
-    const html = document.documentElement;
-    const reset = () => {
-      const m = mainRef.current;
-      if (m) m.style.position = m.style.top = m.style.left = m.style.width = m.style.height = m.style.zIndex = "";
-      html.style.height = document.body.style.height = html.style.overflow = html.style.overscrollBehavior = "";
-      centredFor = null;
-      last = "";
-    };
-    const onInput = () => (typed = true);
-    const onTouchStart = () => (touching = true);
-    const onTouchEnd = () => {
-      touching = false;
-      touchEnded = Date.now();
-    };
-    // Outside the picks (the top row, the space around), a drag would move the whole page: not while the keyboard is up.
-    const onTouchMove = (e: TouchEvent) => {
-      const t = e.target as HTMLElement;
-      // (The toolbar's own sideways scroll on narrow phones, and sheets, still move.)
-      if (up && !scrollRef.current?.contains(t) && !t.closest?.("[role=toolbar], [role=menu], [role=dialog]") && e.cancelable) e.preventDefault();
-    };
-    document.addEventListener("input", onInput, true);
-    document.addEventListener("touchstart", onTouchStart, { passive: true });
-    document.addEventListener("touchend", onTouchEnd, { passive: true });
-    document.addEventListener("touchcancel", onTouchEnd, { passive: true });
-    document.addEventListener("touchmove", onTouchMove, { passive: false });
-    /** Scrolls the picks so the field with the caret is in the middle of what can be seen of them; `always` on moving
-     *  to a field, otherwise only once it's drifted more than an eighth of that height from the middle. */
-    const centre = (always: boolean) => {
-      const a = document.activeElement as HTMLElement | null;
-      const sc = scrollRef.current;
-      if (!a || !sc?.contains(a) || !/^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
-      const r = a.getBoundingClientRect(), box = sc.getBoundingClientRect();
-      const mid = r.top + Math.min(r.height, box.height / 2) / 2, centre = box.top + box.height / 2;
-      if (!always && Math.abs(mid - centre) <= box.height / 8) return;
-      sc.scrollTop += mid - centre;
-    };
-    const fit = () => {
-      const m = mainRef.current;
-      const vv = window.visualViewport;
-      if (!m || !vv) return;
+    let reveal = false;
+    const update = () => {
+      raf = 0;
       const keyboard = vv.height < window.innerHeight - 80;
       if (!keyboard) {
-        if (up) reset();
-        up = false;
-        return;
-      }
-      up = true;
-      // Hold the page still: as tall as what can be seen, no bounce, and back at the top if iOS moved it (not while
-      // a finger is on the screen, or just after).
-      const busy = touching || Date.now() - touchEnded < 500;
-      html.style.height = document.body.style.height = `${Math.round(vv.height)}px`;
-      html.style.overflow = "hidden";
-      html.style.overscrollBehavior = "none";
-      if (window.scrollY && !busy) window.scrollTo(0, 0);
-      const key = `${vv.offsetTop}|${vv.height}`;
-      if (key !== last) {
-        last = key;
+        if (saved) {
+          for (const k of keys) m.style[k] = saved[k] ?? "";
+          saved = null;
+          lastKey = "";
+        }
+      } else {
         const app = m.parentElement?.getBoundingClientRect();
-        m.style.position = "fixed";
-        m.style.top = `${vv.offsetTop}px`;
-        m.style.left = `${app?.left ?? 0}px`;
-        m.style.width = `${app?.width ?? vv.width}px`;
-        m.style.height = `${vv.height}px`;
-        m.style.zIndex = "20";
+        const next = { position: "fixed", top: `${Math.round(vv.offsetTop)}px`, left: `${Math.round(app?.left ?? 0)}px`, width: `${Math.round(app?.width ?? vv.width)}px`, height: `${Math.round(vv.height)}px`, zIndex: "20" };
+        const key = keys.map((k) => next[k]).join("|");
+        if (key !== lastKey) {
+          if (!saved) saved = Object.fromEntries(keys.map((k) => [k, m.style[k]]));
+          for (const k of keys) if (m.style[k] !== next[k]) m.style[k] = next[k];
+          lastKey = key;
+        }
       }
-      // Centre on moving to a field; after typing, only if it drifted from the middle. Never while scrolling.
-      const a = document.activeElement;
-      if (busy) return;
-      if (a !== centredFor) centre(true);
-      else if (typed) centre(false);
-      centredFor = a;
-      typed = false;
+      if (reveal) {
+        reveal = false;
+        revealCaret();
+      }
     };
-    const loop = () => {
-      fit();
-      raf = requestAnimationFrame(loop);
+    const schedule = (alsoReveal = false) => {
+      if (alsoReveal) reveal = true;
+      if (!raf) raf = requestAnimationFrame(update);
     };
-    raf = requestAnimationFrame(loop);
+    const onViewport = () => schedule(true);
+    const onFocus = (e: FocusEvent) => scrollRef.current?.contains(e.target as Node) && schedule(true);
+    const onInput = (e: Event) => scrollRef.current?.contains(e.target as Node) && schedule(true);
+    vv.addEventListener("resize", onViewport);
+    vv.addEventListener("scroll", onViewport);
+    window.addEventListener("resize", onViewport);
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("input", onInput, true);
+    schedule();
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
+      vv.removeEventListener("resize", onViewport);
+      vv.removeEventListener("scroll", onViewport);
+      window.removeEventListener("resize", onViewport);
+      document.removeEventListener("focusin", onFocus);
       document.removeEventListener("input", onInput, true);
-      document.removeEventListener("touchstart", onTouchStart);
-      document.removeEventListener("touchend", onTouchEnd);
-      document.removeEventListener("touchcancel", onTouchEnd);
-      document.removeEventListener("touchmove", onTouchMove);
-      reset();
+      if (saved) for (const k of keys) m.style[k] = saved[k] ?? "";
     };
   }, []);
+  /** Scrolls the picks by the least that shows the caret of the field being typed in, with a little room, when it's
+   *  behind the top row or the keyboard (above or below what the picks container shows). Otherwise nothing moves. */
+  function revealCaret() {
+    const sc = scrollRef.current;
+    const el = document.activeElement;
+    if (!sc || !(el instanceof HTMLTextAreaElement) || !sc.contains(el)) return;
+    const box = sc.getBoundingClientRect();
+    const caret = caretRect(el);
+    const room = 12;
+    if (caret.bottom > box.bottom - room) sc.scrollTop += caret.bottom - (box.bottom - room);
+    else if (caret.top < box.top + room) sc.scrollTop -= box.top + room - caret.top;
+  }
   const bodyRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   // Each gesture has a number; ending or cancelling it (or leaving the page) moves the number on, so a hold timer or an

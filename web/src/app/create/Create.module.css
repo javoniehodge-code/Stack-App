@@ -122,14 +122,18 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* Scrolling the picks past their ends doesn't move the page (with the keyboard up it glitched, Dec 10). */
+  /* The editor's one scroll container: scrolling past its ends isn't passed on to the page. */
   overscroll-behavior: contain;
   padding: 12px 20px 28px;
 }
 
-/* While writing, room below so the line being edited can scroll up above the keyboard. */
-.scroll[data-writing] {
-  padding-bottom: 45vh;
+/* While writing, room below so the last pick can scroll up clear of the keyboard: a block after the content, not
+   padding, so the container itself can still shrink to the space above the keyboard (Dec 10: 45vh of padding kept it
+   taller than that, running behind the keyboard). */
+.scroll[data-writing]::after {
+  content: "";
+  display: block;
+  height: 35vh;
 }
 
 /* ── Compose: title, description and the stack on one page ── */
