@@ -406,8 +406,8 @@ await shot("v6-bar");
   await tab("category").waitFor({ timeout: 10000 });
   const cleared = await tabValue("category");
   check(
-    "V6-12. Editing a published Stack shows THEME, PRIVACY and CATEGORY, starting from 📖 Blue, 🔗 Invite Only and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
-    tabs.join() === "theme,privacy,category" && start.join("|") === "📖 Blue|🔗 Invite Only|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "oklch(85% 0.1 340)" && row.visibility === "unlisted" && cleared === "None",
+    "V6-12. Editing a published Stack shows THEME, PRIVACY, CATEGORY and LOCATION (Dec 10), starting from 📖 Blue, 🔗 Invite Only and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
+    tabs.join() === "theme,privacy,category,location" && start.join("|") === "📖 Blue|🔗 Invite Only|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "oklch(85% 0.1 340)" && row.visibility === "unlisted" && cleared === "None",
     JSON.stringify({ tabs, start, row, cleared }),
   );
 }

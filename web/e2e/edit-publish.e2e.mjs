@@ -168,12 +168,13 @@ await editFromStack(sid);
   const header = clean(await page.locator("header").first().innerText());
   const title = await page.getByLabel("Title", { exact: true }).inputValue();
   const desc = await page.getByLabel("Description").inputValue();
-  const chip = await page.getByRole("button", { name: /^Location: Mexico City/ }).count();
+  // The city is on Finalize since Dec 10 (ED-F): no chip on Build.
+  const chip = await page.getByRole("button", { name: /^Location: / }).count();
   const rows = await page.locator("[data-row-id]").count();
   await shot("v8-build");
   check(
-    "V8-1. Edit stack opens Build (1/2) as Editing a published stack, with the published title, description, Centro and its 3 picks, and the Location chip",
-    header.includes("Editing a published stack") && title === `Late-night tacos ${RUN}` && desc === "Where I eat after the bars close." && chip === 1 && rows === 4,
+    "V8-1. Edit stack opens Build (1/2) as Editing a published stack, with the published title, description, Centro and its 3 picks (no Location chip: it's on Finalize since Dec 10)",
+    header.includes("Editing a published stack") && title === `Late-night tacos ${RUN}` && desc === "Where I eat after the bars close." && chip === 0 && rows === 4,
     JSON.stringify({ header, title, desc, chip, rows }),
   );
 }

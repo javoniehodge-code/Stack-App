@@ -1855,66 +1855,11 @@ button.tagChip {
   box-shadow: 3px 3px 0 oklch(55% 0.22 350);
 }
 
-/* ── Location (create flow v4, V3; screenshots 07–09) ── */
-/* The 📍 city chip under the description; tapping it reopens the sheet. */
-.cityChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  height: 30px;
-  margin-top: 10px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
-  font-size: 13.5px;
-  font-weight: 800;
-  color: oklch(22% 0.04 300);
-}
-
-.cityChipText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* The toolbar's Location once a city is set: filled ink with a light icon. */
 .tool[data-filled] {
   background: oklch(22% 0.04 300);
   color: oklch(98% 0.02 95);
   border-radius: 12px;
-}
-
-.locHelp {
-  margin-top: 6px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: oklch(42% 0.035 300);
-}
-
-.locField {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 52px;
-  margin-top: 16px;
-  padding: 0 14px;
-  border: 2px solid var(--pm-pink);
-  border-radius: 16px;
-  background: oklch(100% 0 0);
-}
-
-.locInput {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 16px;
-  color: oklch(22% 0.04 300);
 }
 
 /* ── Drag to reorder (create flow v4, V4; agreed Nov 30) ── */
@@ -2094,6 +2039,49 @@ button.tagChip {
 }
 .fzBar[data-tabs="2"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Four tabs (Location joined, Dec 10 handoff § 9): smaller labels on one line, so LOCATION fits at 375 px. */
+.fzBar[data-tabs="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.fzBar[data-tabs="4"] .fzTab {
+  padding: 5px 4px;
+}
+.fzBar[data-tabs="4"] .fzTabLabel {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+/* Location's panel: a note and a 46px field with a pin. */
+.fzLocNote {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: oklch(42% 0.035 300);
+  margin: -2px 0 10px;
+}
+.fzLocField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  color: oklch(48% 0.16 30);
+}
+.fzLocInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: oklch(22% 0.04 300);
 }
 .fzDock[data-open] .fzBar {
   border-top-left-radius: 0;

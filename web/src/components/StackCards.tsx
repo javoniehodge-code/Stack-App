@@ -946,12 +946,6 @@ export function FeedCardPreview({
           <div ref={contentRef}>
             <div className={s.pmTitle}>{title}</div>
             {description && <div className={s.pmDesc}>{description}</div>}
-            {city && (
-              <span className={s.previewCity}>
-                <span aria-hidden>📍</span>
-                <span className={s.previewCityName}>{city}</span>
-              </span>
-            )}
             <div style={{ height: 16 }} />
             <FeedPickRows lines={lines} />
           </div>
@@ -961,6 +955,14 @@ export function FeedCardPreview({
           <button type="button" className={s.previewSeeAll} aria-expanded onClick={() => setAll(false)}>
             Show less<span aria-hidden>↑</span>
           </button>
+        )}
+        {/* The city at the very bottom of the Stack, after its last pick (Dec 10 handoff § 9), as on its page: shown
+            whether or not the card is cut short. */}
+        {city && (
+          <div className={s.previewCity}>
+            <span aria-hidden>📍</span>
+            <span className={s.previewCityName}>{city}</span>
+          </div>
         )}
         <div style={{ height: 14 }} />
       </div>

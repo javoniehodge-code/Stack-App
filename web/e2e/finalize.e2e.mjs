@@ -149,27 +149,19 @@ const bandRight = (page) =>
     const b = band.getBoundingClientRect(), p = pill.getBoundingClientRect();
     return b.right - p.right < 24 && p.left - b.left > b.width / 2 && band.innerText.replace(/\s+/g, " ").trim().endsWith("picks");
   }).catch(() => false);
-/** Sets the Stack's city (create flow v4, V3): from its 📍 chip when there's one. Since Dec 10 Build has no other way
- *  in (Location moves to Finalize, ED-F), so a first city is written to the saved draft and the page reloaded. Then
- *  Done, so Finalize shows. */
+/** Sets the Stack's city: on Finalize's Location tab since Dec 10 (ED-F; it's no longer on Build), then ‹ Edit back
+ *  to Build, where the callers carry on. */
 async function setCity(page, city) {
-  const chip = page.getByRole("button", { name: /^Location: / });
-  if (await chip.count()) {
-    await chip.click();
-    const sheet = page.getByRole("dialog", { name: "Where is this Stack?" });
-    await sheet.getByRole("textbox", { name: "City" }).fill(city);
-    await sheet.getByRole("button", { name: "Save" }).click();
-  } else {
-    if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
-    await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
-    await page.waitForTimeout(1500);
-    const id = (new URL(page.url()).pathname.match(/\/drafts\/([0-9a-f-]{36})/) || [])[1];
-    psql(`update public.drafts set content = content || '${JSON.stringify({ location: city, isPlace: true }).replace(/'/g, "''")}'::jsonb where id = '${id}'`, false);
-    await page.reload();
-    await page.getByRole("button", { name: /^Location: / }).waitFor({ timeout: 10000 });
-  }
-  const done = page.getByRole("button", { name: "Done", exact: true });
-  if (await done.count()) await done.first().click();
+  if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
+  await page.getByRole("button", { name: "Finalize" }).click();
+  const tab = page.locator("[data-fz-tab=location]");
+  await tab.waitFor({ timeout: 10000 });
+  if ((await tab.getAttribute("aria-expanded")) !== "true") await tab.click();
+  await page.locator("#fz-panel").getByRole("textbox", { name: "City" }).fill(city);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 10000 });
 }
 
 /** The small row after the last pick. */
@@ -382,9 +374,9 @@ const before11 = updatedOf(id);
 await page.goto(APP + `/create?edit=${id}`);
 await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 10000 }).catch(() => {});
 const buildFooter = (await page.locator("footer").last().getByRole("button").allInnerTexts()).map((t) => t.trim()).join(",");
-// The Stack's city shows on Build, as its Location chip (V3).
-const chip11 = await page.getByRole("button", { name: "Location: Mexico City" }).isVisible();
 await page.getByRole("button", { name: "Finalize" }).click();
+// The Stack's city is on Finalize's Location tab (ED-F, Dec 10; it was a chip on Build).
+const chip11 = /Mexico City/.test(await page.locator("[data-fz-tab=location]").innerText());
 await fin(page, "theme");
 await shot(page, "edit-finalize");
 const themeFrom =
@@ -468,8 +460,8 @@ psql(
 await page.goto(APP + `/create?edit=${id}`);
 await page.getByText("Orinoco (old draft)").waitFor({ timeout: 10000 }).catch(() => {});
 const keptPick = await page.getByText("Orinoco (old draft)").isVisible();
-const chip12 = await page.getByRole("button", { name: "Location: Oaxaca" }).isVisible();
 await page.getByRole("button", { name: "Finalize" }).click();
+const chip12 = /Oaxaca/.test(await page.locator("[data-fz-tab=location]").innerText());
 await fin(page, "theme");
 const theme12 =
   (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true" &&
