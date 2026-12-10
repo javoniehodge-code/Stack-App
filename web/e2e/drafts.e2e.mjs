@@ -9,6 +9,26 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** Opens the toolbar from the top row when nothing is open (Dec 10: it's there only while something is open). */
+async function showTools(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) return;
+  await pg.getByRole("button", { name: "Show toolbar" }).click();
+}
+/** Exit, after closing what's open (Dec 10: the toolbar takes Exit's place while something is open). */
+async function exitEditor(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done editing" }).click();
+  await pg.getByRole("button", { name: /Exit|Close/ }).first().click();
+}
+
+
+/** Opens the first empty pick (Dec 10: a new Stack opens with nothing open; its empty pick is a row to tap). */
+async function openPick(pg) {
+  if (await pg.getByRole("textbox", { name: "Item heading" }).count()) return;
+  await pg.getByText("Empty item \u2014 tap to write").first().click();
+  await pg.getByRole("textbox", { name: "Item heading" }).first().waitFor();
+}
+
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -104,11 +124,14 @@ async function signUp(page, label) {
 
 const draftsOf = (uid) => sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
 const stacksOf = (uid) => sql(`select count(*) from public.stacks where author_id = '${uid}'`);
-const saved = (page) => page.getByText("Saved just now").waitFor({ timeout: 10000 });
+const saved = (page) => page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 });
 /** Types at the end of the editor's first item (the Build step); `existing` is text already in it, if any. */
 async function typeItem(page, text, existing) {
   if (existing) await page.getByText(existing).first().click();
-  else await page.getByRole("textbox", { name: "Item heading" }).first().click();
+  else {
+    await openPick(page);
+    await page.getByRole("textbox", { name: "Item heading" }).first().click();
+  }
   await page.keyboard.press("End");
   await page.keyboard.type(text);
 }
@@ -177,13 +200,13 @@ let uid, draftId;
   const page = await ctx.newPage();
   const uid2 = await signUp(page, "b");
   await page.goto(APP + "/new");
-  await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+  await exitEditor(page);
   await page.waitForURL((u) => !u.pathname.startsWith("/new"));
   check("2a. Closing an empty editor leaves no draft", draftsOf(uid2) === "0");
   await page.goto(APP + "/new");
   await page.getByLabel("Title").fill("Kept draft");
   await typeItem(page, "Something");
-  await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+  await exitEditor(page);
   await page.waitForURL(/\/profile/);
   await page.getByText("Kept draft").waitFor({ timeout: 10000 }).catch(() => {});
   check("2b. Closing with content keeps one draft and opens Profile › Drafts showing it", draftsOf(uid2) === "1" && (await page.getByText("Kept draft").isVisible()));
@@ -286,6 +309,7 @@ let uid, draftId;
   );
   await page.goto(APP + "/new");
   await page.getByLabel("Title").fill(`Step test ${RUN}`);
+  await openPick(page);
   await page.getByRole("textbox", { name: "Item heading" }).fill("First pick");
   await page.getByRole("button", { name: "Done", exact: true }).last().click();
   await page.waitForTimeout(1800); // the first autosave is now on its way, held back
@@ -422,7 +446,8 @@ let uid, draftId;
   const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-fid") === "title" ? "title" : document.activeElement?.getAttribute("aria-label") ?? "");
   const startState = async () => {
     const title = page.getByLabel("Title");
-    const head = page.getByRole("textbox", { name: "Item heading" });
+    // Dec 10: the empty pick is a row to tap, not open; nothing is open, so the top row is Exit / Save draft.
+    const head = page.getByText("Empty item \u2014 tap to write");
     const [tBox, dBox, hBox] = await Promise.all([title.boundingBox(), page.getByLabel("Description").boundingBox(), head.first().boundingBox()]);
     return {
       focus: await focused(),
@@ -430,8 +455,8 @@ let uid, draftId;
       oldButtons: await page.getByRole("button", { name: /^(Next|Skip)$/ }).count(),
       progress: (await page.getByText("1/2 · Build", { exact: true }).isVisible()) && !(await page.getByText(/\/4 ·/).count()),
       picks: await head.count(),
-      empty: (await head.first().inputValue()) === "",
-      selected: await page.getByRole("button", { name: "Done", exact: true }).isVisible(),
+      empty: (await page.getByRole("textbox", { name: "Item heading" }).count()) === 0,
+      selected: (await page.locator("header [role=toolbar]").count()) > 0 || !(await page.getByRole("button", { name: "Save draft" }).isVisible()),
       order: !!(tBox && dBox && hBox && tBox.y < dBox.y && dBox.y < hBox.y),
       // Finalize at the bottom, grey (no pick has text), while the title has the caret and the pick stays selected.
       finalize: (await page.getByRole("button", { name: "Finalize" }).isVisible()) && (await page.getByRole("button", { name: "Finalize" }).getAttribute("aria-disabled")) === "true",
@@ -440,16 +465,17 @@ let uid, draftId;
   const afterSignIn = await startState();
   await page.waitForTimeout(2000);
   const draftsAtStart = draftsOf(uidV);
-  // Done on the empty pick: it goes, and Finalize stays grey until a pick has text.
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  // Open the empty pick, then the toolbar's Done: it goes, and Finalize stays grey until a pick has text.
+  await openPick(page);
+  await page.getByRole("button", { name: "Done editing" }).click();
   const finalizeGrey = (await page.getByRole("button", { name: "Finalize" }).getAttribute("aria-disabled")) === "true";
   await page.goto(APP + "/new");
   await page.getByLabel("Title").waitFor();
   await page.waitForTimeout(300);
   const onNew = await startState();
   check(
-    "9a. Create opens on Build (after signing in, and from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty selected numbered pick below the description, Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
-    [afterSignIn, onNew].every((st) => st.focus === "title" && st.placeholder === "Name your Stack" && st.oldButtons === 0 && st.progress && st.picks === 1 && st.empty && st.selected && st.order && st.finalize) &&
+    "9a. Create opens on Build (after signing in, and from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty numbered pick below the description, not open (Dec 10: a row to tap; no toolbar), Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
+    [afterSignIn, onNew].every((st) => st.focus === "title" && st.placeholder === "Name your Stack" && st.oldButtons === 0 && st.progress && st.picks === 1 && st.empty && !st.selected && st.order && st.finalize) &&
       draftsAtStart === "0" && finalizeGrey,
     JSON.stringify({ afterSignIn, onNew, draftsAtStart, finalizeGrey }),
   );
@@ -473,7 +499,7 @@ let uid, draftId;
   const vId = (new URL(page.url()).pathname.match(/^\/drafts\/([0-9a-f-]{36})$/) || [])[1];
   const vRow = sql(`select step || '|' || (content->>'title') || '|' || (content->>'description') || '|' || (content->'sections'->0->'lines'->0->>'text') from public.drafts where id = '${vId}' and owner_id = '${uidV}'`);
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+  await exitEditor(page);
   await page.waitForURL(/\/profile/);
   const exitToast = await page.getByText("Draft saved").first().isVisible().catch(() => false);
   const listed = await page.getByText(`Enter keys ${RUN}`).isVisible();
@@ -510,8 +536,8 @@ let uid, draftId;
       url: new URL(page.url()).pathname === `/drafts/${id}`,
       title: onBuild ? (await page.getByLabel("Title").inputValue()) === `Old ${step} ${RUN}` : true,
       desc: onBuild ? (await page.getByLabel("Description").inputValue()) === (step === "title" ? "" : `Saved at ${step}`) : true,
-      // A draft with no picks gets the empty selected pick; the others show theirs.
-      pick: onBuild ? (step === "title" ? (await page.getByRole("textbox", { name: "Item heading" }).inputValue()) === "" : await page.getByText(`Pick from ${step}`).isVisible()) : true,
+      // A draft with no picks gets the empty pick (a row to tap since Dec 10); the others show theirs.
+      pick: onBuild ? (step === "title" ? await page.getByText("Empty item \u2014 tap to write").isVisible() : await page.getByText(`Pick from ${step}`).isVisible()) : true,
       unchanged: sql(`select step || '|' || updated_at from public.drafts where id = '${id}'`) === `${step}|${stamp}`,
     };
   }

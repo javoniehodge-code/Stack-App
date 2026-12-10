@@ -9,6 +9,18 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** Opens the toolbar from the top row when nothing is open (Dec 10: it's there only while something is open). */
+async function showTools(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) return;
+  await pg.getByRole("button", { name: "Show toolbar" }).click();
+}
+/** Exit, after closing what's open (Dec 10: the toolbar takes Exit's place while something is open). */
+async function exitEditor(pg) {
+  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done editing" }).click();
+  await pg.getByRole("button", { name: /Exit|Close/ }).first().click();
+}
+
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -222,7 +234,7 @@ await tile(`Final ${RUN}`).click();
 await page.getByText("1/2 · Build").waitFor();
 await page.getByLabel("Title", { exact: true }).fill(`Final two ${RUN}`);
 await settle();
-await page.getByRole("button", { name: /Exit|Close/ }).first().click();
+await exitEditor(page);
 d3.toast = await toast("Draft saved");
 await page.waitForURL("**/profile?tab=drafts");
 await settle();

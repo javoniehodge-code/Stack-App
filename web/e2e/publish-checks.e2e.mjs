@@ -10,6 +10,14 @@ import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** Opens the first empty pick (Dec 10: a new Stack opens with nothing open; its empty pick is a row to tap). */
+async function openPick(pg) {
+  if (await pg.getByRole("textbox", { name: "Item heading" }).count()) return;
+  await pg.getByText("Empty item \u2014 tap to write").first().click();
+  await pg.getByRole("textbox", { name: "Item heading" }).first().waitFor();
+}
+
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -153,6 +161,7 @@ const stackCount = () => Number(sql(`select count(*) from public.stacks where au
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Late-night tacos in CDMX");
 await page.getByLabel("Description").fill("x".repeat(172));
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Orinoco");
 await page.getByRole("button", { name: "Section", exact: true }).click();
 await page.getByRole("textbox", { name: "Section title" }).fill("Roma Norte");
@@ -287,6 +296,7 @@ check("7. Publishing again works, with no category: the slug late-night-tacos-in
 //     unknown, with the Stack already live. Check again finds it live and opens the published Stack; one Stack only.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Rooftop bars");
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Terraza Cha Cha Chá");
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 const id7 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
@@ -315,6 +325,7 @@ check(
 async function newDraft(title, item) {
   await page.goto(APP + "/new");
   await page.getByLabel("Title").fill(title);
+  await openPick(page);
   await page.getByRole("textbox", { name: "Item heading" }).fill(item);
   await page.getByRole("button", { name: "Done", exact: true }).last().click();
   const d = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
@@ -445,6 +456,7 @@ check(
 
 // 10. A title typed in the Name your Stack sheet is kept when the publish fails, and after a refresh.
 await page.goto(APP + "/new");
+await openPick(page);
 await page.getByRole("textbox", { name: "Item heading" }).fill("Café de Tacuba");
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 const id10 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));

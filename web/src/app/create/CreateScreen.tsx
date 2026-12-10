@@ -598,7 +598,7 @@ export default function CreateScreen({
   const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
-  // Build opens with one empty numbered pick, selected, below the title and description when there are no picks yet
+  // Build opens with one empty numbered pick (not open since Dec 10), below the title and description when there are no picks yet
   // (AC-1.1). It lives only on screen: an empty pick isn't content, so no draft is saved until something is typed.
   const [opening] = useState(() => {
     const w = fromDraft(initial);
@@ -695,11 +695,14 @@ export default function CreateScreen({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [viewer, guard]);
-  const [sel, setSel] = useState<Sel>(opening.line ? { kind: "line", id: opening.line } : null);
+  // Nothing is open at first (Dec 10 handoff, E-1): the empty pick shows as a row to tap, and the top row is Exit /
+  // Save draft, not the toolbar.
+  const [sel, setSel] = useState<Sel>(null);
   // A drag in progress (V4): see startPress / beginDrag.
   const [drag, setDrag] = useState<Drag | null>(null);
-  // The formatting toolbar under the selected line or heading can be tucked away (and brought back).
-  const [toolsHidden, setToolsHidden] = useState(false);
+  // The toolbar opened from the top row with nothing open (owner, Dec 10). While a pick or heading is open it shows
+  // anyway; closing (Done, tapping away, the title or description) closes both.
+  const [toolsOpen, setToolsOpen] = useState(false);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
   const [lastRemoval, setLastRemoval] = useState<Removal | null>(null);
@@ -709,9 +712,6 @@ export default function CreateScreen({
   const [ownTag, setOwnTag] = useState("");
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
-  // Whether the caret is in a pick or section (Build's picks area). Finalize steps aside only then, so it shows, grey
-  // until a pick has text, while the title or description is being written (AC-1.1).
-  const [inPicks, setInPicks] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
   // The Location sheet (create flow v4, V3): the city being typed; the pick or section to go back to when it closes.
   const [locSheet, setLocSheet] = useState<{ value: string; back: string | null } | null>(null);
@@ -937,6 +937,10 @@ export default function CreateScreen({
   function select(next: Sel) {
     setWork((w) => prune(w, next?.kind === "line" ? next.id : null));
     if (next) focusId.current = next.id;
+    else {
+      setToolsOpen(false);
+      setTagFor(null);
+    }
     setSel(next);
   }
 
@@ -1151,10 +1155,22 @@ export default function CreateScreen({
   }
 
   /** A tap on the title, the description or the page: an empty selected pick goes (taps on its tools don't count). */
+  /**
+   * Tapping the title, the description or empty space closes what's open and the toolbar (Dec 10 handoff § 1), even
+   * an empty pick (which goes). Judged where the finger went down (pointerdown), so opening a heading, which swaps in
+   * the toolbar and shifts the page mid-tap, doesn't count as tapping away.
+   */
   function tapAway() {
-    if (sel?.kind !== "line") return;
-    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === sel.id);
-    if (l && isEmpty(l)) select(null);
+    if (!sel && !toolsOpen) return;
+    if (selLine) finishLinks(selLine.id);
+    select(null);
+  }
+
+  /** The toolbar's Done: closes what's open (blank picks go) and the toolbar; Exit and Save draft come back. */
+  function closeTools() {
+    if (selLine) finishLinks(selLine.id);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    select(null);
   }
 
   /**
@@ -1228,6 +1244,39 @@ export default function CreateScreen({
   // pink line shows where it will land. Moving more than 8px before the hold is a scroll, not a drag. Escape, a cancelled
   // touch or pointer, leaving the window or the page cancel it, and nothing moves.
   const scrollRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const downAt = useRef<HTMLElement | null>(null);
+  // The top row (and the toolbar in it) follows the top of what can be seen (Dec 10 handoff § 1): when the page
+  // itself scrolls, or iOS moves the view for the keyboard, it's moved down to the visual viewport's top, within the
+  // editor. position: sticky isn't enough when iOS shifts the layout viewport.
+  useEffect(() => {
+    let raf = 0;
+    const follow = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const h = headerRef.current;
+        const root = h?.parentElement;
+        if (!h || !root) return;
+        const top = root.getBoundingClientRect().top;
+        const vis = window.visualViewport?.offsetTop ?? 0;
+        const off = Math.max(0, Math.min(vis - top, root.offsetHeight - h.offsetHeight));
+        h.style.transform = off > 0.5 ? `translateY(${Math.round(off)}px)` : "";
+      });
+    };
+    const vv = window.visualViewport;
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    vv?.addEventListener("scroll", follow);
+    vv?.addEventListener("resize", follow);
+    follow();
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+      vv?.removeEventListener("scroll", follow);
+      vv?.removeEventListener("resize", follow);
+    };
+  }, []);
   const bodyRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   // Each gesture has a number; ending or cancelling it (or leaving the page) moves the number on, so a hold timer or an
@@ -1972,18 +2021,11 @@ export default function CreateScreen({
 
   const [stepNum, stepName] = STEPS[step];
   const clearSel = () => select(null);
-  // Moving to the title or description deselects the pick, except an empty one, which stays selected so Enter
-  // from the description lands in it (AC-1.2). Removing blank picks on tap-away is V2's.
+  // Moving to the title or description closes what's open and the toolbar, an empty pick too (Dec 10 handoff § 1);
+  // Enter from the description then opens the first pick, or a new one (AC-1.2).
   const leavePick = () => {
-    if (sel?.kind === "line" && work.sections.some((sec) => sec.lines.some((l) => l.id === sel.id && isEmpty(l)))) return;
-    clearSel();
+    if (sel || toolsOpen) clearSel();
   };
-
-  const arrow = (d: "up" | "down") => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-72)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={d === "up" ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
-    </svg>
-  );
 
   // A failed autosave: tapping it saves again (the same flush as Save draft and Exit use).
   const retryButton = (
@@ -1991,69 +2033,6 @@ export default function CreateScreen({
       <span aria-hidden>⚠️</span>
       Not saved · Retry
     </button>
-  );
-
-  // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
-  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
-  const header = step === "review" ? (
-    <header className={`${s.header} ${s.fzTop}`}>
-      <span className={s.stepPill}>2/2 · Finalize</span>
-    </header>
-  ) : (
-    <header className={s.header}>
-      <div className={s.headerRow}>
-        <div>
-          <button className={s.exit} onClick={exit}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-            </svg>
-            Exit
-          </button>
-        </div>
-        <div className={s.status} role="status" aria-live="polite">
-          {save === "error" ? (
-            retryButton
-          ) : (
-            <>
-              <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
-              {save === "over"
-                ? "Too long to save"
-                : target
-                    ? save === "saving" && edited
-                      ? "Saving draft…"
-                      : edited
-                        ? "Unsaved changes"
-                        : "No changes yet"
-                    : save === "saving"
-                      ? "Saving…"
-                      : save === "saved"
-                        ? "Saved just now"
-                        : "New draft"}
-            </>
-          )}
-        </div>
-        <div className={s.headerEnd}>
-          <button className={s.saveDraft} onClick={saveDraft}>
-            Save draft
-          </button>
-        </div>
-      </div>
-      {target ? (
-        <div className={s.editingLabel}>Editing a published stack</div>
-      ) : (
-        <div className={s.progress}>
-          <div className={s.segments}>
-            {[1, 2].map((i) => (
-              <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
-            ))}
-          </div>
-          <span className={s.stepLabel}>
-            {stepNum}/2 · {stepName}
-            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
-          </span>
-        </div>
-      )}
-    </header>
   );
 
   let num = 0;
@@ -2064,6 +2043,7 @@ export default function CreateScreen({
   // While writing, the page gets room to scroll the line up above the keyboard; the footer steps aside while the
   // caret is in the picks.
   const writing = step === "build" && !!sel;
+  const showTools = step === "build" && (!!sel || toolsOpen);
   const fullSections = headedCount(work) >= MAX_SECTIONS;
   const fullItems = lineCount(prune(work, null)) >= MAX_ITEMS;
   const titleCount = counter("", work.title.trim().length, MAX_TITLE);
@@ -2110,8 +2090,9 @@ export default function CreateScreen({
         : work.categories[0]?.split(" & ")[0] || "None";
 
 
-  const toolbar = toolsHidden ? null : (
-    <div className={s.toolbar} data-list={!!selLine || undefined} onMouseDown={keep}>
+  // At the top, in place of Exit / Save draft, while a pick or heading is open or it's been opened (Dec 10 handoff § 1).
+  const toolbar = (
+    <div className={s.toolbar} onMouseDown={keep}>
       <div className={s.toolbarRow} role="toolbar" aria-label="Format">
         {FORMATS.map(([type, label, icon]) => (
           <button
@@ -2167,11 +2148,90 @@ export default function CreateScreen({
           <span className={s.toolLabel}>Undo</span>
         </button>
       </div>
-      <button className={s.toolHide} onMouseDown={keep} onClick={() => setToolsHidden(true)} aria-label="Hide toolbar">
-        {arrow("down")}
+      <button className={s.toolDone} onMouseDown={keep} onClick={closeTools} aria-label="Done editing" title="Done">
+        Done
       </button>
     </div>
   );
+  // The save status. While the toolbar takes the top row it's still there for screen readers (and still announced);
+  // a failed save (or one too long to save) shows under the toolbar, with its Retry.
+  const saveProblem = save === "error" || save === "over";
+  const statusLine = (
+    <div className={!showTools ? s.status : saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
+      {save === "error" ? (
+        retryButton
+      ) : (
+        <>
+          <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
+          {save === "over"
+            ? "Too long to save"
+            : target
+                ? save === "saving" && edited
+                  ? "Saving draft…"
+                  : edited
+                    ? "Unsaved changes"
+                    : "No changes yet"
+                : save === "saving"
+                  ? "Saving…"
+                  : save === "saved"
+                    ? "Saved just now"
+                    : "New draft"}
+        </>
+      )}
+    </div>
+  );
+  // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
+  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
+  const header = step === "review" ? (
+    <header className={`${s.header} ${s.fzTop}`}>
+      <span className={s.stepPill}>2/2 · Finalize</span>
+    </header>
+  ) : (
+    <header ref={headerRef} className={s.header} data-tools={showTools || undefined}>
+      {showTools ? toolbar : (
+      <div className={s.headerRow}>
+        <div>
+          <button className={s.exit} onClick={exit}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+            </svg>
+            Exit
+          </button>
+        </div>
+        {statusLine}
+        <div className={s.headerEnd}>
+          {/* Opens the toolbar with nothing open (owner, Dec 10). */}
+          <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="7" width="18" height="10" rx="3" />
+              <path d="M7 12h2M11 12h2M15 12h2" />
+            </svg>
+          </button>
+          <button className={s.saveDraft} onClick={saveDraft}>
+            Save draft
+          </button>
+        </div>
+      </div>
+      )}
+      {showTools && statusLine}
+      {target ? (
+        <div className={s.editingLabel}>Editing a published stack</div>
+      ) : (
+        <div className={s.progress}>
+          <div className={s.segments}>
+            {[1, 2].map((i) => (
+              <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
+            ))}
+          </div>
+          <span className={s.stepLabel}>
+            {stepNum}/2 · {stepName}
+            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
+          </span>
+        </div>
+      )}
+    </header>
+  );
+
   /** The tags tray, as in the design: a panel under the toolbar, inside the pick being edited. */
   const tagsPanel = (l: Line) => {
     const full = l.tags.length >= MAX_TAGS;
@@ -2300,8 +2360,14 @@ export default function CreateScreen({
             className={s.scroll}
             data-writing={writing || undefined}
             onPointerDown={(e) => {
-              // The page itself (not a field, a pick, its tools or a button) counts as tapping away.
-              if (!(e.target as HTMLElement).closest("textarea, input, button, a, [role=button], [data-line-box], [role=menu], [role=toolbar]")) tapAway();
+              downAt.current = e.target as HTMLElement;
+            }}
+            onClick={(e) => {
+              // The page itself (not a field, a pick, its tools or a button) counts as tapping away, judged by where the
+              // finger went down: what's under it when the click lands may have moved (Dec 10 handoff § 1).
+              const t = downAt.current ?? (e.target as HTMLElement);
+              downAt.current = null;
+              if (!t.closest("textarea, input, button, a, label, [role=button], [data-line-box], [role=menu], [role=toolbar], [contenteditable=true]")) tapAway();
             }}
           >
             <div className={s.composeSpacer} style={{ height: 6 }} />
@@ -2323,7 +2389,7 @@ export default function CreateScreen({
                 // On to the description (AC-1.2).
                 if (isReturnKey(e)) caretTo("desc");
               }}
-              onPointerDown={tapAway}
+              onClick={tapAway}
               onFocus={leavePick}
               placeholder="Name your Stack"
               aria-label="Title"
@@ -2351,7 +2417,7 @@ export default function CreateScreen({
                 e.preventDefault();
                 if (isReturnKey(e)) toPicks();
               }}
-              onPointerDown={tapAway}
+              onClick={tapAway}
               onFocus={() => {
                 setDescFocus(true);
                 leavePick();
@@ -2377,10 +2443,6 @@ export default function CreateScreen({
                 ref={bodyRef}
                 className={s.buildBody}
                 data-drag={drag ? "" : undefined}
-                onFocus={() => setInPicks(true)}
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInPicks(false);
-                }}
               >
                 <div style={{ height: 4 }} />
                 {drag && <div className={s.dropLine} style={{ top: dropLineTop - 1.5 }} data-drop-line aria-hidden />}
@@ -2482,7 +2544,6 @@ export default function CreateScreen({
                                     Done
                                   </button>
                                 </div>
-                                {toolbar}
                               </>
                             )}
                           </div>
@@ -2641,12 +2702,6 @@ export default function CreateScreen({
                                 </div>
                               )}
                               <div className={s.toolRow}>
-                                {toolsHidden && (
-                                  <button className={s.showTools} onMouseDown={keep} onClick={() => setToolsHidden(false)}>
-                                    {arrow("up")}
-                                    Formatting
-                                  </button>
-                                )}
                                 <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
                                   {[hc.text, sc.text].filter(Boolean).join(" \u00b7 ")}
                                 </span>
@@ -2656,7 +2711,6 @@ export default function CreateScreen({
                               </div>
                             </div>
                             </div>
-                            {toolbar}
                             {tagFor === l.id && tagsPanel(l)}
                           </div>
                         );
@@ -2677,7 +2731,7 @@ export default function CreateScreen({
               </div>
             )}
           </div>
-          {step === "build" && !(writing && inPicks) && (
+          {step === "build" && !showTools && (
             // Editing follows the same steps as creating (agreed Nov 27): the picks, then Finalize. Build is the first
             // step, so there's no Back.
             <footer className={s.footer}>

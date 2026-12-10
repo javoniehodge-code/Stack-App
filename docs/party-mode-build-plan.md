@@ -355,6 +355,44 @@ Release: the migration goes to production first, after a read-only check of prod
 
 **Link page links as chips (owner, Dec 10; branch `link-page-chips`).** Signed out, the link page shows each pick's links as chips under its note (the domain with the link icon, as on the feed and the Stack page), not the round ↗. Check S-7 (updated): the chips read limantour.com.mx and departamento.mx, open in a new tab with nofollow noopener noreferrer ugc, and there is no ↗. Share images still show no links.
 
+### Edit screen, Dec 10 (owner; handoff in `project/party-mode/editor-dec10/`, checked against main at abff7f2)
+
+The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is replaced by Undo and Redo below** (owner, Dec 10). Same editor for a new Stack and for editing a published one: editing a published Stack saves to its edit draft, so nothing here changes the live Stack until Publish changes.
+
+**Decisions (owner, Dec 10).**
+- Undo/Redo: up to **30 steps** per editing session. Typing groups into bursts: a burst ends after a 1 s pause, on moving to another field, or with any other action. Each completed action is one step: add, delete or move a pick or section; switch list type; edit a link; add or remove a tag. Undoing a delete brings back the whole pick or section (text, note, links, tags) in its place.
+- What's in it: the title, the description and everything on Build. Finalize's choices (theme, privacy, category, location) aren't.
+- Autosave never adds a step or clears history; undo and redo save like any edit. A new edit after Undo clears Redo. History is for this Stack only and starts fresh on leaving or reloading the editor (saved content stays). Undo and redo keep the content limits.
+- After undo or redo the screen scrolls to what changed and opens it, with the cursor where it was.
+- Undo and Redo sit in the toolbar (icon buttons with labels for screen readers, disabled when there's nothing to undo or redo). The toolbar can also be opened when nothing is open: a toolbar button in the top row. Reorder mode's bottom bar has Undo and Redo too.
+- Desktop: Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z and Ctrl+Y redo, everywhere in the editor, text fields included (one history, not the browser's own).
+- The toasts' own Undo ("Item deleted · Undo", "Switched 2 lines above to bullets · Undo") stays and uses the same history.
+
+**Order (one PR each, each with a preview and phone check).**
+1. **ED-A · Toolbar at the top** (handoff § 1): it replaces Exit / Save draft while a pick or heading is open, follows the visible top (`visualViewport`), Done at its end, the closing rules (title, description, empty space judged by `pointerdown`). New: a toolbar button in the top row opens it with nothing open (Section adds a section at the end; Numbered, Link and Tags need an open pick; Reorder, Undo and Done work). Today's one-step Undo moves with it.
+   **Status: built Dec 10 (branch `editor-toolbar-top`, no database change).** The toolbar is in the top row while a pick or heading is open, or once opened with the top row's toolbar button (with nothing open, Section adds a section at the end and Numbered / Bulleted a pick, as before; Link and Tags need an open pick). Done closes everything. Tapping the title, the description or empty space closes it, an empty pick too (judged by where the finger went down). The top row follows `visualViewport`. A new Stack's empty pick is no longer open at the start (E-1), so the editor opens with Exit / Save draft. While the toolbar is up the save status stays for screen readers, and a failed save shows under the toolbar with Retry. The ⌄ Hide toolbar and "Formatting" buttons are gone. New `editor-toolbar.e2e.mjs` 5/5 (E-1, E-2, E-3, ED-A1, ED-A2: fits 375 wide, scrolls sideways at 320 with Done in place); E-1 fails on the earlier code. Editor suites updated for the closed start and the toolbar's place, and passing: `picks` 44, `build-typing` 16, `drafts` 32, `finalize` 23, `publish-checks` 18, `location` 11, `published` 9, `reorder` 13, `links` 10, `edit-publish` 14, `profile-retire` 4, `profile-drafts` 7, `back` 16, `finalize-preview` 12. E-14 (the keyboard on a phone) is a phone check.
+2. **ED-B · Undo and Redo** (above), replacing `lastRemoval`.
+3. **ED-C · Numbered ⌄ menu and Reorder mode** (§ 3, § 4), recording into the history.
+4. **ED-D · Sections behave like picks** (§ 5, § 6, § 7): one empty pick to start, blank headings pruned, Backspace into the heading, Section above or below by cursor, trash cans, the heading bubble, moving an open pick.
+5. **ED-E · Tags panel** (§ 8).
+6. **ED-F · Location in Finalize** (§ 9): the 4th tab, 📍 city at the bottom of the preview card.
+
+**Checks.** The handoff's E-1 to E-14 (E-8 replaced by U-1 to U-12), plus:
+- ED-A1. With nothing open, the top row has a toolbar button; it opens the toolbar in place of Exit / Save draft; Section there adds a section at the end; Done closes it.
+- U-1. Type "Fuunji", pause, type " ramen": Undo removes " ramen", Undo again removes "Fuunji"; Redo brings each back in turn.
+- U-2. Type in one pick, move to the next and type: Undo undoes the second field's typing first, and puts the cursor there.
+- U-3. Delete a section heading with picks under it (trash or Backspace), then Undo: the heading comes back with its text in its place, its picks under it again.
+- U-4. Delete a pick with a note, two links and two tags, then Undo: it's back in place with all of them.
+- U-5. Move a pick and a heading (arrows, drag), then Undo each, then Redo each.
+- U-6. Add and remove a tag, add and edit a link: each is one step.
+- U-7. 31 steps: Undo goes back 30, then is disabled. Undo and Redo are disabled (and announced as such) when there's nothing to undo or redo.
+- U-8. After Undo, a new edit clears Redo.
+- U-9. Autosave runs during all of this: it adds no steps and leaves Undo/Redo as they were; after Undo the saved draft matches the screen (read back from the database).
+- U-10. Editing a published Stack: Undo/Redo change only its edit draft; the live Stack is unchanged until Publish changes.
+- U-11. Ctrl/⌘+Z, Ctrl/⌘+Shift+Z and Ctrl+Y work, in a text field too; the browser's own undo doesn't run.
+- U-12. Reload the editor: history starts empty and the content is what was saved.
+- U-13 (phone). Undo and Redo in the toolbar are easy to hit at 375 px and the toolbar still fits.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.

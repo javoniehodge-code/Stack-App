@@ -391,29 +391,6 @@
   box-shadow: 4px 4px 0 oklch(22% 0.04 300);
 }
 
-/* The toolbar sits 8px under the card, inset as in the design; the tags tray under it. With Location and Undo it
-   has seven buttons, so they're a little narrower and the inset a little smaller than the design's six, to fit on
-   phones 375px and wider (narrower ones scroll it sideways). */
-.lineEdit > .toolbar,
-.lineEdit > .toolbar[data-list] {
-  margin: 8px 8px 0;
-}
-
-.lineEdit > .toolbar .tool {
-  min-width: 41px;
-}
-
-.lineEdit > .toolbar .toolTags {
-  min-width: 51px;
-}
-
-.lineEdit > .toolbar .toolDivider {
-  margin: 10px 0;
-}
-
-.lineEdit > .toolbar .toolbarRow {
-  padding: 4px 1px;
-}
 
 .lineEdit > .tagsPanel {
   margin-left: 0;
@@ -925,22 +902,67 @@
   justify-content: center;
 }
 
-/* ── The formatting toolbar, under the selected line or heading ── */
+/* ── The toolbar (Dec 10 handoff § 1): at the top, in place of Exit / Save draft, while something is open ── */
 .toolbar {
   display: flex;
   align-items: stretch;
-  margin-top: 8px;
+  margin: 2px 4px 6px;
   overflow: hidden;
-  border-radius: 14px;
-  border: 1px solid oklch(90% 0.025 95);
-  background: var(--bg);
-  box-shadow: 0 4px 14px oklch(20% 0.01 80 / 0.08);
+  border-radius: 18px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
 }
 
-/* Under a numbered or bulleted line it lines up with the box, not the indented text. */
-.toolbar[data-list] {
-  margin-left: -32px;
+/* Done, at the right end after a divider: closes what's open. */
+.toolDone {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border-left: 1.5px solid oklch(91% 0.025 95);
+  font-size: 12px;
+  font-weight: 800;
+  color: oklch(55% 0.22 350);
 }
+
+/* Seven buttons and Done fit a 375-wide phone (narrower ones scroll the buttons sideways, Done stays put). */
+.toolbar .tool {
+  flex: 1 0 auto;
+  min-width: 34px;
+  padding: 0 1px;
+}
+.toolbar .toolbarRow {
+  gap: 0;
+  padding: 4px 2px;
+}
+.toolbar .toolDivider {
+  margin: 10px 0;
+}
+
+/* A failed save while the toolbar is up: under it, centred. */
+.toolsStatus {
+  justify-content: center;
+  margin: -2px 0 6px;
+}
+
+/* The top row's button that opens the toolbar with nothing open (owner, Dec 10). */
+.openTools {
+  width: 36px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-72);
+}
+
+/* The top row follows the visible top (see the effect in CreateScreen), so it sits above the page. */
+.header {
+  position: relative;
+  z-index: 10;
+}
+
 
 .toolbarRow {
   flex: 1;
@@ -956,27 +978,7 @@
   display: none;
 }
 
-.toolHide {
-  flex-shrink: 0;
-  width: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-left: 1px solid oklch(91% 0.025 95);
-}
 
-/* Brings a hidden toolbar back. */
-.showTools {
-  height: 34px;
-  padding: 0 4px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted-66);
-  margin-right: auto;
-}
 
 .tool {
   flex: 1 1 0;
@@ -1014,9 +1016,9 @@
 }
 
 .toolLabel {
-  font-size: 9.5px;
+  font-size: 9px;
   letter-spacing: -0.01em;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -1530,7 +1532,7 @@ button.tagChip {
 }
 .pm .toolTags {
   color: oklch(48% 0.2 350);
-  min-width: 56px;
+  min-width: 48px;
 }
 .pm .toolTags[data-on] {
   background: oklch(95% 0.05 350);

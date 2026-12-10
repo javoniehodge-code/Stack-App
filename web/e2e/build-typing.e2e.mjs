@@ -111,7 +111,7 @@ const type = async (t) => {
 };
 const draftId = () => (new URL(page.url()).pathname.match(/^\/drafts\/([0-9a-f-]{36})$/) || [])[1];
 const content = (id) => JSON.parse(sql(`select content from public.drafts where id = '${id}'`) || "null");
-const settle = () => page.getByText("Saved just now").waitFor({ timeout: 10000 }).catch(() => {});
+const settle = () => page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 }).catch(() => {});
 
 await page.goto(APP + "/new");
 await page.getByLabel("Title").waitFor();
@@ -266,7 +266,7 @@ check(
 await page.getByRole("button", { name: "Done", exact: true }).first().click().catch(() => {});
 
 // V2-9 (AC-3.1, 3.2): the selected pick is a light-cream card (--paper, Dec 3; was white) with an ink outline and offset shadow; Done is its last
-// element; the toolbar and the tags tray sit below it, outside.
+// element; the tags tray sits below it, outside; the toolbar is at the top of the screen (Dec 10), not by the pick.
 await page.getByText("AX", { exact: true }).click();
 await page.waitForTimeout(150);
 await page.getByRole("button", { name: /^Tags/ }).click();
@@ -276,7 +276,7 @@ const card = await page.evaluate(() => {
   const c = box.querySelector("[data-pick-card]");
   const cs = getComputedStyle(c);
   const r = c.getBoundingClientRect();
-  const tb = box.querySelector("[role=toolbar]").closest("[class*=__toolbar]");
+  const tb = document.querySelector("header [role=toolbar]");
   const tray = box.querySelector("[role=menu][aria-label=Tags]");
   const buttons = [...c.querySelectorAll("button")];
   const done = [...c.querySelectorAll("button")].find((b) => b.textContent.trim() === "Done");
@@ -288,13 +288,13 @@ const card = await page.evaluate(() => {
     shadow: cs.boxShadow,
     doneLast: !!done && (lastText === done || done.contains(lastText) || Math.abs(done.getBoundingClientRect().bottom - lastText.getBoundingClientRect().bottom) < 1),
     endsBelowDone: !!done && r.bottom - done.getBoundingClientRect().bottom <= 12,
-    toolbarOutside: !c.contains(tb) && tb.getBoundingClientRect().top >= r.bottom,
-    trayOutside: !!tray && !c.contains(tray) && tray.getBoundingClientRect().top >= tb.getBoundingClientRect().bottom,
+    toolbarOutside: !!tb && !box.contains(tb) && tb.getBoundingClientRect().bottom <= r.top,
+    trayOutside: !!tray && !c.contains(tray) && tray.getBoundingClientRect().top >= r.bottom,
     buttons: buttons.length,
   };
 });
 check(
-  "V2-9. The selected pick is a light-cream card (oklch(99.5% 0.01 95)), 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the toolbar and tags tray are below it, outside (AC-3.1, AC-3.2)",
+  "V2-9. The selected pick is a light-cream card (oklch(99.5% 0.01 95)), 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the tags tray is below it, outside, and the toolbar is at the top of the screen (AC-3.1, AC-3.2; Dec 10)",
   /^lab\(99\.48|^oklch\(0\.995 0\.01 95\)$/.test(card.bg) && card.border === "2px solid" && card.radius === "16px" && /4px 4px 0px/.test(card.shadow) && card.doneLast && card.endsBelowDone && card.toolbarOutside && card.trayOutside,
   JSON.stringify(card),
 );
