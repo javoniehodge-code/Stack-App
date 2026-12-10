@@ -240,8 +240,8 @@ const sectionIds = () => (content(draftId())?.sections ?? []).map((sec) => `${se
 await settle();
 const before8 = sectionIds();
 const undoBtn = page.getByRole("button", { name: "Undo", exact: true });
-// Undo already offers the blank pick removed in V2-5 (the last removal so far).
-const undoOnBefore = !(await undoBtn.isDisabled());
+// Undo already has steps to take back (one history since Dec 10).
+const undoOnBefore = (await undoBtn.getAttribute("aria-disabled")) !== "true";
 await page.getByRole("textbox", { name: "Section title" }).click();
 await press("End");
 for (let i = 0; i < 6; i++) await press("Backspace");
@@ -251,16 +251,16 @@ const gone = { heads: await page.getByRole("textbox", { name: "Section title" })
 await page.waitForTimeout(1600);
 await settle();
 const merged = sectionIds();
-const undoOn = !(await undoBtn.isDisabled());
+const undoOn = (await undoBtn.getAttribute("aria-disabled")) !== "true";
 await undoBtn.click();
 await page.waitForTimeout(200);
-const back = { label: await page.getByRole("textbox", { name: "Section title" }).inputValue().catch(() => ""), undoOff: await undoBtn.isDisabled().catch(() => true) };
+const back = { label: await page.getByRole("textbox", { name: "Section title" }).inputValue().catch(() => "") };
 await page.waitForTimeout(1600);
 await settle();
 const restored = sectionIds();
 check(
-  "V2-8. Backspace on a cleared section heading removes it, its pick joins the section above and the caret is at the end of B; the toolbar's Undo brings Centro back over C, then greys out (AC-2.7, Q3)",
-  undoOnBefore && cleared === "" && gone.heads === 0 && gone.caret.value === "B" && gone.caret.at === 1 && merged === ":AX,B,C" && undoOn && back.label === "Centro" && back.undoOff && restored === before8 && before8 === ":AX,B / Centro:C",
+  "V2-8. Backspace on a cleared section heading removes it, its pick joins the section above and the caret is at the end of B; one Undo brings Centro back over C (the clearing and the delete are one step; AC-2.7, Q3, Dec 10)",
+  undoOnBefore && cleared === "" && gone.heads === 0 && gone.caret.value === "B" && gone.caret.at === 1 && merged === ":AX,B,C" && undoOn && back.label === "Centro" && restored === before8 && before8 === ":AX,B / Centro:C",
   JSON.stringify({ undoOnBefore, before8, gone, merged, undoOn, back, restored }),
 );
 await page.getByRole("button", { name: "Done", exact: true }).first().click().catch(() => {});

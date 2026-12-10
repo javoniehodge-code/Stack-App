@@ -937,7 +937,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 9px;
+  padding: 0 8px;
   border-left: 1.5px solid oklch(91% 0.025 95);
   font-size: 12px;
   font-weight: 800;
@@ -947,15 +947,37 @@
 /* Seven buttons and Done fit a 375-wide phone (narrower ones scroll the buttons sideways, Done stays put). */
 .toolbar .tool {
   flex: 1 0 auto;
-  min-width: 34px;
-  padding: 0 1px;
+  min-width: 32px;
+  padding: 0;
 }
 .toolbar .toolbarRow {
   gap: 0;
-  padding: 4px 2px;
+  padding: 4px 1px;
 }
 .toolbar .toolDivider {
   margin: 10px 0;
+}
+
+/* Undo and Redo (owner, Dec 10): compact; solid pink with a step to take, a faded pink outline without one. */
+.toolHist {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 1px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: oklch(55% 0.22 350);
+  color: oklch(100% 0 0);
+  border: 1.5px solid oklch(55% 0.22 350);
+}
+.toolHist[aria-disabled] {
+  background: transparent;
+  color: oklch(55% 0.22 350);
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* A failed save while the toolbar is up: under it, centred. */
@@ -1559,7 +1581,7 @@ button.tagChip {
 }
 .pm .toolTags {
   color: oklch(48% 0.2 350);
-  min-width: 48px;
+  min-width: 40px;
 }
 .pm .toolTags[data-on] {
   background: oklch(95% 0.05 350);
