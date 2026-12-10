@@ -39,13 +39,16 @@ export function CardIntro({ stack, block, heading, authorHref }: { stack: Stack;
   );
 }
 
-/** Every pick with all its tags. `arrows`: each pick with a link gets the round ↗ (the link page; never on images). */
-export function CardPicks({ lines, arrows }: { lines: FlatLine[]; arrows?: boolean }) {
+const fullHref = (u: string) => (/^(https?:|mailto:)/i.test(u) ? u : `https://${u}`);
+
+/** Every pick with all its tags. `links`: each pick's links as chips under its note, as on the feed and the Stack page
+ *  (the link page, owner Dec 10: no more round ↗; never on images). */
+export function CardPicks({ lines, links }: { lines: FlatLine[]; links?: boolean }) {
   return (
     <>
       {lines.map((l, i) => {
         const endOfSection = i === lines.length - 1 || !!lines[i + 1].label;
-        const href = arrows && l.link ? (/^(https?:|mailto:)/i.test(l.link) ? l.link : `https://${l.link}`) : null;
+        const chips = links ? [...(l.link ? [{ href: l.link, label: l.linkLabel }] : []), ...l.links] : [];
         return (
           <div key={i} data-sb data-titled={l.label ? "" : undefined}>
             {l.label && (
@@ -54,15 +57,7 @@ export function CardPicks({ lines, arrows }: { lines: FlatLine[]; arrows?: boole
                 <span className={sc.mSecLabel}>{l.label}</span>
               </div>
             )}
-            <div className={sc.mLine} data-last={endOfSection || undefined} data-linked={href ? "" : undefined}>
-              {href && (
-                <a href={href} target="_blank" rel="nofollow noopener noreferrer ugc" className={sc.mArrow} aria-label={`Open ${l.linkLabel || linkDomain(href)}`} title={l.linkLabel || linkDomain(href)}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M7 17L17 7" />
-                    <path d="M8 7h9v9" />
-                  </svg>
-                </a>
-              )}
+            <div className={sc.mLine} data-last={endOfSection || undefined}>
               {l.format === "num" && <span className={sc.mNum}>{l.num}</span>}
               {l.format === "bullet" && (
                 <span className={sc.mBullet}>
@@ -76,6 +71,19 @@ export function CardPicks({ lines, arrows }: { lines: FlatLine[]; arrows?: boole
                   </div>
                 )}
                 {l.note && <div className={sc.mSub}>{l.note}</div>}
+                {chips.length > 0 && (
+                  <div className={sc.mLinks}>
+                    {chips.map((u) => (
+                      <a key={u.href} href={fullHref(u.href)} target="_blank" rel="nofollow noopener noreferrer ugc" className={sc.mLink} title={u.href}>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
+                          <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
+                          <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+                        </svg>
+                        <span>{u.label || linkDomain(u.href)}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
                 {!!l.tags?.length && (
                   <div className={sc.mTags}>
                     {sortTags(l.tags).map((tag) => (

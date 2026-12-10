@@ -388,7 +388,7 @@ The full design is the Dec 6 sharing handoff: [`project/party-mode/sharing-dec6/
 - Invite Only Stacks show "🔗 Invite Only: only people with this link can open the page." (owner, Dec 6: the app's word, not "Unlisted").
 
 **Link page.**
-- **Signed out:** the Stack fully expanded on its theme: every pick with its tags and link arrow, then comments collapsed at the end (read only).
+- **Signed out:** the Stack fully expanded on its theme: every pick with its tags and link chips (Dec 10; a round ↗ before), then comments collapsed at the end (read only).
 - **The bucket-list button.** Under the card is "🪣 Save these picks to your bucket list". It asks the visitor to sign in or create a free account ("Sign in or create a free account to save these picks to your bucket list."), then opens the Stack choosing picks (owner, Dec 6). Then "made with stack."
 - **Signed in:** people who open a link see the normal Stack page.
 - **Private or deleted Stacks** keep "This stack isn't available".
