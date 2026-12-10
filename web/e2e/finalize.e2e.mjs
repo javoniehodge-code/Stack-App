@@ -293,8 +293,8 @@ const right8 = await bandRight(page);
 const meta8 = await metaText(page);
 await shot(page, "stack-page-bottom");
 check(
-  "8b. The Stack page is in its theme: the colour with the 📖 wallpaper (hidden from screen readers), only 📖 3 picks in the band on the right, and 📍 Mexico City · Published today · Food & Drink, Travel & Places after the last pick",
-  !!pageBg && pageBg !== "rgba(0, 0, 0, 0)" && wall === "📖📖|true" && pill8 === "📖 3 picks" && right8 && meta8 === `📍 Mexico City · Published ${TODAY} · Food & Drink, Travel & Places` && !(await page.getByText("stack.", { exact: true }).isVisible()),
+  "8b. The Stack page is in its theme: the colour with the 📖 wallpaper (hidden from screen readers), only 📖 3 picks in the band on the right, and Published today · Food & Drink, Travel & Places · 📍 Mexico City after the last pick (date, category, then location: owner, Dec 10)",
+  !!pageBg && pageBg !== "rgba(0, 0, 0, 0)" && wall === "📖📖|true" && pill8 === "📖 3 picks" && right8 && meta8 === `Published ${TODAY} · Food & Drink, Travel & Places · 📍 Mexico City` && !(await page.getByText("stack.", { exact: true }).isVisible()),
   `${pageBg} · ${wall} · ${pill8} · ${right8} · ${meta8}`,
 );
 
@@ -418,9 +418,9 @@ await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {
 const r11 = stackRow(id);
 const meta11 = await metaText(page);
 check(
-  "11b. Saving only the settings: the theme, city and categories change, the edit date doesn't, and the row says 📍 Oaxaca · Published today · Food & Drink",
+  "11b. Saving only the settings: the theme, city and categories change, the edit date doesn't, and the row says Published today · Food & Drink · 📍 Oaxaca",
   r11?.theme_emoji === "🌮" && r11.theme_color === C3 && r11.location === "Oaxaca" && r11.categories.join() === "Food & Drink" && updatedOf(id) === before11 &&
-    meta11 === `📍 Oaxaca · Published ${TODAY} · Food & Drink` && sql(`select count(*) from public.drafts where edit_of = '${id}'`) === "0",
+    meta11 === `Published ${TODAY} · Food & Drink · 📍 Oaxaca` && sql(`select count(*) from public.drafts where edit_of = '${id}'`) === "0",
   `${JSON.stringify({ ...r11, sections: undefined })} / ${meta11}`,
 );
 
@@ -437,8 +437,8 @@ await page.goto(APP + `/s/${id}`);
 await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
 const meta11c = await metaText(page);
 check(
-  "11c. A pick change saved from Finalize moves the edit date: 📍 Oaxaca · Updated today · Food & Drink",
-  updatedOf(id) !== before11 && meta11c === `📍 Oaxaca · Updated ${TODAY} · Food & Drink` && stackRow(id)?.sections[0].lines[0].text === "Orinoco (Roma)",
+  "11c. A pick change saved from Finalize moves the edit date: Updated today · Food & Drink · 📍 Oaxaca",
+  updatedOf(id) !== before11 && meta11c === `Updated ${TODAY} · Food & Drink · 📍 Oaxaca` && stackRow(id)?.sections[0].lines[0].text === "Orinoco (Roma)",
   meta11c,
 );
 
@@ -508,7 +508,7 @@ await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {
 const meta12 = await metaText(page);
 check(
   "12b. Clearing the categories in the new editor is saved to the edits draft (v 2), survives a refresh, and is published: no categories, and the row shows none",
-  saved12 && noneAfterRefresh && stackRow(id)?.categories.length === 0 && stackRow(id)?.theme_emoji === "🌮" && !meta12.includes("Food") && meta12.startsWith("📍 Oaxaca · "),
+  saved12 && noneAfterRefresh && stackRow(id)?.categories.length === 0 && stackRow(id)?.theme_emoji === "🌮" && !meta12.includes("Food") && /^(Published|Updated) [A-Z][a-z]{2} \d{1,2} · 📍 Oaxaca$/.test(meta12),
   `saved ${saved12} / after refresh ${noneAfterRefresh} / ${meta12}`,
 );
 

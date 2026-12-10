@@ -51,7 +51,7 @@ export function ThemedStack({
   title: string;
   description?: string;
   sections: ThemedSection[];
-  /** The row after the last pick: "📍 Mexico City · Published Nov 24 · Food & Drink". */
+  /** The row after the last pick: "Published Nov 24 · Food & Drink · 📍 Mexico City". */
   meta: string;
   /** The card's bottom bar. */
   footer?: React.ReactNode;

@@ -244,8 +244,8 @@ await page.locator("[class*=pmMeta]").scrollIntoViewIfNeeded();
 const meta5 = (await page.locator("[class*=pmMeta]").innerText()).trim();
 await shot("lf5-page");
 check(
-  "LF-5. Published with Mexico City: saved as a place, and the Stack page's bottom row reads 📍 Mexico City · Published … · Food & Drink",
-  row5.is_place === true && row5.location === "Mexico City" && /^📍 Mexico City · Published [A-Z][a-z]{2} \d{1,2} · Food & Drink$/.test(meta5),
+  "LF-5. Published with Mexico City: saved as a place, and the Stack page's bottom row reads Published … · Food & Drink · 📍 Mexico City (date, category, then location: owner, Dec 10)",
+  row5.is_place === true && row5.location === "Mexico City" && /^Published [A-Z][a-z]{2} \d{1,2} · Food & Drink · 📍 Mexico City$/.test(meta5),
   JSON.stringify({ row5, meta5 }),
 );
 
