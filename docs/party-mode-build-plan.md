@@ -345,6 +345,9 @@ Release: the migration goes to production first, after a read-only check of prod
 - SC-5. Choosing picks while your saved picks are still loading: taps wait ("Loading your picks…"), so a saved pick tapped early shows ticked once they arrive and is never both added and removed.
 - SC-6. If reading your saved picks fails, select mode says "Couldn’t load your picks" with Try again (no add button) and taps wait; Try again from the same chooser reads them, a saved pick shows ticked and can be unticked.
 - AB-1 (owner, Dec 9). The bucket chooser's Add / Save button: centred text, black with a lighter offset shadow (owner: keep it black); pressing it sinks it into its shadow, and it stays pressed in while adding.
+- NB-1 (owner, Dec 10). With no buckets, choosing picks then ＋ New bucket: once a name is typed, the main button says "Add to {emoji} {name}" and tapping it (no Enter needed) makes the Private bucket and adds the picks; before a name, it says "Name your bucket" (off).
+- CB-1 (Dec 10). One destination at a time: tapping an existing bucket closes the new-bucket field (dropping a typed name) and the button adds to that bucket.
+- CB-2 (Dec 10). While the new-bucket field is open, no bucket shows as chosen; with it empty the button is "Name your bucket" (off), even if a bucket was chosen before.
 
 **Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 22/22 (BC-1 to BC-5 and SC-1 to SC-6 added; SC-4 to SC-6 failed on the earlier code: a failed removal ended select mode with no retry, an early tap counted a saved pick as new, and a failed read left "Loading your picks…" with no way out; AP-7 now expects the picks already in your bucket list ticked too); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
 
