@@ -351,19 +351,6 @@ Release: the migration goes to production first, after a read-only check of prod
 
 **Status: built Dec 9 (branch `bucket-check`, no database change).** `buckets-add.e2e.mjs` 22/22 (BC-1 to BC-5 and SC-1 to SC-6 added; SC-4 to SC-6 failed on the earlier code: a failed removal ended select mode with no retry, an early tap counted a saved pick as new, and a failed read left "Loading your picks…" with no way out; AP-7 now expects the picks already in your bucket list ticked too); `stack-page` 9, `profile-scroll` 15, `buckets-page` 14.
 
-### Shorter feed cards (owner, Dec 10)
-
-The feed card's body (title, description and picks; not the band, author row or action bar) is capped at **280 px**, down from 515 px, so about 1.5 cards fit on a phone screen. The cut is unchanged: it stops at the bottom of the last whole line that fits (+3 px), with "… See all →" at that line's end over its fade; the pick it runs through hides its link arrow; a card that fits shows in full with no See all. The draft preview card (Finalize) uses the same limit, so it still matches the feed.
-
-**Checks (written Dec 10, before coding).**
-- FC-1. FA-3 at 280 px: a long card stops on its last whole line within 280 px (+3), no line cut through, "… See all" at that line's end; tapping it opens the Stack page; a 1-pick card shows no See all.
-- FC-2. At 402 px wide, the seeded Mexico City Bars card shows the title, description and picks 1–2 (Licorería Limantour, Departamento) and nothing of pick 3, with "… See all" on Departamento's line; the whole card is 430–467 px tall.
-- FC-3. At 402 px wide, a 2-pick Stack with no description shows in full with no See all.
-- FC-4. Finalize's preview: a 2-pick Stack shows both picks with no See all (V5-2b, was 5 picks); a 7-pick Stack is cut and grows with See all (V5-2).
-- FC-5 (phone). On For you, about 1.5 cards fit on the screen and Mexico City Bars ends after Departamento with "… See all →".
-
-**Status: built Dec 10 (branch `feed-card-280`, no database change).** `FEED_CAP` 515 → 280 and the pre-measure `max-height` 518 → 283 px. `feed-actions` 10/10 (FC-2: card 440 px, body 252 px; FC-3: 388 px, no See all; FA-4 now reads the first card with tags), `cards` 21/21, `finalize-preview` 12/12 (V5-2b now 2 picks), `settings-panels` 14/14. Visual change only, so no old-code proof.
-
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.

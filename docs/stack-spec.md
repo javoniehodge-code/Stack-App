@@ -418,7 +418,7 @@ Home is where people see what to do next and what friends posted. Explore is whe
 - Theme header strip with emoji wallpaper and "🍸 7 picks" on the right; no time (owner, Dec 4: as on the Stack page).
 - Author row (opens their profile) with Follow / Following.
 - Title and description.
-- The picks in the Stack page's style, each with its first tag as a pill (no "___ says", Dec 4), up to a height limit of 280 px (Dec 10; 515 px before): the card stops on the last whole line of text that fits (never through a line) with "… See all →" at the end of that line. A card that fits shows in full.
+- The picks in the Stack page's style, each with its first tag as a pill (no "___ says", Dec 4), up to a height limit of 515 px: the card stops on the last whole line of text that fits (never through a line) with "… See all →" at the end of that line. A card that fits shows in full.
 - The action bar (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · Share, evenly spaced, with counts on all but Share (the curved arrow, no word).
 
 Tapping the card body or "… See all" opens the Stack detail. **Like** toggles and changes the count. **Save** toggles and adds the Stack to Profile › Saved. **Repost** opens the repost sheet: **Repost** ("Add to your Reposts tab") or **Repost with a note** ("What makes this one good?"), then **Repost**. If already reposted, the sheet says "You reposted this" and offers **Undo repost**. **Share** opens Flow 4.

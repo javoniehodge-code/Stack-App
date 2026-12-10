@@ -466,10 +466,10 @@ await shot("v5-finalize");
   );
 }
 
-// No Stack row for the long draft, and a Stack that fits (2 picks, under the 280 px limit since Dec 10) has no See all.
+// No Stack row for the long draft, and a 5-pick Stack has no See all.
 {
-  id = await openDraft(`Two ${RUN}`, [["", [1, 2].map((i) => pick(`Two ${i}`))]], {}, "review");
-  check("V5-2b. With 2 picks the card shows both and no See all button", (await heads()).length === 2 && !(await seeAll().count()));
+  id = await openDraft(`Five ${RUN}`, [["", [1, 2, 3, 4, 5].map((i) => pick(`Five ${i}`))]], {}, "review");
+  check("V5-2b. With 5 picks the card shows all 5 and no See all button", (await heads()).length === 5 && !(await seeAll().count()));
 }
 
 await browser.close();

@@ -182,9 +182,9 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
   );
 }
 
-/** How tall a feed card's content (title, description, picks) may be before "… See all →" (owner, Dec 10: 280 px, so
- *  about 1.5 cards fit on a phone screen; was 515 px since Dec 4). */
-export const FEED_CAP = 280;
+/** How tall a feed card's content (title, description, picks) may be before "… See all →" (handoff, Dec 4: 470 px plus
+ *  the room the comments row gave back). */
+export const FEED_CAP = 515;
 
 /**
  * Where a feed card's content stops (handoff, Dec 4): at the bottom of the last whole line of text that fits in `cap`
