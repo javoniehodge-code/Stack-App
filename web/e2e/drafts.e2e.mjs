@@ -241,7 +241,7 @@ let uid, draftId;
   const row = rowOf();
   check(
     "2d. An over-limit draft shows the limit on the pick, says it's saved, and its edits save with every item kept",
-    (await overNote.isVisible()) && (await page.getByText("Saved just now").isVisible()) && row === "Long|18",
+    (await overNote.isVisible()) && (await page.locator("[role=status]", { hasText: "Saved just now" }).count()) > 0 && row === "Long|18",
     row,
   );
 

@@ -60,9 +60,20 @@
 .saveDraft {
   height: 44px;
   padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text);
+  white-space: nowrap;
+}
+
+/* For 5 s after a save: "Saved just now", quieter. */
+.saveDraft[data-saved] {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted-60);
 }
 
 .progress {
@@ -947,14 +958,24 @@
   margin: -2px 0 6px;
 }
 
-/* The top row's button that opens the toolbar with nothing open (owner, Dec 10). */
+/* The top row's button that opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide white pill
+   with the toolbar's ink border and a small hard shadow. */
 .openTools {
-  width: 36px;
-  height: 44px;
+  width: 68px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted-72);
+  border-radius: 999px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 2px 2px 0 oklch(22% 0.04 300);
+  color: oklch(22% 0.04 300);
+}
+
+.openTools:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 /* The top row follows the visible top (see the effect in CreateScreen), so it sits above the page. */

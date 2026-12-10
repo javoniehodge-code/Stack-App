@@ -152,7 +152,7 @@ e2.look = await toolbar.evaluate((row) => {
   };
 });
 await shot("e2-open");
-await page.getByLabel("Title").click();
+await page.getByLabel("Title", { exact: true }).click();
 await page.waitForTimeout(150);
 e2.title = await topRow();
 // The empty pick went with it; Add item opens a new one.
@@ -213,6 +213,105 @@ const e3 = { ...(await topRow()), focused: await page.evaluate(() => document.ac
 await shot("e3-heading");
 check("E-3. With nothing open, tapping a section heading opens it with the toolbar, and it stays open", openOk(e3) && e3.focused === "Section title", JSON.stringify(e3));
 await page.getByRole("button", { name: "Done editing" }).click();
+
+// ED-A3 (owner, Dec 10): an empty pick switched to Section and back to Numbered is just a pick again, in its place: no
+// blank heading left above it.
+{
+  await page.getByRole("button", { name: "Add item" }).click();
+  const before = await page.locator("textarea[aria-label='Section title']").count();
+  await page.getByRole("button", { name: "Section", exact: true }).click();
+  const asHeading = { headings: await page.locator("textarea[aria-label='Section title']").count(), picks: await page.getByRole("textbox", { name: "Item heading" }).count() };
+  await page.getByRole("button", { name: "Numbered", exact: true }).click();
+  const back = {
+    headings: await page.locator("textarea[aria-label='Section title']").count(),
+    open: await page.getByRole("textbox", { name: "Item heading" }).count(),
+    focused: await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
+    last: await page.evaluate(() => {
+      const rows = [...document.querySelectorAll("textarea[aria-label='Section title'], [data-line-box]")];
+      return rows.at(-1)?.hasAttribute("data-line-box") ? "pick" : "heading";
+    }),
+  };
+  await page.keyboard.type("Afuri");
+  await page.getByRole("button", { name: "Done editing" }).click();
+  const kept = await page.getByText("Afuri", { exact: true }).count();
+  check(
+    "ED-A3. An empty pick switched to Section, then back to Numbered, is a pick again in its place, with the caret in it, and no blank heading is left",
+    asHeading.headings === before + 1 && asHeading.picks === 0 && back.headings === before && back.open === 1 && back.focused === "Item heading" && back.last === "pick" && kept === 1,
+    JSON.stringify({ before, asHeading, back, kept }),
+  );
+}
+
+// ED-A4 (owner, Dec 10): the top row is Exit · the toolbar button in the middle (a wide pill) · Save draft, which reads
+// "Saved just now" for about 5 s after a save; no separate status text.
+{
+  const r = {};
+  r.row = await page.evaluate(() => {
+    const head = document.querySelector("header");
+    const btn = [...head.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Show toolbar");
+    const b = btn.getBoundingClientRect();
+    const cs = getComputedStyle(btn);
+    return { centre: Math.round(b.left + b.width / 2), mid: Math.round(innerWidth / 2), w: Math.round(b.width), border: cs.borderTopWidth, texts: [...head.querySelectorAll("button, [class*=__status]")].filter((e) => e.getBoundingClientRect().width > 2).map((e) => e.innerText.trim()) };
+  });
+  await page.getByLabel("Title", { exact: true }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await page.getByRole("button", { name: "Saved just now" }).waitFor({ timeout: 10000 }).catch(() => {});
+  r.flash = await page.getByRole("button", { name: "Saved just now" }).isVisible();
+  await shot("a4-saved");
+  await page.waitForTimeout(5600);
+  r.after = await page.getByRole("button", { name: "Save draft" }).isVisible();
+  r.status = await page.locator("[role=status]").first().innerText();
+  check(
+    "ED-A4. Top row: Exit, the toolbar button in the middle (a wide pill, 2px border), Save draft; Save draft reads Saved just now after a save, then Save draft again after about 5 s; the status is still there for screen readers",
+    Math.abs(r.row.centre - r.row.mid) <= 3 && r.row.w >= 60 && r.row.border === "2px" && r.row.texts.join("|") === "Exit||Save draft" && r.flash && r.after && /Saved just now/.test(r.status),
+    JSON.stringify(r),
+  );
+}
+
+// E-14 (simulated): with the keyboard up (the visual viewport 420 px tall and moved down 260 px), the editor fits what
+// can be seen: the top row at its top, and the field with the caret in view below it.
+{
+  const kp = await ctx.newPage();
+  await kp.addInitScript(() => {
+    const st = { h: 0, top: 0 };
+    class VV extends EventTarget {
+      get height() { return st.h || innerHeight; }
+      get width() { return innerWidth; }
+      get offsetTop() { return st.top; }
+      get offsetLeft() { return 0; }
+      get scale() { return 1; }
+      get pageTop() { return st.top + scrollY; }
+      get pageLeft() { return 0; }
+    }
+    const vv = new VV();
+    Object.defineProperty(window, "visualViewport", { get: () => vv, configurable: true });
+    window.__keyboard = (h, top) => {
+      st.h = h;
+      st.top = top;
+      vv.dispatchEvent(new Event("resize"));
+    };
+  });
+  await kp.goto(page.url());
+  await kp.getByText("Nagi", { exact: true }).click();
+  await kp.getByRole("textbox", { name: "Item heading" }).waitFor();
+  await kp.evaluate(() => window.__keyboard(420, 260));
+  await kp.waitForTimeout(300);
+  const k = await kp.evaluate(() => {
+    const head = document.querySelector("header").getBoundingClientRect();
+    const field = document.activeElement.getBoundingClientRect();
+    const main = document.querySelector("main").getBoundingClientRect();
+    return { mainTop: Math.round(main.top), mainH: Math.round(main.height), headTop: Math.round(head.top), headBottom: Math.round(head.bottom), fieldTop: Math.round(field.top), fieldBottom: Math.round(field.bottom), label: document.activeElement.getAttribute("aria-label"), toolbar: !!document.querySelector("header [role=toolbar]") };
+  });
+  await kp.evaluate(() => window.__keyboard(0, 0));
+  await kp.waitForTimeout(300);
+  const after = await kp.evaluate(() => ({ pos: getComputedStyle(document.querySelector("main")).position, top: Math.round(document.querySelector("header").getBoundingClientRect().top) }));
+  await kp.close();
+  check(
+    "E-14 (simulated). With the keyboard up the editor is pinned to what can be seen: the toolbar at its top, and the field being typed in fully in view below it; with the keyboard down it's back in place",
+    k.mainTop === 260 && k.mainH === 420 && k.headTop === 260 && k.toolbar && k.label === "Item heading" && k.fieldTop >= k.headBottom && k.fieldBottom <= 260 + 420 && after.pos !== "fixed" && after.top >= 0,
+    JSON.stringify({ k, after }),
+  );
+}
 
 // The toolbar fits a 320-wide phone without the page scrolling sideways.
 await page.setViewportSize({ width: 320, height: 640 });

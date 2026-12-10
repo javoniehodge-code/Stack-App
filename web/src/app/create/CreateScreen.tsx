@@ -417,6 +417,16 @@ function mergeHeading(w: Work, id: string): Work {
   return { ...w, sections: secs };
 }
 
+/** A section heading turned into the pick `l` in its place: its own picks join the section above, after `l`. */
+function headingToPick(w: Work, id: string, l: Line): Work {
+  const i = w.sections.findIndex((x) => x.id === id);
+  if (i < 0) return w;
+  const at = i === 0 ? 0 : w.sections[i - 1].lines.length;
+  const merged = mergeHeading(w, id);
+  const k = i === 0 ? 0 : i - 1;
+  return { ...merged, sections: merged.sections.map((x, j) => (j === k ? { ...x, lines: [...x.lines.slice(0, at), l, ...x.lines.slice(at)] } : x)) };
+}
+
 function fromDraft(d: Draft): Work {
   // Ids by position, so the server's HTML and the browser agree on them (a counter runs separately in each, and a
   // section the page knew by another id couldn't be dragged). Sections added later get uid()'s k-ids.
@@ -722,6 +732,14 @@ export default function CreateScreen({
   const [publishFailed, setPublishFailed] = useState<{ title: string; kind: "save" | "draft" | "edit" | "unknown"; again?: boolean } | null>(null);
   const [titleDraft, setTitleDraft] = useState("");
   const [save, setSave] = useState<SaveState>(initial.id ? "saved" : "idle");
+  // Save draft reads "Saved just now" for 5 s after a save lands (owner, Dec 10).
+  const [savedFlash, setSavedFlash] = useState(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashSaved = useCallback(() => {
+    setSavedFlash(true);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setSavedFlash(false), 5000);
+  }, []);
   const [published, setPublished] = useState<string | null>(null);
   // The just-published stack, loaded for the share sheet's story images; and whether that sheet is open.
   const [publishedStack, setPublishedStack] = useState<Stack | null>(null);
@@ -861,9 +879,11 @@ export default function CreateScreen({
         persist("draft").then(settle);
         return;
       }
-      setSave(err ? "error" : confirmed.current >= version.current ? "saved" : "saving");
+      const done = !err && confirmed.current >= version.current;
+      setSave(err ? "error" : done ? "saved" : "saving");
+      if (done) flashSaved();
     },
-    [persist],
+    [persist, flashSaved],
   );
 
   // Moving to another step is saved too (once the draft exists), so it reopens at that step. Opening a draft
@@ -1011,6 +1031,16 @@ export default function CreateScreen({
       return reflowToast(mid, n, type, line.id);
     }
     if (sel?.kind === "sec") {
+      // A heading with nothing typed in it turns back into a pick in its place (owner, Dec 10): Section then Numbered
+      // on an empty pick just switches it, leaving no blank heading behind. Its picks, if any, join the section above.
+      const head = w.sections.find((x) => x.id === sel.id);
+      if (!newSection && head && !head.label.trim()) {
+        const l = newLine(type);
+        focusId.current = l.id;
+        edit((w0) => headingToPick(prune(w0, null), sel.id, l));
+        setSel({ kind: "line", id: l.id });
+        return;
+      }
       if (newSection) {
         const i = w.sections.findIndex((x) => x.id === sel.id);
         const sid = uid();
@@ -1154,7 +1184,6 @@ export default function CreateScreen({
     select({ kind: "sec", id: r.head.id });
   }
 
-  /** A tap on the title, the description or the page: an empty selected pick goes (taps on its tools don't count). */
   /**
    * Tapping the title, the description or empty space closes what's open and the toolbar (Dec 10 handoff § 1), even
    * an empty pick (which goes). Judged where the finger went down (pointerdown), so opening a heading, which swaps in
@@ -1244,37 +1273,54 @@ export default function CreateScreen({
   // pink line shows where it will land. Moving more than 8px before the hold is a scroll, not a drag. Escape, a cancelled
   // touch or pointer, leaving the window or the page cancel it, and nothing moves.
   const scrollRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLElement>(null);
   const downAt = useRef<HTMLElement | null>(null);
-  // The top row (and the toolbar in it) follows the top of what can be seen (Dec 10 handoff § 1): when the page
-  // itself scrolls, or iOS moves the view for the keyboard, it's moved down to the visual viewport's top, within the
-  // editor. position: sticky isn't enough when iOS shifts the layout viewport.
+  const mainRef = useRef<HTMLElement>(null);
+  // With a phone's keyboard up, the editor fits what can be seen (Dec 10 handoff § 1, owner's phone check): it's pinned
+  // to the visual viewport, its height cut to it, so the top row (and the toolbar) stays at the top of the screen and
+  // the picks scroll under it, and the field being typed in is kept in view below it. Without this, iOS moves the
+  // whole page up for the keyboard and the top row goes off screen, or covers the field.
   useEffect(() => {
     let raf = 0;
-    const follow = () => {
+    const fit = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const h = headerRef.current;
-        const root = h?.parentElement;
-        if (!h || !root) return;
-        const top = root.getBoundingClientRect().top;
-        const vis = window.visualViewport?.offsetTop ?? 0;
-        const off = Math.max(0, Math.min(vis - top, root.offsetHeight - h.offsetHeight));
-        h.style.transform = off > 0.5 ? `translateY(${Math.round(off)}px)` : "";
+        const m = mainRef.current;
+        const vv = window.visualViewport;
+        if (!m || !vv) return;
+        const keyboard = vv.height < window.innerHeight - 80;
+        if (!keyboard) {
+          m.style.position = m.style.top = m.style.left = m.style.width = m.style.height = m.style.zIndex = "";
+          return;
+        }
+        const app = m.parentElement?.getBoundingClientRect();
+        m.style.position = "fixed";
+        m.style.top = `${vv.offsetTop}px`;
+        m.style.left = `${app?.left ?? 0}px`;
+        m.style.width = `${app?.width ?? vv.width}px`;
+        m.style.height = `${vv.height}px`;
+        m.style.zIndex = "20";
+        // The field with the caret stays in view in the picks, below the top row.
+        const a = document.activeElement as HTMLElement | null;
+        const sc = scrollRef.current;
+        if (a && sc?.contains(a)) {
+          const r = a.getBoundingClientRect(), box = sc.getBoundingClientRect();
+          if (r.bottom > box.bottom - 16) sc.scrollTop += r.bottom - box.bottom + 16;
+          else if (r.top < box.top + 12) sc.scrollTop -= box.top + 12 - r.top;
+        }
       });
     };
     const vv = window.visualViewport;
-    window.addEventListener("scroll", follow, true);
-    window.addEventListener("resize", follow);
-    vv?.addEventListener("scroll", follow);
-    vv?.addEventListener("resize", follow);
-    follow();
+    vv?.addEventListener("scroll", fit);
+    vv?.addEventListener("resize", fit);
+    window.addEventListener("resize", fit);
+    document.addEventListener("focusin", fit);
+    fit();
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", follow, true);
-      window.removeEventListener("resize", follow);
-      vv?.removeEventListener("scroll", follow);
-      vv?.removeEventListener("resize", follow);
+      vv?.removeEventListener("scroll", fit);
+      vv?.removeEventListener("resize", fit);
+      window.removeEventListener("resize", fit);
+      document.removeEventListener("focusin", fit);
     };
   }, []);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -2153,13 +2199,13 @@ export default function CreateScreen({
       </button>
     </div>
   );
-  // The save status. While the toolbar takes the top row it's still there for screen readers (and still announced);
-  // a failed save (or one too long to save) shows under the toolbar, with its Retry.
+  // The save status, for screen readers (announced). On screen, Save draft reads "Saved just now" for 5 s after a save
+  // (owner, Dec 10); a failed save (or one too long to save) takes Save draft's place, or shows under the toolbar.
   const saveProblem = save === "error" || save === "over";
   const statusLine = (
-    <div className={!showTools ? s.status : saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
+    <div className={showTools && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
       {save === "error" ? (
-        retryButton
+        showTools ? retryButton : "Not saved"
       ) : (
         <>
           <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
@@ -2187,7 +2233,7 @@ export default function CreateScreen({
       <span className={s.stepPill}>2/2 · Finalize</span>
     </header>
   ) : (
-    <header ref={headerRef} className={s.header} data-tools={showTools || undefined}>
+    <header className={s.header} data-tools={showTools || undefined}>
       {showTools ? toolbar : (
       <div className={s.headerRow}>
         <div>
@@ -2198,22 +2244,37 @@ export default function CreateScreen({
             Exit
           </button>
         </div>
-        {statusLine}
+        {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
+        <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="7" width="18" height="10" rx="3" />
+            <path d="M7 12h2M11 12h2M15 12h2" />
+          </svg>
+        </button>
         <div className={s.headerEnd}>
-          {/* Opens the toolbar with nothing open (owner, Dec 10). */}
-          <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="3" y="7" width="18" height="10" rx="3" />
-              <path d="M7 12h2M11 12h2M15 12h2" />
-            </svg>
-          </button>
-          <button className={s.saveDraft} onClick={saveDraft}>
-            Save draft
-          </button>
+          {save === "error" ? (
+            retryButton
+          ) : save === "over" ? (
+            <span className={s.status}>
+              <span className={s.statusDot} data-state="error" />
+              Too long to save
+            </span>
+          ) : (
+            <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
+              {savedFlash ? (
+                <>
+                  <span className={s.statusDot} data-state="saved" aria-hidden />
+                  Saved just now
+                </>
+              ) : (
+                "Save draft"
+              )}
+            </button>
+          )}
         </div>
       </div>
       )}
-      {showTools && statusLine}
+      {statusLine}
       {target ? (
         <div className={s.editingLabel}>Editing a published stack</div>
       ) : (
@@ -2350,7 +2411,7 @@ export default function CreateScreen({
     );
 
   return (
-    <main className={`${shell.screen} ${s.pm}`}>
+    <main ref={mainRef} className={`${shell.screen} ${s.pm}`}>
       {header}
 
       {step !== "review" && (

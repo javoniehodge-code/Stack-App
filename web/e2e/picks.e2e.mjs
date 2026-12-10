@@ -142,7 +142,7 @@ const uid = await signUp(page);
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Late-night tacos ${RUN}`);
 await page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached",  timeout: 10000 }).catch(() => {});
-check("1. On Build, after typing the title, the status says Saved just now", await page.getByText("Saved just now").isVisible());
+check("1. On Build, after typing the title, Save draft reads Saved just now (Dec 10: for 5 s after a save)", await page.getByRole("button", { name: "Saved just now" }).isVisible());
 
 // 2. A pick: heading and subheading, saved with a stable id. Line breaks become spaces.
 await openPick(page);
