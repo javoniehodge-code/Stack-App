@@ -1065,13 +1065,16 @@ export default function CreateScreen({
     restore(snap);
   }
 
-  // A field left with words in it: those are the words a later clear-and-delete brings back (a finished rename counts,
-  // even one made by deleting words).
+  // Leaving a field ends its typing burst, even when nothing is typed where the caret goes next (owner, Dec 10): typing
+  // in it again, however soon, is a new step. And a field left with words in it: those are the words a later
+  // clear-and-delete brings back (a finished rename counts, even one made by deleting words).
   useEffect(() => {
     const onOut = (e: FocusEvent) => {
       const el = e.target as HTMLTextAreaElement;
       const fid = el?.getAttribute?.("data-fid");
-      if (!fid || !el.value?.trim()) return;
+      if (!fid) return;
+      hist.current.burst = null;
+      if (!el.value?.trim()) return;
       const label = el.getAttribute("aria-label");
       const key = label === "Section title" ? `${fid}:label` : label === "Item heading" ? `${fid}:text` : label === "Item subheading" ? `${fid.replace(/-sub$/, "")}:sub` : null;
       if (key) hist.current.kept.set(key, oneLine(el.value));

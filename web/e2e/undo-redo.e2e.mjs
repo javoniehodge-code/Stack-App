@@ -149,6 +149,38 @@ check(
   JSON.stringify(u1),
 );
 
+// U-1b (owner, Dec 10): leaving a field ends its burst, even when nothing is typed where the caret goes: type in the
+// heading, step into its subheading without typing, come back within a second and type again. Undo takes back only the
+// second typing; Redo brings it back.
+{
+  await page.keyboard.press("End");
+  const t0 = Date.now();
+  await page.keyboard.type(" X");
+  await sub().click();
+  await heading().click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" Y");
+  const quick = Date.now() - t0 < 1000;
+  const typed = await heading().inputValue();
+  await tap(undoBtn);
+  await settle();
+  const undone = await focused();
+  await tap(redoBtn);
+  await settle();
+  const redone = await focused();
+  check(
+    "U-1b. Typing in the heading, stepping into its subheading without typing and back within a second, then typing again: Undo takes back only the second typing (\" Y\"), Redo brings it back",
+    quick && typed === "Fuunji ramen X Y" && undone.value === "Fuunji ramen X" && undone.label === "Item heading" && redone.value === "Fuunji ramen X Y",
+    JSON.stringify({ quick, typed, undone, redone }),
+  );
+  // Back to "Fuunji ramen" for the checks below.
+  await tap(undoBtn);
+  await tap(undoBtn);
+  await settle();
+  await heading().click();
+  await page.keyboard.press("End");
+}
+
 // U-2: typing in one field, then another: Undo takes back the second first, with the caret back in it.
 await page.keyboard.press("Enter");
 await page.keyboard.type("Tonkotsu, cash only");
