@@ -528,26 +528,37 @@ function ChooseSheet({
   }, []);
   const bucket = buckets.find((x) => x.id === chosen) ?? null;
 
-  async function create() {
-    const name = (naming ?? "").trim();
-    if (!name || busy) return;
+  // A name typed under ＋ New bucket: Enter makes the bucket and chooses it; the main button makes it and adds to it.
+  const newName = (naming ?? "").trim();
+
+  async function create(): Promise<MyBucket | null> {
+    const name = newName;
+    if (!name || busy) return null;
     setBusy(true);
     setError(null);
     const emoji = suggestEmoji(name);
     const { data, error } = await createClient().rpc("create_bucket", { p_name: name, p_emoji: emoji, p_color: suggestColor(name), p_visibility: "private" });
     // Closed while it was on its way: the bucket exists all the same, so it joins your list (a sheet opened since
     // shows it too) without choosing it or touching that sheet.
-    if (!open.current) return void (!error && data && onCreated(data as MyBucket));
+    if (!open.current) {
+      if (!error && data) onCreated(data as MyBucket);
+      return null;
+    }
     setBusy(false);
-    if (error || !data) return setError("Couldn't create the bucket. Try again.");
+    if (error || !data) {
+      setError("Couldn't create the bucket. Try again.");
+      return null;
+    }
     const bk = data as MyBucket;
     onCreated(bk);
     setChosen(bk.id);
     setNaming(null);
+    return bk;
   }
 
-  async function add() {
-    if (!bucket || busy) return;
+  async function add(target = bucket) {
+    if (!target || busy) return;
+    const bucket = target;
     setBusy(true);
     setError(null);
     const { data, error } = await createClient().rpc("add_bucket_picks", {
@@ -624,9 +635,25 @@ function ChooseSheet({
             {error}
           </div>
         )}
-        <button type="button" className={b.primary} disabled={!bucket || busy} data-busy={busy || undefined} onClick={add}>
-          {!bucket ? "Pick a bucket" : busy ? "Adding…" : change ? `Save · ${label(bucket)}` : `Add to ${label(bucket)}`}
-        </button>
+        {newName ? (
+          // A new bucket's name typed (Enter not needed): this makes it, Private as from Enter, then adds to it.
+          <button
+            type="button"
+            className={b.primary}
+            disabled={busy}
+            data-busy={busy || undefined}
+            onClick={async () => {
+              const bk = await create();
+              if (bk) await add(bk);
+            }}
+          >
+            {busy ? "Adding…" : `${change ? "Save ·" : "Add to"} ${suggestEmoji(newName)} ${newName}`}
+          </button>
+        ) : (
+          <button type="button" className={b.primary} disabled={!bucket || busy} data-busy={busy || undefined} onClick={() => add()}>
+            {!bucket ? (naming !== null ? "Name your bucket" : "Pick a bucket") : busy ? "Adding…" : change ? `Save · ${label(bucket)}` : `Add to ${label(bucket)}`}
+          </button>
+        )}
       </div>
     </div>
   );
