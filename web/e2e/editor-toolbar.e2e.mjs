@@ -294,6 +294,13 @@ await page.getByRole("button", { name: "Done editing" }).click();
       st.top = top;
       for (let i = 0; i < times; i++) vv.dispatchEvent(new Event(i % 2 ? "scroll" : "resize"));
     };
+    // Records how fields are focused: the app's own focus calls ask the browser not to scroll.
+    window.__focus = [];
+    const f = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) {
+      if (this.tagName === "TEXTAREA") window.__focus.push(!!o?.preventScroll);
+      return f.call(this, o);
+    };
     // Counts writes to <main>'s style (attribute changes).
     window.__writes = 0;
     new MutationObserver((ms) => (window.__writes += ms.filter((x) => x.target.tagName === "MAIN").length)).observe(document, { attributes: true, attributeFilter: ["style"], subtree: true });
@@ -349,6 +356,16 @@ await page.getByRole("button", { name: "Done editing" }).click();
   r.revealed = await where();
   await kp.keyboard.press("Backspace");
   await kp.keyboard.press("Backspace");
+  // Return twice from the pick at the keyboard's edge: the new pick opens below it, out of sight. The app brings it into
+  // view inside the picks (the least scroll) and focuses it without the browser scrolling (preventScroll): the page,
+  // and so the toolbar, doesn't move (owner, Dec 10: from about the 5th pick the toolbar went off screen).
+  await kp.evaluate(() => (window.__focus = []));
+  await kp.keyboard.press("Enter");
+  await kp.keyboard.press("Enter");
+  await kp.waitForTimeout(500);
+  r.next = { ...(await where()), focus: await kp.evaluate(() => window.__focus), scrollY: await kp.evaluate(() => scrollY) };
+  await kp.keyboard.press("Enter");
+  await kp.waitForTimeout(200);
   r.doc = (await docStyle()) === doc0;
   await kp.evaluate(() => window.__keyboard(0, 0));
   await kp.waitForTimeout(200);
@@ -357,10 +374,11 @@ await page.getByRole("button", { name: "Done editing" }).click();
   await kp.close();
   const u = r.up, v = r.revealed;
   check(
-    "E-14 (simulated). Keyboard up: the editor pinned to what can be seen from visualViewport events (toolbar at its top, the picks' scroll area ending at the keyboard, the field in view); repeated events with nothing changed write nothing, a move is one write; a hand scroll with the caret in view stays put while typing; a hidden caret is shown by the least scroll; the document untouched; the editor's styles restored when the keyboard goes down",
+    "E-14 (simulated). Keyboard up: the editor pinned to what can be seen from visualViewport events (toolbar at its top, the picks' scroll area ending at the keyboard, the field in view); repeated events with nothing changed write nothing, a move is one write; a hand scroll with the caret in view stays put while typing; a hidden caret is shown by the least scroll; a new pick opened out of sight is brought into view in the picks and focused with preventScroll, the toolbar staying put; the document untouched; the editor's styles restored when the keyboard goes down",
     u.mainTop === 260 && u.mainH === 420 && u.headTop === 260 && u.boxBottom <= 260 + 420 && r.hidden.boxBottom <= 300 + 220 && u.toolbar && u.label === "Item heading" && u.fieldTop >= u.boxTop && u.fieldBottom <= u.boxBottom &&
       r.sameWrites === 0 && r.movedWrites === 1 && r.moved.headTop === 300 &&
       r.stayed && r.hidden.fieldTop >= r.hidden.boxBottom && v.fieldBottom <= v.boxBottom && v.fieldBottom >= v.boxBottom - 40 &&
+      r.next.headTop === 300 && r.next.fieldTop >= r.next.boxTop && r.next.fieldBottom <= r.next.boxBottom && r.next.focus.length > 0 && r.next.focus.every(Boolean) && r.next.scrollY === 0 &&
       r.doc && r.restored && r.headAfter === 0,
     JSON.stringify(r),
   );

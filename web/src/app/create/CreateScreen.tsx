@@ -966,7 +966,7 @@ export default function CreateScreen({
     const el = document.querySelector<HTMLElement>(`[data-fid="${id}"]`);
     if (!el) return;
     focusId.current = null;
-    el.focus();
+    focusField(el);
     if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.setSelectionRange(el.value.length, el.value.length);
     else caretEnd(el);
   });
@@ -1123,7 +1123,7 @@ export default function CreateScreen({
   function caretTo(fid: string) {
     const el = document.querySelector<HTMLTextAreaElement>(`[data-fid="${fid}"]`);
     if (!el) return false;
-    el.focus();
+    focusField(el);
     el.setSelectionRange(el.value.length, el.value.length);
     return true;
   }
@@ -1344,7 +1344,15 @@ export default function CreateScreen({
       if (!raf) raf = requestAnimationFrame(update);
     };
     const onViewport = () => schedule(true);
-    const onFocus = (e: FocusEvent) => scrollRef.current?.contains(e.target as Node) && schedule(true);
+    // Once more a moment after the caret moves: if Safari slid the view anyway (it can, without an event), the editor
+    // catches up then. One pending check at a time.
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const onFocus = (e: FocusEvent) => {
+      if (!scrollRef.current?.contains(e.target as Node)) return;
+      schedule(true);
+      clearTimeout(later);
+      later = setTimeout(() => schedule(true), 350);
+    };
     const onInput = (e: Event) => scrollRef.current?.contains(e.target as Node) && schedule(true);
     vv.addEventListener("resize", onViewport);
     vv.addEventListener("scroll", onViewport);
@@ -1354,6 +1362,7 @@ export default function CreateScreen({
     schedule();
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      clearTimeout(later);
       vv.removeEventListener("resize", onViewport);
       vv.removeEventListener("scroll", onViewport);
       window.removeEventListener("resize", onViewport);
@@ -1362,6 +1371,25 @@ export default function CreateScreen({
       if (saved) for (const k of keys) m.style[k] = saved[k] ?? "";
     };
   }, []);
+  /**
+   * Gives a field the caret without the browser scrolling anything (owner, Dec 10: from about the 5th pick the toolbar
+   * went off screen). A field the app opens below the space above the keyboard made iPhone Safari slide the whole view
+   * up to show it, without always saying so, taking the toolbar with it. So the field is first brought into view inside
+   * the picks' own scroll container, by the least scroll, and focused with preventScroll: Safari has nothing to move.
+   */
+  function focusField(el: HTMLElement) {
+    const sc = scrollRef.current;
+    if (sc?.contains(el)) {
+      const box = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const room = 12;
+      // Its first line is enough: the caret's own reveal follows once it's focused.
+      const bottom = Math.min(r.bottom, r.top + 40);
+      if (bottom > box.bottom - room) sc.scrollTop += bottom - (box.bottom - room);
+      else if (r.top < box.top + room) sc.scrollTop -= box.top + room - r.top;
+    }
+    el.focus({ preventScroll: true });
+  }
+
   /** Scrolls the picks by the least that shows the caret of the field being typed in, with a little room, when it's
    *  behind the top row or the keyboard (above or below what the picks container shows). Otherwise nothing moves. */
   function revealCaret() {
@@ -1733,7 +1761,7 @@ export default function CreateScreen({
       // Straight into the selected pick, so typing right after Enter lands there, not in the description.
       const el = document.querySelector<HTMLTextAreaElement>(`[data-fid="${sel.id}"]`);
       if (el) {
-        el.focus();
+        focusField(el);
         el.setSelectionRange(el.value.length, el.value.length);
         return;
       }
