@@ -285,31 +285,73 @@ await page.getByRole("button", { name: "Done editing" }).click();
     }
     const vv = new VV();
     Object.defineProperty(window, "visualViewport", { get: () => vv, configurable: true });
+    // No event: iOS reports the view moving late, so the editor has to notice by itself.
     window.__keyboard = (h, top) => {
       st.h = h;
       st.top = top;
-      vv.dispatchEvent(new Event("resize"));
     };
   });
   await kp.goto(page.url());
-  await kp.getByText("Nagi", { exact: true }).click();
+  // The last pick, far enough down to be centred.
+  await kp.getByText("Afuri", { exact: true }).click();
   await kp.getByRole("textbox", { name: "Item heading" }).waitFor();
   await kp.evaluate(() => window.__keyboard(420, 260));
   await kp.waitForTimeout(300);
-  const k = await kp.evaluate(() => {
-    const head = document.querySelector("header").getBoundingClientRect();
-    const field = document.activeElement.getBoundingClientRect();
-    const main = document.querySelector("main").getBoundingClientRect();
-    return { mainTop: Math.round(main.top), mainH: Math.round(main.height), headTop: Math.round(head.top), headBottom: Math.round(head.bottom), fieldTop: Math.round(field.top), fieldBottom: Math.round(field.bottom), label: document.activeElement.getAttribute("aria-label"), toolbar: !!document.querySelector("header [role=toolbar]") };
-  });
+  const where = () =>
+    kp.evaluate(() => {
+      const head = document.querySelector("header").getBoundingClientRect();
+      const field = document.activeElement.getBoundingClientRect();
+      const main = document.querySelector("main").getBoundingClientRect();
+      const sc = document.querySelector("[class*=__scroll]").getBoundingClientRect();
+      return {
+        mainTop: Math.round(main.top), mainH: Math.round(main.height), headTop: Math.round(head.top), headBottom: Math.round(head.bottom),
+        fieldTop: Math.round(field.top), fieldBottom: Math.round(field.bottom),
+        // How far the field's middle is from the middle of the picks' visible area.
+        offCentre: Math.round(field.top + field.height / 2 - (sc.top + sc.height / 2)),
+        label: document.activeElement.getAttribute("aria-label"), toolbar: !!document.querySelector("header [role=toolbar]"),
+      };
+    });
+  const k = await where();
+  // iOS moves the view again (typing further down): the editor follows, toolbar still at the top.
+  await kp.evaluate(() => window.__keyboard(420, 300));
+  await kp.waitForTimeout(200);
+  const k2 = await where();
   await kp.evaluate(() => window.__keyboard(0, 0));
   await kp.waitForTimeout(300);
   const after = await kp.evaluate(() => ({ pos: getComputedStyle(document.querySelector("main")).position, top: Math.round(document.querySelector("header").getBoundingClientRect().top) }));
   await kp.close();
   check(
-    "E-14 (simulated). With the keyboard up the editor is pinned to what can be seen: the toolbar at its top, and the field being typed in fully in view below it; with the keyboard down it's back in place",
-    k.mainTop === 260 && k.mainH === 420 && k.headTop === 260 && k.toolbar && k.label === "Item heading" && k.fieldTop >= k.headBottom && k.fieldBottom <= 260 + 420 && after.pos !== "fixed" && after.top >= 0,
-    JSON.stringify({ k, after }),
+    "E-14 (simulated). With the keyboard up the editor is pinned to what can be seen: the toolbar at its top, the field being typed in centred in the space below it; when the view moves again (no event) the toolbar follows; with the keyboard down it's back in place",
+    k.mainTop === 260 && k.mainH === 420 && k.headTop === 260 && k.toolbar && k.label === "Item heading" && k.fieldTop >= k.headBottom && k.fieldBottom <= 260 + 420 && Math.abs(k.offCentre) <= 24 &&
+      k2.headTop === 300 && k2.toolbar && after.pos !== "fixed" && after.top >= 0,
+    JSON.stringify({ k, k2, after }),
+  );
+}
+
+// ED-A5 (owner, Dec 10): two Returns from a heading reach a new pick: heading → subheading → new pick, even when the
+// phone marks the Return in the empty subheading as composing (an iPhone with caps on).
+{
+  await page.getByRole("button", { name: "Add item" }).click();
+  await page.keyboard.type("Ichiran");
+  await page.keyboard.press("Enter");
+  const toSub = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+  // The iPhone's Return in the just-opened empty subheading: an input event with a line break, marked composing.
+  await page.evaluate(() => {
+    const el = document.activeElement;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, "\n");
+    el.dispatchEvent(new InputEvent("input", { inputType: "insertLineBreak", isComposing: true, bubbles: true }));
+  });
+  await page.waitForTimeout(200);
+  const after = {
+    focused: await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
+    value: await page.evaluate(() => document.activeElement?.value),
+    picks: await page.evaluate(() => [...document.querySelectorAll("[class*=__line] [class*=__head]")].map((e) => e.textContent).filter((t) => t === "Ichiran").length),
+  };
+  await page.getByRole("button", { name: "Done editing" }).click();
+  check(
+    "ED-A5. Return in a heading goes to its subheading; one Return there (even marked composing, as an iPhone sends it with caps on) opens a new pick",
+    toSub === "Item subheading" && after.focused === "Item heading" && after.value === "" && after.picks === 1,
+    JSON.stringify({ toSub, after }),
   );
 }
 

@@ -1275,23 +1275,53 @@ export default function CreateScreen({
   const scrollRef = useRef<HTMLDivElement>(null);
   const downAt = useRef<HTMLElement | null>(null);
   const mainRef = useRef<HTMLElement>(null);
-  // With a phone's keyboard up, the editor fits what can be seen (Dec 10 handoff § 1, owner's phone check): it's pinned
-  // to the visual viewport, its height cut to it, so the top row (and the toolbar) stays at the top of the screen and
-  // the picks scroll under it, and the field being typed in is kept in view below it. Without this, iOS moves the
-  // whole page up for the keyboard and the top row goes off screen, or covers the field.
+  // With a phone's keyboard up, the editor fits what can be seen (Dec 10 handoff § 1, owner's phone checks): it's
+  // pinned to the visual viewport and cut to its height, so the top row (and the toolbar) stays at the top of the
+  // screen and the picks scroll under it; the page itself is held still, so iOS has nothing to move. The field being
+  // typed in is kept in the middle of the space between the top row and the keyboard, with room above and below.
+  // iOS reports the view moving late, so while the keyboard is up it's checked on every frame.
   useEffect(() => {
     let raf = 0;
+    let up = false;
+    let last = "";
+    let centredFor: Element | null = null;
+    const html = document.documentElement;
+    const reset = () => {
+      const m = mainRef.current;
+      if (m) m.style.position = m.style.top = m.style.left = m.style.width = m.style.height = m.style.zIndex = "";
+      html.style.height = document.body.style.height = html.style.overflow = "";
+      centredFor = null;
+      last = "";
+    };
+    /** Scrolls the picks so the field with the caret is in the middle of what can be seen of them; `always` on moving
+     *  to a field, otherwise only once it drifts out of the middle half (as it grows, or the caret moves on). */
+    const centre = (always: boolean) => {
+      const a = document.activeElement as HTMLElement | null;
+      const sc = scrollRef.current;
+      if (!a || !sc?.contains(a) || !/^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+      const r = a.getBoundingClientRect(), box = sc.getBoundingClientRect();
+      const mid = r.top + Math.min(r.height, box.height / 2) / 2, centre = box.top + box.height / 2;
+      if (!always && mid > box.top + box.height / 4 && mid < box.bottom - box.height / 4) return;
+      sc.scrollTop += mid - centre;
+    };
     const fit = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const m = mainRef.current;
-        const vv = window.visualViewport;
-        if (!m || !vv) return;
-        const keyboard = vv.height < window.innerHeight - 80;
-        if (!keyboard) {
-          m.style.position = m.style.top = m.style.left = m.style.width = m.style.height = m.style.zIndex = "";
-          return;
-        }
+      const m = mainRef.current;
+      const vv = window.visualViewport;
+      if (!m || !vv) return;
+      const keyboard = vv.height < window.innerHeight - 80;
+      if (!keyboard) {
+        if (up) reset();
+        up = false;
+        return;
+      }
+      up = true;
+      // Hold the page still: as tall as what can be seen, and back at the top if iOS moved it.
+      html.style.height = document.body.style.height = `${Math.round(vv.height)}px`;
+      html.style.overflow = "hidden";
+      if (window.scrollY) window.scrollTo(0, 0);
+      const key = `${vv.offsetTop}|${vv.height}`;
+      if (key !== last) {
+        last = key;
         const app = m.parentElement?.getBoundingClientRect();
         m.style.position = "fixed";
         m.style.top = `${vv.offsetTop}px`;
@@ -1299,28 +1329,19 @@ export default function CreateScreen({
         m.style.width = `${app?.width ?? vv.width}px`;
         m.style.height = `${vv.height}px`;
         m.style.zIndex = "20";
-        // The field with the caret stays in view in the picks, below the top row.
-        const a = document.activeElement as HTMLElement | null;
-        const sc = scrollRef.current;
-        if (a && sc?.contains(a)) {
-          const r = a.getBoundingClientRect(), box = sc.getBoundingClientRect();
-          if (r.bottom > box.bottom - 16) sc.scrollTop += r.bottom - box.bottom + 16;
-          else if (r.top < box.top + 12) sc.scrollTop -= box.top + 12 - r.top;
-        }
-      });
+      }
+      const a = document.activeElement;
+      centre(a !== centredFor);
+      centredFor = a;
     };
-    const vv = window.visualViewport;
-    vv?.addEventListener("scroll", fit);
-    vv?.addEventListener("resize", fit);
-    window.addEventListener("resize", fit);
-    document.addEventListener("focusin", fit);
-    fit();
+    const loop = () => {
+      fit();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
-      vv?.removeEventListener("scroll", fit);
-      vv?.removeEventListener("resize", fit);
-      window.removeEventListener("resize", fit);
-      document.removeEventListener("focusin", fit);
+      reset();
     };
   }, []);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -2680,7 +2701,8 @@ export default function CreateScreen({
                             e.preventDefault();
                             return moveLine(l.id, e.key === "ArrowUp" ? -1 : 1);
                           }
-                          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                          // (A composing Enter in an empty field is Return too, as in change() below.)
+                          if (e.key === "Enter" && (!e.nativeEvent.isComposing || e.currentTarget.value === "")) {
                             e.preventDefault();
                             // Shift+Enter does nothing: picks have no line breaks.
                             if (e.shiftKey) return;
@@ -2708,7 +2730,17 @@ export default function CreateScreen({
                         // A phone keyboard's return can arrive only as an input event: same rules, no line break kept.
                         const change = (field: "text" | "sub") => (e: React.ChangeEvent<HTMLTextAreaElement>) => {
                           const r = returnInput(e);
-                          if (r) return void (r === "return" && enterLine(sec.id, l, field));
+                          // In an empty field there's no word being finished, so a return the keyboard marks as composing
+                          // (an iPhone with caps on, just after moving to the subheading) is still Return (owner, Dec 10):
+                          // one Return from an empty subheading goes on to the next pick.
+                          // The same press, already acted on from its key (within 150 ms): nothing more.
+                          if (r && Date.now() - lastReturn.current < 150) return;
+                          const emptyReturn = r === "composing" && !oneLine(e.target.value).trim();
+                          if (emptyReturn || r === "return") {
+                            lastReturn.current = Date.now();
+                            return void enterLine(sec.id, l, field);
+                          }
+                          if (r) return;
                           writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste");
                         };
                         return (
