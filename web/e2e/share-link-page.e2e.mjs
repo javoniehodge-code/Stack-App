@@ -127,7 +127,7 @@ await shot(out, "s7-link-page");
   const text = (await out.locator("main").innerText()).replace(/\s+/g, " ");
   r.band = /🍸\s*4 picks/.test(text) && text.includes("2d");
   r.author = text.includes("Renata Díaz") && text.includes(`@${handle}`) && (await out.getByRole("button", { name: /^Follow/ }).count()) === 0;
-  r.picks = ["Licorería Limantour", "Departamento", "Baltra Bar", "Salón Cielito Lindo"].every((t) => text.includes(t)) && ["Must-do", "Late night", "Walk-in", "Cash only"].every((t) => text.includes(t));
+  r.picks = ["Licorería Limantour", "Departamento", "Baltra Bar", "Salón Cielito Lindo"].every((t) => text.includes(t)) && ["Must do", "Late night", "Walk-in", "Cash only"].every((t) => text.includes(t));
   // Links are chips under the pick's note, as on the feed (owner, Dec 10): the domain with the link icon, no round ↗.
   r.arrows = await out.locator('a[target="_blank"][rel="nofollow noopener noreferrer ugc"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   r.chips = await out.locator('main a[target="_blank"][class*=mLink]').evaluateAll((as) =>

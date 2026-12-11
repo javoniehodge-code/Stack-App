@@ -175,7 +175,7 @@ check(
   "V4-1. Holding pick 03 lifts it (white card); dragging it up, El Vilsito and Taquería Orinoco slide down to make room and a pink line marks the gap; dropped at the top it's 01, the others renumber, nothing is selected, and its id, subheading, link and tags are unchanged in the saved draft (AC-5.1)",
   mid1?.lifted === "Los Cocuyos" && /255, 255, 255|lab\(100 0 0\)|oklch\(1 0 0\)/.test(mid1.liftedBg) && lineInGap &&
     after1.rows.join("|") === "Los Cocuyos|El Vilsito|Taquería Orinoco|Tacos Los Alexis" && after1.numbers.join(",") === "01,02,03,04" && after1.open === 0 &&
-    saved1 && c1?.id === C.id && c1.note === "Suadero since 1953" && c1.links?.[0]?.url === "https://loscocuyos.mx" && (c1.tags ?? []).join() === "$,Hidden gem",
+    saved1 && c1?.id === C.id && c1.note === "Suadero since 1953" && c1.links?.[0]?.url === "https://loscocuyos.mx" && (c1.tags ?? []).join() === "Hidden gem,$",
   JSON.stringify({ mid1, after1, c1 }),
 );
 
@@ -378,7 +378,7 @@ const leaveReorder = () => page.getByRole("button", { name: "Done reordering" })
   const preview = (await page.locator("[data-preview-card] [class*=pmHead]").allInnerTexts()).join("|");
   check(
     "V4-11. After a refresh the dropped order is back with the same ids, subheading, link and tags, and the Finalize card lists the picks in that order",
-    r11.join("|") === "Los Cocuyos|El Vilsito|Taquería Orinoco|Tacos Los Alexis" && ids && c11[0].note === "Suadero since 1953" && c11[0].links?.[0]?.url === "https://loscocuyos.mx" && (c11[0].tags ?? []).join() === "$,Hidden gem" &&
+    r11.join("|") === "Los Cocuyos|El Vilsito|Taquería Orinoco|Tacos Los Alexis" && ids && c11[0].note === "Suadero since 1953" && c11[0].links?.[0]?.url === "https://loscocuyos.mx" && (c11[0].tags ?? []).join() === "Hidden gem,$" &&
       preview === "Los Cocuyos|El Vilsito|Taquería Orinoco|Tacos Los Alexis",
     `${r11.join("|")} / ids ${ids} / preview ${preview}`,
   );

@@ -403,7 +403,7 @@ du8.open = {
   note: shown.includes("Go early, www.other.example too"),
   // The link shows as a chip with its name; the heading keeps the site (the saved draft below checks there's no second link).
   menu: shown.includes("Menu"),
-  tags: ["Must-do", "$$"].every((t) => shown.includes(t)),
+  tags: ["Must do", "$$"].every((t) => shown.includes(t)),
 };
 await shot("du-8-open");
 // Saving: one change (the title), then the draft holds the picks exactly.
@@ -425,7 +425,7 @@ du8.originalSame = origRow() === origBefore;
 const part = (row, i) => (row ?? "").split(" | ")[i]?.split("~") ?? [];
 const pickOk = (row) => {
   const [id, format, text, note, url, name, url2, tags] = part(row, 0);
-  return /^[0-9a-f-]{36}$/.test(id) && id !== pid(31) && format === "num" && text === "Ramen at fuunji.jp" && note === "Go early, www.other.example too" && url === "https://fuunji.jp/menu" && name === "Menu" && url2 === "" && tags === '["Must-do", "$$"]';
+  return /^[0-9a-f-]{36}$/.test(id) && id !== pid(31) && format === "num" && text === "Ramen at fuunji.jp" && note === "Go early, www.other.example too" && url === "https://fuunji.jp/menu" && name === "Menu" && url2 === "" && tags === '["Must do", "$$"]'; // (Old tag names are saved under their new ones since Dec 11.)
 };
 const olderOk = (row) => {
   const [id, format, text, , url] = part(row, 1);

@@ -158,35 +158,29 @@ const pickId = first?.id;
 // No per-item note (over a limit, missing a heading, an older web address) shows anywhere.
 const noNotes = async () => !(await page.getByText(/^(heading|subheading) \d+\/\d+ · \d+ over$|^Needs a (heading|title)\.$|^Still has /).first().isVisible());
 
-// 3. The tags tray: suggested tags, one price at a time, a typed tag, and at most 3.
+// 3. The tag picker (Dec 11): picker tags, one price at a time, kept in picker order, at most 3; no typed tags.
 await page.getByRole("button", { name: "Tags", exact: true }).click();
 const tray = page.getByRole("menu", { name: "Tags" });
 await tray.getByRole("menuitemcheckbox", { name: "Late night", exact: true }).click();
 await tray.getByRole("menuitemcheckbox", { name: "$", exact: true }).click();
 await tray.getByRole("menuitemcheckbox", { name: "$$", exact: true }).click();
-await until(page, id, (ls) => (ls[0]?.tags ?? []).join() === "Late night,$$");
-check("3a. Choosing a second price swaps it in: Late night and $$", (lines(id)[0]?.tags ?? []).join() === "Late night,$$", JSON.stringify(lines(id)[0]?.tags));
-const own = tray.getByLabel("Your own");
-await own.fill("Outdoor seating with heaters");
-check(
-  "3b. A typed tag over 20 characters shows how far over and can't be added",
-  (await tray.getByText("28/20 · 8 over. Shorten it to add.").isVisible()) && (await tray.getByRole("button", { name: "Add", exact: true }).getAttribute("aria-disabled")) === "true",
-);
-await own.fill("Outdoor seating");
-await tray.getByRole("button", { name: "Add", exact: true }).click();
+await until(page, id, (ls) => (ls[0]?.tags ?? []).join() === "$$,Late night");
+check("3a. Choosing a second price swaps it in: $$ and Late night, in picker order", (lines(id)[0]?.tags ?? []).join() === "$$,Late night", JSON.stringify(lines(id)[0]?.tags));
+check("3b. There's no typed tag (no Your own field, Dec 11)", (await tray.getByRole("textbox").count()) === 0);
+await tray.getByRole("menuitemcheckbox", { name: "Must do", exact: true }).click();
 await until(page, id, (ls) => (ls[0]?.tags ?? []).length === 3);
 await shot(page, "tags-tray-full");
 const brunch = tray.getByRole("menuitemcheckbox", { name: "Brunch", exact: true });
 await brunch.click({ force: true });
 await page.waitForTimeout(1500);
 check(
-  "3c. At 3 tags the others dim, the tray says why, and a 4th can't be added",
-  (lines(id)[0]?.tags ?? []).join() === "Late night,$$,Outdoor seating" && (await brunch.getAttribute("aria-disabled")) === "true" && (await tray.getByText("This item has 3 tags. Remove one to add another.").isVisible()),
+  "3c. At 3 tags the others are off (3/3) and a 4th can't be added",
+  (lines(id)[0]?.tags ?? []).join() === "Must do,$$,Late night" && (await brunch.getAttribute("aria-disabled")) === "true" && (await tray.getByText("3/3").isVisible()),
   JSON.stringify(lines(id)[0]?.tags),
 );
 await tray.getByRole("button", { name: "Remove tag $$" }).click();
 await until(page, id, (ls) => (ls[0]?.tags ?? []).length === 2);
-check("3d. Tapping a chosen tag removes it", (lines(id)[0]?.tags ?? []).join() === "Late night,Outdoor seating");
+check("3d. Tapping a chosen tag removes it", (lines(id)[0]?.tags ?? []).join() === "Must do,Late night");
 await tray.getByRole("menuitemcheckbox", { name: "$", exact: true }).click();
 await tray.getByRole("button", { name: "Done", exact: true }).click();
 await until(page, id, (ls) => (ls[0]?.tags ?? []).length === 3);
@@ -263,7 +257,7 @@ await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() 
 const pub = JSON.parse(sql(`select sections from public.stacks where id = '${id}'`) || "[]").flatMap((s) => s.lines);
 check(
   "7a. The published stack has the same pick ids, the subheading and the tags",
-  pub.length === 2 && pub[1].id === pickId && pub[1].note === "Trompo tacos until 3am." && (pub[1].tags ?? []).join() === "Late night,Outdoor seating,$",
+  pub.length === 2 && pub[1].id === pickId && pub[1].note === "Trompo tacos until 3am." && (pub[1].tags ?? []).join() === "Must do,$,Late night",
   JSON.stringify(pub[1]),
 );
 await page.goto(APP + `/s/${id}`);
@@ -272,13 +266,13 @@ await shot(page, "stack-page");
 check(
   "7b. The stack page shows the subheading, the tag chips and both links in order",
   (await page.getByText("Trompo tacos until 3am.").isVisible()) &&
-    (await page.getByText("Outdoor seating").first().isVisible()) &&
+    (await page.getByText("Must do").first().isVisible()) &&
     (await page.getByText("Late night").first().isVisible()) &&
     (await page.locator("a[href^='https://']").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "https://elhuequito.com.mx/menu,https://maps.example.com/huequito",
 );
 
 // 7c. As in the design (handoff, Dec 4): the pick's tags are 22 px pills with an ink border in their group's colours, in
-//     the tray's order (Price before When, typed ones last), with no "You say" before them; no tag filter (removed
+//     the picker's order, with no "You say" before them; no tag filter (removed
 //     Dec 4, owner), so the tags are plain labels; no Send or Pin buttons on picks; your own Stack has ⋯ and no Remix.
 const tagLabels = page.locator("[class*=pmTags]").first().locator("span[class*=pmTag]:not([class*=pmTags])");
 const chip7 = page.locator("span[class*=pmTag]:not([class*=pmTags])", { hasText: "Late night" }).last();
@@ -290,7 +284,7 @@ const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (aw
 check(
   "7c. Design details: tags as 22 px bordered pills in group colours and order, no You say, no tag filter (Dec 4), no Send per pick (Dec 4) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
   /^solid\|1(\.5)?px\|999px\|22\|/.test(chipStyle) && // 1.5 px reads as 1 px at this test's 1x zoom !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
-    order7.join() === "$,🌙 Late night,Outdoor seating" &&
+    order7.join() === "⭐ Must do,$,🌙 Late night" &&
     say7 === 0 &&
     noFilter7 &&
     (await page.getByRole("button", { name: "Add to your bucket list" }).count()) === 0 &&
@@ -717,8 +711,7 @@ const text18 = await page.locator("main").innerText().catch(() => "");
 const [at18, before18] = [text18.indexOf(`Details ${RUN}`), text18.indexOf(`Stays ${RUN}`)];
 check("18e. Done goes to Profile › Stacks, with the new Stack before the earlier ones", new URL(page.url()).pathname === "/profile" && at18 >= 0 && before18 > at18, `${page.url()} · ${at18} ${before18}`);
 
-// 19. "Your own" takes focus when tapped: the field itself, or its "Your own" label. A tag typed with the keyboard
-//     is saved, and the pick's heading is unchanged.
+// 19. Choosing a tag keeps the pick's heading focused, and the heading unchanged (no typed tags since Dec 11).
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Own tag ${RUN}`);
 await openPick(page);
@@ -728,32 +721,10 @@ await until(page, own19, (ls) => ls[0]?.text === "Heading stays");
 await page.getByRole("button", { name: "Tags", exact: true }).click();
 const tray19 = page.getByRole("menu", { name: "Tags" });
 const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.getAttribute("aria-label") || "");
-await tray19.getByRole("textbox", { name: "Your own" }).tap();
-const afterFieldTap = await focused();
-await page.keyboard.type("Rooftop");
-await page.keyboard.press("Enter");
-await until(page, own19, (ls) => (ls[0]?.tags ?? []).join() === "Rooftop");
-const saved19 = lines(own19)[0];
-check(
-  "19a. Tapping the Your own field focuses it, and a tag typed with the keyboard saves without changing the heading",
-  afterFieldTap === "own-tag" && (saved19?.tags ?? []).join() === "Rooftop" && saved19?.text === "Heading stays" && (await page.getByRole("textbox", { name: "Item heading" }).inputValue()) === "Heading stays",
-  `${afterFieldTap} · ${JSON.stringify(saved19)}`,
-);
-await page.getByRole("textbox", { name: "Item heading" }).focus();
-await tray19.locator("label[for='own-tag']").tap();
-const afterLabelTap = await focused();
-await page.keyboard.type("Late");
-await page.keyboard.press("Enter");
-await until(page, own19, (ls) => (ls[0]?.tags ?? []).length === 2);
-const saved19b = lines(own19)[0];
-check(
-  "19b. Tapping the Your own label focuses the field too; the next typed tag saves and the heading is unchanged",
-  afterLabelTap === "own-tag" && (saved19b?.tags ?? []).join() === "Rooftop,Late" && saved19b?.text === "Heading stays",
-  `${afterLabelTap} · ${JSON.stringify(saved19b)}`,
-);
 await page.getByRole("textbox", { name: "Item heading" }).focus();
 await tray19.getByRole("menuitemcheckbox", { name: "Brunch", exact: true }).click();
-check("19c. A suggested tag still keeps the heading focused", (await focused()) === "Item heading");
+await until(page, own19, (ls) => (ls[0]?.tags ?? []).join() === "Brunch");
+check("19. Choosing a tag keeps the heading focused and unchanged, and saves the tag", (await focused()) === "Item heading" && lines(own19)[0]?.text === "Heading stays" && lines(own19)[0]?.tags.join() === "Brunch");
 
 await browser.close();
 cleanup();

@@ -370,6 +370,7 @@
 .pmTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
 .pmTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
 .pmTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
+.pmTag[data-group="try"] { background: oklch(93% 0.06 185); color: oklch(32% 0.08 190); }
 
 /* The Stack page's bar (handoff, Dec 4): the feed card's buttons, spread across it, with Remix before Share; 44 px
    buttons here so Remix fits on a 375 px phone. */
