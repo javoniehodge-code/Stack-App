@@ -247,8 +247,8 @@ check(
     JSON.stringify({ own, chips, afterSwap }),
   );
 
-  // TG-6 (owner, Dec 11): tapping a pick's tags opens the tag menu: on the open pick (keeping its caret), and on a
-  // closed pick (which opens with the menu).
+  // TG-6 (owner, Dec 11): tapping the open pick's tags opens the tag menu (keeping its caret); on a closed pick it
+  // doesn't.
   await panel.getByRole("button", { name: "Done", exact: true }).click();
   await settle();
   const closed1 = !(await panel.isVisible());
@@ -261,9 +261,10 @@ check(
   const closed2 = !(await page.locator("[data-line-box]").count()) && !(await panel.isVisible());
   await page.locator("[class*=__line] [class*=tagChip]").first().click();
   await settle();
-  const open2 = (await panel.isVisible()) && (await page.locator("[data-line-box]").count()) === 1 && (await panel.locator("[class*=tagsFor]").innerText()).includes("Orinoco");
+  // Not on a closed pick: the tap only opens the pick (so taps while scrolling don't open the menu).
+  const open2 = !(await panel.isVisible()) && (await page.locator("[data-line-box]").count()) === 1;
   check(
-    "TG-6. Tapping a tag on the open pick opens the tag menu and keeps the caret; tapping a tag on a closed pick opens it with the tag menu",
+    "TG-6. Tapping a tag on the open pick opens the tag menu and keeps the caret; tapping a tag on a closed pick only opens the pick, with no tag menu",
     closed1 && open1 && closed2 && open2,
     JSON.stringify({ closed1, open1, closed2, open2 }),
   );

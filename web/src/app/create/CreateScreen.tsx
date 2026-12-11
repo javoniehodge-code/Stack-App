@@ -3049,19 +3049,9 @@ export default function CreateScreen({
                                     {m}
                                   </div>
                                 ))}
-                                {l.tags.length > 0 && (
-                                  // Tapping a pick's tags opens it with the tag menu (owner, Dec 11).
-                                  <div
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (swallowClick.current || reorder) return;
-                                      select({ kind: "line", id: l.id });
-                                      openTags(l.id);
-                                    }}
-                                  >
-                                    <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
-                                  </div>
-                                )}
+                                {/* Tapping a closed pick's tags only opens the pick, like the rest of it: the tag menu needs the pick
+                                    open first, so taps while scrolling don't open it (owner, Dec 11). */}
+                                <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
                                 {l.links.length > 0 && (
                                   <div className={s.pills}>
                                     {l.links.map((k, i) => (
@@ -3215,7 +3205,7 @@ export default function CreateScreen({
                                   aria-label="Item subheading"
                                 />
                                 {l.tags.length > 0 && (
-                                  // Tapping the open pick's tags opens the tag menu, keeping the caret (owner, Dec 11).
+                                  // Tapping the open pick's tags opens the tag menu, keeping the caret (owner, Dec 11); only once the pick is open.
                                   <button type="button" className={s.tagRowBtn} aria-label="Edit tags" aria-expanded={tagFor === l.id} onMouseDown={keep} onClick={() => openTags(l.id)}>
                                     <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
                                   </button>
