@@ -122,9 +122,9 @@ const shape = (c) => (c?.sections ?? []).map((s) => `${s.label}:${s.lines.map((l
 /** A pick's row on screen, by its heading. */
 const rowBox = (name) => page.locator("[data-row-id]").filter({ has: page.getByText(name, { exact: true }) }).first();
 /** Press and hold a row, then drag it so its middle is at `toY` (screen y), in small steps. `during` runs before letting go. */
-async function holdDrag(locator, toY, during) {
+async function holdDrag(locator, toY, during, dx = 60) {
   const b = await locator.boundingBox();
-  const x = b.x + 60;
+  const x = b.x + dx;
   const y0 = b.y + b.height / 2;
   await page.mouse.move(x, y0);
   await page.mouse.down();
@@ -213,10 +213,12 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   check("V4-3. A pick dragged below a section heading joins that section; dragged above the first heading it's ungrouped again (AC-5.3)", into && back, `${shape(content(id))}`);
 }
 
-// V4-4: dragging the heading moves only the heading; every pick keeps its place.
+// V4-4: dragging the heading moves only the heading; every pick keeps its place. Held by its bar (the non-editable
+// part): holding its text no longer starts a drag (Dec 11, heading-hold.e2e.mjs).
 {
   const bBox = await rowBox("B").boundingBox();
-  const mid4 = await holdDrag(heading(), bBox.y + 2, midState);
+  const barX = await heading().evaluate((h) => h.querySelector("[class*=sectionBar]").getBoundingClientRect().left - h.getBoundingClientRect().left + 1);
+  const mid4 = await holdDrag(heading(), bBox.y + 2, midState, barX);
   const r4 = await rows();
   const moved = await untilDraft(id, (c) => shape(c) === ": | Centro:B+A+C+D" || shape(c) === "Centro:B+A+C+D");
   check(
