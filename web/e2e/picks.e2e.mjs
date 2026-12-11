@@ -257,7 +257,7 @@ await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() 
 const pub = JSON.parse(sql(`select sections from public.stacks where id = '${id}'`) || "[]").flatMap((s) => s.lines);
 check(
   "7a. The published stack has the same pick ids, the subheading and the tags",
-  pub.length === 2 && pub[1].id === pickId && pub[1].note === "Trompo tacos until 3am." && (pub[1].tags ?? []).join() === "Late night,Outdoor seating,$",
+  pub.length === 2 && pub[1].id === pickId && pub[1].note === "Trompo tacos until 3am." && (pub[1].tags ?? []).join() === "Must do,$,Late night",
   JSON.stringify(pub[1]),
 );
 await page.goto(APP + `/s/${id}`);
@@ -266,13 +266,13 @@ await shot(page, "stack-page");
 check(
   "7b. The stack page shows the subheading, the tag chips and both links in order",
   (await page.getByText("Trompo tacos until 3am.").isVisible()) &&
-    (await page.getByText("Outdoor seating").first().isVisible()) &&
+    (await page.getByText("Must do").first().isVisible()) &&
     (await page.getByText("Late night").first().isVisible()) &&
     (await page.locator("a[href^='https://']").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "https://elhuequito.com.mx/menu,https://maps.example.com/huequito",
 );
 
 // 7c. As in the design (handoff, Dec 4): the pick's tags are 22 px pills with an ink border in their group's colours, in
-//     the tray's order (Price before When, typed ones last), with no "You say" before them; no tag filter (removed
+//     the picker's order, with no "You say" before them; no tag filter (removed
 //     Dec 4, owner), so the tags are plain labels; no Send or Pin buttons on picks; your own Stack has ⋯ and no Remix.
 const tagLabels = page.locator("[class*=pmTags]").first().locator("span[class*=pmTag]:not([class*=pmTags])");
 const chip7 = page.locator("span[class*=pmTag]:not([class*=pmTags])", { hasText: "Late night" }).last();
@@ -284,7 +284,7 @@ const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (aw
 check(
   "7c. Design details: tags as 22 px bordered pills in group colours and order, no You say, no tag filter (Dec 4), no Send per pick (Dec 4) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
   /^solid\|1(\.5)?px\|999px\|22\|/.test(chipStyle) && // 1.5 px reads as 1 px at this test's 1x zoom !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
-    order7.join() === "$,🌙 Late night,Outdoor seating" &&
+    order7.join() === "⭐ Must do,$,🌙 Late night" &&
     say7 === 0 &&
     noFilter7 &&
     (await page.getByRole("button", { name: "Add to your bucket list" }).count()) === 0 &&

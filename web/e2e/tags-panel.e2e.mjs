@@ -1,5 +1,5 @@
 // The tag picker (docs/party-mode-build-plan.md › Edit screen, ED-E and The tag picker, Dec 11; checks TP-1, TP-3 and
-// TG-1 to TG-4): it drops down from the toolbar and says whose tags they are; four screens of 5 rows × 4 swiped
+// TG-1 to TG-4): it drops down from the toolbar and says whose tags they are; four screens of 7 rows × 3 swiped
 // sideways with page dots; up to 3 tags across them, kept while swiping; prices in one green cell; old tags renamed or
 // kept; no typed tags. Runs only against the disposable test environment (web/e2e/README.md), after the same read-only
 // target checks as the other runners. It writes only to the account it creates (tp.<run>.*@stack.test) and its drafts
@@ -95,7 +95,7 @@ const settle = (ms = 350) => page.waitForTimeout(ms);
 const panel = page.getByRole("menu", { name: "Tags" });
 const tagsBtn = () => bar.getByRole("button", { name: /^Tags/ });
 const tag = (name) => panel.getByRole("menuitemcheckbox", { name, exact: true });
-const dot = (i) => panel.getByRole("button", { name: `Tags, screen ${i} of 4` });
+const dot = (i) => panel.getByRole("button", { name: `Tag screen ${i} of 4` });
 const draftId = () => (new URL(page.url()).pathname.match(/\/drafts\/([0-9a-f-]{36})/) || [])[1];
 const lines = () => (JSON.parse(sql(`select content from public.drafts where id = '${draftId()}'`) || "null")?.sections ?? []).flatMap((x) => x.lines);
 /** The screen showing: the one whose group is in view in the swiper. */
@@ -123,7 +123,7 @@ const tp1 = await panel.evaluate((p) => {
 });
 check("TP-1 (E-12). Tags drops down from the toolbar, over the page, outside the pick; its first line is 🏷️ Tags for “…” (cut after about 28 characters), then Pick up to 3 tags · 0/3", tp1.first === `🏷️ Tags for “${longName.slice(0, 27).trimEnd()}…”` && tp1.count && tp1.under && tp1.outside, JSON.stringify(tp1));
 
-// TG-1: four screens of 5 rows × 4, readable at 375 and 320 wide; dots; swiping, the dots and the arrow keys.
+// TG-1: four screens of 7 rows × 3, readable at 375 and 320 wide; dots; swiping, the dots and the arrow keys.
 const layout = () =>
   panel.evaluate((p) => {
     const groups = [...p.querySelectorAll("[role=group]")];
@@ -132,7 +132,7 @@ const layout = () =>
       cells: groups.map((g) => g.children.length),
       cols: groups.map((g) => getComputedStyle(g).gridTemplateColumns.split(" ").length),
       cut: [...p.querySelectorAll("[class*=tagCellName]")].filter((n) => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent),
-      dots: p.querySelectorAll("[aria-label^='Tags, screen']").length,
+      dots: p.querySelectorAll("[aria-label^='Tag screen']").length,
       sideways: document.documentElement.scrollWidth > innerWidth,
     };
   });
@@ -158,9 +158,9 @@ await panel.locator("[class*=tagPages]").evaluate((el) => el.scrollTo({ left: el
 await settle(600);
 tg1.bySwipe = await shownScreen();
 tg1.dotOn = await dot(4).getAttribute("aria-current");
-const okLayout = (l) => l.screens === 4 && l.cells.every((n) => n === 20) && l.cols.every((n) => n === 4) && l.cut.length === 0 && l.dots === 4 && !l.sideways;
+const okLayout = (l) => l.screens === 4 && l.cells.every((n) => n === 21) && l.cols.every((n) => n === 3) && l.cut.length === 0 && l.dots === 4 && !l.sideways;
 check(
-  "TG-1. Four screens of 5 rows × 4, every tag readable at 375 and 320 wide (none cut), four page dots; the dots, the arrow keys and a swipe change screen (the dot follows)",
+  "TG-1. Four screens of 7 rows × 3 pills (emoji then words), every tag readable at 375 and 320 wide (none cut), four page dots; the dots, the arrow keys and a swipe change screen (the dot follows)",
   okLayout(tg1.w375) && okLayout(tg1.w320) && /^What to know/.test(tg1.start) && /^How it feels/.test(tg1.byDot) && /^What you'll get/.test(tg1.byKey) && /^What it takes/.test(tg1.bySwipe) && tg1.dotOn === "true",
   JSON.stringify(tg1),
 );

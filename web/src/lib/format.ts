@@ -222,9 +222,9 @@ export const MAX_LINKS = 2; // links per pick
 /** A tag in the picker: its name and emoji (prices have none). */
 export type PickerTag = [name: string, emoji: string];
 /**
- * The tag picker (owner, Dec 11; docs/party-mode-build-plan.md › The tag picker): four screens of 5 rows × 4, the same
- * for every Stack. `group` is the screen's colour; `title` is for screen readers only. The prices ($ · $$ · $$$, one
- * at a time) share the first row's last cell.
+ * The tag picker (owner, Dec 11; docs/party-mode-build-plan.md › The tag picker): four screens of 7 rows × 3 pills
+ * (emoji then words, as on the published pick), the same for every Stack. `group` is the screen's colour; `title` is
+ * for screen readers only. The prices ($ · $$ · $$$, one at a time) share a cell, with Free and Cash only.
  */
 export const TAG_SCREENS: { key: string; title: string; group: string; rows: (PickerTag | "price")[][] }[] = [
   {
@@ -232,11 +232,13 @@ export const TAG_SCREENS: { key: string; title: string; group: string; rows: (Pi
     title: "What to know before you go",
     group: "highlight",
     rows: [
-      [["Must do", "⭐"], ["Hidden gem", "💎"], ["Worth a detour", "📍"], "price"],
-      [["Solo-friendly", "🧍"], ["Kid-friendly", "👶"], ["Date night", "💑"], ["Group-friendly", "👥"]],
-      [["Go early", "⏰"], ["Expect a line", "⌛"], ["Book ahead", "🎟️"], ["Free", "🆓"]],
-      [["Lots of walking", "👟"], ["Outdoors", "🌤️"], ["Late night", "🌙"], ["Sunset", "🌅"]],
-      [["Great vibes", "✨"], ["Vegan-friendly", "🥗"], ["Cash only", "💵"], ["Brunch", "☀️"]],
+      [["Must do", "⭐"], ["Hidden gem", "💎"], ["Worth a detour", "📍"]],
+      ["price", ["Free", "🆓"], ["Cash only", "💵"]],
+      [["Solo-friendly", "🧍"], ["Kid-friendly", "👶"], ["Date night", "💑"]],
+      [["For groups", "👥"], ["Go early", "⏰"], ["Expect a line", "⌛"]],
+      [["Book ahead", "🎟️"], ["Lots of walking", "👟"], ["Outdoors", "🌤️"]],
+      [["Late night", "🌙"], ["Sunset", "🌅"], ["Great vibes", "✨"]],
+      [["Vegan-friendly", "🥗"], ["Brunch", "☀️"], ["Accessible", "♿"]],
     ],
   },
   {
@@ -244,11 +246,13 @@ export const TAG_SCREENS: { key: string; title: string; group: string; rows: (Pi
     title: "What you'll get out of it",
     group: "good",
     rows: [
-      [["Start here", "🧭"], ["Beginner", "🌱"], ["Advanced", "🧗"], ["Dense", "🧠"]],
-      [["Quick intro", "🚀"], ["Deep dive", "🔎"], ["Under 10 min", "⏳"], ["One sitting", "☕"]],
-      [["Step-by-step", "🪜"], ["Hands-on", "🖐️"], ["Template", "📋"], ["Practice", "🧩"]],
-      [["Primary source", "📄"], ["Data-heavy", "📊"], ["Case study", "🔬"], ["Keep handy", "🔖"]],
-      [["Quick read", "📗"], ["Great on audio", "🎧"], ["Best on video", "🎬"], ["Career boost", "💼"]],
+      [["Start here", "🧭"], ["Beginner", "🌱"], ["Advanced", "🧗"]],
+      [["Dense", "🧠"], ["Quick intro", "🚀"], ["Deep dive", "🔎"]],
+      [["Under 10 min", "⏳"], ["One sitting", "☕"], ["Step-by-step", "🪜"]],
+      [["Hands-on", "🖐️"], ["Template", "📋"], ["Practice", "🧩"]],
+      [["Primary source", "📄"], ["Data-heavy", "📊"], ["Case study", "🔬"]],
+      [["Keep handy", "🔖"], ["Quick read", "📗"], ["Great on audio", "🎧"]],
+      [["Best on video", "🎬"], ["Career boost", "💼"], ["Eye-opening", "💡"]],
     ],
   },
   {
@@ -256,11 +260,13 @@ export const TAG_SCREENS: { key: string; title: string; group: string; rows: (Pi
     title: "How it feels",
     group: "when",
     rows: [
-      [["Cozy", "🛋️"], ["Calming", "🌿"], ["Reflective", "🕯️"], ["High energy", "⚡"]],
-      [["Funny", "😂"], ["Moving", "🥲"], ["Intense", "😬"], ["Mind-bending", "🌀"]],
-      [["Slow burn", "🐢"], ["Fast-paced", "🏎️"], ["Hooks you", "🪝"], ["Wild ride", "🎢"]],
-      [["Crowd-pleaser", "🍿"], ["Sparks debate", "🗣️"], ["Go in blind", "🤫"], ["On repeat", "🔁"]],
-      [["Beautiful", "🎨"], ["Nostalgic", "🧸"], ["Spooky", "👻"], ["Wholesome", "🥰"]],
+      [["Cozy", "🛋️"], ["Calming", "🌿"], ["Reflective", "🕯️"]],
+      [["High energy", "⚡"], ["Funny", "😂"], ["Moving", "🥲"]],
+      [["Intense", "😬"], ["Mind-bending", "🌀"], ["Slow burn", "🐢"]],
+      [["Fast-paced", "🏎️"], ["Hooks you", "🪝"], ["Wild ride", "🎢"]],
+      [["Crowd-pleaser", "🍿"], ["Sparks debate", "🗣️"], ["Go in blind", "🤫"]],
+      [["On repeat", "🔁"], ["Beautiful", "🎨"], ["Nostalgic", "🧸"]],
+      [["Spooky", "👻"], ["Wholesome", "🥰"], ["Great music", "🎵"]],
     ],
   },
   {
@@ -268,11 +274,13 @@ export const TAG_SCREENS: { key: string; title: string; group: string; rows: (Pi
     title: "What it takes to try it",
     group: "try",
     rows: [
-      [["Low effort", "🪶"], ["DIY-friendly", "🛠️"], ["Weekend project", "🗓️"], ["High upkeep", "🔧"]],
-      [["At home", "🏠"], ["Small spaces", "📐"], ["No gear", "🎒"], ["Partner up", "🤝"]],
-      [["Good value", "💰"], ["Reusable", "♻️"], ["Packs well", "🧳"], ["Easy cleanup", "🧼"]],
-      [["Low impact", "🦶"], ["Everyday use", "👕"], ["Pet-friendly", "🐾"], ["Gets messy", "🧤"]],
-      [["Real workout", "🏋️"], ["Restorative", "🧘"], ["Gift-worthy", "🎁"], ["Easy to find", "🛒"]],
+      [["Low effort", "🪶"], ["DIY-friendly", "🛠️"], ["Weekend-long", "🗓️"]],
+      [["High upkeep", "🔧"], ["At home", "🏠"], ["Small spaces", "📐"]],
+      [["No gear", "🎒"], ["Partner up", "🤝"], ["Good value", "💰"]],
+      [["Reusable", "♻️"], ["Packs well", "🧳"], ["Easy cleanup", "🧼"]],
+      [["Low impact", "🦶"], ["Everyday use", "👕"], ["Pet-friendly", "🐾"]],
+      [["Gets messy", "🧤"], ["Real workout", "🏋️"], ["Restorative", "🧘"]],
+      [["Gift-worthy", "🎁"], ["Easy to find", "🛒"], ["Under an hour", "⏱️"]],
     ],
   },
 ];
@@ -281,7 +289,7 @@ export const PRICE_TAGS = ["$", "$$", "$$$"];
 /** Every tag in picker order (screen by screen, row by row): the order a pick's tags are shown in. */
 export const TAG_ORDER: string[] = TAG_SCREENS.flatMap((sc) => sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : [c[0]]))));
 /** Old tags with a new name (shown under it, and saved under it next time the pick is saved). */
-const TAG_RENAMES: Record<string, string> = { "must-do": "Must do", groups: "Group-friendly", "veg options": "Vegan-friendly", "late-night": "Late night" };
+const TAG_RENAMES: Record<string, string> = { "must-do": "Must do", groups: "For groups", "group-friendly": "For groups", "veg options": "Vegan-friendly", "late-night": "Late night" };
 /** Old tags no longer offered: they keep showing, with their emoji, on picks that have them. */
 const OLD_TAGS: Record<string, PickerTag> = { new: ["New", "🆕"], "walk-in": ["Walk-in", "🚶"] };
 

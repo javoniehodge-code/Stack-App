@@ -2599,7 +2599,7 @@ export default function CreateScreen({
   };
   /**
    * The tag picker (owner, Dec 11): it drops down from the toolbar (Dec 10 handoff § 8), says whose tags they are,
-   * and has four screens of 5 rows × 4 swiped sideways, with page dots. Up to 3 tags across all of them; swiping
+   * and has four screens of 7 rows × 3 pills swiped sideways, with page dots. Up to 3 tags across all of them; swiping
    * keeps them. Prices share a cell, one at a time. Each screen has its colour.
    */
   const tagsPanel = (l: Line) => {
@@ -2696,7 +2696,7 @@ export default function CreateScreen({
         <div className={s.tagDotsRow}>
           <div className={s.tagDots}>
             {TAG_SCREENS.map((sc, i) => (
-              <button key={sc.key} className={s.tagDot} data-on={i === tagPage || undefined} aria-label={`Tags, screen ${i + 1} of ${TAG_SCREENS.length}`} aria-current={i === tagPage || undefined} onMouseDown={keep} onClick={() => showTagPage(i)} />
+              <button key={sc.key} className={s.tagDot} data-on={i === tagPage || undefined} aria-label={`Tag screen ${i + 1} of ${TAG_SCREENS.length}`} aria-current={i === tagPage || undefined} onMouseDown={keep} onClick={() => showTagPage(i)} />
             ))}
           </div>
           <button className={s.tagsDone} onMouseDown={keep} onClick={() => setTagFor(null)}>
