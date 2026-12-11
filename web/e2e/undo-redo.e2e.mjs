@@ -206,6 +206,8 @@ await pause();
 // U-6: a tag added, then removed; a link added: each one step.
 const u6 = {};
 await bar.getByRole("button", { name: "Tags", exact: true }).click();
+// The panel opens short (Dec 11, ED-E): More tags shows the rest.
+await page.getByRole("button", { name: "More tags" }).click();
 const tray = page.getByRole("menu", { name: "Tags" });
 await tray.getByRole("menuitemcheckbox", { name: "Late night", exact: true }).click();
 await settle();

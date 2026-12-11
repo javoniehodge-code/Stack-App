@@ -410,9 +410,6 @@
 }
 
 
-.lineEdit > .tagsPanel {
-  margin-left: 0;
-}
 
 .lineEditRow {
   display: flex;
@@ -1644,17 +1641,59 @@ button.tagChip {
 .pm .tagOption[data-on][data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
 
 /* The tags tray: a panel under the toolbar. */
+/* It drops down from the toolbar, over the page (Dec 10 handoff § 8): short at first (about Highlight and Price),
+   with More tags over a fade; grown, it scrolls inside. */
+.tagsDrop {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: calc(var(--safe-top) + 76px);
+  z-index: 11;
+}
 .tagsPanel {
   position: relative;
-  /* Lines up with the toolbar, not the indented pick text. */
-  margin: 6px 0 0 -32px;
   border-radius: 16px;
   background: oklch(99.5% 0.01 95);
   border: 2px solid oklch(22% 0.04 300);
   box-shadow: 4px 4px 0 oklch(22% 0.04 300);
   padding: 10px 12px 12px;
-  max-height: 340px;
+  max-height: 230px;
+  overflow: hidden;
+}
+.tagsPanel[data-more] {
+  max-height: min(420px, 60vh);
   overflow-y: auto;
+}
+.tagsFor {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tagsMoreWrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 12px 10px;
+  background: linear-gradient(to bottom, oklch(99.5% 0.01 95 / 0), oklch(99.5% 0.01 95) 45%);
+}
+.tagsMore {
+  width: 100%;
+  height: 38px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
 }
 .tagsTop {
   display: flex;

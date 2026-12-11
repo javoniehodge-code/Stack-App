@@ -160,6 +160,8 @@ const noNotes = async () => !(await page.getByText(/^(heading|subheading) \d+\/\
 
 // 3. The tags tray: suggested tags, one price at a time, a typed tag, and at most 3.
 await page.getByRole("button", { name: "Tags", exact: true }).click();
+// The panel opens short (Dec 11, ED-E): More tags shows the rest.
+await page.getByRole("button", { name: "More tags" }).click();
 const tray = page.getByRole("menu", { name: "Tags" });
 await tray.getByRole("menuitemcheckbox", { name: "Late night", exact: true }).click();
 await tray.getByRole("menuitemcheckbox", { name: "$", exact: true }).click();
@@ -726,6 +728,8 @@ await page.getByRole("textbox", { name: "Item heading" }).fill("Heading stays");
 const own19 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await until(page, own19, (ls) => ls[0]?.text === "Heading stays");
 await page.getByRole("button", { name: "Tags", exact: true }).click();
+// The panel opens short (Dec 11, ED-E): More tags shows the rest.
+await page.getByRole("button", { name: "More tags" }).click();
 const tray19 = page.getByRole("menu", { name: "Tags" });
 const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.getAttribute("aria-label") || "");
 await tray19.getByRole("textbox", { name: "Your own" }).tap();

@@ -277,7 +277,8 @@ const card = await page.evaluate(() => {
   const cs = getComputedStyle(c);
   const r = c.getBoundingClientRect();
   const tb = document.querySelector("header [role=toolbar]");
-  const tray = box.querySelector("[role=menu][aria-label=Tags]");
+  // (Since Dec 11 the tags panel drops down from the toolbar, over the page: ED-E.)
+  const tray = document.querySelector("[role=menu][aria-label=Tags]");
   const buttons = [...c.querySelectorAll("button")];
   const done = [...c.querySelectorAll("button")].find((b) => b.textContent.trim() === "Done");
   const lastText = [...c.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().height > 0).sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
@@ -289,12 +290,12 @@ const card = await page.evaluate(() => {
     doneLast: !!done && (lastText === done || done.contains(lastText) || Math.abs(done.getBoundingClientRect().bottom - lastText.getBoundingClientRect().bottom) < 1),
     endsBelowDone: !!done && r.bottom - done.getBoundingClientRect().bottom <= 12,
     toolbarOutside: !!tb && !box.contains(tb) && tb.getBoundingClientRect().bottom <= r.top,
-    trayOutside: !!tray && !c.contains(tray) && tray.getBoundingClientRect().top >= r.bottom,
+    trayOutside: !!tray && !c.contains(tray) && !!tb && tray.getBoundingClientRect().top >= tb.getBoundingClientRect().bottom - 4,
     buttons: buttons.length,
   };
 });
 check(
-  "V2-9. The selected pick is a light-cream card (oklch(99.5% 0.01 95)), 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the tags tray is below it, outside, and the toolbar is at the top of the screen (AC-3.1, AC-3.2; Dec 10)",
+  "V2-9. The selected pick is a light-cream card (oklch(99.5% 0.01 95)), 2px ink outline, 16px corners, 4px offset ink shadow, ending just below Done; the toolbar is at the top of the screen and the tags panel drops down from it, outside the pick (AC-3.1, AC-3.2; Dec 10, 11)",
   /^lab\(99\.48|^oklch\(0\.995 0\.01 95\)$/.test(card.bg) && card.border === "2px solid" && card.radius === "16px" && /4px 4px 0px/.test(card.shadow) && card.doneLast && card.endsBelowDone && card.toolbarOutside && card.trayOutside,
   JSON.stringify(card),
 );

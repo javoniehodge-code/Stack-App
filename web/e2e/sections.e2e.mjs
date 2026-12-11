@@ -169,6 +169,8 @@ const sd5 = { back2 };
 await page.getByText("Nagi", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item subheading" }).fill("Niboshi, get the extra egg");
 await bar.getByRole("button", { name: "Tags", exact: true }).click();
+// The panel opens short (Dec 11, ED-E): More tags shows the rest.
+await page.getByRole("button", { name: "More tags" }).click();
 await page.getByRole("menu", { name: "Tags" }).getByRole("menuitemcheckbox", { name: "Late night", exact: true }).click();
 await page.getByRole("menu", { name: "Tags" }).getByRole("button", { name: "Done" }).click().catch(() => {});
 await bar.getByRole("button", { name: "Link", exact: true }).click();

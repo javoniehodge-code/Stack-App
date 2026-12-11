@@ -755,6 +755,8 @@ export default function CreateScreen({
   // The list type menu under the toolbar's Numbered ⌄ (Dec 10 handoff § 3), and Reorder mode (§ 4): every pick and
   // heading a row with ↑ ↓, nothing to type, a bar with Undo, Redo and Done at the bottom.
   const [listMenu, setListMenu] = useState(false);
+  // The tags panel opens short (Dec 10 handoff § 8); More tags grows it. Opening Tags again starts short.
+  const [tagsMore, setTagsMore] = useState(false);
   const [reorder, setReorder] = useState(false);
   // The menu closes on a tap anywhere else, or Escape.
   useEffect(() => {
@@ -1986,6 +1988,7 @@ export default function CreateScreen({
   /** Opens the tags tray for a pick. */
   function openTags(lineId: string) {
     setOwnTag("");
+    setTagsMore(false);
     setTagFor(lineId);
   }
 
@@ -2593,101 +2596,6 @@ export default function CreateScreen({
       </button>
     </div>
   );
-  // The save status, for screen readers (announced). On screen, Save draft reads "Saved just now" for 5 s after a save
-  // (owner, Dec 10); a failed save (or one too long to save) takes Save draft's place, or shows under the toolbar.
-  const saveProblem = save === "error" || save === "over";
-  const statusLine = (
-    <div className={showTools && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
-      {save === "error" ? (
-        showTools ? retryButton : "Not saved"
-      ) : (
-        <>
-          <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
-          {save === "over"
-            ? "Too long to save"
-            : target
-                ? save === "saving" && edited
-                  ? "Saving draft…"
-                  : edited
-                    ? "Unsaved changes"
-                    : "No changes yet"
-                : save === "saving"
-                  ? "Saving…"
-                  : save === "saved"
-                    ? "Saved just now"
-                    : "New draft"}
-        </>
-      )}
-    </div>
-  );
-  // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
-  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
-  const header = step === "review" ? (
-    <header className={`${s.header} ${s.fzTop}`}>
-      <span className={s.stepPill}>2/2 · Finalize</span>
-    </header>
-  ) : (
-    <header className={s.header} data-tools={showTools || undefined}>
-      {showTools && listMenuEl}
-      {showTools ? toolbar : (
-      <div className={s.headerRow}>
-        <div>
-          <button className={s.exit} onClick={exit}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-            </svg>
-            Exit
-          </button>
-        </div>
-        {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
-        <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <rect x="3" y="7" width="18" height="10" rx="3" />
-            <path d="M7 12h2M11 12h2M15 12h2" />
-          </svg>
-        </button>
-        <div className={s.headerEnd}>
-          {save === "error" ? (
-            retryButton
-          ) : save === "over" ? (
-            <span className={s.status}>
-              <span className={s.statusDot} data-state="error" />
-              Too long to save
-            </span>
-          ) : (
-            <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
-              {savedFlash ? (
-                <>
-                  <span className={s.statusDot} data-state="saved" aria-hidden />
-                  Saved just now
-                </>
-              ) : (
-                "Save draft"
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-      )}
-      {statusLine}
-      {target ? (
-        <div className={s.editingLabel}>Editing a published stack</div>
-      ) : (
-        <div className={s.progress}>
-          <div className={s.segments}>
-            {[1, 2].map((i) => (
-              <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
-            ))}
-          </div>
-          <span className={s.stepLabel}>
-            {stepNum}/2 · {stepName}
-            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
-          </span>
-        </div>
-      )}
-    </header>
-  );
-
   /** The tags tray, as in the design: a panel under the toolbar, inside the pick being edited. */
   const tagsPanel = (l: Line) => {
     const full = l.tags.length >= MAX_TAGS;
@@ -2699,6 +2607,7 @@ export default function CreateScreen({
     return (
       <div
         className={s.tagsPanel}
+        data-more={tagsMore || undefined}
         role="menu"
         aria-label="Tags"
         // Taps on the panel's background keep the pick's field focused; "Your own" and its field take focus.
@@ -2709,6 +2618,13 @@ export default function CreateScreen({
           if (e.key === "Escape") setTagFor(null);
         }}
       >
+        {/* Whose tags these are (§ 8): the pick's name, cut after about 28 characters. */}
+        <div className={s.tagsFor}>
+          🏷️ Tags for {(() => {
+            const name = oneLine(l.text).trim();
+            return name ? `“${name.length > 28 ? `${name.slice(0, 27).trimEnd()}…` : name}”` : "this item";
+          })()}
+        </div>
         <div className={s.tagsTop}>
           <div className={s.tagsPreview}>
             {l.tags.length ? (
@@ -2792,9 +2708,118 @@ export default function CreateScreen({
             Done
           </button>
         </div>
+        {!tagsMore && (
+          // Short at first: More tags, full width over a fade, grows it (§ 8).
+          <div className={s.tagsMoreWrap}>
+            <button className={s.tagsMore} onMouseDown={keep} onClick={() => setTagsMore(true)} aria-expanded={false}>
+              More tags
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M6 9.5l6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        )}
       </div>
     );
   };
+
+  // The save status, for screen readers (announced). On screen, Save draft reads "Saved just now" for 5 s after a save
+  // (owner, Dec 10); a failed save (or one too long to save) takes Save draft's place, or shows under the toolbar.
+  const saveProblem = save === "error" || save === "over";
+  const statusLine = (
+    <div className={showTools && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
+      {save === "error" ? (
+        showTools ? retryButton : "Not saved"
+      ) : (
+        <>
+          <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
+          {save === "over"
+            ? "Too long to save"
+            : target
+                ? save === "saving" && edited
+                  ? "Saving draft…"
+                  : edited
+                    ? "Unsaved changes"
+                    : "No changes yet"
+                : save === "saving"
+                  ? "Saving…"
+                  : save === "saved"
+                    ? "Saved just now"
+                    : "New draft"}
+        </>
+      )}
+    </div>
+  );
+  // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
+  // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
+  const header = step === "review" ? (
+    <header className={`${s.header} ${s.fzTop}`}>
+      <span className={s.stepPill}>2/2 · Finalize</span>
+    </header>
+  ) : (
+    <header className={s.header} data-tools={showTools || undefined}>
+      {showTools && listMenuEl}
+      {/* The tags panel drops down from the toolbar, over the page (§ 8). */}
+      {showTools && selLine && tagFor === selLine.id && <div className={s.tagsDrop}>{tagsPanel(selLine)}</div>}
+      {showTools ? toolbar : (
+      <div className={s.headerRow}>
+        <div>
+          <button className={s.exit} onClick={exit}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+            </svg>
+            Exit
+          </button>
+        </div>
+        {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
+        <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="3" y="7" width="18" height="10" rx="3" />
+            <path d="M7 12h2M11 12h2M15 12h2" />
+          </svg>
+        </button>
+        <div className={s.headerEnd}>
+          {save === "error" ? (
+            retryButton
+          ) : save === "over" ? (
+            <span className={s.status}>
+              <span className={s.statusDot} data-state="error" />
+              Too long to save
+            </span>
+          ) : (
+            <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
+              {savedFlash ? (
+                <>
+                  <span className={s.statusDot} data-state="saved" aria-hidden />
+                  Saved just now
+                </>
+              ) : (
+                "Save draft"
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+      )}
+      {statusLine}
+      {target ? (
+        <div className={s.editingLabel}>Editing a published stack</div>
+      ) : (
+        <div className={s.progress}>
+          <div className={s.segments}>
+            {[1, 2].map((i) => (
+              <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
+            ))}
+          </div>
+          <span className={s.stepLabel}>
+            {stepNum}/2 · {stepName}
+            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
+          </span>
+        </div>
+      )}
+    </header>
+  );
+
 
   const marker = (l: Line, n2: string) =>
     l.format === "num" ? (
@@ -3222,7 +3247,7 @@ export default function CreateScreen({
                               </div>
                             </div>
                             </div>
-                            {tagFor === l.id && tagsPanel(l)}
+
                           </div>
                         );
                       })}
