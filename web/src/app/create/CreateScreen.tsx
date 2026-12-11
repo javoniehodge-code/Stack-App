@@ -1700,6 +1700,10 @@ export default function CreateScreen({
     // Buttons, links and the toolbar inside a row keep their own taps.
     const hit = (e.target as HTMLElement).closest("button, a, input, [role=toolbar], [role=menu], [role=button]");
     if (hit && hit !== e.currentTarget) return;
+    // A field being written in never arms the hold (Dec 11: holding a section heading's text 0.3 s started a drag, which
+    // took its caret and selection, and on iPhone Safari could leave the editor stuck). A heading moves from its
+    // non-editable part, or anywhere in Reorder mode, where its text can't be edited.
+    if ((e.target as HTMLElement).closest("textarea:not([readonly]), [contenteditable=true]")) return;
     // Anything left from an earlier gesture ends first.
     stopGesture();
     const g = gesture.current;
