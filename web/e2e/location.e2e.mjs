@@ -120,7 +120,7 @@ const stackOf = (title) => JSON.parse(sql(`select row_to_json(x) from (select id
 const title = `Tacos ${RUN}`;
 await page.goto(APP + "/new");
 await page.getByLabel("Title", { exact: true }).fill(title);
-await page.getByText("Empty item — tap to write").click();
+await page.getByText("Empty line — tap to write").click();
 await page.keyboard.type("Orinoco");
 await page.getByRole("button", { name: "Done editing" }).click();
 await settle(1500);
@@ -254,7 +254,7 @@ check(
   const t6 = `Books ${RUN}`;
   await page.goto(APP + "/new");
   await page.getByLabel("Title", { exact: true }).fill(t6);
-  await page.getByText("Empty item — tap to write").click();
+  await page.getByText("Empty line — tap to write").click();
   await page.keyboard.type("The Dispossessed");
   await page.getByRole("button", { name: "Done editing" }).click();
   await settle(1500);

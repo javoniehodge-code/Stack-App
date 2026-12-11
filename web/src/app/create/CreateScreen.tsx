@@ -1186,13 +1186,20 @@ export default function CreateScreen({
 
   const mapLineIn = (w: Work, id: string, fn: (l: Line) => Line): Work => ({ ...w, sections: w.sections.map((sec) => ({ ...sec, lines: sec.lines.map((l) => (l.id === id ? fn(l) : l)) })) });
   const mapLine = (id: string, fn: (l: Line, w: Work) => Line) => edit((w) => mapLineIn(w, id, (l) => fn(l, w)));
-  /** Drops empty lines (but not `keep`), as happens when you move off a line. */
-  const prune = (w: Work, keep: string | null): Work => ({ ...w, sections: w.sections.map((sec) => ({ ...sec, lines: sec.lines.filter((l) => l.id === keep || !isEmpty(l)) })) });
+  /**
+   * Drops empty lines, and section headings never typed in with no picks under them (Dec 10 handoff § 5: they go like
+   * blank picks), as happens when you move on; never `keep` (the pick or heading being opened), nor the last section.
+   */
+  const prune = (w: Work, keep: string | null): Work => {
+    const secs = w.sections.map((sec) => ({ ...sec, lines: sec.lines.filter((l) => l.id === keep || !isEmpty(l)) }));
+    const kept = secs.filter((sec) => sec.id === keep || !sec.headed || sec.label.trim() || sec.lines.length);
+    return { ...w, sections: kept.length ? kept : [{ ...secs[0], headed: false, label: "" }] };
+  };
   const lineCount = (w: Work) => w.sections.reduce((n, sec) => n + sec.lines.length, 0);
 
   /** Selects a line or section heading (or nothing), dropping empty lines. */
   function select(next: Sel) {
-    setWork((w) => prune(w, next?.kind === "line" ? next.id : null));
+    setWork((w) => prune(w, next?.id ?? null));
     if (next) focusId.current = next.id;
     else {
       setToolsOpen(false);
@@ -1207,7 +1214,8 @@ export default function CreateScreen({
     const l = newLine(format);
     focusId.current = l.id;
     edit((w0) => {
-      const w = prune(w0, null);
+      // (The section it goes in stays, even a heading not typed in yet.)
+      const w = prune(w0, secId);
       return {
         ...w,
         sections: w.sections.map((sec) => {
@@ -1241,9 +1249,30 @@ export default function CreateScreen({
     return [{ ...w, sections: secs }, sid];
   }
 
+  /** Whether the caret is at the very start of a pick's name (nothing selected). */
+  function caretAtStart(lineId: string) {
+    const el = document.activeElement;
+    return el instanceof HTMLTextAreaElement && el.getAttribute("data-fid") === lineId && el.selectionStart === 0 && el.selectionEnd === 0;
+  }
+  /** A new empty heading just above a pick: the pick and the rest of its section go under it. */
+  function headingAbove(w: Work, lineId: string): [Work, string] {
+    const si = w.sections.findIndex((x) => x.lines.some((l) => l.id === lineId));
+    const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
+    const i = secs[si].lines.findIndex((l) => l.id === lineId);
+    const before = secs[si].lines.slice(0, i), moved = secs[si].lines.slice(i);
+    if (!before.length && !secs[si].headed) {
+      secs[si] = { ...secs[si], headed: true, label: "" };
+      return [{ ...w, sections: secs }, secs[si].id];
+    }
+    const sid = uid();
+    secs[si].lines = before;
+    secs.splice(si + 1, 0, { id: sid, headed: true, label: "", lines: moved });
+    return [{ ...w, sections: secs }, sid];
+  }
+
   function goSection(next: Work, sid: string) {
     focusId.current = sid;
-    edit(() => prune(next, null));
+    edit(() => prune(next, sid));
     setSel({ kind: "sec", id: sid });
   }
 
@@ -1258,6 +1287,9 @@ export default function CreateScreen({
     if (newSection && headedCount(w) >= MAX_SECTIONS) return toast(FULL_SECTIONS);
     const line = selLine;
     if (line) {
+      // With the caret at the very start of a named pick, the new heading goes above it, the pick and the rest of its
+      // section under it (Dec 10 handoff § 5); anywhere else, below it.
+      if (newSection && line.text.trim() && caretAtStart(line.id)) return goSection(...headingAbove(w, line.id));
       if (newSection) return goSection(...splitSection(w, line.id, "", isEmpty(line)));
       focusId.current = line.id;
       if (line.format === type) return;
@@ -1275,7 +1307,8 @@ export default function CreateScreen({
       if (!newSection && head && !head.label.trim()) {
         const l = newLine(type);
         focusId.current = l.id;
-        edit((w0) => headingToPick(prune(w0, null), sel.id, l));
+        // (The heading itself is kept until it's turned: tidying would drop it first, as never typed in.)
+        edit((w0) => headingToPick(prune(w0, sel.id), sel.id, l));
         setSel({ kind: "line", id: l.id });
         return;
       }
@@ -1379,12 +1412,57 @@ export default function CreateScreen({
 
   /** Backspace on an empty pick: it goes, and the caret moves to the end of the pick above (or the description). */
   function backspaceLine(l: Line) {
-    if (!work.sections.some((sec) => sec.lines.some((x) => x.id === l.id))) return;
+    const home = work.sections.find((sec) => sec.lines.some((x) => x.id === l.id));
+    if (!home) return;
     const flat = work.sections.flatMap((sec) => sec.lines);
     const prev = flat[flat.findIndex((x) => x.id === l.id) - 1];
+    // The first pick under a heading: Backspace goes to that heading, caret at the end of its text (Dec 10 handoff § 5).
+    if (home.headed && home.lines[0].id === l.id) {
+      if (tagFor === l.id) setTagFor(null);
+      edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) })) }));
+      focusId.current = home.id;
+      setSel({ kind: "sec", id: home.id });
+      return;
+    }
     if (tagFor === l.id) setTagFor(null);
     edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) })) }));
     caretAfterRemoval(prev);
+  }
+
+  /** An open pick's trash (Dec 10 handoff § 6): it goes (one Undo step brings it back); the last pick anywhere is
+   *  replaced by a fresh empty numbered pick, open. Otherwise what's left closes, the toolbar staying for Undo. */
+  function trashLine(l: Line) {
+    finishLinks(l.id);
+    if (tagFor === l.id) setTagFor(null);
+    const last = lineCount(work) === 1;
+    const fresh = newLine("num");
+    edit((w) => {
+      const secs = w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) }));
+      if (last) secs[0] = { ...secs[0], lines: [fresh] };
+      return { ...w, sections: secs };
+    });
+    if (last) {
+      focusId.current = fresh.id;
+      setSel({ kind: "line", id: fresh.id });
+    } else {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      setSel(null);
+      setToolsOpen(true);
+    }
+    toast("Item deleted", { label: "Undo", run: () => undoRef.current() });
+  }
+  /** An open heading's trash: the heading goes, its picks join the section above (or are ungrouped); Undo brings it back. */
+  function trashHeading(sec: Sec) {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    edit((w) => mergeHeading(w, sec.id));
+    setSel(null);
+    setToolsOpen(true);
+    toast("Heading deleted", { label: "Undo", run: () => undoRef.current() });
+  }
+  /** Press and hold an open pick's white space (not its fields, trash, Done or links), then drag (§ 7). */
+  function holdOpenPick(e: React.PointerEvent, id: string) {
+    if ((e.target as HTMLElement).closest("textarea, input, button, a, [role=button]")) return;
+    startPress(e, id);
   }
 
   /** Backspace on an empty section heading: the heading goes and its picks join the section above (or are ungrouped). */
@@ -2834,7 +2912,15 @@ export default function CreateScreen({
                           style={rowStyle(sec.id)}
                           onPointerDown={(e) => startPress(e, sec.id)}
                         >
-                          <div className={s.sectionBox}>
+                          <div className={s.sectionBox} data-open={secSel || undefined}>
+                            {secSel && (
+                              // The open heading's trash (§ 6): deletes the heading only; its picks join the section above.
+                              <button className={s.pickTrash} aria-label="Delete heading" title="Delete heading" onMouseDown={keep} onClick={() => trashHeading(sec)}>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+                              </svg>
+                              </button>
+                            )}
                             <div className={s.sectionRule}>
                               <span className={s.sectionBar} />
                               <textarea
@@ -2946,7 +3032,7 @@ export default function CreateScreen({
                               {marker(l, n2)}
                               <div className={s.lineBody}>
                                 <div className={s.head} data-empty={!l.text.trim() || undefined}>
-                                  {l.text.trim() || (isEmpty(l) ? "Empty item \u2014 tap to write" : "Add a heading")}
+                                  {l.text.trim() || (isEmpty(l) ? "Empty line \u2014 tap to write" : "Add a heading")}
                                 </div>
                                 {l.sub.trim() && <div className={s.subView}>{l.sub}</div>}
                                 {pickNotes(l, false).map((m) => (
@@ -3059,7 +3145,27 @@ export default function CreateScreen({
                           <div key={l.id} className={s.lineEdit} data-line-box data-row-id={l.id}>
                             {/* The selected pick is a white card ending just below Done; its toolbar and tags tray sit
                                 under it, outside (create flow v4, 03 › Build screen). */}
-                            <div className={s.pickCard} data-pick-card>
+                            <div
+                              className={s.pickCard}
+                              data-pick-card
+                              onPointerDown={(e) => holdOpenPick(e, l.id)}
+                              onMouseDown={(e) => {
+                                // Holding the box's white space doesn't start a text selection (Dec 10 handoff § 7).
+                                if (!(e.target as HTMLElement).closest("textarea, input, button, a, [role=button]")) e.preventDefault();
+                              }}
+                            >
+                              {/* The grip: press and hold the box's white space to move the open pick (§ 7). */}
+                              <span className={s.pickGrip} title="Press and hold to move" aria-hidden>
+                                {Array.from({ length: 6 }, (_, i) => (
+                                  <span key={i} />
+                                ))}
+                              </span>
+                              {/* Its trash (§ 6): deletes the pick; one Undo brings it back whole. */}
+                              <button className={s.pickTrash} aria-label="Delete item" title="Delete item" onMouseDown={keep} onClick={() => trashLine(l)}>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+                              </svg>
+                              </button>
                             <div className={s.lineEditRow}>
                               {marker(l, n2)}
                               <div className={s.lineInputs}>

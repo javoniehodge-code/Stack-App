@@ -121,7 +121,7 @@ const draftContent = (id) => JSON.parse(sql(`select content from public.drafts w
 
 await page.goto(APP + "/new");
 await page.getByLabel("Title", { exact: true }).fill(`Undo ${RUN}`);
-await page.getByText("Empty item — tap to write").click();
+await page.getByText("Empty line — tap to write").click();
 
 // U-1: typing groups into bursts: a 1 s pause ends one. Undo takes each back, Redo brings each back.
 const u1 = {};

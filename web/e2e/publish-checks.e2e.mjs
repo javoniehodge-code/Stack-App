@@ -13,7 +13,7 @@ import { verifyTestDatabase } from "./test-target.mjs";
 /** Opens the first empty pick (Dec 10: a new Stack opens with nothing open; its empty pick is a row to tap). */
 async function openPick(pg) {
   if (await pg.getByRole("textbox", { name: "Item heading" }).count()) return;
-  await pg.getByText("Empty item \u2014 tap to write").first().click();
+  await pg.getByText("Empty line \u2014 tap to write").first().click();
   await pg.getByRole("textbox", { name: "Item heading" }).first().waitFor();
 }
 
