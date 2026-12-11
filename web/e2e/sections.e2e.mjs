@@ -224,7 +224,8 @@ check(
   JSON.stringify(sd5b),
 );
 
-// SD-6 (E-11): the open pick's grip; holding its white space 0.3 s and dragging moves it; no text selection.
+// SD-6 (owner, Dec 11; was E-11): the open pick has no grip and holding its white space doesn't move it (Reorder mode
+// and holding a closed pick do: reorder.e2e.mjs, list-reorder.e2e.mjs); no text selection starts.
 {
   await page.getByRole("button", { name: "Done editing" }).click().catch(() => {});
   await showTools();
@@ -235,25 +236,23 @@ check(
   await settle(1200);
   await page.getByText("Afuri", { exact: true }).click();
   await settle();
-  const grip = await page.locator("[data-pick-card] [class*=pickGrip]").evaluate((g) => {
-    const r = g.getBoundingClientRect(), card = g.closest("[data-pick-card]").getBoundingClientRect();
-    return { title: g.getAttribute("title"), dots: g.children.length, centred: Math.abs(r.left + r.width / 2 - (card.left + card.width / 2)) < 2, top: Math.round(r.top - card.top) };
-  });
+  const grips = await page.locator("[data-pick-card] [class*=pickGrip], [data-pick-card] [title='Press and hold to move']").count();
   const before6 = await rows();
   const card = await page.locator("[data-pick-card]").boundingBox();
   const target = await page.getByText("Nagi", { exact: true }).boundingBox();
-  await page.mouse.move(card.x + 8, card.y + 8);
+  await page.mouse.move(card.x + 8, card.y + 6);
   await page.mouse.down();
   await page.waitForTimeout(450);
-  for (let i = 1; i <= 12; i++) await page.mouse.move(card.x + 8, card.y + 8 + ((target.y - 6 - (card.y + 8)) * i) / 12);
+  for (let i = 1; i <= 12; i++) await page.mouse.move(card.x + 8, card.y + 6 + ((target.y - 6 - (card.y + 6)) * i) / 12);
+  const dragging = await page.locator("[data-drag], [data-dragging]").count();
   const selection = await page.evaluate(() => String(window.getSelection()));
   await page.mouse.up();
   await settle(400);
   const after6 = await rows();
   check(
-    "SD-6 (E-11). An open pick has a grip of six dots centred on its top edge (\"Press and hold to move\"); holding its white space 0.3 s and dragging moves it up (Afuri above Nagi); no text is selected",
-    grip.title === "Press and hold to move" && grip.dots === 6 && grip.centred && grip.top <= 5 && after6.indexOf("Afuri") < after6.indexOf("Nagi") && before6.join("|").replace(/[[\]]/g, "").indexOf("Afuri") > before6.join("|").indexOf("Nagi") && selection === "",
-    JSON.stringify({ grip, before6, after6, selection }),
+    "SD-6 (owner, Dec 11). The open pick has no grip, and holding its white space 0.3 s and dragging doesn't move it (Afuri stays below Nagi, no drag); no text is selected",
+    grips === 0 && dragging === 0 && after6.join("|").replace(/[[\]]/g, "") === before6.join("|").replace(/[[\]]/g, "") && selection === "",
+    JSON.stringify({ grips, dragging, before6, after6, selection }),
   );
 }
 
