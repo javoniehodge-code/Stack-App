@@ -1,5 +1,5 @@
 // The tag picker (docs/party-mode-build-plan.md › Edit screen, ED-E and The tag picker, Dec 11; checks TP-1, TP-3 and
-// TG-1 to TG-4, TG-6): it drops down from the toolbar and says whose tags they are; four screens of 7 rows × 3 swiped
+// TG-1 to TG-4, TG-6, TG-7): it drops down from the toolbar and says whose tags they are; four screens of 7 rows × 3 swiped
 // sideways with page dots; up to 3 tags across them, kept while swiping; prices in one green cell; old tags renamed or
 // kept; no typed tags. Runs only against the disposable test environment (web/e2e/README.md), after the same read-only
 // target checks as the other runners. It writes only to the account it creates (tp.<run>.*@stack.test) and its drafts
@@ -267,6 +267,48 @@ check(
     "TG-6. Tapping a tag on the open pick opens the tag menu and keeps the caret; tapping a tag on a closed pick only opens the pick, with no tag menu",
     closed1 && open1 && closed2 && open2,
     JSON.stringify({ closed1, open1, closed2, open2 }),
+  );
+}
+
+// TG-7 (review, Dec 11): a pick's tags are any saved text. A pick tagged "constructor" (a name on Object.prototype)
+// renders and reopens as a plain tag; "Veg options" keeps its name and meaning (not turned into Vegan-friendly) through
+// an edit and save.
+{
+  const id = sql("select gen_random_uuid()");
+  const [p1, p2] = [sql("select gen_random_uuid()"), sql("select gen_random_uuid()")];
+  const c = {
+    v: 2,
+    title: `Saved text ${RUN}`,
+    description: "",
+    sections: [{ label: "", lines: [
+      { id: p1, text: "Builder", note: "", links: [], tags: ["constructor"], format: "num" },
+      { id: p2, text: "Greens", note: "", links: [], tags: ["Veg options"], format: "num" },
+    ] }],
+  };
+  psql(`insert into public.drafts (id, owner_id, content, step) values ('${id}', '${uid}', '${JSON.stringify(c).replace(/'/g, "''")}', 'build')`, false);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const chipsOf = (name) => page.locator("[data-row-id]").filter({ has: page.getByText(name, { exact: true }) }).locator("[class*=tagChip]").allInnerTexts().then((a) => a.map((t) => t.replace(/\s+/g, " ").trim()));
+  await page.goto(APP + `/drafts/${id}`);
+  await page.getByText("Builder", { exact: true }).waitFor({ timeout: 10000 });
+  const first = { builder: await chipsOf("Builder"), greens: await chipsOf("Greens") };
+  // Edit the Veg options pick and let it save.
+  await page.getByText("Greens", { exact: true }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" bar");
+  await settle(1500);
+  await page.getByRole("button", { name: "Done", exact: true }).first().click();
+  await settle(1200);
+  const saved = JSON.parse(sql(`select content from public.drafts where id = '${id}'`)).sections[0].lines.map((l) => [l.text, l.tags]);
+  await page.reload();
+  await page.getByText("Builder", { exact: true }).waitFor({ timeout: 10000 });
+  const again = { builder: await chipsOf("Builder"), greens: await chipsOf("Greens bar") };
+  check(
+    'TG-7. A saved tag "constructor" renders and reopens as a plain tag; "Veg options" shows as 🥗 Veg options and is still saved as Veg options after an edit and save; no page errors',
+    first.builder.join() === "constructor" && again.builder.join() === "constructor" &&
+      first.greens.join() === "🥗 Veg options" && again.greens.join() === "🥗 Veg options" &&
+      JSON.stringify(saved) === JSON.stringify([["Builder", ["constructor"]], ["Greens bar", ["Veg options"]]]) && errors.length === 0,
+    JSON.stringify({ first, saved, again, errors }),
   );
 }
 

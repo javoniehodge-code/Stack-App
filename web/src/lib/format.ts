@@ -288,10 +288,16 @@ export const TAG_SCREENS: { key: string; title: string; group: string; rows: (Pi
 export const PRICE_TAGS = ["$", "$$", "$$$"];
 /** Every tag in picker order (screen by screen, row by row): the order a pick's tags are shown in. */
 export const TAG_ORDER: string[] = TAG_SCREENS.flatMap((sc) => sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : [c[0]]))));
-/** Old tags with a new name (shown under it, and saved under it next time the pick is saved). */
-const TAG_RENAMES: Record<string, string> = { "must-do": "Must do", groups: "For groups", "group-friendly": "For groups", "veg options": "Vegan-friendly", "late-night": "Late night" };
-/** Old tags no longer offered: they keep showing, with their emoji, on picks that have them. */
-const OLD_TAGS: Record<string, PickerTag> = { new: ["New", "🆕"], "walk-in": ["Walk-in", "🚶"] };
+/**
+ * Old tags with a new name (shown under it, and saved under it next time the pick is saved). Maps, not objects: a
+ * pick's tags are any saved text, and "constructor" or "__proto__" must not find something on Object.prototype.
+ */
+const TAG_RENAMES = new Map<string, string>([["must-do", "Must do"], ["groups", "For groups"], ["group-friendly", "For groups"], ["late-night", "Late night"]]);
+/**
+ * Old tags no longer offered: they keep showing, with their emoji, on picks that have them. Veg options stays itself
+ * (vegetarian options isn't the same as Vegan-friendly).
+ */
+const OLD_TAGS = new Map<string, PickerTag>([["new", ["New", "🆕"]], ["walk-in", ["Walk-in", "🚶"]], ["veg options", ["Veg options", "🥗"]]]);
 
 // The Finalize step (spec, Flow 1 step 4). The database checks the same lists (migration 20261130000000_finalize).
 /** The 12 theme emoji. */
@@ -398,8 +404,8 @@ const TAG_INFO = new Map<string, { group: string; emoji: string; name: string }>
  */
 export const tagInfo = (t: string) => {
   const k = t.trim().toLowerCase();
-  const name = TAG_RENAMES[k]?.toLowerCase() ?? k;
-  const old = OLD_TAGS[k];
+  const name = TAG_RENAMES.get(k)?.toLowerCase() ?? k;
+  const old = OLD_TAGS.get(k);
   return TAG_INFO.get(name) ?? (old ? { group: "", emoji: old[1], name: old[0] } : { group: "", emoji: "", name: t.trim() });
 };
 /** Text with typed or pasted line breaks turned into spaces, as every field keeps it. */
