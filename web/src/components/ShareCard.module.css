@@ -219,6 +219,7 @@
 .mTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
 .mTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
 .mTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
+.mTag[data-group="try"] { background: oklch(93% 0.06 185); color: oklch(32% 0.08 190); }
 
 /* The link page's links (owner, Dec 10): chips under the pick's note, as on the feed and the Stack page. */
 .mLinks {

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { LineMarker, LinkPill, RichText, type ViewLine } from "@/components/StackView";
-import { TAG_GROUPS, tagInfo } from "@/lib/format";
+import { TAG_ORDER, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
 import { usePageColor } from "@/lib/usePageColor";
 import { OverlayHostProvider } from "./OverlayHost";
@@ -12,8 +12,9 @@ import t from "./ThemedStack.module.css";
 export type ThemedSection = { key: string; label: string | null; lines: ViewLine[] };
 
 // Tags show in the tray's order: Highlight, Price, Good for, Know before, When, then typed ones.
-const ORDER = new Map(TAG_GROUPS.flatMap((g) => g.tags.map(([name]) => name.toLowerCase())).map((k, i) => [k, i]));
-const rank = (tag: string) => ORDER.get(tag.trim().toLowerCase()) ?? 1e6;
+// Picker order (owner, Dec 11): screen by screen, row by row; old and typed tags after.
+const ORDER = new Map(TAG_ORDER.map((name, i) => [name.toLowerCase(), i]));
+const rank = (tag: string) => ORDER.get(tagInfo(tag).name.toLowerCase()) ?? 1e6;
 export const sortTags = (tags: string[]) => [...tags].sort((a, b) => rank(a) - rank(b));
 const tagText = (tag: string) => {
   const info = tagInfo(tag);

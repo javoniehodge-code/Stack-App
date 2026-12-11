@@ -219,19 +219,71 @@ export const MAX_LINK_NAME = 40; // a link's name, shown on its pill
 export const MAX_LINKS = 2; // links per pick
 
 /** The suggested pick tags, in their 5 groups. A pick can have one price. Typed tags have no group. */
-export const TAG_GROUPS: { key: string; name: string; hint: string; tags: [string, string][] }[] = [
-  { key: "highlight", name: "Highlight", hint: "what stands out", tags: [["Must-do", "⭐"], ["Hidden gem", "💎"], ["New", "🆕"]] },
-  { key: "price", name: "Price", hint: "pick one", tags: [["Free", ""], ["$", ""], ["$$", ""], ["$$$", ""]] },
-  { key: "good", name: "Good for", hint: "who it suits", tags: [["Kid-friendly", "👶"], ["Date night", "💑"], ["Solo-friendly", "🧍"], ["Groups", "👯"], ["Veg options", "🥗"]] },
+/** A tag in the picker: its name and emoji (prices have none). */
+export type PickerTag = [name: string, emoji: string];
+/**
+ * The tag picker (owner, Dec 11; docs/party-mode-build-plan.md › The tag picker): four screens of 5 rows × 4, the same
+ * for every Stack. `group` is the screen's colour; `title` is for screen readers only. The prices ($ · $$ · $$$, one
+ * at a time) share the first row's last cell.
+ */
+export const TAG_SCREENS: { key: string; title: string; group: string; rows: (PickerTag | "price")[][] }[] = [
   {
-    key: "know",
-    name: "Know before",
-    hint: "save them a surprise",
-    tags: [["Cash only", "💵"], ["Book ahead", "📅"], ["Go early", "⏰"], ["Walk-in", "🚶"], ["Expect a line", "⏳"], ["Quick read", "📗"], ["Dense", "🧠"], ["Great on audio", "🎧"]],
+    key: "s1",
+    title: "What to know before you go",
+    group: "highlight",
+    rows: [
+      [["Must do", "⭐"], ["Hidden gem", "💎"], ["Worth a detour", "📍"], "price"],
+      [["Solo-friendly", "🧍"], ["Kid-friendly", "👶"], ["Date night", "💑"], ["Group-friendly", "👥"]],
+      [["Go early", "⏰"], ["Expect a line", "⌛"], ["Book ahead", "🎟️"], ["Free", "🆓"]],
+      [["Lots of walking", "👟"], ["Outdoors", "🌤️"], ["Late night", "🌙"], ["Sunset", "🌅"]],
+      [["Great vibes", "✨"], ["Vegan-friendly", "🥗"], ["Cash only", "💵"], ["Brunch", "☀️"]],
+    ],
   },
-  { key: "when", name: "When", hint: "best time", tags: [["Brunch", "☀️"], ["Late night", "🌙"], ["Sunset", "🌅"]] },
+  {
+    key: "s2",
+    title: "What you'll get out of it",
+    group: "good",
+    rows: [
+      [["Start here", "🧭"], ["Beginner", "🌱"], ["Advanced", "🧗"], ["Dense", "🧠"]],
+      [["Quick intro", "🚀"], ["Deep dive", "🔎"], ["Under 10 min", "⏳"], ["One sitting", "☕"]],
+      [["Step-by-step", "🪜"], ["Hands-on", "🖐️"], ["Template", "📋"], ["Practice", "🧩"]],
+      [["Primary source", "📄"], ["Data-heavy", "📊"], ["Case study", "🔬"], ["Keep handy", "🔖"]],
+      [["Quick read", "📗"], ["Great on audio", "🎧"], ["Best on video", "🎬"], ["Career boost", "💼"]],
+    ],
+  },
+  {
+    key: "s3",
+    title: "How it feels",
+    group: "when",
+    rows: [
+      [["Cozy", "🛋️"], ["Calming", "🌿"], ["Reflective", "🕯️"], ["High energy", "⚡"]],
+      [["Funny", "😂"], ["Moving", "🥲"], ["Intense", "😬"], ["Mind-bending", "🌀"]],
+      [["Slow burn", "🐢"], ["Fast-paced", "🏎️"], ["Hooks you", "🪝"], ["Wild ride", "🎢"]],
+      [["Crowd-pleaser", "🍿"], ["Sparks debate", "🗣️"], ["Go in blind", "🤫"], ["On repeat", "🔁"]],
+      [["Beautiful", "🎨"], ["Nostalgic", "🧸"], ["Spooky", "👻"], ["Wholesome", "🥰"]],
+    ],
+  },
+  {
+    key: "s4",
+    title: "What it takes to try it",
+    group: "try",
+    rows: [
+      [["Low effort", "🪶"], ["DIY-friendly", "🛠️"], ["Weekend project", "🗓️"], ["High upkeep", "🔧"]],
+      [["At home", "🏠"], ["Small spaces", "📐"], ["No gear", "🎒"], ["Partner up", "🤝"]],
+      [["Good value", "💰"], ["Reusable", "♻️"], ["Packs well", "🧳"], ["Easy cleanup", "🧼"]],
+      [["Low impact", "🦶"], ["Everyday use", "👕"], ["Pet-friendly", "🐾"], ["Gets messy", "🧤"]],
+      [["Real workout", "🏋️"], ["Restorative", "🧘"], ["Gift-worthy", "🎁"], ["Easy to find", "🛒"]],
+    ],
+  },
 ];
-export const PRICE_TAGS = ["Free", "$", "$$", "$$$"];
+/** The prices: one per pick, sharing a cell on the first screen, in the old green. */
+export const PRICE_TAGS = ["$", "$$", "$$$"];
+/** Every tag in picker order (screen by screen, row by row): the order a pick's tags are shown in. */
+export const TAG_ORDER: string[] = TAG_SCREENS.flatMap((sc) => sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : [c[0]]))));
+/** Old tags with a new name (shown under it, and saved under it next time the pick is saved). */
+const TAG_RENAMES: Record<string, string> = { "must-do": "Must do", groups: "Group-friendly", "veg options": "Vegan-friendly", "late-night": "Late night" };
+/** Old tags no longer offered: they keep showing, with their emoji, on picks that have them. */
+const OLD_TAGS: Record<string, PickerTag> = { new: ["New", "🆕"], "walk-in": ["Walk-in", "🚶"] };
 
 // The Finalize step (spec, Flow 1 step 4). The database checks the same lists (migration 20261130000000_finalize).
 /** The 12 theme emoji. */
@@ -328,9 +380,20 @@ export const stackTheme = (st: { title: string; theme_emoji?: string | null; the
   color: st.theme_color ?? suggestColor(st.title),
 });
 
-const TAG_INFO = new Map(TAG_GROUPS.flatMap((g) => g.tags.map(([t, e]) => [t.toLowerCase(), { group: g.key, emoji: e, name: t }] as const)));
-/** A tag's group ("" for a typed one), emoji and name as shown (a suggested tag keeps its own spelling). */
-export const tagInfo = (t: string) => TAG_INFO.get(t.trim().toLowerCase()) ?? { group: "", emoji: "", name: t.trim() };
+const TAG_INFO = new Map<string, { group: string; emoji: string; name: string }>([
+  ...TAG_SCREENS.flatMap((sc) => sc.rows.flat().flatMap((c) => (c === "price" ? [] : [[c[0].toLowerCase(), { group: sc.group, emoji: c[1], name: c[0] }] as const]))),
+  ...PRICE_TAGS.map((p) => [p.toLowerCase(), { group: "price", emoji: "", name: p }] as const),
+]);
+/**
+ * A tag's group (its screen's colour; "" for an old or typed one), emoji and name as shown: a picker tag keeps its
+ * own spelling, an old one its new name (Must-do → Must do), an old one no longer offered its old emoji.
+ */
+export const tagInfo = (t: string) => {
+  const k = t.trim().toLowerCase();
+  const name = TAG_RENAMES[k]?.toLowerCase() ?? k;
+  const old = OLD_TAGS[k];
+  return TAG_INFO.get(name) ?? (old ? { group: "", emoji: old[1], name: old[0] } : { group: "", emoji: "", name: t.trim() });
+};
 /** Text with typed or pasted line breaks turned into spaces, as every field keeps it. */
 export const oneLine = (t: string) => t.replace(/\s*[\r\n]+\s*/g, " ");
 export const MAX_REPOST_NOTE = 500;

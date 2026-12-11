@@ -7,6 +7,7 @@ import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders"
 import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
 import { FeedCardPreview } from "@/components/StackCards";
+import { sortTags } from "@/components/ThemedStack";
 import { DRAFT_VERSION, type DraftStep, type EditorStep, editorStep } from "@/lib/drafts";
 import { TagChips } from "@/components/StackView";
 import {
@@ -37,7 +38,7 @@ import {
   MAX_TAGS,
   MAX_TITLE,
   PRICE_TAGS,
-  TAG_GROUPS,
+  TAG_SCREENS,
 } from "@/lib/format";
 import { PROFILE_STALE } from "@/lib/navFlags";
 import { createClient } from "@/lib/supabase/client";
@@ -250,7 +251,8 @@ const linkIcon = (size: number) => (
  * listed too.
  */
 function toPick(l: DraftLine): Line {
-  const tags = (l.tags ?? []).filter((t) => t.trim());
+  // Old tags under their new names (Must-do → Must do; owner, Dec 11), once each, in picker order.
+  const tags = sortTags([...new Set((l.tags ?? []).filter((t) => t.trim()).map((t) => tagInfo(t).name))]);
   if (l.id && UUID.test(l.id) && (l.format === "num" || l.format === "bullet")) {
     return {
       id: l.id,
@@ -755,8 +757,9 @@ export default function CreateScreen({
   // The list type menu under the toolbar's Numbered ⌄ (Dec 10 handoff § 3), and Reorder mode (§ 4): every pick and
   // heading a row with ↑ ↓, nothing to type, a bar with Undo, Redo and Done at the bottom.
   const [listMenu, setListMenu] = useState(false);
-  // The tags panel opens short (Dec 10 handoff § 8); More tags grows it. Opening Tags again starts short.
-  const [tagsMore, setTagsMore] = useState(false);
+  // The tag picker's screen (owner, Dec 11: four screens swiped sideways); it opens on the first.
+  const [tagPage, setTagPage] = useState(0);
+  const tagPagesRef = useRef<HTMLDivElement>(null);
   const [reorder, setReorder] = useState(false);
   // The menu closes on a tap anywhere else, or Escape.
   useEffect(() => {
@@ -774,7 +777,6 @@ export default function CreateScreen({
   }, [listMenu]);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
-  const [ownTag, setOwnTag] = useState("");
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
@@ -1987,14 +1989,13 @@ export default function CreateScreen({
 
   /** Opens the tags tray for a pick. */
   function openTags(lineId: string) {
-    setOwnTag("");
-    setTagsMore(false);
+    setTagPage(0);
     setTagFor(lineId);
   }
 
   /**
-   * Adds a tag to the tray's pick, or removes it when it's already there. A pick has up to 3 tags and one price:
-   * choosing another price swaps it in.
+   * Adds a tag to the picker's pick, or removes it when it's already there. A pick has up to 3 tags and one price:
+   * choosing another price swaps it in. (No typed tags since Dec 11.)
    */
   function toggleTag(tag: string) {
     const id = tagFor;
@@ -2005,15 +2006,8 @@ export default function CreateScreen({
     if (has) return mapLine(l.id, (x) => ({ ...x, tags: x.tags.filter((y) => y !== has) }));
     const price = PRICE_TAGS.includes(t) ? l.tags.find((x) => PRICE_TAGS.includes(x)) : undefined;
     if (!price && l.tags.length >= MAX_TAGS) return;
-    mapLine(l.id, (x) => ({ ...x, tags: price ? x.tags.map((y) => (y === price ? t : y)) : [...x.tags, t] }));
-  }
-
-  /** Adds the typed tag (up to 20 characters); a suggested one typed by hand takes its usual spelling. */
-  function addOwnTag() {
-    const t = oneLine(ownTag).trim();
-    if (!t || t.length > MAX_TAG) return;
-    toggleTag(tagInfo(t).name);
-    setOwnTag("");
+    // Kept in picker order (owner, Dec 11): the feed shows the first.
+    mapLine(l.id, (x) => ({ ...x, tags: sortTags(price ? x.tags.map((y) => (y === price ? t : y)) : [...x.tags, t]) }));
   }
 
   /** Enter in the description: on to the selected pick, or the first one; with none, a new numbered pick. */
@@ -2596,26 +2590,61 @@ export default function CreateScreen({
       </button>
     </div>
   );
-  /** The tags tray, as in the design: a panel under the toolbar, inside the pick being edited. */
+  /** Shows one of the tag picker's four screens (the dots and the arrow keys; swiping scrolls there itself). */
+  const showTagPage = (i: number) => {
+    const el = tagPagesRef.current;
+    const k = Math.max(0, Math.min(TAG_SCREENS.length - 1, i));
+    setTagPage(k);
+    el?.scrollTo({ left: k * el.clientWidth, behavior: "smooth" });
+  };
+  /**
+   * The tag picker (owner, Dec 11): it drops down from the toolbar (Dec 10 handoff § 8), says whose tags they are,
+   * and has four screens of 5 rows × 4 swiped sideways, with page dots. Up to 3 tags across all of them; swiping
+   * keeps them. Prices share a cell, one at a time. Each screen has its colour.
+   */
   const tagsPanel = (l: Line) => {
     const full = l.tags.length >= MAX_TAGS;
-    const has = (t: string) => l.tags.some((x) => x.toLowerCase() === t.toLowerCase());
+    const has = (t: string) => l.tags.some((x) => tagInfo(x).name.toLowerCase() === t.toLowerCase());
     const price = l.tags.find((x) => PRICE_TAGS.includes(x));
-    const own = oneLine(ownTag).trim();
-    const ownOver = own.length - MAX_TAG;
-    const ownMsg = ownOver > 0 ? `${own.length}/${MAX_TAG} · ${ownOver} over. Shorten it to add.` : full ? `This item has ${MAX_TAGS} tags. Remove one to add another.` : "";
+    const cell = (t: string, emoji: string, group: string, isPrice = false) => {
+      const on = has(t);
+      // A price can swap for another price even at 3 tags.
+      const off = !on && full && !(isPrice && price);
+      return (
+        <button
+          key={t}
+          className={isPrice ? `${s.tagOption} ${s.tagPrice}` : `${s.tagOption} ${s.tagCell}`}
+          data-group={group}
+          data-on={on || undefined}
+          role="menuitemcheckbox"
+          aria-checked={on}
+          aria-label={t}
+          aria-disabled={off || undefined}
+          onMouseDown={keep}
+          onClick={() => !off && toggleTag(t)}
+        >
+          {emoji && (
+            <span className={s.tagCellEmoji} aria-hidden>
+              {emoji}
+            </span>
+          )}
+          <span className={s.tagCellName}>{t}</span>
+        </button>
+      );
+    };
     return (
       <div
         className={s.tagsPanel}
-        data-more={tagsMore || undefined}
         role="menu"
         aria-label="Tags"
-        // Taps on the panel's background keep the pick's field focused; "Your own" and its field take focus.
-        onMouseDown={(e) => {
-          if (!(e.target as HTMLElement).closest("input, label")) e.preventDefault();
-        }}
+        // Taps on the panel keep the pick's field focused.
+        onMouseDown={(e) => e.preventDefault()}
         onKeyDown={(e) => {
           if (e.key === "Escape") setTagFor(null);
+          else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            showTagPage(tagPage + (e.key === "ArrowRight" ? 1 : -1));
+          }
         }}
       >
         {/* Whose tags these are (§ 8): the pick's name, cut after about 28 characters. */}
@@ -2629,7 +2658,7 @@ export default function CreateScreen({
           <div className={s.tagsPreview}>
             {l.tags.length ? (
               l.tags.map((t) => (
-                <button key={t} className={s.tagChip} data-group={tagInfo(t).group || "own"} data-on onMouseDown={keep} onClick={() => toggleTag(t)} aria-label={`Remove tag ${t}`}>
+                <button key={t} className={s.tagChip} data-group={tagInfo(t).group || "own"} data-on onMouseDown={keep} onClick={() => toggleTag(t)} aria-label={`Remove tag ${tagInfo(t).name}`}>
                   {`${tagInfo(t).emoji ? `${tagInfo(t).emoji} ` : ""}${tagInfo(t).name}`}
                 </button>
               ))
@@ -2641,84 +2670,39 @@ export default function CreateScreen({
             {l.tags.length}/{MAX_TAGS}
           </span>
         </div>
-        {TAG_GROUPS.map((g) => (
-          <div key={g.key} className={s.tagGroup}>
-            <div className={s.tagGroupName}>
-              {g.name} <span className={s.tagGroupHint}>· {g.hint}</span>
+        <div
+          ref={tagPagesRef}
+          className={s.tagPages}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const k = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+            if (k !== tagPage) setTagPage(k);
+          }}
+        >
+          {TAG_SCREENS.map((sc, i) => (
+            <div key={sc.key} className={s.tagPage} role="group" aria-label={`${sc.title} (${i + 1} of ${TAG_SCREENS.length})`} inert={i !== tagPage || undefined}>
+              {sc.rows.flat().map((c) =>
+                c === "price" ? (
+                  <div key="price" className={s.tagPriceCell}>
+                    {PRICE_TAGS.map((p) => cell(p, "", "price", true))}
+                  </div>
+                ) : (
+                  cell(c[0], c[1], sc.group)
+                ),
+              )}
             </div>
-            <div className={s.tagRow}>
-              {g.tags.map(([t, emoji]) => {
-                const on = has(t);
-                // A price can swap for another price even at 3 tags.
-                const off = !on && full && !(g.key === "price" && price);
-                return (
-                  <button
-                    key={t}
-                    className={s.tagOption}
-                    data-group={g.key}
-                    data-on={on || undefined}
-                    role="menuitemcheckbox"
-                    aria-checked={on}
-                    aria-label={t}
-                    aria-disabled={off || undefined}
-                    onMouseDown={keep}
-                    onClick={() => !off && toggleTag(t)}
-                  >
-                    {`${emoji ? `${emoji} ` : ""}${t}`}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        <div className={s.tagGroup} style={{ marginTop: 12 }}>
-          <label className={s.tagGroupName} htmlFor="own-tag">
-            Your own <span className={s.tagGroupHint}>· up to {MAX_TAG} characters</span>
-          </label>
-          <div className={s.ownTagRow}>
-            <input
-              autoComplete="off"
-              id="own-tag"
-              className={s.ownTagInput}
-              data-over={ownOver > 0 || undefined}
-              value={ownTag}
-              disabled={full}
-              onChange={(e) => setOwnTag(oneLine(e.target.value))}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addOwnTag();
-                }
-              }}
-              placeholder="e.g. Outdoor seating"
-              aria-label="Your own"
-            />
-            <button className={s.ownTagAdd} aria-disabled={!own || ownOver > 0 || full || undefined} onMouseDown={keep} onClick={addOwnTag}>
-              Add
-            </button>
-          </div>
-          {ownMsg && (
-            <div className={s.ownTagMsg} data-over={ownOver > 0 || undefined}>
-              {ownMsg}
-            </div>
-          )}
+          ))}
         </div>
-        <div className={s.tagsDoneRow}>
+        <div className={s.tagDotsRow}>
+          <div className={s.tagDots}>
+            {TAG_SCREENS.map((sc, i) => (
+              <button key={sc.key} className={s.tagDot} data-on={i === tagPage || undefined} aria-label={`Tags, screen ${i + 1} of ${TAG_SCREENS.length}`} aria-current={i === tagPage || undefined} onMouseDown={keep} onClick={() => showTagPage(i)} />
+            ))}
+          </div>
           <button className={s.tagsDone} onMouseDown={keep} onClick={() => setTagFor(null)}>
             Done
           </button>
         </div>
-        {!tagsMore && (
-          // Short at first: More tags, full width over a fade, grows it (§ 8).
-          <div className={s.tagsMoreWrap}>
-            <button className={s.tagsMore} onMouseDown={keep} onClick={() => setTagsMore(true)} aria-expanded={false}>
-              More tags
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M6 9.5l6 6 6-6" />
-              </svg>
-            </button>
-          </div>
-        )}
       </div>
     );
   };
