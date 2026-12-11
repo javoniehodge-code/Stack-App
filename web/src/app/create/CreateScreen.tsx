@@ -1463,12 +1463,6 @@ export default function CreateScreen({
     setToolsOpen(true);
     toast("Heading deleted", { label: "Undo", run: () => undoRef.current() });
   }
-  /** Press and hold an open pick's white space (not its fields, trash, Done or links), then drag (§ 7). */
-  function holdOpenPick(e: React.PointerEvent, id: string) {
-    if ((e.target as HTMLElement).closest("textarea, input, button, a, [role=button]")) return;
-    startPress(e, id);
-  }
-
   /** Backspace on an empty section heading: the heading goes and its picks join the section above (or are ungrouped). */
   function backspaceHeading(sec: Sec) {
     const si = work.sections.findIndex((x) => x.id === sec.id);
@@ -3168,18 +3162,13 @@ export default function CreateScreen({
                             <div
                               className={s.pickCard}
                               data-pick-card
-                              onPointerDown={(e) => holdOpenPick(e, l.id)}
                               onMouseDown={(e) => {
                                 // Holding the box's white space doesn't start a text selection (Dec 10 handoff § 7).
                                 if (!(e.target as HTMLElement).closest("textarea, input, button, a, [role=button]")) e.preventDefault();
                               }}
                             >
-                              {/* The grip: press and hold the box's white space to move the open pick (§ 7). */}
-                              <span className={s.pickGrip} title="Press and hold to move" aria-hidden>
-                                {Array.from({ length: 6 }, (_, i) => (
-                                  <span key={i} />
-                                ))}
-                              </span>
+                              {/* No grip and no hold-to-move on the open pick (owner, Dec 11): a pick moves by holding it
+                                  closed, or in Reorder mode. */}
                               {/* Its trash (§ 6): deletes the pick; one Undo brings it back whole. */}
                               <button className={s.pickTrash} aria-label="Delete item" title="Delete item" onMouseDown={keep} onClick={() => trashLine(l)}>
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
