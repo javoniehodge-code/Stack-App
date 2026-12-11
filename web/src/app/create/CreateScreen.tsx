@@ -1658,14 +1658,19 @@ export default function CreateScreen({
   }
 
   /** Scrolls the picks by the least that shows the caret of the field being typed in, with a little room, when it's
-   *  behind the top row or the keyboard (above or below what the picks container shows). Otherwise nothing moves. */
+   *  behind the top row or the keyboard (above or below what the picks container shows). Otherwise nothing moves.
+   *  This runs on every keystroke, so the caret is only measured precisely (caretRect: a hidden copy of the field,
+   *  which makes the page lay out again) when the field reaches the top row or the keyboard. A field that fits fully
+   *  inside the visible area with the same room has its caret inside it, so there is nothing to scroll (Dec 11). */
   function revealCaret() {
     const sc = scrollRef.current;
     const el = document.activeElement;
     if (!sc || !(el instanceof HTMLTextAreaElement) || !sc.contains(el)) return;
     const box = sc.getBoundingClientRect();
-    const caret = caretRect(el);
     const room = 12;
+    const field = el.getBoundingClientRect();
+    if (field.top >= box.top + room && field.bottom <= box.bottom - room) return;
+    const caret = caretRect(el);
     if (caret.bottom > box.bottom - room) sc.scrollTop += caret.bottom - (box.bottom - room);
     else if (caret.top < box.top + room) sc.scrollTop -= box.top + room - caret.top;
   }
