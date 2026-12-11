@@ -408,6 +408,24 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
    - TP-2 (E-12). It opens short, about 230px tall, showing Highlight and Price, with a full-width "More tags ⌄" pill at the bottom over a fade; tapping it grows the panel to about min(420px, 60vh), scrolling inside, and the pill goes. Closing and opening Tags again starts short.
    - TP-3. Choosing and removing tags, a typed tag and Done work as before; Tags still keeps the pick's caret, and Escape closes the panel.
    - TP-4 (phone). The panel at 375 px with the keyboard up.
+
+   **The tag picker (owner, Dec 11; spec `stack-tag-picker.md`, merged with the old tags, set agreed Dec 11).** Ships with ED-E as one PR. One picker for every Stack (tags don't depend on its category): four screens swiped sideways, each 5 rows × 4 tags, with four page dots and "n/3"; up to 3 tags per pick across all screens; swiping keeps the selection. No "Your own" tags any more. The screens' headings are for screen readers only. Each screen has its own colour (1 pink, 2 blue, 3 purple, 4 green); prices stay the old green pills. On a pick, tags are in picker order (the feed shows the first).
+
+   | Screen | Row 1 | Row 2 | Row 3 | Row 4 | Row 5 |
+   |---|---|---|---|---|---|
+   | 1 · What to know before you go | ⭐ Must do · 💎 Hidden gem · 📍 Worth a detour · $ / $$ / $$$ (one cell, one price at a time) | 🧍 Solo-friendly · 👶 Kid-friendly · 💑 Date night · 👥 Group-friendly | ⏰ Go early · ⌛ Expect a line · 🎟️ Book ahead · 🆓 Free | 👟 Lots of walking · 🌤️ Outdoors · 🌙 Late night · 🌅 Sunset | ✨ Great vibes · 🥗 Vegan-friendly · 💵 Cash only · ☀️ Brunch |
+   | 2 · What you'll get out of it | 🧭 Start here · 🌱 Beginner · 🧗 Advanced · 🧠 Dense | 🚀 Quick intro · 🔎 Deep dive · ⏳ Under 10 min · ☕ One sitting | 🪜 Step-by-step · 🖐️ Hands-on · 📋 Template · 🧩 Practice | 📄 Primary source · 📊 Data-heavy · 🔬 Case study · 🔖 Keep handy | 📗 Quick read · 🎧 Great on audio · 🎬 Best on video · 💼 Career boost |
+   | 3 · How it feels | 🛋️ Cozy · 🌿 Calming · 🕯️ Reflective · ⚡ High energy | 😂 Funny · 🥲 Moving · 😬 Intense · 🌀 Mind-bending | 🐢 Slow burn · 🏎️ Fast-paced · 🪝 Hooks you · 🎢 Wild ride | 🍿 Crowd-pleaser · 🗣️ Sparks debate · 🤫 Go in blind · 🔁 On repeat | 🎨 Beautiful · 🧸 Nostalgic · 👻 Spooky · 🥰 Wholesome |
+   | 4 · What it takes to try it | 🪶 Low effort · 🛠️ DIY-friendly · 🗓️ Weekend project · 🔧 High upkeep | 🏠 At home · 📐 Small spaces · 🎒 No gear · 🤝 Partner up | 👍 Good value · ♻️ Reusable · 🧳 Packs well · 🧼 Easy cleanup | 🦶 Low impact · 👕 Everyday use · 🐾 Pet-friendly · 🧤 Gets messy | 🏋️ Real workout · 🧘 Restorative · 🎁 Gift-worthy · 🛒 Easy to find |
+
+   Old tags renamed on existing picks (when shown and when next saved): Must-do → Must do, Groups → Group-friendly, Veg options → Vegan-friendly, Late night keeps its name (no hyphen). Old tags no longer in the picker (New, Walk-in, Seasonal, typed tags) keep showing on picks that have them, in a neutral pill, but can't be chosen again.
+
+   **Checks (written Dec 11, before coding).**
+   - TG-1. At 375 px and 320 px, every tag in every row is readable (no label cut), 4 per row, 5 rows; four page dots, the current one filled; the screens swipe sideways (and the dots and arrow keys change screen).
+   - TG-2 (spec acceptance). Select 🌅 Sunset on screen 1, 😬 Intense on screen 3 and 🎒 No gear on screen 4; swipe back to screen 1: Sunset still marked; a 4th tag can't be added (3/3, the rest faded); deselect one and choose a replacement; save, reopen and publish: the three emoji-label pairs show on the pick, in picker order.
+   - TG-3. $ / $$ / $$$ are green pills in one cell; choosing another price swaps it (still one tag).
+   - TG-4. No "Your own" field; old tags on an existing pick (Must-do, Groups, Veg options) show with their new names and emoji; an old tag that's gone (Walk-in) still shows on the pick.
+   - TG-5 (phone). Swiping the screens at 375 px with the keyboard up.
 6. **ED-F · Location in Finalize** (§ 9): the 4th tab, 📍 city at the bottom of the preview card. (The toolbar's Location went in ED-C.) Rewrite `location.e2e.mjs` for it.
 
    **ED-F checks (written Dec 10, before coding; done before ED-D, owner).**
