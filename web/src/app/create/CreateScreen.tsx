@@ -3049,7 +3049,19 @@ export default function CreateScreen({
                                     {m}
                                   </div>
                                 ))}
-                                <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
+                                {l.tags.length > 0 && (
+                                  // Tapping a pick's tags opens it with the tag menu (owner, Dec 11).
+                                  <div
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (swallowClick.current || reorder) return;
+                                      select({ kind: "line", id: l.id });
+                                      openTags(l.id);
+                                    }}
+                                  >
+                                    <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
+                                  </div>
+                                )}
                                 {l.links.length > 0 && (
                                   <div className={s.pills}>
                                     {l.links.map((k, i) => (
@@ -3202,7 +3214,12 @@ export default function CreateScreen({
                                   placeholder="Add a short reason or useful context (optional)"
                                   aria-label="Item subheading"
                                 />
-                                <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
+                                {l.tags.length > 0 && (
+                                  // Tapping the open pick's tags opens the tag menu, keeping the caret (owner, Dec 11).
+                                  <button type="button" className={s.tagRowBtn} aria-label="Edit tags" aria-expanded={tagFor === l.id} onMouseDown={keep} onClick={() => openTags(l.id)}>
+                                    <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
+                                  </button>
+                                )}
                                 {pickNotes(l, true).map((m) => (
                                   <div key={m} className={s.pickNote}>
                                     {m}

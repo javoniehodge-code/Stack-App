@@ -1,5 +1,5 @@
 // The tag picker (docs/party-mode-build-plan.md › Edit screen, ED-E and The tag picker, Dec 11; checks TP-1, TP-3 and
-// TG-1 to TG-4): it drops down from the toolbar and says whose tags they are; four screens of 7 rows × 3 swiped
+// TG-1 to TG-4, TG-6): it drops down from the toolbar and says whose tags they are; four screens of 7 rows × 3 swiped
 // sideways with page dots; up to 3 tags across them, kept while swiping; prices in one green cell; old tags renamed or
 // kept; no typed tags. Runs only against the disposable test environment (web/e2e/README.md), after the same read-only
 // target checks as the other runners. It writes only to the account it creates (tp.<run>.*@stack.test) and its drafts
@@ -245,6 +245,27 @@ check(
     "TG-4. No typed tags (no field in the picker); an old pick's Must-do shows as ⭐ Must do (and is saved so), and Walk-in, no longer offered, still shows with its emoji",
     own === 0 && chips.includes("⭐ Must do") && chips.includes("🚶 Walk-in") && afterSwap.includes("Must do") && !afterSwap.includes("Must-do"),
     JSON.stringify({ own, chips, afterSwap }),
+  );
+
+  // TG-6 (owner, Dec 11): tapping a pick's tags opens the tag menu: on the open pick (keeping its caret), and on a
+  // closed pick (which opens with the menu).
+  await panel.getByRole("button", { name: "Done", exact: true }).click();
+  await settle();
+  const closed1 = !(await panel.isVisible());
+  await page.locator("[data-line-box] [class*=tagChip]").first().click();
+  await settle();
+  const open1 = (await panel.isVisible()) && (await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "Item heading";
+  await panel.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).first().click();
+  await settle();
+  const closed2 = !(await page.locator("[data-line-box]").count()) && !(await panel.isVisible());
+  await page.locator("[class*=__line] [class*=tagChip]").first().click();
+  await settle();
+  const open2 = (await panel.isVisible()) && (await page.locator("[data-line-box]").count()) === 1 && (await panel.locator("[class*=tagsFor]").innerText()).includes("Orinoco");
+  check(
+    "TG-6. Tapping a tag on the open pick opens the tag menu and keeps the caret; tapping a tag on a closed pick opens it with the tag menu",
+    closed1 && open1 && closed2 && open2,
+    JSON.stringify({ closed1, open1, closed2, open2 }),
   );
 }
 
