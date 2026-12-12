@@ -168,6 +168,8 @@ Checks for PR 2, the Stack page (written Dec 12, before coding):
 - SP-3. The bar under the Stack is the cards' smaller row, grouped on the left (a count of 0 shows no number), with nothing on the right; Select mode's bar is unchanged; the date and category line stays after the last pick.
 - SP-4 (phone). Your own Stack, one you follow and one you don't; the bar while scrolling.
 
+**Status: PR 2 built Dec 12 (branch `stack-page-band`, no database change).** `ThemedStack` takes the band (`CardBand`, with `follow` for the Stack page's "+"); the creator row and its styles are gone. New `stack-page-band.e2e.mjs` 4/4 (SP-1 to SP-3, no page errors), fails on the earlier code. Updated: `picks` 7d (the + on the band), `feed-actions` FA-5 (the page's bar), `finalize` 8b (the count in the pill), `stack-page` SP-9 (the 4-pick Stack now fits the screen). Passing: `stack-page` 9, `picks` 43, `feed-actions` 8, `finalize` 23, `published` 9, `back` 16, `links` 10, `buckets-page` 14, `buckets-add` 26, `nav-float` 5, `profile-visitor` 9, `edit-publish` 14, `share-update` 4, `tags-panel` 7, `location` 8.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

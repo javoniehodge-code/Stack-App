@@ -506,7 +506,10 @@ async function ride(id) {
 const sp9 = { four: await ride(fourId), twelve: await ride(twelveId), long: await ride(longId) };
 // Pinned the whole way: never attached, never moved, the bar 14 px up at every step (at the end too, where it's the
 // card's own bottom).
-const pinned = (r) => r.unfolded <= 1400 && r.room > 0 && r.seen.every((x) => !x.attached && x.transform === "none" && x.barBottom === 14);
+// (Since Dec 12 the 4-pick Stack, without its creator row, fits this screen: nothing scrolls, and the bar stays put at
+// the card's end.)
+const pinned = (r) =>
+  r.unfolded <= 1400 && (r.room > 0 ? r.seen.every((x) => !x.attached && x.transform === "none" && x.barBottom === 14) : r.seen.every((x) => !x.attached && x.transform === "none"));
 check(
   "SP-9. Only very long Stacks slide the bar away: on a 390 × 664 screen a 4-pick Stack (700 px unfolded) and a 12-pick one keep it pinned at the bottom the whole time, scrolled to the end and back; the 15-pick one with notes (over 1,400 px) still slides it away",
   pinned(sp9.four) && pinned(sp9.twelve) && sp9.long.unfolded > 1400 && sp9.long.seen.some((x) => x.attached),
