@@ -506,16 +506,15 @@
   color: var(--warn);
 }
 
-/* The open pick's Duplicate, at its bottom left, opposite Done (owner, Dec 12). */
+/* The open pick's Duplicate: an icon at the right of its bottom row, just before Done (owner, Dec 12). */
 .dupBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  width: 34px;
   height: 34px;
-  padding: 0 4px;
   flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 700;
+  border-radius: 10px;
   color: var(--text);
 }
 .dupBtn[aria-disabled] {

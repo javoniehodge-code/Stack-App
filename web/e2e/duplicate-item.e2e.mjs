@@ -1,5 +1,5 @@
 // Duplicate an item (docs/party-mode-build-plan.md › Editor additions, Dec 12, C; checks DU-1 to DU-3): the open
-// pick's Duplicate, at its bottom left, copies it right below with a new id, opened with the caret at the end of its
+// pick's Duplicate (an icon just before Done), copies it right below with a new id, opened with the caret at the end of its
 // heading; one Undo removes the copy; at the item limit it adds nothing.
 //
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -110,7 +110,7 @@ async function until(id, test) {
   }
   return false;
 }
-const dup = () => page.locator("[data-pick-card]").getByRole("button", { name: "Duplicate", exact: true });
+const dup = () => page.locator("[data-pick-card]").getByRole("button", { name: "Duplicate item", exact: true });
 
 // DU-1: a full pick, duplicated.
 const orig = {
@@ -127,10 +127,10 @@ await page.getByText("Fuunji", { exact: true }).click();
 await settle();
 const place = await page.evaluate(() => {
   const card = document.querySelector("[data-pick-card]").getBoundingClientRect();
-  const b = [...document.querySelectorAll("[data-pick-card] button")].find((x) => x.textContent.trim() === "Duplicate").getBoundingClientRect();
+  const btn = document.querySelector("[data-pick-card] button[aria-label='Duplicate item']");
+  const b = btn.getBoundingClientRect();
   const done = [...document.querySelectorAll("[data-pick-card] button")].find((x) => x.textContent.trim() === "Done").getBoundingClientRect();
-  const head = document.querySelector("[data-pick-card] textarea[aria-label='Item heading']").getBoundingClientRect();
-  return { left: Math.round(b.left - card.left), alignedWithText: Math.abs(b.left + 4 - head.left) <= 6, sameRow: Math.abs(b.top - done.top) < 4, doneRight: Math.round(card.right - done.right), h: Math.round(b.height) };
+  return { iconOnly: btn.textContent.trim() === "" && !!btn.querySelector("svg"), justBeforeDone: done.left - b.right >= 0 && done.left - b.right <= 12, size: Math.round(b.width), sameRow: Math.abs(b.top - done.top) < 4, doneRight: Math.round(card.right - done.right), h: Math.round(b.height) };
 });
 await shot("du-open");
 await dup().click();
@@ -141,8 +141,8 @@ const s1 = saved(id1);
 const copy = s1[1];
 await shot("du-copied");
 check(
-  "DU-1. Duplicate (bottom left of the open pick, under its text, on Done's row) adds a pick right below with the same heading, subheading, links, tags and format and a new id; the copy is open with the caret at the end of its heading, and it saves",
-  ok1 && place.sameRow && place.alignedWithText && place.left < 80 && s1.map((l) => l.text).join("|") === "Fuunji|Fuunji|Nagi" && s1[0].id === orig.id && UUID.test(copy.id) && copy.id !== orig.id &&
+  "DU-1. Duplicate (an icon, no word, at the right of the open pick's bottom row, just before Done) adds a pick right below with the same heading, subheading, links, tags and format and a new id; the copy is open with the caret at the end of its heading, and it saves",
+  ok1 && place.sameRow && place.iconOnly && place.justBeforeDone && place.size >= 34 && s1.map((l) => l.text).join("|") === "Fuunji|Fuunji|Nagi" && s1[0].id === orig.id && UUID.test(copy.id) && copy.id !== orig.id &&
     copy.note === orig.note && JSON.stringify(copy.links) === JSON.stringify(s1[0].links) && copy.links.length === 2 && copy.tags.join() === "Must do,$$" && copy.format === "bullet" &&
     f1.label === "Item heading" && f1.value === "Fuunji" && f1.caret === 6,
   JSON.stringify({ place, f1, s1: s1.map((l) => [l.id.slice(0, 8), l.text, l.note, l.links?.length, l.tags?.join(), l.format]) }),

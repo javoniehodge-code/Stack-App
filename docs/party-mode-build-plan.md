@@ -468,11 +468,13 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
 
 ### Editor additions, Dec 12 (owner)
 
-**C · Duplicate an item.** The open pick has "⧉ Duplicate" at its bottom left, opposite Done. It copies the pick (heading, subheading, links, tags, format) into a new pick right below it, with a new id, opened with the caret at the end of its heading; the heading is the same, nothing added. At the item limit it's faded and says "N of N items · remove one to add another", adding nothing. One Undo removes the copy.
+**C · Duplicate an item.** The open pick has a ⧉ Duplicate icon (no word; "Duplicate item" for screen readers) at the right of its bottom row, just before Done (owner, Dec 12: first planned at the bottom left with the word). It copies the pick (heading, subheading, links, tags, format) into a new pick right below it, with a new id, opened with the caret at the end of its heading; the heading is the same, nothing added. At the item limit it's faded and says "N of N items · remove one to add another", adding nothing. One Undo removes the copy.
 - DU-1. On an open pick with a subheading, 2 links and 2 tags, Duplicate adds a pick right below it with the same heading, subheading, links, tags and format and a new id; the copy is open with the caret at the end of its heading; it saves.
 - DU-2. One Undo removes the copy (the original is untouched); Redo brings it back.
 - DU-3. At the item limit Duplicate is faded (aria-disabled), says the limit message, and adds nothing.
-- DU-4 (phone). Duplicate is easy to hit at 375 px, opposite Done, and the counters still fit between them.
+- DU-4 (phone). The Duplicate icon is easy to hit at 375 px, just before Done, and the counters still fit.
+
+  **Status: C built Dec 12 (branch `editor-duplicate`, no database change).** New `duplicate-item.e2e.mjs` 4/4 (DU-1 to DU-3, no page errors), fails on the earlier code; `picks` 42, `undo-redo` 13, `build-typing` 16, `sections` 8, `editor-toolbar` 9, `links` 10, `tags-panel` 7.
 
 ## Phase 5 · Conversation, sharing and account controls
 
