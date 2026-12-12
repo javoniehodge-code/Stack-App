@@ -1590,6 +1590,10 @@ button.tagChip {
 .pm .tool:disabled {
   opacity: 0.35;
 }
+/* Link's icon in hyperlink blue, the link chips' blue, so it stands out (owner, Dec 12); its label stays ink. */
+.pm .toolLink svg {
+  color: var(--link);
+}
 .pm .toolTags {
   color: oklch(48% 0.2 350);
   min-width: 40px;

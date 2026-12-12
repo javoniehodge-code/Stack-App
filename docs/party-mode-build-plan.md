@@ -466,6 +466,16 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
 
 **No grip on the open pick (owner, Dec 11; branch `editor-no-grip`, no database change).** The six dots and the open pick's hold-to-move are gone (they didn't work well; Reorder and holding a closed pick do the job); the card's top padding is 12px instead of 18px. `sections` SD-6 rewritten (no grip; holding the open pick's white space moves nothing) and fails on the earlier code; `sections` 8, `reorder` 13, `list-reorder` 5, `heading-hold` 3, `build-typing` 16, `picks` 42, `undo-redo` 13, `editor-toolbar` 9.
 
+### Editor additions, Dec 12 (owner)
+
+Four small PRs, in order: the Link icon in blue; 20 items and 150-character subheadings (database change); Duplicate an item; the My rating tag (replaces Worth a detour). Checks are written into each before it's built.
+
+**A · Link in blue.** The toolbar's Link icon is hyperlink blue, the blue of the link chips (`--link`), so it stands out; its label stays ink. With no pick open it's faded like the other buttons.
+- LB-1. With a pick open, the Link icon's colour is `--link` (computed), the label is ink, and the Tags and Undo buttons keep their pink; the toolbar still fits at 375 px.
+- LB-2. With no pick open, Link is disabled and faded (opacity 0.35), still blue.
+
+  **Status: A built Dec 12 (branch `editor-link-blue`, no database change).** `editor-toolbar` 11/11 (LB-1, LB-2 added); screenshot checked.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.
