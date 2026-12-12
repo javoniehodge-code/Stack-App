@@ -475,6 +475,8 @@ Four small PRs, in order: the Link icon in blue (PR #149); 20 items and 150-char
 - PL-2 (SQL). The rollback puts back 15 and 100, and the migration re-runs cleanly after it.
 - PL-3. In the editor: 20 items can be added and published; at 20, Add item reads "20 of 20 items · remove one to add another" and adds nothing; the subheading counter shows from 120/150 and "151/150 · 1 over" blocks publishing.
 
+  **Status: B built Dec 12 (branch `editor-limits-20-150`; migration `20261217000000_pick_limits.sql`, not on production yet).** `pick_limits.test.sql` passes and fails on the earlier schema (20 picks with 150-character subheadings refused); `pick_model.test.sql` (updated to the new limits) and `finalize.test.sql` pass; the rollback, run twice, puts back 15 items and refuses 16, and the migration then re-applies twice cleanly. `picks` 43 (9: 20 of 20 items; new 9b: the subheading counter from 120/150, 151/150 · 1 over, 150 kept; 9 fails on the earlier app code), `publish-feedback` 9 (V7-11: 21 items and a 151-character subheading refused, 20 items published), `publish-checks` 18, `build-typing` 16, `finalize` 23, `drafts` 32, `edit-publish` 14, `reorder` 13, `stack-page` 9.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.
