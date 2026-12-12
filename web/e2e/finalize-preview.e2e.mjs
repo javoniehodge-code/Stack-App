@@ -187,8 +187,8 @@ await shot("v5-finalize");
   };
   check(
     "V5-1. Finalize opens on the feed card: the theme band with the 🌮 wallpaper, the author's pill and 🌮 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
-    /🌮 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && band.includes(`@p${RUN}a`) && (await card().locator("[data-card-band] button").count()) === 0 &&
-      text.includes("Preview a") && text.includes(`@p${RUN}a`) && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
+    /🌮 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && !band.includes("@") && /🌮 ?7 picks/.test(band) && (await card().locator("[data-card-band] button").count()) === 0 &&
+      text.includes("Preview a") && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
       (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
       colours.band !== colours.page &&

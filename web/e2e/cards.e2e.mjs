@@ -152,7 +152,6 @@ const b1 = await bandEl.evaluate((b) => {
     whoLook: [cs.backgroundColor, cs.borderTopWidth, cs.borderTopStyle].join("|"),
     nameBold: getComputedStyle(who.querySelector("[class*=bandName]")).fontWeight,
     count: count.innerText.replace(/\s+/g, " ").trim(),
-    countSr: count.querySelector(".sr-only")?.textContent.trim(),
     rightOrder: count.getBoundingClientRect().right <= follow.getBoundingClientRect().left && r.right - follow.getBoundingClientRect().right < 20,
     followSize: [Math.round(follow.getBoundingClientRect().width), Math.round(follow.getBoundingClientRect().height)].join("x"),
     oldPill: !!card.querySelector("[class*=pmPicks]"),
@@ -162,9 +161,9 @@ const b1 = await bandEl.evaluate((b) => {
   };
 });
 check(
-  "1 (FC-1). The band: the creator pill on the left (avatar, bold name, @handle; white, 2px ink border), then \"🌮 7\" and the 28px follow button on the right; no N picks pill, no time, no creator row, and the body starts with the title",
-  b1.who === `CA Cards A @${handleA}` && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) && /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 &&
-    /^🌮 ?7 picks$/.test(b1.count) && b1.countSr === "picks" && b1.rightOrder && b1.followSize === "28x28" && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
+  "1 (FC-1). The band: the creator pill on the left (avatar and bold name, no @handle; white, 2px ink border), then \"🌮 7 picks\" and the 28px follow button on the right; no N picks pill, no time, no creator row, and the body starts with the title",
+  b1.who === "CA Cards A" && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) && /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 &&
+    /^🌮 ?7 picks$/.test(b1.count) && b1.rightOrder && b1.followSize === "28x28" && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
   JSON.stringify(b1),
 );
 const bandBg = await bandEl.evaluate((el) => el.style.background);

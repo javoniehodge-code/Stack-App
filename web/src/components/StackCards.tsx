@@ -262,8 +262,8 @@ function ShowAllLabel({ count }: { count: number }) {
 }
 
 /**
- * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md): the creator in a white pill on the left (avatar,
- * name, @handle; the handle is cut first), then "{emoji} {count}" and the round follow button on the right. `href`
+ * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md): the creator in a white pill on the left (avatar
+ * and name; no @handle, owner Dec 12), then "{emoji} {count} picks" and the round follow button on the right. `href`
  * makes the creator open their profile; `follow` is left out on your own Stacks and where there's nothing to follow.
  * The rest of the band opens the Stack (`open`).
  */
@@ -288,7 +288,6 @@ export function CardBand({
     <>
       <Avatar className={s.bandAvatar} name={author.name} photo={author.photo} />
       <span className={s.bandName}>{author.name}</span>
-      <span className={s.bandHandle}>@{author.handle}</span>
     </>
   );
   return (
@@ -306,7 +305,7 @@ export function CardBand({
       <span className={s.bandCount}>
         <span aria-hidden>{emoji}</span>
         {count}
-        <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
+        {count === 1 ? " pick" : " picks"}
       </span>
       {follow && (
         <button
