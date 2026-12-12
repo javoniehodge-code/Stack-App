@@ -262,10 +262,11 @@ function ShowAllLabel({ count }: { count: number }) {
 }
 
 /**
- * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md): the creator in a white pill on the left (avatar
- * and name; no @handle, owner Dec 12), then "{emoji} {count} picks" and the round follow button on the right. `href`
- * makes the creator open their profile; `follow` is left out on your own Stacks and where there's nothing to follow.
- * The rest of the band opens the Stack (`open`).
+ * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md, then the owner's changes): the creator in a white
+ * pill on the left (avatar and name, no @handle) with the round "+" follow button inside it at its end, and
+ * "{emoji} {count}" on the far right ("N picks" for screen readers). Once you follow them the button goes (owner,
+ * Dec 12: no ✓; you unfollow from their profile). `href` makes the creator open their profile; `follow` is left out on
+ * your own Stacks and where there's nothing to follow. The rest of the band opens the Stack.
  */
 export function CardBand({
   emoji,
@@ -284,6 +285,7 @@ export function CardBand({
   follow?: { following: boolean; onToggle: () => void } | null;
   open?: Record<string, unknown>;
 }) {
+  const showFollow = !!follow && !follow.following;
   const who = (
     <>
       <Avatar className={s.bandAvatar} name={author.name} photo={author.photo} />
@@ -295,41 +297,36 @@ export function CardBand({
       <span className={themed.pmWallShort} aria-hidden>
         {Array(24).fill(emoji).join("")}
       </span>
-      {href ? (
-        <Link href={href} className={s.bandWho} onClick={stop} onKeyDown={stop}>
-          {who}
-        </Link>
-      ) : (
-        <span className={s.bandWho}>{who}</span>
-      )}
+      <span className={s.bandWho} data-follow={showFollow ? "" : undefined}>
+        {href ? (
+          <Link href={href} className={s.bandWhoLink} onClick={stop} onKeyDown={stop}>
+            {who}
+          </Link>
+        ) : (
+          <span className={s.bandWhoLink}>{who}</span>
+        )}
+        {showFollow && (
+          <button
+            type="button"
+            className={s.bandFollow}
+            aria-label={`Follow ${author.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              follow.onToggle();
+            }}
+            onKeyDown={stop}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden>
+              <path d="M12 4.5v15M4.5 12h15" />
+            </svg>
+          </button>
+        )}
+      </span>
       <span className={s.bandCount}>
         <span aria-hidden>{emoji}</span>
         {count}
-        {count === 1 ? " pick" : " picks"}
+        <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
       </span>
-      {follow && (
-        <button
-          type="button"
-          className={s.bandFollow}
-          data-on={follow.following || undefined}
-          aria-label={`${follow.following ? "Unfollow" : "Follow"} ${author.name}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            follow.onToggle();
-          }}
-          onKeyDown={stop}
-        >
-          {follow.following ? (
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          ) : (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" aria-hidden>
-              <path d="M12 4.5v15M4.5 12h15" />
-            </svg>
-          )}
-        </button>
-      )}
     </div>
   );
 }

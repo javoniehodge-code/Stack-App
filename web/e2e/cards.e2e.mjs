@@ -127,8 +127,8 @@ await shot(page, "repost-follow");
 await rpFollow.click();
 for (let i = 0; i < 40 && !follows(uidB, uidA); i++) await new Promise((r) => setTimeout(r, 250));
 check(
-  "0. A repost from someone B follows, of an author B doesn't follow, has the follow button for the author (Follow Cards A); tapping it follows that author (not the reposter)",
-  rpLabel === "Follow Cards A" && follows(uidB, uidA) && (await rpFollow.getAttribute("aria-label")) === "Unfollow Cards A",
+  "0. A repost from someone B follows, of an author B doesn't follow, has the follow button for the author (Follow Cards A); tapping it follows that author (not the reposter) and the button goes",
+  rpLabel === "Follow Cards A" && follows(uidB, uidA) && (await rp.locator("[data-card-band] button").count()) === 0,
   `label before: ${rpLabel}, B follows A: ${follows(uidB, uidA)}`,
 );
 // Back to B not following A, for the checks below.
@@ -152,7 +152,8 @@ const b1 = await bandEl.evaluate((b) => {
     whoLook: [cs.backgroundColor, cs.borderTopWidth, cs.borderTopStyle].join("|"),
     nameBold: getComputedStyle(who.querySelector("[class*=bandName]")).fontWeight,
     count: count.innerText.replace(/\s+/g, " ").trim(),
-    rightOrder: count.getBoundingClientRect().right <= follow.getBoundingClientRect().left && r.right - follow.getBoundingClientRect().right < 20,
+    rightOrder: who.contains(follow) && r.right - count.getBoundingClientRect().right < 16 && follow.getBoundingClientRect().right <= who.getBoundingClientRect().right,
+    countSr: count.querySelector(".sr-only")?.textContent.trim(),
     followSize: [Math.round(follow.getBoundingClientRect().width), Math.round(follow.getBoundingClientRect().height)].join("x"),
     oldPill: !!card.querySelector("[class*=pmPicks]"),
     authorRow: !!card.querySelector("[class*=pmAuthorRow]"),
@@ -161,9 +162,9 @@ const b1 = await bandEl.evaluate((b) => {
   };
 });
 check(
-  "1 (FC-1). The band: the creator pill on the left (avatar and bold name, no @handle; white, 2px ink border), then \"🌮 7 picks\" and the 28px follow button on the right; no N picks pill, no time, no creator row, and the body starts with the title",
+  "1 (FC-1). The band: the creator pill on the left (avatar and bold name, no @handle; white, 2px ink border) with the 22px follow button inside it at its end, and \"🌮 7\" on the far right (\"7 picks\" for screen readers) on the right; no N picks pill, no time, no creator row, and the body starts with the title",
   b1.who === "CA Cards A" && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) && /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 &&
-    /^🌮 ?7 picks$/.test(b1.count) && b1.rightOrder && b1.followSize === "28x28" && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
+    /^🌮 ?7 picks$/.test(b1.count) && b1.countSr === "picks" && b1.rightOrder && b1.followSize === "22x22" && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
   JSON.stringify(b1),
 );
 const bandBg = await bandEl.evaluate((el) => el.style.background);
@@ -245,15 +246,15 @@ await page.goto(APP + "/");
 await card(page, `${W} in Mexico City`).waitFor();
 await card(page, `${W} in Mexico City`).locator("[data-card-band]").getByRole("button").click();
 for (let i = 0; i < 40 && !follows(uidB, uidA); i++) await new Promise((r) => setTimeout(r, 250));
-const f1 = await followLook();
+const f1 = await card(page, `${W} in Mexico City`).locator("[data-card-band] button").count();
 await page.reload();
 await card(page, `${W} in Mexico City`).waitFor();
-const f2 = await card(page, `${W} in Mexico City`).locator("[data-card-band]").getByRole("button").getAttribute("aria-label");
+const f2 = await card(page, `${W} in Mexico City`).locator("[data-card-band] button").count();
 const white = /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))$/;
 check(
-  "3b, 4 (FC-2). Follow: a white round button (2px ink border), not following a pink + with a hard ink shadow; tapping follows (saved, still after a reload) and shows a dark ✓ with no shadow",
-  f0.label === "Follow Cards A" && white.test(f0.bg) && f0.border === "2px solid" && f0.radius === "50%" && f0.shadow !== "none" && /M12 4.5v15/.test(f0.glyph) &&
-    follows(uidB, uidA) && f1.label === "Unfollow Cards A" && f1.shadow === "none" && f1.color !== f0.color && /M5 12.5/.test(f1.glyph) && f2 === "Unfollow Cards A",
+  "3b, 4 (FC-2). Follow: a white round button (ink border) inside the creator pill, a pink + with a hard ink shadow; tapping follows (saved) and the button goes (no ✓, owner Dec 12), still after a reload",
+  f0.label === "Follow Cards A" && white.test(f0.bg) && /^1(\.5)?px solid$/.test(f0.border) && f0.radius === "50%" && f0.shadow !== "none" && /M12 4.5v15/.test(f0.glyph) &&
+    follows(uidB, uidA) && f1 === 0 && f2 === 0,
   JSON.stringify({ f0, f1, f2 }),
 );
 const old = card(page, `Books ${RUN} to read`);
@@ -293,7 +294,7 @@ if (await trendT.count()) check("6b. The themed Stack's Trending band shows no c
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc = card(page, `${W} in Mexico City`);
 await sc.waitFor({ timeout: 10000 });
-check("8. A search result is a feed card with the band, the follow button (following) and the same height limit", /🌮\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band]").getByRole("button", { name: "Unfollow Cards A" }).isVisible()));
+check("8. A search result is a feed card with the band (no follow button: B follows A) and the same height limit", /🌮\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band] button").count()) === 0);
 await shot(page, "search");
 
 // 8b. Search results load their comments: C's comment shows when the discussion opens, and B can reply to it.
