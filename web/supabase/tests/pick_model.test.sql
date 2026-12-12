@@ -1,4 +1,4 @@
--- Regression tests for 20261129000000_pick_model.sql. Run only on a disposable test database that has it applied
+-- Regression tests for 20261129000000_pick_model.sql (with the limits of 20261217000000_pick_limits.sql). Run only on a disposable test database that has it applied
 -- (never on live). Everything runs in one transaction and is rolled back.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/pick_model.test.sql
 
@@ -48,12 +48,12 @@ begin
   end if;
 end $$;
 
--- 3. Pick limits: heading 80, subheading 100, 3 tags of up to 20 characters, one price.
+-- 3. Pick limits: heading 80, subheading 150 (100 until 20261217000000_pick_limits.sql), 3 tags of up to 20 characters, one price.
 do $t$ begin
-  if pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', repeat('h', 80), 'note', repeat('s', 100),
+  if pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', repeat('h', 80), 'note', repeat('s', 150),
        'tags', jsonb_build_array(repeat('t', 20), 'Free', 'Brunch')))), '')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', repeat('h', 81)))), 'headings are limited to 80')
-     or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'note', repeat('s', 101)))), 'subheadings are limited to 100')
+     or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'note', repeat('s', 151)))), 'subheadings are limited to 150')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'tags', jsonb_build_array('a', 'b', 'c', 'd')))), 'at most 3 tags')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'tags', jsonb_build_array(repeat('t', 21))))), 'tags are limited to 20')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'tags', jsonb_build_array('$', '$$')))), 'one price tag') then
@@ -100,13 +100,13 @@ begin
   end if;
 end $$;
 
--- 5. Stack limits: 15 picks, 5 titled sections with titles up to 40 characters (picks outside any section are fine).
+-- 5. Stack limits: 20 picks (15 until 20261217000000_pick_limits.sql), 5 titled sections with titles up to 40 characters (picks outside any section are fine).
 do $$
 declare five jsonb;
 begin
   select jsonb_agg(jsonb_build_object('label', repeat('S', 39) || i, 'lines', pg_temp.picks(1))) into five from generate_series(1, 5) i;
-  if pg_temp.refused(pg_temp.one(pg_temp.picks(15)), '')
-     or not pg_temp.refused(pg_temp.one(pg_temp.picks(16)), 'at most 15 items')
+  if pg_temp.refused(pg_temp.one(pg_temp.picks(20)), '')
+     or not pg_temp.refused(pg_temp.one(pg_temp.picks(21)), 'at most 20 items')
      or pg_temp.refused(pg_temp.one(pg_temp.picks(1)) || five, '')
      or not pg_temp.refused(five || jsonb_build_array(jsonb_build_object('label', 'Sixth', 'lines', pg_temp.picks(1))), 'at most 5 sections')
      or not pg_temp.refused(jsonb_build_array(jsonb_build_object('label', repeat('S', 41), 'lines', pg_temp.picks(1))), 'section titles are limited to 40') then
@@ -158,8 +158,8 @@ do $$ begin
   exception when invalid_parameter_value then null;
   end;
   begin
-    perform public.publish_draft('e2e2e2e2-0000-4000-8000-0000000000d1', 'T', pg_temp.one(pg_temp.picks(16)), null);
-    raise exception 'FAIL 8: publish_draft accepted 16 picks';
+    perform public.publish_draft('e2e2e2e2-0000-4000-8000-0000000000d1', 'T', pg_temp.one(pg_temp.picks(21)), null);
+    raise exception 'FAIL 8: publish_draft accepted 21 picks';
   exception when invalid_parameter_value then null;
   end;
   if not exists (select 1 from public.drafts where id = 'e2e2e2e2-0000-4000-8000-0000000000d1') then
@@ -181,8 +181,8 @@ do $$ begin
     raise exception 'FAIL 8: apply_stack_edit accepted a paragraph';
   exception when invalid_parameter_value then null;
   end;
-  perform public.apply_stack_edit('e2e2e2e2-0000-4000-8000-0000000000c1', 'Edited', repeat('d', 160), pg_temp.one(pg_temp.picks(15)));
-  if (select line_count from public.stacks where id = 'e2e2e2e2-0000-4000-8000-0000000000c1') <> 15 then
+  perform public.apply_stack_edit('e2e2e2e2-0000-4000-8000-0000000000c1', 'Edited', repeat('d', 160), pg_temp.one(pg_temp.picks(20)));
+  if (select line_count from public.stacks where id = 'e2e2e2e2-0000-4000-8000-0000000000c1') <> 20 then
     raise exception 'FAIL 8: an edit within the limits was not applied';
   end if;
 end $$;

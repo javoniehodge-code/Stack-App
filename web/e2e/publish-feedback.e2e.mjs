@@ -318,16 +318,18 @@ const stackId = sql(`select id from public.stacks where author_id = '${uid}' and
     title60: tryPublish("T".repeat(60), one),
     edit61: asUser(`select public.apply_stack_edit('${stackId}', '${"E".repeat(61)}', '', '${one}'::jsonb)`),
     saveDesc: asUser(`select public.save_stack(null, 'Old app', '${one}'::jsonb, null, 'published', null, 'numbered', repeat('x', 200))`),
-    items16: tryPublish("Too many", lines(16)),
+    items21: tryPublish("Too many", lines(21)),
+    items20: tryPublish("Twenty", lines(20)),
+    sub151: tryPublish("Long subheading", JSON.stringify([{ label: null, lines: [{ text: "Pick", format: "num", note: "s".repeat(151) }] }])),
     sections6: tryPublish("Too many sections", six),
     heading81: tryPublish("Long heading", JSON.stringify([{ label: null, lines: [{ text: "H".repeat(81), format: "num" }] }])),
     tags4: tryPublish("Tags", JSON.stringify([{ label: null, lines: [{ text: "Pick", format: "num", tags: ["a", "b", "c", "d"] }] }])),
   };
   const uuidLine = /^[0-9a-f-]{36}$/m;
   check(
-    "V7-11. The server refuses a 61-character title (publish_draft and apply_stack_edit), a 200-character description published through save_stack, 16 items, 6 sections, an 81-character heading and 4 tags; it publishes a 60-character title",
+    "V7-11. The server refuses a 61-character title (publish_draft and apply_stack_edit), a 200-character description published through save_stack, 21 items (20 since Dec 12), a 151-character subheading, 6 sections, an 81-character heading and 4 tags; it publishes a 60-character title and 20 items",
     r.title61.includes("titles are limited to 60 characters") && uuidLine.test(r.title60) && r.edit61.includes("titles are limited to 60 characters") &&
-      r.saveDesc.includes("descriptions are limited to 160 characters") && r.items16.includes("at most 15 items") &&
+      r.saveDesc.includes("descriptions are limited to 160 characters") && r.items21.includes("at most 20 items") && uuidLine.test(r.items20) && r.sub151.includes("subheadings are limited to 150") &&
       r.sections6.includes("at most 5 sections") && r.heading81.includes("headings are limited to 80") && r.tags4.includes("at most 3 tags"),
     JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (v.split("\n").find((l) => l.startsWith("ERROR")) ?? v.split("\n").pop()).slice(0, 90)]))),
   );

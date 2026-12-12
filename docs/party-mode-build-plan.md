@@ -466,6 +466,15 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
 
 **No grip on the open pick (owner, Dec 11; branch `editor-no-grip`, no database change).** The six dots and the open pick's hold-to-move are gone (they didn't work well; Reorder and holding a closed pick do the job); the card's top padding is 12px instead of 18px. `sections` SD-6 rewritten (no grip; holding the open pick's white space moves nothing) and fails on the earlier code; `sections` 8, `reorder` 13, `list-reorder` 5, `heading-hold` 3, `build-typing` 16, `picks` 42, `undo-redo` 13, `editor-toolbar` 9.
 
+### Editor additions, Dec 12 (owner)
+
+Four small PRs, in order: the Link icon in blue (PR #149); 20 items and 150-character subheadings (database change); Duplicate an item; the My rating tag (replaces Worth a detour). Checks are written into each before it's built.
+
+**B · 20 items, 150-character subheadings (owner, Dec 12).** A Stack can have up to 20 items (was 15) and a subheading up to 150 characters (was 100). The app's limits, counters and messages follow (`MAX_ITEMS`, `MAX_SUBHEADING`); the database's check when a Stack is written (`normalize_sections`, from `20261129000000_pick_model.sql`) is replaced by migration `20261217000000_pick_limits.sql`, identical but for the two numbers and their messages, with a rollback. Only a limit goes up, so every Stack and draft that was valid stays valid. Release: read-only production preflight (the function's current definition matches `pick_model.sql`; nothing later replaced it), then apply with the owner's go-ahead, before the app deploys (the app would otherwise let people publish 16 to 20 items and be refused).
+- PL-1 (SQL). 20 picks and a 150-character subheading are accepted; 21 picks and 151 characters are refused with "at most 20 items" and "limited to 150 characters"; everything else as before (`pick_model.test.sql` updated, new `pick_limits.test.sql`); fails on the earlier schema.
+- PL-2 (SQL). The rollback puts back 15 and 100, and the migration re-runs cleanly after it.
+- PL-3. In the editor: 20 items can be added and published; at 20, Add item reads "20 of 20 items · remove one to add another" and adds nothing; the subheading counter shows from 120/150 and "151/150 · 1 over" blocks publishing.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.

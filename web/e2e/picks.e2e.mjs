@@ -378,13 +378,28 @@ check(
 );
 // (8c, Manage stacks' row matching the Stack page, was retired with Manage stacks in P10; 8b checks the Stack page.)
 
-// 9. The item limit: at 15 picks, Add item says why and adds nothing.
-const full = await seed(page, uid, { title: "Fifteen", sections: [{ label: "", lines: Array.from({ length: 15 }, (_, i) => pick(i + 1)) }] });
-await page.getByText("15 of 15 items · remove one to add another").waitFor({ timeout: 10000 }).catch(() => {});
-const addItem = page.getByRole("button", { name: "15 of 15 items · remove one to add another" });
+// 9. The item limit: at 20 picks (15 until Dec 12), Add item says why and adds nothing.
+const full = await seed(page, uid, { title: "Twenty", sections: [{ label: "", lines: Array.from({ length: 20 }, (_, i) => pick(i + 1)) }] });
+await page.getByText("20 of 20 items · remove one to add another").waitFor({ timeout: 10000 }).catch(() => {});
+const addItem = page.getByRole("button", { name: "20 of 20 items · remove one to add another" });
 await addItem.click({ force: true });
 await page.waitForTimeout(1500);
-check("9. At 15 items Add item reads 15 of 15 items, looks off, and adds nothing", (await addItem.getAttribute("aria-disabled")) === "true" && lines(full).length === 15 && !(await page.getByRole("textbox", { name: "Item heading" }).isVisible()));
+check("9. At 20 items Add item reads 20 of 20 items, looks off, and adds nothing (PL-3)", (await addItem.getAttribute("aria-disabled")) === "true" && lines(full).length === 20 && !(await page.getByRole("textbox", { name: "Item heading" }).isVisible()));
+// 9b (PL-3). The subheading is up to 150 characters: its counter shows from 120 and says how far over past 150.
+await page.getByText("Pick 1", { exact: true }).click();
+await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
+const subField = page.getByRole("textbox", { name: "Item subheading" });
+await subField.fill("s".repeat(119));
+const at119 = await page.getByText(/^subheading 119\/150/).isVisible();
+await subField.fill("s".repeat(120));
+const at120 = await page.getByText(/^subheading 120\/150/).isVisible();
+await subField.fill("s".repeat(151));
+const at151 = await page.getByText("subheading 151/150 · 1 over").isVisible();
+await subField.fill("s".repeat(150));
+await until(page, full, (ls) => ls[0]?.note === "s".repeat(150));
+const kept150 = lines(full)[0]?.note === "s".repeat(150) && (await subField.inputValue()).length === 150;
+check("9b. The subheading counter appears at 120/150, says 151/150 · 1 over, and 150 characters are kept (PL-3)", !at119 && at120 && at151 && kept150, JSON.stringify({ at119, at120, at151, kept150 }));
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 
 // 10. The section limit: with 5 sections, Section in the toolbar says why and adds none.
 const five = await seed(page, uid, { title: "Five", sections: Array.from({ length: 5 }, (_, i) => ({ label: `Area ${i + 1}`, lines: [pick(i + 1)] })) });
