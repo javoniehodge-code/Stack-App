@@ -1,0 +1,141 @@
+-- Higher pick limits (owner, Dec 12; docs/party-mode-build-plan.md › Editor additions, B): a Stack can have up to 20
+-- picks (was 15) and a pick's subheading can be up to 150 characters (was 100).
+--
+-- public.normalize_sections, which checks a stack's content when it's written (publishing, applying an edit), is
+-- replaced by the same function as in 20261129000000_pick_model.sql (the latest definition) with only those two limits
+-- and their messages changed. Only limits go up, so every stack and draft that was valid stays valid; nothing is
+-- rewritten. Rollback: web/supabase/rollbacks/20261217000000_pick_limits.down.sql.
+
+begin;
+
+create or replace function public.normalize_sections(p jsonb, out sections jsonb, out line_count int)
+language plpgsql
+volatile
+set search_path = ''
+as $fn$
+declare
+  sec    jsonb;
+  ln     jsonb;
+  lbl    text;
+  txt    text;
+  nte    text;
+  lnk    text;
+  fmt    text;
+  nm     text;
+  lks    jsonb;
+  lx     jsonb;
+  lu     text;
+  pid    text;
+  tg     text;
+  tags   jsonb;
+  seen   text[] := '{}';
+  prices int;
+  titled int := 0;
+  obj    jsonb;
+  lines  jsonb;
+begin
+  sections := '[]'::jsonb;
+  line_count := 0;
+  if p is null or jsonb_typeof(p) <> 'array' then
+    raise exception 'sections must be an array' using errcode = '22023';
+  end if;
+  for sec in select * from jsonb_array_elements(p) loop
+    lbl := nullif(public.one_line(sec ->> 'label'), '');
+    if char_length(lbl) > 40 then
+      raise exception 'section titles are limited to 40 characters' using errcode = '22023';
+    end if;
+    lines := '[]'::jsonb;
+    for ln in select * from jsonb_array_elements(coalesce(sec -> 'lines', '[]'::jsonb)) loop
+      fmt := nullif(ln ->> 'format', '');
+      if fmt in ('text', 'bold') then
+        raise exception 'paragraphs and bold lines aren''t items: make them numbered or bulleted' using errcode = '22023';
+      end if;
+      if fmt is not null and fmt not in ('num', 'bullet') then
+        raise exception 'invalid line format' using errcode = '22023';
+      end if;
+      txt := public.one_line(ln ->> 'text');
+      nte := nullif(public.one_line(ln ->> 'note'), '');
+      -- Links: from `links`, or from an older line's single `link`. Blank and repeated ones are dropped.
+      lks := '[]'::jsonb;
+      for lx in select * from jsonb_array_elements(
+        case when jsonb_typeof(ln -> 'links') = 'array' then ln -> 'links'
+             when nullif(btrim(coalesce(ln ->> 'link', '')), '') is not null
+               then jsonb_build_array(jsonb_build_object('url', ln ->> 'link', 'name', ln ->> 'linkName'))
+             else '[]'::jsonb end) loop
+        lu := nullif(btrim(coalesce(case when jsonb_typeof(lx) = 'object' then lx ->> 'url' end, '')), '');
+        continue when lu is null or exists (select 1 from jsonb_array_elements(lks) y where y ->> 'url' = lu);
+        if lu !~* '^https?://[^\s]+$' or char_length(lu) > 2048 then
+          raise exception 'links must be http(s) URLs' using errcode = '22023';
+        end if;
+        nm := nullif(public.one_line(lx ->> 'name'), '');
+        if char_length(nm) > 40 then
+          raise exception 'link names are limited to 40 characters' using errcode = '22023';
+        end if;
+        lks := lks || jsonb_build_array(jsonb_build_object('url', lu) || case when nm is null then '{}'::jsonb else jsonb_build_object('name', nm) end);
+      end loop;
+      lnk := lks -> 0 ->> 'url';
+      tags := '[]'::jsonb;
+      prices := 0;
+      if jsonb_typeof(ln -> 'tags') = 'array' then
+        for tg in select public.one_line(x) from jsonb_array_elements_text(ln -> 'tags') x loop
+          continue when tg = '' or exists (select 1 from jsonb_array_elements_text(tags) y where lower(y) = lower(tg));
+          if char_length(tg) > 20 then
+            raise exception 'tags are limited to 20 characters' using errcode = '22023';
+          end if;
+          if tg in ('Free', '$', '$$', '$$$') then
+            prices := prices + 1;
+          end if;
+          tags := tags || to_jsonb(tg);
+        end loop;
+      end if;
+      -- A pick with nothing in it is dropped; one with anything in it needs a heading.
+      continue when txt = '' and nte is null and lnk is null and jsonb_array_length(tags) = 0;
+      if txt = '' then
+        raise exception 'every item needs a heading' using errcode = '22023';
+      end if;
+      if char_length(txt) > 80 then
+        raise exception 'item headings are limited to 80 characters' using errcode = '22023';
+      end if;
+      if char_length(nte) > 150 then
+        raise exception 'item subheadings are limited to 150 characters' using errcode = '22023';
+      end if;
+      if jsonb_array_length(tags) > 3 then
+        raise exception 'an item can have at most 3 tags' using errcode = '22023';
+      end if;
+      if prices > 1 then
+        raise exception 'an item can have one price tag' using errcode = '22023';
+      end if;
+      if jsonb_array_length(lks) > 2 then
+        raise exception 'an item can have at most 2 links' using errcode = '22023';
+      end if;
+      nm := lks -> 0 ->> 'name';
+      pid := lower(ln ->> 'id');
+      if pid is null or pid !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or pid = any (seen) then
+        pid := gen_random_uuid()::text;
+      end if;
+      seen := seen || pid;
+      obj := jsonb_build_object('id', pid, 'text', txt, 'link', lnk);
+      if nte is not null then obj := obj || jsonb_build_object('note', nte); end if;
+      if fmt is not null then obj := obj || jsonb_build_object('format', fmt); end if;
+      if nm is not null then obj := obj || jsonb_build_object('linkName', nm); end if;
+      if jsonb_array_length(lks) > 0 then obj := obj || jsonb_build_object('links', lks); end if;
+      if jsonb_array_length(tags) > 0 then obj := obj || jsonb_build_object('tags', tags); end if;
+      lines := lines || jsonb_build_array(obj);
+      line_count := line_count + 1;
+    end loop;
+    continue when jsonb_array_length(lines) = 0;
+    if lbl is not null then
+      titled := titled + 1;
+    end if;
+    sections := sections || jsonb_build_array(jsonb_build_object('label', lbl, 'lines', lines));
+  end loop;
+  if titled > 5 then
+    raise exception 'a stack can have at most 5 sections' using errcode = '22023';
+  end if;
+  if line_count > 20 then
+    raise exception 'a stack can have at most 20 items' using errcode = '22023';
+  end if;
+end;
+$fn$;
+
+commit;
