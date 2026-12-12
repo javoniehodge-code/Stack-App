@@ -3248,9 +3248,6 @@ export default function CreateScreen({
                                 </div>
                               )}
                               <div className={s.toolRow}>
-                                <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
-                                  {[hc.text, sc.text].filter(Boolean).join(" \u00b7 ")}
-                                </span>
                                 <button
                                   className={s.dupBtn}
                                   aria-disabled={fullItems || undefined}
@@ -3264,6 +3261,9 @@ export default function CreateScreen({
                                     <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
                                   </svg>
                                 </button>
+                                <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
+                                  {[hc.text, sc.text].filter(Boolean).join(" \u00b7 ")}
+                                </span>
                                 <button className={s.lineDone} onMouseDown={keep} onClick={() => doneLine(l)}>
                                   Done
                                 </button>
