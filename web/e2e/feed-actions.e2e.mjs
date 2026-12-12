@@ -1,6 +1,6 @@
 // The feed card and the Stack page after the handoff of Dec 4 (docs/profile-v2-plan.md › Feed card and Stack page,
 // FA-1 to FA-7 and FA-9; FA-8, Finalize's preview, is in finalize-preview.e2e.mjs): the action bar, comments in a sheet, the
-// height limit with "… See all →", one tag style with no "says", no date on the band, no profile tagline.
+// height limit with "…" and Show all (Dec 12), one tag style with no "says", no date on the band, no profile tagline.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (fa.<run>.*@stack.test) and their data, and removes them.
 //
@@ -143,24 +143,24 @@ await page.waitForTimeout(1000);
 await fc.scrollIntoViewIfNeeded();
 await shot("fa-feed-card");
 
-// FA-1: the bar.
+// FA-1: the bar (Dec 12, the cards' smaller row: grouped on the left, no number at 0, Show all on the right).
 const bar = await fc.evaluate((a) => {
   const row = a.querySelector("[class*=barRow]");
-  const items = [...row.children].map((el) => {
+  const group = row.querySelector("[class*=barGroup]");
+  const items = [...group.children].map((el) => {
     const r = el.getBoundingClientRect();
-    return { label: el.getAttribute("aria-label"), text: el.textContent.replace(/\s+/g, " ").trim(), w: Math.round(r.width), h: Math.round(r.height), x: r.left + r.width / 2, pressed: el.getAttribute("aria-pressed") };
+    return { label: el.getAttribute("aria-label"), text: el.textContent.replace(/\s+/g, " ").trim(), w: Math.round(r.width), h: Math.round(r.height), pressed: el.getAttribute("aria-pressed") };
   });
   const rr = row.getBoundingClientRect();
-  return { items, rowH: Math.round(rr.height), rowL: rr.left, rowR: rr.right, below: !!a.querySelector("[class*=commentToggle], [class*=feedCommentsWrap]") || /View \d+ comment|Hide comments/.test(a.textContent) };
+  const show = row.querySelector("[class*=showAll]");
+  return { items, rowH: Math.round(rr.height), groupW: Math.round(group.getBoundingClientRect().width), show: show?.textContent.trim(), below: !!a.querySelector("[class*=commentToggle], [class*=feedCommentsWrap]") || /View \d+ comment|Hide comments/.test(a.textContent) };
 });
 const b1 = bar.items;
-const gaps = b1.slice(1).map((it, i) => it.x - b1[i].x);
 check(
-  "FA-1. The feed card's bar: 💬 · ♡ · 🔖 · ↻ · Share, evenly spaced, counts on all but Share (the arrow, no word); 44 px tall, 56 px wide (Share 44); Like and Save pressed-state buttons; 💬 labelled with its count; no comments row",
-  b1.map((x) => x.label).join("|") === "1 comment|Like|Save|Repost|Share" && b1[0].text === "💬1" && b1[1].text === "♡0" && b1[2].text === "🔖0" && b1[3].text === "↻0" && b1[4].text === "" &&
-    b1.every((x) => x.h >= 44) && b1.slice(0, 4).every((x) => x.w >= 56) && b1[4].w >= 44 && b1[1].pressed === "false" && b1[2].pressed === "false" &&
-    bar.rowH === 52 && Math.max(...gaps) - Math.min(...gaps) < 24 && !bar.below,
-  JSON.stringify({ bar, gaps: gaps.map(Math.round) }),
+  "FA-1. The feed card's bar: 💬 · ♡ · 🔖 · ↻ · Share grouped on the left, a number only where the count isn't 0 (💬 1), Share the arrow with no word; 44 px tall; Like and Save pressed-state buttons; 💬 labelled with its count; Show all on the right; no comments row",
+  b1.map((x) => x.label).join("|") === "1 comment|Like|Save|Repost|Share" && b1[0].text === "💬1" && b1[1].text === "♡" && b1[2].text === "🔖" && b1[3].text === "↻" && b1[4].text === "" &&
+    b1.every((x) => x.h >= 44) && b1[1].pressed === "false" && b1[2].pressed === "false" && bar.rowH === 52 && bar.groupW < 200 && /^Show all \d+$/.test(bar.show) && !bar.below,
+  JSON.stringify(bar),
 );
 
 // FA-2: the comments sheet.
@@ -233,12 +233,12 @@ check(
   JSON.stringify({ ...fa2, look: { ...fa2.look, text: undefined } }),
 );
 
-// FA-3: the height limit and "… See all →".
+// FA-3: the height limit, "…" at the end of the last line shown and Show all in the bottom row (Dec 12; was "… See all →").
 const fa3 = await fc.evaluate((a) => {
   const clip = a.querySelector("[class*=pmClip]");
   const content = clip.firstElementChild;
   const c = clip.getBoundingClientRect(), top = content.getBoundingClientRect().top;
-  const see = a.querySelector("[class*=seeAll]");
+  const see = a.querySelector("[class*=moreDots]");
   const s = see?.getBoundingClientRect();
   // Every line of text (a pill as one box) is either wholly shown or wholly cut off.
   const boxes = [];
@@ -255,28 +255,28 @@ const fa3 = await fc.evaluate((a) => {
     boxes.push(...[...range.getClientRects()].filter((r) => r.height > 0));
   }
   const cutThrough = boxes.filter((r) => r.top < c.bottom - 0.5 && r.bottom > c.bottom + 0.5).length;
-  // The line "… See all" sits on: some text whose bottom matches it.
-  const onLine = s ? boxes.some((r) => Math.abs(r.bottom - s.bottom) < 1.5 && r.right < s.right - 40) : false;
+  // The line "…" sits at the end of: some text whose bottom matches it.
+  const onLine = s ? boxes.some((r) => Math.abs(r.bottom - s.bottom) < 1.5 && r.right < s.right) : false;
   return {
     shown: Math.round(c.height),
     full: Math.round(content.getBoundingClientRect().height),
-    capOk: c.bottom - top <= 283.5,
+    capOk: c.bottom - top <= 337.5,
     see: see?.textContent.trim(),
-    seeColor: see && getComputedStyle(see).color,
-    seeSize: see && getComputedStyle(see).fontSize,
+    seeFade: see && getComputedStyle(see).backgroundImage,
+    seeAllText: /See all/.test(a.textContent),
     cutThrough,
     onLine,
     old: !!a.querySelector("[class*=pmFade], [class*=pmSeeAll]") || /See all \d+ lines/.test(a.textContent),
   };
 });
 const sc = feedCard(page, shortTitle);
-const shortSee = await sc.locator("[class*=seeAll]").count();
-await fc.getByText("… See all").click();
+const shortSee = await sc.locator("[class*=moreDots]").count();
+await fc.getByRole("link", { name: /^Show all 6/ }).click();
 await page.waitForURL((u) => u.pathname !== "/", { timeout: 10000 }).catch(() => {});
 const opened = new URL(page.url()).pathname;
 check(
-  "FA-3. A long card stops on its last whole line within 280 px (Dec 10) (no line cut through) with … See all at that line's end (pink, 14.5 px); no fade or See all bar; tapping it opens the Stack page; a card that fits has none",
-  fa3.full > 280 && fa3.capOk && fa3.cutThrough === 0 && fa3.onLine && fa3.see === "… See all" && fa3.seeSize === "14.5px" && !fa3.old && shortSee === 0 && opened !== "/",
+  "FA-3. A long card stops on its last whole line within 334 px (Dec 12; 280 from Dec 10) (no line cut through) with \"…\" at that line's end (no fade, no See all: Dec 12); Show all 6 in the bottom row opens the Stack page; a card that fits has no \"…\"",
+  fa3.full > 334 && fa3.capOk && fa3.cutThrough === 0 && fa3.onLine && fa3.see === "…" && fa3.seeFade === "none" && !fa3.seeAllText && !fa3.old && shortSee === 0 && opened !== "/",
   JSON.stringify({ ...fa3, shortSee, opened }),
 );
 
@@ -321,14 +321,14 @@ check(
   JSON.stringify({ pageBar, sendButtons }),
 );
 
-// FA-6: the band (Explore's Trending band is the same since Dec 6, explore.e2e.mjs TR-1).
+// FA-6: the band (Dec 12: one pill with the creator and "{emoji} N"; no date, no follow button).
 const fa6 = await feedCard(page, longTitle).evaluate((a) => {
-  const b = a.querySelector("[class*=pmBand]"), p = b.querySelector("[class*=pmPicks]").getBoundingClientRect(), r = b.getBoundingClientRect();
-  return { text: b.textContent.replace(/\s+/g, " ").trim(), right: Math.round(r.right - p.right), split: b.hasAttribute("data-split") };
+  const b = a.querySelector("[data-card-band]"), who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]");
+  return { count: count.textContent.replace(/\s+/g, " ").trim(), inPill: who.contains(count), text: b.textContent.replace(/\s+/g, " ").trim(), buttons: b.querySelectorAll("button").length };
 });
 check(
-  "FA-6. The feed card's band has no date, and \"N picks\" sits on the right",
-  /6 picks$/.test(fa6.text) && !/\d+[mhd]\b|ago|Just now/.test(fa6.text.replace(/6 picks/, "")) && fa6.right <= 24 && !fa6.split,
+  "FA-6. The feed card's band has no date, and \"{emoji} 6\" sits in the creator's pill after the name (\"6 picks\" for screen readers); no follow button",
+  /6 picks$/.test(fa6.count) && fa6.inPill && fa6.buttons === 0 && !/\d+[mhd]\b|ago|Just now/.test(fa6.text.replace(/6 picks/, "")),
   JSON.stringify(fa6),
 );
 

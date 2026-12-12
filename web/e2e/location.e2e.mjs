@@ -224,10 +224,11 @@ check("LF-4. The preview card shows 📍 Mexico City at the very bottom, after t
   const cut = await page.evaluate(() => {
     const card = document.querySelector("[data-preview-card]");
     const row = [...card.querySelectorAll("*")].find((e) => e.children.length === 2 && e.textContent.trim() === "📍Oaxaca");
-    const see = card.querySelector("button[class*=seeAll]");
-    return { row: !!row && row.getBoundingClientRect().height > 0, seeAll: !!see, belowCut: !!row && !!see && row.getBoundingClientRect().top >= see.getBoundingClientRect().bottom - 2 };
+    const see = card.querySelector("button[class*=showAll]");
+    const clip = card.querySelector("[class*=pmClip]").getBoundingClientRect();
+    return { row: !!row && row.getBoundingClientRect().height > 0, seeAll: !!see && !!card.querySelector("[class*=moreDots]"), belowCut: !!row && row.getBoundingClientRect().top >= clip.bottom - 2 };
   });
-  check("LF-4b. A card cut short (12 picks, … See all) still shows 📍 Oaxaca at its bottom, below the cut", cut.row && cut.seeAll && cut.belowCut, JSON.stringify(cut));
+  check("LF-4b. A card cut short (12 picks, … and Show all since Dec 12) still shows 📍 Oaxaca at its bottom, below the cut", cut.row && cut.seeAll && cut.belowCut, JSON.stringify(cut));
   psql(`delete from public.drafts where id = '${longId}'`, false);
 }
 

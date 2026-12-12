@@ -1,5 +1,5 @@
 // End-to-end checks for create flow v4, slice V5 (docs/create-flow-v4-plan.md, checks V5-1 to V5-10): Finalize opens on
-// the Stack's feed card with the caption, stops at the feed's height limit (Dec 4) and grows the same card with … See all, its actions aren't
+// the Stack's feed card with the caption, stops at the feed's height limit (Dec 4) and grows the same card with Show all (Dec 12; was … See all), its actions aren't
 // live, and the bottom bar is ‹ Edit and Publish; Edit keeps everything, a refresh keeps Finalize, and publishing works.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (preview.<run>.*@stack.test), its drafts and Stacks, and
@@ -124,8 +124,8 @@ const heads = () =>
     const clip = c.querySelector("[class*=pmClip]").getBoundingClientRect();
     return [...c.querySelectorAll("[class*=pmHead]")].filter((h) => h.getBoundingClientRect().bottom <= clip.bottom + 0.5).map((h) => h.textContent);
   });
-// "… See all" at the end of the last line shown, or "Show less" under the grown card.
-const seeAll = () => card().locator("button[class*=seeAll], button[class*=previewSeeAll]");
+// "Show all {n} ⌄" on the right of the card's bottom row, "Show less ⌃" once grown (Dec 12; was "… See all").
+const seeAll = () => card().locator("button[class*=showAll]");
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 const box = async (loc) => {
   const b = await loc.boundingBox();
@@ -167,10 +167,10 @@ await shot("v5-finalize");
 
 // V5-1: the card on a cream page, with the caption and only the step pill at the top.
 {
-  const band = clean(await card().locator("[class*=pmFeedBand]").innerText());
+  const band = clean(await card().locator("[data-card-band]").innerText());
   const text = clean(await card().innerText());
   const colours = await page.evaluate(() => {
-    const band = document.querySelector("[data-preview-card] [class*=pmBand]");
+    const band = document.querySelector("[data-preview-card] [data-card-band]");
     let el = document.querySelector("[data-preview-card]").parentElement, bg = "rgba(0, 0, 0, 0)";
     while (el && (bg === "rgba(0, 0, 0, 0)" || bg === "transparent")) {
       bg = getComputedStyle(el).backgroundColor;
@@ -186,9 +186,9 @@ await shot("v5-finalize");
     previewPage: await page.getByRole("button", { name: /Preview your Stack/ }).count(),
   };
   check(
-    "V5-1. Finalize opens on the feed card: the theme band with the 🌮 wallpaper and 🌮 7 picks (no time, Dec 4), the author, title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
-    band.includes("🌮 7 picks") && !band.includes("Just now") && colours.wall &&
-      text.includes("Preview a") && text.includes(`@p${RUN}a`) && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
+    "V5-1. Finalize opens on the feed card: the theme band with the 🌮 wallpaper, the author's pill and 🌮 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
+    /🌮 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && !band.includes("@") && /🌮 ?7 picks/.test(band) && (await card().locator("[data-card-band] button").count()) === 0 &&
+      text.includes("Preview a") && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
       (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
       colours.band !== colours.page &&
@@ -213,8 +213,8 @@ await shot("v5-finalize");
   await seeAll().click();
   const shrunk = await heads();
   check(
-    "V5-2. With 7 picks the card stops before the last ones with … See all; tapping it shows all 7 in the same card without navigating and reads Show less, which shrinks it back",
-    first.length > 0 && first.length < 7 && label.startsWith("… See all") && grown.length === 7 && grown.join("|") === picks7.map((p) => p.text).join("|") &&
+    "V5-2. With 7 picks the card stops before the last ones, with Show all 7 in its bottom row (Dec 12); tapping it shows all 7 in the same card without navigating and reads Show less, which shrinks it back",
+    first.length > 0 && first.length < 7 && label === "Show all 7" && grown.length === 7 && grown.join("|") === picks7.map((p) => p.text).join("|") &&
       label2.startsWith("Show less") && expanded === "true" && same && page.url() === url && shrunk.length === first.length,
     JSON.stringify({ first: first.length, label, grown: grown.length, label2, same, shrunk: shrunk.length }),
   );
@@ -245,7 +245,7 @@ await shot("v5-finalize");
   page.on("request", onReq);
   const url = page.url();
   const pagesBefore = ctx.pages().length;
-  const spots = await card().locator("[data-preview-actions] > *").evaluateAll((els) =>
+  const spots = await card().locator("[data-preview-actions] [class*=barGroup] > *").evaluateAll((els) =>
     els.map((el) => {
       const b = el.getBoundingClientRect();
       return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -256,7 +256,7 @@ await shot("v5-finalize");
     await page.waitForTimeout(250);
   }
   page.off("request", onReq);
-  const live = await card().locator("[data-preview-actions]").evaluate((el) => getComputedStyle(el).pointerEvents);
+  const live = await card().locator("[data-preview-actions] [class*=barGroup]").evaluate((el) => getComputedStyle(el).pointerEvents);
   const likes = sql(`select count(*) from public.likes where user_id = '${uid}'`);
   const dialogs = await page.getByRole("dialog").count();
   check(
@@ -348,11 +348,11 @@ await shot("v5-finalize");
   const stillFinalize = (await card().count()) === 1 && page.url().includes(`/drafts/${id}`);
   page.off("request", onReq);
   const pressedColour = async () => page.getByRole("button", { name: "Theme colour 2" }).getAttribute("aria-pressed");
-  const bandBefore = await card().locator("[class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  const bandBefore = await card().locator("[data-card-band]").evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.reload();
   await card().waitFor({ timeout: 10000 });
   await fin("theme");
-  const afterReload = (await pressedColour()) === "true" && (await card().locator("[class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor)) === bandBefore;
+  const afterReload = (await pressedColour()) === "true" && (await card().locator("[data-card-band]").evaluate((el) => getComputedStyle(el).backgroundColor)) === bandBefore;
   check(
     "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows just above Edit and Publish (the top stays 2/2 · Finalize) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has colour 2 on the card",
     failed === 1 && shown && notSaved && where.above && where.inView && header === "2/2 · Finalize" && savedNow && gone && stillFinalize && writes.length === 0 && afterReload,
@@ -365,7 +365,7 @@ await shot("v5-finalize");
 {
   const bg = () =>
     page.evaluate(() => ({
-      band: getComputedStyle(document.querySelector("[data-preview-card] [class*=pmBand]")).backgroundColor,
+      band: getComputedStyle(document.querySelector("[data-preview-card] [data-card-band]")).backgroundColor,
       page: getComputedStyle(document.querySelector("[data-preview-card]").parentElement).backgroundColor,
     }));
   const a = await bg();
@@ -413,14 +413,14 @@ await shot("v5-finalize");
   await page.goto(APP + `/create?edit=${globalThis.stackId}`);
   await page.getByRole("button", { name: "Finalize" }).click();
   const shown = await card().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-  const band = clean(await card().locator("[class*=pmFeedBand]").innerText().catch(() => ""));
+  const band = clean(await card().locator("[data-card-band]").innerText().catch(() => ""));
   // Since V8 an edit publishes like a new Stack: ‹ Edit and Publish, no Save & exit.
   const actions = (await page.getByRole("button", { name: "Publish", exact: true }).isVisible()) && !(await page.getByRole("button", { name: "Save & exit" }).count());
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const build = await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   check(
     "V5-10. Editing a published Stack, Finalize shows the same card (🌮 7 picks) with Publish (V8), and ‹ Edit returns to Build",
-    shown && band.includes("🌮 7 picks") && actions && build,
+    shown && /🌮 ?7/.test(band) && actions && build,
     JSON.stringify({ shown, band, actions, build }),
   );
 }

@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
 import { type FlatLine, flatten, fmtCount, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
-import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
+import { useEngagement, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
@@ -51,6 +51,7 @@ export function StackBarButtons({
   commentButton,
   onPrivateShare,
   onSave,
+  compact,
 }: {
   stack: Stack;
   comments: { count: number; onOpen: () => void; open?: boolean };
@@ -60,9 +61,12 @@ export function StackBarButtons({
   onPrivateShare?: () => void;
   /** The Stack page: Save asks first (Save Stack / Choose picks, Phase 4); the feed card saves at once. */
   onSave?: () => void;
+  /** The cards' smaller row (owner, Dec 12): a count of 0 shows no number. */
+  compact?: boolean;
 }) {
   const e = useEngagement(stack);
   const a = useStackActions();
+  const count = (n: number) => (compact && !n ? null : fmtCount(n));
   return (
     <>
       <button
@@ -76,31 +80,31 @@ export function StackBarButtons({
         <span className={s.barEmoji} aria-hidden>
           💬
         </span>
-        {fmtCount(comments.count)}
+        {count(comments.count)}
       </button>
       <button type="button" className={s.barItem} data-on={e.liked || undefined} onClick={() => a.toggleLike(stack.id, e)} aria-pressed={e.liked} aria-label="Like">
         <span className={s.barGlyph} aria-hidden>
           {e.liked ? "♥" : "♡"}
         </span>
-        {fmtCount(e.likes)}
+        {count(e.likes)}
       </button>
       <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={onSave ?? (() => a.toggleSave(stack.id, e))} aria-pressed={e.saved} aria-label="Save">
         <span className={s.barSave} data-on={e.saved || undefined} aria-hidden>
           🔖
         </span>
-        {fmtCount(e.saves)}
+        {count(e.saves)}
       </button>
       <RepostButton
         stack={stack}
         className={s.barItem}
-        count={fmtCount}
+        count={count}
         glyph={() => (
           <span className={s.barRepost} aria-hidden>
             ↻
           </span>
         )}
       />
-      <ShareButton stack={stack} className={s.barShare} size={18} onPrivate={onPrivateShare} />
+      <ShareButton stack={stack} className={s.barShare} size={compact ? 15 : 18} onPrivate={onPrivateShare} />
     </>
   );
 }
@@ -182,9 +186,10 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
   );
 }
 
-/** How tall a feed card's content (title, description, picks) may be before "… See all →" (owner, Dec 10: 280 px;
- *  515 px from Dec 4). */
-export const FEED_CAP = 280;
+/** How tall a feed card's content (title, description, picks) may be (owner: 515 px from Dec 4, 280 px from Dec 10;
+ *  334 px from Dec 12, when the creator row moved into a smaller band: the 54 px saved (a 52 px band and a 48 px creator
+ *  row became a 46 px band) go to the content, so the card is as tall as before). */
+export const FEED_CAP = 334;
 /** Finalize's preview card keeps the earlier limit (owner, Dec 10: only the feed cards change). */
 const PREVIEW_CAP = 515;
 
@@ -234,25 +239,76 @@ function useLineCap(content: React.RefObject<HTMLElement | null>, cap: number, o
   return on ? cut : null;
 }
 
-/** "… See all →" at the end of the last line shown, over a fade from the line's text to the card. */
-function SeeAllTag({ cut, onClick, expanded }: { cut: { top: number; line: number }; onClick?: () => void; expanded?: boolean }) {
-  const body = (
+/** "…" at the end of the last line a card shows when there's more (owner, Dec 12: no fade, no "See all"), on the
+ *  card's colour so it reads over the end of that line. Placed by useLineCap. */
+function MoreDots({ cut }: { cut: { top: number; line: number } }) {
+  return (
+    <span className={s.moreDots} style={{ top: cut.top, height: cut.line }} aria-hidden>
+      …
+    </span>
+  );
+}
+
+/** "Show all {count} →" on the right of a card's bottom row (owner, Dec 12): the arrow points right, in red; the words
+ *  and the arrow are one target. */
+function ShowAllLabel({ count }: { count: number }) {
+  return (
     <>
-      … See all
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      Show all {count}
+      <svg className={s.showAllArrow} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>
     </>
   );
-  const style = { top: cut.top, height: cut.line };
-  return onClick ? (
-    <button type="button" className={s.seeAll} style={style} onClick={onClick} aria-expanded={expanded}>
-      {body}
-    </button>
-  ) : (
-    <span className={s.seeAll} style={style}>
-      {body}
-    </span>
+}
+
+/**
+ * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md, then the owner's changes): one white pill on the
+ * left with the creator (avatar and name, no @handle) and the picks count as "{emoji} {count}" ("N picks" for screen
+ * readers). No follow button (owner, Dec 12). `href` makes the creator open their profile; the rest of the band opens
+ * the Stack (`open`).
+ */
+export function CardBand({
+  emoji,
+  color,
+  count,
+  author,
+  href,
+  open,
+}: {
+  emoji: string;
+  color: string;
+  count: number;
+  author: { name: string; handle: string; photo?: string | null };
+  href?: string;
+  open?: Record<string, unknown>;
+}) {
+  const who = (
+    <>
+      <Avatar className={s.bandAvatar} name={author.name} photo={author.photo} />
+      <span className={s.bandName}>{author.name}</span>
+    </>
+  );
+  return (
+    <div {...open} className={s.cardBand} style={{ background: color }} data-card-band>
+      <span className={themed.pmWallShort} aria-hidden>
+        {Array(24).fill(emoji).join("")}
+      </span>
+      <span className={s.bandWho}>
+        {href ? (
+          <Link href={href} className={s.bandWhoLink} onClick={stop} onKeyDown={stop}>
+            {who}
+          </Link>
+        ) : (
+          <span className={s.bandWhoLink}>{who}</span>
+        )}
+        <span className={s.bandCount}>
+          <span aria-hidden>{emoji}</span>
+          {count}
+          <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -392,13 +448,10 @@ function useCardComments(stack: Stack) {
   return { bar, commentButton, sheet: sheetEl };
 }
 
-function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
+// (`following` is still passed by the feeds; the card has no follow button since Dec 12.)
+function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
   const open = useOpen(stack);
-  const { viewer } = useAuth();
-  const a = useStackActions();
-  const { authorHref } = a;
-  const isFollowing = useIsFollowing(stack.author.id, following);
-  const mine = viewer?.id === stack.author.id;
+  const { authorHref } = useStackActions();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -407,18 +460,15 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
 
   return (
     <article className={s.pmFeedCard}>
-      <div {...open} className={s.pmFeedBand}>
-        <ThemeBand emoji={theme.emoji} color={theme.color} count={lines.length} />
-      </div>
+      <CardBand
+        emoji={theme.emoji}
+        color={theme.color}
+        count={lines.length}
+        author={stack.author}
+        href={authorHref(stack.author)}
+        open={open}
+      />
       <div className={s.pmFeedBody}>
-        <div className={s.pmAuthorRow}>
-          <Link href={authorHref(stack.author)} className={s.pmAuthorLink}>
-            <Avatar className={s.pmAvatar} name={stack.author.name} photo={stack.author.photo} />
-            <span className={s.pmName}>{stack.author.name}</span>
-            <span className={s.pmHandle}>@{stack.author.handle}</span>
-          </Link>
-          {!mine && <FollowButton className={s.pmFollow} outline following={isFollowing} onClick={() => a.toggleFollow(stack.author, isFollowing)} />}
-        </div>
         {note}
         <div {...open} className={s.feedOpen}>
           <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
@@ -428,13 +478,18 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
               <div style={{ height: 16 }} />
               <FeedPickRows lines={lines} />
             </div>
-            {cut && <SeeAllTag cut={cut} />}
+            {cut && <MoreDots cut={cut} />}
           </div>
           <div style={{ height: 14 }} />
         </div>
       </div>
-      <div className={`${s.actions} ${s.barRow}`} onClick={stop}>
-        <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} />
+      <div className={`${s.actions} ${s.barRow} ${s.barCompact}`} onClick={stop}>
+        <div className={s.barGroup}>
+          <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact />
+        </div>
+        <Link href={stackPath(stack)} className={s.showAll}>
+          <ShowAllLabel count={lines.length} />
+        </Link>
       </div>
       {comments.sheet}
     </article>
@@ -931,17 +986,8 @@ export function FeedCardPreview({
   const OFF = "oklch(41.5% 0.035 300)";
   return (
     <article className={`${s.pmFeedCard} ${s.previewFeedCard}`} data-preview-card>
-      <div className={s.pmFeedBand}>
-        <ThemeBand emoji={emoji} color={color} count={lines.length} />
-      </div>
+      <CardBand emoji={emoji} color={color} count={lines.length} author={{ name, handle, photo }} />
       <div className={s.pmFeedBody}>
-        <div className={s.pmAuthorRow}>
-          <span className={s.pmAuthorLink}>
-            <Avatar className={s.pmAvatar} name={name} photo={photo} />
-            <span className={s.pmName}>{name}</span>
-            <span className={s.pmHandle}>@{handle}</span>
-          </span>
-        </div>
         <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : all ? "none" : undefined }}>
           <div ref={contentRef}>
             <div className={s.pmTitle}>{title}</div>
@@ -949,13 +995,8 @@ export function FeedCardPreview({
             <div style={{ height: 16 }} />
             <FeedPickRows lines={lines} />
           </div>
-          {cut && <SeeAllTag cut={cut} onClick={() => setAll(true)} expanded={false} />}
+          {cut && <MoreDots cut={cut} />}
         </div>
-        {all && (
-          <button type="button" className={s.previewSeeAll} aria-expanded onClick={() => setAll(false)}>
-            Show less<span aria-hidden>↑</span>
-          </button>
-        )}
         {/* The city at the very bottom of the Stack, after its last pick (Dec 10 handoff § 9), as on its page: shown
             whether or not the card is cut short. */}
         {city && (
@@ -966,23 +1007,40 @@ export function FeedCardPreview({
         )}
         <div style={{ height: 14 }} />
       </div>
-      {/* The feed's bar, drawn only: a draft can't be liked, saved, commented on or shared. */}
-      <div className={`${s.actions} ${s.barRow} ${s.previewActions}`} aria-hidden data-preview-actions>
-        <span className={s.barItem}>
-          <span className={s.barEmoji}>💬</span>0
-        </span>
-        <span className={s.barItem}>
-          <span className={s.barGlyph}>♡</span>0
-        </span>
-        <span className={s.barItem}>
-          <span className={s.barSave}>🔖</span>0
-        </span>
-        <span className={s.barItem}>
-          <span className={s.barRepost}>↻</span>0
-        </span>
-        <span className={s.barShare}>
-          <ShareIcon size={18} color={OFF} />
-        </span>
+      {/* The feed's bottom row, drawn only (a draft can't be liked, saved, commented on or shared; its counts are 0, so
+          no numbers); "Show all" grows this same card, "Show less" shrinks it. */}
+      <div className={`${s.actions} ${s.barRow} ${s.barCompact}`} data-preview-actions>
+        <div className={`${s.barGroup} ${s.previewActions}`} aria-hidden>
+          <span className={s.barItem}>
+            <span className={s.barEmoji}>💬</span>
+          </span>
+          <span className={s.barItem}>
+            <span className={s.barGlyph}>♡</span>
+          </span>
+          <span className={s.barItem}>
+            <span className={s.barSave}>🔖</span>
+          </span>
+          <span className={s.barItem}>
+            <span className={s.barRepost}>↻</span>
+          </span>
+          <span className={s.barShare}>
+            <ShareIcon size={15} color={OFF} />
+          </span>
+        </div>
+        {(cut || all) && (
+          <button type="button" className={s.showAll} aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? (
+              <>
+                Show less
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M6 14.5l6-6 6 6" />
+                </svg>
+              </>
+            ) : (
+              <ShowAllLabel count={lines.length} />
+            )}
+          </button>
+        )}
       </div>
     </article>
   );

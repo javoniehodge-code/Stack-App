@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
 import { CardIntro, CardPicks } from "@/components/ShareCard";
+import { CardBand } from "@/components/StackCards";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
-import { flatten, fmtCount, plural, stackTheme, timeAgo } from "@/lib/format";
+import { flatten, fmtCount, plural, stackTheme } from "@/lib/format";
 import { profilePath, stackPath } from "@/lib/links";
 import type { Stack } from "@/lib/types";
 import s from "./LinkPage.module.css";
@@ -72,20 +73,18 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         </button>
       )}
       <article className={s.card}>
-        <div className={s.band} style={{ background: theme.color }}>
-          <span className={s.bandWall} aria-hidden>
-            {wall}
-          </span>
-          <span className={s.picks}>
-            <span aria-hidden>{theme.emoji}</span>
-            {lines.length} {lines.length === 1 ? "pick" : "picks"}
-          </span>
-          {stack.published_at && <span className={s.ago}>{timeAgo(stack.published_at)}</span>}
-        </div>
+        {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count. */}
+        <CardBand
+          emoji={theme.emoji}
+          color={theme.color}
+          count={lines.length}
+          author={stack.author}
+          href={preview ? undefined : profilePath(stack.author.handle)}
+        />
         <div className={`${s.body} ${sc.text}`}>
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
               preview, which stays put. */}
-          <CardIntro stack={stack} heading authorHref={preview ? undefined : profilePath(stack.author.handle)} />
+          <CardIntro stack={stack} heading noAuthor />
           <CardPicks lines={lines} links />
         </div>
         <div className={s.activity}>

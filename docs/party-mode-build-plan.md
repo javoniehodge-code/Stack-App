@@ -144,6 +144,24 @@ Release: the bucket, its rules and the migration go to production first, after a
 
 **10a. Read the For you feed.** Show Public Stacks with the specified cards, pagination and loading/empty states. Verify pagination stays stable and visibility or block changes across accounts affect results.
 
+**10c. Cards with more room for the content (owner, Dec 12; handoff `feed-card-prompt.md` with five images).** The creator moves into the coloured band and the bottom row gets smaller, so the Stack's own content has more room. Three PRs: the feed card (with the signed-out link page and Finalize's preview), then the Stack page, then Explore's Trending cards. Fonts, colours, section headings, item numbers, tags, link text and the card shadow stay as they are; no fades or arrow buttons.
+
+- **Band** (50px; owner, Dec 12, after the handoff): one white pill with a 2px ink border on the left holding the avatar, the name (bold; no @handle) and the picks count as "{emoji} {n}" ("🎧 12"; "12 picks" for screen readers). No follow button (owner, Dec 12). The old "12 picks" pill and the creator row under the band go.
+- **Body:** the title, the description, then the first section or item, up to 334px (owner, Dec 12: 280px before; the creator row's space goes to the content; with the 50px band the card is 4px taller than before). Where the limit falls inside the text, the last line shown ends with "…" (owner: partial is fine, no big blank space; no fade, no "See all").
+- **Bottom row:** the same icons about 17% smaller, grouped on the left; a count of 0 shows no number (icons about 14px apart), and a count only adds its own width. On the right, "Show all {count} →" (13px, bold, ink; the arrow red and pointing right, owner Dec 12; the words and the arrow are one target) opens the full Stack.
+- **Link page (signed out):** the same band, and no creator row; the time since publishing in the old band goes; its own activity row stays.
+- **Finalize's preview:** the same band and no creator row; its taller limit (515px) stays; its bottom row is the new one drawn (nothing live), with "Show all {count} →" growing the card in place and "Show less ⌃" shrinking it.
+
+Checks for PR 1 (written Dec 12, before coding):
+- FC-1. A feed card's band has one white pill (2px ink border) on the left: avatar, bold name (no @handle) and "{emoji} {n}" after it; no follow button, no creator row in the body; the body starts with the title. With a long name at 320px nothing spills.
+- FC-2. (Dropped, owner Dec 12: no follow button on cards; follow from the profile or the Stack page.)
+- FC-3. A long Stack stops at 334px with "…" at the end of the last line shown; no fade, no "See all"; a short Stack shows whole with no "…".
+- FC-4. The bottom row: 💬 ♡ 🔖 ↻ and Share grouped on the left, about 17% smaller than before; with all counts 0 no numbers show and the icons sit about 14px apart; with 431 likes and 96 saves the numbers sit by their icons and the row only grows by them; "Show all {count} →" on the right opens the Stack page.
+- FC-5. The link page (signed out) has the new band and no creator row; Finalize's preview has the band, the new drawn bottom row, and "Show all" grows it in place ("Show less" shrinks it).
+- FC-6 (phone). Your own Stack and others', all-zero counts and large counts on the Home feed.
+
+**Status: PR 1 built Dec 12 (branch `feed-card-band`, no database change).** `CardBand` (the band) is shared by the feed card, the link page and Finalize's preview; `StackBarButtons compact` is the smaller row (the Stack page keeps its bar until PR 2). `cards` 22 (FC-1, FC-3, FC-4: the band, your own Stack, "…", zero and 431/96 counts, Show all; rerun after the 46px band and the 334px body), `feed-actions` 8 (FA-1, FA-3, FA-6 rewritten), `share-link-page` 16 (S-7: FC-5), `finalize-preview` 12, `settings-panels` 14, `location` 8, `finalize` 23, `stack-page` 9, `explore` 34, `share-images` 9.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

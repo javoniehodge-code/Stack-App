@@ -430,23 +430,141 @@
   --muted-66: oklch(41.5% 0.035 300);
 }
 
-/* "… See all →" at the end of the last line a feed card shows (handoff, Dec 4): pink, 14.5 px at 800, over a fade from
-   the line's text to the card. Placed and sized by useLineCap. */
-.seeAll {
+/* "…" at the end of the last line a card shows when there's more (owner, Dec 12): on the card's colour, no fade. */
+.moreDots {
   position: absolute;
   right: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 2px 6px;
+  background: oklch(99.5% 0.01 95);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  color: oklch(41.5% 0.035 300);
+}
+
+/* The cards' smaller bottom row (owner, Dec 12): the icons about 17% smaller, grouped on the left about 14px apart (a
+   count of 0 shows no number, a count only adds its width), and "Show all {count} ⌄" on the right. */
+.pmFeedCard .barRow.barCompact {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 12px;
+}
+.barGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.barCompact .barItem {
+  min-width: 0;
+  height: 44px;
+  padding: 0 4px;
+  gap: 4px;
+}
+.barCompact .barEmoji {
+  font-size: 14px;
+}
+.barCompact .barGlyph,
+.barCompact .barRepost {
+  font-size: 16px;
+}
+.barCompact .barSave {
+  font-size: 13.5px;
+}
+.barCompact .barShare {
+  min-width: 0;
+  padding: 0 4px;
+}
+.showAll {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding-left: 48px;
-  background: linear-gradient(to right, oklch(99.5% 0.01 95 / 0), oklch(99.5% 0.01 95) 48px);
-  font-size: 14.5px;
+  height: 44px;
+  /* A wider target than the words: the words and the arrow open the Stack. */
+  padding-left: 12px;
+  font-size: 13px;
   font-weight: 800;
-  color: oklch(55% 0.22 350);
+  color: oklch(19.4% 0.035 300);
+  text-decoration: none;
   white-space: nowrap;
-}
-button.seeAll {
   cursor: pointer;
+}
+
+/* Show all's arrow: red, pointing right (owner, Dec 12). */
+.showAllArrow {
+  color: var(--danger);
+}
+
+/* A card's coloured band (owner, Dec 12): the creator in a white pill on the left; "{emoji} {count}" and the round
+   follow button on the right. The theme's emoji wallpaper behind, as before. */
+.cardBand {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  height: 50px;
+  padding: 0 10px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px solid oklch(22% 0.04 300);
+  cursor: pointer;
+}
+.bandWho {
+  position: relative;
+  min-width: 0;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 11px 0 3px;
+  border-radius: 999px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+}
+.bandWhoLink {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+}
+.bandAvatar {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: oklch(22% 0.04 300);
+  color: oklch(99.5% 0.01 95);
+  font-size: 8.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bandName {
+  min-width: 0;
+  flex: 0 1 auto;
+  font-size: 13px;
+  font-weight: 800;
+  color: oklch(19.4% 0.035 300);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The picks count inside the creator's pill, after the name (owner, Dec 12). */
+.bandCount {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  color: oklch(19.4% 0.035 300);
 }
 
 /* The feed's comments sheet (handoff, Dec 4): over the feed and its bar, 58% of the screen (at least 300 px), card
@@ -1047,9 +1165,9 @@ button.seeAll {
   max-height: 518px;
   overflow: hidden;
 }
-/* The feed's cards: 280 px since Dec 10 (Finalize's preview keeps 515 px). */
+/* The feed's cards: 334 px since Dec 12 (280 px from Dec 10; Finalize's preview keeps 515 px). */
 .pmFeedCard:not(.previewFeedCard) .pmClip {
-  max-height: 283px;
+  max-height: 337px;
 }
 .pmTitle {
   font-family: Outfit, Inter, sans-serif;
@@ -1182,24 +1300,6 @@ button.seeAll {
   text-overflow: ellipsis;
 }
 
-/* "See all N picks ↓" / "Show less ↑": grows or shrinks this same card. */
-.previewSeeAll {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  height: 44px;
-  margin-top: 14px;
-  padding: 0 14px;
-  border-radius: 14px;
-  background: oklch(95% 0.03 95);
-  font-family: var(--font-outfit, inherit);
-  font-size: 15px;
-  font-weight: 800;
-  color: oklch(22% 0.04 300);
-}
-
-/* The action row, drawn only. */
 .previewActions {
   pointer-events: none;
 }

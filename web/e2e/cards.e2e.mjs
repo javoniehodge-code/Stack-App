@@ -114,80 +114,159 @@ const plainId = psql(
 const card = (pg, title) => pg.locator("article").filter({ has: pg.getByText(title, { exact: true }) });
 const follows = (who, whom) => sql(`select count(*) from public.follows where follower_id = '${who}' and followee_id = '${whom}'`) === "1";
 
-// 0. A repost in Following: B follows C, not A; C reposts A's Stack. The card is A's, so its Follow is for A.
+// 0. A repost in Following: B follows C, not A; C reposts A's Stack. The card is A's, so its band names A (not the
+// reposter); there's no follow button on cards (owner, Dec 12).
 psql(`insert into public.follows (follower_id, followee_id) values ('${uidB}', '${uidC}')`, false);
 psql(`insert into public.reposts (user_id, stack_id) values ('${uidC}', '${themedId}')`, false);
 await page.goto(APP + "/");
 await page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { name: "Following" }).click();
 const rp = page.locator("div").filter({ has: page.getByText("Cards C reposted") }).locator("article").filter({ has: page.getByText(`${W} in Mexico City`, { exact: true }) }).first();
 await rp.waitFor({ timeout: 15000 });
-const rpFollow = rp.locator("[class*=pmAuthorRow]").getByRole("button");
-const rpLabel = (await rpFollow.innerText()).trim();
+const rpWho = (await rp.locator("[data-card-band] [class*=bandName]").innerText()).trim();
 await shot(page, "repost-follow");
-await rpFollow.click();
-for (let i = 0; i < 40 && !follows(uidB, uidA); i++) await new Promise((r) => setTimeout(r, 250));
 check(
-  "0. A repost from someone B follows, of an author B doesn't follow, says Follow; tapping it follows that author (not the reposter)",
-  rpLabel === "Follow" && follows(uidB, uidA) && (await rpFollow.innerText()).trim() === "Following",
-  `label before: ${rpLabel}, B follows A: ${follows(uidB, uidA)}`,
+  "0. A repost of A's Stack by someone B follows shows A as the creator in the band (not the reposter), with no follow button",
+  rpWho === "Cards A" && (await rp.locator("[data-card-band] button").count()) === 0,
+  rpWho,
 );
-// Back to B not following A, for the checks below.
-psql(`delete from public.follows where follower_id = '${uidB}' and followee_id = '${uidA}'`, false);
 
-// 1–4. The feed card: band (no time, Dec 4), author with Follow, the picks up to the height limit, … See all.
+// 1–4 (FC-1 to FC-4, Dec 12). The feed card: the band with one pill, the creator and "{emoji} {n}"; the body from the
+// title, up to the height limit with "…"; the smaller bottom row with Show all.
 await page.goto(APP + "/");
 const fc = card(page, `${W} in Mexico City`);
 await fc.waitFor({ timeout: 15000 });
-const band = (await fc.locator("[class*=pmBand]").first().innerText()).replace(/\s+/g, " ");
-const pillRight = await fc.locator("[class*=pmBand]").first().evaluate((b) => {
-  const pill = b.querySelector("[class*=pmPicks]").getBoundingClientRect(), r = b.getBoundingClientRect();
-  return r.right - pill.right < 30 && pill.left - r.left > 100;
+const bandEl = fc.locator("[data-card-band]");
+const b1 = await bandEl.evaluate((b) => {
+  const r = b.getBoundingClientRect();
+  const who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]");
+  const cs = getComputedStyle(who);
+  const card = b.closest("article");
+  const body = card.querySelector("[class*=pmClip]");
+  const visible = (el) => {
+    const q = el.cloneNode(true);
+    q.querySelectorAll(".sr-only").forEach((x) => x.remove());
+    return q.textContent.replace(/\s+/g, " ").trim();
+  };
+  return {
+    name: who.querySelector("[class*=bandName]").textContent.trim(),
+    count: visible(count),
+    countInPill: who.contains(count) && count.getBoundingClientRect().left > who.querySelector("[class*=bandName]").getBoundingClientRect().right,
+    countSr: count.querySelector(".sr-only")?.textContent.trim(),
+    whoLeft: Math.round(who.getBoundingClientRect().left - r.left),
+    whoLook: [cs.backgroundColor, cs.borderTopWidth, cs.borderTopStyle].join("|"),
+    nameBold: getComputedStyle(who.querySelector("[class*=bandName]")).fontWeight,
+    handle: b.textContent.includes("@"),
+    buttons: b.querySelectorAll("button").length,
+    oldPill: !!card.querySelector("[class*=pmPicks]"),
+    authorRow: !!card.querySelector("[class*=pmAuthorRow]"),
+    firstIsTitle: !!body.querySelector(":scope > div > [class*=pmTitle]:first-child"),
+    time: /\d+[mhd]\b|ago|Just now/.test(b.innerText),
+  };
 });
-check("1. The feed card's band shows the theme emoji with the picks count on the right, and no time (Dec 4)", /🌮\s*7 picks/.test(band) && !/\d+[mhd]\b|ago|Just now/.test(band) && pillRight, band);
-const bandBg = await fc.locator("[class*=pmBand]").first().evaluate((el) => el.style.background);
+check(
+  "1 (FC-1). The band: one white pill on the left (2px ink border) with the avatar, the bold name (no @handle) and \"🌮 7\" after it (\"7 picks\" for screen readers); no follow button, no time, no creator row, and the body starts with the title",
+  b1.name === "Cards A" && /^🌮 ?7$/.test(b1.count) && b1.countInPill && b1.countSr === "picks" && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) &&
+    /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 && !b1.handle && b1.buttons === 0 && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
+  JSON.stringify(b1),
+);
+const bandBg = await bandEl.evaluate((el) => el.style.background);
 check("2. The band is in the chosen theme colour", /oklch\((84%|0\.84) 0\.12 40\)/.test(bandBg), bandBg);
-// The picks shown: those whose numbers are above the cut (all 7 are on the card; the rest are cut off).
-const picks = await fc.evaluate((a) => {
+// FC-3: over the limit, "…" at the end of the last line shown (no fade, no See all); under it, all 7 and no "…".
+const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 334);
+const cut3 = await fc.evaluate((a) => {
   const clip = a.querySelector("[class*=pmClip]").getBoundingClientRect();
-  return [...a.querySelectorAll("[class*=pmNum]")].filter((n) => n.getBoundingClientRect().bottom <= clip.bottom).length;
+  const dots = a.querySelector("[class*=moreDots]");
+  return {
+    picks: [...a.querySelectorAll("[class*=pmNum]")].filter((n) => n.getBoundingClientRect().bottom <= clip.bottom).length,
+    dots: dots ? dots.textContent.trim() : null,
+    dotsBg: dots ? getComputedStyle(dots).backgroundImage : null,
+    seeAll: /See all/.test(a.innerText),
+  };
 });
-// Whether it's cut depends on the card's height (280 px since Dec 10): over it, some picks and … See all; under
-// it, all 7 and no See all.
-const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 280);
-const see3 = await fc.getByText("… See all").isVisible();
-check("3. It shows the picks that fit within the height limit, with … See all only when it cuts some off (Dec 4: not 5 picks)", tall ? picks > 0 && picks < 7 && see3 : picks === 7 && !see3, `${picks} picks, ${tall ? "over" : "under"} the limit, See all ${see3}`);
+check(
+  "3 (FC-3). Over the 334px limit (280 until Dec 12: the creator row's space goes to the content) the card shows the picks that fit and \"…\" at the end of the last line shown (no fade, no See all); under it, all 7 and no \"…\"",
+  !cut3.seeAll && (tall ? cut3.picks > 0 && cut3.picks < 7 && cut3.dots === "…" && cut3.dotsBg === "none" : cut3.picks === 7 && cut3.dots === null),
+  JSON.stringify({ tall, ...cut3 }),
+);
 await shot(page, "feed-card");
-const followStyle = await fc.locator("[class*=pmAuthorRow]").getByRole("button", { name: "Follow" }).evaluate((el) => {
-  const c = getComputedStyle(el);
-  return { bg: c.backgroundColor, color: c.color, border: c.borderTopColor };
-});
-check(
-  "3b. Follow is an outline: white inside, pink text and border (agreed Nov 27)",
-  /oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\)/.test(followStyle.bg) && followStyle.color === followStyle.border && !/oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\)/.test(followStyle.color),
-  JSON.stringify(followStyle),
-);
-const bar = await fc.locator("[class*=actions]").first().evaluate((el) => {
-  const c = getComputedStyle(el);
-  const kids = [...el.children].map((k) => Math.round(k.getBoundingClientRect().height));
-  return { h: Math.round(el.getBoundingClientRect().height), padTop: c.paddingTop, font: getComputedStyle(el.children[1]).fontSize, kids };
-});
-check(
-  "3c. The bar is the design's (handoff, Dec 4): 52 px tall, no extra space above, 13 px counts, 44 px buttons (five: 💬 ♡ 🔖 ↻ Share)",
-  bar.h === 52 && bar.padTop === "0px" && bar.font === "13px" && bar.kids.length === 5 && bar.kids.every((k) => k === 44),
-  JSON.stringify(bar),
-);
-await fc.getByRole("button", { name: "Follow" }).first().click();
-await page.waitForFunction(() => true);
-for (let i = 0; i < 40 && !follows(uidB, uidA); i++) await new Promise((r) => setTimeout(r, 250));
+// FC-4: the bottom row with every count at 0 (C's repost from 0 is taken back first).
+psql(`delete from public.reposts where stack_id = '${themedId}'`, false);
+psql(`update public.stacks set reposts_count = 0, likes_count = 0, saves_count = 0 where id = '${themedId}'`, false);
 await page.reload();
 await card(page, `${W} in Mexico City`).waitFor();
+const barLook = (loc) =>
+  loc.locator("[class*=barCompact]").evaluate((row) => {
+    const r = row.getBoundingClientRect();
+    const group = row.querySelector("[class*=barGroup]");
+    const icons = [...group.querySelectorAll("[class*=barEmoji], [class*=barGlyph], [class*=barSave], [class*=barRepost], svg")].map((x) => x.getBoundingClientRect());
+    const show = row.querySelector("[class*=showAll]");
+    return {
+      h: Math.round(r.height),
+      text: (group.innerText.match(/\d+/g) ?? []).join(" "),
+      buttons: group.querySelectorAll("button").length,
+      groupW: Math.round(group.getBoundingClientRect().width),
+      gaps: icons.slice(1).map((x, i) => Math.round(x.left - icons[i].right)),
+      sizes: [...group.querySelectorAll("[class*=barGlyph], [class*=barEmoji]")].map((x) => getComputedStyle(x).fontSize),
+      show: show.innerText.replace(/\s+/g, " ").trim(),
+      showLook: `${getComputedStyle(show).fontSize}/${getComputedStyle(show).fontWeight}`,
+      showRight: Math.round(r.right - show.getBoundingClientRect().right),
+      groupLeft: Math.round(group.getBoundingClientRect().left - r.left),
+    };
+  });
+const z = await barLook(card(page, `${W} in Mexico City`));
+// Large counts: 431 likes and 96 saves.
+psql(`update public.stacks set likes_count = 431, saves_count = 96 where id = '${themedId}'`, false);
+await page.reload();
+await card(page, `${W} in Mexico City`).waitFor();
+const big = await barLook(card(page, `${W} in Mexico City`));
+const numsW = await card(page, `${W} in Mexico City`).evaluate((a) => {
+  const range = document.createRange();
+  let w = 0;
+  for (const b of a.querySelectorAll("[class*=barGroup] button")) for (const n of b.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { range.selectNodeContents(n); w += range.getBoundingClientRect().width; }
+  return Math.round(w);
+});
+await shot(page, "feed-card-counts");
 check(
-  "4. Follow on a feed card follows the author, and after a reload the card says Following",
-  await card(page, `${W} in Mexico City`).getByRole("button", { name: "Following" }).first().isVisible(),
+  "3c (FC-4). The bottom row: 💬 ♡ 🔖 ↻ Share grouped on the left, smaller (16px glyphs, were 19), no numbers at 0 with the icons about 14px apart; with 431 likes and 96 saves the numbers sit by their icons and the row grows only by them; \"Show all 7 →\" (13px, bold) on the right",
+  z.h === 52 && z.buttons >= 4 && z.text === "" && z.gaps.every((g) => g >= 8 && g <= 20) && z.sizes.includes("16px") && z.groupLeft <= 16 &&
+    big.text === "431 96" && big.groupW - z.groupW <= numsW + 12 && big.groupW < 260 &&
+    z.show === "Show all 7" && /^13px\/(800|700)$/.test(z.showLook) && z.showRight <= 18,
+  JSON.stringify({ z, big, numsW }),
 );
+const before = page.url();
+const arrow = await card(page, `${W} in Mexico City`).getByRole("link", { name: /^Show all 7/ }).evaluate((l) => {
+  const svg = l.querySelector("svg");
+  const probe = document.createElement("span");
+  probe.style.color = "var(--danger)";
+  l.appendChild(probe);
+  const red = getComputedStyle(probe).color;
+  probe.remove();
+  return { color: getComputedStyle(svg).color, red, d: svg.querySelector("path").getAttribute("d") };
+});
+// Tapping the arrow itself (not only the words) opens the Stack.
+await card(page, `${W} in Mexico City`).getByRole("link", { name: /^Show all 7/ }).locator("svg").click();
+await page.waitForURL((u) => u.href !== before, { timeout: 10000 }).catch(() => {});
+const showAllOpens = new URL(page.url()).pathname.startsWith(`/${handleA}/`) || new URL(page.url()).pathname.startsWith(`/s/`);
+check("3d (FC-4). Show all's arrow is red and points right; tapping the arrow opens the Stack page", showAllOpens && arrow.color === arrow.red && arrow.d === "M5 12h14M13 6l6 6-6 6", JSON.stringify({ url: page.url(), arrow }));
+// B follows A from here on (Following needs A's Stacks; cards have no follow button since Dec 12).
+psql(`insert into public.follows (follower_id, followee_id) values ('${uidB}', '${uidA}') on conflict do nothing`, false);
+await page.goto(APP + "/");
+await card(page, `${W} in Mexico City`).waitFor();
 const old = card(page, `Books ${RUN} to read`);
-const oldBand = (await old.locator("[class*=pmBand]").first().innerText()).replace(/\s+/g, " ");
-check("5. A Stack published before themes gets the theme its title suggests, with 2 picks", /2 picks/.test(oldBand) && !/🌮/.test(oldBand), oldBand);
+const oldBand = (await old.locator("[data-card-band] [class*=bandCount]").innerText()).replace(/\s+/g, " ");
+check("5. A Stack published before themes gets the theme its title suggests, with 2 picks", /^\S+ ?2 picks$/.test(oldBand) && !/🌮/.test(oldBand), oldBand);
+// FC-2: your own Stack has no follow button.
+const mineTitle = `Mine ${RUN} picks`;
+psql(
+  `insert into public.stacks (author_id, title, sections, status, published_at, line_count, visibility)
+   values ('${uidB}', '${mineTitle}', '[{"label":null,"lines":[${["One", "Two"].map(line).join(",")}]}]', 'published', now(), 2, 'public')`,
+  false,
+);
+await page.goto(APP + "/");
+const mineCard = card(page, mineTitle);
+await mineCard.waitFor({ timeout: 15000 });
+check("5b. Your own Stack's band names you, with no button", (await mineCard.locator("[data-card-band] button").count()) === 0 && (await mineCard.locator("[data-card-band]").innerText()).includes("Cards B"));
+await shot(page, "feed-card-mine");
 
 // 6–7. Explore: Trending band with the picks count (no category since Dec 6); Recently added with the theme square and "Name · N picks".
 await page.goto(APP + "/explore");
@@ -210,7 +289,7 @@ if (await trendT.count()) check("6b. The themed Stack's Trending band shows no c
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc = card(page, `${W} in Mexico City`);
 await sc.waitFor({ timeout: 10000 });
-check("8. A search result is a feed card with the band, Following and the same height limit", /🌮\s*7 picks/.test(await sc.innerText()) && (await sc.getByText("… See all").isVisible()) === tall && (await sc.getByRole("button", { name: "Following" }).first().isVisible()));
+check("8. A search result is a feed card with the band and the same height limit", /🌮\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band] button").count()) === 0);
 await shot(page, "search");
 
 // 8b. Search results load their comments: C's comment shows when the discussion opens, and B can reply to it.
@@ -380,7 +459,7 @@ await page.goto(APP + "/");
 await loadPastFirstPage();
 let newEmoji = false;
 for (let i = 0; i < 40 && !newEmoji; i++) {
-  newEmoji = /🎨\s*3 picks/.test((await mine.locator("[class*=pmBand]").first().innerText().catch(() => "")).replace(/\s+/g, " "));
+  newEmoji = /🎨\s*3/.test((await mine.locator("[data-card-band] [class*=bandCount]").innerText().catch(() => "")).replace(/\s+/g, " "));
   if (!newEmoji) await page.waitForTimeout(250);
 }
 const after14 = { feed: (await page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { selected: true }).innerText()).trim(), cards: await feedCards.count(), at: (await titlesNow()).indexOf(`Long feed ${RUN} 14`) };

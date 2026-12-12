@@ -7,8 +7,7 @@
   overflow: hidden;
 }
 
-.wall,
-.bandWall {
+.wall {
   position: absolute;
   inset: -10px;
   word-break: break-all;
@@ -55,51 +54,6 @@
   border-radius: 26px;
   box-shadow: 5px 5px 0 var(--pm-ink);
   overflow: hidden;
-}
-
-.band {
-  position: relative;
-  height: 52px;
-  padding: 0 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 2px solid var(--pm-ink);
-  overflow: hidden;
-}
-
-.bandWall {
-  opacity: 0.18;
-  font-size: 22px;
-  line-height: 38px;
-  letter-spacing: 18px;
-}
-
-.picks {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: oklch(100% 0 0 / 0.88);
-  border: 2px solid var(--pm-ink);
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--pm-ink);
-}
-
-.ago {
-  position: relative;
-  font-size: 12px;
-  font-weight: 700;
-  color: oklch(30% 0.04 300);
-  white-space: nowrap;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: oklch(100% 0 0 / 0.7);
 }
 
 .body {
