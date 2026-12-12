@@ -167,7 +167,7 @@ Checks for PR 2, the Stack page (written Dec 12, before coding):
 - SP-2. On someone else's Stack a small round button sits on the far right of the band (owner, Dec 12): not following, a pink "+" (ink border, small hard shadow; "Follow {name}"); tapping it follows (saved) and it shows a dark "✓" with no shadow ("Unfollow {name}"), still after a reload; tapping the "✓" unfollows. Not on your own Stack.
 - SP-1b. The band's top corners are rounded with the card's (22px, inside its 2px border); nothing square pokes out.
 - SP-3. The bar under the Stack is the cards' smaller row, grouped on the left (a count of 0 shows no number), with nothing on the right; Select mode's bar is unchanged; the date and category line stays after the last pick.
-- SP-4 (phone). Your own Stack, one you follow and one you don't; the bar while scrolling.
+- SP-4 (phone). Your own Stack, one you follow and one you don't; the bar while scrolling. **Passed (owner, Dec 12); reviewed at f182b64.**
 
 **Status: PR 2 built Dec 12 (branch `stack-page-band`, no database change).** `ThemedStack` takes the band (`CardBand`, with `follow` for the Stack page's "+"); the creator row and its styles are gone. New `stack-page-band.e2e.mjs` 5/5 (SP-1, SP-1b, SP-2 with follow and unfollow, SP-3, no page errors), fails on the earlier code. Updated: `picks` 7d (the + on the band), `feed-actions` FA-5 (the page's bar), `finalize` 8b (the count in the pill), `stack-page` SP-9 (the 4-pick Stack now fits the screen). Passing: `stack-page` 9, `picks` 43, `feed-actions` 8, `finalize` 23, `published` 9, `back` 16, `links` 10, `buckets-page` 14, `buckets-add` 26, `nav-float` 5, `profile-visitor` 9, `edit-publish` 14, `share-update` 4, `tags-panel` 7, `location` 8.
 
