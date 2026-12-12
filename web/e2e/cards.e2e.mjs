@@ -162,15 +162,15 @@ const b1 = await bandEl.evaluate((b) => {
   };
 });
 check(
-  "1 (FC-1). The band: the creator pill on the left (avatar, bold name, @handle; white, 2px ink border), then \"🌮 7\" and the 34px follow button on the right; no N picks pill, no time, no creator row, and the body starts with the title",
+  "1 (FC-1). The band: the creator pill on the left (avatar, bold name, @handle; white, 2px ink border), then \"🌮 7\" and the 28px follow button on the right; no N picks pill, no time, no creator row, and the body starts with the title",
   b1.who === `CA Cards A @${handleA}` && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) && /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 &&
-    /^🌮 ?7 picks$/.test(b1.count) && b1.countSr === "picks" && b1.rightOrder && b1.followSize === "34x34" && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
+    /^🌮 ?7 picks$/.test(b1.count) && b1.countSr === "picks" && b1.rightOrder && b1.followSize === "28x28" && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
   JSON.stringify(b1),
 );
 const bandBg = await bandEl.evaluate((el) => el.style.background);
 check("2. The band is in the chosen theme colour", /oklch\((84%|0\.84) 0\.12 40\)/.test(bandBg), bandBg);
 // FC-3: over the limit, "…" at the end of the last line shown (no fade, no See all); under it, all 7 and no "…".
-const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 280);
+const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 334);
 const cut3 = await fc.evaluate((a) => {
   const clip = a.querySelector("[class*=pmClip]").getBoundingClientRect();
   const dots = a.querySelector("[class*=moreDots]");
@@ -182,7 +182,7 @@ const cut3 = await fc.evaluate((a) => {
   };
 });
 check(
-  "3 (FC-3). Over the 280px limit the card shows the picks that fit and \"…\" at the end of the last line shown (no fade, no See all); under it, all 7 and no \"…\"",
+  "3 (FC-3). Over the 334px limit (280 until Dec 12: the creator row's space goes to the content) the card shows the picks that fit and \"…\" at the end of the last line shown (no fade, no See all); under it, all 7 and no \"…\"",
   !cut3.seeAll && (tall ? cut3.picks > 0 && cut3.picks < 7 && cut3.dots === "…" && cut3.dotsBg === "none" : cut3.picks === 7 && cut3.dots === null),
   JSON.stringify({ tall, ...cut3 }),
 );

@@ -186,9 +186,10 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
   );
 }
 
-/** How tall a feed card's content (title, description, picks) may be before "… See all →" (owner, Dec 10: 280 px;
- *  515 px from Dec 4). */
-export const FEED_CAP = 280;
+/** How tall a feed card's content (title, description, picks) may be (owner: 515 px from Dec 4, 280 px from Dec 10;
+ *  334 px from Dec 12, when the creator row moved into a smaller band: the 54 px saved (a 52 px band and a 48 px creator
+ *  row became a 46 px band) go to the content, so the card is as tall as before). */
+export const FEED_CAP = 334;
 /** Finalize's preview card keeps the earlier limit (owner, Dec 10: only the feed cards change). */
 const PREVIEW_CAP = 515;
 
@@ -320,11 +321,11 @@ export function CardBand({
           onKeyDown={stop}
         >
           {follow.following ? (
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
           ) : (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" aria-hidden>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" aria-hidden>
               <path d="M12 4.5v15M4.5 12h15" />
             </svg>
           )}
