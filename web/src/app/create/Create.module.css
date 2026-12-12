@@ -506,6 +506,21 @@
   color: var(--warn);
 }
 
+/* The open pick's Duplicate, at its bottom left, opposite Done (owner, Dec 12). */
+.dupBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 4px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.dupBtn[aria-disabled] {
+  opacity: 0.35;
+}
 .lineDone {
   height: 34px;
   padding: 0 4px;

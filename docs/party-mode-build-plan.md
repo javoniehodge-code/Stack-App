@@ -466,6 +466,14 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
 
 **No grip on the open pick (owner, Dec 11; branch `editor-no-grip`, no database change).** The six dots and the open pick's hold-to-move are gone (they didn't work well; Reorder and holding a closed pick do the job); the card's top padding is 12px instead of 18px. `sections` SD-6 rewritten (no grip; holding the open pick's white space moves nothing) and fails on the earlier code; `sections` 8, `reorder` 13, `list-reorder` 5, `heading-hold` 3, `build-typing` 16, `picks` 42, `undo-redo` 13, `editor-toolbar` 9.
 
+### Editor additions, Dec 12 (owner)
+
+**C · Duplicate an item.** The open pick has "⧉ Duplicate" at its bottom left, opposite Done. It copies the pick (heading, subheading, links, tags, format) into a new pick right below it, with a new id, opened with the caret at the end of its heading; the heading is the same, nothing added. At the item limit it's faded and says "N of N items · remove one to add another", adding nothing. One Undo removes the copy.
+- DU-1. On an open pick with a subheading, 2 links and 2 tags, Duplicate adds a pick right below it with the same heading, subheading, links, tags and format and a new id; the copy is open with the caret at the end of its heading; it saves.
+- DU-2. One Undo removes the copy (the original is untouched); Redo brings it back.
+- DU-3. At the item limit Duplicate is faded (aria-disabled), says the limit message, and adds nothing.
+- DU-4 (phone). Duplicate is easy to hit at 375 px, opposite Done, and the counters still fit between them.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.
