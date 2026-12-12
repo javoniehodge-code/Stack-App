@@ -142,6 +142,8 @@ export function measureShareCard(root: HTMLElement): Measure {
     }
     const text = n.textContent ?? "";
     if (!text.trim()) continue;
+    // Text only for screen readers (My rating's "My rating: N out of 5") isn't drawn.
+    if (n.parentElement?.closest(".sr-only")) continue;
     const cs = getComputedStyle(n.parentElement!);
     const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     // A box that hides its overflow (the author's name): only what shows inside it is drawn, and where the browser

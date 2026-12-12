@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { linkDomain, richParts, tagInfo, type FlatLine } from "@/lib/format";
+import { TagLabel } from "@/components/TagLabel";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
 import sc from "./ShareCard.module.css";
@@ -88,8 +89,7 @@ export function CardPicks({ lines, links }: { lines: FlatLine[]; links?: boolean
                   <div className={sc.mTags}>
                     {sortTags(l.tags).map((tag) => (
                       <span key={tag} data-pill className={sc.mTag} data-group={tagInfo(tag).group || "own"}>
-                        {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
-                        {tagInfo(tag).name}
+                        <TagLabel tag={tag} />
                       </span>
                     ))}
                   </div>

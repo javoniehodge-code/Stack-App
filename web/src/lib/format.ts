@@ -226,13 +226,13 @@ export type PickerTag = [name: string, emoji: string];
  * (emoji then words, as on the published pick), the same for every Stack. `group` is the screen's colour; `title` is
  * for screen readers only. The prices ($ · $$ · $$$, one at a time) share a cell, with Free and Cash only.
  */
-export const TAG_SCREENS: { key: string; title: string; group: string; rows: (PickerTag | "price")[][] }[] = [
+export const TAG_SCREENS: { key: string; title: string; group: string; rows: (PickerTag | "price" | "rating")[][] }[] = [
   {
     key: "s1",
     title: "What to know before you go",
     group: "highlight",
     rows: [
-      [["Must do", "⭐"], ["Hidden gem", "💎"], ["Worth a detour", "📍"]],
+      [["Must do", "⭐"], ["Hidden gem", "💎"], "rating"],
       ["price", ["Free", "🆓"], ["Cash only", "💵"]],
       [["Solo-friendly", "🧍"], ["Kid-friendly", "👶"], ["Date night", "💑"]],
       [["For groups", "👥"], ["Go early", "⏰"], ["Expect a line", "⌛"]],
@@ -286,8 +286,25 @@ export const TAG_SCREENS: { key: string; title: string; group: string; rows: (Pi
 ];
 /** The prices: one per pick, sharing a cell on the first screen, in the old green. */
 export const PRICE_TAGS = ["$", "$$", "$$$"];
+/**
+ * My rating (owner, Dec 12; replaces Worth a detour): the author's own rating, whole stars out of 5, saved as the tag
+ * "★N/5". It's one of a pick's 3 tags, and shows as "my ★★★☆☆" (their view, not a public score).
+ */
+export const RATING_TAGS = [1, 2, 3, 4, 5].map((n) => ratingTag(n));
+export function ratingTag(n: number) {
+  return `★${n}/5`;
+}
+/** A tag's rating (1 to 5) when it's My rating, else null. */
+export const ratingOf = (t: string): number | null => {
+  const m = /^★\s*([1-5])\s*\/\s*5$/.exec(t.trim());
+  return m ? Number(m[1]) : null;
+};
 /** Every tag in picker order (screen by screen, row by row): the order a pick's tags are shown in. */
-export const TAG_ORDER: string[] = TAG_SCREENS.flatMap((sc) => sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : [c[0]]))));
+export const TAG_ORDER: string[] = [
+  // My rating first (owner, Dec 12): a feed card shows a pick's first tag.
+  ...RATING_TAGS,
+  ...TAG_SCREENS.flatMap((sc) => sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : c === "rating" ? [] : [c[0]])))),
+];
 /**
  * Old tags with a new name (shown under it, and saved under it next time the pick is saved). Maps, not objects: a
  * pick's tags are any saved text, and "constructor" or "__proto__" must not find something on Object.prototype.
@@ -297,7 +314,7 @@ const TAG_RENAMES = new Map<string, string>([["must-do", "Must do"], ["groups", 
  * Old tags no longer offered: they keep showing, with their emoji, on picks that have them. Veg options stays itself
  * (vegetarian options isn't the same as Vegan-friendly).
  */
-const OLD_TAGS = new Map<string, PickerTag>([["new", ["New", "🆕"]], ["walk-in", ["Walk-in", "🚶"]], ["veg options", ["Veg options", "🥗"]]]);
+const OLD_TAGS = new Map<string, PickerTag>([["new", ["New", "🆕"]], ["walk-in", ["Walk-in", "🚶"]], ["veg options", ["Veg options", "🥗"]], ["worth a detour", ["Worth a detour", "📍"]]]);
 
 // The Finalize step (spec, Flow 1 step 4). The database checks the same lists (migration 20261130000000_finalize).
 /** The 12 theme emoji. */
@@ -395,7 +412,9 @@ export const stackTheme = (st: { title: string; theme_emoji?: string | null; the
 });
 
 const TAG_INFO = new Map<string, { group: string; emoji: string; name: string }>([
-  ...TAG_SCREENS.flatMap((sc) => sc.rows.flat().flatMap((c) => (c === "price" ? [] : [[c[0].toLowerCase(), { group: sc.group, emoji: c[1], name: c[0] }] as const]))),
+  ...TAG_SCREENS.flatMap((sc) => sc.rows.flat().flatMap((c) => (c === "price" || c === "rating" ? [] : [[c[0].toLowerCase(), { group: sc.group, emoji: c[1], name: c[0] }] as const]))),
+  // My rating: a neutral pill (no group), its name the canonical "★N/5".
+  ...RATING_TAGS.map((t) => [t.toLowerCase(), { group: "", emoji: "", name: t }] as const),
   ...PRICE_TAGS.map((p) => [p.toLowerCase(), { group: "price", emoji: "", name: p }] as const),
 ]);
 /**
@@ -403,6 +422,8 @@ const TAG_INFO = new Map<string, { group: string; emoji: string; name: string }>
  * own spelling, an old one its new name (Must-do → Must do), an old one no longer offered its old emoji.
  */
 export const tagInfo = (t: string) => {
+  const stars = ratingOf(t);
+  if (stars) return TAG_INFO.get(ratingTag(stars).toLowerCase())!;
   const k = t.trim().toLowerCase();
   const name = TAG_RENAMES.get(k)?.toLowerCase() ?? k;
   const old = OLD_TAGS.get(k);

@@ -6,6 +6,7 @@ import { TAG_ORDER, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
 import { usePageColor } from "@/lib/usePageColor";
 import { OverlayHostProvider } from "./OverlayHost";
+import { TagLabel } from "./TagLabel";
 import t from "./ThemedStack.module.css";
 
 /** A section of picks: its heading (null or "" for none) and its lines. */
@@ -16,10 +17,6 @@ export type ThemedSection = { key: string; label: string | null; lines: ViewLine
 const ORDER = new Map(TAG_ORDER.map((name, i) => [name.toLowerCase(), i]));
 const rank = (tag: string) => ORDER.get(tagInfo(tag).name.toLowerCase()) ?? 1e6;
 export const sortTags = (tags: string[]) => [...tags].sort((a, b) => rank(a) - rank(b));
-const tagText = (tag: string) => {
-  const info = tagInfo(tag);
-  return `${info.emoji ? `${info.emoji} ` : ""}${info.name}`;
-};
 
 /**
  * A Stack in its theme, as in the design: the theme colour with its emoji wallpaper behind everything, a top row,
@@ -162,7 +159,7 @@ export function ThemedStack({
                         <div className={t.pmTags}>
                           {sortTags(ln.tags).map((tag) => (
                             <span key={tag} className={t.pmTag} data-group={tagInfo(tag).group || "own"}>
-                              {tagText(tag)}
+                              <TagLabel tag={tag} />
                             </span>
                           ))}
                         </div>

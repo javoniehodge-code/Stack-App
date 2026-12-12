@@ -2487,6 +2487,28 @@ button.tagChip {
   white-space: nowrap;
   overflow: hidden;
 }
+/* My rating's stars (owner, Dec 12): a full-width row under its row, five big stars, the chosen ones yellow. */
+.tagStars {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 0 4px;
+}
+.pm .tagsPanel .tagStar {
+  width: 44px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  line-height: 1;
+  color: oklch(70% 0.01 95);
+  border-radius: 10px;
+}
+.pm .tagsPanel .tagStar[data-on] {
+  color: oklch(80% 0.16 85);
+}
 /* The prices share one cell: three green pills, as before. */
 .tagPriceCell {
   display: flex;

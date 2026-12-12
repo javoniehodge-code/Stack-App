@@ -466,6 +466,17 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
 
 **No grip on the open pick (owner, Dec 11; branch `editor-no-grip`, no database change).** The six dots and the open pick's hold-to-move are gone (they didn't work well; Reorder and holding a closed pick do the job); the card's top padding is 12px instead of 18px. `sections` SD-6 rewritten (no grip; holding the open pick's white space moves nothing) and fails on the earlier code; `sections` 8, `reorder` 13, `list-reorder` 5, `heading-hold` 3, `build-typing` 16, `picks` 42, `undo-redo` 13, `editor-toolbar` 9.
 
+### Editor additions, Dec 12 (owner)
+
+**D · My rating (replaces Worth a detour).** The author's own rating out of 5, clearly their view, not a public score. In the picker, "⭐ My rating" takes Worth a detour's cell on screen 1; tapping it shows a row of 5 big stars below that row; tapping the 3rd star rates 3/5, tapping the current number again removes it, tapping another number changes it. Whole stars only. It counts as one of the 3 tags. It's saved as the tag `★N/5`. On a pick (editor, Stack page, feed card, share image) the pill is neutral cream with a small "my" then the stars, filled ones yellow and empty ones outlined grey, no number, no count; screen readers hear "My rating: N out of 5" (first person like the pill, as the author's name isn't on every surface). It sorts first among a pick's tags, so a feed card (which shows one tag) shows it. It's left out of the share caption's hashtags. Picks already tagged Worth a detour keep showing 📍 Worth a detour; it can't be chosen any more.
+- MR-1. Screen 1's first row is Must do · Hidden gem · ⭐ My rating; tapping My rating shows 5 stars (each at least 36 px) under that row; the 3rd star saves `★3/5` and the cell is on; tapping the 5th makes it `★5/5`; tapping the 5th again removes it.
+- MR-2. It counts toward the 3 tags: with 3 other tags, My rating is faded and does nothing; with a rating and 2 tags, the rest are faded.
+- MR-3. Published, the pick's first tag is a cream pill reading "my" and ★★★☆☆ (3 yellow, 2 grey) with screen reader text "My rating: 3 out of 5"; the feed card shows it as its one tag; the share image shows it; the caption has no hashtag for it.
+- MR-4. A pick saved with Worth a detour still shows 📍 Worth a detour in the editor and on the Stack page; Worth a detour isn't in the picker.
+- MR-5 (phone). The stars are easy to tap at 375 px and the pill reads clearly on the feed.
+
+  **Status: D built Dec 12 (branch `editor-my-rating`, no database change; tags stay free text).** One `TagLabel` draws a tag the same in the editor, on the Stack page, the feed card and the share image (the canvas skips screen-reader-only text). New `my-rating.e2e.mjs` 5/5 (MR-1 to MR-4, no page errors), fails on the earlier code; `tags-panel` 7, `picks` 42, `stack-page` 9, `cards` 21, `share-images` 9, `share-link-page` 16, `duplicate` 12, `feed-actions` 8, `finalize-preview` 12.
+
 ## Phase 5 · Conversation, sharing and account controls
 
 **18. Read Inbox activity.** Show the spec’s implemented event types, unread counts, filters and Mark all read. Connect real events from earlier slices. As new features land, add their event at the point the action succeeds. Test recipient-only access, deduplication, self-notification exclusions and links to content no longer visible.

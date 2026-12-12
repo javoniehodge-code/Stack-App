@@ -10,6 +10,7 @@ import { FeedCardPreview } from "@/components/StackCards";
 import { sortTags } from "@/components/ThemedStack";
 import { DRAFT_VERSION, type DraftStep, type EditorStep, editorStep } from "@/lib/drafts";
 import { TagChips } from "@/components/StackView";
+import { TagLabel } from "@/components/TagLabel";
 import {
   firstTextLink,
   linkDomain,
@@ -39,6 +40,8 @@ import {
   MAX_TITLE,
   PRICE_TAGS,
   TAG_SCREENS,
+  ratingOf,
+  ratingTag,
 } from "@/lib/format";
 import { PROFILE_STALE } from "@/lib/navFlags";
 import { createClient } from "@/lib/supabase/client";
@@ -777,6 +780,8 @@ export default function CreateScreen({
   }, [listMenu]);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
+  // The picker's row of stars for My rating, shown under its row while open (owner, Dec 12).
+  const [ratingOpen, setRatingOpen] = useState(false);
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
@@ -1993,6 +1998,7 @@ export default function CreateScreen({
   /** Opens the tags tray for a pick. */
   function openTags(lineId: string) {
     setTagPage(0);
+    setRatingOpen(false);
     setTagFor(lineId);
   }
 
@@ -2011,6 +2017,20 @@ export default function CreateScreen({
     if (!price && l.tags.length >= MAX_TAGS) return;
     // Kept in picker order (owner, Dec 11): the feed shows the first.
     mapLine(l.id, (x) => ({ ...x, tags: sortTags(price ? x.tags.map((y) => (y === price ? t : y)) : [...x.tags, t]) }));
+  }
+
+  /**
+   * My rating (owner, Dec 12): `n` stars out of 5 on the picker's pick. Tapping the current number removes it; another
+   * number replaces it. It's one of the 3 tags, so a pick with 3 others can't get one.
+   */
+  function setRating(n: number) {
+    const id = tagFor;
+    const l = id && work.sections.flatMap((sec) => sec.lines).find((x) => x.id === id);
+    if (!l) return;
+    const cur = l.tags.find((x) => ratingOf(x));
+    if (cur && ratingOf(cur) === n) return mapLine(l.id, (x) => ({ ...x, tags: x.tags.filter((y) => y !== cur) }));
+    if (!cur && l.tags.length >= MAX_TAGS) return;
+    mapLine(l.id, (x) => ({ ...x, tags: sortTags([...x.tags.filter((y) => !ratingOf(y)), ratingTag(n)]) }));
   }
 
   /** Enter in the description: on to the selected pick, or the first one; with none, a new numbered pick. */
@@ -2609,6 +2629,56 @@ export default function CreateScreen({
     const full = l.tags.length >= MAX_TAGS;
     const has = (t: string) => l.tags.some((x) => tagInfo(x).name.toLowerCase() === t.toLowerCase());
     const price = l.tags.find((x) => PRICE_TAGS.includes(x));
+    const rated = l.tags.map((x) => ratingOf(x)).find((n) => n) ?? 0;
+    // My rating's cell: "⭐ My rating", or the rating itself once set; it opens the row of stars under its row.
+    const ratingCell = (group: string) => {
+      const off = !rated && full;
+      return (
+        <button
+          key="rating"
+          className={`${s.tagOption} ${s.tagCell}`}
+          data-group={group}
+          data-on={rated > 0 || undefined}
+          role="menuitem"
+          aria-label={rated ? `My rating: ${rated} out of 5` : "My rating"}
+          aria-expanded={ratingOpen}
+          aria-disabled={off || undefined}
+          onMouseDown={keep}
+          onClick={() => !off && setRatingOpen((o) => !o)}
+        >
+          {rated ? (
+            <span className={s.tagCellName}>
+              <TagLabel tag={ratingTag(rated)} />
+            </span>
+          ) : (
+            <>
+              <span className={s.tagCellEmoji} aria-hidden>
+                ⭐
+              </span>
+              <span className={s.tagCellName}>My rating</span>
+            </>
+          )}
+        </button>
+      );
+    };
+    const starRow = (
+      <div key="stars" className={s.tagStars} role="group" aria-label="My rating, out of 5">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            className={s.tagStar}
+            data-on={n <= rated || undefined}
+            role="menuitemradio"
+            aria-checked={n === rated}
+            aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+            onMouseDown={keep}
+            onClick={() => setRating(n)}
+          >
+            {n <= rated ? "★" : "☆"}
+          </button>
+        ))}
+      </div>
+    );
     const cell = (t: string, emoji: string, group: string, isPrice = false) => {
       const on = has(t);
       // A price can swap for another price even at 3 tags.
@@ -2661,8 +2731,8 @@ export default function CreateScreen({
           <div className={s.tagsPreview}>
             {l.tags.length ? (
               l.tags.map((t) => (
-                <button key={t} className={s.tagChip} data-group={tagInfo(t).group || "own"} data-on onMouseDown={keep} onClick={() => toggleTag(t)} aria-label={`Remove tag ${tagInfo(t).name}`}>
-                  {`${tagInfo(t).emoji ? `${tagInfo(t).emoji} ` : ""}${tagInfo(t).name}`}
+                <button key={t} className={s.tagChip} data-group={tagInfo(t).group || "own"} data-on onMouseDown={keep} onClick={() => toggleTag(t)} aria-label={`Remove tag ${ratingOf(t) ? "My rating" : tagInfo(t).name}`}>
+                  <TagLabel tag={t} />
                 </button>
               ))
             ) : (
@@ -2684,15 +2754,20 @@ export default function CreateScreen({
         >
           {TAG_SCREENS.map((sc, i) => (
             <div key={sc.key} className={s.tagPage} role="group" aria-label={`${sc.title} (${i + 1} of ${TAG_SCREENS.length})`} inert={i !== tagPage || undefined}>
-              {sc.rows.flat().map((c) =>
-                c === "price" ? (
-                  <div key="price" className={s.tagPriceCell}>
-                    {PRICE_TAGS.map((p) => cell(p, "", "price", true))}
-                  </div>
-                ) : (
-                  cell(c[0], c[1], sc.group)
+              {sc.rows.flatMap((row) => [
+                ...row.map((c) =>
+                  c === "price" ? (
+                    <div key="price" className={s.tagPriceCell}>
+                      {PRICE_TAGS.map((p) => cell(p, "", "price", true))}
+                    </div>
+                  ) : c === "rating" ? (
+                    ratingCell(sc.group)
+                  ) : (
+                    cell(c[0], c[1], sc.group)
+                  ),
                 ),
-              )}
+                ...(row.includes("rating") && ratingOpen ? [starRow] : []),
+              ])}
             </div>
           ))}
         </div>

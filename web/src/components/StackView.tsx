@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { TagLabel } from "./TagLabel";
 import { linkDomain, richParts, tagInfo } from "@/lib/format";
 import type { LineFormat } from "@/lib/types";
 
@@ -27,11 +28,9 @@ export function TagChips({ tags, className, chipClass }: { tags: string[]; class
   return (
     <div className={className}>
       {tags.map((t) => {
-        const info = tagInfo(t);
         return (
-          <span key={t} className={chipClass} data-group={info.group || "own"}>
-            {info.emoji && <span aria-hidden>{info.emoji} </span>}
-            {info.name}
+          <span key={t} className={chipClass} data-group={tagInfo(t).group || "own"}>
+            <TagLabel tag={t} />
           </span>
         );
       })}

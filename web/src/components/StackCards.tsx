@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TagLabel } from "@/components/TagLabel";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
@@ -167,8 +168,7 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
                             .slice(0, 1)
                             .map((tag) => (
                             <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
-                              {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
-                              {tagInfo(tag).name}
+                              <TagLabel tag={tag} />
                             </span>
                           ))}
                         </div>

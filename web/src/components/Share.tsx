@@ -12,7 +12,7 @@ import { sortTags } from "./ThemedStack";
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
 import { CardIntro, CardPicks } from "./ShareCard";
-import { flatten, fmtCount, stackTheme, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
+import { flatten, fmtCount, ratingOf, stackTheme, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 
 const stackUrl = (stack: Stack) => `${window.location.origin}${stackPath(stack)}`;
@@ -272,6 +272,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
 export function shareCaption(stack: Stack, emoji: string, picks: number, base: string) {
   const present = sortTags([...new Set(flatten(stack).flatMap((l) => l.tags ?? []))]);
   const tags = present
+    .filter((t) => !ratingOf(t)) // My rating has no hashtag
     .slice(0, 2)
     .map((t) => "#" + tagInfo(t).name.replace(/[^A-Za-z]/g, "").toLowerCase())
     .filter((t) => t.length > 2);
