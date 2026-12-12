@@ -114,47 +114,49 @@ const plainId = psql(
 const card = (pg, title) => pg.locator("article").filter({ has: pg.getByText(title, { exact: true }) });
 const follows = (who, whom) => sql(`select count(*) from public.follows where follower_id = '${who}' and followee_id = '${whom}'`) === "1";
 
-// 0. A repost in Following: B follows C, not A; C reposts A's Stack. The card is A's, so its follow button is for A.
+// 0. A repost in Following: B follows C, not A; C reposts A's Stack. The card is A's, so its band names A (not the
+// reposter); there's no follow button on cards (owner, Dec 12).
 psql(`insert into public.follows (follower_id, followee_id) values ('${uidB}', '${uidC}')`, false);
 psql(`insert into public.reposts (user_id, stack_id) values ('${uidC}', '${themedId}')`, false);
 await page.goto(APP + "/");
 await page.getByRole("tablist", { name: "Feed" }).getByRole("tab", { name: "Following" }).click();
 const rp = page.locator("div").filter({ has: page.getByText("Cards C reposted") }).locator("article").filter({ has: page.getByText(`${W} in Mexico City`, { exact: true }) }).first();
 await rp.waitFor({ timeout: 15000 });
-const rpFollow = rp.locator("[data-card-band]").getByRole("button");
-const rpLabel = await rpFollow.getAttribute("aria-label");
+const rpWho = (await rp.locator("[data-card-band] [class*=bandName]").innerText()).trim();
 await shot(page, "repost-follow");
-await rpFollow.click();
-for (let i = 0; i < 40 && !follows(uidB, uidA); i++) await new Promise((r) => setTimeout(r, 250));
 check(
-  "0. A repost from someone B follows, of an author B doesn't follow, has the follow button for the author (Follow Cards A); tapping it follows that author (not the reposter) and the button goes",
-  rpLabel === "Follow Cards A" && follows(uidB, uidA) && (await rp.locator("[data-card-band] button").count()) === 0,
-  `label before: ${rpLabel}, B follows A: ${follows(uidB, uidA)}`,
+  "0. A repost of A's Stack by someone B follows shows A as the creator in the band (not the reposter), with no follow button",
+  rpWho === "Cards A" && (await rp.locator("[data-card-band] button").count()) === 0,
+  rpWho,
 );
-// Back to B not following A, for the checks below.
-psql(`delete from public.follows where follower_id = '${uidB}' and followee_id = '${uidA}'`, false);
 
-// 1–4 (FC-1 to FC-4, Dec 12). The feed card: the band with the creator pill, "{emoji} {n}" and the follow button; the
-// body from the title, up to the height limit with "…"; the smaller bottom row with Show all.
+// 1–4 (FC-1 to FC-4, Dec 12). The feed card: the band with one pill, the creator and "{emoji} {n}"; the body from the
+// title, up to the height limit with "…"; the smaller bottom row with Show all.
 await page.goto(APP + "/");
 const fc = card(page, `${W} in Mexico City`);
 await fc.waitFor({ timeout: 15000 });
 const bandEl = fc.locator("[data-card-band]");
 const b1 = await bandEl.evaluate((b) => {
   const r = b.getBoundingClientRect();
-  const who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]"), follow = b.querySelector("button");
+  const who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]");
   const cs = getComputedStyle(who);
   const card = b.closest("article");
   const body = card.querySelector("[class*=pmClip]");
+  const visible = (el) => {
+    const q = el.cloneNode(true);
+    q.querySelectorAll(".sr-only").forEach((x) => x.remove());
+    return q.textContent.replace(/\s+/g, " ").trim();
+  };
   return {
-    who: who.innerText.replace(/\s+/g, " ").trim(),
+    name: who.querySelector("[class*=bandName]").textContent.trim(),
+    count: visible(count),
+    countInPill: who.contains(count) && count.getBoundingClientRect().left > who.querySelector("[class*=bandName]").getBoundingClientRect().right,
+    countSr: count.querySelector(".sr-only")?.textContent.trim(),
     whoLeft: Math.round(who.getBoundingClientRect().left - r.left),
     whoLook: [cs.backgroundColor, cs.borderTopWidth, cs.borderTopStyle].join("|"),
     nameBold: getComputedStyle(who.querySelector("[class*=bandName]")).fontWeight,
-    count: count.innerText.replace(/\s+/g, " ").trim(),
-    rightOrder: who.contains(follow) && r.right - count.getBoundingClientRect().right < 16 && follow.getBoundingClientRect().right <= who.getBoundingClientRect().right,
-    countSr: count.querySelector(".sr-only")?.textContent.trim(),
-    followSize: [Math.round(follow.getBoundingClientRect().width), Math.round(follow.getBoundingClientRect().height)].join("x"),
+    handle: b.textContent.includes("@"),
+    buttons: b.querySelectorAll("button").length,
     oldPill: !!card.querySelector("[class*=pmPicks]"),
     authorRow: !!card.querySelector("[class*=pmAuthorRow]"),
     firstIsTitle: !!body.querySelector(":scope > div > [class*=pmTitle]:first-child"),
@@ -162,9 +164,9 @@ const b1 = await bandEl.evaluate((b) => {
   };
 });
 check(
-  "1 (FC-1). The band: the creator pill on the left (avatar and bold name, no @handle; white, 2px ink border) with the 22px follow button inside it at its end, and \"🌮 7\" on the far right (\"7 picks\" for screen readers) on the right; no N picks pill, no time, no creator row, and the body starts with the title",
-  b1.who === "CA Cards A" && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) && /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 &&
-    /^🌮 ?7 picks$/.test(b1.count) && b1.countSr === "picks" && b1.rightOrder && b1.followSize === "22x22" && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
+  "1 (FC-1). The band: one white pill on the left (2px ink border) with the avatar, the bold name (no @handle) and \"🌮 7\" after it (\"7 picks\" for screen readers); no follow button, no time, no creator row, and the body starts with the title",
+  b1.name === "Cards A" && /^🌮 ?7$/.test(b1.count) && b1.countInPill && b1.countSr === "picks" && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) &&
+    /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 && !b1.handle && b1.buttons === 0 && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
   JSON.stringify(b1),
 );
 const bandBg = await bandEl.evaluate((el) => el.style.background);
@@ -187,12 +189,6 @@ check(
   JSON.stringify({ tall, ...cut3 }),
 );
 await shot(page, "feed-card");
-const followLook = () =>
-  bandEl.getByRole("button").evaluate((el) => {
-    const c = getComputedStyle(el);
-    return { label: el.getAttribute("aria-label"), bg: c.backgroundColor, color: c.color, border: `${c.borderTopWidth} ${c.borderTopStyle}`, radius: c.borderTopLeftRadius, shadow: c.boxShadow, glyph: el.querySelector("path").getAttribute("d") };
-  });
-const f0 = await followLook();
 // FC-4: the bottom row with every count at 0 (C's repost from 0 is taken back first).
 psql(`delete from public.reposts where stack_id = '${themedId}'`, false);
 psql(`update public.stacks set reposts_count = 0, likes_count = 0, saves_count = 0 where id = '${themedId}'`, false);
@@ -242,21 +238,10 @@ await card(page, `${W} in Mexico City`).getByRole("link", { name: /^Show all 7/ 
 await page.waitForURL((u) => u.href !== before, { timeout: 10000 }).catch(() => {});
 const showAllOpens = new URL(page.url()).pathname.startsWith(`/${handleA}/`) || new URL(page.url()).pathname.startsWith(`/s/`);
 check("3d (FC-4). Show all opens the Stack page", showAllOpens, page.url());
+// B follows A from here on (Following needs A's Stacks; cards have no follow button since Dec 12).
+psql(`insert into public.follows (follower_id, followee_id) values ('${uidB}', '${uidA}') on conflict do nothing`, false);
 await page.goto(APP + "/");
 await card(page, `${W} in Mexico City`).waitFor();
-await card(page, `${W} in Mexico City`).locator("[data-card-band]").getByRole("button").click();
-for (let i = 0; i < 40 && !follows(uidB, uidA); i++) await new Promise((r) => setTimeout(r, 250));
-const f1 = await card(page, `${W} in Mexico City`).locator("[data-card-band] button").count();
-await page.reload();
-await card(page, `${W} in Mexico City`).waitFor();
-const f2 = await card(page, `${W} in Mexico City`).locator("[data-card-band] button").count();
-const white = /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))$/;
-check(
-  "3b, 4 (FC-2). Follow: a white round button (ink border) inside the creator pill, a pink + with a hard ink shadow; tapping follows (saved) and the button goes (no ✓, owner Dec 12), still after a reload",
-  f0.label === "Follow Cards A" && white.test(f0.bg) && /^1(\.5)?px solid$/.test(f0.border) && f0.radius === "50%" && f0.shadow !== "none" && /M12 4.5v15/.test(f0.glyph) &&
-    follows(uidB, uidA) && f1 === 0 && f2 === 0,
-  JSON.stringify({ f0, f1, f2 }),
-);
 const old = card(page, `Books ${RUN} to read`);
 const oldBand = (await old.locator("[data-card-band] [class*=bandCount]").innerText()).replace(/\s+/g, " ");
 check("5. A Stack published before themes gets the theme its title suggests, with 2 picks", /^\S+ ?2 picks$/.test(oldBand) && !/🌮/.test(oldBand), oldBand);
@@ -270,7 +255,7 @@ psql(
 await page.goto(APP + "/");
 const mineCard = card(page, mineTitle);
 await mineCard.waitFor({ timeout: 15000 });
-check("5b (FC-2). Your own Stack's band has no follow button", (await mineCard.locator("[data-card-band] button").count()) === 0 && (await mineCard.locator("[data-card-band]").innerText()).includes("Cards B"));
+check("5b. Your own Stack's band names you, with no button", (await mineCard.locator("[data-card-band] button").count()) === 0 && (await mineCard.locator("[data-card-band]").innerText()).includes("Cards B"));
 await shot(page, "feed-card-mine");
 
 // 6–7. Explore: Trending band with the picks count (no category since Dec 6); Recently added with the theme square and "Name · N picks".
@@ -294,7 +279,7 @@ if (await trendT.count()) check("6b. The themed Stack's Trending band shows no c
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc = card(page, `${W} in Mexico City`);
 await sc.waitFor({ timeout: 10000 });
-check("8. A search result is a feed card with the band (no follow button: B follows A) and the same height limit", /🌮\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band] button").count()) === 0);
+check("8. A search result is a feed card with the band and the same height limit", /🌮\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band] button").count()) === 0);
 await shot(page, "search");
 
 // 8b. Search results load their comments: C's comment shows when the discussion opens, and B can reply to it.

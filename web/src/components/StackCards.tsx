@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
 import { type FlatLine, flatten, fmtCount, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
-import { useEngagement, useIsFollowing, useVisibility } from "@/lib/store";
+import { useEngagement, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
@@ -262,11 +262,10 @@ function ShowAllLabel({ count }: { count: number }) {
 }
 
 /**
- * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md, then the owner's changes): the creator in a white
- * pill on the left (avatar and name, no @handle) with the round "+" follow button inside it at its end, and
- * "{emoji} {count}" on the far right ("N picks" for screen readers). Once you follow them the button goes (owner,
- * Dec 12: no ✓; you unfollow from their profile). `href` makes the creator open their profile; `follow` is left out on
- * your own Stacks and where there's nothing to follow. The rest of the band opens the Stack.
+ * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md, then the owner's changes): one white pill on the
+ * left with the creator (avatar and name, no @handle) and the picks count as "{emoji} {count}" ("N picks" for screen
+ * readers). No follow button (owner, Dec 12). `href` makes the creator open their profile; the rest of the band opens
+ * the Stack (`open`).
  */
 export function CardBand({
   emoji,
@@ -274,7 +273,6 @@ export function CardBand({
   count,
   author,
   href,
-  follow,
   open,
 }: {
   emoji: string;
@@ -282,10 +280,8 @@ export function CardBand({
   count: number;
   author: { name: string; handle: string; photo?: string | null };
   href?: string;
-  follow?: { following: boolean; onToggle: () => void } | null;
   open?: Record<string, unknown>;
 }) {
-  const showFollow = !!follow && !follow.following;
   const who = (
     <>
       <Avatar className={s.bandAvatar} name={author.name} photo={author.photo} />
@@ -297,7 +293,7 @@ export function CardBand({
       <span className={themed.pmWallShort} aria-hidden>
         {Array(24).fill(emoji).join("")}
       </span>
-      <span className={s.bandWho} data-follow={showFollow ? "" : undefined}>
+      <span className={s.bandWho}>
         {href ? (
           <Link href={href} className={s.bandWhoLink} onClick={stop} onKeyDown={stop}>
             {who}
@@ -305,27 +301,11 @@ export function CardBand({
         ) : (
           <span className={s.bandWhoLink}>{who}</span>
         )}
-        {showFollow && (
-          <button
-            type="button"
-            className={s.bandFollow}
-            aria-label={`Follow ${author.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              follow.onToggle();
-            }}
-            onKeyDown={stop}
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden>
-              <path d="M12 4.5v15M4.5 12h15" />
-            </svg>
-          </button>
-        )}
-      </span>
-      <span className={s.bandCount}>
-        <span aria-hidden>{emoji}</span>
-        {count}
-        <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
+        <span className={s.bandCount}>
+          <span aria-hidden>{emoji}</span>
+          {count}
+          <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
+        </span>
       </span>
     </div>
   );
@@ -467,13 +447,10 @@ function useCardComments(stack: Stack) {
   return { bar, commentButton, sheet: sheetEl };
 }
 
-function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
+// (`following` is still passed by the feeds; the card has no follow button since Dec 12.)
+function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
   const open = useOpen(stack);
-  const { viewer } = useAuth();
-  const a = useStackActions();
-  const { authorHref } = a;
-  const isFollowing = useIsFollowing(stack.author.id, following);
-  const mine = viewer?.id === stack.author.id;
+  const { authorHref } = useStackActions();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -488,7 +465,6 @@ function FeedCardBody({ stack, note, following = false }: { stack: Stack; note?:
         count={lines.length}
         author={stack.author}
         href={authorHref(stack.author)}
-        follow={mine ? null : { following: isFollowing, onToggle: () => a.toggleFollow(stack.author, isFollowing) }}
         open={open}
       />
       <div className={s.pmFeedBody}>

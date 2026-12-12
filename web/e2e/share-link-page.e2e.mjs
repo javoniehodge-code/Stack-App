@@ -128,7 +128,7 @@ await shot(out, "s7-link-page");
   // The cards' band (Dec 12, FC-5): the creator pill, "🍸 4" and the follow button; no time; no creator row under it.
   const band = (await out.locator("[data-card-band]").innerText()).replace(/\s+/g, " ");
   r.band = /🍸\s*4/.test(band) && band.includes("Renata Díaz") && !band.includes("@") && /picks/.test(band) && !band.includes("2d");
-  r.author = (await out.locator("[data-card-band]").getByRole("button", { name: "Follow Renata Díaz" }).count()) === 1 && (await out.locator("main [class*=mAuthor]").count()) === 0;
+  r.author = (await out.locator("[data-card-band] button").count()) === 0 && (await out.locator("main [class*=mAuthor]").count()) === 0;
   r.picks = ["Licorería Limantour", "Departamento", "Baltra Bar", "Salón Cielito Lindo"].every((t) => text.includes(t)) && ["Must do", "Late night", "Walk-in", "Cash only"].every((t) => text.includes(t));
   // Links are chips under the pick's note, as on the feed (owner, Dec 10): the domain with the link icon, no round ↗.
   r.arrows = await out.locator('a[target="_blank"][rel="nofollow noopener noreferrer ugc"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
@@ -152,15 +152,10 @@ await shot(out, "s7-link-page");
   r.noAppBits = (await out.getByRole("button", { name: "Share", exact: true }).count()) === 0 && (await out.locator("nav[aria-label=Main]").count()) === 0;
   await shot(out, "s7-link-page-row");
   check(
-    "S-7. Signed out, the link shows the link page: the cards' band (Renata Díaz, 🍸 4 picks, the follow button; no @handle, no time, no creator row under it), every pick with its tags, each link as a chip with its domain (new tab, nofollow noopener noreferrer ugc) on each pick with a link, the activity row (💬 2 ♡ 0 🔖 0 ↻ 0) and no comments, the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
+    "S-7. Signed out, the link shows the link page: the cards' band (one pill: Renata Díaz and 🍸 4; no follow button, no @handle, no time, no creator row under it), every pick with its tags, each link as a chip with its domain (new tab, nofollow noopener noreferrer ugc) on each pick with a link, the activity row (💬 2 ♡ 0 🔖 0 ↻ 0) and no comments, the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
     r.band && r.author && r.picks && r.arrows.join("|") === "https://limantour.com.mx|https://departamento.mx/reservas" && r.chips.map((c) => c[0]).join("|") === "limantour.com.mx|departamento.mx" && r.chips.every((c) => c[1]) && r.noArrow && r.row === "💬 2 ♡ 0 🔖 0 ↻ 0" && r.noComments && r.cta && r.ctaStyled && r.made && r.noAppBits,
     JSON.stringify(r),
   );
-  // FC-5: signed out, the follow button asks to sign in.
-  await out.locator("[data-card-band]").getByRole("button", { name: "Follow Renata Díaz" }).click();
-  const asks = await out.getByText("Sign in to follow people and build your own feed.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  check("S-7b (FC-5). Signed out, the link page's follow button asks to sign in", asks);
-  await out.keyboard.press("Escape");
 }
 {
   await out.goto(`${APP}/${handle}/quiet`);

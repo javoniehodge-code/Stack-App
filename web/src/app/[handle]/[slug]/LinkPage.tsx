@@ -6,7 +6,6 @@ import { useEffect } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
 import { CardIntro, CardPicks } from "@/components/ShareCard";
 import { CardBand } from "@/components/StackCards";
-import { useStackActions } from "@/lib/useStackActions";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
 import { flatten, fmtCount, plural, stackTheme } from "@/lib/format";
@@ -26,7 +25,6 @@ import s from "./LinkPage.module.css";
 export default function LinkPage({ stack, preview = false }: { stack: Stack; preview?: boolean }) {
   const router = useRouter();
   const { requireAuth } = useAuth();
-  const a = useStackActions();
   const back = useBack();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
@@ -75,15 +73,13 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         </button>
       )}
       <article className={s.card}>
-        {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview), the count and
-            Follow, which asks to sign in (in the preview it does nothing). */}
+        {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count. */}
         <CardBand
           emoji={theme.emoji}
           color={theme.color}
           count={lines.length}
           author={stack.author}
           href={preview ? undefined : profilePath(stack.author.handle)}
-          follow={{ following: false, onToggle: () => !preview && a.toggleFollow(stack.author, false) }}
         />
         <div className={`${s.body} ${sc.text}`}>
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's

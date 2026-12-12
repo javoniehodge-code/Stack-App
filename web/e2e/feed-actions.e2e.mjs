@@ -321,14 +321,14 @@ check(
   JSON.stringify({ pageBar, sendButtons }),
 );
 
-// FA-6: the band (Dec 12: the creator pill, "{emoji} N" and the follow button; no date).
+// FA-6: the band (Dec 12: one pill with the creator and "{emoji} N"; no date, no follow button).
 const fa6 = await feedCard(page, longTitle).evaluate((a) => {
-  const b = a.querySelector("[data-card-band]"), p = b.querySelector("[class*=bandCount]").getBoundingClientRect(), r = b.getBoundingClientRect();
-  return { count: b.querySelector("[class*=bandCount]").textContent.replace(/\s+/g, " ").trim(), text: b.textContent.replace(/\s+/g, " ").trim(), right: Math.round(r.right - p.right) };
+  const b = a.querySelector("[data-card-band]"), who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]");
+  return { count: count.textContent.replace(/\s+/g, " ").trim(), inPill: who.contains(count), text: b.textContent.replace(/\s+/g, " ").trim(), buttons: b.querySelectorAll("button").length };
 });
 check(
-  "FA-6. The feed card's band has no date, and \"{emoji} 6\" sits on the right (by the follow button, or at the edge on your own Stack)",
-  /6 picks$/.test(fa6.count) && !/\d+[mhd]\b|ago|Just now/.test(fa6.text.replace(/6 picks/, "")) && fa6.right <= 60,
+  "FA-6. The feed card's band has no date, and \"{emoji} 6\" sits in the creator's pill after the name (\"6 picks\" for screen readers); no follow button",
+  /6 picks$/.test(fa6.count) && fa6.inPill && fa6.buttons === 0 && !/\d+[mhd]\b|ago|Just now/.test(fa6.text.replace(/6 picks/, "")),
   JSON.stringify(fa6),
 );
 

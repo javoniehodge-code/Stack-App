@@ -511,16 +511,12 @@
   margin-right: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 30px;
   padding: 0 11px 0 3px;
   border-radius: 999px;
   background: oklch(100% 0 0);
   border: 2px solid oklch(22% 0.04 300);
-}
-/* With the follow button inside, at its end (owner, Dec 12). */
-.bandWho[data-follow] {
-  padding-right: 3px;
 }
 .bandWhoLink {
   min-width: 0;
@@ -553,41 +549,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The picks count inside the creator's pill, after the name (owner, Dec 12). */
 .bandCount {
-  position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  gap: 3px;
   font-size: 12px;
   font-weight: 800;
   color: oklch(19.4% 0.035 300);
-}
-.bandFollow {
-  position: relative;
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: oklch(100% 0 0);
-  border: 1.5px solid oklch(22% 0.04 300);
-  color: oklch(55% 0.22 350);
-  box-shadow: 1.5px 1.5px 0 oklch(22% 0.04 300);
-  cursor: pointer;
-}
-/* A bigger target than it looks. */
-.bandFollow::after {
-  content: "";
-  position: absolute;
-  inset: -9px;
 }
 
 /* The feed's comments sheet (handoff, Dec 4): over the feed and its bar, 58% of the screen (at least 300 px), card
