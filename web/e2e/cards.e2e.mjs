@@ -227,17 +227,27 @@ const numsW = await card(page, `${W} in Mexico City`).evaluate((a) => {
 });
 await shot(page, "feed-card-counts");
 check(
-  "3c (FC-4). The bottom row: 💬 ♡ 🔖 ↻ Share grouped on the left, smaller (16px glyphs, were 19), no numbers at 0 with the icons about 14px apart; with 431 likes and 96 saves the numbers sit by their icons and the row grows only by them; \"Show all 7 ⌄\" (13px, bold) on the right",
+  "3c (FC-4). The bottom row: 💬 ♡ 🔖 ↻ Share grouped on the left, smaller (16px glyphs, were 19), no numbers at 0 with the icons about 14px apart; with 431 likes and 96 saves the numbers sit by their icons and the row grows only by them; \"Show all 7 →\" (13px, bold) on the right",
   z.h === 52 && z.buttons >= 4 && z.text === "" && z.gaps.every((g) => g >= 8 && g <= 20) && z.sizes.includes("16px") && z.groupLeft <= 16 &&
     big.text === "431 96" && big.groupW - z.groupW <= numsW + 12 && big.groupW < 260 &&
     z.show === "Show all 7" && /^13px\/(800|700)$/.test(z.showLook) && z.showRight <= 18,
   JSON.stringify({ z, big, numsW }),
 );
 const before = page.url();
-await card(page, `${W} in Mexico City`).getByRole("link", { name: /^Show all 7/ }).click();
+const arrow = await card(page, `${W} in Mexico City`).getByRole("link", { name: /^Show all 7/ }).evaluate((l) => {
+  const svg = l.querySelector("svg");
+  const probe = document.createElement("span");
+  probe.style.color = "var(--danger)";
+  l.appendChild(probe);
+  const red = getComputedStyle(probe).color;
+  probe.remove();
+  return { color: getComputedStyle(svg).color, red, d: svg.querySelector("path").getAttribute("d") };
+});
+// Tapping the arrow itself (not only the words) opens the Stack.
+await card(page, `${W} in Mexico City`).getByRole("link", { name: /^Show all 7/ }).locator("svg").click();
 await page.waitForURL((u) => u.href !== before, { timeout: 10000 }).catch(() => {});
 const showAllOpens = new URL(page.url()).pathname.startsWith(`/${handleA}/`) || new URL(page.url()).pathname.startsWith(`/s/`);
-check("3d (FC-4). Show all opens the Stack page", showAllOpens, page.url());
+check("3d (FC-4). Show all's arrow is red and points right; tapping the arrow opens the Stack page", showAllOpens && arrow.color === arrow.red && arrow.d === "M5 12h14M13 6l6 6-6 6", JSON.stringify({ url: page.url(), arrow }));
 // B follows A from here on (Following needs A's Stacks; cards have no follow button since Dec 12).
 psql(`insert into public.follows (follower_id, followee_id) values ('${uidB}', '${uidA}') on conflict do nothing`, false);
 await page.goto(APP + "/");

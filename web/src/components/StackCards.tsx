@@ -249,13 +249,14 @@ function MoreDots({ cut }: { cut: { top: number; line: number } }) {
   );
 }
 
-/** "Show all {count} ⌄" on the right of a card's bottom row (owner, Dec 12). */
+/** "Show all {count} →" on the right of a card's bottom row (owner, Dec 12): the arrow points right, in red; the words
+ *  and the arrow are one target. */
 function ShowAllLabel({ count }: { count: number }) {
   return (
     <>
       Show all {count}
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M6 9.5l6 6 6-6" />
+      <svg className={s.showAllArrow} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>
     </>
   );
