@@ -2554,7 +2554,7 @@ export default function CreateScreen({
           <span className={s.toolLabel}>Reorder</span>
         </button>
         <span className={s.toolDivider} />
-        <button className={s.tool} disabled={!selLine} onMouseDown={keep} onClick={() => selLine && openLinkSheet(selLine.id)}>
+        <button className={`${s.tool} ${s.toolLink}`} disabled={!selLine} onMouseDown={keep} onClick={() => selLine && openLinkSheet(selLine.id)}>
           {linkIcon(16)}
           <span className={s.toolLabel}>Link</span>
         </button>

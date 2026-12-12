@@ -468,6 +468,14 @@ The handoff's sections 1 and 3–9 apply as written. **Its Undo (section 2) is r
 
 ### Editor additions, Dec 12 (owner)
 
+Four small PRs, in order: the Link icon in blue; 20 items and 150-character subheadings (database change); Duplicate an item; the My rating tag (replaces Worth a detour; built as PR #152, then dropped by the owner, Dec 12: not merged). Checks are written into each before it's built.
+
+**A · Link in blue.** The toolbar's Link icon is hyperlink blue, the blue of the link chips (`--link`), so it stands out; its label stays ink. With no pick open it's faded like the other buttons.
+- LB-1. With a pick open, the Link icon's colour is `--link` (computed), the label is ink, and the Tags and Undo buttons keep their pink; the toolbar still fits at 375 px.
+- LB-2. With no pick open, Link is disabled and faded (opacity 0.35), still blue.
+
+  **Status: A built Dec 12 (branch `editor-link-blue`, no database change).** `editor-toolbar` 11/11 (LB-1, LB-2 added); screenshot checked.
+
 **C · Duplicate an item.** The open pick has a ⧉ Duplicate icon (no word; "Duplicate item" for screen readers) at the far left of its bottom row, under the pick's number, opposite Done (owner, Dec 12). It copies the pick (heading, subheading, links, tags, format) into a new pick right below it, with a new id, opened with the caret at the end of its heading; the heading is the same, nothing added. At the item limit it's faded and says "N of N items · remove one to add another", adding nothing. One Undo removes the copy.
 - DU-1. On an open pick with a subheading, 2 links and 2 tags, Duplicate adds a pick right below it with the same heading, subheading, links, tags and format and a new id; the copy is open with the caret at the end of its heading; it saves.
 - DU-2. One Undo removes the copy (the original is untouched); Redo brings it back.
