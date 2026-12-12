@@ -556,7 +556,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The Stack page's follow: a small round "+" on the band's far right (owner, Dec 12), gone once you follow. */
+/* The Stack page's follow: a small round button on the band's far right (owner, Dec 12): a pink "+" to follow, a dark
+   "✓" (no shadow) once you follow, which unfollows. */
 .bandFollow {
   position: relative;
   flex-shrink: 0;
@@ -571,6 +572,10 @@
   color: oklch(55% 0.22 350);
   box-shadow: 1.5px 1.5px 0 oklch(22% 0.04 300);
   cursor: pointer;
+}
+.bandFollow[data-on] {
+  color: oklch(19.4% 0.035 300);
+  box-shadow: none;
 }
 /* A bigger target than it looks. */
 .bandFollow::after {

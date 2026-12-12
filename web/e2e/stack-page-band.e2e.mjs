@@ -143,23 +143,31 @@ const look = await plus.evaluate((el) => {
   const c = getComputedStyle(el), b = el.closest("[data-card-band]").getBoundingClientRect(), r = el.getBoundingClientRect();
   return { right: Math.round(b.right - r.right), size: `${Math.round(r.width)}x${Math.round(r.height)}`, radius: c.borderTopLeftRadius, shadow: c.boxShadow !== "none", glyph: el.querySelector("path").getAttribute("d") };
 });
+const corners = await page.locator("[data-card-band]").evaluate((b) => [getComputedStyle(b).borderTopLeftRadius, getComputedStyle(b).borderTopRightRadius].join(" "));
 await plus.click();
 for (let i = 0; i < 40 && !follows(); i++) await settle(250);
-const gone = (await page.locator("[data-card-band] button").count()) === 0;
+const btn = page.locator("[data-card-band] button");
+const after1 = await btn.evaluate((el) => ({ label: el.getAttribute("aria-label"), shadow: getComputedStyle(el).boxShadow, glyph: el.querySelector("path").getAttribute("d") }));
 await page.reload();
 await page.locator("[data-card-band]").waitFor({ timeout: 15000 });
 await settle(600);
-const goneAfter = (await page.locator("[data-card-band] button").count()) === 0;
+const afterReload = await btn.getAttribute("aria-label");
+await shot(page, "sb-following");
+await btn.click();
+for (let i = 0; i < 40 && follows(); i++) await settle(250);
+const unfollowed = !follows() && (await btn.getAttribute("aria-label")) === "Follow Band A";
 await pageA.goto(APP + `/s/${sid}`);
 await pageA.locator("[data-card-band]").waitFor({ timeout: 15000 });
 await pageA.waitForTimeout(600);
 const ownNone = (await pageA.locator("[data-card-band] button").count()) === 0;
 await shot(pageA, "sb-own");
 check(
-  "SP-2. On someone else's Stack you don't follow, a small round + (Follow Band A) sits on the band's far right; tapping it follows (saved) and it goes, still gone after a reload; your own Stack has none",
-  look.right <= 16 && look.size === "24x24" && look.radius === "50%" && look.shadow && /M12 4.5v15/.test(look.glyph) && follows() && gone && goneAfter && ownNone,
-  JSON.stringify({ look, follows: follows(), gone, goneAfter, ownNone }),
+  "SP-2. On someone else's Stack a small round + (Follow Band A) sits on the band's far right; tapping it follows (saved) and shows a ✓ with no shadow (Unfollow Band A), still after a reload; tapping the ✓ unfollows and the + is back; your own Stack has none",
+  look.right <= 16 && look.size === "24x24" && look.radius === "50%" && look.shadow && /M12 4.5v15/.test(look.glyph) &&
+    after1.label === "Unfollow Band A" && after1.shadow === "none" && /M5 12.5/.test(after1.glyph) && afterReload === "Unfollow Band A" && unfollowed && ownNone,
+  JSON.stringify({ look, after1, afterReload, unfollowed, ownNone }),
 );
+check("SP-1b. The band's top corners are rounded with the card's (22px)", corners === "22px 22px", corners);
 
 // SP-3: the bar: the cards' smaller row on the left (no numbers at 0), nothing on the right; the date line stays.
 const sp3 = await page.evaluate(() => {
