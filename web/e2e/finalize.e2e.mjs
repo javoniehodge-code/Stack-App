@@ -261,10 +261,10 @@ check("6. Privacy saves the choice", content(id).visibility === "unlisted");
 const card7 = page.locator("[data-preview-card]");
 await card7.waitFor({ timeout: 5000 }).catch(() => {});
 await shot(page, "finalize-preview");
-const band7 = (await card7.locator("[class*=pmFeedBand]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+const band7 = (await card7.locator("[data-card-band] [class*=bandCount]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 check(
   "7. Finalize shows the feed card: 📖 3 picks in the band (no time), the title, 📍 Mexico City and the picks in order, and no Preview your Stack",
-  band7.includes("📖 3 picks") && !band7.includes("Just now") &&
+  /^📖 ?3 picks$/.test(band7) &&
     (await card7.getByText("Late-night tacos in CDMX").isVisible()) &&
     (await card7.locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
     (await card7.locator("[class*=pmHead]").allInnerTexts()).join() === "Orinoco,Los Cocuyos,El Huequito" &&

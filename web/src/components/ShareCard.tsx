@@ -15,7 +15,7 @@ import Avatar from "@/components/Avatar";
  * The author (no Follow), the title and the description. `heading`: the title as the page's h1. `authorHref`: the
  * author is a link there (the link page: their profile, owner Dec 7; never on the images).
  */
-export function CardIntro({ stack, block, heading, authorHref }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string }) {
+export function CardIntro({ stack, block, heading, authorHref, noAuthor }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string; noAuthor?: boolean }) {
   const Title = heading ? "h1" : "div";
   const who = (
     <>
@@ -26,7 +26,8 @@ export function CardIntro({ stack, block, heading, authorHref }: { stack: Stack;
   );
   return (
     <div data-sb={block ? "" : undefined} className={sc.mIntro}>
-      {authorHref ? (
+      {/* (Not on the link page since Dec 12: the creator is in its band.) */}
+      {noAuthor ? null : authorHref ? (
         <Link href={authorHref} className={`${sc.mAuthor} ${sc.mAuthorLink}`}>
           {who}
         </Link>

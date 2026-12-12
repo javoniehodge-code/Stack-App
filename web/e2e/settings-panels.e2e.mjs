@@ -122,7 +122,7 @@ async function openTab(k) {
 }
 const rect = (loc) => loc.evaluate((el) => JSON.parse(JSON.stringify(el.getBoundingClientRect())));
 const toastText = async () => (await page.locator("[role=status], [class*=toast]").allInnerTexts().catch(() => [])).join(" | ");
-const bandColour = () => page.locator("[data-preview-card] [class*=pmBand]").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+const bandColour = () => page.locator("[data-preview-card] [data-card-band]").first().evaluate((el) => getComputedStyle(el).backgroundColor);
 const stackCount = () => Number(sql(`select count(*) from public.stacks where author_id = '${uid}'`));
 const tacos = (n) => Array.from({ length: n }, (_, i) => pick(`Taco stand ${i + 1}`));
 
@@ -154,7 +154,7 @@ await shot("v6-bar");
   const otherBg = await tab("privacy").evaluate((el) => getComputedStyle(el).backgroundColor);
   const p = await rect(panel());
   const bar = await rect(page.locator("[class*=fzBar]"));
-  const band = await rect(page.locator("[data-preview-card] [class*=pmBand]").first());
+  const band = await rect(page.locator("[data-preview-card] [data-card-band]").first());
   const title = clean(await panel().locator("[class*=fzPanelTitle]").innerText());
   const colours = await panel().getByRole("button", { name: /^Theme colour/ }).count();
   const emoji = await panel().getByRole("button", { name: /^Theme emoji/ }).count();
@@ -176,12 +176,12 @@ await shot("v6-bar");
   await panel().getByRole("button", { name: "Theme emoji 📖" }).click();
   const saved = await untilDraft(id, (c) => c?.theme?.color === BLUE && c.theme.emoji === "📖");
   const after = { band: await bandColour(), page: await pageBg() };
-  const badge = clean(await page.locator("[data-preview-card] [class*=pmPicks]").innerText());
+  const badge = clean(await page.locator("[data-preview-card] [class*=bandCount]").innerText());
   const wall = await page.locator("[data-preview-card] [class*=pmWall]").first().innerText();
   await shot("v6-theme-changed");
   check(
     "V6-4. Colour 3 and 📖 change the card's band, wallpaper and badge (📖 2 picks) and the tab (📖 Blue) at once; the page background doesn't change; the theme autosaves",
-    before.band !== after.band && before.page === after.page && badge === "📖 2 picks" && wall.includes("📖") && (await tabValue("theme")) === "📖 Blue" && saved,
+    before.band !== after.band && before.page === after.page && /^📖 ?2 picks$/.test(badge) && wall.includes("📖") && (await tabValue("theme")) === "📖 Blue" && saved,
     JSON.stringify({ before, after, badge, tab: await tabValue("theme"), saved }),
   );
 }
@@ -417,7 +417,7 @@ await shot("v6-bar");
   // 15 picks: taller than the feed card's height limit (Dec 4), so it opens cut, with … See all.
   await openDraft(`Long ${RUN}`, [["", tacos(15)]]);
   // Grown with "… See all" at the end of the last line shown (the height limit since Dec 4).
-  await page.locator("[data-preview-card] button[class*=seeAll]").click();
+  await page.locator("[data-preview-card] button[class*=showAll]").click();
   const scroller = page.locator("[class*=fzScroll]");
   const at = async () => {
     const bar = await rect(page.locator("[class*=fzBar]"));
