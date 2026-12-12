@@ -301,15 +301,15 @@ const gp = await guest.newPage();
 await signUp(gp, "v");
 await gp.goto(APP + `/s/${id}`);
 await gp.getByText("Trompo tacos until 3am.").waitFor({ timeout: 10000 }).catch(() => {});
-// Solid, not faded: full opacity, filled with the page's pink accent (the build may write the colour as lab()).
-const followBg = await gp.getByRole("button", { name: "Follow", exact: true }).evaluate((el) => {
+// Since Dec 12: a small round "+" on the right of the cards' band, pink on white (the build may write the colour as lab()).
+const followBg = await gp.locator("[data-card-band]").getByRole("button", { name: /^Follow / }).evaluate((el) => {
   const c = getComputedStyle(el);
-  const accent = c.getPropertyValue("--accent").trim().replace(/%/, "");
-  return c.opacity === "1" && c.backgroundColor.replace(/%/, "") === accent && /^lab\(44\.8|^oklch\(0\.55 0\.22 350/.test(c.backgroundColor) ? "pink" : `${c.opacity} ${c.backgroundColor} ${accent}`;
-}).catch(() => "");
+  const b = el.closest("[data-card-band]").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return c.opacity === "1" && /^lab\(44\.8|^oklch\(0\.55 0\.22 350/.test(c.color) && b.right - r.right < 20 ? "pink" : `${c.opacity} ${c.color} ${b.right - r.right}`;
+}).catch((e) => String(e).slice(0, 80));
 await gp.getByRole("button", { name: "More options" }).click().catch(() => {});
 check(
-  "7d. A visitor sees no Remix (Dec 5), a solid pink Follow, no tag filter (Dec 4), and ⋯ says Report and Block are coming soon",
+  "7d. A visitor sees no Remix (Dec 5), the pink + (Follow) on the right of the band (Dec 12), no tag filter (Dec 4), and ⋯ says Report and Block are coming soon",
   !(await gp.getByRole("button", { name: /^Remix/ }).isVisible()) &&
     followBg === "pink" &&
     (await gp.locator("[class*=pmFilter]").count()) === 0 &&

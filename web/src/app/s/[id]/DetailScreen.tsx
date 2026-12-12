@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useResume, useToast } from "@/components/AppProviders";
@@ -9,7 +8,8 @@ import { dateLabel, metaLabel, type ViewLine } from "@/components/StackView";
 import { themed as t, ThemedStack, type ThemedSection } from "@/components/ThemedStack";
 import { useVisibilityEditor } from "@/components/Visibility";
 import { MentionList, useMentions } from "@/components/Mentions";
-import { FollowButton, StackBarButtons } from "@/components/StackCards";
+import { CardBand, StackBarButtons } from "@/components/StackCards";
+import cards from "@/components/Cards.module.css";
 import { useStackBuckets } from "@/components/StackBuckets";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
@@ -173,34 +173,42 @@ export default function DetailScreen({
     mentions.close();
   }
 
-  const author = (
-    <div className={t.pmAuthor}>
-      <Link href={a.authorHref(stack.author)} className={s.authorLink}>
-        <Avatar className={t.pmAvatar} name={stack.author.name} photo={stack.author.photo} />
-        <span className={`${t.pmName} ${s.authorName}`}>{stack.author.name}</span>
-        <span className={`${t.pmHandle} ${s.authorHandle}`}>@{stack.author.handle}</span>
-      </Link>
-      {!mine && <FollowButton className={s.follow} following={isFollowing} onClick={() => a.toggleFollow(stack.author, isFollowing)} />}
-    </div>
+  const emoji = stack.theme_emoji ?? suggestEmoji(stack.title);
+  const color = stack.theme_color ?? suggestColor(stack.title);
+  // The cards' band (Dec 12): the creator and the count in one pill, and on someone else's Stack you don't follow yet a
+  // small "+" on the right (gone once you follow). The creator row under the band is gone.
+  const band = (
+    <CardBand
+      emoji={emoji}
+      color={color}
+      count={lines.length}
+      author={stack.author}
+      href={a.authorHref(stack.author)}
+      follow={mine ? null : { following: isFollowing, onToggle: () => a.toggleFollow(stack.author, isFollowing) }}
+    />
   );
 
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
   // on your own Stack's ⋯). 💬 opens the comments sheet.
+  // The cards' smaller row (Dec 12): grouped on the left, no number at 0, nothing on the right.
   const footer = bk.selectBar ?? (
-    <StackBarButtons
+    <div className={`${cards.barCompact} ${cards.barGroup}`}>
+      <StackBarButtons
+      compact
       stack={stack}
       comments={{ count: read ? read.length : (stack.comment_count ?? 0), onOpen: () => (sheetOpen ? setSheetOpen(false) : openSheet()), open: sheetOpen }}
       onSave={bk.openSave}
       // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
       onPrivateShare={mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined}
-    />
+      />
+    </div>
   );
 
   return (
     <main className={`${shell.screen} ${s.page}`}>
       <ThemedStack
-        emoji={stack.theme_emoji ?? suggestEmoji(stack.title)}
-        color={stack.theme_color ?? suggestColor(stack.title)}
+        emoji={emoji}
+        color={color}
         top={
           <>
             {fromCreate ? (
@@ -234,7 +242,7 @@ export default function DetailScreen({
             </button>
           </>
         }
-        author={author}
+        band={band}
         title={stack.title}
         description={stack.description}
         sections={sectionsOf(lines)}

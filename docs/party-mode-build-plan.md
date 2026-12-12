@@ -162,6 +162,12 @@ Checks for PR 1 (written Dec 12, before coding):
 
 **Status: PR 1 built Dec 12 (branch `feed-card-band`, no database change).** `CardBand` (the band) is shared by the feed card, the link page and Finalize's preview; `StackBarButtons compact` is the smaller row (the Stack page keeps its bar until PR 2). `cards` 22 (FC-1, FC-3, FC-4: the band, your own Stack, "…", zero and 431/96 counts, Show all; rerun after the 46px band and the 334px body), `feed-actions` 8 (FA-1, FA-3, FA-6 rewritten), `share-link-page` 16 (S-7: FC-5), `finalize-preview` 12, `settings-panels` 14, `location` 8, `finalize` 23, `stack-page` 9, `explore` 34, `share-images` 9.
 
+Checks for PR 2, the Stack page (written Dec 12, before coding):
+- SP-1. The Stack page's band is the cards' band: one white pill with the avatar, the name (no @handle) and "{emoji} {n}"; the creator row under the band is gone and the card starts with the title. Tapping the pill opens the creator's profile.
+- SP-2. On someone else's Stack you don't follow, a small round "+" sits on the far right of the band (owner, Dec 12; pink, ink border, small hard shadow; "Follow {name}" for screen readers); tapping it follows (saved) and it goes; it's not there on a Stack by someone you follow, nor on your own.
+- SP-3. The bar under the Stack is the cards' smaller row, grouped on the left (a count of 0 shows no number), with nothing on the right; Select mode's bar is unchanged; the date and category line stays after the last pick.
+- SP-4 (phone). Your own Stack, one you follow and one you don't; the bar while scrolling.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

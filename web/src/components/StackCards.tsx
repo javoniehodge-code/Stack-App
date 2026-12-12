@@ -265,8 +265,9 @@ function ShowAllLabel({ count }: { count: number }) {
 /**
  * A card's coloured band (owner, Dec 12; handoff feed-card-prompt.md, then the owner's changes): one white pill on the
  * left with the creator (avatar and name, no @handle) and the picks count as "{emoji} {count}" ("N picks" for screen
- * readers). No follow button (owner, Dec 12). `href` makes the creator open their profile; the rest of the band opens
- * the Stack (`open`).
+ * readers). No follow button on cards (owner, Dec 12); the Stack page passes `follow` for a small round "+" on the
+ * band's far right, gone once you follow. `href` makes the creator open their profile; the rest of the band opens the
+ * Stack (`open`).
  */
 export function CardBand({
   emoji,
@@ -274,6 +275,7 @@ export function CardBand({
   count,
   author,
   href,
+  follow,
   open,
 }: {
   emoji: string;
@@ -281,6 +283,7 @@ export function CardBand({
   count: number;
   author: { name: string; handle: string; photo?: string | null };
   href?: string;
+  follow?: { following: boolean; onToggle: () => void } | null;
   open?: Record<string, unknown>;
 }) {
   const who = (
@@ -308,6 +311,22 @@ export function CardBand({
           <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
         </span>
       </span>
+      {follow && !follow.following && (
+        <button
+          type="button"
+          className={s.bandFollow}
+          aria-label={`Follow ${author.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            follow.onToggle();
+          }}
+          onKeyDown={stop}
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden>
+            <path d="M12 4.5v15M4.5 12h15" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }

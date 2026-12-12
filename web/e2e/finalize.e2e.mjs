@@ -142,13 +142,9 @@ const stackRow = (id) =>
   JSON.parse(sql(`select row_to_json(x) from (select theme_emoji, theme_color, is_place, location, categories, visibility, sections from public.stacks where id = '${id}') x`) || "null");
 const C3 = "oklch(84% 0.09 260)";
 const TODAY = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-/** The band holds only the picks pill, against its right edge. */
+/** The cards' band (Dec 12): the picks count inside the creator's pill. */
 const bandRight = (page) =>
-  page.locator("[class*=pmBand]").evaluate((band) => {
-    const pill = band.querySelector("[class*=pmPicks]");
-    const b = band.getBoundingClientRect(), p = pill.getBoundingClientRect();
-    return b.right - p.right < 24 && p.left - b.left > b.width / 2 && band.innerText.replace(/\s+/g, " ").trim().endsWith("picks");
-  }).catch(() => false);
+  page.locator("[data-card-band]").evaluate((band) => band.querySelector("[class*=bandWho]").contains(band.querySelector("[class*=bandCount]"))).catch(() => false);
 /** Sets the Stack's city: on Finalize's Location tab since Dec 10 (ED-F; it's no longer on Build), then ‹ Edit back
  *  to Build, where the callers carry on. */
 async function setCity(page, city) {
@@ -288,13 +284,13 @@ await page.getByText("3 picks").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "stack-page-top");
 const pageBg = await page.locator("[class*=pmScreen]").evaluate((el) => getComputedStyle(el).backgroundColor).catch(() => "");
 const wall = await page.locator("[class*=pmWallLong]").evaluate((el) => [el.textContent.slice(0, 4), el.getAttribute("aria-hidden")].join("|")).catch(() => "");
-const pill8 = (await page.locator("[class*=pmPicks]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+const pill8 = (await page.locator("[data-card-band] [class*=bandCount]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 const right8 = await bandRight(page);
 const meta8 = await metaText(page);
 await shot(page, "stack-page-bottom");
 check(
-  "8b. The Stack page is in its theme: the colour with the 📖 wallpaper (hidden from screen readers), only 📖 3 picks in the band on the right, and Published today · Food & Drink, Travel & Places · 📍 Mexico City after the last pick (date, category, then location: owner, Dec 10)",
-  !!pageBg && pageBg !== "rgba(0, 0, 0, 0)" && wall === "📖📖|true" && pill8 === "📖 3 picks" && right8 && meta8 === `Published ${TODAY} · Food & Drink, Travel & Places · 📍 Mexico City` && !(await page.getByText("stack.", { exact: true }).isVisible()),
+  "8b. The Stack page is in its theme: the colour with the 📖 wallpaper (hidden from screen readers), 📖 3 in the band's pill with the creator (Dec 12), and Published today · Food & Drink, Travel & Places · 📍 Mexico City after the last pick (date, category, then location: owner, Dec 10)",
+  !!pageBg && pageBg !== "rgba(0, 0, 0, 0)" && wall === "📖📖|true" && /^📖 ?3 picks$/.test(pill8) && right8 && meta8 === `Published ${TODAY} · Food & Drink, Travel & Places · 📍 Mexico City` && !(await page.getByText("stack.", { exact: true }).isVisible()),
   `${pageBg} · ${wall} · ${pill8} · ${right8} · ${meta8}`,
 );
 
@@ -318,7 +314,7 @@ check(
   JSON.stringify({ ...r9, sections: undefined }),
 );
 await page.goto(APP + `/s/${id9}`);
-await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-card-band]").waitFor({ timeout: 10000 }).catch(() => {});
 const meta9 = await metaText(page);
 check("9b. A Stack that isn't about a place shows the date and its category at the bottom, no city", meta9 === `Published ${TODAY} · Food & Drink`, meta9);
 
@@ -414,7 +410,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
-await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-card-band]").waitFor({ timeout: 10000 }).catch(() => {});
 const r11 = stackRow(id);
 const meta11 = await metaText(page);
 check(
@@ -434,7 +430,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
-await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-card-band]").waitFor({ timeout: 10000 }).catch(() => {});
 const meta11c = await metaText(page);
 check(
   "11c. A pick change saved from Finalize moves the edit date: Updated today · Food & Drink · 📍 Oaxaca",
@@ -504,7 +500,7 @@ const noneAfterRefresh =
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
-await page.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-card-band]").waitFor({ timeout: 10000 }).catch(() => {});
 const meta12 = await metaText(page);
 check(
   "12b. Clearing the categories in the new editor is saved to the edits draft (v 2), survives a refresh, and is published: no categories, and the row shows none",
@@ -573,7 +569,7 @@ let ok14 = true;
 const notes14 = [];
 for (const path of pages14) {
   await iphone.goto(APP + path);
-  await iphone.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+  await iphone.locator("[data-card-band]").waitFor({ timeout: 10000 }).catch(() => {});
   const f = await fit(iphone);
   // The Stack page scrolls as the page (Dec 4, PR 3); the tag filter went (Dec 4), so none shows.
   const scrolls = await iphone.evaluate(() => {
@@ -593,7 +589,7 @@ for (const path of pages14) {
 }
 await iphone.goto(APP + `/create?edit=${id}`);
 await iphone.getByRole("button", { name: "Finalize" }).click();
-await iphone.locator("[data-preview-card] [class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+await iphone.locator("[data-preview-card] [data-card-band]").waitFor({ timeout: 10000 }).catch(() => {});
 const fp = await fit(iphone);
 const saveShown = await iphone.getByRole("button", { name: "Publish", exact: true }).evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight).catch(() => false);
 await shot(iphone, "iphone-320-preview");
@@ -615,7 +611,7 @@ for (const [name, dev] of [["iPhone 15 Pro", devices["iPhone 15 Pro"]], ["Pixel 
   const c = await browser.newContext({ ...dev, storageState: await ctx.storageState() });
   const pg = await c.newPage();
   await pg.goto(APP + `/s/${id}`);
-  await pg.locator("[class*=pmPicks]").waitFor({ timeout: 10000 }).catch(() => {});
+  await pg.locator("[data-card-band]").waitFor({ timeout: 10000 }).catch(() => {});
   const first = await viewportTag(pg);
   // In-app: back to the profile and into the editor (no page load).
   await pg.getByRole("button", { name: "Edit, visibility and delete" }).click();

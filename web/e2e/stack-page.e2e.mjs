@@ -140,7 +140,7 @@ const measure = (pg) =>
       innerBoxes: boxes.length,
       h: innerHeight,
       back: bb ? Math.round(bb.bottom) : null,
-      band: r("[class*=pmCard] > [class*=pmBand]"),
+      band: r("[class*=pmCard] > [data-card-band]"),
       card: r("[class*=pmCard]"),
       bar: r("[class*=pmBar]"),
       meta: r("[class*=pmMeta]"),
@@ -149,7 +149,7 @@ const measure = (pg) =>
 
 // SP-1 and SP-2: the long Stack, at the top, scrolled, at the end.
 await page.goto(APP + `/s/${longId}`);
-await page.locator("[class*=pmPicks]").waitFor();
+await page.locator("[data-card-band]").waitFor();
 await page.waitForTimeout(800);
 const top = await measure(page);
 await shot("sp-1-top");
@@ -268,7 +268,7 @@ check(
 
 // SP-3: a one-pick Stack ends after its content (owner, Dec 4), the bar right under it, nothing to scroll.
 await page.goto(APP + `/s/${shortId}`);
-await page.locator("[class*=pmPicks]").waitFor();
+await page.locator("[data-card-band]").waitFor();
 await page.waitForTimeout(800);
 const short = await measure(page);
 await shot("sp-3-short");
@@ -281,7 +281,7 @@ check(
 // SP-4: Comments over a scrolled Stack; Back to the feed's place; 320 px; the editor unchanged (page-scroll PS-4).
 const sp4 = {};
 await page.goto(APP + `/s/${longId}`);
-await page.locator("[class*=pmPicks]").waitFor();
+await page.locator("[data-card-band]").waitFor();
 // At the end, where the bar is (SP-5).
 await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 await page.waitForTimeout(500);
@@ -358,7 +358,7 @@ const sp6 = {};
 for (const where of ["top", "end"]) {
   const r = (sp6[where] = {});
   await page.goto(APP + `/s/${otherId}`);
-  await page.locator("[class*=pmPicks]").waitFor();
+  await page.locator("[data-card-band]").waitFor();
   await page.waitForTimeout(600);
   if (where === "end") {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

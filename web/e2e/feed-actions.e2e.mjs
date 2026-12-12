@@ -301,7 +301,7 @@ const pill = (pg, root) =>
 const pageTags = await pill(page, "[class*=pmCard]");
 const sendButtons = await page.getByRole("button", { name: "Send this pick" }).count();
 const pageBar = await page.evaluate(() =>
-  [...document.querySelector("[class*=pmBar]").children].map((el) => ({ label: el.getAttribute("aria-label")?.replace(/, \d+$/, ""), text: el.textContent.replace(/\s+/g, " ").trim() })),
+  [...document.querySelector("[class*=pmBar] [class*=barGroup]").children].map((el) => ({ label: el.getAttribute("aria-label")?.replace(/, \d+$/, ""), text: el.textContent.replace(/\s+/g, " ").trim() })),
 );
 await shot("fa-stack-page");
 await page.goto(APP + "/");
@@ -317,7 +317,7 @@ check(
 );
 check(
   "FA-5. The Stack page's bar: 💬 · ♡ · 🔖 · ↻ · Share, with counts, Share icon only (no Remix since Dec 5); no Send button on its picks (Dec 4)",
-  pageBar.map((x) => x.label).join("|") === "2 comments|Like|Save|Repost|Share" && pageBar[4].text === "" && pageBar[0].text === "💬2" && pageBar[1].text === "♡0" && sendButtons === 0,
+  pageBar.map((x) => x.label).join("|") === "2 comments|Like|Save|Repost|Share" && pageBar[4].text === "" && pageBar[0].text === "💬2" && pageBar[1].text === "♡" && sendButtons === 0,
   JSON.stringify({ pageBar, sendButtons }),
 );
 
