@@ -171,6 +171,13 @@ Checks for PR 2, the Stack page (written Dec 12, before coding):
 
 **Status: PR 2 built Dec 12 (branch `stack-page-band`, no database change).** `ThemedStack` takes the band (`CardBand`, with `follow` for the Stack page's "+"); the creator row and its styles are gone. New `stack-page-band.e2e.mjs` 5/5 (SP-1, SP-1b, SP-2 with follow and unfollow, SP-3, no page errors), fails on the earlier code. Updated: `picks` 7d (the + on the band), `feed-actions` FA-5 (the page's bar), `finalize` 8b (the count in the pill), `stack-page` SP-9 (the 4-pick Stack now fits the screen). Passing: `stack-page` 9, `picks` 43, `feed-actions` 8, `finalize` 23, `published` 9, `back` 16, `links` 10, `buckets-page` 14, `buckets-add` 26, `nav-float` 5, `profile-visitor` 9, `edit-publish` 14, `share-update` 4, `tags-panel` 7, `location` 8.
 
+Checks for PR 3, Explore's Trending cards (written Dec 12, before coding):
+- TC-1. A Trending card's band is the cards' band: one white pill with the avatar, the name and "{emoji} {n}", no follow button; the creator row under it is gone and the body starts with the title, then the first 3 items; no "+ N more lines".
+- TC-2. Its bottom row is the cards' smaller row on the left (a little tighter), with "Show all →" (the arrow red; no number on this 268px card, it's in the band's pill; "Show all N picks" for screen readers) on the right, all inside the card with nothing overlapping even with large counts (1.2K likes, 96 saves); Show all opens the Stack page.
+- TC-3 (phone). Trending on Explore: the cards side by side, a Stack with large counts.
+
+**Status: PR 3 built Dec 12 (branch `trending-band`, no database change).** Trending uses `CardBand` and the smaller row; its row is tighter (12px counts, less padding) so 1.2K likes and 96 saves fit beside "Show all →"; the old `ThemeBand` and its styles are gone. `explore` 35 (TC-1, TC-2, TC-2b replace TR-1 and TR-2; they fail on the earlier code), `cards` 22.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

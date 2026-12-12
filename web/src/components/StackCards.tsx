@@ -18,7 +18,7 @@ import { MentionList, useMentions } from "./Mentions";
 import { RepostButton, RepostGlyph } from "./Repost";
 import { ShareButton } from "./Share";
 import { LineMarker, LinkPill, RichText } from "./StackView";
-import { sortTags, ThemeBand, themed } from "./ThemedStack";
+import { sortTags, themed } from "./ThemedStack";
 import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
 import { stackPath } from "@/lib/links";
@@ -251,10 +251,10 @@ function MoreDots({ cut }: { cut: { top: number; line: number } }) {
 
 /** "Show all {count} →" on the right of a card's bottom row (owner, Dec 12): the arrow points right, in red; the words
  *  and the arrow are one target. */
-function ShowAllLabel({ count }: { count: number }) {
+function ShowAllLabel({ count }: { count?: number }) {
   return (
     <>
-      Show all {count}
+      Show all{count === undefined ? "" : ` ${count}`}
       <svg className={s.showAllArrow} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>
@@ -674,23 +674,18 @@ function FeedCommentsSheet({
   );
 }
 
-/** Explore's Trending cards: a small theme band with the picks count (as on the feed card), the author, the title,
- *  the first 3 picks and "+ N more lines", then the feed card's bar. Comments come as a count and load on first open. */
+/** Explore's Trending cards: the cards' band (the creator and "{emoji} N" in one pill; owner, Dec 12), the title and the
+ *  first 3 picks, then the cards' smaller row with "Show all →". Comments come as a count and load on first open. */
 export function TrendingCard({ stack }: { stack: Stack }) {
   const open = useOpen(stack);
+  const { authorHref } = useStackActions();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const comments = useCardComments(stack);
   return (
     <div className={s.pmTrending}>
-      <div {...open} className={s.pmFeedBand}>
-        <ThemeBand emoji={theme.emoji} color={theme.color} count={lines.length} small />
-      </div>
+      <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} open={open} />
       <div {...open} className={s.pmTrendBody}>
-        <div className={s.pmTrendAuthor}>
-          <Avatar className={s.pmTrendAvatar} name={stack.author.name} photo={stack.author.photo} />
-          <span className={s.pmTrendName}>{stack.author.name}</span>
-        </div>
         <div className={s.pmTrendTitle}>{stack.title}</div>
         {lines.slice(0, 3).map((l, i) => (
           <div key={i} className={s.pmTrendLine}>
@@ -698,10 +693,15 @@ export function TrendingCard({ stack }: { stack: Stack }) {
             <span className={s.pmTrendText}>{l.text}</span>
           </div>
         ))}
-        {lines.length > 3 && <div className={s.pmTrendMore}>+ {lines.length - 3} more lines</div>}
       </div>
-      <div className={`${s.actions} ${s.barRow} ${s.pmTrendBar}`} onClick={stop}>
-        <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} />
+      <div className={`${s.actions} ${s.barRow} ${s.barCompact} ${s.pmTrendBar}`} onClick={stop}>
+        <div className={s.barGroup}>
+          <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact />
+        </div>
+        {/* No number on Trending's narrow card (owner, Dec 12): it's in the band's pill, and the row stays clear. */}
+        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`}>
+          <ShowAllLabel />
+        </Link>
       </div>
       {comments.sheet}
     </div>
