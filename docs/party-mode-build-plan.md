@@ -174,9 +174,10 @@ Checks for PR 2, the Stack page (written Dec 12, before coding):
 Checks for PR 3, Explore's Trending cards (written Dec 12, before coding):
 - TC-1. A Trending card's band is the cards' band: one white pill with the avatar, the name and "{emoji} {n}", no follow button; the creator row under it is gone and the body starts with the title, then the first 3 items; no "+ N more lines".
 - TC-2. Its bottom row is the cards' smaller row on the left (a little tighter), with "Show all →" (the arrow red; no number on this 268px card, it's in the band's pill; "Show all N picks" for screen readers) on the right, all inside the card with nothing overlapping even with large counts (1.2K likes, 96 saves); Show all opens the Stack page.
+- TC-2c (review, Dec 12). With all four counts at 900K (comments, likes, saves, reposts) the five buttons and Show all stay whole, inside the card and apart: when the counts don't fit beside their icons, they go under them (the row is marked `data-tight`, measured again when a count changes); with every count at 0 and with 1.2K/96 nothing changes.
 - TC-3 (phone). Trending on Explore: the cards side by side, a Stack with large counts.
 
-**Status: PR 3 built Dec 12 (branch `trending-band`, no database change).** Trending uses `CardBand` and the smaller row; its row is tighter (12px counts, less padding) so 1.2K likes and 96 saves fit beside "Show all →"; the old `ThemeBand` and its styles are gone. `explore` 35 (TC-1, TC-2, TC-2b replace TR-1 and TR-2; they fail on the earlier code), `cards` 22.
+**Status: PR 3 built Dec 12 (branch `trending-band`, no database change).** Trending uses `CardBand` and the smaller row; its row is tighter (12px counts, less padding) so 1.2K likes and 96 saves fit beside "Show all →"; the old `ThemeBand` and its styles are gone. `explore` 35 (TC-1, TC-2 with the zero, 1.2K/96 and four-times-900K rows, checking every button's and Show all's real bounds, and TC-2b, replacing TR-1 and TR-2; TC-2's 900K row fails on the code before `useTightRow`), `cards` 22.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 

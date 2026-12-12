@@ -674,6 +674,34 @@ function FeedCommentsSheet({
   );
 }
 
+/**
+ * Trending's 268 px row with large counts (Dec 12): when the counts don't fit beside their icons with "Show all →",
+ * the row is marked `data-tight` and each count sits under its icon instead, so all five buttons and Show all stay
+ * whole and apart. Measured without the mark each time the counts change (a like, a save) or the row resizes; the
+ * mark is set on the DOM directly (React doesn't own it), so measuring never re-renders.
+ */
+function useTightRow(row: React.RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const el = row.current;
+    const group = el?.querySelector<HTMLElement>("[class*=barGroup]");
+    if (!el || !group) return;
+    const measure = () => {
+      el.removeAttribute("data-tight");
+      if (group.scrollWidth > group.clientWidth + 0.5) el.setAttribute("data-tight", "");
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    const mo = new MutationObserver(measure);
+    mo.observe(group, { subtree: true, childList: true, characterData: true });
+    document.fonts?.ready.then(measure);
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, [row]);
+}
+
 /** Explore's Trending cards: the cards' band (the creator and "{emoji} N" in one pill; owner, Dec 12), the title and the
  *  first 3 picks, then the cards' smaller row with "Show all →". Comments come as a count and load on first open. */
 export function TrendingCard({ stack }: { stack: Stack }) {
@@ -682,6 +710,8 @@ export function TrendingCard({ stack }: { stack: Stack }) {
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const comments = useCardComments(stack);
+  const barRef = useRef<HTMLDivElement>(null);
+  useTightRow(barRef);
   return (
     <div className={s.pmTrending}>
       <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} open={open} />
@@ -694,7 +724,7 @@ export function TrendingCard({ stack }: { stack: Stack }) {
           </div>
         ))}
       </div>
-      <div className={`${s.actions} ${s.barRow} ${s.barCompact} ${s.pmTrendBar}`} onClick={stop}>
+      <div ref={barRef} className={`${s.actions} ${s.barRow} ${s.barCompact} ${s.pmTrendBar}`} onClick={stop}>
         <div className={s.barGroup}>
           <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact />
         </div>

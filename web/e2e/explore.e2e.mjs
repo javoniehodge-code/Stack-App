@@ -244,8 +244,9 @@ await trend.waitFor({ timeout: 10000 });
     band.name === "Explore A" && /^\S+ ?1$/u.test(band.count) && band.sr === "pick" && band.inPill && band.buttons === 0 && !band.category && band.titleFirst && band.lines === 1 && !band.more,
     JSON.stringify(band),
   );
-  const barLook = () =>
-    trend.locator("[class*=barRow]").evaluate((b) => {
+  // The row's real bounds on one card (by default the Ramen Stack's).
+  const barLook = (row = trend.locator("[class*=barRow]")) =>
+    row.evaluate((b) => {
       const card = b.closest("[class*=pmTrending]").getBoundingClientRect();
       const show = b.querySelector("[class*=showAll]");
       const svg = show.querySelector("svg");
@@ -254,38 +255,66 @@ await trend.waitFor({ timeout: 10000 });
       b.appendChild(probe);
       const red = getComputedStyle(probe).color;
       probe.remove();
+      // The real bounds: the five buttons and Show all, left to right.
+      const els = [...b.querySelectorAll("[class*=barGroup] button"), show];
+      const rs = els.map((x) => x.getBoundingClientRect());
+      const range = document.createRange();
+      // Every count's text inside its own button (not clipped or spilling).
+      const countsInside = els.slice(0, 5).every((btn) => {
+        const r = btn.getBoundingClientRect();
+        return [...btn.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).every((n) => {
+          range.selectNodeContents(n);
+          const t = range.getBoundingClientRect();
+          return t.left >= r.left - 0.5 && t.right <= r.right + 0.5 && t.top >= r.top - 0.5 && t.bottom <= r.bottom + 0.5;
+        });
+      });
       return {
-        labels: [...b.querySelectorAll("[class*=barGroup] button")].map((x) => x.getAttribute("aria-label")).join("|"),
-        texts: [...b.querySelectorAll("[class*=barGroup] button")].map((x) => x.textContent.replace(/\s+/g, "")).join("|"),
+        labels: els.slice(0, 5).map((x) => x.getAttribute("aria-label")).join("|"),
+        texts: els.slice(0, 5).map((x) => x.textContent.replace(/\s+/g, "")).join("|"),
         show: show.textContent.trim(),
         showLabel: show.getAttribute("aria-label"),
-        // Nothing in the row overlaps (the buttons' boxes, the counts included, and Show all).
-        overlap: (() => {
-          const rs = [...b.querySelectorAll("[class*=barGroup] > *"), show].map((x) => x.getBoundingClientRect());
-          return rs.slice(1).some((r, i) => r.left < rs[i].right - 0.5);
-        })(),
+        tight: b.hasAttribute("data-tight"),
+        overlap: rs.slice(1).some((r, i) => r.left < rs[i].right - 0.5),
+        inCard: rs.every((r) => r.left >= card.left + 2 && r.right <= card.right - 2 && r.width > 0),
+        clipped: els.some((x) => x.scrollWidth > x.clientWidth + 1) || b.scrollWidth > b.clientWidth + 1,
+        countsInside,
+        tall: rs.every((r) => r.height >= 40),
         arrowRed: getComputedStyle(svg).color === red,
-        fits: b.scrollWidth <= b.clientWidth + 1 && [...b.querySelectorAll("button, a")].every((x) => x.getBoundingClientRect().right <= card.right - 2 && x.getBoundingClientRect().left >= card.left + 2),
         height: Math.round(b.getBoundingClientRect().height),
       };
     });
-  const bar = await barLook();
-  // Large counts: 1.2K likes and 96 saves still fit.
-  const was = sql(`select likes_count || ',' || saves_count from public.stacks where id = '${ids[0]}'`).split(",");
-  psql(`update public.stacks set likes_count = 1200, saves_count = 96 where id = '${ids[0]}'`, false);
+  const ok = (x) => !x.overlap && x.inCard && !x.clipped && x.countsInside && x.tall && x.height === 52 && x.show === "Show all" && x.arrowRed;
+  /** The Ramen Stack's counts for one look at the row; `comments` real comment rows (triggers off, test database only). */
+  const withCounts = async (likes, saves, reposts, comments, name) => {
+    psql(`update public.stacks set likes_count = ${likes}, saves_count = ${saves}, reposts_count = ${reposts} where id = '${ids[0]}'`, false);
+    psql(`set session_replication_role = replica; delete from public.comments where stack_id = '${ids[0]}';${comments ? ` insert into public.comments (stack_id, author_id, body) select '${ids[0]}', '${uidA}', 'Go early ${RUN}' from generate_series(1, ${comments});` : ""} set session_replication_role = origin;`, false);
+    await page.reload();
+    await trend.waitFor({ timeout: 20000 });
+    await trend.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    const look = await barLook();
+    await shot(page, name);
+    return look;
+  };
+  const was = sql(`select likes_count || ',' || saves_count || ',' || reposts_count from public.stacks where id = '${ids[0]}'`).split(",");
+  // Every count at 0: a Stack at 0 isn't trending, so this is a Trending card that has no comments, likes, saves or
+  // reposts (the test accounts' own Stacks fill Trending's last places).
   await page.reload();
-  await trend.waitFor({ timeout: 10000 });
-  await trend.scrollIntoViewIfNeeded();
-  const big = await barLook();
-  await shot(page, "trending-big");
-  psql(`update public.stacks set likes_count = ${was[0]}, saves_count = ${was[1]} where id = '${ids[0]}'`, false);
-  await page.reload();
-  await trend.waitFor({ timeout: 10000 });
+  await trend.waitFor({ timeout: 20000 });
+  const zeroRow = page.locator("[class*=pmTrending]").filter({ hasNot: page.locator("[class*=barGroup] button", { hasText: /\d/ }) }).first().locator("[class*=barRow]");
+  await zeroRow.scrollIntoViewIfNeeded();
+  const zero = await barLook(zeroRow);
+  const big = await withCounts(1200, 96, 0, 1, "trending-big");
+  const bigLabel = big.showLabel;
+  const huge = await withCounts(900000, 900000, 900000, 900000, "trending-900k");
+  // Back as it was: its own counts and the one comment the next checks read.
+  await withCounts(was[0], was[1], was[2], 1, "trending-back");
   check(
-    "TC-2. Its bottom row is the cards' smaller row on the left (💬 1, no number at 0) with Show all → (red arrow; no number on this narrow card, it's in the band) on the right, 52 px (its 900K likes as 900K; 0 saves, no number), everything inside the card and nothing overlapping, also with 1.2K likes and 96 saves",
-    bar.labels === "1 comment|Like|Save|Repost|Share" && /^💬1\|♡[\d.KM]*\|🔖\|↻\|$/.test(bar.texts) && bar.show === "Show all" && bar.showLabel === "Show all 1 picks" && bar.arrowRed && bar.fits && !bar.overlap && bar.height === 52 &&
-      big.texts.includes("♡1.2K") && big.texts.includes("🔖96") && big.fits && !big.overlap,
-    JSON.stringify({ bar, big }),
+    "TC-2. Its bottom row is the cards' smaller row on the left with Show all → (red arrow; no number on this narrow card, it's in the band) on the right, 52 px, with every button and Show all whole, inside the card, apart and at least 40 px tall, and each count inside its button: with every count at 0 (no numbers), with 1 comment, 1.2K likes and 96 saves, and with all four counts at 900K (counts under their icons)",
+    ok(zero) && zero.labels === "Add a comment|Like|Save|Repost|Share" && zero.texts === "💬|♡|🔖|↻|" && !zero.tight && /^Show all \d+ picks?$/.test(zero.showLabel) &&
+      ok(big) && big.texts === "💬1|♡1.2K|🔖96|↻|" && bigLabel === "Show all 1 picks" && !big.tight &&
+      ok(huge) && huge.texts === "💬900K|♡900K|🔖900K|↻900K|" && huge.labels.startsWith("900000 comments|") && huge.tight,
+    JSON.stringify({ zero, big, huge }),
   );
   const before = page.url();
   await trend.getByRole("link", { name: /^Show all 1 picks/ }).click();

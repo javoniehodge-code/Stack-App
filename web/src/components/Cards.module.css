@@ -478,6 +478,17 @@
 .pmTrending .showAll {
   padding-left: 0;
 }
+/* Counts too wide to sit beside their icons (useTightRow): each count goes under its icon, in small type. */
+.pmTrending .barRow[data-tight] .barGroup {
+  gap: 2px;
+}
+.pmTrending .barRow[data-tight] .barItem {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10px;
+  line-height: 1;
+}
 .barCompact .barItem {
   min-width: 0;
   height: 44px;
