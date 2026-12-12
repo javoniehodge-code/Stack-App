@@ -1455,6 +1455,27 @@ export default function CreateScreen({
     }
     toast("Item deleted", { label: "Undo", run: () => undoRef.current() });
   }
+  /**
+   * The open pick's Duplicate (owner, Dec 12): a copy right below it (heading, subheading, links, tags, format; a new
+   * id), opened with the caret at the end of its heading. One step: Undo removes the copy. At the item limit, nothing.
+   */
+  function duplicateLine(l: Line) {
+    if (lineCount(prune(work, null)) >= MAX_ITEMS) return toast(FULL_ITEMS);
+    if (tagFor === l.id) setTagFor(null);
+    const copy: Line = { ...l, id: crypto.randomUUID(), links: l.links.map((k) => ({ ...k })), tags: [...l.tags], legacyUrls: l.legacyUrls && [...l.legacyUrls] };
+    focusId.current = copy.id;
+    edit((w) => ({
+      ...w,
+      sections: w.sections.map((sec) => {
+        const i = sec.lines.findIndex((x) => x.id === l.id);
+        if (i < 0) return sec;
+        const lines = [...sec.lines];
+        lines.splice(i + 1, 0, copy);
+        return { ...sec, lines };
+      }),
+    }));
+    setSel({ kind: "line", id: copy.id });
+  }
   /** An open heading's trash: the heading goes, its picks join the section above (or are ungrouped); Undo brings it back. */
   function trashHeading(sec: Sec) {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -2533,7 +2554,7 @@ export default function CreateScreen({
           <span className={s.toolLabel}>Reorder</span>
         </button>
         <span className={s.toolDivider} />
-        <button className={s.tool} disabled={!selLine} onMouseDown={keep} onClick={() => selLine && openLinkSheet(selLine.id)}>
+        <button className={`${s.tool} ${s.toolLink}`} disabled={!selLine} onMouseDown={keep} onClick={() => selLine && openLinkSheet(selLine.id)}>
           {linkIcon(16)}
           <span className={s.toolLabel}>Link</span>
         </button>
@@ -3227,6 +3248,19 @@ export default function CreateScreen({
                                 </div>
                               )}
                               <div className={s.toolRow}>
+                                <button
+                                  className={s.dupBtn}
+                                  aria-disabled={fullItems || undefined}
+                                  aria-label="Duplicate item"
+                                  title={fullItems ? FULL_ITEMS : "Duplicate item"}
+                                  onMouseDown={keep}
+                                  onClick={() => duplicateLine(l)}
+                                >
+                                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                    <rect x="8" y="8" width="12" height="12" rx="2.5" />
+                                    <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+                                  </svg>
+                                </button>
                                 <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
                                   {[hc.text, sc.text].filter(Boolean).join(" \u00b7 ")}
                                 </span>

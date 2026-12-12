@@ -506,6 +506,22 @@
   color: var(--warn);
 }
 
+/* The open pick's Duplicate: an icon at the far left of its bottom row, centred under the pick's number (owner,
+   Dec 12). The row starts 32px in (the number's 20px and the 12px gap), so it reaches back: centre at −22px. */
+.dupBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -39px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  color: var(--text);
+}
+.dupBtn[aria-disabled] {
+  opacity: 0.35;
+}
 .lineDone {
   height: 34px;
   padding: 0 4px;
@@ -1589,6 +1605,10 @@ button.tagChip {
 }
 .pm .tool:disabled {
   opacity: 0.35;
+}
+/* Link's icon in hyperlink blue, the link chips' blue, so it stands out (owner, Dec 12); its label stays ink. */
+.pm .toolLink svg {
+  color: var(--link);
 }
 .pm .toolTags {
   color: oklch(48% 0.2 350);

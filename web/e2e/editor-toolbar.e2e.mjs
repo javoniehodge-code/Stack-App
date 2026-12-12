@@ -426,6 +426,44 @@ const fit = await page.evaluate(() => {
 await shot("fit-320");
 check("ED-A2. At 320 wide the toolbar stays on screen and the page doesn't scroll sideways", !fit.sideways && fit.right <= fit.width, JSON.stringify(fit));
 
+// LB-1, LB-2 (Dec 12): Link's icon is hyperlink blue (--link) with an ink label, the other buttons keep their colours;
+// with no pick open it's faded (disabled), still blue.
+const linkLook = () =>
+  toolbar.evaluate((row) => {
+    const b = [...row.querySelectorAll("button")].find((x) => x.innerText.trim().endsWith("Link"));
+    const probe = document.createElement("span");
+    probe.style.color = "var(--link)";
+    b.appendChild(probe);
+    const blue = getComputedStyle(probe).color;
+    probe.remove();
+    const tags = row.querySelector("[class*=toolTags]");
+    return {
+      icon: getComputedStyle(b.querySelector("svg")).color,
+      blue,
+      label: getComputedStyle(b.querySelector("[class*=toolLabel]")).color,
+      ink: getComputedStyle(row.querySelector("button")).color,
+      tags: tags ? getComputedStyle(tags).color : null,
+      disabled: b.disabled,
+      opacity: getComputedStyle(b).opacity,
+    };
+  });
+await page.setViewportSize({ width: 375, height: 812 });
+if (await page.getByRole("button", { name: "Done editing" }).isVisible()) await page.getByRole("button", { name: "Done editing" }).click();
+await page.waitForTimeout(200);
+await page.getByRole("button", { name: "Show toolbar" }).click();
+const lb2 = await linkLook();
+await page.getByRole("button", { name: "Done editing" }).click();
+await page.waitForTimeout(150);
+await page.getByRole("button", { name: "Add item" }).click();
+await page.keyboard.type("Ichiran");
+const lb1 = await linkLook();
+await shot("lb-link-blue");
+check(
+  "LB-1. With a pick open, the Link icon is hyperlink blue (--link), its label stays ink, and Tags keeps its pink",
+  lb1.icon === lb1.blue && lb1.label === lb1.ink && lb1.icon !== lb1.ink && lb1.tags && lb1.tags !== lb1.blue && !lb1.disabled,
+  JSON.stringify(lb1),
+);
+check("LB-2. With no pick open, Link is disabled and faded (0.35), still blue", lb2.disabled && lb2.opacity === "0.35" && lb2.icon === lb2.blue, JSON.stringify(lb2));
 await browser.close();
 cleanup();
 const failed = results.filter((r) => !r).length;
