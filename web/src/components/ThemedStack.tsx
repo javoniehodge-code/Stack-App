@@ -31,7 +31,7 @@ export function ThemedStack({
   emoji,
   color,
   top,
-  author,
+  band,
   title,
   description,
   sections,
@@ -48,7 +48,8 @@ export function ThemedStack({
   emoji: string;
   color: string;
   top: React.ReactNode;
-  author: React.ReactNode;
+  /** The coloured band at the top of the card (the cards' band since Dec 12: creator, count and follow). */
+  band: React.ReactNode;
   title: string;
   description?: string;
   sections: ThemedSection[];
@@ -72,7 +73,6 @@ export function ThemedStack({
   after?: React.ReactNode;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
-  const n = all.length;
   // The action bar follows your scroll out of the way and back (Dec 4; the setting is in useBarHide).
   const dockRef = useRef<HTMLDivElement>(null);
   // The Stack's colour to every edge of the screen, browser toolbars included (not in Finalize's preview).
@@ -95,9 +95,8 @@ export function ThemedStack({
       <div className={t.pmTop}>{top}</div>
       <div className={t.pmCardWrap}>
         <article className={t.pmCard}>
-          <ThemeBand emoji={emoji} color={color} count={n} />
+          {band}
           <div className={t.pmBody}>
-            {author}
             <h1 className={t.pmTitle}>{title}</h1>
             {description && <p className={t.pmDesc}>{description}</p>}
             <div style={{ height: 22 }} />
