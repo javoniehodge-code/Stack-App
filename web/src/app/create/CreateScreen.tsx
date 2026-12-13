@@ -32,7 +32,6 @@ import {
   MAX_ITEMS,
   MAX_LABEL,
   MAX_LINK_NAME,
-  MAX_LINKS,
   MAX_SECTIONS,
   MAX_SUBHEADING,
   MAX_TAG,
@@ -273,7 +272,8 @@ const linkIcon = (size: number) => (
  *
  * Only lines from before picks (spec, Existing content) are converted: paragraphs and bold lines become bulleted
  * picks, ** marks and line breaks go, and an older line's separate detail becomes its subheading. Web addresses
- * typed into its text become its links, up to 2 with the line's own link (and keep their names). Any more stay in
+ * typed into its text become its links, up to 3 with the line's own link (and keep their names), in the text at the
+ * end of its subheading (10e). Any more stay in
  * the heading, and are listed for the owner to resolve (`legacyUrls`). Nothing is cut: anything over a limit is
  * listed too.
  */
@@ -294,7 +294,7 @@ function toPick(l: DraftLine): Line {
   }
   let text = oneLine(plainText(l.text ?? "")).trim();
   const links = savedLinks(l);
-  while (links.length < MAX_LINKS) {
+  while (links.length < MAX_TEXT_LINKS) {
     const next = firstTextLink(text);
     if (!next) break;
     text = next.rest;
@@ -1967,8 +1967,8 @@ export default function CreateScreen({
 
   /**
    * The toolbar's Link (10e): with words selected, a link on them; with only a caret, a link in the text there (at the
-   * end of the heading before there's a caret); on a link (the caret in its words, a selection touching them, or the
-   * caret at a link in the text), that link to edit.
+   * end of the heading before there's a caret); on linked words (the caret in them, a selection touching them), that
+   * link to edit. A link in the text is edited from its chip.
    */
   function linkFromTools(l: Line) {
     const c = caret?.id === l.id ? caret : null;

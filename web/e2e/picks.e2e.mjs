@@ -208,32 +208,36 @@ await page.getByRole("textbox", { name: "Item heading" }).fill("El Huequito");
 await page.getByRole("button", { name: "Link", exact: true }).click();
 await page.getByLabel("Link", { exact: true }).fill("elhuequito.com.mx/menu");
 await page.getByRole("button", { name: "Add", exact: true }).click();
-await until(page, id, (ls) => ls.length === 2 && ls[1].link === "https://elhuequito.com.mx/menu");
-check("5. Enter adds a numbered pick; Add link stores https:// and the pill shows the domain", lines(id)[1]?.format === "num" && (await page.getByText("elhuequito.com.mx").first().isVisible()));
-
-// 5b. A second link, with a name; a third is refused with the reason; a link can be removed from its pill.
-await page.getByRole("button", { name: "Link", exact: true }).click();
-await page.getByLabel("Link", { exact: true }).fill("https://maps.example.com/huequito");
-await page.getByLabel("Name (optional)").fill("Map");
-await page.getByRole("button", { name: "Add", exact: true }).click();
-await until(page, id, (ls) => (ls[1]?.links ?? []).length === 2);
-const two = lines(id)[1];
-await page.getByRole("button", { name: "Link", exact: true }).click();
-const fullMsg = await page.getByText("A pick can have up to 2 links. Remove one to add another.").isVisible();
+await until(page, id, (ls) => ls.length === 2 && ls[1].textLinks?.[0]?.url === "https://elhuequito.com.mx/menu");
 check(
-  "5b. A pick takes a second link with its name; a third says why and opens nothing",
-  JSON.stringify(two.links) === '[{"url":"https://elhuequito.com.mx/menu"},{"url":"https://maps.example.com/huequito","name":"Map"}]' && two.link === "https://elhuequito.com.mx/menu" && fullMsg && !(await page.getByRole("dialog").isVisible()),
-  JSON.stringify(two.links),
+  "5. Enter adds a numbered pick; Link at the caret stores https:// and its chip under the heading shows the domain (Dec 13: links sit in the text)",
+  lines(id)[1]?.format === "num" && (await page.locator("[data-link-chips=text]").innerText()).trim() === "elhuequito.com.mx",
+);
+
+// 5b. A second link with a name, and a third; a fourth is refused with the reason; a link can be removed from its chip.
+const addAt = async (url, name) => {
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await page.getByLabel("Link", { exact: true }).fill(url);
+  if (name) await page.getByLabel("Name (optional)").fill(name);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+};
+await addAt("https://maps.example.com/huequito", "Map");
+await addAt("https://elhuequito.example/reservas");
+await until(page, id, (ls) => (ls[1]?.textLinks ?? []).length === 3);
+const three = lines(id)[1];
+await page.getByRole("button", { name: "Link", exact: true }).click();
+const fullMsg = await page.getByText("A pick can have up to 3 links. Remove one to add another.").isVisible();
+check(
+  "5b. A pick takes more links in the text (one with a name) up to 3; a fourth says why and opens nothing; nothing goes in the old separate links",
+  three.textLinks.map((k) => k.name ?? k.url).join() === "https://elhuequito.com.mx/menu,Map,https://elhuequito.example/reservas" && !three.links && fullMsg && !(await page.getByRole("dialog").isVisible()),
+  JSON.stringify(three.textLinks),
 );
 await page.getByRole("button", { name: "Edit link Map" }).click();
 await page.getByRole("button", { name: "Remove link" }).click();
-await until(page, id, (ls) => (ls[1]?.links ?? []).length === 1);
-await page.getByRole("button", { name: "Link", exact: true }).click();
-await page.getByLabel("Link", { exact: true }).fill("https://maps.example.com/huequito");
-await page.getByLabel("Name (optional)").fill("Map");
-await page.getByRole("button", { name: "Add", exact: true }).click();
-await until(page, id, (ls) => (ls[1]?.links ?? []).length === 2);
-check("5c. Removing a link from its pill leaves the other; it can be added back", (lines(id)[1]?.links ?? []).map((k) => k.name ?? k.url).join() === "https://elhuequito.com.mx/menu,Map");
+await until(page, id, (ls) => (ls[1]?.textLinks ?? []).length === 2);
+await addAt("https://maps.example.com/huequito", "Map");
+await until(page, id, (ls) => (ls[1]?.textLinks ?? []).length === 3);
+check("5c. Removing a link from its chip leaves the others; it can be added back", (lines(id)[1]?.textLinks ?? []).map((k) => k.name ?? k.url).join() === "https://elhuequito.com.mx/menu,https://elhuequito.example/reservas,Map");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await shot(page, "build");
 
@@ -457,7 +461,7 @@ await page.getByRole("button", { name: "Link", exact: true }).click();
 await page.getByLabel("Link", { exact: true }).fill("https://example.com/tsuta-menu");
 await page.getByRole("button", { name: "Add", exact: true }).click();
 const ramen = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
-const asTyped = (ls) => ls.length === 2 && ls[0].text === "Ramen at fuunji.jp" && !ls[0].link && ls[1].text === "Tsuta, see tsuta.jp" && ls[1].link === "https://example.com/tsuta-menu";
+const asTyped = (ls) => ls.length === 2 && ls[0].text === "Ramen at fuunji.jp" && !ls[0].textLinks && ls[1].text === "Tsuta, see tsuta.jp" && ls[1].textLinks?.[0]?.url === "https://example.com/tsuta-menu";
 await until(page, ramen, asTyped);
 await page.reload();
 await page.getByText("Ramen at fuunji.jp").waitFor({ timeout: 10000 }).catch(() => {});
@@ -474,12 +478,13 @@ await page.goto(APP + `/s/${ramen}`);
 await page.getByText("Ramen at fuunji.jp").waitFor({ timeout: 10000 }).catch(() => {});
 check(
   "12. New headings with a domain keep their heading and link through save, refresh, another save and publishing, with nothing to fix",
-  shown && draft12 && (await page.getByText("Ramen at fuunji.jp", { exact: true }).isVisible()) && (await page.getByText("Tsuta, see tsuta.jp", { exact: true }).isVisible()) && (await page.locator("a.inline-link", { hasText: "example.com" }).getAttribute("href")) === "https://example.com/tsuta-menu" && !(await page.getByRole("link", { name: "fuunji.jp" }).isVisible()),
-  JSON.stringify(lines(ramen).map((l) => [l.text, l.link])),
+  shown && draft12 && (await page.getByText("Ramen at fuunji.jp", { exact: true }).isVisible()) && (await page.getByText("Tsuta, see tsuta.jp").isVisible()) && (await page.locator("a.inline-link", { hasText: "example.com" }).getAttribute("href")) === "https://example.com/tsuta-menu" && !(await page.getByRole("link", { name: "fuunji.jp" }).isVisible()),
+  JSON.stringify(lines(ramen).map((l) => [l.text, l.textLinks])),
 );
 
-// 13. Older lines with web addresses in their text: the first two (with their names) become the links; a third
-//     stays in the heading and is listed for the owner, through save and refresh, until they remove it.
+// 13. Older lines with web addresses in their text: the first three (with their names) become links in the text at the
+//     end of the subheading (Dec 13; were 2 separate links); a fourth stays in the heading and is listed for the owner,
+//     through save and refresh, until they remove it.
 await seed(page, uid, {
   title: "Two older links",
   sections: [{ label: "", lines: [{ text: "Menus: fuunji.jp and tsuta.jp/menu", link: null, format: "num", linkNames: { "https://fuunji.jp": "Fuunji menu" } }] }],
@@ -487,31 +492,32 @@ await seed(page, uid, {
 await page.getByText("Fuunji menu").waitFor({ timeout: 10000 }).catch(() => {});
 check(
   "13. A legacy line with two addresses opens with both as links (the first keeps its name) and nothing to fix",
-  (await page.getByText("Fuunji menu").isVisible()) && (await page.getByText("tsuta.jp", { exact: true }).isVisible()) && (await page.getByText("Menus: and", { exact: true }).isVisible()) && (await noNotes()),
+  (await page.getByText("Fuunji menu").isVisible()) && (await page.getByText("tsuta.jp").first().isVisible()) && (await page.getByText("Menus: and", { exact: true }).isVisible()) && (await noNotes()),
 );
 const twoUrls = await seed(page, uid, {
   title: "Older links",
-  sections: [{ label: "", lines: [{ text: "Menus: fuunji.jp, ichiran.com and tsuta.jp/menu", link: null, format: "num", linkNames: { "https://fuunji.jp": "Fuunji menu" } }] }],
+  sections: [{ label: "", lines: [{ text: "Menus: fuunji.jp, ichiran.com, afuri.com and tsuta.jp/menu", link: null, format: "num", linkNames: { "https://fuunji.jp": "Fuunji menu" } }] }],
 });
-const leftover = "Still has a web address from an older version (tsuta.jp). Make it a link or remove it (up to 2 links per item).";
+const leftover = "Still has a web address from an older version (tsuta.jp). Make it a link or remove it (up to 3 links per item).";
 await page.getByText(leftover).waitFor({ timeout: 10000 }).catch(() => {});
-const before13 = (await page.getByText("Fuunji menu").isVisible()) && (await page.getByText("ichiran.com", { exact: true }).isVisible()) && (await page.getByText("Menus:, and tsuta.jp/menu").isVisible()) && (await page.getByText(leftover).isVisible());
+const before13 = (await page.getByText("Fuunji menu").isVisible()) && (await page.getByText("ichiran.com").first().isVisible()) && (await page.getByText("Menus:,, and tsuta.jp/menu").isVisible()) && (await page.getByText(leftover).isVisible());
 await page.getByLabel("Title").fill("Older links!");
 await page.getByLabel("Title").blur();
-await until(page, twoUrls, (ls) => ls[0]?.link === "https://fuunji.jp");
+await until(page, twoUrls, (ls) => ls[0]?.textLinks?.[0]?.url === "https://fuunji.jp");
 const saved13 = lines(twoUrls)[0];
 await page.reload();
 await page.getByText(leftover).waitFor({ timeout: 10000 }).catch(() => {});
 check(
-  "13a. A legacy line with three addresses: the first two become links (the first keeps its name), the third stays in the heading and is listed, after save and refresh",
+  "13a. A legacy line with four addresses: the first three become links in the text (the first keeps its name), the fourth stays in the heading and is listed, after save and refresh",
   before13 &&
-    JSON.stringify(saved13?.links) === '[{"url":"https://fuunji.jp","name":"Fuunji menu"},{"url":"https://ichiran.com"}]' &&
-    saved13?.text === "Menus:, and tsuta.jp/menu" &&
+    (saved13?.textLinks ?? []).map((k) => [k.in, k.at, k.url, k.name ?? ""].join(" ")).join("|") === "note 0 https://fuunji.jp Fuunji menu|note 0 https://ichiran.com |note 0 https://afuri.com " &&
+    !saved13?.links &&
+    saved13?.text === "Menus:,, and tsuta.jp/menu" &&
     (saved13?.legacyUrls ?? []).join() === "https://tsuta.jp/menu" &&
     (await page.getByText(leftover).isVisible()),
   JSON.stringify(saved13),
 );
-await page.getByText("Menus:, and tsuta.jp/menu").click();
+await page.getByText("Menus:,, and tsuta.jp/menu").click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Menus");
 await until(page, twoUrls, (ls) => ls[0]?.text === "Menus");
 check("13b. Once the owner removes it, it's no longer listed", !(await page.getByText(leftover).isVisible()) && !lines(twoUrls)[0]?.legacyUrls);
@@ -567,9 +573,9 @@ const secsOf = () => JSON.parse(sql(`select content->'sections' from public.draf
 for (let i = 0; i < 60 && secsOf() !== ":First | Area 2:Second"; i++) await page.waitForTimeout(250);
 check("14b. Remove a section title → edit a pick → Undo twice: the edit is taken back, then the title is back over its pick", secsOf() === ":First | Area 2:Second", secsOf());
 
-// 15. A full web address written into a pick's text becomes one of its links: once something follows it, or when
-//     leaving the text. A plain name like "fuunji.jp" stays text (check 12). Past 2 links it stays in the text and
-//     the editor says why.
+// 15. A full web address written into a pick's text becomes a link in the text where it was (Dec 13): once something
+//     follows it, or when leaving the text. A plain name like "fuunji.jp" stays text (check 12). Past 3 links it stays
+//     in the text and the editor says why.
 const typed = await seed(page, uid, { title: "Typed links", sections: [{ label: "", lines: [{ id: sql("select gen_random_uuid()"), text: "Noodles", link: null, format: "num" }] }] });
 await page.getByText("Noodles", { exact: true }).click();
 const h15 = page.getByRole("textbox", { name: "Item heading" });
@@ -579,24 +585,25 @@ const midway = (await h15.inputValue()) === "Noodles menu and more" && (await pa
 await page.getByRole("textbox", { name: "Item subheading" }).click();
 await page.keyboard.type("Map www.example.com/map");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
-await until(page, typed, (ls) => (ls[0]?.links ?? []).length === 2 && ls[0].note === "Map");
+await until(page, typed, (ls) => (ls[0]?.textLinks ?? []).length === 2 && ls[0].note === "Map");
 const t15 = lines(typed)[0];
 check(
-  "15a. Writing https://… then more text, and www.… at the end of the subheading, turns both into links and leaves the rest of the text",
-  midway && t15.text === "Noodles menu and more" && t15.note === "Map" && (t15.links ?? []).map((k) => k.url).join() === "https://fuunji.jp/menu,https://www.example.com/map",
+  "15a. Writing https://… then more text, and www.… at the end of the subheading, turns both into links in the text where they were and leaves the rest of the text",
+  midway && t15.text === "Noodles menu and more" && t15.note === "Map" &&
+    (t15.textLinks ?? []).map((k) => [k.in, k.at, k.url].join(" ")).join("|") === "text 13 https://fuunji.jp/menu|note 3 https://www.example.com/map",
   JSON.stringify(t15),
 );
 await page.reload();
 await page.getByText("Noodles menu and more").click();
 await page.getByRole("textbox", { name: "Item heading" }).press("End");
-await page.keyboard.type(" https://third.example.com ");
-const told = await page.getByText("A pick can have up to 2 links. Remove one to add another.").isVisible();
+await page.keyboard.type(" https://third.example.com https://fourth.example.com ");
+const told = await page.getByText("A pick can have up to 3 links. Remove one to add another.").isVisible();
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
-await until(page, typed, (ls) => ls[0]?.text.includes("third"));
+await until(page, typed, (ls) => ls[0]?.text.includes("fourth"));
 const t15b = lines(typed)[0];
 check(
-  "15b. After a refresh the links are still there; a third written address stays in the text and the editor says why",
-  told && t15b.text.trim() === "Noodles menu and more https://third.example.com" && (t15b.links ?? []).length === 2,
+  "15b. After a refresh the links are still there; a third written address becomes a link, a fourth stays in the text and the editor says why",
+  told && t15b.text.trim() === "Noodles menu and more https://fourth.example.com" && (t15b.textLinks ?? []).length === 3,
   JSON.stringify(t15b),
 );
 
@@ -612,12 +619,16 @@ await page.getByRole("textbox", { name: "Item subheading" }).click();
 await page.keyboard.type("(see https://example.com/notes)");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const books = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
-const want16 = (l) => l?.text === "Read. Great book" && l?.note === "(see)" && (l?.links ?? []).map((k) => k.url).join() === `${WIKI},https://example.com/notes` && l?.link === WIKI;
+const want16 = (l) => l?.text === "Read. Great book" && l?.note === "(see)" && (l?.textLinks ?? []).map((k) => `${k.in} ${k.at} ${k.url}`).join() === `text 4 ${WIKI},note 4 https://example.com/notes`;
 await until(page, books, (ls) => want16(ls[0]));
 const saved16 = lines(books)[0];
 await page.reload();
 await page.getByText("Read. Great book").waitFor({ timeout: 10000 }).catch(() => {});
-const pills16 = await page.getByRole("button", { name: "example.com", exact: true }).count();
+// Closed, the pick shows them in place; opened, a chip under each box.
+const closed16 = (await page.locator("[data-row-id]").first().innerText()).replace(/\s+/g, " ").trim();
+await page.getByText("Read").first().click();
+const pills16 = await page.getByRole("button", { name: "Edit link example.com" }).count();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.getByLabel("Title").fill(`Books ${RUN}!`);
 await page.getByLabel("Title").blur();
 await until(page, books, () => sql(`select content->>'title' from public.drafts where id = '${books}'`) === `Books ${RUN}!`);
@@ -647,13 +658,17 @@ check(
   want16(saved16),
   JSON.stringify(saved16),
 );
-check("16b. After a refresh (and another save) the destinations are unchanged and both show as link buttons", want16(refreshed16) && pills16 === 2, `${pills16} buttons`);
+check(
+  "16b. After a refresh (and another save) the destinations are unchanged; closed, the pick reads \"Read example.com↗. Great book\" and \"(see example.com↗)\"; opened, each has its chip",
+  want16(refreshed16) && pills16 === 2 && closed16.includes("Read example.com↗. Great book") && closed16.includes("(see example.com↗)"),
+  JSON.stringify({ pills16, closed16 }),
+);
 check(
   "16c. Published: the exact destinations, both in blue at the end of the subheading (Dec 13: no pills, the name isn't the link); the period is outside the link",
   want16(pub16) &&
     anchors.map((a) => a.href).join() === `${WIKI},https://example.com/notes` &&
     anchors.every((a) => blue(a.color) && !a.href.endsWith(".") && a.text === "example.com↗") &&
-    (await page.getByText("Read. Great book", { exact: true }).isVisible()),
+    (await page.getByText("Read example.com↗. Great book").isVisible()),
   JSON.stringify(anchors),
 );
 

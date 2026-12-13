@@ -319,8 +319,9 @@ check(
 
 // U-9: autosave runs through all of this: it adds no steps and keeps Redo; after Undo the saved draft matches the screen.
 const id = draftId();
-await page.getByText("Afuri", { exact: true }).click();
-await page.keyboard.press("End");
+// (Its link sits in the text since Dec 13: the closed pick reads "Afuri afuri.com↗".)
+await page.locator("[data-row-id]").filter({ hasText: /^\s*\S*\s*Afuri/ }).first().click();
+await page.getByRole("textbox", { name: "Item heading" }).press("End");
 await page.keyboard.type(" (Ebisu)");
 await saved();
 await page.waitForTimeout(2000);

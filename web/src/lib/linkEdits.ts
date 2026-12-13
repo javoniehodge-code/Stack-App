@@ -169,14 +169,15 @@ export function takeUrls(text: string, links: TextLink[], field: LinkField, done
   return { text: t, links: ls, refused };
 }
 
-/** The link at a caret or selection in a field: linked words it's in or touches, or a link in the text at the caret. */
+/**
+ * The linked words at a caret or selection in a field (the caret in them or at their edges; a selection overlapping
+ * them), or -1. Links in the text aren't found here: each has its chip to edit it, and Link at their place adds
+ * another.
+ */
 export function linkAt(links: TextLink[], field: LinkField, start: number, end: number): number {
-  const i = links.findIndex((k) => {
+  return links.findIndex((k) => {
     if (k.in !== field || !k.words) return false;
     const B = k.at + k.words.length;
-    // A caret in the words or at their edges; a selection that overlaps them.
     return start === end ? start >= k.at && start <= B : start < B && end > k.at;
   });
-  if (i >= 0) return i;
-  return start === end ? links.findIndex((k) => k.in === field && !k.words && k.at === start) : -1;
 }
