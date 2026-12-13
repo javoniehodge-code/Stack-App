@@ -228,8 +228,11 @@ export function stepMonth(month: string, n: number): string {
   return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
 }
 
-/** "+ End time": two hours after the start, kept on the same day (at most 23:mm). */
+/**
+ * "+ End time": two hours after the start, past midnight when it gets there (23:30 → 01:30), as the calendar export
+ * reads an end before its start: the next day (`icsFor`).
+ */
 export function endAfter(start: string): string {
   const [h, m] = start.split(":").map(Number);
-  return `${String(Math.min(23, h + 2)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return `${String((h + 2) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }

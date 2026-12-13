@@ -321,6 +321,29 @@ await panel().getByRole("button", { name: "+ End time" }).click();
 await until(page, did, (ls) => ls[0]?.when?.end === "21:00" && ls[0].when.date === SAT);
 await panel().getByRole("button", { name: "Done", exact: true }).click();
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
+
+// DB-3c (owner, Dec 13): "+ End time" late at night goes past midnight (23:30 → 1:30 AM, the next day), and the end
+// time's ✕ sits well apart from the field.
+await page.getByRole("button", { name: "Add item" }).click();
+await heading().fill("Late show");
+await dateBtn().click();
+await panel().getByRole("button", { name: "Sat", exact: true }).click();
+await panel().getByRole("switch", { name: "Add a time" }).click();
+await until(page, did, (ls) => ls[1]?.when?.start === "19:00");
+await panel().getByLabel("Start time").fill("23:30");
+await until(page, did, (ls) => ls[1]?.when?.start === "23:30");
+await panel().getByRole("button", { name: "+ End time" }).click();
+await until(page, did, (ls) => ls[1]?.when?.end === "01:30");
+const lateWhen = lines(did)[1]?.when;
+const lateChip = (await chip().innerText()).replace(/\s+/g, " ").trim();
+const xGap = await panel().evaluate((el) => {
+  const end = el.querySelector("input[aria-label='End time']").getBoundingClientRect();
+  const x = el.querySelector("button[aria-label='Remove end time']").getBoundingClientRect();
+  return Math.round(x.left - end.right);
+});
+await shot(page, "db-overnight");
+await panel().getByRole("button", { name: "Done", exact: true }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.reload();
 await page.getByText("Jazz at Dizzy's").first().waitFor({ timeout: 15000 });
 const reloaded = (await page.locator("[data-date-line]").first().innerText()).trim();
@@ -333,6 +356,21 @@ await page.goto(APP + `/s/${did}`);
 await page.getByText("Jazz at Dizzy's").first().waitFor({ timeout: 15000 });
 const stamp = await page.locator("[data-date-gutter=stamp]").first().innerText();
 const time = (await page.locator("[data-pick-time]").first().innerText()).trim();
+// The late show's time on the Stack page, and its calendar event ending the next day.
+const lateTime = (await page.locator("[class*=pmLine]", { hasText: "Late show" }).locator("[data-pick-time]").innerText()).trim();
+const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), page.locator("[class*=pmLine]", { hasText: "Late show" }).locator("[data-add-calendar]").click()]);
+const { readFileSync } = await import("node:fs");
+const ics = readFileSync(await dl.path(), "utf8").split("\r\n").filter((l) => /^DT(START|END)/.test(l));
+const nextDay = (() => {
+  const [y, m, d] = SAT.split("-").map(Number);
+  return iso(new Date(y, m - 1, d + 1)).replace(/-/g, "");
+})();
+check(
+  "DB-3c. \"+ End time\" at 23:30 sets 1:30 AM (past midnight): the chip reads \"11:30 PM – 1:30 AM\", the end's ✕ is at least 14px from the field, the Stack page shows \"11:30 PM – 1:30 AM\", and the downloaded event ends at 01:30 the next day",
+  lateWhen?.start === "23:30" && lateWhen.end === "01:30" && lateChip === `${label(SAT)} · 11:30 PM – 1:30 AM ✕` && xGap >= 14 &&
+    lateTime === "11:30 PM – 1:30 AM" && JSON.stringify(ics) === JSON.stringify([`DTSTART:${SAT.replace(/-/g, "")}T233000`, `DTEND:${nextDay}T013000`]),
+  JSON.stringify({ lateWhen, lateChip, xGap, lateTime, ics, nextDay }),
+);
 await shot(page, "db-published");
 check(
   "DB-6. After a reload the closed pick reads \"Sat, … · 7:00 – 9:00 PM\"; published, the date and times are kept and the Stack page shows the stamp and \"Sat · 7:00 – 9:00 PM\"",

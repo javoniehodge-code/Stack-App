@@ -201,10 +201,13 @@
   cursor: pointer;
   padding: 6px 4px;
 }
+/* Removing the end time (owner, Dec 13): set well apart from the end field, so a tap on the time doesn't remove it. */
 .clearEnd {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
+  margin-left: 14px;
+  border-radius: 50%;
   border: 0;
   background: none;
   color: oklch(45% 0.03 300);
