@@ -295,9 +295,11 @@ const slow = (pg, delays) => {
   await sheet(pageA).getByRole("button", { name: "Remove", exact: true }).click();
   await sheet(page).getByRole("button", { name: "Delete your comment" }).click();
   await sheet(page).getByRole("button", { name: "Delete", exact: true }).click();
+  // B's Undo bar, read while it's up (2 s since Dec 13).
+  const bBar = await sheet(page).getByRole("status").innerText({ timeout: 1500 }).catch(() => "");
   await pageA.waitForTimeout(2500);
   const r = {
-    b: { gone: await sheet(page).getByText(`B both ${RUN}`).count(), bar: await sheet(page).getByRole("status").innerText().catch(() => ""), count: await count(page) },
+    b: { gone: await sheet(page).getByText(`B both ${RUN}`).count(), bar: bBar, count: await count(page) },
     a: {
       gone: await sheet(pageA).getByText(`B both ${RUN}`).count(),
       bar: await sheet(pageA).getByRole("status").count(),
@@ -379,7 +381,8 @@ const slow = (pg, delays) => {
   };
   // Round 2.
   await openStack(page, pathU, 3);
-  const answered2 = await slow(page, [2500, 0]);
+  // X's answer comes while Y's 2 s bar is still up (2.5 s before the bar went from 5 s to 2 s, Dec 13).
+  const answered2 = await slow(page, [1200, 0]);
   await del(ids2.X2);
   await del(ids2.Y2);
   while (answered2.length < 2) await page.waitForTimeout(100);
