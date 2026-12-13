@@ -126,6 +126,11 @@ export function measureShareCard(root: HTMLElement): Measure {
         }
         continue;
       }
+      // A date's dotted line (10g): drawn as its dashes, 4px on and 4px off in its colour (a gradient isn't drawn).
+      if (el.hasAttribute("data-dots")) {
+        for (let dy = 0; dy < r.height; dy += 8) ops.push({ k: "f", x, y: y + dy, w: r.width, h: Math.min(4, r.height - dy), r: 0, color: cs.color });
+        continue;
+      }
       if (!transparent(cs.backgroundColor)) ops.push({ k: "f", x, y, w: r.width, h: r.height, r: rad, color: cs.backgroundColor });
       const bw = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map((v) => parseFloat(v) || 0);
       const bc = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor];

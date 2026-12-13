@@ -120,6 +120,9 @@
   display: flex;
   gap: 10px;
   padding: 11px 0 12px;
+  /* A date's dotted line runs the row's full height (PickDates.module.css). */
+  --dt-row-top: 11px;
+  --dt-row-bottom: 12px;
   border-bottom: 1px solid oklch(91.2% 0.025 95);
 }
 

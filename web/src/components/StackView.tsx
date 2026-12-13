@@ -1,3 +1,4 @@
+import type { DateMark, When } from "@/lib/dates";
 import { Fragment } from "react";
 import { linkDomain, richParts, tagInfo, type TextPart } from "@/lib/format";
 import type { LineFormat } from "@/lib/types";
@@ -5,6 +6,9 @@ import type { LineFormat } from "@/lib/types";
 export type ViewLine = {
   /** A pick's stable id (older lines have none). */
   id?: string;
+  /** Its date and how it shows (10g; from `flatten`). */
+  when?: When | null;
+  dateMark?: DateMark | null;
   num: string;
   label: string | null;
   head: string;

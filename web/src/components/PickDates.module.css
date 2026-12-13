@@ -1,0 +1,110 @@
+/* Dates on picks (docs/party-mode-build-plan.md › 10g): the same on the Stack page, feed cards, Finalize's preview,
+   the link page and the share images. Pink oklch(55% 0.22 350), ink oklch(22% 0.04 300). */
+
+/* In a Stack with any date, the number column is 38px (number centred) so names line up with the stamps. */
+.gutter {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.gutter > * {
+  text-align: center;
+}
+
+/* The first pick of a day: a calendar stamp, at the top of the row. */
+.stamp {
+  flex-shrink: 0;
+  width: 36px;
+  margin-top: 1px;
+  box-sizing: border-box;
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 9px;
+  background: oklch(100% 0 0);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  font: inherit;
+  color: oklch(22% 0.04 300);
+}
+button.stamp {
+  cursor: pointer;
+}
+button.stamp:active {
+  transform: scale(0.96);
+}
+.stampMonth {
+  display: block;
+  background: oklch(55% 0.22 350);
+  color: oklch(100% 0 0);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 13px;
+  text-align: center;
+}
+.stampDay {
+  display: block;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* Later picks the same day: a dotted pink line down the middle of the column, the row's full height (the row's own
+   padding included: --dt-row-top / --dt-row-bottom, set by each surface). */
+.run {
+  position: absolute;
+  left: calc(50% - 1px);
+  width: 2px;
+  top: calc(-1 * var(--dt-row-top, 13px));
+  bottom: calc(-1 * var(--dt-row-bottom, 14px));
+  color: oklch(55% 0.22 350 / 0.55);
+  background: repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 8px);
+}
+
+/* The time under the pick's name. */
+.time {
+  color: oklch(55% 0.22 350);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+/* The Stack's dates under its description. */
+.range {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: oklch(55% 0.22 350);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.range svg {
+  flex-shrink: 0;
+}
+
+/* Stack page only: "＋ Add to calendar" under the note. */
+.addCal {
+  align-self: flex-start;
+  margin: 2px 0 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: oklch(55% 0.22 350);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.addCal:active {
+  opacity: 0.7;
+}

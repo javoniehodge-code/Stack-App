@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cleanWhen } from "./dates";
 import { lineFormat } from "./format";
 import { adoptLegacyDrafts } from "./legacyDrafts";
 import type { Draft, EditTarget, Section, Visibility, TextLink } from "./types";
@@ -88,6 +89,11 @@ export function toDraftSections(sections: unknown, style: Draft["style"]): Draft
       linkNames: l?.linkNames && typeof l.linkNames === "object" ? l.linkNames : {},
       ...(typeof l?.id === "string" ? { id: l.id } : {}),
       tags: asArray<unknown>(l?.tags).filter((t): t is string => typeof t === "string"),
+      // Its date (10g), when it's a real one.
+      ...(() => {
+        const w = cleanWhen((l as { when?: unknown })?.when);
+        return w ? { when: w } : {};
+      })(),
       ...(Array.isArray(l?.links)
         ? { links: asArray<{ url?: unknown; name?: unknown }>(l.links).filter((x) => typeof x?.url === "string").map((x) => ({ url: x.url as string, name: asString(x.name) })) }
         : {}),

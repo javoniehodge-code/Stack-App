@@ -45,6 +45,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
+import { cleanWhen, type When } from "@/lib/dates";
 import { dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
@@ -69,6 +70,8 @@ type Line = {
   /** Its links, kept apart from the text (docs/party-mode-build-plan.md › 10d–10e): on words, or in the text at a
    *  place. An older pick's separate links come in as links in the text at the end of its subheading. */
   textLinks: TextLink[];
+  /** When it happens (10g). Carried as it is (PR A); the editor's Date panel comes in PR B. */
+  when?: When;
 };
 type Sec = { id: string; headed: boolean; label: string; lines: Line[] };
 // `tags` here are the stack's own (older) tags, which aren't edited here; a pick's tags are on the pick.
@@ -289,6 +292,7 @@ function toPick(l: DraftLine): Line {
       tags,
       ...(l.legacyUrls?.length ? { legacyUrls: l.legacyUrls } : {}),
       textLinks: asTextLinks(sub, savedLinks(l), Array.isArray(l.textLinks) ? l.textLinks.map((w) => ({ ...w })) : []),
+      ...(cleanWhen(l.when) ? { when: cleanWhen(l.when)! } : {}),
     };
   }
   let text = oneLine(plainText(l.text ?? "")).trim();
@@ -310,6 +314,7 @@ function toPick(l: DraftLine): Line {
     tags,
     ...(legacyUrls.length ? { legacyUrls } : {}),
     textLinks: asTextLinks(sub, links, []),
+    ...(cleanWhen(l.when) ? { when: cleanWhen(l.when)! } : {}),
   };
 }
 
@@ -582,6 +587,7 @@ const sectionsArg = (w: Work) =>
       format: l.format,
       ...(l.tags.length ? { tags: l.tags } : {}),
       ...(n.links.length ? { textLinks: n.links } : {}),
+      ...(l.when ? { when: l.when } : {}),
       // Kept on the draft until resolved; publishing drops it.
       ...(leftoverUrls(l).length ? { legacyUrls: leftoverUrls(l) } : {}),
       };
@@ -1454,6 +1460,7 @@ export default function CreateScreen({
       tags: [...l.tags],
       legacyUrls: l.legacyUrls && [...l.legacyUrls],
       textLinks: l.textLinks.map((w) => ({ ...w })),
+      ...(l.when ? { when: { ...l.when } } : {}),
     };
     focusId.current = copy.id;
     edit((w) => ({

@@ -1,3 +1,4 @@
+import { cleanWhen, dateMarks, dateRange, type DateMark, type When } from "./dates";
 import { isWebAddress, urlEnd } from "./linkEdits";
 import type { Line, LineFormat, Stack, TextLink } from "./types";
 
@@ -54,6 +55,9 @@ export type FlatLine = {
   tags: string[];
   /** A pick's heading is plain text, shown as typed (older lines can have ** bold marks). */
   plain?: boolean;
+  /** Its date, as checked (`cleanWhen`), and how it shows (`dateMarks`: the stamp or the dotted line, and the time). */
+  when?: When | null;
+  dateMark?: DateMark | null;
 };
 
 /** A run of a heading or subheading: plain, bold, or linked (`href`). */
@@ -289,6 +293,7 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
           plain: true,
           format,
           tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],
+          when: cleanWhen(ln.when),
         });
         return;
       }
@@ -315,8 +320,16 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
       });
     });
   }
+  // How each dated pick shows its date (10g): the stamp on the first of a run on the same date, the dotted line after.
+  const marks = dateMarks(out.map((l) => l.when));
+  out.forEach((l, i) => {
+    if (marks[i]) l.dateMark = marks[i];
+  });
   return out;
 }
+
+/** A Stack's date range for under its description ("Dec 19 – 21"), from all its picks; empty without dates. */
+export const stackDates = (lines: Pick<FlatLine, "when">[]) => dateRange(lines.flatMap((l) => (l.when ? [l.when.date] : [])));
 
 export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
