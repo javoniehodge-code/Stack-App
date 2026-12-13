@@ -347,7 +347,7 @@ const NEW = sql(`select id from public.stacks where author_id = '${uidO}' and ti
 du4.copy = sql(`select description || '|' || visibility || '|' || theme_emoji || '|' || theme_color || '|' || array_to_string(categories, ',') || '|' || location || '|' || is_place || '|' || coalesce(forked_from_id::text, 'none') || '|' || likes_count || '|' || forks_count from public.stacks where id = '${NEW}'`);
 du4.labels = sql(`select string_agg(sec->>'label', ',' order by ord) from public.stacks s, jsonb_array_elements(s.sections) with ordinality x(sec, ord) where s.id = '${NEW}'`);
 du4.newIds = sql(`select string_agg(l->>'id', ',') from public.stacks s, jsonb_array_elements(s.sections) sec, jsonb_array_elements(sec->'lines') l where s.id = '${NEW}'`).split(",");
-du4.texts = sql(`select string_agg(l->>'text' || ':' || coalesce(l->>'note', '') || ':' || coalesce(l->'links'->0->>'url', '') || ':' || coalesce(l->'tags'->>0, ''), ' | ' order by sec_ord, l_ord) from public.stacks s, jsonb_array_elements(s.sections) with ordinality sx(sec, sec_ord), jsonb_array_elements(sx.sec->'lines') with ordinality lx(l, l_ord) where s.id = '${NEW}'`);
+du4.texts = sql(`select string_agg(l->>'text' || ':' || coalesce(l->>'note', '') || ':' || coalesce(l->'textLinks'->0->>'url', l->'links'->0->>'url', '') || ':' || coalesce(l->'tags'->>0, ''), ' | ' order by sec_ord, l_ord) from public.stacks s, jsonb_array_elements(s.sections) with ordinality sx(sec, sec_ord), jsonb_array_elements(sx.sec->'lines') with ordinality lx(l, l_ord) where s.id = '${NEW}'`);
 du4.draftsAfter = drafts();
 du4.original = { same: sql(`select title || '|' || line_count || '|' || sections::text from public.stacks where id = '${SID}'`) === before, likes: sql(`select likes_count from public.stacks where id = '${SID}'`), slugs: slugOf(NEW) !== slugOf(SID) };
 const oldIds = [pid(1), pid(2), pid(3)];
@@ -391,7 +391,7 @@ const OLD = psql(
 const origRow = () => sql(`select title || '|' || coalesce(theme_emoji, 'none') || '|' || coalesce(theme_color, 'none') || '|' || sections::text from public.stacks where id = '${OLD}'`);
 const origBefore = origRow();
 const linesOf = (q) =>
-  sql(`select string_agg(l->>'id' || '~' || coalesce(l->>'format', '') || '~' || coalesce(l->>'text', '') || '~' || coalesce(l->>'note', '') || '~' || coalesce(l->'links'->0->>'url', '') || '~' || coalesce(l->'links'->0->>'name', '') || '~' || coalesce(l->'links'->1->>'url', '') || '~' || coalesce((l->'tags')::text, ''), ' | ' order by ord) from (${q}) x, jsonb_array_elements(x.sections) sec, jsonb_array_elements(sec->'lines') with ordinality y(l, ord)`);
+  sql(`select string_agg(l->>'id' || '~' || coalesce(l->>'format', '') || '~' || coalesce(l->>'text', '') || '~' || coalesce(l->>'note', '') || '~' || coalesce(l->'textLinks'->0->>'url', l->'links'->0->>'url', '') || '~' || coalesce(l->'textLinks'->0->>'name', l->'links'->0->>'name', '') || '~' || coalesce(l->'textLinks'->1->>'url', l->'links'->1->>'url', '') || '~' || coalesce((l->'tags')::text, ''), ' | ' order by ord) from (${q}) x, jsonb_array_elements(x.sections) sec, jsonb_array_elements(sec->'lines') with ordinality y(l, ord)`);
 // Opening: the editor shows the heading as typed, its note, its one link and its tags.
 await page.goto(APP + `/new?duplicate=${OLD}`);
 await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
@@ -400,7 +400,8 @@ const shown = await page.locator("body").innerText();
 du8.open = {
   title: await page.getByLabel("Title", { exact: true }).inputValue(),
   heading: shown.includes("Ramen at fuunji.jp"),
-  note: shown.includes("Go early, www.other.example too"),
+  // (A typed address shows as a link on its domain once the pick is closed, since Dec 13.)
+  note: shown.includes("Go early, other.example"),
   // The link shows as a chip with its name; the heading keeps the site (the saved draft below checks there's no second link).
   menu: shown.includes("Menu"),
   tags: ["Must do", "$$"].every((t) => shown.includes(t)),
