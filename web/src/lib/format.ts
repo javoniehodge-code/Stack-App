@@ -1,4 +1,4 @@
-import type { Line, LineFormat, Stack } from "./types";
+import type { Line, LineFormat, Stack, WordLink } from "./types";
 
 export function fmtCount(n: number) {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(".0", "") + "M";
@@ -43,14 +43,63 @@ export type FlatLine = {
   head: string;
   /** An older line's separate detail, shown under the text. */
   note: string;
-  /** Web addresses typed into the text, shown as pills (they're taken out of `head` and `note`). */
-  links: { href: string; label: string }[];
+  /** The heading and the subheading as runs: plain, bold, or a link on words (`href`). Links sit in the text (owner,
+   *  Dec 13): a pick's word links, its older second link at the end of the subheading, an older line's typed
+   *  addresses in place. No link pills. */
+  headParts: TextPart[];
+  noteParts: TextPart[];
   format: LineFormat;
   /** The pick's tags. */
   tags: string[];
   /** A pick's heading is plain text, shown as typed (older lines can have ** bold marks). */
   plain?: boolean;
 };
+
+/** A run of a heading or subheading: plain, bold, or linked (`href`). */
+export type TextPart = { text: string; bold?: boolean; href?: string };
+
+/**
+ * A pick's field with its links on words: each link where its words are (at `at`, or else the first place they appear;
+ * a link whose words are gone isn't shown), never overlapping another.
+ */
+export function linkedParts(text: string, links: Pick<WordLink, "at" | "words" | "url">[]): TextPart[] {
+  const placed: { from: number; to: number; href: string }[] = [];
+  for (const l of links) {
+    if (!l.words || !/^https?:\/\//i.test(l.url)) continue;
+    let from = text.slice(l.at, l.at + l.words.length) === l.words ? l.at : text.indexOf(l.words);
+    // Another place for the same words when this one is taken (two links on the same words).
+    while (from >= 0 && placed.some((p) => from < p.to && from + l.words.length > p.from)) from = text.indexOf(l.words, from + 1);
+    if (from >= 0) placed.push({ from, to: from + l.words.length, href: l.url });
+  }
+  placed.sort((a, b) => a.from - b.from);
+  const out: TextPart[] = [];
+  let last = 0;
+  for (const p of placed) {
+    if (p.from > last) out.push({ text: text.slice(last, p.from) });
+    out.push({ text: text.slice(p.from, p.to), href: p.href });
+    last = p.to;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+/** An older line's text with its typed web addresses as links in place, on their names or domains (no pills). */
+function urlParts(text: string, names?: Record<string, string> | null): TextPart[] {
+  const out: TextPart[] = [];
+  const plain = (t: string) => richParts(t).forEach((p) => out.push(p.bold ? { text: p.text, bold: true } : { text: p.text }));
+  let last = 0;
+  for (const m of text.matchAll(URL_RE)) {
+    const trail = m[0].match(/[.,;:!?)\]]+$/)?.[0] ?? "";
+    const u = m[0].slice(0, m[0].length - trail.length);
+    if (!u) continue;
+    plain(text.slice(last, m.index));
+    const href = /^https?:/i.test(u) ? u : `https://${u}`;
+    out.push({ text: names?.[href]?.trim() || linkDomain(href), href });
+    last = m.index + u.length;
+  }
+  plain(text.slice(last));
+  return out.filter((p) => p.text);
+}
 
 /** Text without its ** bold marks. */
 export const plainText = (t: string) => t.replace(/\*\*/g, "");
@@ -116,22 +165,6 @@ export function firstTextLink(text: string): { href: string; rest: string } | nu
   return null;
 }
 
-const linkKey = (url: string) => url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "").toLowerCase();
-
-/**
- * How a line reads with typed web addresses taken out of its text: the text and note without them, and the
- * addresses (other than the line's own link) to show as pills, with their names. A line that was only an address
- * shows just the pill.
- */
-export function splitTextLinks(head: string, note: string, link: string | null, names?: Record<string, string> | null) {
-  const h = textLinks(head);
-  const n = textLinks(note);
-  const seen = new Set(link ? [linkKey(link)] : []);
-  const links = [...h.links, ...n.links]
-    .filter((u) => !seen.has(linkKey(u)) && !!seen.add(linkKey(u)))
-    .map((href) => ({ href, label: names?.[href]?.trim() || linkDomain(href) }));
-  return { head: plainText(h.text).trim() ? h.text : link || links.length ? "" : head, note: n.text, links };
-}
 
 /** A line's format; older lines without one follow the stack's style. */
 export const lineFormat = (ln: Pick<Line, "format">, style: Stack["style"]): LineFormat =>
@@ -153,6 +186,9 @@ function splitLine(text: string, note: string | null | undefined) {
  * Every line of a stack in order. Numbered lines count "01", "02"… across the stack, bulleted lines get "•", and
  * paragraphs and bold lines have no marker.
  */
+const wordLinksIn = (all: unknown, field: "text" | "note"): WordLink[] =>
+  Array.isArray(all) ? all.filter((w): w is WordLink => !!w && typeof w === "object" && w.in === field && typeof w.words === "string" && typeof w.url === "string" && typeof w.at === "number") : [];
+
 export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
   const out: FlatLine[] = [];
   let n = 1;
@@ -173,7 +209,15 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
           linkLabel: links[0] ? links[0].name?.trim() || linkDomain(links[0].url) : "",
           head: ln.text,
           note: ln.note?.trim() ?? "",
-          links: links.slice(1).map((x) => ({ href: x.url, label: x.name?.trim() || linkDomain(x.url) })),
+          headParts: linkedParts(ln.text, wordLinksIn(ln.wordLinks, "text")),
+          noteParts: (() => {
+            const note = ln.note?.trim() ?? "";
+            const parts = linkedParts(note, wordLinksIn(ln.wordLinks, "note"));
+            // An older second link: a link on its name (or domain) at the end of the subheading (owner, Dec 13).
+            const second = links[1];
+            if (second) parts.push(...(note ? [{ text: " " }] : []), { text: second.name?.trim() || linkDomain(second.url), href: second.url });
+            return parts;
+          })(),
           plain: true,
           format,
           tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],
@@ -187,10 +231,11 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
         text: plainText(ln.text),
         link: ln.link,
         linkLabel: ln.link ? ln.linkName?.trim() || linkDomain(ln.link) : "",
-        // Older lines without a format may be written as "Name — details"; others keep any detail as the note.
+        // Older lines without a format may be written as "Name — details"; others keep any detail as the note. Typed
+        // web addresses stay in place, as links on their names or domains (owner, Dec 13; were pills).
         ...(() => {
           const parts = !list ? { head: ln.text, note: "" } : ln.format ? { head: ln.text, note: ln.note?.trim() ?? "" } : splitLine(ln.text, ln.note);
-          return splitTextLinks(parts.head, parts.note, ln.link, ln.linkNames);
+          return { head: parts.head, note: parts.note, headParts: urlParts(parts.head, ln.linkNames), noteParts: urlParts(parts.note, ln.linkNames) };
         })(),
         format,
         tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],

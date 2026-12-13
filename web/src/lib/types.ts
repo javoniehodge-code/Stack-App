@@ -25,9 +25,15 @@ export type Line = {
   id?: string;
   tags?: string[];
   links?: PickLink[];
+  /** Links on words in the heading (`in: "text"`) or subheading (`in: "note"`), kept apart from the sentence (owner,
+   *  Dec 13; migration 20261218000000_word_links). */
+  wordLinks?: WordLink[];
 };
 /** One of a pick's links: its web address and the optional name its button shows. */
 export type PickLink = { url: string; name?: string };
+/** A link on words: which field, where its words start (a hint: they're found again if the text moved), the words, the
+ *  address. */
+export type WordLink = { in: "text" | "note"; at: number; words: string; url: string };
 export type Section = { label: string | null; lines: Line[] };
 
 export type Author = {
@@ -141,6 +147,7 @@ export type DraftLine = {
   linkNames?: Record<string, string>;
   tags?: string[];
   links?: PickLink[];
+  wordLinks?: WordLink[];
   legacyUrls?: string[];
   /** An id the server page gave a line saved before picks had ids (withPickIds); it becomes the pick's id when the
    *  editor converts the line, so the server's HTML and the browser agree on it. Not saved. */

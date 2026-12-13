@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { lineFormat } from "./format";
 import { adoptLegacyDrafts } from "./legacyDrafts";
-import type { Draft, EditTarget, Section, Visibility } from "./types";
+import type { Draft, EditTarget, Section, Visibility, WordLink } from "./types";
 
 // Drafts live in their own owner-only table (migration 20261128000000_drafts). Their content is loose JSON in the
 // shape the editor saves: what publish_draft() and publish_stack_edit() take, so a draft can be incomplete or over
@@ -91,6 +91,12 @@ export function toDraftSections(sections: unknown, style: Draft["style"]): Draft
       ...(Array.isArray(l?.links)
         ? { links: asArray<{ url?: unknown; name?: unknown }>(l.links).filter((x) => typeof x?.url === "string").map((x) => ({ url: x.url as string, name: asString(x.name) })) }
         : {}),
+      ...(() => {
+        const wl = asArray<Partial<WordLink>>(l?.wordLinks)
+          .filter((w) => (w?.in === "text" || w?.in === "note") && typeof w.words === "string" && w.words && typeof w.url === "string" && w.url)
+          .map((w) => ({ in: w.in as WordLink["in"], at: typeof w.at === "number" ? w.at : 0, words: w.words as string, url: w.url as string }));
+        return wl.length ? { wordLinks: wl } : {};
+      })(),
       ...(() => {
         const urls = asArray<unknown>((l as { legacyUrls?: unknown })?.legacyUrls).filter((u): u is string => typeof u === "string");
         return urls.length ? { legacyUrls: urls } : {};

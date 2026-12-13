@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { linkDomain, richParts, tagInfo, type FlatLine } from "@/lib/format";
+import { tagInfo, type FlatLine } from "@/lib/format";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
+import { LinkedText, PickHead } from "./StackView";
 import sc from "./ShareCard.module.css";
 import Avatar from "@/components/Avatar";
 
@@ -40,16 +41,14 @@ export function CardIntro({ stack, block, heading, authorHref, noAuthor }: { sta
   );
 }
 
-const fullHref = (u: string) => (/^(https?:|mailto:)/i.test(u) ? u : `https://${u}`);
 
-/** Every pick with all its tags. `links`: each pick's links as chips under its note, as on the feed and the Stack page
- *  (the link page, owner Dec 10: no more round ↗; never on images). */
-export function CardPicks({ lines, links }: { lines: FlatLine[]; links?: boolean }) {
+/** Every pick with all its tags, its links in the text as everywhere (owner, Dec 13: pink, underlined, ↗; no chips). On
+ *  the share images they're drawn, not tappable. */
+export function CardPicks({ lines }: { lines: FlatLine[] }) {
   return (
     <>
       {lines.map((l, i) => {
         const endOfSection = i === lines.length - 1 || !!lines[i + 1].label;
-        const chips = links ? [...(l.link ? [{ href: l.link, label: l.linkLabel }] : []), ...l.links] : [];
         return (
           <div key={i} data-sb data-titled={l.label ? "" : undefined}>
             {l.label && (
@@ -68,21 +67,12 @@ export function CardPicks({ lines, links }: { lines: FlatLine[]; links?: boolean
               <div className={sc.mBody}>
                 {l.head && (
                   <div className={l.format === "text" ? sc.mPara : l.format === "bold" ? sc.mBold : sc.mHead}>
-                    {l.plain ? l.head : richParts(l.head).map((p, k) => (p.bold ? <b key={k}>{p.text}</b> : <span key={k}>{p.text}</span>))}
+                    <PickHead ln={l} />
                   </div>
                 )}
-                {l.note && <div className={sc.mSub}>{l.note}</div>}
-                {chips.length > 0 && (
-                  <div className={sc.mLinks}>
-                    {chips.map((u) => (
-                      <a key={u.href} href={fullHref(u.href)} target="_blank" rel="nofollow noopener noreferrer ugc" className={sc.mLink} title={u.href}>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
-                          <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
-                          <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
-                        </svg>
-                        <span>{u.label || linkDomain(u.href)}</span>
-                      </a>
-                    ))}
+                {(l.note || l.noteParts.length > 0) && (
+                  <div className={sc.mSub}>
+                    <LinkedText parts={l.noteParts} text={l.note} bold={false} />
                   </div>
                 )}
                 {!!l.tags?.length && (

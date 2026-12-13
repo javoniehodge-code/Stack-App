@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { LineMarker, LinkPill, RichText, type ViewLine } from "@/components/StackView";
+import { LineMarker, LinkedText, PickHead, type ViewLine } from "@/components/StackView";
 import { TAG_ORDER, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
 import { usePageColor } from "@/lib/usePageColor";
@@ -149,12 +149,15 @@ export function ThemedStack({
                       <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
                     )}
                     <div className={t.pmLineBody}>
-                      {ln.head && <div className={ln.format === "text" ? t.pmPara : t.pmHead}>{ln.plain ? ln.head : <RichText text={ln.head} />}</div>}
-                      {ln.note && <div className={t.pmSub}>{ln.note}</div>}
-                      {(ln.link || !!ln.links?.length) && (
-                        <div className={t.pmLinks}>
-                          {ln.link && <LinkPill href={ln.link} label={ln.linkLabel} className={t.pmLink} />}
-                          {ln.links?.map((u) => <LinkPill key={u.href} href={u.href} label={u.label} className={t.pmLink} />)}
+                      {ln.head && (
+                        <div className={ln.format === "text" ? t.pmPara : t.pmHead}>
+                          <PickHead ln={ln} />
+                        </div>
+                      )}
+                      {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
+                      {(ln.note || !!ln.noteParts?.length) && (
+                        <div className={t.pmSub}>
+                          <LinkedText parts={ln.noteParts} text={ln.note} bold={false} />
                         </div>
                       )}
                       {!!ln.tags?.length && (

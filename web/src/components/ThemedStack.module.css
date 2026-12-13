@@ -287,25 +287,6 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.pmLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 5px;
-}
-.pmLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: oklch(95.5% 0.025 255);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: oklch(42% 0.17 255);
-  text-decoration: none;
-}
 .pmTags {
   display: flex;
   flex-wrap: wrap;
