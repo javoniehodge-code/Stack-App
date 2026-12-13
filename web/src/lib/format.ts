@@ -1,4 +1,4 @@
-import type { Line, LineFormat, Stack, WordLink } from "./types";
+import type { Line, LineFormat, Stack, TextLink } from "./types";
 
 export function fmtCount(n: number) {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(".0", "") + "M";
@@ -56,30 +56,51 @@ export type FlatLine = {
 };
 
 /** A run of a heading or subheading: plain, bold, or linked (`href`). */
-export type TextPart = { text: string; bold?: boolean; href?: string };
+/** A piece of a heading or subheading: words, words with a link on them, or (`inline`) a link in the text on its name or domain. */
+export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean };
 
 /**
- * A pick's field with its links on words: each link where its words are (at `at`, or else the first place they appear;
- * a link whose words are gone isn't shown), never overlapping another.
+ * A heading's or subheading's text with its links (docs/party-mode-build-plan.md › 10d). A link on words sits on them
+ * at `at` if they're still there, or else the first place they appear, and isn't shown when they're gone; links never
+ * overlap. A link in the text goes in at `at` (never inside linked words), on its name or domain, a space apart from
+ * the words around it.
  */
-export function linkedParts(text: string, links: Pick<WordLink, "at" | "words" | "url">[]): TextPart[] {
+export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[]): TextPart[] {
+  const ok = links.filter((l) => /^https?:\/\//i.test(l.url));
   const placed: { from: number; to: number; href: string }[] = [];
-  for (const l of links) {
-    if (!l.words || !/^https?:\/\//i.test(l.url)) continue;
-    let from = text.slice(l.at, l.at + l.words.length) === l.words ? l.at : text.indexOf(l.words);
+  for (const l of ok) {
+    if (!l.words) continue;
+    const words = l.words;
+    let from = text.slice(l.at, l.at + words.length) === words ? l.at : text.indexOf(words);
     // Another place for the same words when this one is taken (two links on the same words).
-    while (from >= 0 && placed.some((p) => from < p.to && from + l.words.length > p.from)) from = text.indexOf(l.words, from + 1);
-    if (from >= 0) placed.push({ from, to: from + l.words.length, href: l.url });
+    while (from >= 0 && placed.some((p) => from < p.to && from + words.length > p.from)) from = text.indexOf(words, from + 1);
+    if (from >= 0) placed.push({ from, to: from + words.length, href: l.url });
   }
-  placed.sort((a, b) => a.from - b.from);
+  const inText = ok
+    .filter((l) => !l.words)
+    .map((l) => {
+      let at = Math.max(0, Math.min(l.at, text.length));
+      const inside = placed.find((p) => at > p.from && at < p.to);
+      if (inside) at = inside.to;
+      return { at, href: l.url, label: l.name?.trim() || linkDomain(l.url) };
+    });
+  const cuts = [...new Set([0, text.length, ...placed.flatMap((p) => [p.from, p.to]), ...inText.map((l) => l.at)])].sort((a, b) => a - b);
   const out: TextPart[] = [];
-  let last = 0;
-  for (const p of placed) {
-    if (p.from > last) out.push({ text: text.slice(last, p.from) });
-    out.push({ text: text.slice(p.from, p.to), href: p.href });
-    last = p.to;
+  const push = (part: TextPart) => {
+    const prev = out[out.length - 1];
+    // A space between a link in the text and the words next to it.
+    if (part.inline && prev && !/\s$/.test(prev.text)) out.push({ text: " " });
+    else if (prev?.inline && !/^\s/.test(part.text)) out.push({ text: " " });
+    out.push(part);
+  };
+  for (let c = 0; c < cuts.length; c++) {
+    const at = cuts[c];
+    for (const l of inText.filter((x) => x.at === at)) push({ text: l.label, href: l.href, inline: true });
+    const next = cuts[c + 1];
+    if (next === undefined || next === at) continue;
+    const link = placed.find((p) => p.from === at);
+    push(link ? { text: text.slice(at, link.to), href: link.href } : { text: text.slice(at, next) });
   }
-  if (last < text.length) out.push({ text: text.slice(last) });
   return out;
 }
 
@@ -94,7 +115,7 @@ function urlParts(text: string, names?: Record<string, string> | null): TextPart
     if (!u) continue;
     plain(text.slice(last, m.index));
     const href = /^https?:/i.test(u) ? u : `https://${u}`;
-    out.push({ text: names?.[href]?.trim() || linkDomain(href), href });
+    out.push({ text: names?.[href]?.trim() || linkDomain(href), href, inline: true });
     last = m.index + u.length;
   }
   plain(text.slice(last));
@@ -186,15 +207,15 @@ function splitLine(text: string, note: string | null | undefined) {
  * Every line of a stack in order. Numbered lines count "01", "02"… across the stack, bulleted lines get "•", and
  * paragraphs and bold lines have no marker.
  */
-const wordLinksIn = (all: unknown, field: "text" | "note"): WordLink[] =>
-  Array.isArray(all) ? all.filter((w): w is WordLink => !!w && typeof w === "object" && w.in === field && typeof w.words === "string" && typeof w.url === "string" && typeof w.at === "number") : [];
+const textLinksIn = (all: unknown, field: "text" | "note"): TextLink[] =>
+  Array.isArray(all) ? all.filter((w): w is TextLink => !!w && typeof w === "object" && w.in === field && (w.words === undefined || typeof w.words === "string") && typeof w.url === "string" && typeof w.at === "number") : [];
 
 /** A subheading's parts with links added at its end, each on its name or domain, a space apart. */
 function withLinks(parts: TextPart[], links: { url: string; name?: string }[]): TextPart[] {
   const out = [...parts];
   for (const k of links) {
     if (out.length) out.push({ text: " " });
-    out.push({ text: k.name?.trim() || linkDomain(k.url), href: k.url });
+    out.push({ text: k.name?.trim() || linkDomain(k.url), href: k.url, inline: true });
   }
   return out;
 }
@@ -219,10 +240,10 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
           linkLabel: links[0] ? links[0].name?.trim() || linkDomain(links[0].url) : "",
           head: ln.text,
           note: ln.note?.trim() ?? "",
-          headParts: linkedParts(ln.text, wordLinksIn(ln.wordLinks, "text")),
+          headParts: linkedParts(ln.text, textLinksIn(ln.textLinks, "text")),
           // The pick's links sit in line with the text, at the end of the subheading, each on its name or domain
           // (owner, Dec 13: only words someone links become a link on words; a name is never the link).
-          noteParts: withLinks(linkedParts(ln.note?.trim() ?? "", wordLinksIn(ln.wordLinks, "note")), links),
+          noteParts: withLinks(linkedParts(ln.note?.trim() ?? "", textLinksIn(ln.textLinks, "note")), links),
           plain: true,
           format,
           tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],

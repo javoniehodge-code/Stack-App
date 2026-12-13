@@ -132,7 +132,7 @@ await shot(out, "s7-link-page");
   r.picks = ["Licorería Limantour", "Departamento", "Baltra Bar", "Salón Cielito Lindo"].every((t) => text.includes(t)) && ["Must do", "Late night", "Walk-in", "Cash only"].every((t) => text.includes(t));
   // Links sit in the text (owner, Dec 13): each pick's link at the end of its subheading, on its domain (blue, ↗); no chips.
   r.arrows = await out.locator('a[target="_blank"][rel="noopener noreferrer nofollow ugc"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  r.chips = await out.locator("main a.word-link").evaluateAll((as) => as.map((a) => [a.textContent.replace("↗", "").trim(), !!a.closest("[class*=mSub]")]));
+  r.chips = await out.locator("main a.inline-link").evaluateAll((as) => as.map((a) => [a.textContent.replace("↗", "").trim(), !!a.closest("[class*=mSub]")]));
   r.noArrow = (await out.locator("[class*=mArrow]").count()) === 0;
   // The activity row (owner, Dec 8): 💬 ♡ 🔖 ↻ with their counts, and no comments on the page.
   r.row = (await out.locator("[class*=activity]").innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim();

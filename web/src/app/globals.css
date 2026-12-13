@@ -130,9 +130,20 @@ textarea::placeholder {
   white-space: nowrap;
 }
 
-/* Links in a pick's text (owner, Dec 13): blue and underlined with a small ↗, on the words someone linked or, for a link
-   that sits in line, on its name or domain. Every surface that draws picks uses these (StackView's LinkedText). */
+/* Links in a pick's text (owner, Dec 13; StackView's LinkedText on every surface). Two kinds:
+   - a link on words someone chose: the words as they are, with a blue underline and a blue ↗;
+   - a link in the text: its name or domain in blue, underlined, with ↗. It never breaks: when it doesn't fit on the
+     row it goes to the next row whole (and only a name longer than a row wraps). */
 .word-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--link) 70%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.inline-link {
+  display: inline-block;
+  max-width: 100%;
   color: var(--link);
   font-weight: 700;
   text-decoration: underline;
@@ -140,15 +151,21 @@ textarea::placeholder {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
-.word-link-arrow {
+.link-arrow {
   display: inline-block;
   margin-left: 2px;
-  font-size: 0.8em;
+  color: var(--link);
+  font-size: 0.85em;
+  font-weight: 800;
   text-decoration: none;
 }
 /* On the share images (drawn on canvas from the card's boxes, which has no text-decoration), the underline is the link's
    bottom border instead. */
-[data-share-measure] .word-link {
+[data-share-measure] .word-link,
+[data-share-measure] .inline-link {
   text-decoration: none;
   border-bottom: 1.5px solid var(--link);
+}
+[data-share-measure] .word-link {
+  border-bottom-color: color-mix(in oklch, var(--link) 70%, transparent);
 }

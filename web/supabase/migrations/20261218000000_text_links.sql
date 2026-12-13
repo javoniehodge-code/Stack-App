@@ -1,12 +1,14 @@
--- Links on words (owner, Dec 13; docs/party-mode-build-plan.md › 10d): a pick's links can sit on words in its heading
--- or subheading. They're kept apart from the sentence, in `wordLinks`: { in: "text" | "note", at, words, url } (the
--- field, where the words start, the words, the address). The heading and subheading stay plain text.
+-- Links in a pick's text (owner, Dec 13; docs/party-mode-build-plan.md › 10d). Two kinds, kept apart from the sentence
+-- in `textLinks` (the heading and subheading stay plain text):
+--   a link on words:      { in: "text" | "note", at, words, url }  (the field, where the words start, the words, the address)
+--   a link in the text:   { in: "text" | "note", at, url, name? }   (shown at `at` on its name or domain)
 --
 -- public.normalize_sections is replaced by the same function as in 20261217000000_pick_limits.sql (the latest), which
--- also keeps `wordLinks`: an address must be http(s), at most 2048 characters; the words 1 to 80 characters; a link
--- whose words aren't in its field any more is dropped. A pick has at most 3 links in all (its links and its word
--- links): "an item can have at most 3 links". Nothing already saved is rewritten (no stack has word links yet).
--- Rollback: web/supabase/rollbacks/20261218000000_word_links.down.sql.
+-- also keeps `textLinks`: an address must be http(s), at most 2048 characters; linked words 1 to 80 characters (a link
+-- whose words aren't in its field any more is dropped); a name at most 40 characters; a link in the text placed no
+-- further than its field's end. A pick has at most 3 links in all (its links and its text links): "an item can have at
+-- most 3 links". Nothing already saved is rewritten (no stack has text links yet).
+-- Rollback: web/supabase/rollbacks/20261218000000_text_links.down.sql.
 
 begin;
 
@@ -40,6 +42,8 @@ declare
   wf     text;
   ww     text;
   wu     text;
+  wt     text;
+  wa     int;
 begin
   sections := '[]'::jsonb;
   line_count := 0;
@@ -95,30 +99,38 @@ begin
           tags := tags || to_jsonb(tg);
         end loop;
       end if;
-      -- Links on words (20261218000000_word_links): { in: text | note, at, words, url }, kept apart from the sentence. One
-      -- whose words aren't in its field any more is dropped (the field was edited); a bad address is refused.
+      -- Links in the text (20261218000000_text_links), kept apart from the sentence: on words { in, at, words, url }, or
+      -- in the text { in, at, url, name? }. A link on words that aren't in its field any more is dropped (the field was
+      -- edited); a link in the text past its field's end goes at the end; a bad address is refused.
       wls := '[]'::jsonb;
-      if jsonb_typeof(ln -> 'wordLinks') = 'array' then
-        for wx in select * from jsonb_array_elements(ln -> 'wordLinks') loop
+      if jsonb_typeof(ln -> 'textLinks') = 'array' then
+        for wx in select * from jsonb_array_elements(ln -> 'textLinks') loop
           continue when jsonb_typeof(wx) <> 'object';
           wf := wx ->> 'in';
           if wf is null or wf not in ('text', 'note') then
-            raise exception 'invalid word link' using errcode = '22023';
+            raise exception 'invalid text link' using errcode = '22023';
           end if;
           wu := nullif(btrim(coalesce(wx ->> 'url', '')), '');
           if wu is null or wu !~* '^https?://[^\s]+$' or char_length(wu) > 2048 then
             raise exception 'links must be http(s) URLs' using errcode = '22023';
           end if;
-          ww := public.one_line(wx ->> 'words');
-          if ww = '' or char_length(ww) > 80 then
-            raise exception 'linked words must be 1 to 80 characters' using errcode = '22023';
+          wt := case when wf = 'text' then txt else coalesce(nte, '') end;
+          wa := case when (wx ->> 'at') ~ '^[0-9]{1,6}$' then (wx ->> 'at')::int else 0 end;
+          if wx ? 'words' then
+            ww := public.one_line(wx ->> 'words');
+            if ww = '' or char_length(ww) > 80 then
+              raise exception 'linked words must be 1 to 80 characters' using errcode = '22023';
+            end if;
+            continue when position(ww in wt) = 0;
+            wls := wls || jsonb_build_array(jsonb_build_object('in', wf, 'at', wa, 'words', ww, 'url', wu));
+          else
+            ww := nullif(public.one_line(wx ->> 'name'), '');
+            if char_length(ww) > 40 then
+              raise exception 'link names are limited to 40 characters' using errcode = '22023';
+            end if;
+            wls := wls || jsonb_build_array(jsonb_build_object('in', wf, 'at', least(wa, char_length(wt)), 'url', wu)
+              || case when ww is null then '{}'::jsonb else jsonb_build_object('name', ww) end);
           end if;
-          continue when position(ww in (case when wf = 'text' then txt else coalesce(nte, '') end)) = 0;
-          wls := wls || jsonb_build_array(jsonb_build_object(
-            'in', wf,
-            'at', case when (wx ->> 'at') ~ '^[0-9]{1,6}$' then (wx ->> 'at')::int else 0 end,
-            'words', ww,
-            'url', wu));
         end loop;
       end if;
       -- A pick with nothing in it is dropped; one with anything in it needs a heading.
@@ -156,7 +168,7 @@ begin
       if nm is not null then obj := obj || jsonb_build_object('linkName', nm); end if;
       if jsonb_array_length(lks) > 0 then obj := obj || jsonb_build_object('links', lks); end if;
       if jsonb_array_length(tags) > 0 then obj := obj || jsonb_build_object('tags', tags); end if;
-      if jsonb_array_length(wls) > 0 then obj := obj || jsonb_build_object('wordLinks', wls); end if;
+      if jsonb_array_length(wls) > 0 then obj := obj || jsonb_build_object('textLinks', wls); end if;
       lines := lines || jsonb_build_array(obj);
       line_count := line_count + 1;
     end loop;

@@ -474,7 +474,7 @@ await page.goto(APP + `/s/${ramen}`);
 await page.getByText("Ramen at fuunji.jp").waitFor({ timeout: 10000 }).catch(() => {});
 check(
   "12. New headings with a domain keep their heading and link through save, refresh, another save and publishing, with nothing to fix",
-  shown && draft12 && (await page.getByText("Ramen at fuunji.jp", { exact: true }).isVisible()) && (await page.getByText("Tsuta, see tsuta.jp", { exact: true }).isVisible()) && (await page.locator("a.word-link", { hasText: "example.com" }).getAttribute("href")) === "https://example.com/tsuta-menu" && !(await page.getByRole("link", { name: "fuunji.jp" }).isVisible()),
+  shown && draft12 && (await page.getByText("Ramen at fuunji.jp", { exact: true }).isVisible()) && (await page.getByText("Tsuta, see tsuta.jp", { exact: true }).isVisible()) && (await page.locator("a.inline-link", { hasText: "example.com" }).getAttribute("href")) === "https://example.com/tsuta-menu" && !(await page.getByRole("link", { name: "fuunji.jp" }).isVisible()),
   JSON.stringify(lines(ramen).map((l) => [l.text, l.link])),
 );
 

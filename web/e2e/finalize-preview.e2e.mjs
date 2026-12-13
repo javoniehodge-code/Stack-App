@@ -227,7 +227,7 @@ await shot("v5-finalize");
   const secs = await card().locator("[class*=pmSecLabel]").allInnerTexts();
   const sub = await card().locator("[class*=pmSub]").first().innerText().catch(() => "");
   // The pick's link sits at the end of its subheading since Dec 13 (no pill).
-  const link = (await card().locator("[class*=pmSub] a.word-link").first().getAttribute("href").catch(() => "")) ?? "";
+  const link = (await card().locator("[class*=pmSub] a.inline-link").first().getAttribute("href").catch(() => "")) ?? "";
   const tags = clean((await card().locator("[class*=pmTags]").first().innerText().catch(() => "")));
   check(
     "V5-3. The card shows the Centro heading, numbers 1–7 running across sections, the subheading, the link and the pick's first tag (no You say, Dec 4), in order",

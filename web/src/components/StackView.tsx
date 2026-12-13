@@ -61,9 +61,9 @@ export function LinkedText({ parts, text, bold = true }: { parts?: TextPart[]; t
     <>
       {parts.map((p, i) =>
         p.href ? (
-          <a key={i} className="word-link" href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
+          <a key={i} className={p.inline ? "inline-link" : "word-link"} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
             {p.text}
-            <span className="word-link-arrow" aria-hidden>
+            <span className="link-arrow" aria-hidden>
               ↗
             </span>
           </a>
@@ -77,10 +77,7 @@ export function LinkedText({ parts, text, bold = true }: { parts?: TextPart[]; t
   );
 }
 
-/**
- * A pick's heading, with any links on its words. The name itself is never the link (owner, Dec 13): a pick's links sit
- * in line at the end of its subheading.
- */
+/** A pick's heading, with its links (on words, or in the text). The pick's name is never its link by itself (Dec 13). */
 export function PickHead({ ln }: { ln: Pick<ViewLine, "head" | "headParts" | "plain"> }) {
   return <LinkedText parts={ln.headParts} text={ln.head} bold={!ln.plain} />;
 }

@@ -1,4 +1,4 @@
--- Rollback for 20261218000000_word_links.sql: public.normalize_sections goes back to 20261217000000_pick_limits.sql's
+-- Rollback for 20261218000000_text_links.sql: public.normalize_sections goes back to 20261217000000_pick_limits.sql's
 -- (word links are dropped when a stack is next written). Re-runnable.
 
 begin;
