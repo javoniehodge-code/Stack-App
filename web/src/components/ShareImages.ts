@@ -387,26 +387,24 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
   c.fillStyle = HAIRLINE;
   c.fillRect(ix, footY, iw, 1);
   if (page.last) {
-    // The bar's drawn icons (10i): comment, like, save, repost, off (white fill, bar-grey outline), 18px.
+    // The bar's drawn icons (10i), laid out like the card's bottom row: grouped on the left (12px in, 4px either side of
+    // each, 6px between), 16px icons (repost 15), each count 4px after its icon in 13px semibold grey, none at 0.
     const items: { kind: "comment" | "like" | "save" | "repost"; n: string }[] = [
       { kind: "comment", n: set.counts.comments },
       { kind: "like", n: set.counts.likes },
       { kind: "save", n: set.counts.saves },
       { kind: "repost", n: set.counts.reposts },
     ];
-    const ICON = 18;
-    const widths = items.map((it) => {
-      c.font = `600 13px ${sans}`;
-      return { g: ICON, w: ICON + 6 + c.measureText(it.n).width };
-    });
-    const free = iw - widths.reduce((s, w) => s + w.w, 0);
-    let x = ix + free / items.length / 2;
     const mid = footY + 1 + (FOOT - 1) / 2;
     c.textBaseline = "middle";
-    items.forEach((it, i) => {
+    c.font = `600 13px ${sans}`;
+    let x = ix + 12;
+    items.forEach((it) => {
+      const icon = it.kind === "repost" ? 15 : 16;
+      x += 4;
       c.save();
-      c.translate(x, mid - ICON / 2);
-      c.scale(ICON / 24, ICON / 24);
+      c.translate(x, mid - icon / 2);
+      c.scale(icon / 24, icon / 24);
       c.lineWidth = 2;
       c.lineJoin = "round";
       c.lineCap = "round";
@@ -428,10 +426,13 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
         }
       }
       c.restore();
-      c.font = `600 13px ${sans}`;
-      c.fillStyle = MUTED;
-      c.fillText(it.n, x + widths[i].g + 6, mid + 0.5);
-      x += widths[i].w + free / items.length;
+      x += icon;
+      if (it.n !== "0") {
+        c.fillStyle = MUTED;
+        c.fillText(it.n, x + 4, mid + 0.5);
+        x += 4 + c.measureText(it.n).width;
+      }
+      x += 4 + 6;
     });
     c.textBaseline = "alphabetic";
   }

@@ -285,18 +285,19 @@ async function saveAll(label) {
       let darkInFooter = 0;
       // The counts bar's icons are drawn in the bar's grey (Dec 13, 10i), so "marked" is anything well darker than the card.
       const marked = (p) => p[0] + p[1] + p[2] < 500;
-      for (let x = 30; x < 375; x += 1) if (marked(px(x, fy))) darkInFooter++;
+      let first = null, last = null;
+      for (let x = 30; x < 375; x += 1) if (marked(px(x, fy))) { darkInFooter++; first ??= x; last = x; }
       // Under the card: the tagline's middle (card colour) or the theme.
       const under = px(202, 32 + cardH + 22 + 21);
       // The header band's rule, 2 px of ink under it.
       const rule = dark(px(200, 32 + 2 + 51));
-      return { cardH, darkInFooter, underLight: under[0] + under[1] + under[2] > 720, rule };
+      return { cardH, darkInFooter, first, last, underLight: under[0] + under[1] + under[2] > 720, rule };
     });
   });
   const [a, b, c] = look;
   check(
-    "S-5. Images 1 and 2: the 612-tall card with the header band and a blank footer, no tagline; image 3: shorter, with the counts bar and the tagline under it",
-    look.length === 3 && a.cardH === 612 && b.cardH === 612 && a.darkInFooter === 0 && b.darkInFooter === 0 && c.cardH < 612 && c.darkInFooter > 3 && c.underLight && !a.underLight && look.every((x) => x.rule),
+    "S-5. Images 1 and 2: the 612-tall card with the header band and a blank footer, no tagline; image 3: shorter, with the counts bar (laid out like the card's bottom row: grouped on the left, Dec 13) and the tagline under it",
+    look.length === 3 && a.cardH === 612 && b.cardH === 612 && a.darkInFooter === 0 && b.darkInFooter === 0 && c.cardH < 612 && c.darkInFooter > 3 && c.first < 50 && c.last < 300 && c.underLight && !a.underLight && look.every((x) => x.rule),
     JSON.stringify(look),
   );
 }

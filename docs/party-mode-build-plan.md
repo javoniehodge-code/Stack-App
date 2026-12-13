@@ -291,7 +291,7 @@ Checks for PR 1 (written Dec 13, before coding):
 - RI-2. Liked and saved: pink fill, ink outline, pink count; reposted: pink arrows; off: white fill, grey outline.
 - RI-3. Home's bucket hint shows the bookmark icon, not 🔖.
 - RI-4. The existing bar suites pass (cards, feed-actions, stack-page, explore's compact row).
-- Status (Dec 13, PR 1): RI-1/RI-2 in feed-actions, RI-3 in buckets-home; feed-actions 10/10, cards 22/22, stack-page-band 5/5, share-link-page 16/16, explore 35/35, share-images 9/9, buckets-home 7/7; screenshots checked. Waiting on the phone check.
+- Status (Dec 13, PR 1): RI-1/RI-2 in feed-actions, RI-3 in buckets-home; feed-actions 10/10, cards 22/22, stack-page-band 5/5, share-link-page 16/16, explore 35/35, share-images 9/9, buckets-home 7/7; screenshots checked. Owner: the share image footer now matches the card row (grouped left, 16px, no 0s; S-5 checks it), share-images 9/9.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
