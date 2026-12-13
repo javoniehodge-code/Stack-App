@@ -143,9 +143,9 @@ await shot("du-copied");
 check(
   "DU-1. Duplicate (an icon, no word, at the far left of the open pick's bottom row, under its number, on Done's row) adds a pick right below with the same heading, subheading, links, tags and format and a new id; the copy is open with the caret at the end of its heading, and it saves",
   ok1 && place.sameRow && place.iconOnly && place.underNumber && place.size >= 34 && s1.map((l) => l.text).join("|") === "Fuunji|Fuunji|Nagi" && s1[0].id === orig.id && UUID.test(copy.id) && copy.id !== orig.id &&
-    copy.note === orig.note && JSON.stringify(copy.links) === JSON.stringify(s1[0].links) && copy.links.length === 2 && copy.tags.join() === "Must do,$$" && copy.format === "bullet" &&
+    copy.note === orig.note && JSON.stringify(copy.textLinks) === JSON.stringify(s1[0].textLinks) && copy.textLinks.length === 2 && copy.tags.join() === "Must do,$$" && copy.format === "bullet" &&
     f1.label === "Item heading" && f1.value === "Fuunji" && f1.caret === 6,
-  JSON.stringify({ place, f1, s1: s1.map((l) => [l.id.slice(0, 8), l.text, l.note, l.links?.length, l.tags?.join(), l.format]) }),
+  JSON.stringify({ place, f1, s1: s1.map((l) => [l.id.slice(0, 8), l.text, l.note, l.textLinks?.length, l.tags?.join(), l.format]) }),
 );
 
 // DU-2: one Undo removes the copy, Redo brings it back.

@@ -1,3 +1,4 @@
+import { isWebAddress, urlEnd } from "./linkEdits";
 import type { Line, LineFormat, Stack, TextLink } from "./types";
 
 export function fmtCount(n: number) {
@@ -99,9 +100,10 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
   const out: TextPart[] = [];
   const push = (part: TextPart) => {
     const prev = out[out.length - 1];
-    // A space between a link in the text and the words next to it.
-    if (part.inline && prev && !/\s$/.test(prev.text)) out.push({ text: " " });
-    else if (prev?.inline && !/^\s/.test(part.text)) out.push({ text: " " });
+    // A space between a link in the text and the words next to it, but not inside brackets or before punctuation:
+    // "(see example.com↗)", "Read example.com↗. Great book".
+    if (part.inline && prev && !/[\s([]$/.test(prev.text)) out.push({ text: " " });
+    else if (prev?.inline && /^[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(part.text)) out.push({ text: " " });
     out.push(part);
   };
   for (let c = 0; c < cuts.length; c++) {
@@ -111,6 +113,35 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
     if (next === undefined || next === at) continue;
     const link = placed.find((p) => p.from === at);
     push(link ? { text: text.slice(at, link.to), href: link.href } : { text: text.slice(at, next) });
+  }
+  return out;
+}
+
+// A full web address typed into a pick's text: https://, http:// or www. (a plain name like "fuunji.jp" isn't one).
+const TYPED_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
+
+/**
+ * A pick's heading or subheading with its links, and any finished web address typed into its words shown as a link
+ * in the text where it is, on its domain (owner, Dec 13: the address stays in the words, so it never disappears while
+ * typing). "www.goog" isn't finished; "www.google.com" is.
+ */
+export function pickParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[]): TextPart[] {
+  const out: TextPart[] = [];
+  for (const p of linkedParts(text, links)) {
+    if (p.href) {
+      out.push(p);
+      continue;
+    }
+    let last = 0;
+    for (const m of p.text.matchAll(TYPED_URL)) {
+      const raw = urlEnd(m[0]);
+      const url = /^https?:/i.test(raw) ? raw : `https://${raw}`;
+      if (!raw || !isWebAddress(url)) continue;
+      if (m.index > last) out.push({ text: p.text.slice(last, m.index) });
+      out.push({ text: linkDomain(url), href: url, inline: true });
+      last = m.index + raw.length;
+    }
+    if (last < p.text.length) out.push({ text: p.text.slice(last) });
   }
   return out;
 }
@@ -251,10 +282,10 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
           linkLabel: links[0] ? links[0].name?.trim() || linkDomain(links[0].url) : "",
           head: ln.text,
           note: ln.note?.trim() ?? "",
-          headParts: linkedParts(ln.text, textLinksIn(ln.textLinks, "text")),
+          headParts: pickParts(ln.text, textLinksIn(ln.textLinks, "text")),
           // The pick's links sit in line with the text, at the end of the subheading, each on its name or domain
           // (owner, Dec 13: only words someone links become a link on words; a name is never the link).
-          noteParts: withLinks(linkedParts(ln.note?.trim() ?? "", textLinksIn(ln.textLinks, "note")), links),
+          noteParts: withLinks(pickParts(ln.note?.trim() ?? "", textLinksIn(ln.textLinks, "note")), links),
           plain: true,
           format,
           tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],

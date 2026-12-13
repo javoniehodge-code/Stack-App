@@ -9,10 +9,11 @@ import { ShareSheet, systemShare } from "@/components/Share";
 import { FeedCardPreview } from "@/components/StackCards";
 import { sortTags } from "@/components/ThemedStack";
 import { DRAFT_VERSION, type DraftStep, type EditorStep, editorStep } from "@/lib/drafts";
-import { TagChips } from "@/components/StackView";
+import { LinkedText, TagChips } from "@/components/StackView";
 import {
   firstTextLink,
   linkDomain,
+  pickParts,
   oneLine,
   plainText,
   tagInfo,
@@ -31,7 +32,6 @@ import {
   MAX_ITEMS,
   MAX_LABEL,
   MAX_LINK_NAME,
-  MAX_LINKS,
   MAX_SECTIONS,
   MAX_SUBHEADING,
   MAX_TAG,
@@ -45,6 +45,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
+import { dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
 import s from "./Create.module.css";
@@ -62,13 +63,12 @@ type Line = {
   id: string;
   text: string;
   sub: string;
-  links: EditLink[];
   format: ListFormat;
   tags: string[];
   legacyUrls?: string[];
-  /** Links on words (owner, Dec 13), kept apart from the text. Carried through as they are until the editor edits them
-   *  (PR B); a link whose words are gone isn't shown and isn't kept when published. */
-  textLinks?: TextLink[];
+  /** Its links, kept apart from the text (docs/party-mode-build-plan.md › 10d–10e): on words, or in the text at a
+   *  place. An older pick's separate links come in as links in the text at the end of its subheading. */
+  textLinks: TextLink[];
 };
 type Sec = { id: string; headed: boolean; label: string; lines: Line[] };
 // `tags` here are the stack's own (older) tags, which aren't edited here; a pick's tags are on the pick.
@@ -123,7 +123,7 @@ function stepKind(a: Work, b: Work): { typing: true; key: string; empty: boolean
     return x.id === y.id && x.headed === y.headed && x.lines.length === y.lines.length &&
       x.lines.every((l, j) => {
         const m = y.lines[j];
-        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && JSON.stringify(l.links) === JSON.stringify(m.links);
+        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && linksKey(l) === linksKey(m);
       });
   });
   if (textOnly) {
@@ -163,7 +163,11 @@ const isBackspaceOnEmpty = (e: React.KeyboardEvent<HTMLTextAreaElement>) =>
 type Pick = ListFormat | "section";
 type SaveState = "idle" | "saving" | "saved" | "error" | "over";
 /** The Add link / Edit link sheet for a pick: `index` is the link being edited, or null to add one. */
-type LinkSheet = { lineId: string; index: number | null; url: string; name: string; reselect: boolean };
+/** The link sheet: adding a link (`index` null) on `words`, or in the text at `at`; or editing a pick's link `index`. */
+type LinkSheet = { lineId: string; index: number | null; field: "text" | "sub"; at: number; words?: string; url: string; name: string; reselect: boolean };
+/** Where the caret (or selection) was last in an open pick's heading or subheading. */
+type Caret = { id: string; field: "text" | "sub"; start: number; end: number };
+const fieldKey = (f: "text" | "sub") => (f === "text" ? "text" : "note");
 
 /** Two steps (create flow v4, agreed Nov 29): Build, with the title and description at its top, then Finalize. */
 const STEPS: Record<Step, [number, string]> = { build: [1, "Build"], review: [2, "Finalize"] };
@@ -225,14 +229,24 @@ const PANEL_TITLES: Record<FinTab, string> = { theme: "Theme", privacy: "Who can
 const FULL_CATEGORIES = "Pick up to 2 categories. Remove one first.";
 const FULL_ITEMS = `${MAX_ITEMS} of ${MAX_ITEMS} items · remove one to add another`;
 const FULL_SECTIONS = `A Stack can have up to ${MAX_SECTIONS} sections.`;
-const FULL_LINKS = `A pick can have up to ${MAX_LINKS} links. Remove one to add another.`;
+/** Links per pick in all (the database's limit, 20261218000000_text_links). */
+const MAX_TEXT_LINKS = 3;
+const FULL_LINKS = `A pick can have up to ${MAX_TEXT_LINKS} links. Remove one to add another.`;
 
 let nextId = 1;
 const uid = () => `k${nextId++}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const newLine = (format: ListFormat = "num"): Line => ({ id: crypto.randomUUID(), text: "", sub: "", links: [], format, tags: [] });
-const isEmpty = (l: Line) => !l.text.trim() && !l.sub.trim() && !l.links.length && !l.tags.length;
-const linkLabel = (k: EditLink) => k.name.trim() || linkDomain(k.url);
+const newLine = (format: ListFormat = "num"): Line => ({ id: crypto.randomUUID(), text: "", sub: "", format, tags: [], textLinks: [] });
+const isEmpty = (l: Line) => !l.text.trim() && !l.sub.trim() && !l.textLinks.length && !l.tags.length;
+const linkLabel = (k: { url: string; name?: string }) => k.name?.trim() || linkDomain(k.url);
+/** A pick's links for Undo's "is this typing?": which links, not where (typing that moves a link is part of it). */
+const linksKey = (l: Line) => JSON.stringify(l.textLinks.map((k) => [k.in, k.url, k.name ?? "", !!k.words]));
+/** An older pick's separate links → links in the text at the end of its subheading (owner, Dec 13), up to 3 in all. */
+const asTextLinks = (sub: string, links: EditLink[], kept: TextLink[]): TextLink[] =>
+  [...kept, ...links.filter((k) => !kept.some((x) => x.url === k.url)).map((k): TextLink => ({ in: "note", at: sub.length, url: k.url, ...(k.name.trim() ? { name: k.name.trim() } : {}) }))].slice(
+    0,
+    MAX_TEXT_LINKS,
+  );
 /** A saved line's links: its `links`, or an older line's single `link`. */
 const savedLinks = (l: DraftLine): EditLink[] =>
   (Array.isArray(l.links) ? l.links : l.link ? [{ url: l.link, name: l.linkName ?? "" }] : [])
@@ -257,7 +271,8 @@ const linkIcon = (size: number) => (
  *
  * Only lines from before picks (spec, Existing content) are converted: paragraphs and bold lines become bulleted
  * picks, ** marks and line breaks go, and an older line's separate detail becomes its subheading. Web addresses
- * typed into its text become its links, up to 2 with the line's own link (and keep their names). Any more stay in
+ * typed into its text become its links, up to 3 with the line's own link (and keep their names), in the text at the
+ * end of its subheading (10e). Any more stay in
  * the heading, and are listed for the owner to resolve (`legacyUrls`). Nothing is cut: anything over a limit is
  * listed too.
  */
@@ -265,93 +280,37 @@ function toPick(l: DraftLine): Line {
   // Old tags under their new names (Must-do → Must do; owner, Dec 11), once each, in picker order.
   const tags = sortTags([...new Set((l.tags ?? []).filter((t) => t.trim()).map((t) => tagInfo(t).name))]);
   if (l.id && UUID.test(l.id) && (l.format === "num" || l.format === "bullet")) {
+    const sub = l.note ?? "";
     return {
       id: l.id,
       text: l.text ?? "",
-      sub: l.note ?? "",
-      links: savedLinks(l),
+      sub,
       format: l.format,
       tags,
       ...(l.legacyUrls?.length ? { legacyUrls: l.legacyUrls } : {}),
-      ...(Array.isArray(l.textLinks) && l.textLinks.length ? { textLinks: l.textLinks.map((w) => ({ ...w })) } : {}),
+      textLinks: asTextLinks(sub, savedLinks(l), Array.isArray(l.textLinks) ? l.textLinks.map((w) => ({ ...w })) : []),
     };
   }
   let text = oneLine(plainText(l.text ?? "")).trim();
   const links = savedLinks(l);
-  while (links.length < MAX_LINKS) {
+  while (links.length < MAX_TEXT_LINKS) {
     const next = firstTextLink(text);
     if (!next) break;
     text = next.rest;
     if (!links.some((k) => k.url === next.href)) links.push({ url: next.href, name: l.linkNames?.[next.href] ?? "" });
   }
   const legacyUrls = textLinks(text).links;
+  const sub = oneLine(l.note ?? "").trim();
   return {
     // An older line's new id comes from the server page (withPickIds), so the server and the browser agree on it.
     id: l.id && UUID.test(l.id) ? l.id : l.pendingId && UUID.test(l.pendingId) ? l.pendingId : crypto.randomUUID(),
     text,
-    sub: oneLine(l.note ?? "").trim(),
-    links,
+    sub,
     format: l.format === "num" ? "num" : "bullet",
     tags,
     ...(legacyUrls.length ? { legacyUrls } : {}),
+    textLinks: asTextLinks(sub, links, []),
   };
-}
-
-// A full web address written into a pick's text: one starting with https://, http:// or www. A plain name like
-// "fuunji.jp" isn't one, so a heading such as "Ramen at fuunji.jp" stays as typed.
-const FULL_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
-
-/**
- * Where a written web address ends: sentence punctuation after it (".", ",", "!"…) isn't part of it, and neither is
- * a closing bracket that closes one opened before the address ("(see https://x.com/a)"). A closing bracket that
- * matches one inside the address stays ("https://example.com/wiki/It_(novel)").
- */
-function urlEnd(m: string) {
-  let end = m.length;
-  for (;;) {
-    const c = m[end - 1];
-    if (".,;:!?'\"".includes(c)) end--;
-    else if (c === ")" || c === "]") {
-      const open = c === ")" ? "(" : "[";
-      const part = m.slice(0, end);
-      if (part.split(open).length - 1 < part.split(c).length - 1) end--;
-      else break;
-    } else break;
-    if (end === 0) break;
-  }
-  return m.slice(0, end);
-}
-
-/**
- * Turns full web addresses written into a pick's heading or subheading into its links (up to 2). An address is
- * taken once it's finished: something follows it (a space), or `done` (pasted, Enter, Done, or leaving the field).
- * One the pick already has just leaves the text; one past 2 links stays in the text (`refused`). Spacing is tidied.
- */
-function takeLinks(text: string, links: EditLink[], done: boolean): { text: string; links: EditLink[]; refused: string[] } {
-  const out = [...links];
-  const refused: string[] = [];
-  let changed = false;
-  const next = text.replace(FULL_URL, (m, offset: number) => {
-    const raw = urlEnd(m);
-    const trail = m.slice(raw.length);
-    if (!done && offset + m.length >= text.length) return m;
-    const url = /^https?:/i.test(raw) ? raw : `https://${raw}`;
-    if (!/^https?:\/\/[^\s.]+\.\S+$/i.test(url) || url.length > 2048) return m;
-    if (out.some((k) => k.url === url)) {
-      changed = true;
-      return trail;
-    }
-    if (out.length >= MAX_LINKS) {
-      refused.push(url);
-      return m;
-    }
-    out.push({ url, name: "" });
-    changed = true;
-    return trail;
-  });
-  if (!changed) return { text, links, refused };
-  const tidy = next.replace(/ {2,}/g, " ").replace(/ +([,;.!?)\]])/g, "$1").replace(/([([]) +/g, "$1");
-  return { text: done ? tidy.trim() : tidy.replace(/^ +/, ""), links: out, refused };
 }
 
 /**
@@ -368,12 +327,22 @@ function pickNotes(l: Line, editing: boolean): string[] {
   if (!editing && h > MAX_HEADING) out.push(`heading ${h}/${MAX_HEADING} · ${h - MAX_HEADING} over`);
   if (!editing && sb > MAX_SUBHEADING) out.push(`subheading ${sb}/${MAX_SUBHEADING} · ${sb - MAX_SUBHEADING} over`);
   if (l.tags.length > MAX_TAGS) out.push(`${l.tags.length} tags · remove ${l.tags.length - MAX_TAGS}`);
+  // Linked words stretched past 80 characters while typing (counted as the database counts them): kept, and said
+  // here until shortened or unlinked (shown while editing too: no live counter covers them).
+  for (const k of longLinks(l.textLinks)) out.push(linkWordsNote(k.words!));
   const left = leftoverUrls(l);
   if (left.length)
     out.push(
-      `Still has ${left.length === 1 ? "a web address" : `${left.length} web addresses`} from an older version (${left.map(linkDomain).join(", ")}). Make ${left.length === 1 ? "it a link or remove it" : "them links or remove them"} (up to ${MAX_LINKS} links per item).`,
+      `Still has ${left.length === 1 ? "a web address" : `${left.length} web addresses`} from an older version (${left.map(linkDomain).join(", ")}). Make ${left.length === 1 ? "it a link or remove it" : "them links or remove them"} (up to ${MAX_TEXT_LINKS} links per item).`,
     );
   return out;
+}
+
+/** What a pick says about linked words over the limit. */
+function linkWordsNote(words: string) {
+  const n = dbLength(words.trim());
+  const start = [...words.trim()].slice(0, 24).join("");
+  return `Linked words “${start}${n > 24 ? "…" : ""}” are ${n}/${MAX_LINK_WORDS} characters · ${n - MAX_LINK_WORDS} over. Shorten them or remove the link.`;
 }
 
 /** Web addresses from an older line that are still in a pick's heading. */
@@ -512,7 +481,7 @@ function finalChoices(w: Work) {
 const counts = (w: Work) => {
   let n = 0;
   let k = 0;
-  w.sections.forEach((sec) => sec.lines.forEach((l) => (!isEmpty(l) && n++, (k += l.links.length))));
+  w.sections.forEach((sec) => sec.lines.forEach((l) => (!isEmpty(l) && n++, (k += l.textLinks.length))));
   return { n, k };
 };
 const headedCount = (w: Work) => w.sections.filter((sec) => sec.headed).length;
@@ -560,10 +529,12 @@ function limitProblems(w: Work): string[] {
     if (l.tags.length > MAX_TAGS) out.push(`Item ${n} has ${l.tags.length} tags. Remove ${l.tags.length - MAX_TAGS} to keep ${MAX_TAGS}.`);
     l.tags.filter((x) => x.trim().length > MAX_TAG).forEach((x) => out.push(`Item ${n} tag “${x.trim().slice(0, 12)}…” is ${over(x.trim().length, MAX_TAG)} over ${MAX_TAG} characters.`));
     if (l.tags.filter((x) => PRICE_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one price. Keep one.`);
+    for (const k of longLinks(l.textLinks))
+      out.push(`Item ${n} linked words are ${dbLength(k.words!.trim()) - MAX_LINK_WORDS} over ${MAX_LINK_WORDS} characters. Shorten them or remove the link.`);
     const left = leftoverUrls(l);
     if (left.length)
       out.push(
-        `Item ${n} heading still has ${left.length === 1 ? "a web address" : `${left.length} web addresses`} from an older version (${left.map(linkDomain).join(", ")}). Make ${left.length === 1 ? "it a link or remove it" : "them links or remove them"} (up to ${MAX_LINKS} links per item).`,
+        `Item ${n} heading still has ${left.length === 1 ? "a web address" : `${left.length} web addresses`} from an older version (${left.map(linkDomain).join(", ")}). Make ${left.length === 1 ? "it a link or remove it" : "them links or remove them"} (up to ${MAX_TEXT_LINKS} links per item).`,
       );
   });
   return out;
@@ -598,20 +569,23 @@ function publishProblems(w: Work): string[] {
 const sectionsArg = (w: Work) =>
   w.sections.map((sec) => ({
     label: sec.headed ? sec.label : "",
-    lines: sec.lines.map((l) => ({
+    lines: sec.lines.map((l) => {
+      // Saved without spaces at the start and end (as the database keeps them), the links moved to match.
+      const h = trimField(l.text, l.textLinks, "text");
+      const n = trimField(l.sub, h.links, "note");
+      return {
       id: l.id,
-      text: l.text,
-      ...(l.sub.trim() ? { note: l.sub } : {}),
-      // The first link is also kept as `link` and `linkName`, where older readers look for it.
-      link: l.links[0]?.url ?? null,
+      text: h.text,
+      ...(n.text ? { note: n.text } : {}),
+      // Its links are all text links now (10e); `link` stays for older readers, empty.
+      link: null,
       format: l.format,
-      ...(l.links[0]?.name.trim() ? { linkName: l.links[0].name.trim() } : {}),
-      ...(l.links.length ? { links: l.links.map((k) => ({ url: k.url, ...(k.name.trim() ? { name: k.name.trim() } : {}) })) } : {}),
       ...(l.tags.length ? { tags: l.tags } : {}),
-      ...(l.textLinks?.length ? { textLinks: l.textLinks } : {}),
+      ...(n.links.length ? { textLinks: n.links } : {}),
       // Kept on the draft until resolved; publishing drops it.
       ...(leftoverUrls(l).length ? { legacyUrls: leftoverUrls(l) } : {}),
-    })),
+      };
+    }),
   }));
 
 
@@ -793,6 +767,8 @@ export default function CreateScreen({
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
+  // The caret in the open pick's text (10e): Link adds or edits at it, and is lit on a link.
+  const [caret, setCaret] = useState<Caret | null>(null);
   const [sheet, setSheet] = useState(false);
   // A publish that failed, while its sheet is open: its title, and whether the draft couldn't be saved ("save", so
   // nothing was published) or the publish's outcome is unknown ("unknown": no answer, and the check failed too;
@@ -1375,7 +1351,6 @@ export default function CreateScreen({
 
   /** Done on a pick: leaves it (an empty pick goes away). */
   function doneLine(l: Line) {
-    finishLinks(l.id);
     (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
     if (isEmpty(l)) setWork((w) => prune(w, null));
@@ -1408,7 +1383,6 @@ export default function CreateScreen({
    * on an empty pick closes it (it goes).
    */
   function enterLine(secId: string, l: Line, field: "text" | "sub") {
-    finishLinks(l.id);
     if (isEmpty(l)) return closeSel();
     if (field === "text") return void caretTo(`${l.id}-sub`);
     const lines = work.sections.find((x) => x.id === secId)?.lines ?? [];
@@ -1449,7 +1423,6 @@ export default function CreateScreen({
   /** An open pick's trash (Dec 10 handoff § 6): it goes (one Undo step brings it back); the last pick anywhere is
    *  replaced by a fresh empty numbered pick, open. Otherwise what's left closes, the toolbar staying for Undo. */
   function trashLine(l: Line) {
-    finishLinks(l.id);
     if (tagFor === l.id) setTagFor(null);
     const last = lineCount(work) === 1;
     const fresh = newLine("num");
@@ -1478,10 +1451,9 @@ export default function CreateScreen({
     const copy: Line = {
       ...l,
       id: crypto.randomUUID(),
-      links: l.links.map((k) => ({ ...k })),
       tags: [...l.tags],
       legacyUrls: l.legacyUrls && [...l.legacyUrls],
-      textLinks: l.textLinks?.map((w) => ({ ...w })),
+      textLinks: l.textLinks.map((w) => ({ ...w })),
     };
     focusId.current = copy.id;
     edit((w) => ({
@@ -1521,40 +1493,25 @@ export default function CreateScreen({
    */
   function tapAway() {
     if (!sel && !toolsOpen) return;
-    if (selLine) finishLinks(selLine.id);
     select(null);
   }
 
   /** The toolbar's Done: closes what's open (blank picks go) and the toolbar; Exit and Save draft come back. */
   function closeTools() {
-    if (selLine) finishLinks(selLine.id);
     (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
   }
 
   /**
-   * A pick's heading or subheading changed (`field`): full web addresses written into it become its links. `done`
-   * takes one at the very end too (pasted, or the field is being left). Past 2 links, it says why.
+   * A pick's heading or subheading changed (`field`; `at`: the caret after it). Its links move with the text (10e). A
+   * web address typed into it stays in the words as typed (owner, Dec 13), and shows as a link once the pick is closed.
    */
-  function writeText(id: string, field: "text" | "sub", value: string, done: boolean) {
+  function writeText(id: string, field: "text" | "sub", value: string, at?: number) {
     const v = oneLine(value);
     const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === id);
     if (!l) return;
-    const r = takeLinks(v, l.links, done);
-    // Say so once per address: when it's first refused, not on every keystroke after it.
-    const before = takeLinks(l[field], l.links, false).refused;
-    if (r.refused.some((u) => !before.includes(u))) toast(FULL_LINKS);
-    mapLine(id, (x) => ({ ...x, [field]: r.text, links: r.links }));
-  }
-
-  /** Leaving a pick's text: any full web address still at the end of it becomes a link. */
-  function finishLinks(id: string) {
-    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === id);
-    if (!l) return;
-    const a = takeLinks(l.text, l.links, true);
-    const b = takeLinks(l.sub, a.links, true);
-    if (a.text === l.text && b.text === l.sub) return;
-    mapLine(id, (x) => ({ ...x, text: a.text, sub: b.text, links: b.links }));
+    const textLinks = moveLinks(l.textLinks, fieldKey(field), l[field], v, at);
+    mapLine(id, (x) => ({ ...x, [field]: v, textLinks }));
   }
 
   /** Add item: a new pick at the end, in the format of the one above it. */
@@ -1951,7 +1908,6 @@ export default function CreateScreen({
   }
   /** The toolbar's Reorder: closes what's open and switches the form to Reorder mode (Dec 10 handoff § 4). */
   function startReorder() {
-    if (selLine) finishLinks(selLine.id);
     (document.activeElement as HTMLElement | null)?.blur?.();
     setListMenu(false);
     select(null);
@@ -1989,20 +1945,45 @@ export default function CreateScreen({
     });
   }
 
-  /** Opens the link sheet to edit one of a pick's links (`index`), or to add one (up to 2). */
-  function openLinkSheet(lineId: string, index: number | null = null) {
+  /** Opens the link sheet to edit one of a pick's links (`index`). */
+  function openLinkSheet(lineId: string, index: number) {
     const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === lineId);
-    if (!l) return;
-    if (index === null && l.links.length >= MAX_LINKS) return toast(FULL_LINKS);
+    const k = l?.textLinks[index];
+    if (!l || !k) return;
     const reselect = sel?.kind === "line" && sel.id === lineId;
-    const k = index === null ? null : l.links[index];
-    focusId.current = k ? "ls-name" : "ls-url";
-    setLinkSheet({ lineId, index: k ? index : null, url: k?.url ?? "", name: k?.name ?? "", reselect });
+    focusId.current = "ls-url";
+    setLinkSheet({ lineId, index, field: k.in === "text" ? "text" : "sub", at: k.at, words: k.words, url: k.url, name: k.name ?? "", reselect });
   }
 
+  /**
+   * The toolbar's Link (10e): with words selected, a link on them; with only a caret, a link in the text there (at the
+   * end of the heading before there's a caret); on linked words (the caret in them, a selection touching them), that
+   * link to edit. A link in the text is edited from its chip.
+   */
+  function linkFromTools(l: Line) {
+    const c = caret?.id === l.id ? caret : null;
+    const field = c?.field ?? "text";
+    const text = l[field];
+    let start = c ? Math.min(c.start, text.length) : text.length;
+    let end = c ? Math.min(c.end, text.length) : start;
+    const i = linkAt(l.textLinks, fieldKey(field), start, end);
+    if (i >= 0) return openLinkSheet(l.id, i);
+    if (l.textLinks.length >= MAX_TEXT_LINKS) return toast(FULL_LINKS);
+    // Spaces at the edges of a selection aren't linked.
+    while (start < end && /\s/.test(text[start])) start++;
+    while (end > start && /\s/.test(text[end - 1])) end--;
+    const words = start < end ? text.slice(start, end) : undefined;
+    if (words && dbLength(words) > MAX_LINK_WORDS) return toast(`Link up to ${MAX_LINK_WORDS} characters of words.`);
+    focusId.current = "ls-url";
+    setLinkSheet({ lineId: l.id, index: null, field, at: c && !words && c.start !== c.end ? end : start, words, url: "", name: "", reselect: sel?.kind === "line" && sel.id === l.id });
+  }
 
   function closeLinkSheet() {
-    if (linkSheet?.reselect) focusId.current = linkSheet.lineId;
+    if (linkSheet?.reselect) {
+      focusId.current = linkSheet.field === "text" ? linkSheet.lineId : `${linkSheet.lineId}-sub`;
+      const k = linkSheet.words ? linkSheet.at + linkSheet.words.length : linkSheet.at;
+      focusAt.current = k;
+    }
     setLinkSheet(null);
   }
 
@@ -2014,20 +1995,20 @@ export default function CreateScreen({
     if (!v) return ls.index !== null ? removeLink() : closeLinkSheet();
     const url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
     // Something that isn't a link stays in the field, so it can be fixed.
-    if (!/^https?:\/\/[^\s.]+\.\S+$/i.test(url) || url.length > 2048) return toast("That doesn't look like a link.");
-    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === ls.lineId);
-    if (l?.links.some((k, i) => k.url === url && i !== ls.index)) return toast("This item already has that link.");
-    mapLine(ls.lineId, (x) => ({
-      ...x,
-      links: ls.index === null ? [...x.links, { url, name }].slice(0, MAX_LINKS) : x.links.map((k, i) => (i === ls.index ? { url, name } : k)),
-    }));
+    if (!isWebAddress(url)) return toast("That doesn't look like a link.");
+    const key = fieldKey(ls.field);
+    mapLine(ls.lineId, (x) => {
+      if (ls.index !== null) return { ...x, textLinks: x.textLinks.map((k, i) => (i !== ls.index ? k : k.words ? { ...k, url } : { in: k.in, at: k.at, url, ...(name ? { name } : {}) })) };
+      const add: TextLink = ls.words ? { in: key, at: ls.at, words: ls.words, url } : { in: key, at: ls.at, url, ...(name ? { name } : {}) };
+      return { ...x, textLinks: [...x.textLinks, add].slice(0, MAX_TEXT_LINKS) };
+    });
     closeLinkSheet();
   }
 
   function removeLink() {
     if (!linkSheet) return;
     const i = linkSheet.index;
-    mapLine(linkSheet.lineId, (l) => ({ ...l, links: l.links.filter((_, k) => k !== i) }));
+    mapLine(linkSheet.lineId, (l) => ({ ...l, textLinks: l.textLinks.filter((_, k) => k !== i) }));
     closeLinkSheet();
   }
 
@@ -2574,7 +2555,13 @@ export default function CreateScreen({
           <span className={s.toolLabel}>Reorder</span>
         </button>
         <span className={s.toolDivider} />
-        <button className={`${s.tool} ${s.toolLink}`} disabled={!selLine} onMouseDown={keep} onClick={() => selLine && openLinkSheet(selLine.id)}>
+        <button
+          className={`${s.tool} ${s.toolLink}`}
+          disabled={!selLine}
+          aria-pressed={(!!selLine && caret?.id === selLine.id && linkAt(selLine.textLinks, fieldKey(caret.field), caret.start, caret.end) >= 0) || undefined}
+          onMouseDown={keep}
+          onClick={() => selLine && linkFromTools(selLine)}
+        >
           {linkIcon(16)}
           <span className={s.toolLabel}>Link</span>
         </button>
@@ -3084,10 +3071,15 @@ export default function CreateScreen({
                             >
                               {marker(l, n2)}
                               <div className={s.lineBody}>
+                                {/* Closed, its links show as on the Stack page (10e), not tappable here: a tap opens the pick. */}
                                 <div className={s.head} data-empty={!l.text.trim() || undefined}>
-                                  {l.text.trim() || (isEmpty(l) ? "Empty line \u2014 tap to write" : "Add a heading")}
+                                  {l.text.trim() ? <LinkedText parts={pickParts(l.text, l.textLinks.filter((k) => k.in === "text"))} text={l.text} bold={false} inert /> : isEmpty(l) ? "Empty line \u2014 tap to write" : "Add a heading"}
                                 </div>
-                                {l.sub.trim() && <div className={s.subView}>{l.sub}</div>}
+                                {(l.sub.trim() || l.textLinks.some((k) => k.in === "note")) && (
+                                  <div className={s.subView}>
+                                    <LinkedText parts={pickParts(l.sub, l.textLinks.filter((k) => k.in === "note"))} text={l.sub} bold={false} inert />
+                                  </div>
+                                )}
                                 {pickNotes(l, false).map((m) => (
                                   <div key={m} className={s.pickNote}>
                                     {m}
@@ -3096,24 +3088,6 @@ export default function CreateScreen({
                                 {/* Tapping a closed pick's tags only opens the pick, like the rest of it: the tag menu needs the pick
                                     open first, so taps while scrolling don't open it (owner, Dec 11). */}
                                 <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
-                                {l.links.length > 0 && (
-                                  <div className={s.pills}>
-                                    {l.links.map((k, i) => (
-                                      <span
-                                        key={k.url}
-                                        className={s.visit}
-                                        role="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          if (!reorder) openLinkSheet(l.id, i);
-                                        }}
-                                      >
-                                        {linkIcon(11)}
-                                        {linkLabel(k)}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
                               </div>
                               {reorder && (
                                 // Reorder mode (Dec 10): ↑ / ↓ move the pick one place, across sections; faded at the ends.
@@ -3194,7 +3168,25 @@ export default function CreateScreen({
                           const emptyReturn = r === "composing" && !oneLine(e.target.value).trim();
                           if (emptyReturn || r === "return") return void enterLine(sec.id, l, field);
                           if (r) return;
-                          writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste");
+                          writeText(l.id, field, e.target.value, e.target.selectionEnd);
+                          setCaret({ id: l.id, field, start: e.target.selectionStart, end: e.target.selectionEnd });
+                        };
+                        // Where the caret is, for Link (10e).
+                        const track = (field: "text" | "sub") => (e: React.SyntheticEvent<HTMLTextAreaElement>) =>
+                          setCaret({ id: l.id, field, start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd });
+                        // A chip under a box for each link in its text (owner, Dec 13); tapping it edits the link.
+                        const chips = (field: "text" | "sub") => {
+                          const mine = l.textLinks.map((k, i) => [k, i] as const).filter(([k]) => k.in === fieldKey(field) && !k.words);
+                          return mine.length ? (
+                            <div className={s.pills} data-link-chips={field}>
+                              {mine.map(([k, i]) => (
+                                <button key={i} className={s.visit} onMouseDown={keep} onClick={() => openLinkSheet(l.id, i)} aria-label={`Edit link ${linkLabel(k)}`}>
+                                  {linkIcon(11)}
+                                  {linkLabel(k)}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null;
                         };
                         return (
                           <div key={l.id} className={s.lineEdit} data-line-box data-row-id={l.id}>
@@ -3226,11 +3218,13 @@ export default function CreateScreen({
                                   rows={1}
                                   value={l.text}
                                   onChange={change("text")}
-                                  onBlur={() => finishLinks(l.id)}
+                                  onSelect={track("text")}
+                                  onFocus={track("text")}
                                   onKeyDown={keys("text")}
                                   placeholder="Item (required)"
                                   aria-label="Item heading"
                                 />
+                                {chips("text")}
                                 <textarea
                                   autoComplete="off"
                                   data-fid={`${l.id}-sub`}
@@ -3238,11 +3232,13 @@ export default function CreateScreen({
                                   rows={1}
                                   value={l.sub}
                                   onChange={change("sub")}
-                                  onBlur={() => finishLinks(l.id)}
+                                  onSelect={track("sub")}
+                                  onFocus={track("sub")}
                                   onKeyDown={keys("sub")}
                                   placeholder="Add a short reason or useful context (optional)"
                                   aria-label="Item subheading"
                                 />
+                                {chips("sub")}
                                 {l.tags.length > 0 && (
                                   // Tapping the open pick's tags opens the tag menu, keeping the caret (owner, Dec 11); only once the pick is open.
                                   <button type="button" className={s.tagRowBtn} aria-label="Edit tags" aria-expanded={tagFor === l.id} onMouseDown={keep} onClick={() => openTags(l.id)}>
@@ -3257,16 +3253,6 @@ export default function CreateScreen({
                               </div>
                             </div>
                             <div className={s.lineTools} data-list>
-                              {l.links.length > 0 && (
-                                <div className={s.pills}>
-                                  {l.links.map((k, i) => (
-                                    <button key={k.url} className={s.visit} onMouseDown={keep} onClick={() => openLinkSheet(l.id, i)} aria-label={`Edit link ${linkLabel(k)}`}>
-                                      {linkIcon(11)}
-                                      {linkLabel(k)}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
                               <div className={s.toolRow}>
                                 <button
                                   className={s.dupBtn}
@@ -3532,7 +3518,7 @@ export default function CreateScreen({
             <div className={s.grabber} />
             <div className={s.lsHead}>
               <span id="link-title" className={s.sheetTitle}>
-                {linkSheet.index === null ? "Add link" : "Edit link"}
+                {linkSheet.index !== null ? "Edit link" : linkSheet.words ? "Link these words" : "Add link"}
               </span>
               {linkSheet.index !== null && (
                 <button className={s.lsRemove} onClick={removeLink}>
@@ -3566,6 +3552,8 @@ export default function CreateScreen({
               }}
               placeholder="Paste a link"
             />
+            {!linkSheet.words && (
+              <>
             <label className={s.lsLabel} htmlFor="ls-name">
               Name <span className={s.lsOptional}>(optional)</span>
             </label>
@@ -3595,11 +3583,17 @@ export default function CreateScreen({
                 return `e.g. ${base.charAt(0).toUpperCase()}${base.slice(1)} menu`;
               })()}
             />
-            <div className={s.lsPreview}>
+              </>
+            )}
+            {/* What the pick will show (10e): the linked words, or the link in the text on its name or domain. */}
+            <div className={s.lsPreview} data-link-preview>
               <span>Shows as</span>
-              <span className={s.visit} style={{ marginTop: 0 }}>
-                {linkIcon(11)}
-                {linkSheet.name.trim() || (linkSheet.url.trim() ? linkDomain(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com")}
+              <span className={linkSheet.words ? "word-link" : "inline-link"}>
+                {linkSheet.words ??
+                  (linkSheet.name.trim() || (linkSheet.url.trim() ? linkDomain(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com"))}
+                <span className="link-arrow" aria-hidden>
+                  ↗
+                </span>
               </span>
             </div>
             <div className={s.lsButtons}>
