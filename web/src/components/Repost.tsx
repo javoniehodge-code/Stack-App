@@ -22,7 +22,8 @@ export function RepostGlyph({ size = 16, color = "var(--muted-66)", width = 2 }:
 }
 
 /** The ↻ count in an action row; opens the repost sheet. Your own stacks show the count only. */
-/** `glyph`: draws the icon instead of the default arrows (the action bar's ↻, handoff Dec 4), given its colour. */
+/** `glyph`: draws the icon instead of the default arrows (the action bar's drawn arrows, Dec 13), given its colour and
+ *  whether it's reposted. */
 export function RepostButton({
   stack,
   className,
@@ -34,7 +35,7 @@ export function RepostButton({
   className: string;
   size?: number;
   count: (n: number) => React.ReactNode;
-  glyph?: (color: string) => React.ReactNode;
+  glyph?: (color: string, on: boolean) => React.ReactNode;
 }) {
   const e = useEngagement(stack);
   const { viewer, requireAuth } = useAuth();
@@ -57,7 +58,7 @@ export function RepostButton({
           requireAuth(() => setOpen(true), "Sign in to repost stacks to your profile.", `repost:${stack.id}`);
         }}
       >
-        {glyph ? glyph(color) : <RepostGlyph size={size} color={color} />}
+        {glyph ? glyph(color, e.reposted) : <RepostGlyph size={size} color={color} />}
         {count(e.reposts)}
       </button>
       {open && (

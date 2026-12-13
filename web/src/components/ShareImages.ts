@@ -1,3 +1,4 @@
+import { BAR_GREY, BAR_PATHS } from "@/lib/barIcons";
 /*
  * Share images (Dec 6 handoff, project/party-mode/sharing-dec6): every image is the same card on the Stack's theme,
  * as if screenshotted while it scrolls. The long card is laid out once off screen by the browser (ShareCardMeasure in
@@ -386,17 +387,17 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
   c.fillStyle = HAIRLINE;
   c.fillRect(ix, footY, iw, 1);
   if (page.last) {
-    const items: { glyph: string; size: number; weight: number; alpha: number; color: string; n: string }[] = [
-      { glyph: "💬", size: 17, weight: 400, alpha: 1, color: INK, n: set.counts.comments },
-      { glyph: "♡", size: 19, weight: 400, alpha: 1, color: INK, n: set.counts.likes },
-      { glyph: "🔖", size: 16, weight: 400, alpha: 0.55, color: INK, n: set.counts.saves },
-      { glyph: "↻", size: 19, weight: 700, alpha: 1, color: INK, n: set.counts.reposts },
+    // The bar's drawn icons (10i): comment, like, save, repost, off (white fill, bar-grey outline), 18px.
+    const items: { kind: "comment" | "like" | "save" | "repost"; n: string }[] = [
+      { kind: "comment", n: set.counts.comments },
+      { kind: "like", n: set.counts.likes },
+      { kind: "save", n: set.counts.saves },
+      { kind: "repost", n: set.counts.reposts },
     ];
+    const ICON = 18;
     const widths = items.map((it) => {
-      c.font = `${it.weight} ${it.size}px ${sans}`;
-      const g = c.measureText(it.glyph).width;
       c.font = `600 13px ${sans}`;
-      return { g, w: g + 6 + c.measureText(it.n).width };
+      return { g: ICON, w: ICON + 6 + c.measureText(it.n).width };
     });
     const free = iw - widths.reduce((s, w) => s + w.w, 0);
     let x = ix + free / items.length / 2;
@@ -404,10 +405,28 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
     c.textBaseline = "middle";
     items.forEach((it, i) => {
       c.save();
-      c.globalAlpha = it.alpha;
-      c.font = `${it.weight} ${it.size}px ${sans}`;
-      c.fillStyle = it.color;
-      c.fillText(it.glyph, x, mid);
+      c.translate(x, mid - ICON / 2);
+      c.scale(ICON / 24, ICON / 24);
+      c.lineWidth = 2;
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      c.strokeStyle = BAR_GREY;
+      if (it.kind === "repost") {
+        BAR_PATHS.repost.forEach((d) => c.stroke(new Path2D(d)));
+      } else {
+        const path = new Path2D(it.kind === "comment" ? BAR_PATHS.comment : it.kind === "like" ? BAR_PATHS.like : BAR_PATHS.save);
+        c.fillStyle = "#fff";
+        c.fill(path);
+        c.stroke(path);
+        if (it.kind === "comment") {
+          c.fillStyle = BAR_GREY;
+          BAR_PATHS.commentDots.forEach((cx) => {
+            c.beginPath();
+            c.arc(cx, 10, 1.2, 0, Math.PI * 2);
+            c.fill();
+          });
+        }
+      }
       c.restore();
       c.font = `600 13px ${sans}`;
       c.fillStyle = MUTED;

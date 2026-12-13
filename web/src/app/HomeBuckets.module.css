@@ -67,3 +67,11 @@
   line-height: 1.5;
   color: oklch(35% 0.035 300);
 }
+/* The save button's bookmark in the hint (10i), in line with the words. */
+.inlineIcon {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.inlineIcon > svg {
+  display: inline-block !important;
+}
