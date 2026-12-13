@@ -234,6 +234,31 @@ Checks (written Dec 13, before coding):
 
 **Status: built Dec 13 (branch `bucket-select-marks`, no database change).** `buckets-add.e2e.mjs` 26/26 (BC-1 to BC-4 now read the number plus the check on the right, e.g. "04✓", and check the mark sits past the text at 390 and 320 wide; select mode keeps 01–06 with each box on the right); `stack-page` 9/9, `text-links` 10/10.
 
+**10g. Dates and times on picks (owner, Dec 13; handoff `claude-code-dates-handoff`, repo checked at bd6bc93).** Only the date and time feature from the handoff; its band, fonts, link arrows, header and copy are the canvas's, not ours. Owner's answers: the bucket check stays on the right (10f), not in the stamp's place; two PRs, A (database, how dates look, Add to calendar) then B (the editor; Redo becomes a dropdown and the toolbar labels get shorter, mockup first).
+- **Data.** A pick may have `when: { date: "YYYY-MM-DD", start?: "HH:MM", end?: "HH:MM" }`: local wall time, no time zone; no start = all day; an end only with a start. Kept through drafts, publishing, opening a published Stack to edit, and Duplicate. Picks keep the creator's order (no sorting).
+- **Database (PR A).** `normalize_sections` keeps `when`: the date must be `YYYY-MM-DD` and a real date (else the whole `when` goes); start and end `HH:MM` 24-hour (a bad one goes); an end without a start goes. With rollback and SQL test. Needs the production migration before merging.
+- **Look (PR A), on the Stack page, feed cards, Finalize's preview, the link page and share images.** A Stack with no dates looks exactly as now. With dates:
+  - under the description, a pink 12.5px/800 line with a 13px calendar icon: the range from the earliest to the latest date ("Dec 19", "Dec 19 – 21", "Dec 30 – Jan 2");
+  - the first pick of each run of picks on the same date has a calendar stamp in the number's place (36px wide, 2px ink border, radius 9, white; a pink strip with the month, "DEC", 8.5px/800 white; the day, 15px/800 display font), at the top of the row;
+  - later picks in the run have a 2px dotted pink line (4px dash, 4px gap, 55% opacity) down the middle of the number column, the row's full height; an undated pick or another date ends the run;
+  - a pink 12px/800 time line under the pick's name: the first pick of a day "Sat · 9:00 AM" (or "Sun · All day"); later picks that day only the time ("7:30 – 9:00 PM"), nothing when all day. Times: "7:30 PM"; a range drops the first AM/PM when both share it ("7:00 – 9:00 PM", "11:00 AM – 1:00 PM");
+  - undated picks keep their number; the number column is 38px (centred) in a Stack with any date, so names line up;
+  - the bucket check stays on the right (10f);
+  - the feed card keeps its cut rule (ends on a whole pick).
+- **Add to calendar (PR A, Stack page only).** "＋ Add to calendar" (pink 12px/800) under each dated pick's note; tapping the stamp does the same. It downloads an `.ics` event: title the pick's name; description its note and the Stack's link; all day without a time; 1 hour from the start without an end; floating local time.
+
+Checks for PR A (written Dec 13, before coding):
+- DT-1 (SQL). `when` is kept; a bad date (2026-13-45, 2026-02-30) drops the whole `when`; a bad start or end is dropped; an end without a start is dropped; picks without `when` have none. Fails on the earlier schema. Rollback and reapply clean.
+- DT-2. Stack page: the range under the description; the first pick of a day has the stamp ("DEC" / "19") and "Sat · 9:00 AM"; the second that day has the dotted line and "7:30 – 9:00 PM"; an all-day first pick "Sun · All day"; an undated pick keeps its number and its name lines up with the dated ones (38px column).
+- DT-3. The same on the feed card, Finalize's preview, the link page and the share images (no Add to calendar there).
+- DT-4. A Stack with no dates looks as before (the existing suites, and the number column stays as it was).
+- DT-5. Add to calendar downloads a valid `.ics` (VCALENDAR/VEVENT; all-day as DTSTART;VALUE=DATE with the next day as DTEND; a timed one as floating DTSTART 20261219T190000 and DTEND an hour later without an end; title, note and the Stack's link).
+- DT-6. Editing a published Stack and saving a draft keep `when` (carried by the editor, not editable yet), and Duplicate copies it.
+- DT-7. A missing or partial `when` from the API never breaks a page.
+- DT-8 (phone). A dated Stack on the Stack page and the feed, and Add to calendar on iPhone.
+
+**Status: PR A built Dec 13 (branch `pick-dates-a`, PR #159, migration `20261219000000_pick_dates`).** `pick_dates.test.sql` passes (FAIL 1 on the earlier schema; rollback ×2 and reapply ×2 clean; `text_links`, `pick_limits`, `pick_model`, `finalize` pass); `dates` helpers 22 cases; `pick-dates.e2e.mjs` 8/8 (on main's code DT-2 and DT-7a fail and Add to calendar downloads nothing); `stack-page` 9/9, `cards` 22/22, `feed-actions` 8/8, `share-images` 9/9, `share-link-page` 16/16, `finalize-preview` 12/12, `text-links` 10/10, `buckets-add` 26/26, `picks` 42/42, `duplicate-item` 4/4, `editor-links` 14/14, `published` 9/9, `links` 10/10, `explore` 35/35. **Migration applied to production Dec 13** (owner's go-ahead) after a read-only preflight (function fingerprints matched a fresh database at 20261218000000; latest `text_links`; no stack or draft with `when`), recorded in `schema_migrations`; verified after: the fingerprint matches a fresh database at 20261219000000, a good `when` is kept and 2026-13-45 dropped.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

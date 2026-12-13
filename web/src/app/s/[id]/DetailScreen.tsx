@@ -15,6 +15,8 @@ import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
 import { flatten, suggestColor, suggestEmoji } from "@/lib/format";
+import { stackPath } from "@/lib/links";
+import { downloadEvent } from "@/components/PickDates";
 import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { Comment, Stack } from "@/lib/types";
@@ -252,6 +254,11 @@ export default function DetailScreen({
         pickProps={bk.pickProps}
         marked={bk.marked}
         select={bk.select}
+        // Add to calendar (10g): the pick's event as an .ics, with the Stack's own address in it.
+        calendar={(ln) =>
+          ln.when &&
+          downloadEvent({ title: ln.head, note: ln.note, when: ln.when, url: `${window.location.origin}${stackPath(stack)}`, uid: `${ln.id ?? ln.num}.${stack.id}@stack` })
+        }
         reader={!!reader}
         after={reader?.after}
       />

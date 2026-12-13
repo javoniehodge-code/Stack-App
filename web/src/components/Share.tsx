@@ -12,7 +12,7 @@ import { sortTags } from "./ThemedStack";
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
 import { CardIntro, CardPicks } from "./ShareCard";
-import { flatten, fmtCount, stackTheme, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
+import { flatten, fmtCount, stackDates, stackTheme, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 
 const stackUrl = (stack: Stack) => `${window.location.origin}${stackPath(stack)}`;
@@ -297,7 +297,7 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
 function ShareCardMeasure({ ref, stack, lines }: { ref: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[] }) {
   return (
     <div ref={ref} className={sc.measure} aria-hidden data-share-measure>
-      <CardIntro stack={stack} block />
+      <CardIntro stack={stack} block dates={stackDates(lines)} />
       <CardPicks lines={lines} />
     </div>
   );

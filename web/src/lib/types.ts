@@ -1,3 +1,4 @@
+import type { When } from "./dates";
 /**
  * How a line shows: numbered, bulleted, a paragraph or a bold line. Lines saved before formats existed have
  * none and follow the stack's style.
@@ -28,6 +29,8 @@ export type Line = {
   /** Links on words or in the text of the heading (`in: "text"`) or subheading (`in: "note"`), kept apart from the sentence (owner,
    *  Dec 13; migration 20261218000000_text_links). */
   textLinks?: TextLink[];
+  /** When it happens (docs/party-mode-build-plan.md › 10g): local wall time, no time zone; no start is all day. */
+  when?: When | null;
 };
 /** One of a pick's links: its web address and the optional name its button shows. */
 export type PickLink = { url: string; name?: string };
@@ -152,6 +155,7 @@ export type DraftLine = {
   tags?: string[];
   links?: PickLink[];
   textLinks?: TextLink[];
+  when?: When | null;
   legacyUrls?: string[];
   /** An id the server page gave a line saved before picks had ids (withPickIds); it becomes the pick's id when the
    *  editor converts the line, so the server's HTML and the browser agree on it. Not saved. */

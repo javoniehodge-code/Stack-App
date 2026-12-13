@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { AddToCalendar, DateGutter, DateRange, TimeLine } from "./PickDates";
 import { LineMarker, LinkedText, PickHead, type ViewLine } from "@/components/StackView";
-import { TAG_ORDER, tagInfo } from "@/lib/format";
+import { stackDates, TAG_ORDER, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
 import { usePageColor } from "@/lib/usePageColor";
 import { OverlayHostProvider } from "./OverlayHost";
@@ -44,6 +45,7 @@ export function ThemedStack({
   select,
   reader,
   after,
+  calendar,
 }: {
   emoji: string;
   color: string;
@@ -71,8 +73,12 @@ export function ThemedStack({
   reader?: boolean;
   /** Right under the card (the reader's way to the next Stack). */
   after?: React.ReactNode;
+  /** Add to calendar for a dated pick (10g; the Stack page only): its link under the note, and its stamp. */
+  calendar?: (ln: ViewLine) => void;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
+  // Dates (10g): a Stack with none looks exactly as before.
+  const dates = stackDates(all.map(({ ln }) => ln));
   // The action bar follows your scroll out of the way and back (Dec 4; the setting is in useBarHide).
   const dockRef = useRef<HTMLDivElement>(null);
   // The Stack's colour to every edge of the screen, browser toolbars included (not in Finalize's preview).
@@ -99,6 +105,7 @@ export function ThemedStack({
           <div className={t.pmBody}>
             <h1 className={t.pmTitle}>{title}</h1>
             {description && <p className={t.pmDesc}>{description}</p>}
+            <DateRange text={dates} />
             <div style={{ height: 22 }} />
             {all.map(({ ln, label, sectionEnd }, i) => {
               const last = i === all.length - 1 || sectionEnd;
@@ -130,19 +137,25 @@ export function ThemedStack({
                   >
                     {/* The number or bullet always stays (owner, Dec 13: dates will take its place); the bucket marks
                         are on the right. */}
-                    <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
+                    {dates ? (
+                      <DateGutter ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} onStamp={calendar && ln.when && !select ? () => calendar(ln) : undefined} />
+                    ) : (
+                      <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
+                    )}
                     <div className={t.pmLineBody}>
                       {ln.head && (
                         <div className={ln.format === "text" ? t.pmPara : t.pmHead}>
                           <PickHead ln={ln} />
                         </div>
                       )}
+                      <TimeLine ln={ln} />
                       {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
                       {(ln.note || !!ln.noteParts?.length) && (
                         <div className={t.pmSub}>
                           <LinkedText parts={ln.noteParts} text={ln.note} bold={false} />
                         </div>
                       )}
+                      {calendar && ln.when && !select && <AddToCalendar onAdd={() => calendar(ln)} />}
                       {!!ln.tags?.length && (
                         <div className={t.pmTags}>
                           {sortTags(ln.tags).map((tag) => (

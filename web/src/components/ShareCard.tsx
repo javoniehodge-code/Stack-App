@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { tagInfo, type FlatLine } from "@/lib/format";
+import { stackDates, tagInfo, type FlatLine } from "@/lib/format";
+import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
 import { LinkedText, PickHead } from "./StackView";
@@ -16,7 +17,7 @@ import Avatar from "@/components/Avatar";
  * The author (no Follow), the title and the description. `heading`: the title as the page's h1. `authorHref`: the
  * author is a link there (the link page: their profile, owner Dec 7; never on the images).
  */
-export function CardIntro({ stack, block, heading, authorHref, noAuthor }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string; noAuthor?: boolean }) {
+export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string; noAuthor?: boolean; dates?: string }) {
   const Title = heading ? "h1" : "div";
   const who = (
     <>
@@ -37,6 +38,7 @@ export function CardIntro({ stack, block, heading, authorHref, noAuthor }: { sta
       )}
       <Title className={sc.mTitle}>{stack.title}</Title>
       {stack.description && (heading ? <p className={sc.mDesc}>{stack.description}</p> : <div className={sc.mDesc}>{stack.description}</div>)}
+      <DateRange text={dates ?? ""} />
     </div>
   );
 }
@@ -45,6 +47,8 @@ export function CardIntro({ stack, block, heading, authorHref, noAuthor }: { sta
 /** Every pick with all its tags, its links in the text as everywhere (owner, Dec 13: pink, underlined, ↗; no chips). On
  *  the share images they're drawn, not tappable. */
 export function CardPicks({ lines }: { lines: FlatLine[] }) {
+  // Dates (10g): a Stack with none looks exactly as before.
+  const dated = !!stackDates(lines);
   return (
     <>
       {lines.map((l, i) => {
@@ -58,11 +62,17 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
               </div>
             )}
             <div className={sc.mLine} data-last={endOfSection || undefined}>
-              {l.format === "num" && <span className={sc.mNum}>{l.num}</span>}
-              {l.format === "bullet" && (
-                <span className={sc.mBullet}>
-                  <span />
-                </span>
+              {dated ? (
+                <DateGutter ln={l} numClass={sc.mNum} bulletClass={sc.mBullet} />
+              ) : (
+                <>
+                  {l.format === "num" && <span className={sc.mNum}>{l.num}</span>}
+                  {l.format === "bullet" && (
+                    <span className={sc.mBullet}>
+                      <span />
+                    </span>
+                  )}
+                </>
               )}
               <div className={sc.mBody}>
                 {l.head && (
@@ -70,6 +80,7 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
                     <PickHead ln={l} />
                   </div>
                 )}
+                <TimeLine ln={l} />
                 {(l.note || l.noteParts.length > 0) && (
                   <div className={sc.mSub}>
                     <LinkedText parts={l.noteParts} text={l.note} bold={false} />

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
-import { type FlatLine, flatten, fmtCount, plural, shortDate, stackTheme, tagInfo } from "@/lib/format";
+import { type FlatLine, flatten, fmtCount, plural, shortDate, stackDates, stackTheme, tagInfo } from "@/lib/format";
+import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import { useEngagement, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
@@ -139,6 +140,8 @@ export function FeedCard({ stack, following = false }: { stack: FeedItem; follow
 /** A feed card's picks, in the Stack page's style: section headings, numbers or bullets, heading, subheading, links and
  *  the pick's first tag (handoff, Dec 4: no "___ says"). Shared by the feed card and Finalize's preview of it. */
 function FeedPickRows({ lines }: { lines: FlatLine[] }) {
+  // Dates (10g): a Stack with none looks exactly as before.
+  const dated = !!stackDates(lines);
   return (
     <>
       {lines.map((l, i) => {
@@ -153,13 +156,14 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
                     </div>
                   )}
                   <div className={themed.pmLine} data-last={last || undefined}>
-                    <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />
+                    {dated ? <DateGutter ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} /> : <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />}
                     <div className={themed.pmLineBody}>
                       {l.head && (
                         <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>
                           <PickHead ln={l} />
                         </div>
                       )}
+                      <TimeLine ln={l} />
                       {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
                       {(l.note || l.noteParts.length > 0) && (
                         <div className={themed.pmSub}>
@@ -502,6 +506,7 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
             <div ref={contentRef}>
               <div className={s.pmTitle}>{stack.title}</div>
               {stack.description && <div className={s.pmDesc}>{stack.description}</div>}
+              <DateRange text={stackDates(lines)} />
               <div style={{ height: 16 }} />
               <FeedPickRows lines={lines} />
             </div>
@@ -1049,6 +1054,7 @@ export function FeedCardPreview({
           <div ref={contentRef}>
             <div className={s.pmTitle}>{title}</div>
             {description && <div className={s.pmDesc}>{description}</div>}
+            <DateRange text={stackDates(lines)} />
             <div style={{ height: 16 }} />
             <FeedPickRows lines={lines} />
           </div>
