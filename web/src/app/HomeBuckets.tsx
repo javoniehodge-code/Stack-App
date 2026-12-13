@@ -1,5 +1,6 @@
 "use client";
 
+import { BarIcon } from "@/components/BarIcons";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
@@ -97,7 +98,11 @@ export default function HomeBuckets({
             </div>
           </div>
           <p className={h.emptyText}>
-            Open a Stack and tap <strong>🔖</strong> to choose picks, or press and hold a pick. Check it off when you do it, or remove it.
+            Open a Stack and tap{" "}
+            <span className={h.inlineIcon} aria-label="Save">
+              <BarIcon kind="save" size={15} />
+            </span>{" "}
+            to choose picks, or press and hold a pick. Check it off when you do it, or remove it.
           </p>
         </div>
       ) : (

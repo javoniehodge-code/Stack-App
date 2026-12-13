@@ -202,6 +202,8 @@ await shot(pageV, "hm-3-empty");
   hm3.square = tile && Math.round(tile.width) === 112 && Math.round(tile.height) === 112;
   hm3.beside = !!tile && !!text && text.x >= tile.x + tile.width && text.y < tile.y + tile.height && text.y + text.height > tile.y;
   hm3.dashedBox = await pageV.locator("[class*=howTo]").count();
+  // RI-3 (10i, Dec 13): the how-to shows the bar's drawn bookmark, not 🔖.
+  hm3.bookmark = await pageV.getByText(/^Open a Stack and tap/).evaluate((p) => !!p.querySelector("svg[data-bar-icon=save]") && !p.textContent.includes("🔖"));
   await newBtn.click();
   hm3.opens = await pageV.locator("[role=dialog][aria-labelledby=bucket-sheet-title]").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await pageV.keyboard.press("Escape");
@@ -209,7 +211,7 @@ await shot(pageV, "hm-3-empty");
 }
 check(
   "HM-3. No buckets and nothing done: \"✅ Bucket list\", \"0 to do · 0 done\", no bar, no tiles and no dashed box; just the 112 px ＋ New bucket square with how it works beside it, and the square opens New bucket",
-  hm3.title === 1 && hm3.counts === "0 to do · 0 done" && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 1 && hm3.square && hm3.beside && hm3.dashedBox === 0 && hm3.opens,
+  hm3.title === 1 && hm3.counts === "0 to do · 0 done" && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 1 && hm3.square && hm3.beside && hm3.dashedBox === 0 && hm3.opens && hm3.bookmark,
   JSON.stringify(hm3),
 );
 

@@ -399,28 +399,7 @@
 .barItem[data-on] {
   color: oklch(55% 0.22 350);
 }
-.barEmoji {
-  font-size: 17px;
-  line-height: 1;
-}
-.barGlyph {
-  font-size: 19px;
-  line-height: 1;
-}
-.barRepost {
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1;
-}
-/* 🔖 at 55% until saved. */
-.barSave {
-  font-size: 16px;
-  line-height: 1;
-  opacity: 0.55;
-}
-.barSave[data-on] {
-  opacity: 1;
-}
+/* The bar's icons are drawn (BarIcons.tsx, Dec 13), so no emoji or glyph sizes here. */
 .barShare {
   min-width: 44px;
   height: 44px;
@@ -494,16 +473,6 @@
   height: 44px;
   padding: 0 4px;
   gap: 4px;
-}
-.barCompact .barEmoji {
-  font-size: 14px;
-}
-.barCompact .barGlyph,
-.barCompact .barRepost {
-  font-size: 16px;
-}
-.barCompact .barSave {
-  font-size: 13.5px;
 }
 .barCompact .barShare {
   min-width: 0;

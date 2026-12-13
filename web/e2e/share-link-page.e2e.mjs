@@ -11,6 +11,17 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
+/** A locator's words with the bar's drawn icons read as 💬 ♡ 🔖 ↻ (they're svgs since Dec 13, 10i). */
+const icText = (loc) =>
+  loc
+    .evaluate((el) => {
+      const c = el.cloneNode(true);
+      c.querySelectorAll("svg[data-bar-icon]").forEach((x) => x.replaceWith(` ${{ comment: "💬", like: "♡", save: "🔖", repost: "↻" }[x.dataset.barIcon]} `));
+      return c.textContent;
+    }, null, { timeout: 3000 })
+    .then((t) => t.replace(/\s+/g, " ").trim())
+    .catch(() => "");
+
 const refuse = (why) => {
   console.error(`refusing to run: ${why}`);
   process.exit(2);
@@ -135,7 +146,7 @@ await shot(out, "s7-link-page");
   r.chips = await out.locator("main a.inline-link").evaluateAll((as) => as.map((a) => [a.textContent.replace("↗", "").trim(), !!a.closest("[class*=mSub]")]));
   r.noArrow = (await out.locator("[class*=mArrow]").count()) === 0;
   // The activity row (owner, Dec 8): 💬 ♡ 🔖 ↻ with their counts, and no comments on the page.
-  r.row = (await out.locator("[class*=activity]").innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+  r.row = await icText(out.locator("[class*=activity]"));
   r.noComments = !text.includes("Baltra Bar is no joke") && (await out.getByRole("textbox").count()) === 0;
   r.cta = await out.getByRole("button", { name: /Save these picks to your bucket list/ }).isVisible();
   // Styled as designed: the dark rounded button (not plain text).
@@ -155,7 +166,7 @@ await shot(out, "s7-link-page");
 {
   await out.goto(`${APP}/${handle}/quiet`);
   await out.getByRole("heading", { level: 1, name: `Quiet ${RUN}` }).waitFor({ timeout: 15000 });
-  const none = (await out.getByRole("button", { name: "Comments", exact: true }).innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim() === "💬 0";
+  const none = (await icText(out.getByRole("button", { name: "Comments", exact: true }))) === "💬 0";
   await out.goto(`${APP}/${handle}/private-one`);
   await out.waitForLoadState("networkidle");
   const gone = (await out.locator("main").innerText()).replace(/\s+/g, " ");
@@ -219,7 +230,7 @@ await shot(out, "s7-link-page");
   r.noBodiesInPage = !html.includes(`Note 1 ${RUN}`) && !html.includes(`Note 1003 ${RUN}`);
   await pg.goto(`${APP}/${handle}/busy`);
   await pg.getByRole("heading", { level: 1, name: `Busy ${RUN}` }).waitFor({ timeout: 15000 });
-  r.button = (await pg.getByRole("button", { name: "1003 comments" }).innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+  r.button = await icText(pg.getByRole("button", { name: "1003 comments" }));
   await pg.getByRole("button", { name: /1003 comments/ }).first().click({ timeout: 3000 }).catch(() => {});
   r.asked = await pg.getByText("Sign in or create a free account to see the comments.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await pg.waitForTimeout(600);
@@ -443,7 +454,7 @@ async function createInSheet(pg, tag, name) {
   const frameEl = pageA.locator('iframe[title="Link page preview"]');
   const frame = pageA.frameLocator('iframe[title="Link page preview"]');
   const bubble = frame.getByRole("button", { name: "1003 comments" });
-  r.label = await bubble.waitFor({ timeout: 15000 }).then(async () => (await bubble.innerText()).replace(/\s+/g, " ").trim()).catch(() => null);
+  r.label = await bubble.waitFor({ timeout: 15000 }).then(() => icText(bubble)).catch(() => null);
   const before = reads.length;
   await bubble.click({ force: true, timeout: 3000 }).catch(() => {});
   await frame.getByRole("button", { name: /^Like/ }).click({ force: true, timeout: 3000 }).catch(() => {});

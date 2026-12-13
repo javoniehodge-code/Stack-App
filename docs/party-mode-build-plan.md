@@ -277,6 +277,22 @@ Checks for PR B (written Dec 13, before coding):
 
 **Status: PR B built Dec 13 (branch `pick-dates-b`, PR #160, no database change).** `editor-dates.e2e.mjs` 8/8 (on main's code it stops at DB-1: no Date button); `dates` helpers 30 cases. Updated for the toolbar: `editor-toolbar` 11/11 (labels), `list-reorder` 5/5 ("List"), `undo-redo` 13/13, `picks` 42/42, `duplicate-item` 4/4, `editor-links` 14/14 (Redo from Undo's menu), `reorder` 13/13 (its link check missed in #157: links sit in the text). Also passing: `build-typing` 16/16, `sections` 8/8, `finalize` 23/23, `heading-hold` 3/3, `publish-checks` 18/18, `back` 16/16, `drafts` 32/32, `finalize-preview` 12/12, `pick-dates` 8/8, `typing-perf` 3/3. Owner, Dec 13 (phone check): the end time's ✕ moved well apart from the field (14px); review: "+ End time" wraps past midnight (23:30 → 01:30, 22:30 → 00:30), as the calendar export reads an end before its start as the next day. `dates` helpers 33 cases; `editor-dates` 9/9 (DB-3c: + End time at 23:30 shows "11:30 PM – 1:30 AM" and the downloaded event ends at 01:30 the next day).
 
+**10i. Remix from the repost button, the remix mark, and drawn bar icons (owner, Dec 13; handoff `claude-code-remix-handoff`, repo checked at aefca90).** Owner's answers: the remix button on feed cards and the Stack page only (not Trending or the link page); Remix on a Stack you already have an unpublished remix draft of opens that draft; two PRs, the bar icons first. Feed cards have had no follow button since #153, so a remixed card's remix button simply sits on the band's right.
+
+PR 1, the bar icons. Comment, like, save and repost become drawn icons of one weight (24×24, stroke 2, round joins), 16px on cards and 18px on the Stack page (repost's two arrows 15/17px):
+- comment: an outlined bubble with three dots, always grey;
+- like: a heart, white with a bar-grey outline, pink-filled with an ink outline when liked;
+- save: a bookmark, the same, no 55% fading;
+- repost: `RepostGlyph`, bar grey, pink when reposted.
+Bar grey is `oklch(41.5% 0.035 300)`. The 🔖 that names the save button elsewhere (the bucket hint on Home) becomes the bookmark too.
+
+Checks for PR 1 (written Dec 13, before coding):
+- RI-1. On a feed card and the Stack page the four are drawn icons (no 💬, ♡/♥, 🔖 or ↻ text), the same stroke, 16px / 18px.
+- RI-2. Liked and saved: pink fill, ink outline, pink count; reposted: pink arrows; off: white fill, grey outline.
+- RI-3. Home's bucket hint shows the bookmark icon, not 🔖.
+- RI-4. The existing bar suites pass (cards, feed-actions, stack-page, explore's compact row).
+- Status (Dec 13, PR 1): RI-1/RI-2 in feed-actions, RI-3 in buckets-home; feed-actions 10/10, cards 22/22, stack-page-band 5/5, share-link-page 16/16, explore 35/35, share-images 9/9, buckets-home 7/7; screenshots checked. Owner: the share image footer now matches the card row (grouped left, 16px, no 0s; S-5 checks it), share-images 9/9.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

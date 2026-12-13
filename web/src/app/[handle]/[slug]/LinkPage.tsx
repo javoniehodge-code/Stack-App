@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
 import { CardIntro, CardPicks } from "@/components/ShareCard";
 import { CardBand } from "@/components/StackCards";
+import { BarIcon } from "@/components/BarIcons";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
 import { flatten, fmtCount, plural, stackDates, stackTheme } from "@/lib/format";
@@ -89,27 +90,19 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         </div>
         <div className={s.activity}>
           <button type="button" className={cards.barItem} onClick={seeComments} aria-label={comments ? plural(comments, "comment") : "Comments"} tabIndex={preview ? -1 : undefined}>
-            <span className={cards.barEmoji} aria-hidden>
-              💬
-            </span>
+            <BarIcon kind="comment" size={18} />
             {fmtCount(comments)}
           </button>
           <button type="button" className={cards.barItem} onClick={engage} aria-label={`Like (${plural(stack.likes_count ?? 0, "like")})`} tabIndex={preview ? -1 : undefined}>
-            <span className={cards.barGlyph} aria-hidden>
-              ♡
-            </span>
+            <BarIcon kind="like" size={18} />
             {fmtCount(stack.likes_count ?? 0)}
           </button>
           <button type="button" className={cards.barItem} onClick={engage} aria-label={`Save (${plural(stack.saves_count ?? 0, "save")})`} tabIndex={preview ? -1 : undefined}>
-            <span className={cards.barSave} aria-hidden>
-              🔖
-            </span>
+            <BarIcon kind="save" size={18} />
             {fmtCount(stack.saves_count ?? 0)}
           </button>
           <button type="button" className={cards.barItem} onClick={engage} aria-label={`Repost (${plural(stack.reposts_count ?? 0, "repost")})`} tabIndex={preview ? -1 : undefined}>
-            <span className={cards.barRepost} aria-hidden>
-              ↻
-            </span>
+            <BarIcon kind="repost" size={18} />
             {fmtCount(stack.reposts_count ?? 0)}
           </button>
         </div>

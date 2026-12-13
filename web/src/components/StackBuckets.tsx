@@ -1,5 +1,6 @@
 "use client";
 
+import { BarIcon } from "./BarIcons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useResume, useToast } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
@@ -357,7 +358,7 @@ function SaveSheet({ stack, close, onChoose }: { stack: Stack; close: (then?: ()
             }
           >
             <span className={b.rowIcon} data-tone="pink" aria-hidden>
-              🔖
+              <BarIcon kind="save" on={e.saved} size={20} />
             </span>
             <span className={b.rowText}>
               <span className={b.rowLabel}>{e.saved ? "Unsave Stack" : "Save Stack"}</span>

@@ -7,6 +7,7 @@ import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, th
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
 import { type FlatLine, flatten, fmtCount, plural, shortDate, stackDates, stackTheme, tagInfo } from "@/lib/format";
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
+import { BarIcon } from "./BarIcons";
 import { useEngagement, useVisibility } from "@/lib/store";
 import type { Comment, FeedItem, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
@@ -78,32 +79,22 @@ export function StackBarButtons({
         aria-expanded={comments.open}
         aria-label={comments.count ? plural(comments.count, "comment") : "Add a comment"}
       >
-        <span className={s.barEmoji} aria-hidden>
-          💬
-        </span>
+        <BarIcon kind="comment" size={compact ? 16 : 18} />
         {count(comments.count)}
       </button>
       <button type="button" className={s.barItem} data-on={e.liked || undefined} onClick={() => a.toggleLike(stack.id, e)} aria-pressed={e.liked} aria-label="Like">
-        <span className={s.barGlyph} aria-hidden>
-          {e.liked ? "♥" : "♡"}
-        </span>
+        <BarIcon kind="like" on={e.liked} size={compact ? 16 : 18} />
         {count(e.likes)}
       </button>
       <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={onSave ?? (() => a.toggleSave(stack.id, e))} aria-pressed={e.saved} aria-label="Save">
-        <span className={s.barSave} data-on={e.saved || undefined} aria-hidden>
-          🔖
-        </span>
+        <BarIcon kind="save" on={e.saved} size={compact ? 16 : 18} />
         {count(e.saves)}
       </button>
       <RepostButton
         stack={stack}
         className={s.barItem}
         count={count}
-        glyph={() => (
-          <span className={s.barRepost} aria-hidden>
-            ↻
-          </span>
-        )}
+        glyph={(_color, on) => <BarIcon kind="repost" on={on} size={compact ? 16 : 18} />}
       />
       <ShareButton stack={stack} className={s.barShare} size={compact ? 15 : 18} onPrivate={onPrivateShare} />
     </>
@@ -1075,16 +1066,16 @@ export function FeedCardPreview({
       <div className={`${s.actions} ${s.barRow} ${s.barCompact}`} data-preview-actions>
         <div className={`${s.barGroup} ${s.previewActions}`} aria-hidden>
           <span className={s.barItem}>
-            <span className={s.barEmoji}>💬</span>
+            <BarIcon kind="comment" size={16} />
           </span>
           <span className={s.barItem}>
-            <span className={s.barGlyph}>♡</span>
+            <BarIcon kind="like" size={16} />
           </span>
           <span className={s.barItem}>
-            <span className={s.barSave}>🔖</span>
+            <BarIcon kind="save" size={16} />
           </span>
           <span className={s.barItem}>
-            <span className={s.barRepost}>↻</span>
+            <BarIcon kind="repost" size={16} />
           </span>
           <span className={s.barShare}>
             <ShareIcon size={15} color={OFF} />
