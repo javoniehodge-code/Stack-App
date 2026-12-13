@@ -122,7 +122,7 @@ async function fin(k) {
 const heads = () =>
   card().evaluate((c) => {
     const clip = c.querySelector("[class*=pmClip]").getBoundingClientRect();
-    return [...c.querySelectorAll("[class*=pmHead]")].filter((h) => h.getBoundingClientRect().bottom <= clip.bottom + 0.5).map((h) => h.textContent);
+    return [...c.querySelectorAll("[class*=pmHead]")].filter((h) => h.getBoundingClientRect().bottom <= clip.bottom + 0.5).map((h) => h.textContent.replace("↗", "").trim());
   });
 // "Show all {n} ⌄" on the right of the card's bottom row, "Show less ⌃" once grown (Dec 12; was "… See all").
 const seeAll = () => card().locator("button[class*=showAll]");

@@ -185,6 +185,8 @@ Checks for PR A (written Dec 13, before coding):
 - WL-4. Existing picks: a second link shows at the end of the subheading as a link on its name (or domain); an older line's typed address shows in place on its name or domain; nothing in the database changes.
 - WL-5. No blue links anywhere; the toolbar's Link icon is pink.
 
+**Status: PR A built Dec 13 (branch `word-links-a`, migration `20261218000000_word_links`).** `word_links.test.sql` passes (fails on the earlier schema); `word-links.e2e.mjs` 8/8 (WL-2 to WL-5, plus: reopening a Stack or draft in the editor keeps its word links, which the earlier code dropped); `share-link-page` 16/16, `stack-page` 9/9, `feed-actions` 8/8, `cards` 22/22, `share-images` 9/9, `links` 10/10, `finalize` 23/23, `published` 9/9, `explore` 34/34, `tags-panel` 7/7, `duplicate-item` 4/4; `picks` 12 and 16c and `finalize-preview` V5-2 updated for the linked name and no blue pills. Owner, Dec 13: existing links follow this plan (first link on the name, a second at the end of the subheading).
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

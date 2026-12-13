@@ -474,7 +474,7 @@ await page.goto(APP + `/s/${ramen}`);
 await page.getByText("Ramen at fuunji.jp").waitFor({ timeout: 10000 }).catch(() => {});
 check(
   "12. New headings with a domain keep their heading and link through save, refresh, another save and publishing, with nothing to fix",
-  shown && draft12 && (await page.getByText("Ramen at fuunji.jp", { exact: true }).isVisible()) && (await page.getByText("Tsuta, see tsuta.jp", { exact: true }).isVisible()) && !(await page.getByRole("link", { name: "fuunji.jp" }).isVisible()),
+  shown && draft12 && (await page.getByText("Ramen at fuunji.jp", { exact: true }).isVisible()) && (await page.locator("a.name-link", { hasText: "Tsuta, see tsuta.jp" }).getAttribute("href")) === "https://example.com/tsuta-menu" && !(await page.getByRole("link", { name: "fuunji.jp" }).isVisible()),
   JSON.stringify(lines(ramen).map((l) => [l.text, l.link])),
 );
 
@@ -649,11 +649,11 @@ check(
 );
 check("16b. After a refresh (and another save) the destinations are unchanged and both show as link buttons", want16(refreshed16) && pills16 === 2, `${pills16} buttons`);
 check(
-  "16c. Published: the exact destinations, shown as blue link buttons; the period is outside the link",
+  "16c. Published: the exact destinations, the first as the linked name and the second at the end of the subheading (Dec 13: no blue, no pills); the period is outside the link",
   want16(pub16) &&
     anchors.map((a) => a.href).join() === `${WIKI},https://example.com/notes` &&
-    anchors.every((a) => blue(a.color) && !a.href.endsWith(".")) &&
-    (await page.getByText("Read. Great book", { exact: true }).isVisible()),
+    anchors.every((a) => !blue(a.color) && !a.href.endsWith(".")) &&
+    anchors[0].text === "Read. Great book↗" && anchors[1].text === "example.com↗",
   JSON.stringify(anchors),
 );
 
