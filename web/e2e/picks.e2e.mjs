@@ -543,9 +543,12 @@ await page.getByRole("button", { name: "Undo", exact: true }).click();
 await until(page, three, (ls) => ls.length === 3 && ls[2].text === "C");
 const after14 = lines(three);
 // Redo is in Undo's ⌄ menu (Dec 13).
-// (The menu stays open after a Redo, to redo again.)
-await page.getByRole("button", { name: "More: Redo" }).click();
-for (let i = 0; i < 2; i++) await page.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
+// (The menu can stay open after a Redo: open it only when it's closed.)
+for (let i = 0; i < 2; i++) {
+  const more = page.getByRole("button", { name: "More: Redo" });
+  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+  await page.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
+}
 await until(page, three, (ls) => ls.length === 2 && ls[1].text === "C edited");
 const redone14 = lines(three);
 check(

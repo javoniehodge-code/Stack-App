@@ -274,6 +274,8 @@ Checks for PR B (written Dec 13, before coding):
 - DB-6. Save, reload, publish: the date and times survive; the Stack page shows them (10g).
 - DB-7 (phone). The panel, the time wheel on iPhone, the toolbar on a small phone.
 
+**Status: PR B built Dec 13 (branch `pick-dates-b`, PR #160, no database change).** `editor-dates.e2e.mjs` 8/8 (on main's code it stops at DB-1: no Date button); `dates` helpers 30 cases. Updated for the toolbar: `editor-toolbar` 11/11 (labels), `list-reorder` 5/5 ("List"), `undo-redo` 13/13, `picks` 42/42, `duplicate-item` 4/4, `editor-links` 14/14 (Redo from Undo's menu), `reorder` 13/13 (its link check missed in #157: links sit in the text). Also passing: `build-typing` 16/16, `sections` 8/8, `finalize` 23/23, `heading-hold` 3/3, `publish-checks` 18/18, `back` 16/16, `drafts` 32/32, `finalize-preview` 12/12, `pick-dates` 8/8, `typing-perf` 3/3.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.
