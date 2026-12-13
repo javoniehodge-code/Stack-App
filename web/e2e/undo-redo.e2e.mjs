@@ -113,7 +113,14 @@ const rows = () =>
   page.evaluate(() =>
     [...document.querySelectorAll("textarea[aria-label='Section title'], [data-line-box], [class*=__line]")]
       .filter((e) => e.matches("textarea[aria-label='Section title'], [data-line-box]") || [...e.classList].some((c) => /__line$/.test(c)))
-      .map((e) => (e.tagName === "TEXTAREA" ? `# ${e.value}` : e.hasAttribute("data-line-box") ? `[${e.querySelector("textarea[aria-label='Item heading']").value}]` : e.querySelector("[class*=__head]")?.textContent ?? "")),
+      .map((e) => (e.tagName === "TEXTAREA" ? `# ${e.value}` : e.hasAttribute("data-line-box") ? `[${e.querySelector("textarea[aria-label='Item heading']").value}]` : (() => {
+          // The words only: a link in the text shows its domain there since Dec 13 ("Afuri afuri.com↗").
+          const h = e.querySelector("[class*=__head]");
+          if (!h) return "";
+          const c = h.cloneNode(true);
+          c.querySelectorAll(".inline-link, .link-arrow").forEach((x) => x.remove());
+          return c.textContent.replace(/\s+/g, " ").trim();
+        })())),
   );
 const draftId = () => (new URL(page.url()).pathname.match(/\/drafts\/([0-9a-f-]{36})/) || [])[1];
 const saved = () => page.locator("[role=status]", { hasText: "Saved just now" }).waitFor({ state: "attached", timeout: 10000 }).catch(() => {});

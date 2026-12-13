@@ -218,6 +218,8 @@ Checks for PR B (written Dec 13, before coding):
 - LB-9. A typed "https://fuunji.jp/menu" in a heading becomes a link in the text where it was; a 4th link is refused with the message.
 - LB-10. Positions after emoji: a link added after "🎉 Go" stays after it through save, reload and publishing.
 
+**Status: PR B built Dec 13 (branch `word-links-b`, PR #157, no database change).** `editor-links.e2e.mjs` 12/12 (LB-1 to LB-10; on main's code it stops at the first step, no way to link words); `linkEdits` rules 28 cases. Older suites updated for links in the text: `picks` 43/43 (5, 5b, 5c, 7b, 12, 13, 13a, 15a, 15b, 16a–c), `undo-redo` 13/13 (U-12 reads the words only), `duplicate-item` 4/4. Also passing: `back` 16/16, `sections` 8/8, `editor-toolbar` 11/11, `build-typing` 16/16, `drafts` 32/32, `finalize` 23/23, `finalize-preview` 12/12, `publish-feedback` 9/9, `text-links` 10/10, `links` 10/10, `published`, `share-link-page` 16/16, `edit-publish` 14/14, `share-images` 9/9, `stack-page` 9/9, `cards` 22/22, `feed-actions` 8/8, `typing-perf` 3/3, `back-sheets` 6/6 (`legacy-draft` needs its state file; not run). Dec 13: Link at the place of a link in the text adds another (its chip edits it); older lines take up to 3 typed addresses as links.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

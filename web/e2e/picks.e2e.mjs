@@ -224,13 +224,13 @@ const addAt = async (url, name) => {
 await addAt("https://maps.example.com/huequito", "Map");
 await addAt("https://elhuequito.example/reservas");
 await until(page, id, (ls) => (ls[1]?.textLinks ?? []).length === 3);
-const three = lines(id)[1];
+const three5 = lines(id)[1];
 await page.getByRole("button", { name: "Link", exact: true }).click();
 const fullMsg = await page.getByText("A pick can have up to 3 links. Remove one to add another.").isVisible();
 check(
   "5b. A pick takes more links in the text (one with a name) up to 3; a fourth says why and opens nothing; nothing goes in the old separate links",
-  three.textLinks.map((k) => k.name ?? k.url).join() === "https://elhuequito.com.mx/menu,Map,https://elhuequito.example/reservas" && !three.links && fullMsg && !(await page.getByRole("dialog").isVisible()),
-  JSON.stringify(three.textLinks),
+  three5.textLinks.map((k) => k.name ?? k.url).join() === "https://elhuequito.com.mx/menu,Map,https://elhuequito.example/reservas" && !three5.links && fullMsg && !(await page.getByRole("dialog").isVisible()),
+  JSON.stringify(three5.textLinks),
 );
 await page.getByRole("button", { name: "Edit link Map" }).click();
 await page.getByRole("button", { name: "Remove link" }).click();
@@ -268,11 +268,11 @@ await page.goto(APP + `/s/${id}`);
 await page.getByText("Trompo tacos until 3am.").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "stack-page");
 check(
-  "7b. The stack page shows the subheading, the tag chips and both links in order",
+  "7b. The stack page shows the subheading, the tag chips and the pick's three links in order",
   (await page.getByText("Trompo tacos until 3am.").isVisible()) &&
     (await page.getByText("Must do").first().isVisible()) &&
     (await page.getByText("Late night").first().isVisible()) &&
-    (await page.locator("a[href^='https://']").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "https://elhuequito.com.mx/menu,https://maps.example.com/huequito",
+    (await page.locator("a[href^='https://']").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "https://elhuequito.com.mx/menu,https://elhuequito.example/reservas,https://maps.example.com/huequito",
 );
 
 // 7c. As in the design (handoff, Dec 4): the pick's tags are 22 px pills with an ink border in their group's colours, in
@@ -594,7 +594,8 @@ check(
   JSON.stringify(t15),
 );
 await page.reload();
-await page.getByText("Noodles menu and more").click();
+// Closed it reads "Noodles menu fuunji.jp↗ and more" (the link where the address was).
+await page.getByText("Noodles menu").first().click();
 await page.getByRole("textbox", { name: "Item heading" }).press("End");
 await page.keyboard.type(" https://third.example.com https://fourth.example.com ");
 const told = await page.getByText("A pick can have up to 3 links. Remove one to add another.").isVisible();
