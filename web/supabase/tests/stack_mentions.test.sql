@@ -188,5 +188,78 @@ do $$ begin
   if pg_temp.mentions_to('b') <> 1 then raise exception 'FAIL SM-8c: a username change notified again'; end if;
 end $$;
 
+-- SM-9. Made public while Bob is replaced by Cara (from private, and from unlisted), in one edit: only Cara, who is in
+-- the Stack as it ends up, is told; Bob never was in a public version. (Privacy and content are one write.)
+create function pg_temp.fresh(sid text, vis text, who text, h text) returns void language plpgsql as $$
+begin
+  perform pg_temp.as_alice();
+  insert into public.drafts (id, content) values (sid::uuid, '{"v":2}');
+  perform public.publish_draft(sid::uuid, 'Fresh', jsonb_build_array(jsonb_build_object('label', '', 'lines', jsonb_build_array(
+      jsonb_build_object('id', gen_random_uuid(), 'text', 'Ask @' || h, 'link', null, 'format', 'num',
+        'mentions', jsonb_build_array(jsonb_build_object('in', 'text', 'at', 4, 'id', '5a5a5a5a-0000-4000-8000-0000000000' || who || '1', 'handle', h)))))),
+    '{}', 'numbered', '', vis, null, null, null, false, '{}', null, '[]'::jsonb);
+end $$;
+create function pg_temp.swap(sid text, vis text, who text, h text) returns void language plpgsql as $$
+begin
+  perform pg_temp.as_alice();
+  perform public.publish_stack_edit(sid::uuid, null, 'Fresh', '',
+    jsonb_build_array(jsonb_build_object('label', '', 'lines', jsonb_build_array(
+      jsonb_build_object('id', gen_random_uuid(), 'text', 'Ask @' || h, 'link', null, 'format', 'num',
+        'mentions', jsonb_build_array(jsonb_build_object('in', 'text', 'at', 4, 'id', '5a5a5a5a-0000-4000-8000-0000000000' || who || '1', 'handle', h)))))),
+    vis, '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, '[]'::jsonb);
+end $$;
+create function pg_temp.told(sid text, who text) returns int language sql as $$
+  select count(*)::int from public.notifications where type = 'stack_mention' and stack_id = sid::uuid
+     and recipient_id = ('5a5a5a5a-0000-4000-8000-0000000000' || who || '1')::uuid $$;
+update public.profiles set handle = 'sm_bob' where id = '5a5a5a5a-0000-4000-8000-0000000000b1';
+set local role authenticated;
+select pg_temp.fresh('5a5a5a5a-0000-4000-8000-000000000061', 'private', 'b', 'sm_bob');
+select pg_temp.fresh('5a5a5a5a-0000-4000-8000-000000000062', 'unlisted', 'b', 'sm_bob');
+select pg_temp.swap('5a5a5a5a-0000-4000-8000-000000000061', 'public', 'c', 'sm.cara');
+select pg_temp.swap('5a5a5a5a-0000-4000-8000-000000000062', 'public', 'c', 'sm.cara');
+reset role;
+do $$ begin
+  if pg_temp.told('5a5a5a5a-0000-4000-8000-000000000061', 'b') <> 0 or pg_temp.told('5a5a5a5a-0000-4000-8000-000000000062', 'b') <> 0 then
+    raise exception 'FAIL SM-9a: Bob was told about a Stack that went public without him';
+  end if;
+  if pg_temp.told('5a5a5a5a-0000-4000-8000-000000000061', 'c') <> 1 or pg_temp.told('5a5a5a5a-0000-4000-8000-000000000062', 'c') <> 1 then
+    raise exception 'FAIL SM-9b: Cara was not told once';
+  end if;
+end $$;
+
+-- SM-10. In one edit, deleting the description's last mention and typing the same @username back by hand (the app
+-- sends []): the published mention doesn't come back.
+set local role authenticated;
+select pg_temp.as_alice();
+select public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000061', null, 'Fresh', 'With @sm_bob',
+  (select sections from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000061'),
+  'public', '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, jsonb_build_array(pg_temp.m('description', 5, 'b', 'sm_bob')));
+select public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000061', null, 'Fresh', 'With @sm_bob',
+  (select sections from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000061'),
+  'public', '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, '[]'::jsonb);
+reset role;
+do $$ begin
+  if (select description_mentions from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000061') <> '[]'::jsonb then
+    raise exception 'FAIL SM-10: a hand-typed @username became a mention again: %',
+      (select description_mentions from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000061');
+  end if;
+end $$;
+
+-- SM-11. A settings-only edit (privacy) doesn't move the "Updated" date; a content edit does.
+do $$
+declare u0 timestamptz; u1 timestamptz;
+begin
+  update public.stacks set updated_at = now() - interval '1 day' where id = '5a5a5a5a-0000-4000-8000-000000000062';
+  select updated_at into u0 from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000062';
+  perform pg_temp.as_alice();
+  perform set_config('role', 'authenticated', true);
+  perform public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000062', null, 'Fresh', '',
+    (select sections from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000062'),
+    'unlisted', '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, '[]'::jsonb);
+  perform set_config('role', 'postgres', true);
+  select updated_at into u1 from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000062';
+  if u1 <> u0 then raise exception 'FAIL SM-11: a privacy-only edit moved the Updated date'; end if;
+end $$;
+
 select 'all stack mentions checks passed' as result;
 rollback;

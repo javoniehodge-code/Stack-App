@@ -11,7 +11,8 @@
 -- * normalize_sections (as in 20261219000000_pick_dates, the latest) keeps `mentions`; a BEFORE trigger cleans the
 --   description's and drops any between people blocked with the author.
 -- * publish_draft and publish_stack_edit take p_description_mentions (left out by an older app version: none for a new
---   Stack; an edit keeps the ones still in its description). The old signatures go, so older calls reach these.
+--   Stack; an edit keeps the ones still in its description; the app always sends them, [] for none). The old
+--   signatures go, so older calls reach these. publish_stack_edit writes privacy and content in one update.
 -- * Notifications ('stack_mention'): when a published Stack is written while public, each account mentioned in it
 --   that hasn't been told about this Stack yet gets one, once per Stack per person ever (private.stack_mention_notices),
 --   so republishing, edits that keep a mention, and removing then re-adding one notify nobody again. Drafts aren't in
@@ -490,24 +491,31 @@ begin
   changed := not (public.one_line(p_title) = st.title and descr = coalesce(st.description, '')
                   and (select n.sections from public.normalize_sections(coalesce(p_sections, '[]'::jsonb)) n) = st.sections
                   and dm = coalesce(st.description_mentions, '[]'::jsonb));
-  -- The Finalize choices and privacy first (20261220000000_stack_mentions: so content written next is mentioned
-  -- under the new privacy, and a Stack made private notifies nobody it newly mentions)...
-  update stacks
-     set theme_emoji = p_theme_emoji,
-         theme_color = p_theme_color,
-         is_place = place,
-         location = loc,
-         categories = cats,
-         visibility = p_visibility
-   where id = p_id
-  returning edited_at into version;
-  -- ...then the content, only when it changed (writing it moves the "Updated" date).
+  -- The Finalize choices and privacy, with the content when it changed, in one write (20261220000000_stack_mentions),
+  -- so the mention notifications see only the Stack as it ends up. The content's columns are written only when it
+  -- changed: writing them moves the "Updated" date (stacks_before_write runs on an update of them).
   if changed then
     update stacks
-       set title = btrim(p_title),
+       set theme_emoji = p_theme_emoji,
+           theme_color = p_theme_color,
+           is_place = place,
+           location = loc,
+           categories = cats,
+           visibility = p_visibility,
+           title = btrim(p_title),
            description = descr,
            description_mentions = dm,
            sections = coalesce(p_sections, '[]'::jsonb)
+     where id = p_id
+    returning edited_at into version;
+  else
+    update stacks
+       set theme_emoji = p_theme_emoji,
+           theme_color = p_theme_color,
+           is_place = place,
+           location = loc,
+           categories = cats,
+           visibility = p_visibility
      where id = p_id
     returning edited_at into version;
   end if;

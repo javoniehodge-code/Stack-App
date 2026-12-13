@@ -587,12 +587,9 @@ function publishProblems(w: Work): string[] {
   return out;
 }
 
-/** The description's mentions as publish_draft and publish_stack_edit take them (20261220000000_stack_mentions); left
- *  out when there are none, so publishing works the same before that migration. */
-const descMentionsArg = (w: Work) => {
-  const ms = trimMentions(w.description, w.descMentions, "description");
-  return ms.length ? { p_description_mentions: ms } : {};
-};
+/** The description's mentions as publish_draft and publish_stack_edit take them (20261220000000_stack_mentions),
+ *  always sent, [] for none: left out, an edit would keep the published ones. */
+const descMentionsArg = (w: Work) => ({ p_description_mentions: trimMentions(w.description, w.descMentions, "description") });
 
 /**
  * publish_draft or publish_stack_edit, with the description's mentions. Before the stack_mentions migration the
@@ -600,9 +597,8 @@ const descMentionsArg = (w: Work) => {
  * the Stack publishes, its mentions plain text.
  */
 async function publishRpc(sb: ReturnType<typeof createClient>, fn: "publish_draft" | "publish_stack_edit", w: Work, args: Record<string, unknown>) {
-  const ms = descMentionsArg(w);
-  const first = await sb.rpc(fn, { ...args, ...ms });
-  if (first.error?.code !== "PGRST202" || !Object.keys(ms).length) return first;
+  const first = await sb.rpc(fn, { ...args, ...descMentionsArg(w) });
+  if (first.error?.code !== "PGRST202") return first;
   return sb.rpc(fn, args);
 }
 
