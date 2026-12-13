@@ -25,9 +25,19 @@ export type Line = {
   id?: string;
   tags?: string[];
   links?: PickLink[];
+  /** Links on words or in the text of the heading (`in: "text"`) or subheading (`in: "note"`), kept apart from the sentence (owner,
+   *  Dec 13; migration 20261218000000_text_links). */
+  textLinks?: TextLink[];
 };
 /** One of a pick's links: its web address and the optional name its button shows. */
 export type PickLink = { url: string; name?: string };
+/** A link on words: which field, where its words start (a hint: they're found again if the text moved), the words, the
+ *  address. */
+/**
+ * A link in a pick's heading or subheading, kept apart from the sentence (docs/party-mode-build-plan.md › 10d). With
+ * `words`, a link on those words; without, a link that sits in the text at `at`, shown on its name or domain.
+ */
+export type TextLink = { in: "text" | "note"; at: number; url: string; words?: string; name?: string };
 export type Section = { label: string | null; lines: Line[] };
 
 export type Author = {
@@ -141,6 +151,7 @@ export type DraftLine = {
   linkNames?: Record<string, string>;
   tags?: string[];
   links?: PickLink[];
+  textLinks?: TextLink[];
   legacyUrls?: string[];
   /** An id the server page gave a line saved before picks had ids (withPickIds); it becomes the pick's id when the
    *  editor converts the line, so the server's HTML and the browser agree on it. Not saved. */

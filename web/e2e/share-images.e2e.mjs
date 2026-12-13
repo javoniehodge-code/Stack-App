@@ -200,8 +200,8 @@ const mex = await pagesInfo();
 {
   const [p1, p2, p3] = mex;
   check(
-    "S-2. Mexico City Bars makes 3 images: image 1 ends under Baltra Bar's tags, image 2 on the line \"07 Salón Cielito Lindo\", and image 3 starts with its note and is a short card",
-    mex.length === 3 && p1.last?.kind === "tags" && p1.last.text.includes("Baltra Bar") && p2.last?.text === "Salón Cielito Lindo" && p3.first?.text === "Cheap micheladas, plastic chairs, perfect" && p3.cardH < 612,
+    "S-2. Mexico City Bars makes 3 images (since Dec 13 each pick's link takes a row under its subheading, so the breaks moved): image 1 ends on the line \"03 Baltra Bar\", image 2 starts with its note and ends on Hanky Panky's subheading, and image 3 is a short card",
+    mex.length === 3 && p1.last?.text === "Baltra Bar" && p2.first?.text === "Unmarked door, ring the bell twice" && p2.last?.text === "Speakeasy behind a taxidermy shop" && p3.cardH < 612,
     JSON.stringify(mex.map((p) => ({ start: p.start, end: p.end, cardH: p.cardH, last: p.last?.text.slice(0, 40), lastKind: p.last?.kind, first: p.first?.text.slice(0, 40) }))),
   );
 }
@@ -314,8 +314,8 @@ const etsy = await pagesInfo();
     }).map((el) => el.textContent.trim());
   }, p1);
   check(
-    "S-3. Etsy Finds makes 2 images: \"For the desk\" and \"Brass paperweight from OrsoStudio\" are at the bottom of image 1, and its note starts image 2",
-    etsy.length === 2 && p1Titles.includes("For the desk") && p1.last?.text === "Brass paperweight from OrsoStudio" && p2.first?.text === "Heavier than it looks, worth it",
+    "S-3. Etsy Finds makes 2 images (breaks moved Dec 13, links under subheadings): image 1 ends under Linen napkins' tags, and the section \"For the desk\" starts image 2",
+    etsy.length === 2 && p1Titles.join() === "For the kitchen" && p1.last?.kind === "tags" && p1.last.text.includes("Linen napkins from FieldFolkCo") && p2.first?.text === "For the desk",
     JSON.stringify({ p1Titles, pages: etsy.map((p) => ({ start: p.start, end: p.end, last: p.last?.text, first: p.first?.text })) }),
   );
 }

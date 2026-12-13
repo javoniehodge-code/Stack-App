@@ -222,26 +222,7 @@
 .mTag[data-group="try"] { background: oklch(93% 0.06 185); color: oklch(32% 0.08 190); }
 
 /* The link page's links (owner, Dec 10): chips under the pick's note, as on the feed and the Stack page. */
-.mLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 5px;
-}
 
-.mLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: oklch(95.5% 0.025 255);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: oklch(42% 0.17 255);
-  text-decoration: none;
-}
 
 h1.mTitle,
 p.mDesc {

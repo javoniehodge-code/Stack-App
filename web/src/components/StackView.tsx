@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { linkDomain, richParts, tagInfo } from "@/lib/format";
+import { linkDomain, richParts, tagInfo, type TextPart } from "@/lib/format";
 import type { LineFormat } from "@/lib/types";
 
 export type ViewLine = {
@@ -12,8 +12,9 @@ export type ViewLine = {
   link: string | null;
   /** What the link's pill says (its name, or the domain when left out). */
   linkLabel?: string;
-  /** More links, shown as pills after the line's own link: a pick's second link, or an older line's typed addresses. */
-  links?: { href: string; label: string }[];
+  /** The heading and subheading as runs, with links on words in place (owner, Dec 13; `flatten`). */
+  headParts?: TextPart[];
+  noteParts?: TextPart[];
   format: LineFormat;
   /** The pick's tags, shown as chips under it. */
   tags?: string[];
@@ -48,6 +49,39 @@ export function RichText({ text }: { text: string }) {
   );
 }
 
+const stopTap = (e: React.SyntheticEvent) => e.stopPropagation();
+
+/**
+ * A heading or subheading with its links in place (owner, Dec 13): links on words are pink, underlined, with a small
+ * ↗, and open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
+ */
+export function LinkedText({ parts, text, bold = true }: { parts?: TextPart[]; text: string; bold?: boolean }) {
+  if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.href ? (
+          <a key={i} className={p.inline ? "inline-link" : "word-link"} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
+            {p.text}
+            <span className="link-arrow" aria-hidden>
+              ↗
+            </span>
+          </a>
+        ) : p.bold ? (
+          <strong key={i}>{p.text}</strong>
+        ) : (
+          <Fragment key={i}>{p.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+/** A pick's heading, with its links (on words, or in the text). The pick's name is never its link by itself (Dec 13). */
+export function PickHead({ ln }: { ln: Pick<ViewLine, "head" | "headParts" | "plain"> }) {
+  return <LinkedText parts={ln.headParts} text={ln.head} bold={!ln.plain} />;
+}
+
 /** A line's marker: its number, an orange dot for a bulleted line, nothing for paragraphs and bold lines. */
 export function LineMarker({ ln, numClass, bulletClass }: { ln: Pick<ViewLine, "num" | "format">; numClass: string; bulletClass: string }) {
   if (ln.format === "num") return <span className={numClass}>{ln.num}</span>;
@@ -62,18 +96,6 @@ export function LineMarker({ ln, numClass, bulletClass }: { ln: Pick<ViewLine, "
 
 export { linkDomain };
 
-/** A line's link: a chain icon and its name (or the site's domain), in a blue pill (style it with `className`). */
-export function LinkPill({ href, label, className, size = 11 }: { href: string; label?: string; className: string; size?: number }) {
-  return (
-    <a className={className} href={href} target="_blank" rel="noopener noreferrer nofollow ugc" title={href} onClick={(e) => e.stopPropagation()}>
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
-        <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
-        <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
-      </svg>
-      <span>{label || linkDomain(href)}</span>
-    </a>
-  );
-}
 
 // UTC so the server and the browser print the same day.
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });

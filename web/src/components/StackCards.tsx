@@ -17,7 +17,7 @@ import { BookmarkIcon, ShareIcon } from "./icons";
 import { MentionList, useMentions } from "./Mentions";
 import { RepostButton, RepostGlyph } from "./Repost";
 import { ShareButton } from "./Share";
-import { LineMarker, LinkPill, RichText } from "./StackView";
+import { LineMarker, LinkedText, PickHead } from "./StackView";
 import { sortTags, themed } from "./ThemedStack";
 import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
@@ -155,14 +155,15 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
                   <div className={themed.pmLine} data-last={last || undefined}>
                     <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />
                     <div className={themed.pmLineBody}>
-                      {l.head && <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>{l.plain ? l.head : <RichText text={l.head} />}</div>}
-                      {l.note && <div className={themed.pmSub}>{l.note}</div>}
-                      {(l.link || l.links.length > 0) && (
-                        <div className={themed.pmLinks}>
-                          {l.link && <LinkPill href={l.link} label={l.linkLabel} className={themed.pmLink} />}
-                          {l.links.map((u) => (
-                            <LinkPill key={u.href} href={u.href} label={u.label} className={themed.pmLink} />
-                          ))}
+                      {l.head && (
+                        <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>
+                          <PickHead ln={l} />
+                        </div>
+                      )}
+                      {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
+                      {(l.note || l.noteParts.length > 0) && (
+                        <div className={themed.pmSub}>
+                          <LinkedText parts={l.noteParts} text={l.note} bold={false} />
                         </div>
                       )}
                       {!!l.tags?.length && (

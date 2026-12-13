@@ -85,7 +85,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
               preview, which stays put. */}
           <CardIntro stack={stack} heading noAuthor />
-          <CardPicks lines={lines} links />
+          <CardPicks lines={lines} />
         </div>
         <div className={s.activity}>
           <button type="button" className={cards.barItem} onClick={seeComments} aria-label={comments ? plural(comments, "comment") : "Comments"} tabIndex={preview ? -1 : undefined}>

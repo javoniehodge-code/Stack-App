@@ -1,4 +1,4 @@
-import type { Line, LineFormat, Stack } from "./types";
+import type { Line, LineFormat, Stack, TextLink } from "./types";
 
 export function fmtCount(n: number) {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(".0", "") + "M";
@@ -43,14 +43,95 @@ export type FlatLine = {
   head: string;
   /** An older line's separate detail, shown under the text. */
   note: string;
-  /** Web addresses typed into the text, shown as pills (they're taken out of `head` and `note`). */
-  links: { href: string; label: string }[];
+  /** The heading and the subheading as runs: plain, bold, or a link on words (`href`). Links sit in the text (owner,
+   *  Dec 13): a pick's word links, its older second link at the end of the subheading, an older line's typed
+   *  addresses in place. No link pills. */
+  headParts: TextPart[];
+  noteParts: TextPart[];
   format: LineFormat;
   /** The pick's tags. */
   tags: string[];
   /** A pick's heading is plain text, shown as typed (older lines can have ** bold marks). */
   plain?: boolean;
 };
+
+/** A run of a heading or subheading: plain, bold, or linked (`href`). */
+/** A piece of a heading or subheading: words, words with a link on them, or (`inline`) a link in the text on its name or domain. */
+export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean };
+
+/**
+ * A heading's or subheading's text with its links (docs/party-mode-build-plan.md › 10d). A link on words sits on them
+ * at `at` if they're still there, or else the first place they appear, and isn't shown when they're gone; links never
+ * overlap. A link in the text goes in at `at` (never inside linked words), on its name or domain, a space apart from
+ * the words around it.
+ */
+/**
+ * A text link's position, as the database keeps it (public.utf16_place): UTF-16 code units, like JavaScript strings and
+ * the editor's selection, on a character boundary (inside an emoji: just after it), within the text.
+ */
+export function placeAt(text: string, at: number): number {
+  if (!(at > 0)) return 0;
+  if (at >= text.length) return text.length;
+  const before = text.charCodeAt(at - 1);
+  return before >= 0xd800 && before <= 0xdbff ? at + 1 : at;
+}
+
+export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[]): TextPart[] {
+  const ok = links.filter((l) => /^https?:\/\//i.test(l.url));
+  const placed: { from: number; to: number; href: string }[] = [];
+  for (const l of ok) {
+    if (!l.words) continue;
+    const words = l.words;
+    let from = text.slice(l.at, l.at + words.length) === words ? l.at : text.indexOf(words);
+    // Another place for the same words when this one is taken (two links on the same words).
+    while (from >= 0 && placed.some((p) => from < p.to && from + words.length > p.from)) from = text.indexOf(words, from + 1);
+    if (from >= 0) placed.push({ from, to: from + words.length, href: l.url });
+  }
+  const inText = ok
+    .filter((l) => !l.words)
+    .map((l) => {
+      let at = placeAt(text, l.at);
+      const inside = placed.find((p) => at > p.from && at < p.to);
+      if (inside) at = inside.to;
+      return { at, href: l.url, label: l.name?.trim() || linkDomain(l.url) };
+    });
+  const cuts = [...new Set([0, text.length, ...placed.flatMap((p) => [p.from, p.to]), ...inText.map((l) => l.at)])].sort((a, b) => a - b);
+  const out: TextPart[] = [];
+  const push = (part: TextPart) => {
+    const prev = out[out.length - 1];
+    // A space between a link in the text and the words next to it.
+    if (part.inline && prev && !/\s$/.test(prev.text)) out.push({ text: " " });
+    else if (prev?.inline && !/^\s/.test(part.text)) out.push({ text: " " });
+    out.push(part);
+  };
+  for (let c = 0; c < cuts.length; c++) {
+    const at = cuts[c];
+    for (const l of inText.filter((x) => x.at === at)) push({ text: l.label, href: l.href, inline: true });
+    const next = cuts[c + 1];
+    if (next === undefined || next === at) continue;
+    const link = placed.find((p) => p.from === at);
+    push(link ? { text: text.slice(at, link.to), href: link.href } : { text: text.slice(at, next) });
+  }
+  return out;
+}
+
+/** An older line's text with its typed web addresses as links in place, on their names or domains (no pills). */
+function urlParts(text: string, names?: Record<string, string> | null): TextPart[] {
+  const out: TextPart[] = [];
+  const plain = (t: string) => richParts(t).forEach((p) => out.push(p.bold ? { text: p.text, bold: true } : { text: p.text }));
+  let last = 0;
+  for (const m of text.matchAll(URL_RE)) {
+    const trail = m[0].match(/[.,;:!?)\]]+$/)?.[0] ?? "";
+    const u = m[0].slice(0, m[0].length - trail.length);
+    if (!u) continue;
+    plain(text.slice(last, m.index));
+    const href = /^https?:/i.test(u) ? u : `https://${u}`;
+    out.push({ text: names?.[href]?.trim() || linkDomain(href), href, inline: true });
+    last = m.index + u.length;
+  }
+  plain(text.slice(last));
+  return out.filter((p) => p.text);
+}
 
 /** Text without its ** bold marks. */
 export const plainText = (t: string) => t.replace(/\*\*/g, "");
@@ -116,22 +197,6 @@ export function firstTextLink(text: string): { href: string; rest: string } | nu
   return null;
 }
 
-const linkKey = (url: string) => url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "").toLowerCase();
-
-/**
- * How a line reads with typed web addresses taken out of its text: the text and note without them, and the
- * addresses (other than the line's own link) to show as pills, with their names. A line that was only an address
- * shows just the pill.
- */
-export function splitTextLinks(head: string, note: string, link: string | null, names?: Record<string, string> | null) {
-  const h = textLinks(head);
-  const n = textLinks(note);
-  const seen = new Set(link ? [linkKey(link)] : []);
-  const links = [...h.links, ...n.links]
-    .filter((u) => !seen.has(linkKey(u)) && !!seen.add(linkKey(u)))
-    .map((href) => ({ href, label: names?.[href]?.trim() || linkDomain(href) }));
-  return { head: plainText(h.text).trim() ? h.text : link || links.length ? "" : head, note: n.text, links };
-}
 
 /** A line's format; older lines without one follow the stack's style. */
 export const lineFormat = (ln: Pick<Line, "format">, style: Stack["style"]): LineFormat =>
@@ -153,6 +218,19 @@ function splitLine(text: string, note: string | null | undefined) {
  * Every line of a stack in order. Numbered lines count "01", "02"… across the stack, bulleted lines get "•", and
  * paragraphs and bold lines have no marker.
  */
+const textLinksIn = (all: unknown, field: "text" | "note"): TextLink[] =>
+  Array.isArray(all) ? all.filter((w): w is TextLink => !!w && typeof w === "object" && w.in === field && (w.words === undefined || typeof w.words === "string") && typeof w.url === "string" && typeof w.at === "number") : [];
+
+/** A subheading's parts with links added at its end, each on its name or domain, a space apart. */
+function withLinks(parts: TextPart[], links: { url: string; name?: string }[]): TextPart[] {
+  const out = [...parts];
+  for (const k of links) {
+    if (out.length) out.push({ text: " " });
+    out.push({ text: k.name?.trim() || linkDomain(k.url), href: k.url, inline: true });
+  }
+  return out;
+}
+
 export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
   const out: FlatLine[] = [];
   let n = 1;
@@ -173,7 +251,10 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
           linkLabel: links[0] ? links[0].name?.trim() || linkDomain(links[0].url) : "",
           head: ln.text,
           note: ln.note?.trim() ?? "",
-          links: links.slice(1).map((x) => ({ href: x.url, label: x.name?.trim() || linkDomain(x.url) })),
+          headParts: linkedParts(ln.text, textLinksIn(ln.textLinks, "text")),
+          // The pick's links sit in line with the text, at the end of the subheading, each on its name or domain
+          // (owner, Dec 13: only words someone links become a link on words; a name is never the link).
+          noteParts: withLinks(linkedParts(ln.note?.trim() ?? "", textLinksIn(ln.textLinks, "note")), links),
           plain: true,
           format,
           tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],
@@ -187,10 +268,16 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
         text: plainText(ln.text),
         link: ln.link,
         linkLabel: ln.link ? ln.linkName?.trim() || linkDomain(ln.link) : "",
-        // Older lines without a format may be written as "Name — details"; others keep any detail as the note.
+        // Older lines without a format may be written as "Name — details"; others keep any detail as the note. Typed
+        // web addresses stay in place, as links on their names or domains (owner, Dec 13; were pills).
         ...(() => {
           const parts = !list ? { head: ln.text, note: "" } : ln.format ? { head: ln.text, note: ln.note?.trim() ?? "" } : splitLine(ln.text, ln.note);
-          return splitTextLinks(parts.head, parts.note, ln.link, ln.linkNames);
+          const headParts = urlParts(parts.head, ln.linkNames);
+          const noteParts = urlParts(parts.note, ln.linkNames);
+          // An older line's own link (not one typed in its text) sits at the end of its subheading too.
+          const typed = [...headParts, ...noteParts].some((x) => x.href === ln.link);
+          const own = ln.link && !typed ? [{ url: ln.link, name: ln.linkName ?? "" }] : [];
+          return { head: parts.head, note: parts.note, headParts, noteParts: withLinks(noteParts, own) };
         })(),
         format,
         tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],

@@ -22,9 +22,12 @@
   --accent: oklch(64% 0.16 50);
   /* Item numbers, and links shown as a blue pill with their domain */
   --num: oklch(55% 0.006 80);
+  /* Links are the original blue everywhere, as text, not pills (owner, Dec 13). */
   --link: oklch(42% 0.17 255);
   --link-bg: oklch(95.5% 0.025 255);
   --link-bg-hover: oklch(92% 0.04 255);
+  /* The editor toolbar's Link icon: blue like the links. */
+  --tool-link: var(--link);
   --on-accent: var(--paper);
   --danger: oklch(56% 0.18 27);
   --warn: oklch(54% 0.16 45);
@@ -125,4 +128,44 @@ textarea::placeholder {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Links in a pick's text (owner, Dec 13; StackView's LinkedText on every surface). Two kinds:
+   - a link on words someone chose: the words as they are, with a blue underline and a blue ↗;
+   - a link in the text: its name or domain in blue, underlined, with ↗. It never breaks: when it doesn't fit on the
+     row it goes to the next row whole (and only a name longer than a row wraps). */
+.word-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--link) 70%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.inline-link {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--link);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.link-arrow {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--link);
+  font-size: 0.85em;
+  font-weight: 800;
+  text-decoration: none;
+}
+/* On the share images (drawn on canvas from the card's boxes, which has no text-decoration), the underline is the link's
+   bottom border instead. */
+[data-share-measure] .word-link,
+[data-share-measure] .inline-link {
+  text-decoration: none;
+  border-bottom: 1.5px solid var(--link);
+}
+[data-share-measure] .word-link {
+  border-bottom-color: color-mix(in oklch, var(--link) 70%, transparent);
 }

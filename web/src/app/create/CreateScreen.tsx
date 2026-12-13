@@ -45,7 +45,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
-import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility } from "@/lib/types";
+import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
 import s from "./Create.module.css";
 import { stackPath } from "@/lib/links";
@@ -58,7 +58,18 @@ type ListFormat = "num" | "bullet";
  * optional name for its button) and up to 3 tags.
  */
 type EditLink = { url: string; name: string };
-type Line = { id: string; text: string; sub: string; links: EditLink[]; format: ListFormat; tags: string[]; legacyUrls?: string[] };
+type Line = {
+  id: string;
+  text: string;
+  sub: string;
+  links: EditLink[];
+  format: ListFormat;
+  tags: string[];
+  legacyUrls?: string[];
+  /** Links on words (owner, Dec 13), kept apart from the text. Carried through as they are until the editor edits them
+   *  (PR B); a link whose words are gone isn't shown and isn't kept when published. */
+  textLinks?: TextLink[];
+};
 type Sec = { id: string; headed: boolean; label: string; lines: Line[] };
 // `tags` here are the stack's own (older) tags, which aren't edited here; a pick's tags are on the pick.
 type Work = {
@@ -262,6 +273,7 @@ function toPick(l: DraftLine): Line {
       format: l.format,
       tags,
       ...(l.legacyUrls?.length ? { legacyUrls: l.legacyUrls } : {}),
+      ...(Array.isArray(l.textLinks) && l.textLinks.length ? { textLinks: l.textLinks.map((w) => ({ ...w })) } : {}),
     };
   }
   let text = oneLine(plainText(l.text ?? "")).trim();
@@ -596,6 +608,7 @@ const sectionsArg = (w: Work) =>
       ...(l.links[0]?.name.trim() ? { linkName: l.links[0].name.trim() } : {}),
       ...(l.links.length ? { links: l.links.map((k) => ({ url: k.url, ...(k.name.trim() ? { name: k.name.trim() } : {}) })) } : {}),
       ...(l.tags.length ? { tags: l.tags } : {}),
+      ...(l.textLinks?.length ? { textLinks: l.textLinks } : {}),
       // Kept on the draft until resolved; publishing drops it.
       ...(leftoverUrls(l).length ? { legacyUrls: leftoverUrls(l) } : {}),
     })),
@@ -1462,7 +1475,14 @@ export default function CreateScreen({
   function duplicateLine(l: Line) {
     if (lineCount(prune(work, null)) >= MAX_ITEMS) return toast(FULL_ITEMS);
     if (tagFor === l.id) setTagFor(null);
-    const copy: Line = { ...l, id: crypto.randomUUID(), links: l.links.map((k) => ({ ...k })), tags: [...l.tags], legacyUrls: l.legacyUrls && [...l.legacyUrls] };
+    const copy: Line = {
+      ...l,
+      id: crypto.randomUUID(),
+      links: l.links.map((k) => ({ ...k })),
+      tags: [...l.tags],
+      legacyUrls: l.legacyUrls && [...l.legacyUrls],
+      textLinks: l.textLinks?.map((w) => ({ ...w })),
+    };
     focusId.current = copy.id;
     edit((w) => ({
       ...w,

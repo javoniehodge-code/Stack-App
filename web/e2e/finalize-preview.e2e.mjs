@@ -122,7 +122,7 @@ async function fin(k) {
 const heads = () =>
   card().evaluate((c) => {
     const clip = c.querySelector("[class*=pmClip]").getBoundingClientRect();
-    return [...c.querySelectorAll("[class*=pmHead]")].filter((h) => h.getBoundingClientRect().bottom <= clip.bottom + 0.5).map((h) => h.textContent);
+    return [...c.querySelectorAll("[class*=pmHead]")].filter((h) => h.getBoundingClientRect().bottom <= clip.bottom + 0.5).map((h) => h.textContent.replace("↗", "").trim());
   });
 // "Show all {n} ⌄" on the right of the card's bottom row, "Show less ⌃" once grown (Dec 12; was "… See all").
 const seeAll = () => card().locator("button[class*=showAll]");
@@ -226,11 +226,12 @@ await shot("v5-finalize");
   const nums = (await card().locator("[class*=pmNum]").allInnerTexts()).map((x) => Number(x.trim().replace(/\.$/, "")));
   const secs = await card().locator("[class*=pmSecLabel]").allInnerTexts();
   const sub = await card().locator("[class*=pmSub]").first().innerText().catch(() => "");
-  const link = clean(await card().locator("[class*=pmLink]").first().innerText().catch(() => ""));
+  // The pick's link sits at the end of its subheading since Dec 13 (no pill).
+  const link = (await card().locator("[class*=pmSub] a.inline-link").first().getAttribute("href").catch(() => "")) ?? "";
   const tags = clean((await card().locator("[class*=pmTags]").first().innerText().catch(() => "")));
   check(
     "V5-3. The card shows the Centro heading, numbers 1–7 running across sections, the subheading, the link and the pick's first tag (no You say, Dec 4), in order",
-    nums.join() === "1,2,3,4,5,6,7" && secs.join() === "Centro" && sub === "Trompo al pastor" && link.includes("orinoco.mx") && !/say/i.test(tags) && tags === "$",
+    nums.join() === "1,2,3,4,5,6,7" && secs.join() === "Centro" && sub === "Trompo al pastor orinoco.mx↗" && link.includes("orinoco.mx") && !/say/i.test(tags) && tags === "$",
     JSON.stringify({ nums, secs, sub, link, tags }),
   );
   await seeAll().click();
