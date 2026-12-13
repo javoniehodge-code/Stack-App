@@ -65,6 +65,9 @@ async function readyToPublish(page) {
     await page.locator("#fz-panel").getByRole("button", { name: "Food & Drink" }).click();
     await page.keyboard.press("Escape");
   }
+  // The panel can stay open (Escape after a toast): close it with its Done.
+  const panelDone = page.locator("#fz-panel").getByRole("button", { name: "Done", exact: true });
+  if (await panelDone.isVisible().catch(() => false)) await panelDone.click();
   const city = page.getByLabel("City");
   if ((await city.isVisible().catch(() => false)) && !(await city.inputValue())) await page.getByRole("radio", { name: "No" }).click();
 }
@@ -356,15 +359,18 @@ await until(page, did11, (ls) => (ls[0]?.note ?? "").length === 83);
 const long11 = lines(did11)[0];
 const note11 = "Linked words “Join xxxxxxxxxxxxxxxxxxx…” are 83/80 characters · 3 over. Shorten them or remove the link.";
 const noteShown = await page.getByText(note11).isVisible();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
+const noteClosed = await page.getByText(note11).isVisible();
 await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
-await page.getByRole("button", { name: "Publish", exact: true }).click();
+// Faded while something needs fixing, but still tappable (V7): a tap says what.
+await page.getByRole("button", { name: "Publish", exact: true }).click({ force: true });
 const blocked = await page.getByText("Item 1 linked words are 3 over 80 characters. Shorten them or remove the link.").first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
 const notPublished = sql(`select count(*) from public.stacks where id = '${did11}'`) === "0";
 check(
   "LB-11a. Typing inside linked words in a subheading past 80 characters (subheading 83, under 150) keeps the text and the link, the pick says what to fix, and Publish refuses with the reason (nothing published)",
-  long11.note === `Join ${"x".repeat(70)}the club` && long11.textLinks?.[0]?.words === long11.note && long11.textLinks[0].url === "https://prrunclub.com/join" && noteShown && blocked && notPublished,
-  JSON.stringify({ long11, noteShown, blocked, notPublished }),
+  long11.note === `Join ${"x".repeat(70)}the club` && long11.textLinks?.[0]?.words === long11.note && long11.textLinks[0].url === "https://prrunclub.com/join" && noteShown && noteClosed && blocked && notPublished,
+  JSON.stringify({ long11, noteShown, noteClosed, blocked, notPublished }),
 );
 // Shortened to exactly 80 characters as the database counts them, one an emoji (81 in JavaScript's count).
 await page.getByRole("button", { name: "Edit", exact: true }).click();
