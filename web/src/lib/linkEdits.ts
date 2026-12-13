@@ -6,6 +6,18 @@ import type { TextLink } from "./types";
  */
 export type LinkField = TextLink["in"];
 
+/** Linked words' limit, as the database checks it (20261218000000_text_links: "1 to 80 characters"). */
+export const MAX_LINK_WORDS = 80;
+
+/** A text's length as the database counts it (char_length: one per character, so an emoji is 1), not UTF-16's. */
+export const dbLength = (t: string) => [...t].length;
+
+/**
+ * Links whose words have grown past the database's limit while editing (typing inside linked words stretches them).
+ * They're kept as they are, text and link, and the pick says so until they're shortened or the link is removed.
+ */
+export const longLinks = (links: TextLink[]) => links.filter((k) => !!k.words && dbLength(k.words.trim()) > MAX_LINK_WORDS);
+
 /** One edit of a text: [s, ea) of the old text was replaced by [s, eb) of the new one. */
 export type Change = { s: number; ea: number; eb: number };
 

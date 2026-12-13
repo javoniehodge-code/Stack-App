@@ -338,6 +338,56 @@ check(
   JSON.stringify({ noLinksInEditor, pub: pub.map((l) => [l.text, l.textLinks]), heads }),
 );
 
+// LB-11: linked words stretched past the database's 80 characters while typing: the text and the link are kept, the
+// pick and Publish say exactly what to fix, and once shortened it publishes. Characters count as the database counts
+// them (one per character: an emoji is 1, though JavaScript's length counts it 2).
+await page.goto(APP + "/new");
+await page.getByLabel("Title").fill(`Long link ${RUN}`);
+await openPick(page);
+await heading().fill("Long link");
+await subheading().fill("Join the club");
+const did11 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
+await selectRange(subheading(), 0, 13);
+await addLink("prrunclub.com/join");
+await until(page, did11, (ls) => ls[0]?.textLinks?.length === 1);
+await caretAt(subheading(), 5);
+await page.keyboard.type("x".repeat(70));
+await until(page, did11, (ls) => (ls[0]?.note ?? "").length === 83);
+const long11 = lines(did11)[0];
+const note11 = "Linked words “Join xxxxxxxxxxxxxxxxxxx…” are 83/80 characters · 3 over. Shorten them or remove the link.";
+const noteShown = await page.getByText(note11).isVisible();
+await page.getByRole("button", { name: "Finalize" }).click();
+await readyToPublish(page);
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+const blocked = await page.getByText("Item 1 linked words are 3 over 80 characters. Shorten them or remove the link.").first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+const notPublished = sql(`select count(*) from public.stacks where id = '${did11}'`) === "0";
+check(
+  "LB-11a. Typing inside linked words in a subheading past 80 characters (subheading 83, under 150) keeps the text and the link, the pick says what to fix, and Publish refuses with the reason (nothing published)",
+  long11.note === `Join ${"x".repeat(70)}the club` && long11.textLinks?.[0]?.words === long11.note && long11.textLinks[0].url === "https://prrunclub.com/join" && noteShown && blocked && notPublished,
+  JSON.stringify({ long11, noteShown, blocked, notPublished }),
+);
+// Shortened to exactly 80 characters as the database counts them, one an emoji (81 in JavaScript's count).
+await page.getByRole("button", { name: "Edit", exact: true }).click();
+await page.locator("[data-row-id]").first().click();
+await caretAt(subheading(), 9);
+for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
+await page.keyboard.insertText("🎉");
+await until(page, did11, (ls) => [...(ls[0]?.textLinks?.[0]?.words ?? "")].length === 80);
+const short11 = lines(did11)[0];
+const noteGone = !(await page.getByText(/Linked words .* over\. Shorten them or remove the link\./).count());
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
+await page.getByRole("button", { name: "Finalize" }).click();
+await readyToPublish(page);
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+const live11 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+const pub11 = JSON.parse(sql(`select sections from public.stacks where id = '${did11}'`) || "[]").flatMap((x) => x.lines)[0];
+check(
+  "LB-11b. Shortened to 80 characters (an emoji counting 1, as the database counts; 81 in JavaScript), the message goes and it publishes with the link on the whole words",
+  short11.textLinks[0].words.length === 81 && [...short11.textLinks[0].words].length === 80 && noteGone && live11 &&
+    pub11?.textLinks?.[0]?.words === short11.textLinks[0].words && pub11.note === short11.note,
+  JSON.stringify({ short11, noteGone, live11, pub11 }),
+);
+
 // LB-8: an older pick with two separate links opens with them as chips under the subheading, and saves them as links
 // in the text at its end.
 const old = await seed(page, uid, {

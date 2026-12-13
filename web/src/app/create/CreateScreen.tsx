@@ -45,7 +45,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
-import { isWebAddress, linkAt, moveLinks, trimField } from "@/lib/linkEdits";
+import { dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
 import s from "./Create.module.css";
@@ -168,7 +168,6 @@ type LinkSheet = { lineId: string; index: number | null; field: "text" | "sub"; 
 /** Where the caret (or selection) was last in an open pick's heading or subheading. */
 type Caret = { id: string; field: "text" | "sub"; start: number; end: number };
 const fieldKey = (f: "text" | "sub") => (f === "text" ? "text" : "note");
-const MAX_LINK_WORDS = 80;
 
 /** Two steps (create flow v4, agreed Nov 29): Build, with the title and description at its top, then Finalize. */
 const STEPS: Record<Step, [number, string]> = { build: [1, "Build"], review: [2, "Finalize"] };
@@ -328,12 +327,22 @@ function pickNotes(l: Line, editing: boolean): string[] {
   if (!editing && h > MAX_HEADING) out.push(`heading ${h}/${MAX_HEADING} · ${h - MAX_HEADING} over`);
   if (!editing && sb > MAX_SUBHEADING) out.push(`subheading ${sb}/${MAX_SUBHEADING} · ${sb - MAX_SUBHEADING} over`);
   if (l.tags.length > MAX_TAGS) out.push(`${l.tags.length} tags · remove ${l.tags.length - MAX_TAGS}`);
+  // Linked words stretched past 80 characters while typing (counted as the database counts them): kept, and said
+  // here until shortened or unlinked (shown while editing too: no live counter covers them).
+  for (const k of longLinks(l.textLinks)) out.push(linkWordsNote(k.words!));
   const left = leftoverUrls(l);
   if (left.length)
     out.push(
       `Still has ${left.length === 1 ? "a web address" : `${left.length} web addresses`} from an older version (${left.map(linkDomain).join(", ")}). Make ${left.length === 1 ? "it a link or remove it" : "them links or remove them"} (up to ${MAX_TEXT_LINKS} links per item).`,
     );
   return out;
+}
+
+/** What a pick says about linked words over the limit. */
+function linkWordsNote(words: string) {
+  const n = dbLength(words.trim());
+  const start = [...words.trim()].slice(0, 24).join("");
+  return `Linked words “${start}${n > 24 ? "…" : ""}” are ${n}/${MAX_LINK_WORDS} characters · ${n - MAX_LINK_WORDS} over. Shorten them or remove the link.`;
 }
 
 /** Web addresses from an older line that are still in a pick's heading. */
@@ -520,6 +529,8 @@ function limitProblems(w: Work): string[] {
     if (l.tags.length > MAX_TAGS) out.push(`Item ${n} has ${l.tags.length} tags. Remove ${l.tags.length - MAX_TAGS} to keep ${MAX_TAGS}.`);
     l.tags.filter((x) => x.trim().length > MAX_TAG).forEach((x) => out.push(`Item ${n} tag “${x.trim().slice(0, 12)}…” is ${over(x.trim().length, MAX_TAG)} over ${MAX_TAG} characters.`));
     if (l.tags.filter((x) => PRICE_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one price. Keep one.`);
+    for (const k of longLinks(l.textLinks))
+      out.push(`Item ${n} linked words are ${dbLength(k.words!.trim()) - MAX_LINK_WORDS} over ${MAX_LINK_WORDS} characters. Shorten them or remove the link.`);
     const left = leftoverUrls(l);
     if (left.length)
       out.push(
@@ -1962,7 +1973,7 @@ export default function CreateScreen({
     while (start < end && /\s/.test(text[start])) start++;
     while (end > start && /\s/.test(text[end - 1])) end--;
     const words = start < end ? text.slice(start, end) : undefined;
-    if (words && words.length > MAX_LINK_WORDS) return toast(`Link up to ${MAX_LINK_WORDS} characters of words.`);
+    if (words && dbLength(words) > MAX_LINK_WORDS) return toast(`Link up to ${MAX_LINK_WORDS} characters of words.`);
     focusId.current = "ls-url";
     setLinkSheet({ lineId: l.id, index: null, field, at: c && !words && c.start !== c.end ? end : start, words, url: "", name: "", reselect: sel?.kind === "line" && sel.id === l.id });
   }
