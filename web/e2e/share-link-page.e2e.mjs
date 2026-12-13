@@ -130,9 +130,9 @@ await shot(out, "s7-link-page");
   r.band = /🍸\s*4/.test(band) && band.includes("Renata Díaz") && !band.includes("@") && /picks/.test(band) && !band.includes("2d");
   r.author = (await out.locator("[data-card-band] button").count()) === 0 && (await out.locator("main [class*=mAuthor]").count()) === 0;
   r.picks = ["Licorería Limantour", "Departamento", "Baltra Bar", "Salón Cielito Lindo"].every((t) => text.includes(t)) && ["Must do", "Late night", "Walk-in", "Cash only"].every((t) => text.includes(t));
-  // Links sit in the text (owner, Dec 13): each pick's link is on its name (ink, pink underline, ↗); no chips.
+  // Links sit in the text (owner, Dec 13): each pick's link at the end of its subheading, on its domain (blue, ↗); no chips.
   r.arrows = await out.locator('a[target="_blank"][rel="noopener noreferrer nofollow ugc"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  r.chips = await out.locator("main a.name-link").evaluateAll((as) => as.map((a) => [a.textContent.replace("↗", "").trim(), !!a.closest("[class*=mHead]")]));
+  r.chips = await out.locator("main a.word-link").evaluateAll((as) => as.map((a) => [a.textContent.replace("↗", "").trim(), !!a.closest("[class*=mSub]")]));
   r.noArrow = (await out.locator("[class*=mArrow]").count()) === 0;
   // The activity row (owner, Dec 8): 💬 ♡ 🔖 ↻ with their counts, and no comments on the page.
   r.row = (await out.locator("[class*=activity]").innerText({ timeout: 3000 }).catch(() => "")).replace(/\s+/g, " ").trim();
@@ -147,8 +147,8 @@ await shot(out, "s7-link-page");
   r.noAppBits = (await out.getByRole("button", { name: "Share", exact: true }).count()) === 0 && (await out.locator("nav[aria-label=Main]").count()) === 0;
   await shot(out, "s7-link-page-row");
   check(
-    "S-7. Signed out, the link shows the link page: the cards' band (one pill: Renata Díaz and 🍸 4; no follow button, no @handle, no time, no creator row under it), every pick with its tags, each linked pick's name as its link (new tab, noopener noreferrer nofollow ugc; no chips, Dec 13), the activity row (💬 2 ♡ 0 🔖 0 ↻ 0) and no comments, the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
-    r.band && r.author && r.picks && r.arrows.join("|") === "https://limantour.com.mx|https://departamento.mx/reservas" && r.chips.map((c) => c[0]).join("|") === "Licorería Limantour|Departamento" && r.chips.every((c) => c[1]) && (await out.locator("main [class*=mLink]").count()) === 0 && r.noArrow && r.row === "💬 2 ♡ 0 🔖 0 ↻ 0" && r.noComments && r.cta && r.ctaStyled && r.made && r.noAppBits,
+    "S-7. Signed out, the link shows the link page: the cards' band (one pill: Renata Díaz and 🍸 4; no follow button, no @handle, no time, no creator row under it), every pick with its tags, each pick's link in line at the end of its subheading, on its domain (new tab, noopener noreferrer nofollow ugc; no chips, Dec 13), the activity row (💬 2 ♡ 0 🔖 0 ↻ 0) and no comments, the bucket-list button and \"made with stack.\"; no action bar or bottom bar",
+    r.band && r.author && r.picks && r.arrows.join("|") === "https://limantour.com.mx|https://departamento.mx/reservas" && r.chips.map((c) => c[0]).join("|") === "limantour.com.mx|departamento.mx" && r.chips.every((c) => c[1]) && (await out.locator("main [class*=mLink]").count()) === 0 && r.noArrow && r.row === "💬 2 ♡ 0 🔖 0 ↻ 0" && r.noComments && r.cta && r.ctaStyled && r.made && r.noAppBits,
     JSON.stringify(r),
   );
 }

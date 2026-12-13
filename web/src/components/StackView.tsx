@@ -78,21 +78,10 @@ export function LinkedText({ parts, text, bold = true }: { parts?: TextPart[]; t
 }
 
 /**
- * A pick's heading: with a link (its name link), the name in ink with a pink underline and a pink ↗, opening the site
- * (owner, Dec 13; replaces its link pill). Links on words inside a linked name show as plain words (no link in a link).
+ * A pick's heading, with any links on its words. The name itself is never the link (owner, Dec 13): a pick's links sit
+ * in line at the end of its subheading.
  */
-export function PickHead({ ln }: { ln: Pick<ViewLine, "head" | "headParts" | "link" | "plain"> }) {
-  if (ln.link) {
-    const words = ln.headParts ? ln.headParts.map((p) => p.text).join("") : ln.plain ? ln.head : null;
-    return (
-      <a className="name-link" href={ln.link} target="_blank" rel="noopener noreferrer nofollow ugc" title={ln.link} onClick={stopTap}>
-        {words ?? <RichText text={ln.head} />}
-        <span className="name-link-arrow" aria-hidden>
-          ↗
-        </span>
-      </a>
-    );
-  }
+export function PickHead({ ln }: { ln: Pick<ViewLine, "head" | "headParts" | "plain"> }) {
   return <LinkedText parts={ln.headParts} text={ln.head} bold={!ln.plain} />;
 }
 

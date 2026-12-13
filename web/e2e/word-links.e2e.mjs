@@ -1,6 +1,6 @@
 // Links in the text, published (docs/party-mode-build-plan.md › 10d, PR A; checks WL-2 to WL-5): a link on words is
-// blue, underlined, with ↗, in place; a linked name is ink with a blue underline and ↗; an older second link sits at
-// the end of the subheading; an older line's typed address sits in place; no link pills; no pink links (owner, Dec 13).
+// blue, underlined, with ↗, in place; a pick's own links sit in line at the end of its subheading, on their names or
+// domains (the name is never the link); an older line's typed address sits in place; no pills; no pink (owner, Dec 13).
 //
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (wl.<run>.*@stack.test) and their drafts and Stacks, and
@@ -171,14 +171,14 @@ check(
   JSON.stringify(p1),
 );
 check(
-  "WL-3. A pick with a link shows its name as the link: ink (not blue) with a blue underline and a blue ↗, opening the site; no pills under any pick",
-  p2.headLinks.length === 1 && p2.headLinks[0].text === "Hoboken Harriers" && p2.headLinks[0].href === "https://hobokenharriers.org" && p2.headLinks[0].kind === "name-link" &&
-    !p2.headLinks[0].blue && p2.headLinks[0].arrowBlue && p2.headLinks[0].underline && p2.headLinks[0].arrow && p2.headLinks[0].newTab && sp.every((p) => p.pills === 0),
+  "WL-3. A pick's link sits in line at the end of its subheading on its domain (blue, underlined, ↗, new tab); its name is plain; no pills under any pick",
+  p2.headLinks.length === 0 && p2.head === "Hoboken Harriers" && p2.sub === "Saturday long runs hobokenharriers.org↗" && p2.subLinks.length === 1 && p2.subLinks[0].href === "https://hobokenharriers.org" &&
+    p2.subLinks[0].blue && p2.subLinks[0].arrowBlue && p2.subLinks[0].underline && p2.subLinks[0].newTab && sp.every((p) => p.pills === 0),
   JSON.stringify(p2),
 );
 check(
-  "WL-4. Existing picks: two older links show as the name link and Map at the end of the subheading; an older line's typed address shows in place on its domain; the database is unchanged",
-  p3.headLinks[0]?.href === "https://old.example/menu" && p3.sub === "From before Map↗" && p3.subLinks.length === 1 && p3.subLinks[0].text === "Map" && p3.subLinks[0].href === "https://maps.example/old" &&
+  "WL-4. Existing picks: two older links sit at the end of the subheading, Menu then Map; an older line's typed address shows in place on its domain; the database is unchanged",
+  p3.headLinks.length === 0 && p3.sub === "From before Menu↗ Map↗" && p3.subLinks.map((k) => k.href).join() === "https://old.example/menu,https://maps.example/old" &&
     p4.head === "Visit legacy.example↗ today" && p4.headLinks.length === 1 && p4.headLinks[0].href === "https://www.legacy.example/menu" && p4.headLinks[0].kind === "word-link" &&
     sql(`select sections::text from public.stacks where id = '${sid}'`) === saved,
   JSON.stringify({ p3, p4 }),
@@ -218,8 +218,8 @@ await pageA.locator("[data-share-measure]").waitFor({ state: "attached", timeout
 const img = await picksOf(pageA, "[data-share-measure]");
 await pageA.keyboard.press("Escape");
 check(
-  "WL-2c. The link page and the share images show the links in place the same way (blue with ↗ on the words; the name link), with no pills",
-  lp[0]?.subLinks[0]?.text === "Registration" && lp[0].subLinks[0].blue && lp[1]?.headLinks[0]?.kind === "name-link" && lp.every((p) => p.pills === 0) &&
+  "WL-2c. The link page and the share images show the links in place the same way (blue with ↗ on the words; the pick's link at the end of its subheading), with no pills",
+  lp[0]?.subLinks[0]?.text === "Registration" && lp[0].subLinks[0].blue && lp[1]?.subLinks[0]?.href === "https://hobokenharriers.org" && lp.every((p) => p.pills === 0) &&
     img[0]?.subLinks[0]?.text === "Registration" && img[0].subLinks[0].blue && img[0].subLinks[0].underline && img.every((p) => p.pills === 0),
   JSON.stringify({ lp: lp.slice(0, 2), img: img.slice(0, 1) }),
 );
@@ -258,7 +258,7 @@ const pinks = async (pg) =>
     const cv = document.createElement("canvas").getContext("2d");
     const px = (c) => (cv.clearRect(0, 0, 1, 1), (cv.fillStyle = c), cv.fillRect(0, 0, 1, 1), [...cv.getImageData(0, 0, 1, 1).data.slice(0, 3)]);
     const pink = px("oklch(55% 0.22 350)");
-    return [...document.querySelectorAll("a.word-link, a.name-link, a.word-link *, a.name-link *")].filter((el) => px(getComputedStyle(el).color).every((v, i) => Math.abs(v - pink[i]) <= 3)).length;
+    return [...document.querySelectorAll("a.word-link, a.word-link *")].filter((el) => px(getComputedStyle(el).color).every((v, i) => Math.abs(v - pink[i]) <= 3)).length;
   });
 const pinkCount = { page: await pinks(page), out: await pinks(out) };
 check("WL-5. Links are the original blue: no link or ↗ on the Stack page or the link page is pink", Object.values(pinkCount).every((n) => n === 0), JSON.stringify(pinkCount));

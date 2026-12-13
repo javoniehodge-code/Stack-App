@@ -189,6 +189,16 @@ function splitLine(text: string, note: string | null | undefined) {
 const wordLinksIn = (all: unknown, field: "text" | "note"): WordLink[] =>
   Array.isArray(all) ? all.filter((w): w is WordLink => !!w && typeof w === "object" && w.in === field && typeof w.words === "string" && typeof w.url === "string" && typeof w.at === "number") : [];
 
+/** A subheading's parts with links added at its end, each on its name or domain, a space apart. */
+function withLinks(parts: TextPart[], links: { url: string; name?: string }[]): TextPart[] {
+  const out = [...parts];
+  for (const k of links) {
+    if (out.length) out.push({ text: " " });
+    out.push({ text: k.name?.trim() || linkDomain(k.url), href: k.url });
+  }
+  return out;
+}
+
 export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
   const out: FlatLine[] = [];
   let n = 1;
@@ -210,14 +220,9 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
           head: ln.text,
           note: ln.note?.trim() ?? "",
           headParts: linkedParts(ln.text, wordLinksIn(ln.wordLinks, "text")),
-          noteParts: (() => {
-            const note = ln.note?.trim() ?? "";
-            const parts = linkedParts(note, wordLinksIn(ln.wordLinks, "note"));
-            // An older second link: a link on its name (or domain) at the end of the subheading (owner, Dec 13).
-            const second = links[1];
-            if (second) parts.push(...(note ? [{ text: " " }] : []), { text: second.name?.trim() || linkDomain(second.url), href: second.url });
-            return parts;
-          })(),
+          // The pick's links sit in line with the text, at the end of the subheading, each on its name or domain
+          // (owner, Dec 13: only words someone links become a link on words; a name is never the link).
+          noteParts: withLinks(linkedParts(ln.note?.trim() ?? "", wordLinksIn(ln.wordLinks, "note")), links),
           plain: true,
           format,
           tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],
@@ -235,7 +240,12 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
         // web addresses stay in place, as links on their names or domains (owner, Dec 13; were pills).
         ...(() => {
           const parts = !list ? { head: ln.text, note: "" } : ln.format ? { head: ln.text, note: ln.note?.trim() ?? "" } : splitLine(ln.text, ln.note);
-          return { head: parts.head, note: parts.note, headParts: urlParts(parts.head, ln.linkNames), noteParts: urlParts(parts.note, ln.linkNames) };
+          const headParts = urlParts(parts.head, ln.linkNames);
+          const noteParts = urlParts(parts.note, ln.linkNames);
+          // An older line's own link (not one typed in its text) sits at the end of its subheading too.
+          const typed = [...headParts, ...noteParts].some((x) => x.href === ln.link);
+          const own = ln.link && !typed ? [{ url: ln.link, name: ln.linkName ?? "" }] : [];
+          return { head: parts.head, note: parts.note, headParts, noteParts: withLinks(noteParts, own) };
         })(),
         format,
         tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],
