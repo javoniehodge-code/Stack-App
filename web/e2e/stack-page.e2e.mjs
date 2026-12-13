@@ -408,7 +408,8 @@ for (const where of ["top", "end"]) {
   await dockButton("Reposted").click();
   await repostDlg.waitFor();
   await repostDlg.getByRole("button", { name: /^Reposted/ }).click();
-  r.undone = (await toastText()).includes("Repost removed");
+  // (The "Reposted" toast has Undo now, so it stays 5 s: wait for the next one.)
+  r.undone = await page.locator("[class*=toast]", { hasText: "Repost removed" }).waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
   await page.waitForTimeout(2200);
   r.db = sql(`select count(*) from public.reposts where stack_id = '${otherId}'`);
 }
