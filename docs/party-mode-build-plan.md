@@ -257,6 +257,8 @@ Checks for PR A (written Dec 13, before coding):
 - DT-7. A missing or partial `when` from the API never breaks a page.
 - DT-8 (phone). A dated Stack on the Stack page and the feed, and Add to calendar on iPhone.
 
+**Status: PR A built Dec 13 (branch `pick-dates-a`, PR #159, migration `20261219000000_pick_dates`).** `pick_dates.test.sql` passes (FAIL 1 on the earlier schema; rollback ×2 and reapply ×2 clean; `text_links`, `pick_limits`, `pick_model`, `finalize` pass); `dates` helpers 22 cases; `pick-dates.e2e.mjs` 8/8 (on main's code DT-2 and DT-7a fail and Add to calendar downloads nothing); `stack-page` 9/9, `cards` 22/22, `feed-actions` 8/8, `share-images` 9/9, `share-link-page` 16/16, `finalize-preview` 12/12, `text-links` 10/10, `buckets-add` 26/26, `picks` 42/42, `duplicate-item` 4/4, `editor-links` 14/14, `published` 9/9, `links` 10/10, `explore` 35/35.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.
