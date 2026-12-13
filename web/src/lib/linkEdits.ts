@@ -104,6 +104,23 @@ export function trimField(text: string, links: TextLink[], field: LinkField): { 
   };
 }
 
+/**
+ * Whether an address (with https://) is a finished web address: its site's name has an ending like .com or .mx, two
+ * letters or more, past any "www." (owner, Dec 13: "www.goog" isn't one yet, so a space after it leaves it as typed).
+ */
+export function isWebAddress(url: string): boolean {
+  if (url.length > 2048 || !/^https?:\/\/\S+$/i.test(url)) return false;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return false;
+  }
+  const name = host.replace(/^www\./i, "");
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && /^([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(name.slice(dot + 1));
+}
+
 // A full web address written into a pick's text: one starting with https://, http:// or www. A plain name like
 // "fuunji.jp" isn't one, so a heading such as "Ramen at fuunji.jp" stays as typed.
 const FULL_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
@@ -149,7 +166,7 @@ export function takeUrls(text: string, links: TextLink[], field: LinkField, done
     from = start + m[0].length;
     if (!done && start + m[0].length >= t.length) break;
     const url = /^https?:/i.test(raw) ? raw : `https://${raw}`;
-    if (!/^https?:\/\/[^\s.]+\.\S+$/i.test(url) || url.length > 2048) continue;
+    if (!isWebAddress(url)) continue;
     const dup = ls.some((k) => k.url === url);
     if (!dup && ls.length >= max) {
       refused.push(url);

@@ -288,41 +288,27 @@ await addLink("prrunclub.com/go");
 await until(page, did, (ls) => ls[2]?.textLinks?.length === 1);
 const emoji = linksOf(did, 2)[0];
 
-// LB-9: a typed web address becomes a link in the text where it was.
+// LB-9: a typed web address stays in the words as typed, in the editor (owner, Dec 13: it never disappears while
+// typing); closed and published it shows as a link on its domain where it is. "www.goog" isn't finished: no link.
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.getByRole("button", { name: "Add item" }).click();
 await heading().click();
 await page.keyboard.type("Menu at https://fuunji.jp/menu today");
-await until(page, did, (ls) => ls[3]?.text === "Menu at today");
-const typed = linksOf(did, 3);
-// A pick with 3 links: a 4th typed address stays as typed, and says why.
 await subheading().click();
-await page.keyboard.type("Also https://a.example/1 and https://b.example/2 and https://c.example/3 ok");
-const refusedMsg = await page.getByText("A pick can have up to 3 links. Remove one to add another.").first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
-await until(page, did, (ls) => ls[3]?.note?.includes("ok"));
-const full = lines(did)[3];
+await page.keyboard.type("Search www.goog then go");
+const inBox = { head: await heading().inputValue(), sub: await subheading().inputValue() };
+await until(page, did, (ls) => ls[3]?.note === "Search www.goog then go");
+const typed = lines(did)[3];
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
+const closed9 = await closedRow(3);
 check(
-  "LB-9. \"Menu at https://fuunji.jp/menu today\" typed becomes \"Menu at today\" with a link in the text after \"at\"; with 3 links a 4th address stays as typed and the message says why",
-  typed.length === 1 && typed[0].at === 8 && typed[0].url === "https://fuunji.jp/menu" && !typed[0].words &&
-    full.textLinks.length === 3 && full.note.includes("https://c.example/3") && refusedMsg,
-  JSON.stringify({ typed, full, refusedMsg }),
+  "LB-9. A typed address stays in the box as typed (heading and subheading), saved in the words with no separate link; closed, the pick reads \"Menu at fuunji.jp↗ today\", and the unfinished \"www.goog\" stays plain",
+  inBox.head === "Menu at https://fuunji.jp/menu today" && inBox.sub === "Search www.goog then go" && typed.text === "Menu at https://fuunji.jp/menu today" && !typed.textLinks &&
+    closed9.includes("Menu at fuunji.jp↗ today") && closed9.includes("Search www.goog then go") && !closed9.includes("goog↗"),
+  JSON.stringify({ inBox, typed, closed9 }),
 );
-// Back to one link for publishing: the subheading cleared.
-await subheading().fill("");
-await until(page, did, (ls) => !ls[3]?.note);
-// Keep the pick at 2 links in all for publishing (the subheading's two went with their words? no: links in the text stay).
-const left4 = linksOf(did, 3);
-for (let i = left4.length; i > 1; i--) {
-  const chips = page.locator("[data-link-chips=sub] button");
-  if (!(await chips.count())) break;
-  await chips.first().click();
-  await sheet().getByRole("button", { name: "Remove link" }).click();
-  await sheet().waitFor({ state: "detached" });
-}
-await until(page, did, (ls) => (ls[3]?.textLinks ?? []).length === 1);
 
 // LB-1b/2b: closed, after a reload.
-await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.reload();
 await page.getByText("Menu at").first().waitFor({ timeout: 15000 });
 const rows = [await closedRow(0), await closedRow(1), await closedRow(2), await closedRow(3)];

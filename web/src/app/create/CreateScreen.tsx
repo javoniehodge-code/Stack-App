@@ -13,7 +13,7 @@ import { LinkedText, TagChips } from "@/components/StackView";
 import {
   firstTextLink,
   linkDomain,
-  linkedParts,
+  pickParts,
   oneLine,
   plainText,
   tagInfo,
@@ -45,7 +45,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
-import { linkAt, moveLinks, takeUrls, trimField } from "@/lib/linkEdits";
+import { isWebAddress, linkAt, moveLinks, trimField } from "@/lib/linkEdits";
 import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
 import s from "./Create.module.css";
@@ -1340,7 +1340,6 @@ export default function CreateScreen({
 
   /** Done on a pick: leaves it (an empty pick goes away). */
   function doneLine(l: Line) {
-    finishLinks(l.id);
     (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
     if (isEmpty(l)) setWork((w) => prune(w, null));
@@ -1373,7 +1372,6 @@ export default function CreateScreen({
    * on an empty pick closes it (it goes).
    */
   function enterLine(secId: string, l: Line, field: "text" | "sub") {
-    finishLinks(l.id);
     if (isEmpty(l)) return closeSel();
     if (field === "text") return void caretTo(`${l.id}-sub`);
     const lines = work.sections.find((x) => x.id === secId)?.lines ?? [];
@@ -1414,7 +1412,6 @@ export default function CreateScreen({
   /** An open pick's trash (Dec 10 handoff § 6): it goes (one Undo step brings it back); the last pick anywhere is
    *  replaced by a fresh empty numbered pick, open. Otherwise what's left closes, the toolbar staying for Undo. */
   function trashLine(l: Line) {
-    finishLinks(l.id);
     if (tagFor === l.id) setTagFor(null);
     const last = lineCount(work) === 1;
     const fresh = newLine("num");
@@ -1485,42 +1482,25 @@ export default function CreateScreen({
    */
   function tapAway() {
     if (!sel && !toolsOpen) return;
-    if (selLine) finishLinks(selLine.id);
     select(null);
   }
 
   /** The toolbar's Done: closes what's open (blank picks go) and the toolbar; Exit and Save draft come back. */
   function closeTools() {
-    if (selLine) finishLinks(selLine.id);
     (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
   }
 
   /**
-   * A pick's heading or subheading changed (`field`; `at`: the caret after it). Its links move with the text (10e), and
-   * full web addresses written into it become links in the text where they were. `done` takes one at the very end too
-   * (pasted, or the field is being left). Past 3 links, it says why.
+   * A pick's heading or subheading changed (`field`; `at`: the caret after it). Its links move with the text (10e). A
+   * web address typed into it stays in the words as typed (owner, Dec 13), and shows as a link once the pick is closed.
    */
-  function writeText(id: string, field: "text" | "sub", value: string, done: boolean, at?: number) {
+  function writeText(id: string, field: "text" | "sub", value: string, at?: number) {
     const v = oneLine(value);
     const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === id);
     if (!l) return;
-    const key = fieldKey(field);
-    const r = takeUrls(v, moveLinks(l.textLinks, key, l[field], v, at), key, done, MAX_TEXT_LINKS);
-    // Say so once per address: when it's first refused, not on every keystroke after it.
-    const before = takeUrls(l[field], l.textLinks, key, false, MAX_TEXT_LINKS).refused;
-    if (r.refused.some((u) => !before.includes(u))) toast(FULL_LINKS);
-    mapLine(id, (x) => ({ ...x, [field]: r.text, textLinks: r.links }));
-  }
-
-  /** Leaving a pick's text: any full web address still at the end of it becomes a link. */
-  function finishLinks(id: string) {
-    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === id);
-    if (!l) return;
-    const a = takeUrls(l.text, l.textLinks, "text", true, MAX_TEXT_LINKS);
-    const b = takeUrls(l.sub, a.links, "note", true, MAX_TEXT_LINKS);
-    if (a.text === l.text && b.text === l.sub) return;
-    mapLine(id, (x) => ({ ...x, text: a.text, sub: b.text, textLinks: b.links }));
+    const textLinks = moveLinks(l.textLinks, fieldKey(field), l[field], v, at);
+    mapLine(id, (x) => ({ ...x, [field]: v, textLinks }));
   }
 
   /** Add item: a new pick at the end, in the format of the one above it. */
@@ -1917,7 +1897,6 @@ export default function CreateScreen({
   }
   /** The toolbar's Reorder: closes what's open and switches the form to Reorder mode (Dec 10 handoff § 4). */
   function startReorder() {
-    if (selLine) finishLinks(selLine.id);
     (document.activeElement as HTMLElement | null)?.blur?.();
     setListMenu(false);
     select(null);
@@ -2005,7 +1984,7 @@ export default function CreateScreen({
     if (!v) return ls.index !== null ? removeLink() : closeLinkSheet();
     const url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
     // Something that isn't a link stays in the field, so it can be fixed.
-    if (!/^https?:\/\/[^\s.]+\.\S+$/i.test(url) || url.length > 2048) return toast("That doesn't look like a link.");
+    if (!isWebAddress(url)) return toast("That doesn't look like a link.");
     const key = fieldKey(ls.field);
     mapLine(ls.lineId, (x) => {
       if (ls.index !== null) return { ...x, textLinks: x.textLinks.map((k, i) => (i !== ls.index ? k : k.words ? { ...k, url } : { in: k.in, at: k.at, url, ...(name ? { name } : {}) })) };
@@ -3083,11 +3062,11 @@ export default function CreateScreen({
                               <div className={s.lineBody}>
                                 {/* Closed, its links show as on the Stack page (10e), not tappable here: a tap opens the pick. */}
                                 <div className={s.head} data-empty={!l.text.trim() || undefined}>
-                                  {l.text.trim() ? <LinkedText parts={linkedParts(l.text, l.textLinks.filter((k) => k.in === "text"))} text={l.text} bold={false} inert /> : isEmpty(l) ? "Empty line \u2014 tap to write" : "Add a heading"}
+                                  {l.text.trim() ? <LinkedText parts={pickParts(l.text, l.textLinks.filter((k) => k.in === "text"))} text={l.text} bold={false} inert /> : isEmpty(l) ? "Empty line \u2014 tap to write" : "Add a heading"}
                                 </div>
                                 {(l.sub.trim() || l.textLinks.some((k) => k.in === "note")) && (
                                   <div className={s.subView}>
-                                    <LinkedText parts={linkedParts(l.sub, l.textLinks.filter((k) => k.in === "note"))} text={l.sub} bold={false} inert />
+                                    <LinkedText parts={pickParts(l.sub, l.textLinks.filter((k) => k.in === "note"))} text={l.sub} bold={false} inert />
                                   </div>
                                 )}
                                 {pickNotes(l, false).map((m) => (
@@ -3178,7 +3157,7 @@ export default function CreateScreen({
                           const emptyReturn = r === "composing" && !oneLine(e.target.value).trim();
                           if (emptyReturn || r === "return") return void enterLine(sec.id, l, field);
                           if (r) return;
-                          writeText(l.id, field, e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste", e.target.selectionEnd);
+                          writeText(l.id, field, e.target.value, e.target.selectionEnd);
                           setCaret({ id: l.id, field, start: e.target.selectionStart, end: e.target.selectionEnd });
                         };
                         // Where the caret is, for Link (10e).
@@ -3230,7 +3209,6 @@ export default function CreateScreen({
                                   onChange={change("text")}
                                   onSelect={track("text")}
                                   onFocus={track("text")}
-                                  onBlur={() => finishLinks(l.id)}
                                   onKeyDown={keys("text")}
                                   placeholder="Item (required)"
                                   aria-label="Item heading"
@@ -3245,7 +3223,6 @@ export default function CreateScreen({
                                   onChange={change("sub")}
                                   onSelect={track("sub")}
                                   onFocus={track("sub")}
-                                  onBlur={() => finishLinks(l.id)}
                                   onKeyDown={keys("sub")}
                                   placeholder="Add a short reason or useful context (optional)"
                                   aria-label="Item subheading"

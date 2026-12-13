@@ -573,39 +573,28 @@ const secsOf = () => JSON.parse(sql(`select content->'sections' from public.draf
 for (let i = 0; i < 60 && secsOf() !== ":First | Area 2:Second"; i++) await page.waitForTimeout(250);
 check("14b. Remove a section title → edit a pick → Undo twice: the edit is taken back, then the title is back over its pick", secsOf() === ":First | Area 2:Second", secsOf());
 
-// 15. A full web address written into a pick's text becomes a link in the text where it was (Dec 13): once something
-//     follows it, or when leaving the text. A plain name like "fuunji.jp" stays text (check 12). Past 3 links it stays
-//     in the text and the editor says why.
+// 15. A full web address written into a pick's text stays in the words as typed (owner, Dec 13: it never disappears
+//     while typing) and shows as a link on its domain once the pick is closed. A plain name like "fuunji.jp" stays
+//     text (check 12). It doesn't count as one of the pick's 3 links.
 const typed = await seed(page, uid, { title: "Typed links", sections: [{ label: "", lines: [{ id: sql("select gen_random_uuid()"), text: "Noodles", link: null, format: "num" }] }] });
 await page.getByText("Noodles", { exact: true }).click();
 const h15 = page.getByRole("textbox", { name: "Item heading" });
 await h15.press("End");
 await page.keyboard.type(" menu https://fuunji.jp/menu and more");
-const midway = (await h15.inputValue()) === "Noodles menu and more" && (await page.getByRole("button", { name: "Edit link fuunji.jp" }).isVisible());
+const midway = (await h15.inputValue()) === "Noodles menu https://fuunji.jp/menu and more" && !(await page.locator("[data-link-chips]").count());
 await page.getByRole("textbox", { name: "Item subheading" }).click();
 await page.keyboard.type("Map www.example.com/map");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
-await until(page, typed, (ls) => (ls[0]?.textLinks ?? []).length === 2 && ls[0].note === "Map");
+await until(page, typed, (ls) => ls[0]?.note === "Map www.example.com/map");
 const t15 = lines(typed)[0];
-check(
-  "15a. Writing https://… then more text, and www.… at the end of the subheading, turns both into links in the text where they were and leaves the rest of the text",
-  midway && t15.text === "Noodles menu and more" && t15.note === "Map" &&
-    (t15.textLinks ?? []).map((k) => [k.in, k.at, k.url].join(" ")).join("|") === "text 13 https://fuunji.jp/menu|note 3 https://www.example.com/map",
-  JSON.stringify(t15),
-);
 await page.reload();
-// Closed it reads "Noodles menu fuunji.jp↗ and more" (the link where the address was).
-await page.getByText("Noodles menu").first().click();
-await page.getByRole("textbox", { name: "Item heading" }).press("End");
-await page.keyboard.type(" https://third.example.com https://fourth.example.com ");
-const told = await page.getByText("A pick can have up to 3 links. Remove one to add another.").isVisible();
-await page.getByRole("button", { name: "Done", exact: true }).first().click();
-await until(page, typed, (ls) => ls[0]?.text.includes("fourth"));
-const t15b = lines(typed)[0];
+await page.getByText("Noodles menu").first().waitFor({ timeout: 10000 }).catch(() => {});
+const closed15 = (await page.locator("[data-row-id]").first().innerText()).replace(/\s+/g, " ").trim();
 check(
-  "15b. After a refresh the links are still there; a third written address becomes a link, a fourth stays in the text and the editor says why",
-  told && t15b.text.trim() === "Noodles menu and more https://fourth.example.com" && (t15b.textLinks ?? []).length === 3,
-  JSON.stringify(t15b),
+  "15. Writing https://… mid-heading and www.… in the subheading leaves both in the words as typed (no chips, no separate links); after a reload the closed pick shows them as links on their domains where they are",
+  midway && t15.text === "Noodles menu https://fuunji.jp/menu and more" && t15.note === "Map www.example.com/map" && !t15.textLinks &&
+    closed15.includes("Noodles menu fuunji.jp↗ and more") && closed15.includes("Map example.com↗"),
+  JSON.stringify({ t15, closed15 }),
 );
 
 // 16. A written address ending in a bracket that belongs to it keeps it; a sentence's period after it, or a bracket
@@ -620,7 +609,8 @@ await page.getByRole("textbox", { name: "Item subheading" }).click();
 await page.keyboard.type("(see https://example.com/notes)");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const books = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
-const want16 = (l) => l?.text === "Read. Great book" && l?.note === "(see)" && (l?.textLinks ?? []).map((k) => `${k.in} ${k.at} ${k.url}`).join() === `text 4 ${WIKI},note 4 https://example.com/notes`;
+// Typed addresses stay in the words (Dec 13); the display finds where each ends.
+const want16 = (l) => l?.text === `Read ${WIKI}. Great book` && l?.note === "(see https://example.com/notes)" && !l?.textLinks;
 await until(page, books, (ls) => want16(ls[0]));
 const saved16 = lines(books)[0];
 await page.reload();
@@ -628,7 +618,7 @@ await page.getByText("Read. Great book").waitFor({ timeout: 10000 }).catch(() =>
 // Closed, the pick shows them in place; opened, a chip under each box.
 const closed16 = (await page.locator("[data-row-id]").first().innerText()).replace(/\s+/g, " ").trim();
 await page.getByText("Read").first().click();
-const pills16 = await page.getByRole("button", { name: "Edit link example.com" }).count();
+const pills16 = await page.locator("[data-link-chips]").count();
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.getByLabel("Title").fill(`Books ${RUN}!`);
 await page.getByLabel("Title").blur();
@@ -655,17 +645,17 @@ const blue = (c) => {
   return !!rgb && Number(rgb[3]) > Number(rgb[1]) + 40;
 };
 check(
-  "16a. Written as text, https://example.com/wiki/It_(novel) becomes a link with its closing bracket; the period stays in the text, and a bracket around another address stays outside it",
+  "16a. Written as text, https://example.com/wiki/It_(novel) stays in the words as typed (Dec 13)",
   want16(saved16),
   JSON.stringify(saved16),
 );
 check(
-  "16b. After a refresh (and another save) the destinations are unchanged; closed, the pick reads \"Read example.com↗. Great book\" and \"(see example.com↗)\"; opened, each has its chip",
-  want16(refreshed16) && pills16 === 2 && closed16.includes("Read example.com↗. Great book") && closed16.includes("(see example.com↗)"),
+  "16b. After a refresh (and another save) the words are unchanged; closed, the pick reads \"Read example.com↗. Great book\" and \"(see example.com↗)\"; opened, the addresses are in the boxes (no chips)",
+  want16(refreshed16) && pills16 === 0 && closed16.includes("Read example.com↗. Great book") && closed16.includes("(see example.com↗)"),
   JSON.stringify({ pills16, closed16 }),
 );
 check(
-  "16c. Published: the exact destinations, both in blue at the end of the subheading (Dec 13: no pills, the name isn't the link); the period is outside the link",
+  "16c. Published: the exact destinations, both in blue where they were typed (Dec 13); the closing bracket that belongs to the address is in it, the period and the outer bracket are not",
   want16(pub16) &&
     anchors.map((a) => a.href).join() === `${WIKI},https://example.com/notes` &&
     anchors.every((a) => blue(a.color) && !a.href.endsWith(".") && a.text === "example.com↗") &&
