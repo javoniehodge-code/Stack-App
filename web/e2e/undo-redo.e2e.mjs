@@ -105,7 +105,8 @@ const can = async (b) => {
 const tap = async (b) => {
   if (!(await bar.count())) await page.getByRole("button", { name: "Show toolbar" }).click();
   if (b === redoBtn) {
-    await redoMore.click();
+    // The menu stays open after a Redo (to redo again): open it only when it's closed.
+    if ((await redoMore.getAttribute("aria-expanded")) !== "true") await redoMore.click();
     await page.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
   } else await b.click();
 };
