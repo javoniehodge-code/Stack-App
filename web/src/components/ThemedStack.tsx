@@ -128,26 +128,9 @@ export function ThemedStack({
                         : {}
                       : pickProps?.(ln))}
                   >
-                    {select && ln.id ? (
-                      <button type="button" role="checkbox" aria-checked={select.selected.has(ln.id)} aria-label={ln.head} className={t.pmCheck}>
-                        {select.selected.has(ln.id) && (
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <path d="M5 12.5l4.5 4.5L19 7.5" />
-                          </svg>
-                        )}
-                      </button>
-                    ) : marked?.(ln) ? (
-                      // In your bucket list (Dec 9): a check in the Stack's colour in place of the number or bullet.
-                      <span className={t.pmNumSlot}>
-                        <span className={t.pmBucketCheck} role="img" aria-label="In your bucket list" title="In your bucket list">
-                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <path d="M5 12.5l4.5 4.5L19 7.5" />
-                          </svg>
-                        </span>
-                      </span>
-                    ) : (
-                      <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
-                    )}
+                    {/* The number or bullet always stays (owner, Dec 13: dates will take its place); the bucket marks
+                        are on the right. */}
+                    <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
                     <div className={t.pmLineBody}>
                       {ln.head && (
                         <div className={ln.format === "text" ? t.pmPara : t.pmHead}>
@@ -170,6 +153,22 @@ export function ThemedStack({
                         </div>
                       )}
                     </div>
+                    {select && ln.id ? (
+                      <button type="button" role="checkbox" aria-checked={select.selected.has(ln.id)} aria-label={ln.head} className={t.pmCheck}>
+                        {select.selected.has(ln.id) && (
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
+                        )}
+                      </button>
+                    ) : marked?.(ln) ? (
+                      // In your bucket list (Dec 9; on the right since Dec 13): a check in the Stack's colour.
+                      <span className={t.pmBucketCheck} role="img" aria-label="In your bucket list" title="In your bucket list">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               );

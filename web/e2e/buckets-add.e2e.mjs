@@ -300,15 +300,17 @@ ap5.marks = await marks(pageO);
 ap5.db = items();
 check("AP-5. Remove from bucket list removes it (\"Removed from your bucket list\") and its 🪣 goes", ap5.toast && JSON.stringify(ap5.marks) === '["Hanky Panky"]' && ap5.db === "Hanky Panky@Tokyo eats", JSON.stringify(ap5));
 
-// ── BC-1 to BC-5 (Dec 9): a pick in your bucket list shows a check in the Stack's colour in place of its number. ──
-// What each row shows in the number's place: its number, "•", or "✓" (the check), and whether a 🪣 is anywhere.
+// ── BC-1 to BC-5 (Dec 9): a pick in your bucket list shows a check in the Stack's colour; since Dec 13 (BM-1) on the
+//    right of the pick, its number staying. ──
+// What each row shows: its number or "•", then "✓" when the check is on its right (e.g. "04✓").
 const slots = (pg) =>
   pg.locator("div[data-holdable]").evaluateAll((els) =>
     els.map((el) => {
       const check = el.querySelector("[role=img][aria-label='In your bucket list']");
       const first = el.firstElementChild;
       const num = first?.textContent.trim();
-      return { head: el.innerText.split("\n").find((t) => t && !/^\d+$/.test(t)), slot: check ? "✓" : num || (first?.querySelector("span") ? "•" : "") };
+      const mark = num || (first?.querySelector("span") ? "•" : "");
+      return { head: el.innerText.split("\n").find((t) => t && !/^\d+$/.test(t)), slot: mark + (check ? "✓" : ""), checkRight: !check || check.getBoundingClientRect().left > el.querySelector("[class*=pmLineBody]").getBoundingClientRect().right - 1 };
     }),
   );
 const checkStyle = (pg) =>
@@ -326,11 +328,17 @@ const checkStyle = (pg) =>
 const bc = {};
 await pageO.evaluate(() => (window.__noReload = true));
 bc.rows = await slots(pageO);
+// BM-1 at 320 wide too: the check stays past the text.
+const vp = pageO.viewportSize();
+await pageO.setViewportSize({ width: 320, height: vp.height });
+await pageO.waitForTimeout(300);
+bc.narrow = (await slots(pageO)).every((r) => r.checkRight);
+await pageO.setViewportSize(vp);
 bc.bucketEmoji = await pageO.locator("div[data-holdable]").evaluateAll((els) => els.some((el) => el.textContent.includes("🪣")));
 bc.style = await checkStyle(pageO);
 check(
-  "BC-1. Hanky Panky (in your bucket) shows the check in place of 04; its neighbours keep 03 and 05 and numbering doesn't shift; no 🪣",
-  JSON.stringify(bc.rows.map((r) => r.slot)) === '["01","02","03","✓","05","06"]' && bc.rows[3].head === "Hanky Panky" && !bc.bucketEmoji &&
+  "BC-1 (BM-1). Hanky Panky (in your bucket) keeps 04 and shows the check on its right, past its text; numbering doesn't shift; no 🪣",
+  JSON.stringify(bc.rows.map((r) => r.slot)) === '["01","02","03","04✓","05","06"]' && bc.rows[3].head === "Hanky Panky" && bc.rows.every((r) => r.checkRight) && bc.narrow && !bc.bucketEmoji &&
     bc.style.w === 20 && bc.style.h === 20 && ["1px", "1.5px"].includes(bc.style.border.split(" ")[0]) /* 1.5 px; Chrome draws it as 1 px at 1× */ && bc.style.title === "In your bucket list",
   JSON.stringify(bc),
 );
@@ -347,22 +355,34 @@ await pageO.waitForTimeout(700);
 bc.afterRemove = (await slots(pageO)).map((r) => r.slot);
 bc.sameLoad = await pageO.evaluate(() => window.__noReload === true);
 check(
-  "BC-2. Adding Baltra Bar shows the check in place of 03 at once; removing it brings 03 back, on the same page (no reload)",
-  JSON.stringify(bc.afterAdd) === '["01","02","✓","✓","05","06"]' && JSON.stringify(bc.afterRemove) === '["01","02","03","✓","05","06"]' && bc.sameLoad,
+  "BC-2. Adding Baltra Bar shows its check at once (03 stays); removing it takes the check away, on the same page (no reload)",
+  JSON.stringify(bc.afterAdd) === '["01","02","03✓","04✓","05","06"]' && JSON.stringify(bc.afterRemove) === '["01","02","03","04✓","05","06"]' && bc.sameLoad,
   JSON.stringify({ afterAdd: bc.afterAdd, afterRemove: bc.afterRemove, sameLoad: bc.sameLoad }),
 );
 // BC-4: select mode shows selection circles, not checks.
 await hold(pageO, pickRow(pageO, "Hanky Panky"));
 await pageO.getByRole("dialog", { name: "Hanky Panky" }).getByRole("button", { name: /Select more picks/ }).click();
 await pageO.waitForTimeout(500);
-bc.select = { checks: await pageO.locator("[role=img][aria-label='In your bucket list']").count(), boxes: await pageO.getByRole("checkbox").count() };
+bc.select = {
+  checks: await pageO.locator("[role=img][aria-label='In your bucket list']").count(),
+  boxes: await pageO.getByRole("checkbox").count(),
+  // BM-2: each row keeps its number on the left and has its box on the right, past its text.
+  rows: await pageO.locator("div[data-selecting]").evaluateAll((els) =>
+    els.map((el) => {
+      const box = el.querySelector("[role=checkbox]").getBoundingClientRect();
+      const body = el.querySelector("[class*=pmLineBody]").getBoundingClientRect();
+      return { num: el.firstElementChild.textContent.trim(), right: box.left >= body.right - 1 && box.right <= el.getBoundingClientRect().right + 1 };
+    }),
+  ),
+};
 await shot(pageO, "bc-4-select");
 await pageO.goBack();
 await pageO.waitForTimeout(500);
 bc.selectEnded = { boxes: await pageO.getByRole("checkbox").count(), checks: await pageO.locator("[role=img][aria-label='In your bucket list']").count() };
 check(
-  "BC-4. In select mode every pick has its selection circle and no check shows; leaving it, the check is back",
-  bc.select.checks === 0 && bc.select.boxes === 6 && bc.selectEnded.boxes === 0 && bc.selectEnded.checks === 1,
+  "BC-4 (BM-2). In select mode every pick keeps its number and has its selection circle on the right, and no check shows; leaving it, the check is back",
+  bc.select.checks === 0 && bc.select.boxes === 6 && bc.select.rows.map((x) => x.num).join() === "01,02,03,04,05,06" && bc.select.rows.every((x) => x.right) &&
+    bc.selectEnded.boxes === 0 && bc.selectEnded.checks === 1,
   JSON.stringify({ select: bc.select, ended: bc.selectEnded }),
 );
 // BC-5: the screen reader's name for the check; BC-3: the circle takes each Stack's colour (pink, yellow), and replaces a bullet.
@@ -386,9 +406,9 @@ for (const [name, color, emoji, style, fmt] of [["pink", "oklch(85% 0.1 340)", "
 }
 const sameColour = (c) => c.bg === c.theme && c.bg !== "rgba(0, 0, 0, 0)";
 check(
-  "BC-3. The check is the Stack's colour (pink on a pink Stack, yellow on a yellow one) and replaces a bullet too; BC-5: it reads \"In your bucket list\"",
+  "BC-3. The check is the Stack's colour (pink on a pink Stack, yellow on a yellow one); a bulleted pick keeps its bullet too (BM-3); BC-5: it reads \"In your bucket list\"",
   bc.a11y === 1 && sameColour(bc.colours.pink) && sameColour(bc.colours.yellow) && bc.colours.pink.bg !== bc.colours.yellow.bg &&
-    JSON.stringify(bc.colours.pink.slots) === '["01","✓"]' && JSON.stringify(bc.colours.yellow.slots) === '["•","✓"]',
+    JSON.stringify(bc.colours.pink.slots) === '["01","02✓"]' && JSON.stringify(bc.colours.yellow.slots) === '["•","•✓"]',
   JSON.stringify({ a11y: bc.a11y, colours: bc.colours }),
 );
 // Those two picks leave Tokyo eats again, so the checks below see only this Stack's items.
@@ -453,7 +473,7 @@ check(
 );
 check(
   "SC-3. Unticking Hanky Panky and ticking Baltra Bar: \"Add 1 to bucket list\" opens the chooser; adding says \"1 pick added to 🌮 Mexico City trip · 1 removed\" and only Baltra Bar is in",
-  /Add 1 to bucket list$/.test(sc.mixed.button) && sc.mixedToast && JSON.stringify(sc.afterMixed.slots) === '["01","02","✓","04","05","06"]' && sc.afterMixed.db === "Baltra Bar@Mexico City trip",
+  /Add 1 to bucket list$/.test(sc.mixed.button) && sc.mixedToast && JSON.stringify(sc.afterMixed.slots) === '["01","02","03✓","04","05","06"]' && sc.afterMixed.db === "Baltra Bar@Mexico City trip",
   JSON.stringify({ mixed: sc.mixed, toast: sc.mixedToast, after: sc.afterMixed }),
 );
 // SC-4: a mixed edit whose add succeeds and whose removal fails: the toast says so, select mode stays with only the
@@ -506,7 +526,7 @@ check(
   "SC-4. Unticking Baltra Bar and adding Departamento when the removal fails: \"1 pick added to 🌮 Mexico City trip · Couldn't remove 1. Try again.\" (never \"1 removed\"); select mode stays with Departamento ticked, Baltra Bar unticked and \"Remove 1 from bucket list\"; trying again removes Baltra Bar and adds nothing twice",
   sc.failToast && sc.wrongToast === 0 && sc.afterFail.selecting === 6 && sc.afterFail.dep === "true" && sc.afterFail.baltra === "false" && /Remove 1 from bucket list$/.test(sc.afterFail.button) &&
     sc.afterFail.db === "Baltra Bar@Mexico City trip,Departamento@Mexico City trip" && sc.retryToast && sc.afterRetry.db === "Departamento@Mexico City trip" &&
-    sc.afterRetry.depItems === "1" && sc.addCalls === 1 && sc.removeCalls === 2 && JSON.stringify(sc.afterRetry.slots) === '["01","✓","03","04","05","06"]',
+    sc.afterRetry.depItems === "1" && sc.addCalls === 1 && sc.removeCalls === 2 && JSON.stringify(sc.afterRetry.slots) === '["01","02✓","03","04","05","06"]',
   JSON.stringify({ failToast: sc.failToast, wrongToast: sc.wrongToast, afterFail: sc.afterFail, retryToast: sc.retryToast, afterRetry: sc.afterRetry, addCalls: sc.addCalls, removeCalls: sc.removeCalls }),
 );
 

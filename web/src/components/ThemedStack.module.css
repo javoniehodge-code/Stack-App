@@ -427,16 +427,14 @@
 /* Buckets on the Stack page (Phase 4, PR 3; handoff screens 09, 11). */
 /* A pick you've added: a small 🪣 under its number. */
 /* The mark hangs under the number without making the row taller (no jump when a pick is added). */
-.pmNumSlot {
-  flex-shrink: 0;
-  width: 20px;
-  height: 22px;
-}
-/* A pick in your bucket list (Dec 9): the Stack's colour, an ink ring and ink ✓, lined up with the number's line. */
+/* A pick in your bucket list (Dec 9): the Stack's colour, an ink ring and ink ✓. On the right of the pick since Dec 13
+   (the number stays), level with the heading's first line. */
 .pmBucketCheck {
+  flex-shrink: 0;
+  align-self: flex-start;
   width: 20px;
   height: 20px;
-  margin: 1px 0 0 -1px;
+  margin-top: 2px;
   box-sizing: border-box;
   border-radius: 50%;
   background: var(--frame);
@@ -455,7 +453,7 @@
 .pmLine[data-holdable] a {
   -webkit-touch-callout: none;
 }
-/* Select mode: a round checkbox instead of the number; a ticked pick is tinted pink. */
+/* Select mode: a round checkbox on the right (the number stays, Dec 13); a ticked pick is tinted pink. */
 .pmLine[data-selecting] {
   cursor: pointer;
   -webkit-user-select: none;
@@ -470,6 +468,7 @@
 }
 .pmCheck {
   flex-shrink: 0;
+  align-self: flex-start;
   width: 22px;
   height: 22px;
   margin-top: 1px;
