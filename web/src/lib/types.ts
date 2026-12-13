@@ -31,6 +31,8 @@ export type Line = {
   textLinks?: TextLink[];
   /** When it happens (docs/party-mode-build-plan.md › 10g): local wall time, no time zone; no start is all day. */
   when?: When | null;
+  /** @mentions in its heading and subheading (20261220000000_stack_mentions). */
+  mentions?: Mention[];
 };
 /** One of a pick's links: its web address and the optional name its button shows. */
 export type PickLink = { url: string; name?: string };
@@ -42,6 +44,11 @@ export type PickLink = { url: string; name?: string };
  */
 export type TextLink = { in: "text" | "note"; at: number; url: string; words?: string; name?: string };
 export type Section = { label: string | null; lines: Line[] };
+/** Where a mention is: a pick's heading (`text`) or subheading (`note`), or the Stack's description. */
+export type MentionField = "text" | "note" | "description";
+/** An @mention (migration 20261220000000_stack_mentions; lib/mentions.ts): where its "@" is (UTF-16 units), the
+ *  account it names, and the username as written. */
+export type Mention = { in: MentionField; at: number; id: string; handle: string };
 
 export type Author = {
   id: string;
@@ -72,6 +79,8 @@ export type StackRow = {
   title: string;
   /** Missing until the stack_description migration has run. */
   description?: string;
+  /** @mentions in the description; missing before the stack_mentions migration. */
+  description_mentions?: Mention[];
   sections: Section[];
   style: "numbered" | "bulleted";
   status: "draft" | "published";
@@ -156,6 +165,7 @@ export type DraftLine = {
   links?: PickLink[];
   textLinks?: TextLink[];
   when?: When | null;
+  mentions?: Mention[];
   legacyUrls?: string[];
   /** An id the server page gave a line saved before picks had ids (withPickIds); it becomes the pick's id when the
    *  editor converts the line, so the server's HTML and the browser agree on it. Not saved. */
@@ -167,6 +177,8 @@ export type Draft = {
   id: string | null;
   title: string;
   description: string;
+  /** @mentions in the description. */
+  descriptionMentions?: Mention[];
   sections: DraftSection[];
   tags: string[];
   style: "numbered" | "bulleted";
@@ -186,7 +198,7 @@ export type EditTarget = {
   visibility: Visibility;
   /** When the stack last changed as the edit began (kept on its edits draft). */
   baseVersion: string | null;
-  live: Pick<Draft, "title" | "description" | "sections">;
+  live: Pick<Draft, "title" | "description" | "sections" | "descriptionMentions">;
   /** Its readable name, for its address /{username}/{slug}. */
   slug?: string | null;
 };

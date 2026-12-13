@@ -5,28 +5,26 @@ import { createClient } from "@/lib/supabase/client";
 import s from "./Mentions.module.css";
 import Avatar from "@/components/Avatar";
 
-type Person = { handle: string; name: string; photo?: string | null };
+export type Person = { id: string; handle: string; name: string; photo?: string | null };
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
 // The "@partial" being typed just before the caret.
 const PARTIAL = /(^|[^a-zA-Z0-9._])@([a-zA-Z0-9._]{1,30})$/;
 
 /**
- * @mention autocomplete for a text field. Call `track` from the field's
- * onChange, spread `onKeyDown`, and render <MentionList> next to the field.
+ * Up to 5 people whose username or name starts with `q` (null or "": none), for @mention suggestions, and which one is
+ * highlighted. Shared by comments and the Stack editor (lib/mentions.ts). Blocked accounts never come back: row-level
+ * security hides them.
  */
-export function useMentions(value: string, setValue: (v: string) => void) {
-  const [query, setQuery] = useState<{ q: string; end: number; el: Field } | null>(null);
+export function useMentionSearch(q: string | null) {
   const [results, setResults] = useState<{ q: string; people: Person[] }>({ q: "", people: [] });
   const [active, setActive] = useState(0);
-
   useEffect(() => {
-    if (!query) return;
-    const q = query.q;
+    if (!q) return;
     const t = setTimeout(async () => {
       const { data } = await createClient()
         .from("profiles")
-        .select("handle,name,photo")
+        .select("id,handle,name,photo")
         .or(`handle.ilike."${q}*",name.ilike."${q}*"`)
         .order("handle")
         .limit(5);
@@ -34,9 +32,25 @@ export function useMentions(value: string, setValue: (v: string) => void) {
       setActive(0);
     }, 150);
     return () => clearTimeout(t);
-  }, [query]);
+  }, [q]);
+  const people = q && results.q === q ? results.people : [];
+  /** Arrow keys move the highlight; returns true when it handled the key. */
+  function arrows(e: React.KeyboardEvent) {
+    if (!people.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return false;
+    e.preventDefault();
+    setActive((i) => (i + (e.key === "ArrowDown" ? 1 : people.length - 1)) % people.length);
+    return true;
+  }
+  return { people, active: Math.min(active, Math.max(0, people.length - 1)), arrows };
+}
 
-  const people = query && results.q === query.q ? results.people : [];
+/**
+ * @mention autocomplete for a text field. Call `track` from the field's
+ * onChange, spread `onKeyDown`, and render <MentionList> next to the field.
+ */
+export function useMentions(value: string, setValue: (v: string) => void) {
+  const [query, setQuery] = useState<{ q: string; end: number; el: Field } | null>(null);
+  const { people, active, arrows } = useMentionSearch(query?.q ?? null);
 
   function track(el: Field) {
     const end = el.selectionStart ?? el.value.length;
@@ -61,11 +75,7 @@ export function useMentions(value: string, setValue: (v: string) => void) {
   /** Arrow keys, Enter/Tab and Escape while suggestions are open. Returns true when it handled the key. */
   function onKeyDown(e: React.KeyboardEvent) {
     if (!people.length) return false;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      setActive((i) => (i + (e.key === "ArrowDown" ? 1 : people.length - 1)) % people.length);
-      return true;
-    }
+    if (arrows(e)) return true;
     if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
       choose(people[active]);
@@ -83,10 +93,10 @@ export function useMentions(value: string, setValue: (v: string) => void) {
 }
 
 /** Suggestions shown above the field while typing an @mention. */
-export function MentionList({ people, active, choose }: { people: Person[]; active: number; choose: (p: Person) => void }) {
+export function MentionList({ people, active, choose, note }: { people: Person[]; active: number; choose: (p: Person) => void; note?: string }) {
   if (!people.length) return null;
   return (
-    <div className={s.list} role="listbox" aria-label="Mention someone">
+    <div className={s.list} role="listbox" aria-label="Mention someone" data-mention-list>
       {people.map((p, i) => (
         <button
           key={p.handle}
@@ -107,6 +117,7 @@ export function MentionList({ people, active, choose }: { people: Person[]; acti
           </span>
         </button>
       ))}
+      {note && <div className={s.note}>{note}</div>}
     </div>
   );
 }

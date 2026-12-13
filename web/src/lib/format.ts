@@ -1,6 +1,7 @@
 import { cleanWhen, dateMarks, dateRange, type DateMark, type When } from "./dates";
 import { isWebAddress, urlEnd } from "./linkEdits";
-import type { Line, LineFormat, Stack, TextLink } from "./types";
+import { mentionFits, readMentions } from "./mentions";
+import type { Line, LineFormat, Mention, Stack, TextLink } from "./types";
 
 export function fmtCount(n: number) {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(".0", "") + "M";
@@ -62,7 +63,7 @@ export type FlatLine = {
 
 /** A run of a heading or subheading: plain, bold, or linked (`href`). */
 /** A piece of a heading or subheading: words, words with a link on them, or (`inline`) a link in the text on its name or domain. */
-export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean };
+export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean; mention?: { id: string; handle: string } };
 
 /**
  * A heading's or subheading's text with its links (docs/party-mode-build-plan.md › 10d). A link on words sits on them
@@ -81,9 +82,9 @@ export function placeAt(text: string, at: number): number {
   return before >= 0xd800 && before <= 0xdbff ? at + 1 : at;
 }
 
-export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[]): TextPart[] {
+export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[], mentions: Mention[] = []): TextPart[] {
   const ok = links.filter((l) => /^https?:\/\//i.test(l.url));
-  const placed: { from: number; to: number; href: string }[] = [];
+  const placed: { from: number; to: number; href: string; mention?: { id: string; handle: string } }[] = [];
   for (const l of ok) {
     if (!l.words) continue;
     const words = l.words;
@@ -91,6 +92,12 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
     // Another place for the same words when this one is taken (two links on the same words).
     while (from >= 0 && placed.some((p) => from < p.to && from + words.length > p.from)) from = text.indexOf(words, from + 1);
     if (from >= 0) placed.push({ from, to: from + words.length, href: l.url });
+  }
+  // @mentions (20261220000000_stack_mentions) that are still whole, outside linked words.
+  for (const m of mentions) {
+    const to = m.at + 1 + m.handle.length;
+    if (!mentionFits(text, m) || placed.some((p) => m.at < p.to && to > p.from)) continue;
+    placed.push({ from: m.at, to, href: "", mention: { id: m.id, handle: m.handle } });
   }
   const inText = ok
     .filter((l) => !l.words)
@@ -116,7 +123,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
     const next = cuts[c + 1];
     if (next === undefined || next === at) continue;
     const link = placed.find((p) => p.from === at);
-    push(link ? { text: text.slice(at, link.to), href: link.href } : { text: text.slice(at, next) });
+    push(link?.mention ? { text: text.slice(at, link.to), mention: link.mention } : link ? { text: text.slice(at, link.to), href: link.href } : { text: text.slice(at, next) });
   }
   return out;
 }
@@ -129,10 +136,10 @@ const TYPED_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
  * in the text where it is, on its domain (owner, Dec 13: the address stays in the words, so it never disappears while
  * typing). "www.goog" isn't finished; "www.google.com" is.
  */
-export function pickParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[]): TextPart[] {
+export function pickParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[], mentions: Mention[] = []): TextPart[] {
   const out: TextPart[] = [];
-  for (const p of linkedParts(text, links)) {
-    if (p.href) {
+  for (const p of linkedParts(text, links, mentions)) {
+    if (p.href || p.mention) {
       out.push(p);
       continue;
     }
@@ -286,10 +293,10 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
           linkLabel: links[0] ? links[0].name?.trim() || linkDomain(links[0].url) : "",
           head: ln.text,
           note: ln.note?.trim() ?? "",
-          headParts: pickParts(ln.text, textLinksIn(ln.textLinks, "text")),
+          headParts: pickParts(ln.text, textLinksIn(ln.textLinks, "text"), readMentions(ln.mentions, "text")),
           // The pick's links sit in line with the text, at the end of the subheading, each on its name or domain
           // (owner, Dec 13: only words someone links become a link on words; a name is never the link).
-          noteParts: withLinks(pickParts(ln.note?.trim() ?? "", textLinksIn(ln.textLinks, "note")), links),
+          noteParts: withLinks(pickParts(ln.note?.trim() ?? "", textLinksIn(ln.textLinks, "note"), readMentions(ln.mentions, "note")), links),
           plain: true,
           format,
           tags: Array.isArray(ln.tags) ? ln.tags.filter((t): t is string => typeof t === "string" && !!t.trim()) : [],

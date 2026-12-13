@@ -33,6 +33,7 @@ const VERB: Record<NotificationType, string> = {
   comment: "commented on",
   reply: "replied to your comment on",
   mention: "mentioned you on",
+  stack_mention: "mentioned you in",
   fork: "forked",
   save: "saved",
   follow: "started following you",
@@ -51,7 +52,7 @@ function TypeIcon({ type }: { type: NotificationType }) {
         <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
       </svg>
     );
-  if (type === "mention")
+  if (type === "mention" || type === "stack_mention")
     return (
       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" aria-hidden>
         <circle cx="12" cy="12" r="3.5" />
@@ -249,6 +250,7 @@ export default function NotificationsScreen() {
                     </span>
                     {(hasComment(n.type) || n.comment_id) &&
                       (n.comment ? <span className={s.snippet}>“{n.comment.body}”</span> : <span className={s.snippetGone}>This comment was deleted.</span>)}
+                    {n.type === "stack_mention" && <span className={s.hint}>Being mentioned doesn’t mean you endorse this Stack.</span>}
                     {n.type === "repost" && n.metadata.note && <span className={s.snippet}>“{n.metadata.note}”</span>}
                     {gone.has(n.id) && <span className={s.goneNote}>This content is no longer available.</span>}
                     <span className={s.time}>{timeAgo(n.created_at)}</span>

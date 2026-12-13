@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleanWhen } from "./dates";
 import { lineFormat } from "./format";
 import { adoptLegacyDrafts } from "./legacyDrafts";
+import { readMentions } from "./mentions";
 import type { Draft, EditTarget, Section, Visibility, TextLink } from "./types";
 
 // Drafts live in their own owner-only table (migration 20261128000000_drafts). Their content is loose JSON in the
@@ -26,6 +27,8 @@ export type DraftContent = {
   v?: number;
   title?: string;
   description?: string;
+  /** @mentions in the description (20261220000000_stack_mentions). */
+  descriptionMentions?: unknown;
   sections?: Section[];
   tags?: string[];
   style?: Draft["style"];
@@ -110,6 +113,10 @@ export function toDraftSections(sections: unknown, style: Draft["style"]): Draft
         return wl.length ? { textLinks: wl } : {};
       })(),
       ...(() => {
+        const ms = readMentions((l as { mentions?: unknown })?.mentions).filter((m) => m.in !== "description");
+        return ms.length ? { mentions: ms } : {};
+      })(),
+      ...(() => {
         const urls = asArray<unknown>((l as { legacyUrls?: unknown })?.legacyUrls).filter((u): u is string => typeof u === "string");
         return urls.length ? { legacyUrls: urls } : {};
       })(),
@@ -122,6 +129,7 @@ export function stackToDraft(
   d: {
     title: string;
     description?: string;
+    description_mentions?: unknown;
     sections: Section[];
     style: Draft["style"];
     forked_from_id: string | null;
@@ -139,6 +147,7 @@ export function stackToDraft(
     id: null,
     title: d.title,
     description: d.description ?? "",
+    descriptionMentions: readMentions(d.description_mentions, "description"),
     sections: sections.length ? sections : blankDraft().sections,
     tags,
     style: d.style,
@@ -188,6 +197,7 @@ export function recordToDraft(r: DraftRecord): Draft {
     id: r.id,
     title: asString(c.title),
     description: asString(c.description),
+    descriptionMentions: readMentions(c.descriptionMentions, "description"),
     sections: sections.length ? sections : blankDraft().sections,
     tags: asArray<unknown>(c.tags).filter((t): t is string => typeof t === "string"),
     style,
@@ -290,7 +300,7 @@ export async function fetchEditTarget(sb: SupabaseClient, viewerId: string, id: 
       // The version this edit begins from: edited_at moves on any change to the content, settings or privacy (V8);
       // before that migration, updated_at.
       baseVersion: data.edited_at ?? data.updated_at ?? null,
-      live: { title: live.title, description: live.description, sections: live.sections },
+      live: { title: live.title, description: live.description, descriptionMentions: live.descriptionMentions, sections: live.sections },
       slug: data.slug ?? null,
     },
     live,

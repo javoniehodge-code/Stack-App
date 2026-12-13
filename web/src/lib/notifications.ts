@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { profilePath } from "./links";
 
-export type NotificationType = "comment" | "reply" | "mention" | "like" | "save" | "fork" | "follow" | "repost";
+/** "stack_mention": someone mentioned you in a Stack they published (20261220000000_stack_mentions). */
+export type NotificationType = "comment" | "reply" | "mention" | "stack_mention" | "like" | "save" | "fork" | "follow" | "repost";
 
-/** Filter chips; "comment" also covers replies and mentions. */
+/** Filter chips; "comment" also covers replies and mentions (in comments and in Stacks). */
 export type NotificationFilter = "comment" | "like" | "save" | "repost";
 
 export type Notification = {
@@ -40,7 +41,7 @@ const missingTable = (code?: string) => code === "42P01" || code === "PGRST205";
 export async function fetchNotifications(sb: SupabaseClient, opts: { type: NotificationFilter | null; before: Cursor | null }) {
   // Forking has been removed from the app, so older fork notifications stay hidden.
   let q = sb.from("notifications").select(SELECT).neq("type", "fork");
-  if (opts.type === "comment") q = q.in("type", ["comment", "reply", "mention"]);
+  if (opts.type === "comment") q = q.in("type", ["comment", "reply", "mention", "stack_mention"]);
   else if (opts.type) q = q.eq("type", opts.type);
   if (opts.before) {
     const at = `"${opts.before.created_at}"`;

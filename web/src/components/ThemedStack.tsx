@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { AddToCalendar, DateGutter, DateRange, TimeLine } from "./PickDates";
-import { LineMarker, LinkedText, PickHead, type ViewLine } from "@/components/StackView";
+import { DescriptionText, LineMarker, LinkedText, PickHead, type ViewLine } from "@/components/StackView";
+import type { Mention } from "@/lib/types";
 import { stackDates, TAG_ORDER, tagInfo } from "@/lib/format";
 import { useBarHide } from "@/lib/useBarHide";
 import { usePageColor } from "@/lib/usePageColor";
@@ -35,6 +36,7 @@ export function ThemedStack({
   band,
   title,
   description,
+  descriptionMentions,
   sections,
   meta,
   footer,
@@ -54,6 +56,8 @@ export function ThemedStack({
   band: React.ReactNode;
   title: string;
   description?: string;
+  /** Its @mentions (lib/mentions.ts), shown as profile links. */
+  descriptionMentions?: Mention[] | null;
   sections: ThemedSection[];
   /** The row after the last pick: "Published Nov 24 · Food & Drink · 📍 Mexico City". */
   meta: string;
@@ -104,7 +108,11 @@ export function ThemedStack({
           {band}
           <div className={t.pmBody}>
             <h1 className={t.pmTitle}>{title}</h1>
-            {description && <p className={t.pmDesc}>{description}</p>}
+            {description && (
+              <p className={t.pmDesc}>
+                <DescriptionText text={description} mentions={descriptionMentions} />
+              </p>
+            )}
             <DateRange text={dates} />
             <div style={{ height: 22 }} />
             {all.map(({ ln, label, sectionEnd }, i) => {
