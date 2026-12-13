@@ -301,8 +301,9 @@ r6.gap = await page.evaluate(() => {
   const [a, b] = document.querySelectorAll("[data-card-band] > button");
   return Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right);
 });
+r6.sizes = await page.locator("[data-card-band] > button").evaluateAll((bs) => bs.map((b) => `${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`).join("|"));
 await shot("r-6-others");
-check("R-6. Someone else's remix's page: [remix] then [＋] in the band, 8px apart", r6.othersOrder === "Remixed. See the original|Follow Cam Closed" && r6.gap === 8, JSON.stringify({ order: r6.othersOrder, gap: r6.gap }));
+check("R-6. Someone else's remix's page: [remix] then [＋] in the band, 8px apart, the same size (34px, owner Dec 13)", r6.othersOrder === "Remixed. See the original|Follow Cam Closed" && r6.gap === 8 && r6.sizes === "34x34|34x34", JSON.stringify({ order: r6.othersOrder, gap: r6.gap, sizes: r6.sizes }));
 
 // ── R-5: the feed card: the remix button on the band's right; its card doesn't open the Stack. ──
 const r5 = {};

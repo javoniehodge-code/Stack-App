@@ -310,7 +310,7 @@ Checks for PR 2 (written Dec 13, before coding):
 - R-7. Original made private → "The original is no longer available." (no Open); original deleted → no remix button.
 - R-8. Signed out, the repost button asks to sign in first (signed out, a Stack's address is its link page, whose ↻ asks); Remix itself also asks to sign in and carries on to the editor.
 - R-9. The remix editor shows no remix tag or credit line; the published remix shows the remix button.
-- Status (Dec 13, PR 2): `remix.e2e.mjs` 12/12 (R-1..R-9). Updated for the new sheet: `stack-page` 9/9 (SP-6), `explore` 35/35 (TR-4). Also passing: feed-actions 10/10, cards 22/22, stack-page-band 5/5, duplicate 12/12, picks 42/42, profile-menu 17/17, share-link-page 16/16. Stacks now read the author's `allow_remix` (so the faded Remix card never flickers). Like Duplicate, an unchanged remix can't be published ("Change something first"). Screenshots checked.
+- Status (Dec 13, PR 2): `remix.e2e.mjs` 12/12 (R-1..R-9). Updated for the new sheet: `stack-page` 9/9 (SP-6), `explore` 35/35 (TR-4). Also passing: feed-actions 10/10, cards 22/22, stack-page-band 5/5, duplicate 12/12, picks 42/42, profile-menu 17/17, share-link-page 16/16. Stacks now read the author's `allow_remix` (so the faded Remix card never flickers). Like Duplicate, an unchanged remix can't be published ("Change something first"; owner confirmed Dec 13). Owner: the Stack page's follow ＋/✓ is now 34px like the remix button (SP-2, R-6). Screenshots checked.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 

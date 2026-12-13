@@ -162,8 +162,8 @@ await pageA.waitForTimeout(600);
 const ownNone = (await pageA.locator("[data-card-band] button").count()) === 0;
 await shot(pageA, "sb-own");
 check(
-  "SP-2. On someone else's Stack a small round + (Follow Band A) sits on the band's far right; tapping it follows (saved) and shows a ✓ with no shadow (Unfollow Band A), still after a reload; tapping the ✓ unfollows and the + is back; your own Stack has none",
-  look.right <= 16 && look.size === "24x24" && look.radius === "50%" && look.shadow && /M12 4.5v15/.test(look.glyph) &&
+  "SP-2. On someone else's Stack a round + (Follow Band A; 34px like the remix button, owner Dec 13) sits on the band's far right; tapping it follows (saved) and shows a ✓ with no shadow (Unfollow Band A), still after a reload; tapping the ✓ unfollows and the + is back; your own Stack has none",
+  look.right <= 16 && look.size === "34x34" && look.radius === "50%" && look.shadow && /M12 4.5v15/.test(look.glyph) &&
     after1.label === "Unfollow Band A" && after1.shadow === "none" && /M5 12.5/.test(after1.glyph) && afterReload === "Unfollow Band A" && unfollowed && ownNone,
   JSON.stringify({ look, after1, afterReload, unfollowed, ownNone }),
 );

@@ -559,19 +559,20 @@
 }
 /* The Stack page's follow: a small round button on the band's far right (owner, Dec 12): a pink "+" to follow, a dark
    "✓" (no shadow) once you follow, which unfollows. */
+/* The same size as the remix button beside it (owner, Dec 13). */
 .bandFollow {
   position: relative;
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background: oklch(100% 0 0);
-  border: 1.5px solid oklch(22% 0.04 300);
+  border: 2px solid oklch(22% 0.04 300);
   color: oklch(55% 0.22 350);
-  box-shadow: 1.5px 1.5px 0 oklch(22% 0.04 300);
+  box-shadow: 2px 2px 0 oklch(22% 0.04 300);
   cursor: pointer;
 }
 .bandFollow[data-on] {
@@ -582,7 +583,7 @@
 .bandFollow::after {
   content: "";
   position: absolute;
-  inset: -10px;
+  inset: -5px;
 }
 /* The picks count inside the creator's pill, after the name (owner, Dec 12). */
 .bandCount {
