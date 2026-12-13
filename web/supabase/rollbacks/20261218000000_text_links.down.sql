@@ -1,5 +1,5 @@
 -- Rollback for 20261218000000_text_links.sql: public.normalize_sections goes back to 20261217000000_pick_limits.sql's
--- (word links are dropped when a stack is next written). Re-runnable.
+-- (text links are dropped when a stack is next written), and public.utf16_place goes. Re-runnable.
 
 begin;
 
@@ -132,5 +132,7 @@ begin
   end if;
 end;
 $fn$;
+
+drop function if exists public.utf16_place(text, int);
 
 commit;

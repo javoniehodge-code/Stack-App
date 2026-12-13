@@ -8,9 +8,28 @@
 -- whose words aren't in its field any more is dropped); a name at most 40 characters; a link in the text placed no
 -- further than its field's end. A pick has at most 3 links in all (its links and its text links): "an item can have at
 -- most 3 links". Nothing already saved is rewritten (no stack has text links yet).
+--
+-- Positions (`at`) count UTF-16 code units, as JavaScript strings and the editor's selection do: an emoji or another
+-- character outside the Basic Multilingual Plane counts 2. public.utf16_place puts a position on a character boundary
+-- in that count (inside such a character: just after it; past the end: the end), so "🎉 Go" (5 units) keeps a link at 5.
 -- Rollback: web/supabase/rollbacks/20261218000000_text_links.down.sql.
 
 begin;
+
+-- A position in `t` counted in UTF-16 code units (as JavaScript does), moved onto a character boundary: the first
+-- boundary at or after `at`, or the end of `t`. Under 0 is 0.
+create or replace function public.utf16_place(t text, at int) returns int
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when at <= 0 then 0 else coalesce(
+    (select min(b) from (
+       select sum(case when ascii(substr(t, i, 1)) > 65535 then 2 else 1 end) over (order by i) as b
+       from generate_series(1, char_length(t)) as i
+     ) x where b >= at),
+    (select coalesce(sum(case when ascii(substr(t, i, 1)) > 65535 then 2 else 1 end), 0)::int from generate_series(1, char_length(t)) as i))::int end
+$$;
 
 create or replace function public.normalize_sections(p jsonb, out sections jsonb, out line_count int)
 language plpgsql
@@ -115,7 +134,8 @@ begin
             raise exception 'links must be http(s) URLs' using errcode = '22023';
           end if;
           wt := case when wf = 'text' then txt else coalesce(nte, '') end;
-          wa := case when (wx ->> 'at') ~ '^[0-9]{1,6}$' then (wx ->> 'at')::int else 0 end;
+          -- Positions in UTF-16 code units, on a character boundary within the field (see public.utf16_place).
+          wa := public.utf16_place(wt, case when (wx ->> 'at') ~ '^[0-9]{1,6}$' then (wx ->> 'at')::int else 0 end);
           if wx ? 'words' then
             ww := public.one_line(wx ->> 'words');
             if ww = '' or char_length(ww) > 80 then
@@ -128,7 +148,7 @@ begin
             if char_length(ww) > 40 then
               raise exception 'link names are limited to 40 characters' using errcode = '22023';
             end if;
-            wls := wls || jsonb_build_array(jsonb_build_object('in', wf, 'at', least(wa, char_length(wt)), 'url', wu)
+            wls := wls || jsonb_build_array(jsonb_build_object('in', wf, 'at', wa, 'url', wu)
               || case when ww is null then '{}'::jsonb else jsonb_build_object('name', ww) end);
           end if;
         end loop;

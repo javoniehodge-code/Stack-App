@@ -78,6 +78,34 @@ begin
   end if;
 end $$;
 
+-- 6. Positions count UTF-16 code units, as JavaScript does (an emoji counts 2): a link after "🎉 Go" stays at 5 (the
+--    end), not 4 (between G and o). With several emoji, a position after "Party" stays, one inside 🥳 goes just after it,
+--    one past the end goes to the end, and a link on words after emoji keeps its place.
+do $$
+declare got jsonb;
+begin
+  got := pg_temp.norm(pg_temp.one(jsonb_build_object('text', '🎉 Go', 'note', '🎉🎉 Party 🥳 time', 'format', 'num',
+    'textLinks', jsonb_build_array(
+      jsonb_build_object('in', 'text', 'at', 5, 'url', 'https://a.com'),
+      jsonb_build_object('in', 'note', 'at', 10, 'url', 'https://b.com')))));
+  if got -> 0 -> 'lines' -> 0 -> 'textLinks' is distinct from
+       '[{"in":"text","at":5,"url":"https://a.com"},{"in":"note","at":10,"url":"https://b.com"}]'::jsonb then
+    raise exception 'FAIL 6: a link after emoji moved: %', got;
+  end if;
+  got := pg_temp.norm(pg_temp.one(jsonb_build_object('text', 'Go 🎉', 'note', '🎉🎉 Party 🥳 time', 'format', 'num',
+    'textLinks', jsonb_build_array(
+      jsonb_build_object('in', 'note', 'at', 12, 'url', 'https://c.com'),
+      jsonb_build_object('in', 'text', 'at', 99, 'url', 'https://d.com'),
+      pg_temp.wl('note', 14, 'time', 'https://e.com')))));
+  if got -> 0 -> 'lines' -> 0 -> 'textLinks' is distinct from
+       '[{"in":"note","at":13,"url":"https://c.com"},{"in":"text","at":5,"url":"https://d.com"},{"in":"note","at":14,"words":"time","url":"https://e.com"}]'::jsonb then
+    raise exception 'FAIL 6: positions around emoji were not kept on character boundaries: %', got;
+  end if;
+  if public.utf16_place('🎉 Go', 1) <> 2 or public.utf16_place('🎉 Go', 99) <> 5 or public.utf16_place('', 3) <> 0 then
+    raise exception 'FAIL 6: utf16_place';
+  end if;
+end $$;
+
 -- 4. A pick without text links is as before (no textLinks key).
 do $$
 declare got jsonb;

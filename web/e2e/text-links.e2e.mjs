@@ -271,6 +271,49 @@ check(
   JSON.stringify({ pv: pv[0], icon, kept }),
 );
 
+// WL-7: positions count as JavaScript counts them (UTF-16; an emoji is 2), in the editor's draft, through publishing
+// (the database's normalising) and after a reload: a link after "🎉 Go" stays after it, and links among several emoji
+// stay where they were put.
+const did7 = uuid();
+const emojiLines = [
+  { id: uuid(), text: "🎉 Go", link: null, format: "num", textLinks: [{ in: "text", at: 5, url: "https://prrunclub.com/go" }] },
+  { id: uuid(), text: "Party night", note: "🎉🎉 Party 🥳 time", link: null, format: "num", textLinks: [{ in: "note", at: 10, url: "https://prrunclub.com/party" }, { in: "note", at: 14, words: "time", url: "https://prrunclub.com/time" }] },
+];
+psql(
+  `insert into public.drafts (id, owner_id, content, step) values ('${did7}', '${uidA}', '${JSON.stringify({ v: 2, title: `Emoji ${RUN}`, description: "", sections: [{ label: "", lines: emojiLines }] }).replace(/'/g, "''")}', 'review')`,
+  false,
+);
+await pageA.goto(APP + `/drafts/${did7}`);
+await pageA.locator("[data-preview-card]").waitFor({ timeout: 15000 });
+const pv7 = await picksOf(pageA, "[data-preview-card]");
+const catTab = pageA.locator("[data-fz-tab=category]");
+await catTab.waitFor({ timeout: 5000 }).catch(() => {});
+if ((await catTab.count()) && (await catTab.innerText()).includes("None")) {
+  await catTab.click();
+  await pageA.locator("#fz-panel").getByRole("button", { name: "Food & Drink" }).click();
+  await pageA.keyboard.press("Escape");
+}
+const city = pageA.getByLabel("City");
+if ((await city.isVisible().catch(() => false)) && !(await city.inputValue())) await pageA.getByRole("radio", { name: "No" }).click();
+await pageA.getByRole("button", { name: "Publish", exact: true }).click();
+const live7 = await pageA.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+const pub7 = JSON.parse(sql(`select sections from public.stacks where id = '${did7}'`) || "[]").flatMap((x) => x.lines);
+await pageA.goto(APP + `/s/${did7}`);
+await pageA.getByText("Party night").waitFor({ timeout: 15000 });
+const shown7 = await picksOf(pageA, "[class*=pmCard]");
+await pageA.reload();
+await pageA.getByText("Party night").waitFor({ timeout: 15000 });
+const again7 = await picksOf(pageA, "[class*=pmCard]");
+await shot(pageA, "wl-emoji");
+const looks7 = (v) =>
+  v[0]?.head === "🎉 Go prrunclub.com↗" && v[0].headLinks[0]?.href === "https://prrunclub.com/go" &&
+  v[1]?.sub === "🎉🎉 Party prrunclub.com↗ 🥳 time↗" && v[1].subLinks.map((k) => k.href).join() === "https://prrunclub.com/party,https://prrunclub.com/time" && v[1].subLinks[1].kind === "word-link";
+check(
+  "WL-7. Positions after emoji: a link after \"🎉 Go\" stays after it, and among several emoji (\"🎉🎉 Party 🥳 time\") a link after Party and a link on time stay put: in Finalize's preview, saved as published (at 5, 10 and 14), on the Stack page and after a reload",
+  looks7(pv7) && live7 && JSON.stringify(pub7.map((l) => (l.textLinks ?? []).map((k) => k.at))) === "[[5],[10,14]]" && looks7(shown7) && looks7(again7),
+  JSON.stringify({ preview: pv7.slice(0, 2).map((p) => [p.head, p.sub]), live7, saved: pub7.map((l) => l.textLinks), shown: shown7.map((p) => [p.head, p.sub]), again: again7.map((p) => [p.head, p.sub]) }),
+);
+
 // WL-5: links are the original blue: no link and no ↗ on these pages is pink.
 const pinks = async (pg) =>
   pg.evaluate(() => {

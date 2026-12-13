@@ -65,6 +65,17 @@ export type TextPart = { text: string; bold?: boolean; href?: string; inline?: b
  * overlap. A link in the text goes in at `at` (never inside linked words), on its name or domain, a space apart from
  * the words around it.
  */
+/**
+ * A text link's position, as the database keeps it (public.utf16_place): UTF-16 code units, like JavaScript strings and
+ * the editor's selection, on a character boundary (inside an emoji: just after it), within the text.
+ */
+export function placeAt(text: string, at: number): number {
+  if (!(at > 0)) return 0;
+  if (at >= text.length) return text.length;
+  const before = text.charCodeAt(at - 1);
+  return before >= 0xd800 && before <= 0xdbff ? at + 1 : at;
+}
+
 export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[]): TextPart[] {
   const ok = links.filter((l) => /^https?:\/\//i.test(l.url));
   const placed: { from: number; to: number; href: string }[] = [];
@@ -79,7 +90,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
   const inText = ok
     .filter((l) => !l.words)
     .map((l) => {
-      let at = Math.max(0, Math.min(l.at, text.length));
+      let at = placeAt(text, l.at);
       const inside = placed.find((p) => at > p.from && at < p.to);
       if (inside) at = inside.to;
       return { at, href: l.url, label: l.name?.trim() || linkDomain(l.url) };
