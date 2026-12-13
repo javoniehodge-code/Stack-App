@@ -5,7 +5,8 @@ import type { Author, FeedItem, MyRepost, Profile, Stack, StackRow } from "./typ
 
 // `*` so newer columns (e.g. description) come through once their migration
 // runs, without breaking reads before it does.
-const STACK_COLUMNS = "*,author:profiles!author_id(id,handle,name,photo)";
+// allow_remix: whether the Repost-or-Remix sheet offers Remix (10i; the column is in production since Dec 1).
+const STACK_COLUMNS = "*,author:profiles!author_id(id,handle,name,photo,allow_remix)";
 // `*` picks up parent_id once the comment_replies migration has run.
 const COMMENTS = "comments(*,author:profiles!author_id(handle,name,photo))";
 export const STACK_SELECT = STACK_COLUMNS;
@@ -175,7 +176,7 @@ export async function fetchStackByHandle(sb: SupabaseClient, viewerId: string | 
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const { data, error } = await sb
     .from("stacks")
-    .select(`*,author:profiles!author_id!inner(id,handle,name,photo),${comments === "count" ? "comment_count:comments(count)" : COMMENTS}`)
+    .select(`*,author:profiles!author_id!inner(id,handle,name,photo,allow_remix),${comments === "count" ? "comment_count:comments(count)" : COMMENTS}`)
     .eq("author.handle", handle.toLowerCase())
     .eq("slug", slug)
     .eq("status", "published")

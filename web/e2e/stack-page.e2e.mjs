@@ -395,19 +395,19 @@ for (const where of ["top", "end"]) {
   await shareDlg.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
   r.copy = r.copy && (await shareDlg.count()) === 0;
   await page.waitForTimeout(2200);
-  // Repost: covers the screen; Repost, then Undo repost, both work.
-  const repostDlg = page.getByRole("dialog", { name: "Repost" });
+  // Repost: covers the screen; Repost, then Reposted (Repost or Remix since Dec 13, 10i), both work.
+  const repostDlg = page.getByRole("dialog", { name: "Repost or remix" });
   await dockButton("Repost").click();
   await repostDlg.waitFor();
-  r.repost = await covers("Repost");
+  r.repost = await covers("Repost or remix");
   await shot(`sp-6-repost-${where}`);
-  await repostDlg.getByRole("button", { name: "Repost", exact: true }).click();
+  await repostDlg.getByRole("button", { name: /^Repost Share it/ }).click();
   r.reposted = (await toastText()).includes("Reposted to your profile");
   await repostDlg.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
   await page.waitForTimeout(2200);
   await dockButton("Reposted").click();
   await repostDlg.waitFor();
-  await repostDlg.getByRole("button", { name: "Undo repost" }).click();
+  await repostDlg.getByRole("button", { name: /^Reposted/ }).click();
   r.undone = (await toastText()).includes("Repost removed");
   await page.waitForTimeout(2200);
   r.db = sql(`select count(*) from public.reposts where stack_id = '${otherId}'`);

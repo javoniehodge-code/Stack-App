@@ -308,7 +308,7 @@ Checks for PR 2 (written Dec 13, before coding):
 - R-5. Feed: a remixed card shows the remix button on the band's right; tapping it shows the card without opening the Stack; tapping elsewhere or Escape closes it; Open goes to the original.
 - R-6. The remix's Stack page: [remix] [＋/✓] in the band, the same card and Open.
 - R-7. Original made private → "The original is no longer available." (no Open); original deleted → no remix button.
-- R-8. Signed out, Remix → sign in, then the editor opens with the copy.
+- R-8. Signed out, the repost button asks to sign in first (signed out, a Stack's address is its link page, whose ↻ asks); Remix itself also asks to sign in and carries on to the editor.
 - R-9. The remix editor shows no remix tag or credit line; the published remix shows the remix button.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.

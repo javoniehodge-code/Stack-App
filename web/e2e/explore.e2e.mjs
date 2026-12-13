@@ -365,9 +365,9 @@ await trend.waitFor({ timeout: 10000 });
   const viewer = sql(`select id from auth.users where email = '${created[1]}'`);
   out.rows = sql(`select (select count(*) from public.likes where stack_id = '${ids[0]}' and user_id = '${viewer}') || ',' || (select count(*) from public.saves where stack_id = '${ids[0]}' and user_id = '${viewer}')`) === "1,1";
   await trend.getByRole("button", { name: "Repost", exact: true }).click();
-  out.repostSheet = await page.getByRole("dialog", { name: "Repost" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  out.repostSheet = await page.getByRole("dialog", { name: "Repost or remix" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await page.goBack();
-  await page.getByRole("dialog", { name: "Repost" }).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await page.getByRole("dialog", { name: "Repost or remix" }).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
   check("TR-4. Like and Save on a Trending card work as on the feed (Save at once, no chooser); Repost opens the repost sheet", Object.values(out).every(Boolean), JSON.stringify(out));
 }
 

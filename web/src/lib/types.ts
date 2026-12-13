@@ -49,7 +49,7 @@ export type Author = {
   name: string;
   /** Their profile photo's path in the avatars bucket (9c); missing or null shows initials. */
   photo?: string | null;
-  /** Whether others may remix this author's Stacks (P1b). Read on the Stack page only; missing means allowed. */
+  /** Whether others may remix this author's Stacks (P1b). Read with every Stack (10i); missing means allowed. */
   allow_remix?: boolean;
 };
 

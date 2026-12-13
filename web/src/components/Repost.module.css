@@ -1,141 +1,102 @@
+/* Repost or Remix (docs/party-mode-build-plan.md › 10i, Dec 13). */
 .sheet {
-  padding: 14px 20px calc(34px + var(--safe-bottom));
+  padding: 14px 18px calc(24px + var(--safe-bottom));
 }
 
-.context {
+.title {
+  font-size: 16px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  overflow-wrap: anywhere;
+}
+
+.by {
+  margin: 2px 0 14px;
   font-size: 12.5px;
   color: var(--muted-62);
+}
+
+/* An option: white, 2px ink border, radius 18, a 3px ink shadow. */
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
   margin-bottom: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.already {
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid var(--line-2);
-  font-size: 14px;
-  color: var(--text-2);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid var(--line-2);
+  padding: 12px;
+  border-radius: 18px;
+  background: oklch(100% 0 0);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
   text-align: left;
+  cursor: pointer;
+}
+.card:disabled {
+  opacity: 0.6;
+}
+/* Already reposted: pink border and tint, no shadow. */
+.cardDone {
+  border-color: oklch(55% 0.22 350);
+  background: oklch(95.5% 0.05 350);
+  box-shadow: none;
+}
+.cardDone .cardTitle {
+  color: oklch(55% 0.22 350);
+}
+/* The author doesn't allow remixes. */
+.card[data-off] {
+  opacity: 0.45;
+  cursor: default;
 }
 
-.noteOption {
-  display: block;
-  margin-top: 10px;
-}
-
-.optionHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-}
-
-.optionOn {
-  border-color: oklch(60% 0.03 60);
-  background: oklch(95.6% 0.006 80);
-}
-
-.optionIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: oklch(91.8% 0.03 60);
+.tile {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 14px;
+  border: 2px solid oklch(22% 0.04 300);
+}
+.tileRepost {
+  background: oklch(94% 0.04 95);
+}
+.tileRemix {
+  background: oklch(95.5% 0.05 350);
+}
+.tileDone {
+  background: oklch(100% 0 0);
+  border-color: oklch(55% 0.22 350);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cardTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+.help {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted-62);
+}
+.end {
   flex-shrink: 0;
 }
 
-.optionText {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.optionTitle {
-  font-size: 15px;
-  font-weight: 600;
-  color: oklch(17.5% 0.006 80);
-}
-
-.optionSub {
-  font-size: 12.5px;
-  color: var(--muted-62);
-  margin-top: 2px;
-}
-
-.note {
+.cancel {
   display: block;
   width: 100%;
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--paper);
-  border: 1px solid var(--line-2);
-  outline: none;
-  resize: none;
-  field-sizing: content;
-  min-height: 48px;
-  max-height: 200px;
-  font: inherit;
+  height: 44px;
+  margin-top: 2px;
   font-size: 14px;
-  line-height: 1.45;
-  color: var(--text);
-}
-
-.note:focus {
-  border-color: var(--accent);
-}
-
-.count {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--muted-56);
-  text-align: right;
-  margin-top: 6px;
-}
-
-.confirm,
-.undo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 48px;
-  margin-top: 14px;
-  border-radius: 12px;
-  font-size: 14.5px;
-}
-
-.confirm {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-}
-
-.undo {
-  border: 1px solid var(--handle);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.confirm:disabled,
-.undo:disabled {
-  opacity: 0.6;
+  font-weight: 800;
+  color: var(--muted-62);
 }

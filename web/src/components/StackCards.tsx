@@ -1,5 +1,6 @@
 "use client";
 
+import { RemixMark } from "./RemixMark";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -272,6 +273,7 @@ export function CardBand({
   author,
   href,
   follow,
+  remix,
   open,
 }: {
   emoji: string;
@@ -280,6 +282,8 @@ export function CardBand({
   author: { name: string; handle: string; photo?: string | null };
   href?: string;
   follow?: { following: boolean; onToggle: () => void } | null;
+  /** A remix's original (10i): the remix button, before the follow button. */
+  remix?: string | null;
   open?: Record<string, unknown>;
 }) {
   const who = (
@@ -307,6 +311,7 @@ export function CardBand({
           <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
         </span>
       </span>
+      {remix && <RemixMark originalId={remix} />}
       {follow && (
         <button
           type="button"
@@ -488,6 +493,7 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
         count={lines.length}
         author={stack.author}
         href={authorHref(stack.author)}
+        remix={stack.forked_from_id}
         open={open}
       />
       <div className={s.pmFeedBody}>
