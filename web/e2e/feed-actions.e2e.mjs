@@ -147,9 +147,10 @@ await shot("fa-feed-card");
 const bar = await fc.evaluate((a) => {
   const row = a.querySelector("[class*=barRow]");
   const group = row.querySelector("[class*=barGroup]");
+  const ic = (el) => { const c = el.cloneNode(true); c.querySelectorAll("svg[data-bar-icon]").forEach((s) => s.replaceWith({ comment: "💬", like: "♡", save: "🔖", repost: "↻" }[s.dataset.barIcon])); return c.textContent; };
   const items = [...group.children].map((el) => {
     const r = el.getBoundingClientRect();
-    return { label: el.getAttribute("aria-label"), text: el.textContent.replace(/\s+/g, " ").trim(), w: Math.round(r.width), h: Math.round(r.height), pressed: el.getAttribute("aria-pressed") };
+    return { label: el.getAttribute("aria-label"), text: ic(el).replace(/\s+/g, " ").trim(), w: Math.round(r.width), h: Math.round(r.height), pressed: el.getAttribute("aria-pressed") };
   });
   const rr = row.getBoundingClientRect();
   const show = row.querySelector("[class*=showAll]");
@@ -300,9 +301,10 @@ const pill = (pg, root) =>
   }, root);
 const pageTags = await pill(page, "[class*=pmCard]");
 const sendButtons = await page.getByRole("button", { name: "Send this pick" }).count();
-const pageBar = await page.evaluate(() =>
-  [...document.querySelector("[class*=pmBar] [class*=barGroup]").children].map((el) => ({ label: el.getAttribute("aria-label")?.replace(/, \d+$/, ""), text: el.textContent.replace(/\s+/g, " ").trim() })),
-);
+const pageBar = await page.evaluate(() => {
+  const ic = (el) => { const c = el.cloneNode(true); c.querySelectorAll("svg[data-bar-icon]").forEach((s) => s.replaceWith({ comment: "💬", like: "♡", save: "🔖", repost: "↻" }[s.dataset.barIcon])); return c.textContent; };
+  return [...document.querySelector("[class*=pmBar] [class*=barGroup]").children].map((el) => ({ label: el.getAttribute("aria-label")?.replace(/, \d+$/, ""), text: ic(el).replace(/\s+/g, " ").trim() }));
+});
 await shot("fa-stack-page");
 await page.goto(APP + "/");
 await feedCard(page, longTitle).waitFor();
@@ -319,6 +321,41 @@ check(
   "FA-5. The Stack page's bar: 💬 · ♡ · 🔖 · ↻ · Share, with counts, Share icon only (no Remix since Dec 5); no Send button on its picks (Dec 4)",
   pageBar.map((x) => x.label).join("|") === "2 comments|Like|Save|Repost|Share" && pageBar[4].text === "" && pageBar[0].text === "💬2" && pageBar[1].text === "♡" && sendButtons === 0,
   JSON.stringify({ pageBar, sendButtons }),
+);
+
+// RI-1 / RI-2 (docs/party-mode-build-plan.md › 10i, Dec 13): the bar's four icons are drawn, one stroke; on = pink.
+const iconLook = (loc) =>
+  loc.evaluate((a) => {
+    const group = a.querySelector("[class*=barGroup]");
+    return {
+      emoji: /[💬♡♥🔖↻]/u.test(group.textContent),
+      kinds: [...group.querySelectorAll("svg[data-bar-icon]")].map((x) => `${x.dataset.barIcon}${x.hasAttribute("data-on") ? "+" : ""}:${x.getAttribute("width")}`).join("|"),
+      strokes: [...new Set([...group.querySelectorAll("svg[data-bar-icon]")].map((x) => (x.querySelector("path").getAttribute("stroke-width") ?? x.getAttribute("stroke-width"))))].join(),
+      fills: Object.fromEntries([...group.querySelectorAll("svg[data-bar-icon=like], svg[data-bar-icon=save]")].map((x) => [x.dataset.barIcon, `${x.querySelector("path").getAttribute("fill")} ${x.querySelector("path").getAttribute("stroke")}`])),
+      repost: group.querySelector("svg[data-bar-icon=repost]")?.getAttribute("stroke"),
+    };
+  });
+const fcard = feedCard(page, longTitle);
+const offLook = await iconLook(fcard);
+await fcard.getByRole("button", { name: "Like", exact: true }).click();
+await fcard.getByRole("button", { name: "Save", exact: true }).click();
+await page.waitForTimeout(600);
+const onLook = await iconLook(fcard);
+await shot("ri-on");
+await fcard.getByRole("button", { name: /^Like/ }).first().click();
+await fcard.getByRole("button", { name: /^Save/ }).first().click();
+await page.waitForTimeout(600);
+const pink = "oklch(55% 0.22 350)", ink = "oklch(22% 0.04 300)", grey = "oklch(41.5% 0.035 300)";
+check(
+  "RI-1. The bar's 💬 ♡ 🔖 ↻ are drawn icons (no emoji text), one 2px stroke, 16px on the card",
+  !offLook.emoji && offLook.kinds === "comment:16|like:16|save:16|repost:15" && offLook.strokes === "2",
+  JSON.stringify(offLook),
+);
+check(
+  "RI-2. Off: white fill with a grey outline, grey arrows; liked and saved: pink fill with an ink outline",
+  offLook.fills.like === `#fff ${grey}` && offLook.fills.save === `#fff ${grey}` && offLook.repost === grey &&
+    onLook.kinds === "comment:16|like+:16|save+:16|repost:15" && onLook.fills.like === `${pink} ${ink}` && onLook.fills.save === `${pink} ${ink}`,
+  JSON.stringify({ off: offLook.fills, on: onLook }),
 );
 
 // FA-6: the band (Dec 12: one pill with the creator and "{emoji} N"; no date, no follow button).

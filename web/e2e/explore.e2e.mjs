@@ -259,6 +259,7 @@ await trend.waitFor({ timeout: 10000 });
       const els = [...b.querySelectorAll("[class*=barGroup] button"), show];
       const rs = els.map((x) => x.getBoundingClientRect());
       const range = document.createRange();
+      const ic = (el) => { const c = el.cloneNode(true); c.querySelectorAll("svg[data-bar-icon]").forEach((s) => s.replaceWith({ comment: "💬", like: "♡", save: "🔖", repost: "↻" }[s.dataset.barIcon])); return c.textContent; };
       // Every count's text inside its own button (not clipped or spilling).
       const countsInside = els.slice(0, 5).every((btn) => {
         const r = btn.getBoundingClientRect();
@@ -270,7 +271,7 @@ await trend.waitFor({ timeout: 10000 });
       });
       return {
         labels: els.slice(0, 5).map((x) => x.getAttribute("aria-label")).join("|"),
-        texts: els.slice(0, 5).map((x) => x.textContent.replace(/\s+/g, "")).join("|"),
+        texts: els.slice(0, 5).map((x) => ic(x).replace(/\s+/g, "")).join("|"),
         show: show.textContent.trim(),
         showLabel: show.getAttribute("aria-label"),
         tight: b.hasAttribute("data-tight"),

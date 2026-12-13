@@ -198,7 +198,7 @@ const barLook = (loc) =>
   loc.locator("[class*=barCompact]").evaluate((row) => {
     const r = row.getBoundingClientRect();
     const group = row.querySelector("[class*=barGroup]");
-    const icons = [...group.querySelectorAll("[class*=barEmoji], [class*=barGlyph], [class*=barSave], [class*=barRepost], svg")].map((x) => x.getBoundingClientRect());
+    const icons = [...group.querySelectorAll("svg")].map((x) => x.getBoundingClientRect());
     const show = row.querySelector("[class*=showAll]");
     return {
       h: Math.round(r.height),
@@ -206,7 +206,7 @@ const barLook = (loc) =>
       buttons: group.querySelectorAll("button").length,
       groupW: Math.round(group.getBoundingClientRect().width),
       gaps: icons.slice(1).map((x, i) => Math.round(x.left - icons[i].right)),
-      sizes: [...group.querySelectorAll("[class*=barGlyph], [class*=barEmoji]")].map((x) => getComputedStyle(x).fontSize),
+      sizes: [...group.querySelectorAll("svg[data-bar-icon]")].map((x) => `${x.getAttribute("width")}px`),
       show: show.innerText.replace(/\s+/g, " ").trim(),
       showLook: `${getComputedStyle(show).fontSize}/${getComputedStyle(show).fontWeight}`,
       showRight: Math.round(r.right - show.getBoundingClientRect().right),

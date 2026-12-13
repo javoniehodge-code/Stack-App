@@ -180,7 +180,7 @@ const sp3 = await page.evaluate(() => {
     digits: (group.innerText.match(/\d+/g) ?? []).join(" "),
     left: Math.round(gr.left - br.left),
     wide: Math.round(gr.width),
-    glyph: getComputedStyle(group.querySelector("[class*=barGlyph]")).fontSize,
+    glyph: `${group.querySelector("svg[data-bar-icon]")?.getAttribute("width")}px`,
     meta: document.querySelector("[class*=pmMeta]")?.textContent.trim(),
   };
 });

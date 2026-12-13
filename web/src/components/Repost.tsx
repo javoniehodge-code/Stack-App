@@ -10,9 +10,9 @@ import { InOverlayHost } from "./OverlayHost";
 import sheet from "./Sheet.module.css";
 import r from "./Repost.module.css";
 
-export function RepostGlyph({ size = 16, color = "var(--muted-66)", width = 2 }: { size?: number; color?: string; width?: number }) {
+export function RepostGlyph({ size = 16, color = "var(--muted-66)", width = 2, on }: { size?: number; color?: string; width?: number; on?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-bar-icon={on === undefined ? undefined : "repost"} data-on={on || undefined}>
       <path d="M17 2l4 4-4 4" />
       <path d="M3 11V9a3 3 0 0 1 3-3h15" />
       <path d="M7 22l-4-4 4-4" />

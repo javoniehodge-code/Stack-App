@@ -12,7 +12,7 @@ export type BarIconKind = "comment" | "like" | "save" | "repost";
 
 /** One of the bar's icons; `size` 16 on cards, 18 on the Stack page (repost one smaller, as its arrows are wider). */
 export function BarIcon({ kind, on = false, size = 18 }: { kind: BarIconKind; on?: boolean; size?: number }) {
-  if (kind === "repost") return <RepostGlyph size={size - 1} color={on ? BAR_PINK : BAR_GREY} width={2} />;
+  if (kind === "repost") return <RepostGlyph size={size - 1} color={on ? BAR_PINK : BAR_GREY} width={2} on={on} />;
   const fill = on ? BAR_PINK : "#fff";
   const stroke = on ? BAR_INK : BAR_GREY;
   return (

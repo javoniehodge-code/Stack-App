@@ -283,7 +283,9 @@ async function saveAll(label) {
       // The footer: a row through its middle, between the card's edges.
       const fy = 32 + cardH - 2 - 25;
       let darkInFooter = 0;
-      for (let x = 30; x < 375; x += 3) if (dark(px(x, fy))) darkInFooter++;
+      // The counts bar's icons are drawn in the bar's grey (Dec 13, 10i), so "marked" is anything well darker than the card.
+      const marked = (p) => p[0] + p[1] + p[2] < 500;
+      for (let x = 30; x < 375; x += 1) if (marked(px(x, fy))) darkInFooter++;
       // Under the card: the tagline's middle (card colour) or the theme.
       const under = px(202, 32 + cardH + 22 + 21);
       // The header band's rule, 2 px of ink under it.
