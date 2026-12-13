@@ -93,15 +93,22 @@ const shot = async (name) => SHOTS && (await page.screenshot({ path: `${SHOTS}/$
 
 const bar = page.locator("header [role=toolbar]");
 const undoBtn = bar.getByRole("button", { name: "Undo", exact: true });
-const redoBtn = bar.getByRole("button", { name: "Redo", exact: true });
+// Redo is in Undo's ⌄ menu since Dec 13 (owner): its ⌄ is marked when there's something to redo.
+const redoBtn = "redo";
+const redoMore = bar.getByRole("button", { name: "More: Redo" });
 const can = async (b) => {
   if (!(await bar.count())) await page.getByRole("button", { name: "Show toolbar" }).click();
+  if (b === redoBtn) return (await redoMore.getAttribute("data-redo")) !== null;
   return (await b.getAttribute("aria-disabled")) !== "true";
 };
-/** The toolbar's Undo / Redo, opening the toolbar from the top row first when nothing is open. */
+/** The toolbar's Undo / Redo (from Undo's menu), opening the toolbar from the top row first when nothing is open. */
 const tap = async (b) => {
   if (!(await bar.count())) await page.getByRole("button", { name: "Show toolbar" }).click();
-  await b.click();
+  if (b === redoBtn) {
+    // The menu stays open after a Redo (to redo again): open it only when it's closed.
+    if ((await redoMore.getAttribute("aria-expanded")) !== "true") await redoMore.click();
+    await page.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
+  } else await b.click();
 };
 const heading = () => page.getByRole("textbox", { name: "Item heading" });
 const sub = () => page.getByRole("textbox", { name: "Item subheading" });

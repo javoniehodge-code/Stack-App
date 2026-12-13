@@ -197,7 +197,9 @@ check(
 // LB-6: Undo removes the link (one step), Redo puts it back.
 await page.getByRole("button", { name: "Undo", exact: true }).first().click();
 const undone = await until(page, did, (ls) => !(ls[0]?.textLinks?.length) && ls[0]?.text === "PR Run Club");
-await page.getByRole("button", { name: "Redo", exact: true }).first().click();
+// Redo is in Undo's ⌄ menu (Dec 13).
+await page.getByRole("button", { name: "More: Redo" }).click();
+await page.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
 const redone = await until(page, did, (ls) => ls[0]?.textLinks?.length === 1);
 check("LB-6a. Undo takes the new link away (the words stay); Redo brings it back", undone && redone, JSON.stringify(lines(did)[0]));
 

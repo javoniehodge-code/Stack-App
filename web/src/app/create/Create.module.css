@@ -970,6 +970,16 @@
 .toolbar .toolDivider {
   margin: 10px 0;
 }
+/* Small phones (320 wide): every button and Done still fit on one row with Date added (owner, Dec 13). */
+@media (max-width: 350px) {
+  .toolbar .tool {
+    min-width: 30px;
+    padding: 0 1px;
+  }
+  .toolbar .toolDone {
+    padding: 0 6px;
+  }
+}
 
 /* Undo and Redo (owner, Dec 10): compact; solid pink with a step to take, a faded pink outline without one. */
 .toolHist {
@@ -1605,6 +1615,45 @@ button.tagChip {
 }
 .pm .tool:disabled {
   opacity: 0.35;
+}
+/* Date (10h): pink when the open pick has a date or the panel is open; the ring only while it's open. */
+.pm .toolDate[data-on] {
+  box-shadow: none;
+}
+.pm .toolDate[data-open] {
+  box-shadow: inset 0 0 0 1.5px oklch(55% 0.22 350);
+}
+/* Undo's ⌄ (owner, Dec 13): Redo lives in its menu. A dot when there's something to redo. */
+.toolHistMore {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
+  width: 18px;
+  height: 32px;
+  margin-left: -1px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: oklch(55% 0.22 350);
+}
+.toolHistMore[aria-expanded="true"] {
+  background: oklch(95.5% 0.05 350);
+}
+.histMenu {
+  position: absolute;
+  right: 64px;
+  top: calc(var(--safe-top) + 74px);
+  z-index: 12;
+  min-width: 140px;
+  padding: 5px;
+  border-radius: 16px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+}
+.histMenu [aria-disabled] {
+  opacity: 0.45;
 }
 /* Link's icon in the links' colour (blue; `--tool-link` in globals.css), so it stands out; its label stays ink. */
 .pm .toolLink svg {

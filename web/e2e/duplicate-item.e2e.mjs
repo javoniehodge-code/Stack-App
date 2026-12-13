@@ -152,7 +152,9 @@ check(
 await page.getByRole("button", { name: "Undo", exact: true }).click();
 const undone = await until(id1, (ls) => ls.length === 2);
 const u = saved(id1);
-await page.getByRole("button", { name: "Redo", exact: true }).click();
+// Redo is in Undo's ⌄ menu (Dec 13).
+await page.getByRole("button", { name: "More: Redo" }).click();
+await page.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
 const redone = await until(id1, (ls) => ls.length === 3);
 check(
   "DU-2. One Undo removes the copy and leaves the original as it was; Redo brings the copy back",

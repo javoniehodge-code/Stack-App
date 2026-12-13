@@ -1,0 +1,300 @@
+/* The editor's Date panel (docs/party-mode-build-plan.md › 10h): it drops down from the toolbar like the Tags panel.
+   Pink oklch(55% 0.22 350), pink tint oklch(95.5% 0.05 350), ink oklch(22% 0.04 300). */
+.panel {
+  position: relative;
+  border-radius: 16px;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid oklch(22% 0.04 300);
+  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  padding: 10px 12px 12px;
+  max-height: min(520px, 72vh);
+  overflow-y: auto;
+  color: oklch(22% 0.04 300);
+}
+.title {
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.quickPill {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid oklch(88% 0.02 95);
+  background: oklch(100% 0 0);
+  color: oklch(22% 0.04 300);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.quickPill[data-on] {
+  background: oklch(92% 0.17 100);
+  border-color: oklch(22% 0.04 300);
+}
+.monthHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 2px 0 4px;
+}
+.monthTitle {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.monthStep {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: oklch(22% 0.04 300);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.weekday {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: oklch(55% 0.035 300);
+  padding: 2px 0;
+}
+.day {
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: oklch(22% 0.04 300);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.day[data-out] {
+  color: oklch(70% 0.02 300);
+}
+.day[data-today] {
+  color: oklch(55% 0.22 350);
+  box-shadow: inset 0 0 0 1.5px oklch(55% 0.22 350);
+}
+.day[data-on] {
+  background: oklch(22% 0.04 300);
+  color: oklch(100% 0 0);
+  box-shadow: none;
+}
+.timeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1.5px solid oklch(91% 0.02 95);
+}
+.timeLabel {
+  font-size: 13px;
+  font-weight: 800;
+}
+.switch {
+  position: relative;
+  width: 42px;
+  height: 25px;
+  border-radius: 999px;
+  border: 0;
+  background: oklch(85% 0.02 300);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease;
+}
+.switch > span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: oklch(100% 0 0);
+  transition: transform 140ms ease;
+}
+.switch[aria-checked="true"] {
+  background: oklch(55% 0.22 350);
+}
+.switch[aria-checked="true"] > span {
+  transform: translateX(17px);
+}
+.switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.times {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.to {
+  font-size: 12px;
+  font-weight: 800;
+  color: oklch(55% 0.035 300);
+}
+/* The whole field opens the browser's time picker (§ 2.3): its picker button covers the field, invisible. */
+.timeField {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 2px solid oklch(22% 0.04 300);
+  padding: 0 32px 0 10px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+  cursor: pointer;
+  caret-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  background: oklch(100% 0 0) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23241a33%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M12%207v5l3%202%22/%3E%3C/svg%3E") no-repeat right 10px center / 16px 16px;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+.timeField:active {
+  transform: scale(0.98);
+  background-color: oklch(96% 0.03 350);
+}
+.timeField::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.timeField::-webkit-datetime-edit {
+  pointer-events: none;
+}
+.addEnd {
+  flex-shrink: 0;
+  border: 0;
+  background: none;
+  color: oklch(55% 0.22 350);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 6px 4px;
+}
+/* Removing the end time (owner, Dec 13): set well apart from the end field, so a tap on the time doesn't remove it. */
+.clearEnd {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-left: 14px;
+  border-radius: 50%;
+  border: 0;
+  background: none;
+  color: oklch(45% 0.03 300);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.remove {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  color: oklch(48% 0.16 30);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: oklch(55% 0.035 300);
+}
+.done {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  background: oklch(22% 0.04 300);
+  color: oklch(100% 0 0);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* A dated pick in the editor: a chip under its boxes (open) and a pink line under its name (closed). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin-top: 6px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  background: oklch(95.5% 0.05 350);
+  border: 1.5px solid oklch(55% 0.22 350);
+  color: oklch(55% 0.22 350);
+  font-size: 12.5px;
+  font-weight: 800;
+  max-width: 100%;
+}
+.chipLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chipX {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.closedLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: oklch(55% 0.22 350);
+  font-size: 12px;
+  font-weight: 800;
+}

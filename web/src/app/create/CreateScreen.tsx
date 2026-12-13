@@ -45,7 +45,9 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
-import { cleanWhen, type When } from "@/lib/dates";
+import { cleanWhen, whenLabel, type When } from "@/lib/dates";
+import { CalendarIcon, DatePanel } from "./DatePanel";
+import dp from "./DatePanel.module.css";
 import { dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
@@ -70,7 +72,7 @@ type Line = {
   /** Its links, kept apart from the text (docs/party-mode-build-plan.md › 10d–10e): on words, or in the text at a
    *  place. An older pick's separate links come in as links in the text at the end of its subheading. */
   textLinks: TextLink[];
-  /** When it happens (10g). Carried as it is (PR A); the editor's Date panel comes in PR B. */
+  /** When it happens (10g); set in the Date panel (10h). */
   when?: When;
 };
 type Sec = { id: string; headed: boolean; label: string; lines: Line[] };
@@ -126,7 +128,7 @@ function stepKind(a: Work, b: Work): { typing: true; key: string; empty: boolean
     return x.id === y.id && x.headed === y.headed && x.lines.length === y.lines.length &&
       x.lines.every((l, j) => {
         const m = y.lines[j];
-        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && linksKey(l) === linksKey(m);
+        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && linksKey(l) === linksKey(m) && JSON.stringify(l.when ?? null) === JSON.stringify(m.when ?? null);
       });
   });
   if (textOnly) {
@@ -770,6 +772,23 @@ export default function CreateScreen({
   }, [listMenu]);
   // The tags tray, for the pick with this id; and the "Your own" tag being typed in it.
   const [tagFor, setTagFor] = useState<string | null>(null);
+  // The Date panel (10h): which pick's is open. Opening it closes Tags and the list menu, and the other way round.
+  const [dateFor, setDateFor] = useState<string | null>(null);
+  // Undo's ⌄ menu (Redo; owner, Dec 13). It closes on a tap anywhere else, or Escape.
+  const [histMenu, setHistMenu] = useState(false);
+  useEffect(() => {
+    if (!histMenu) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest?.("[role=menu][aria-label='History'], [aria-label='More: Redo']")) setHistMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setHistMenu(false);
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [histMenu]);
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
@@ -1046,6 +1065,7 @@ export default function CreateScreen({
     setSel(snap.sel);
     if (!snap.sel) setToolsOpen(true);
     setTagFor(null);
+    setDateFor(null);
     const fid = snap.focus?.fid ?? (snap.sel ? snap.sel.id : null);
     focusId.current = fid;
     focusAt.current = snap.focus?.at ?? null;
@@ -1203,6 +1223,7 @@ export default function CreateScreen({
     else {
       setToolsOpen(false);
       setTagFor(null);
+      setDateFor(null);
       setListMenu(false);
     }
     setSel(next);
@@ -1416,12 +1437,14 @@ export default function CreateScreen({
     // The first pick under a heading: Backspace goes to that heading, caret at the end of its text (Dec 10 handoff § 5).
     if (home.headed && home.lines[0].id === l.id) {
       if (tagFor === l.id) setTagFor(null);
+    if (dateFor === l.id) setDateFor(null);
       edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) })) }));
       focusId.current = home.id;
       setSel({ kind: "sec", id: home.id });
       return;
     }
     if (tagFor === l.id) setTagFor(null);
+    if (dateFor === l.id) setDateFor(null);
     edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) })) }));
     caretAfterRemoval(prev);
   }
@@ -1430,6 +1453,7 @@ export default function CreateScreen({
    *  replaced by a fresh empty numbered pick, open. Otherwise what's left closes, the toolbar staying for Undo. */
   function trashLine(l: Line) {
     if (tagFor === l.id) setTagFor(null);
+    if (dateFor === l.id) setDateFor(null);
     const last = lineCount(work) === 1;
     const fresh = newLine("num");
     edit((w) => {
@@ -1454,6 +1478,7 @@ export default function CreateScreen({
   function duplicateLine(l: Line) {
     if (lineCount(prune(work, null)) >= MAX_ITEMS) return toast(FULL_ITEMS);
     if (tagFor === l.id) setTagFor(null);
+    if (dateFor === l.id) setDateFor(null);
     const copy: Line = {
       ...l,
       id: crypto.randomUUID(),
@@ -2022,7 +2047,25 @@ export default function CreateScreen({
   /** Opens the tags tray for a pick. */
   function openTags(lineId: string) {
     setTagPage(0);
+    setDateFor(null);
     setTagFor(lineId);
+  }
+
+  /** Opens the Date panel for a pick (10h), closing Tags and the list menu. */
+  function openDate(lineId: string) {
+    setTagFor(null);
+    setListMenu(false);
+    setHistMenu(false);
+    setDateFor(lineId);
+  }
+
+  /** A pick's date changed in the Date panel or its chip (null: removed). One Undo step each. */
+  function setWhen(lineId: string, w: When | null) {
+    mapLine(lineId, (x) => {
+      const { when: _old, ...rest } = x;
+      void _old;
+      return w ? { ...rest, when: w } : rest;
+    });
   }
 
   /**
@@ -2521,6 +2564,25 @@ export default function CreateScreen({
       ))}
     </div>
   );
+  // Undo's ⌄ menu: Redo (owner, Dec 13). Ctrl/⌘+Shift+Z and Ctrl+Y still redo.
+  const histMenuEl = histMenu && showTools && (
+    <div className={s.histMenu} role="menu" aria-label="History" onMouseDown={keep}>
+      <button
+        className={s.listItem}
+        aria-label="Redo"
+        aria-disabled={!histSize.redo || undefined}
+        title={histSize.redo ? "Redo" : "Nothing to redo"}
+        onMouseDown={keep}
+        onClick={() => histSize.redo && redo()}
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M15 14l5-5-5-5" />
+          <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+        </svg>
+        <span>Redo</span>
+      </button>
+    </div>
+  );
   // At the top, in place of Exit / Save draft, while a pick or heading is open or it's been opened (Dec 10 handoff § 1).
   const toolbar = (
     <div className={s.toolbar} onMouseDown={keep}>
@@ -2530,11 +2592,13 @@ export default function CreateScreen({
           data-on={curFormat === "section" || undefined}
           aria-disabled={fullSections || undefined}
           title={fullSections ? FULL_SECTIONS : undefined}
+          aria-label="Section"
           onMouseDown={keep}
           onClick={() => pick("section")}
         >
           {FORMATS[0][2]}
-          <span className={s.toolLabel}>Section</span>
+          {/* Short labels so Date fits (owner, Dec 13: "people will get it"). */}
+          <span className={s.toolLabel}>Sec</span>
         </button>
         {/* One button for the list type (Dec 10 handoff § 3): it shows the open pick's, and opens a menu of both. */}
         <button
@@ -2544,11 +2608,11 @@ export default function CreateScreen({
           aria-expanded={listMenu}
           aria-label={`List type: ${listShown === "bullet" ? "Bulleted" : "Numbered"}`}
           onMouseDown={keep}
-          onClick={() => setListMenu((o) => !o)}
+          onClick={() => (setDateFor(null), setHistMenu(false), setListMenu((o) => !o))}
         >
           {(listShown === "bullet" ? FORMATS[2] : FORMATS[1])[2]}
           <span className={s.toolLabel}>
-            {listShown === "bullet" ? "Bulleted" : "Numbered"}
+            List
             <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d={listMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
             </svg>
@@ -2559,7 +2623,7 @@ export default function CreateScreen({
             <path d="M8 4v16M4 8l4-4 4 4" />
             <path d="M16 20V4M12 16l4 4 4-4" />
           </svg>
-          <span className={s.toolLabel}>Reorder</span>
+          <span className={s.toolLabel}>Order</span>
         </button>
         <span className={s.toolDivider} />
         <button
@@ -2572,6 +2636,20 @@ export default function CreateScreen({
           {linkIcon(16)}
           <span className={s.toolLabel}>Link</span>
         </button>
+        {/* Date (10h): on with a pick open, like Tags; pink when the pick has a date or the panel is open. */}
+        <button
+          className={`${s.tool} ${s.toolDate}`}
+          disabled={!selLine}
+          data-on={(!!selLine && (!!selLine.when || dateFor === selLine.id)) || undefined}
+          data-open={(!!selLine && dateFor === selLine.id) || undefined}
+          aria-expanded={!!selLine && dateFor === selLine.id}
+          aria-haspopup="dialog"
+          onMouseDown={keep}
+          onClick={() => selLine && (dateFor === selLine.id ? setDateFor(null) : openDate(selLine.id))}
+        >
+          <CalendarIcon size={16} />
+          <span className={s.toolLabel}>Date</span>
+        </button>
         {selLine && (
           <button
             className={`${s.tool} ${s.toolTags}`}
@@ -2579,7 +2657,7 @@ export default function CreateScreen({
             aria-expanded={tagFor === selLine.id}
             aria-haspopup="true"
             onMouseDown={keep}
-            onClick={() => (tagFor === selLine.id ? setTagFor(null) : openTags(selLine.id))}
+            onClick={() => (tagFor === selLine.id ? setTagFor(null) : (setListMenu(false), setHistMenu(false), openTags(selLine.id)))}
           >
             <span className={s.toolEmoji} aria-hidden>
               🏷️
@@ -2609,17 +2687,18 @@ export default function CreateScreen({
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </svg>
         </button>
+        {/* Redo is under Undo's ⌄ (owner, Dec 13), to make room for Date. */}
         <button
-          className={s.toolHist}
-          aria-label="Redo"
-          aria-disabled={!histSize.redo || undefined}
-          title={histSize.redo ? "Redo" : "Nothing to redo"}
+          className={s.toolHistMore}
+          aria-label="More: Redo"
+          aria-haspopup="menu"
+          aria-expanded={histMenu}
+          data-redo={histSize.redo ? "" : undefined}
           onMouseDown={keep}
-          onClick={redo}
+          onClick={() => (setListMenu(false), setHistMenu((o) => !o))}
         >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M15 14l5-5-5-5" />
-            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d={histMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
           </svg>
         </button>
       </div>
@@ -2781,8 +2860,15 @@ export default function CreateScreen({
   ) : (
     <header className={s.header} data-tools={showTools || undefined}>
       {showTools && listMenuEl}
+      {showTools && histMenuEl}
       {/* The tags panel drops down from the toolbar, over the page (§ 8). */}
       {showTools && selLine && tagFor === selLine.id && <div className={s.tagsDrop}>{tagsPanel(selLine)}</div>}
+      {/* The Date panel drops down the same way (10h). */}
+      {showTools && selLine && dateFor === selLine.id && (
+        <div className={s.tagsDrop}>
+          <DatePanel name={oneLine(selLine.text).trim()} when={selLine.when ?? null} onChange={(w) => setWhen(selLine.id, w)} onDone={() => setDateFor(null)} />
+        </div>
+      )}
       {showTools ? toolbar : (
       <div className={s.headerRow}>
         <div>
@@ -3082,6 +3168,13 @@ export default function CreateScreen({
                                 <div className={s.head} data-empty={!l.text.trim() || undefined}>
                                   {l.text.trim() ? <LinkedText parts={pickParts(l.text, l.textLinks.filter((k) => k.in === "text"))} text={l.text} bold={false} inert /> : isEmpty(l) ? "Empty line \u2014 tap to write" : "Add a heading"}
                                 </div>
+                                {/* Its date, closed (10h): one pink line under the name. */}
+                                {l.when && (
+                                  <div className={dp.closedLine} data-date-line>
+                                    <CalendarIcon size={12} />
+                                    {whenLabel(l.when)}
+                                  </div>
+                                )}
                                 {(l.sub.trim() || l.textLinks.some((k) => k.in === "note")) && (
                                   <div className={s.subView}>
                                     <LinkedText parts={pickParts(l.sub, l.textLinks.filter((k) => k.in === "note"))} text={l.sub} bold={false} inert />
@@ -3246,6 +3339,18 @@ export default function CreateScreen({
                                   aria-label="Item subheading"
                                 />
                                 {chips("sub")}
+                                {/* A dated pick (10h): its date as a chip; tapping it opens the Date panel, ✕ removes it. */}
+                                {l.when && (
+                                  <div className={dp.chip} data-date-chip>
+                                    <button type="button" className={dp.chipLabel} onMouseDown={keep} onClick={() => openDate(l.id)}>
+                                      <CalendarIcon size={13} />
+                                      {whenLabel(l.when)}
+                                    </button>
+                                    <button type="button" className={dp.chipX} aria-label="Remove the date" onMouseDown={keep} onClick={() => setWhen(l.id, null)}>
+                                      ✕
+                                    </button>
+                                  </div>
+                                )}
                                 {l.tags.length > 0 && (
                                   // Tapping the open pick's tags opens the tag menu, keeping the caret (owner, Dec 11); only once the pick is open.
                                   <button type="button" className={s.tagRowBtn} aria-label="Edit tags" aria-expanded={tagFor === l.id} onMouseDown={keep} onClick={() => openTags(l.id)}>
