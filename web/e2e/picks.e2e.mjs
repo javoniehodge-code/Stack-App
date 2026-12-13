@@ -649,10 +649,10 @@ check(
 );
 check("16b. After a refresh (and another save) the destinations are unchanged and both show as link buttons", want16(refreshed16) && pills16 === 2, `${pills16} buttons`);
 check(
-  "16c. Published: the exact destinations, the first as the linked name and the second at the end of the subheading (Dec 13: no blue, no pills); the period is outside the link",
+  "16c. Published: the exact destinations, the first as the linked name and the second at the end of the subheading in blue (Dec 13: no pills); the period is outside the link",
   want16(pub16) &&
     anchors.map((a) => a.href).join() === `${WIKI},https://example.com/notes` &&
-    anchors.every((a) => !blue(a.color) && !a.href.endsWith(".")) &&
+    !blue(anchors[0].color) && blue(anchors[1].color) && anchors.every((a) => !a.href.endsWith(".")) &&
     anchors[0].text === "Read. Great book↗" && anchors[1].text === "example.com↗",
   JSON.stringify(anchors),
 );

@@ -1,6 +1,6 @@
 // Links in the text, published (docs/party-mode-build-plan.md › 10d, PR A; checks WL-2 to WL-5): a link on words is
-// pink, underlined, with ↗, in place; a linked name is ink with a pink underline and ↗; an older second link sits at
-// the end of the subheading; an older line's typed address sits in place; no link pills; nothing blue.
+// blue, underlined, with ↗, in place; a linked name is ink with a blue underline and ↗; an older second link sits at
+// the end of the subheading; an older line's typed address sits in place; no link pills; no pink links (owner, Dec 13).
 //
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (wl.<run>.*@stack.test) and their drafts and Stacks, and
@@ -125,7 +125,7 @@ const picksOf = (pg, root) =>
       return [...cv.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     };
     const near = (a, b) => px(a).every((v, i) => Math.abs(v - px(b)[i]) <= 3);
-    const pink = "oklch(55% 0.22 350)";
+    const blue = "oklch(42% 0.17 255)";
     const scope = document.querySelector(root);
     const rows = [...scope.querySelectorAll("[class*=pmLineBody], [class*=__mBody]")];
     return rows.map((r) => {
@@ -140,7 +140,8 @@ const picksOf = (pg, root) =>
                 href: a.getAttribute("href"),
                 kind: a.className,
                 arrow: !!a.querySelector("[class*=arrow]") && a.textContent.trim().endsWith("↗"),
-                pink: near(cs.color, pink),
+                blue: near(cs.color, blue),
+                arrowBlue: !!a.querySelector("[class*=arrow]") && near(getComputedStyle(a.querySelector("[class*=arrow]")).color, blue),
                 underline: cs.textDecorationLine.includes("underline") || cs.borderBottomStyle === "solid",
                 newTab: a.target === "_blank" && a.rel === "noopener noreferrer nofollow ugc",
               };
@@ -164,15 +165,15 @@ await shot(page, "wl-stack-page");
 const sp = await picksOf(page, "[class*=pmCard]");
 const p1 = sp[0], p2 = sp[1], p3 = sp[2], p4 = sp[3];
 check(
-  "WL-2. On the Stack page a link on words shows in place: Registration as a pink underlined link with ↗ (new tab), then the rest of the subheading; nothing under the pick",
+  "WL-2. On the Stack page a link on words shows in place: Registration as a blue underlined link with ↗ (new tab), then the rest of the subheading; nothing under the pick",
   p1.sub === "Registration↗ – Monday 7:00 pm" && p1.subLinks.length === 1 && p1.subLinks[0].text === "Registration" && p1.subLinks[0].href === "https://runclubnj.com/register" &&
-    p1.subLinks[0].kind === "word-link" && p1.subLinks[0].pink && p1.subLinks[0].underline && p1.subLinks[0].arrow && p1.subLinks[0].newTab && p1.headLinks.length === 0 && p1.pills === 0,
+    p1.subLinks[0].kind === "word-link" && p1.subLinks[0].blue && p1.subLinks[0].underline && p1.subLinks[0].arrow && p1.subLinks[0].newTab && p1.headLinks.length === 0 && p1.pills === 0,
   JSON.stringify(p1),
 );
 check(
-  "WL-3. A pick with a link shows its name as the link: ink (not pink) with a pink underline and ↗, opening the site; no pills under any pick",
+  "WL-3. A pick with a link shows its name as the link: ink (not blue) with a blue underline and a blue ↗, opening the site; no pills under any pick",
   p2.headLinks.length === 1 && p2.headLinks[0].text === "Hoboken Harriers" && p2.headLinks[0].href === "https://hobokenharriers.org" && p2.headLinks[0].kind === "name-link" &&
-    !p2.headLinks[0].pink && p2.headLinks[0].underline && p2.headLinks[0].arrow && p2.headLinks[0].newTab && sp.every((p) => p.pills === 0),
+    !p2.headLinks[0].blue && p2.headLinks[0].arrowBlue && p2.headLinks[0].underline && p2.headLinks[0].arrow && p2.headLinks[0].newTab && sp.every((p) => p.pills === 0),
   JSON.stringify(p2),
 );
 check(
@@ -217,9 +218,9 @@ await pageA.locator("[data-share-measure]").waitFor({ state: "attached", timeout
 const img = await picksOf(pageA, "[data-share-measure]");
 await pageA.keyboard.press("Escape");
 check(
-  "WL-2c. The link page and the share images show the links in place the same way (pink with ↗ on the words; the name link), with no pills",
-  lp[0]?.subLinks[0]?.text === "Registration" && lp[0].subLinks[0].pink && lp[1]?.headLinks[0]?.kind === "name-link" && lp.every((p) => p.pills === 0) &&
-    img[0]?.subLinks[0]?.text === "Registration" && img[0].subLinks[0].pink && img[0].subLinks[0].underline && img.every((p) => p.pills === 0),
+  "WL-2c. The link page and the share images show the links in place the same way (blue with ↗ on the words; the name link), with no pills",
+  lp[0]?.subLinks[0]?.text === "Registration" && lp[0].subLinks[0].blue && lp[1]?.headLinks[0]?.kind === "name-link" && lp.every((p) => p.pills === 0) &&
+    img[0]?.subLinks[0]?.text === "Registration" && img[0].subLinks[0].blue && img[0].subLinks[0].underline && img.every((p) => p.pills === 0),
   JSON.stringify({ lp: lp.slice(0, 2), img: img.slice(0, 1) }),
 );
 
@@ -230,7 +231,7 @@ psql(`insert into public.drafts (id, owner_id, content, step) values ('${did}', 
 await pageA.goto(APP + `/drafts/${did}`);
 await pageA.locator("[data-preview-card]").waitFor({ timeout: 15000 });
 const pv = await picksOf(pageA, "[data-preview-card]");
-// Back in the editor: the Link icon is pink, and editing the heading keeps the link on the subheading's words.
+// Back in the editor: the Link icon is blue, and editing the heading keeps the link on the subheading's words.
 psql(`update public.drafts set step = 'build' where id = '${did}'`, false);
 await pageA.goto(APP + `/drafts/${did}`);
 await pageA.getByText("Run Club Meetup").first().click();
@@ -242,25 +243,25 @@ const kept = JSON.parse(sql(`select content->'sections'->0->'lines'->0 from publ
 const icon = await pageA.locator("[role=toolbar][aria-label=Format] button[class*=toolLink] svg").evaluate((el) => {
   const cv = document.createElement("canvas").getContext("2d");
   const px = (c) => (cv.clearRect(0, 0, 1, 1), (cv.fillStyle = c), cv.fillRect(0, 0, 1, 1), [...cv.getImageData(0, 0, 1, 1).data.slice(0, 3)]);
-  const a = px(getComputedStyle(el).color), b = px("oklch(55% 0.22 350)");
+  const a = px(getComputedStyle(el).color), b = px("oklch(42% 0.17 255)");
   return a.every((v, i) => Math.abs(v - b[i]) <= 3);
 });
 check(
-  "WL-2d. Finalize's preview shows the link in place; back in the editor the toolbar's Link icon is pink (WL-5) and editing the heading keeps the link",
-  pv[0]?.subLinks[0]?.text === "Registration" && pv[0].subLinks[0].pink && icon && kept.text === "Run Club Meetup 5K" && kept.wordLinks?.[0]?.words === "Registration" && kept.wordLinks[0].url === "https://runclubnj.com/register",
+  "WL-2d. Finalize's preview shows the link in place; back in the editor the toolbar's Link icon is blue (WL-5) and editing the heading keeps the link",
+  pv[0]?.subLinks[0]?.text === "Registration" && pv[0].subLinks[0].blue && icon && kept.text === "Run Club Meetup 5K" && kept.wordLinks?.[0]?.words === "Registration" && kept.wordLinks[0].url === "https://runclubnj.com/register",
   JSON.stringify({ pv: pv[0], icon, kept }),
 );
 
-// WL-5: no blue links: nothing on these pages is the old link blue.
-const blue = async (pg) =>
+// WL-5: links are the original blue: no link and no ↗ on these pages is pink.
+const pinks = async (pg) =>
   pg.evaluate(() => {
     const cv = document.createElement("canvas").getContext("2d");
     const px = (c) => (cv.clearRect(0, 0, 1, 1), (cv.fillStyle = c), cv.fillRect(0, 0, 1, 1), [...cv.getImageData(0, 0, 1, 1).data.slice(0, 3)]);
-    const old = px("oklch(42% 0.17 255)");
-    return [...document.querySelectorAll("body *")].filter((el) => px(getComputedStyle(el).color).every((v, i) => Math.abs(v - old[i]) <= 3)).length;
+    const pink = px("oklch(55% 0.22 350)");
+    return [...document.querySelectorAll("a.word-link, a.name-link, a.word-link *, a.name-link *")].filter((el) => px(getComputedStyle(el).color).every((v, i) => Math.abs(v - pink[i]) <= 3)).length;
   });
-const blues = { page: await blue(page), out: await blue(out), editor: await blue(pageA) };
-check("WL-5. No blue links: nothing on the Stack page, the link page or the editor is the old link blue", Object.values(blues).every((n) => n === 0), JSON.stringify(blues));
+const pinkCount = { page: await pinks(page), out: await pinks(out) };
+check("WL-5. Links are the original blue: no link or ↗ on the Stack page or the link page is pink", Object.values(pinkCount).every((n) => n === 0), JSON.stringify(pinkCount));
 check("WL-0. No page errors", errors.length === 0, errors.join(" | "));
 
 await browser.close();

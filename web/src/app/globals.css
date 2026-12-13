@@ -22,11 +22,11 @@
   --accent: oklch(64% 0.16 50);
   /* Item numbers, and links shown as a blue pill with their domain */
   --num: oklch(55% 0.006 80);
-  /* Links are pink everywhere (owner, Dec 13; were blue oklch(42% 0.17 255)). */
-  --link: oklch(55% 0.22 350);
-  --link-bg: oklch(95.5% 0.03 350);
-  --link-bg-hover: oklch(92% 0.05 350);
-  /* The editor toolbar's Link icon: pink like the links. For blue again: oklch(42% 0.17 255). */
+  /* Links are the original blue everywhere, as text, not pills (owner, Dec 13). */
+  --link: oklch(42% 0.17 255);
+  --link-bg: oklch(95.5% 0.025 255);
+  --link-bg-hover: oklch(92% 0.04 255);
+  /* The editor toolbar's Link icon: blue like the links. */
   --tool-link: var(--link);
   --on-accent: var(--paper);
   --danger: oklch(56% 0.18 27);
@@ -130,10 +130,10 @@ textarea::placeholder {
   white-space: nowrap;
 }
 
-/* Links in a pick's text (owner, Dec 13): a link on words is pink and underlined with a small ↗; a linked name stays
-   ink with a pink underline and a pink ↗. Every surface that draws picks uses these (StackView's LinkedText, PickHead). */
+/* Links in a pick's text (owner, Dec 13): a link on words is blue and underlined with a small ↗; a linked name stays
+   ink with a blue underline and a blue ↗. Every surface that draws picks uses these (StackView's LinkedText, PickHead). */
 .word-link {
-  color: oklch(55% 0.22 350);
+  color: var(--link);
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
@@ -152,12 +152,12 @@ textarea::placeholder {
 .name-link {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: oklch(55% 0.22 350 / 0.7);
+  text-decoration-color: color-mix(in oklch, var(--link) 70%, transparent);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
 .name-link-arrow {
-  color: oklch(55% 0.22 350);
+  color: var(--link);
   font-size: 0.85em;
   font-weight: 800;
 }
@@ -166,8 +166,8 @@ textarea::placeholder {
 [data-share-measure] .word-link,
 [data-share-measure] .name-link {
   text-decoration: none;
-  border-bottom: 1.5px solid oklch(55% 0.22 350);
+  border-bottom: 1.5px solid var(--link);
 }
 [data-share-measure] .name-link {
-  border-bottom-color: oklch(55% 0.22 350 / 0.7);
+  border-bottom-color: color-mix(in oklch, var(--link) 70%, transparent);
 }
