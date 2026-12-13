@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { MAX_REPOST_NOTE } from "@/lib/format";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { remixPath } from "@/lib/links";
 import { useEngagement, type Engagement } from "@/lib/store";
+import { createClient } from "@/lib/supabase/client";
 import type { Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import { useAuth, useResume, useToast } from "./AppProviders";
@@ -17,6 +19,19 @@ export function RepostGlyph({ size = 16, color = "var(--muted-66)", width = 2, o
       <path d="M3 11V9a3 3 0 0 1 3-3h15" />
       <path d="M7 22l-4-4 4-4" />
       <path d="M21 13v2a3 3 0 0 1-3 3H3" />
+    </svg>
+  );
+}
+
+/** The remix icon (10i): two crossed arrows ("shuffle"), stroke 2.4. */
+export function RemixGlyph({ size = 17, color = "oklch(55% 0.22 350)" }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-remix-icon>
+      <path d="M16 3h5v5" />
+      <path d="M4 20L21 3" />
+      <path d="M21 16v5h-5" />
+      <path d="M15 15l6 6" />
+      <path d="M4 4l5 5" />
     </svg>
   );
 }
@@ -46,6 +61,11 @@ export function RepostButton({
   useResume(`repost:${stack.id}`, () => {
     if (viewer?.id !== stack.author.id) setOpen(true);
   });
+  // Back from a Google sign-in started at Remix: on to the editor.
+  const router = useRouter();
+  useResume(`remix:${stack.id}`, () => {
+    if (viewer?.id !== stack.author.id) router.push(remixPath(stack.id));
+  });
   return (
     <>
       <button
@@ -70,11 +90,39 @@ export function RepostButton({
   );
 }
 
+/**
+ * Repost or Remix (10i, Dec 13): the Stack's title and "by {name}", then two cards. Repost reposts at once (its toast
+ * has Undo); once reposted it reads "Reposted" in pink and tapping it removes the repost. Remix opens the editor on
+ * your copy (/new?remix=<id>), or is faded when the author doesn't allow remixes. No notes (old ones still show).
+ */
 function RepostSheet({ stack, e, onClose }: { stack: Stack; e: Engagement; onClose: () => void }) {
   const a = useStackActions();
-  const [mode, setMode] = useState<"plain" | "note">("plain");
-  const [note, setNote] = useState("");
+  const router = useRouter();
+  const { requireAuth } = useAuth();
   const [busy, setBusy] = useState(false);
+  // Whether the author allows remixes: the Stack page knows it; a card asks when the sheet opens (allowed until then).
+  const [allowRemix, setAllowRemix] = useState(stack.author.allow_remix !== false);
+  useEffect(() => {
+    if (stack.author.allow_remix !== undefined) return;
+    let live = true;
+    createClient()
+      .from("profiles")
+      .select("allow_remix")
+      .eq("id", stack.author.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (live && data && data.allow_remix === false) setAllowRemix(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [stack.author.id, stack.author.allow_remix]);
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const first = (stack.author.name || stack.author.handle).trim().split(/\s+/)[0];
 
   async function run(p: Promise<boolean>) {
     setBusy(true);
@@ -85,75 +133,72 @@ function RepostSheet({ stack, e, onClose }: { stack: Stack; e: Engagement; onClo
 
   return (
     <div className={sheet.scrim} onClick={onClose}>
-      <div className={`${sheet.sheet} ${r.sheet}`} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-label="Repost">
+      <div className={`${sheet.sheet} ${r.sheet}`} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-label="Repost or remix">
         <div className={sheet.grabber} />
-        <div className={r.context}>
-          {stack.title} · by @{stack.author.handle}
-        </div>
+        <div className={r.title}>{stack.title}</div>
+        <div className={r.by}>by {stack.author.name || `@${stack.author.handle}`}</div>
         {e.reposted ? (
-          <>
-            <div className={r.already}>
-              You reposted this
-              {e.repostNote ? (
-                <>
-                  {" "}
-                  with a note: “{e.repostNote}”
-                </>
-              ) : (
-                "."
-              )}
-            </div>
-            <button className={r.undo} disabled={busy} onClick={() => run(a.undoRepost(stack.id, e))}>
-              Undo repost
-            </button>
-          </>
+          <button className={`${r.card} ${r.cardDone}`} disabled={busy} onClick={() => run(a.undoRepost(stack.id, e))}>
+            <span className={`${r.tile} ${r.tileDone}`}>
+              <RepostGlyph size={22} color="oklch(55% 0.22 350)" />
+            </span>
+            <span className={r.text}>
+              <span className={r.cardTitle}>Reposted</span>
+              <span className={r.help}>On your profile. Tap to remove it.</span>
+            </span>
+            <svg className={r.end} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(55% 0.22 350)" strokeWidth="3" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         ) : (
-          <>
-            <button className={`${r.option} ${mode === "plain" ? r.optionOn : ""}`} aria-pressed={mode === "plain"} onClick={() => setMode("plain")}>
-              <span className={r.optionIcon}>
-                <RepostGlyph size={18} color="oklch(54% 0.16 45)" />
-              </span>
-              <span className={r.optionText}>
-                <span className={r.optionTitle}>Repost</span>
-                <span className={r.optionSub}>Add to your Reposts tab</span>
-              </span>
-            </button>
-            <div className={`${r.option} ${r.noteOption} ${mode === "note" ? r.optionOn : ""}`}>
-              <button className={r.optionHead} aria-pressed={mode === "note"} onClick={() => setMode("note")}>
-                <span className={r.optionIcon}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="oklch(54% 0.16 45)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M4 5h16v11H9l-5 4z" />
-                  </svg>
-                </span>
-                <span className={r.optionText}>
-                  <span className={r.optionTitle}>Repost with a note</span>
-                  <span className={r.optionSub}>Say why it&apos;s worth a look</span>
-                </span>
-              </button>
-              {mode === "note" && (
-                <>
-                  <textarea
-                    className={r.note}
-                    value={note}
-                    maxLength={MAX_REPOST_NOTE}
-                    rows={2}
-                    autoFocus
-                    onChange={(ev) => setNote(ev.target.value)}
-                    placeholder="What makes this one good?"
-                    aria-label="Note"
-                  />
-                  <div className={r.count} style={{ color: note.length >= MAX_REPOST_NOTE - 30 ? "oklch(54% 0.16 45)" : undefined }}>
-                    {note.length} / {MAX_REPOST_NOTE}
-                  </div>
-                </>
-              )}
-            </div>
-            <button className={r.confirm} disabled={busy} onClick={() => run(a.repost(stack.id, e, mode === "note" ? note : ""))}>
-              Repost
-            </button>
-          </>
+          <button className={r.card} disabled={busy} onClick={() => run(a.repost(stack.id, e, ""))}>
+            <span className={`${r.tile} ${r.tileRepost}`}>
+              <RepostGlyph size={22} color="oklch(22% 0.04 300)" />
+            </span>
+            <span className={r.text}>
+              <span className={r.cardTitle}>Repost</span>
+              <span className={r.help}>Share it on your profile as it is. It stays {first}&apos;s.</span>
+            </span>
+            <Chevron />
+          </button>
         )}
+        <button
+          className={r.card}
+          data-off={allowRemix ? undefined : ""}
+          aria-disabled={!allowRemix}
+          onClick={() => {
+            if (!allowRemix) return;
+            requireAuth(
+              () => {
+                onClose();
+                router.push(remixPath(stack.id));
+              },
+              "Sign in to remix stacks.",
+              `remix:${stack.id}`,
+            );
+          }}
+        >
+          <span className={`${r.tile} ${r.tileRemix}`}>
+            <RemixGlyph size={22} />
+          </span>
+          <span className={r.text}>
+            <span className={r.cardTitle}>Remix</span>
+            <span className={r.help}>{allowRemix ? `Make your own copy to change. It links back to ${first}'s.` : `${first} doesn't allow remixes.`}</span>
+          </span>
+          {allowRemix && <Chevron />}
+        </button>
+        <button className={r.cancel} onClick={onClose}>
+          Cancel
+        </button>
       </div>
     </div>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg className={r.end} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(41.5% 0.035 300)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M9 5l7 7-7 7" />
+    </svg>
   );
 }

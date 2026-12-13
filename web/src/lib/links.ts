@@ -26,6 +26,8 @@ export function isBucketPath(path: string) {
 
 /** Where Duplicate opens: the editor with a copy of one of your Stacks (Dec 5). */
 export const duplicatePath = (stackId: string) => `/new?duplicate=${stackId}`;
+/** Where Remix opens: your remix of someone else's Stack in the editor (10i, Dec 13). */
+export const remixPath = (stackId: string) => `/new?remix=${stackId}`;
 
 /** A profile's address: /stackapp. */
 export const profilePath = (handle: string) => `/${handle.toLowerCase()}`;

@@ -72,7 +72,10 @@ export function useStackActions() {
       toast(error.code === "PGRST204" ? "Notes on reposts aren't available yet." : "Something went wrong. Try again.");
       return false;
     }
-    toast(on ? "Reposted to your profile" : "Repost removed");
+    if (on) {
+      const now: Engagement = { ...e, reposted: true, reposts: e.reposts + 1, repostNote: note };
+      toast("Reposted to your profile", { label: "Undo", run: () => void setRepost(id, now, false) });
+    } else toast("Repost removed");
     return true;
   }
 

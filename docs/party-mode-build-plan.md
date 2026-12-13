@@ -292,6 +292,25 @@ Checks for PR 1 (written Dec 13, before coding):
 - RI-3. Home's bucket hint shows the bookmark icon, not 🔖.
 - RI-4. The existing bar suites pass (cards, feed-actions, stack-page, explore's compact row).
 - Status (Dec 13, PR 1): RI-1/RI-2 in feed-actions, RI-3 in buckets-home; feed-actions 10/10, cards 22/22, stack-page-band 5/5, share-link-page 16/16, explore 35/35, share-images 9/9, buckets-home 7/7; screenshots checked. Owner: the share image footer now matches the card row (grouped left, 16px, no 0s; S-5 checks it), share-images 9/9.
+- PR 1 merged Dec 13 (#162).
+
+PR 2, Repost or Remix and the remix button (no database change: `drafts.remixed_from`, publish's `forked := d.remixed_from`, `bump_forks_count` and `stacks_respect_allow_remix` are all there):
+- The repost button on someone else's Stack opens a sheet: the title, "by {name}", a Repost card and a Remix card, Cancel. Repost reposts at once (toast with Undo); reposted, the card reads "Reposted · On your profile. Tap to remove it." in pink with a ✕, and tapping it removes the repost. "Repost with a note" goes; old notes still show.
+- Remix: signed out, sign in first; author has remixing off → the card is faded, "{first name} doesn't allow remixes."; otherwise `/new?remix=<id>` opens your unpublished remix draft of it if you have one, else a copy (same title, no "(copy)", new pick ids, links and dates kept, `remixed_from` set), saved once you change something. The editor shows no remix mark.
+- A published Stack with `forked_from_id` shows a 34px round remix button in its band: the feed card on the right; the Stack page left of ＋/✓. Tapping it opens a "Remixed from {title} · by {name} · @{handle}" card with Open (the original's page); private or blocked originals read "The original is no longer available." with no Open; a deleted original has no button.
+
+Checks for PR 2 (written Dec 13, before coding):
+- R-1. Someone else's Stack → repost → the sheet with Repost and Remix; Repost reposts and the count goes up; reopening shows "Reposted", tapping it removes the repost.
+- R-2. No "Repost with a note" anywhere; an old repost's note still shows on the reposter's profile.
+- R-3. Remix → the editor with the full copy and the same title (no "(copy)"); publish → `forked_from_id` set and the original's `forks_count` up by one.
+- R-3b. Remix again on a Stack you have an unpublished remix draft of → that draft opens (no second draft).
+- R-4. The author has remixing off → the Remix card is faded with "… doesn't allow remixes." and does nothing; your own Stack → no sheet, count only, Duplicate unchanged.
+- R-5. Feed: a remixed card shows the remix button on the band's right; tapping it shows the card without opening the Stack; tapping elsewhere or Escape closes it; Open goes to the original.
+- R-6. The remix's Stack page: [remix] [＋/✓] in the band, the same card and Open.
+- R-7. Original made private → "The original is no longer available." (no Open); original deleted → no remix button.
+- R-8. Signed out, the repost button asks to sign in first (signed out, a Stack's address is its link page, whose ↻ asks); Remix itself also asks to sign in and carries on to the editor.
+- R-9. The remix editor shows no remix tag or credit line; the published remix shows the remix button.
+- Status (Dec 13, PR 2): `remix.e2e.mjs` 12/12 (R-1..R-9). Updated for the new sheet: `stack-page` 9/9 (SP-6), `explore` 35/35 (TR-4). Also passing: feed-actions 10/10, cards 22/22, stack-page-band 5/5, duplicate 12/12, picks 42/42, profile-menu 17/17, share-link-page 16/16. Stacks now read the author's `allow_remix` (so the faded Remix card never flickers). Like Duplicate, an unchanged remix can't be published ("Change something first"; owner confirmed Dec 13). Owner: the Stack page's follow ＋/✓ is now 34px like the remix button (SP-2, R-6). Owner: no "Item deleted" / "Heading deleted" toast in the editor (it stayed too long; Undo is in the toolbar); sections 8/8, undo-redo 13/13. Owner: no "Switched N items" toast; every toast (and the comment Undo bar) 2 s; the remix and follow buttons both 24px. remix 12/12, stack-page-band 5/5, comment-delete 9/9 (CD-11/CD-12 timed for 2 s), stack-page 9/9, list-reorder 5/5, sections 8/8, undo-redo 13/13, editor-toolbar 11/11, picks 42/42. Review: Escape on the remix card is caught first (capture) wherever focus is, and the card keeps its keys from the feed card; R-10 (desktop keyboard: Tab to the button, Enter opens, Escape closes with focus on the button, also from inside the card, the Stack never opens) — it passes on the earlier code too (React listens on the document there, so the stopped Escape still arrived), the fix removes that reliance; remix 13/13. Screenshots checked.
 
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 

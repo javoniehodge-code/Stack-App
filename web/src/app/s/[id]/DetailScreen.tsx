@@ -187,6 +187,7 @@ export default function DetailScreen({
       author={stack.author}
       href={a.authorHref(stack.author)}
       follow={mine ? null : { following: isFollowing, onToggle: () => a.toggleFollow(stack.author, isFollowing) }}
+      remix={stack.forked_from_id}
     />
   );
 

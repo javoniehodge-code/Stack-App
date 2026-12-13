@@ -2,7 +2,7 @@
 // (CD-1 to CD-5, CD-8, CD-9, CD-11, CD-12; CD-6 and CD-7 are in supabase/tests/comment_delete.test.sql, the
 // database side of CD-11 in comment_delete_concurrency.sh). Your own comments, and every
 // comment on your own Stack, have a trash button, on the Stack page and on cards; it asks first, the comment goes, and
-// "Comment deleted · Undo" shows for 5 seconds. A deleted comment with replies leaves "Comment deleted" over them.
+// "Comment deleted · Undo" shows for 2 seconds (owner, Dec 13; was 5). A deleted comment with replies leaves "Comment deleted" over them.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (cdel.<run>.*@stack.test) and their Stacks, and removes them.
 //
@@ -206,7 +206,7 @@ const forGood = { reload: true, row: sql(`select count(*) from public.comments w
 await openStack(pageA, pathS, 3);
 forGood.other = await sheet(pageA).getByText(`B second ${RUN}`).count();
 check(
-  "CD-4. Left for 5 seconds, the Undo bar goes and the comment is gone for good: after a reload (💬 3), for the Stack's author, and from the Undo store",
+  "CD-4. Left for 2 seconds (5 until Dec 13), the Undo bar goes and the comment is gone for good: after a reload (💬 3), for the Stack's author, and from the Undo store",
   barLeft === 0 && forGood.row === "0" && forGood.kept === "0" && forGood.other === 0,
   { barLeft, forGood },
 );
@@ -295,9 +295,11 @@ const slow = (pg, delays) => {
   await sheet(pageA).getByRole("button", { name: "Remove", exact: true }).click();
   await sheet(page).getByRole("button", { name: "Delete your comment" }).click();
   await sheet(page).getByRole("button", { name: "Delete", exact: true }).click();
+  // B's Undo bar, read while it's up (2 s since Dec 13).
+  const bBar = await sheet(page).getByRole("status").innerText({ timeout: 1500 }).catch(() => "");
   await pageA.waitForTimeout(2500);
   const r = {
-    b: { gone: await sheet(page).getByText(`B both ${RUN}`).count(), bar: await sheet(page).getByRole("status").innerText().catch(() => ""), count: await count(page) },
+    b: { gone: await sheet(page).getByText(`B both ${RUN}`).count(), bar: bBar, count: await count(page) },
     a: {
       gone: await sheet(pageA).getByText(`B both ${RUN}`).count(),
       bar: await sheet(pageA).getByRole("status").count(),
@@ -379,7 +381,8 @@ const slow = (pg, delays) => {
   };
   // Round 2.
   await openStack(page, pathU, 3);
-  const answered2 = await slow(page, [2500, 0]);
+  // X's answer comes while Y's 2 s bar is still up (2.5 s before the bar went from 5 s to 2 s, Dec 13).
+  const answered2 = await slow(page, [1200, 0]);
   await del(ids2.X2);
   await del(ids2.Y2);
   while (answered2.length < 2) await page.waitForTimeout(100);
@@ -392,8 +395,8 @@ const slow = (pg, delays) => {
   r2.db = { X: sql(`select count(*) from public.comments where id = '${ids2.X2}'`), Y: sql(`select count(*) from public.comments where id = '${ids2.Y2}'`) };
   r2.xKept = psql(`select count(*) from private.comment_trash where comment_id = '${ids2.X2}'`, true);
   check(
-    "CD-12. Overlapping deletes on a slow connection: the Undo bar is the latest deletion's for its full 5 seconds (an earlier one's answer or timer doesn't end it), and Undo puts back the latest (Y), not the earlier (X), which stays gone and can't be brought back",
-    r1.answers === 2 && r1.afterY.length === 1 && r1.afterY[0] >= 4800 && r1.afterY[0] <= 6500 && r1.gone === "0" && r1.kept === "0" &&
+    "CD-12. Overlapping deletes on a slow connection: the Undo bar is the latest deletion's for its full 2 seconds (5 until Dec 13) (an earlier one's answer or timer doesn't end it), and Undo puts back the latest (Y), not the earlier (X), which stays gone and can't be brought back",
+    r1.answers === 2 && r1.afterY.length === 1 && r1.afterY[0] >= 1800 && r1.afterY[0] <= 3500 && r1.gone === "0" && r1.kept === "0" &&
       r2.bar.replace(/\s+/g, " ").trim() === "Comment deleted Undo" && r2.shown.X === 0 && r2.shown.Y === 1 && r2.db.X === "0" && r2.db.Y === "1" && r2.xKept === "0",
     { r1, r2 },
   );
