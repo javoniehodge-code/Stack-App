@@ -1,0 +1,148 @@
+"use client";
+
+import { useState } from "react";
+import { CalendarIcon } from "@/components/PickDates";
+import { endAfter, isoDay, monthGrid, quickDays, stepMonth, type When } from "@/lib/dates";
+import d from "./DatePanel.module.css";
+
+const keep = (e: React.MouseEvent) => e.preventDefault();
+
+/**
+ * The editor's Date panel (docs/party-mode-build-plan.md › 10h): it drops down from the toolbar like Tags. Quick days,
+ * a month calendar, "Add a time" with a start and an optional end, Remove date and Done. Every tap saves (`onChange`);
+ * null removes the date.
+ */
+export function DatePanel({ name, when, onChange, onDone }: { name: string; when: When | null; onChange: (w: When | null) => void; onDone: () => void }) {
+  const today = isoDay(new Date());
+  const [month, setMonth] = useState((when?.date ?? today).slice(0, 7));
+  const grid = monthGrid(month);
+  const pickDay = (date: string) => {
+    onChange({ ...(when ?? {}), date });
+    setMonth(date.slice(0, 7));
+  };
+  const shown = name ? `“${name.length > 28 ? `${name.slice(0, 27).trimEnd()}…` : name}”` : "this item";
+  return (
+    <div className={d.panel} role="dialog" aria-label="Date" onMouseDown={(e) => !(e.target as HTMLElement).closest("input") && e.preventDefault()}>
+      <div className={d.title}>
+        <span aria-hidden>📅</span> Date for {shown}
+      </div>
+      <div className={d.quick}>
+        {quickDays(today).map((q) => (
+          <button key={q.label} type="button" className={d.quickPill} data-on={when?.date === q.date || undefined} aria-pressed={when?.date === q.date} onMouseDown={keep} onClick={() => pickDay(q.date)}>
+            {q.label}
+          </button>
+        ))}
+      </div>
+      <div className={d.monthHead}>
+        <button type="button" className={d.monthStep} aria-label="Previous month" onMouseDown={keep} onClick={() => setMonth((m) => stepMonth(m, -1))}>
+          ‹
+        </button>
+        <span className={d.monthTitle} aria-live="polite">
+          {grid.title}
+        </span>
+        <button type="button" className={d.monthStep} aria-label="Next month" onMouseDown={keep} onClick={() => setMonth((m) => stepMonth(m, 1))}>
+          ›
+        </button>
+      </div>
+      <div className={d.grid} role="grid" aria-label={grid.title}>
+        {["S", "M", "T", "W", "T", "F", "S"].map((w, i) => (
+          <span key={i} className={d.weekday} aria-hidden>
+            {w}
+          </span>
+        ))}
+        {grid.days.map((x) => (
+          <button
+            key={x.date}
+            type="button"
+            className={d.day}
+            data-out={!x.inMonth || undefined}
+            data-today={x.date === today || undefined}
+            data-on={when?.date === x.date || undefined}
+            aria-pressed={when?.date === x.date}
+            aria-label={x.date}
+            data-date={x.date}
+            onMouseDown={keep}
+            onClick={() => pickDay(x.date)}
+          >
+            {x.day}
+          </button>
+        ))}
+      </div>
+      <div className={d.timeRow}>
+        <span className={d.timeLabel} id="date-time-label">
+          Add a time
+        </span>
+        <button
+          type="button"
+          role="switch"
+          className={d.switch}
+          aria-checked={!!when?.start}
+          aria-labelledby="date-time-label"
+          disabled={!when}
+          onMouseDown={keep}
+          onClick={() => when && onChange(when.start ? { date: when.date } : { date: when.date, start: "19:00" })}
+        >
+          <span />
+        </button>
+      </div>
+      {when?.start && (
+        <div className={d.times}>
+          <TimeField label="Start time" value={when.start} onChange={(v) => onChange({ ...when, start: v, ...(when.end && when.end <= v ? { end: endAfter(v) } : {}) })} />
+          {when.end ? (
+            <>
+              <span className={d.to}>to</span>
+              <TimeField label="End time" value={when.end} onChange={(v) => onChange({ ...when, end: v })} />
+              <button type="button" className={d.clearEnd} aria-label="Remove end time" onMouseDown={keep} onClick={() => onChange({ date: when.date, start: when.start })}>
+                ✕
+              </button>
+            </>
+          ) : (
+            <button type="button" className={d.addEnd} onMouseDown={keep} onClick={() => onChange({ ...when, end: endAfter(when.start!) })}>
+              + End time
+            </button>
+          )}
+        </div>
+      )}
+      <div className={d.foot}>
+        {when ? (
+          <button type="button" className={d.remove} onMouseDown={keep} onClick={() => onChange(null)}>
+            Remove date
+          </button>
+        ) : (
+          <span className={d.hint}>Pick a day</span>
+        )}
+        <button type="button" className={d.done} onMouseDown={keep} onClick={onDone}>
+          Done
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A time field: the browser's own, but a tap anywhere on it (its numbers too) opens the picker. Its picker button is
+ * stretched over the whole field and hidden (no showPicker() on tap: it throws in cross-origin iframes); Enter or Space
+ * calls showPicker() where it's allowed. A drawn clock stands in for the hidden one.
+ */
+function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <input
+      type="time"
+      className={d.timeField}
+      aria-label={label}
+      value={value}
+      onChange={(e) => /^([01]\d|2[0-3]):[0-5]\d$/.test(e.target.value) && onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        try {
+          (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
+        } catch {
+          // Not allowed here (a cross-origin frame): the arrow keys still change the digits.
+        }
+      }}
+    />
+  );
+}
+
+export { CalendarIcon };

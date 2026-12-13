@@ -182,3 +182,54 @@ export function icsFor(p: { title: string; note?: string; when: When; url: strin
       .join("\r\n") + "\r\n"
   );
 }
+
+// ── The editor's Date panel (10h). "Today" is the device's own calendar day. ──
+
+/** A local date as "YYYY-MM-DD". */
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** `date` plus `n` days ("YYYY-MM-DD"). */
+export const plusDays = (date: string, n: number) => addDays(date, n);
+
+/** The weekday of a date, 0 = Sunday. */
+export const weekday = (date: string) => {
+  const p = ymd(date);
+  return p ? new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() : 0;
+};
+
+/** The quick picks from `today`: Today, Tomorrow, Sat (the next Saturday, never today), Next week (next Monday). */
+export function quickDays(today: string): { label: string; date: string }[] {
+  const wd = weekday(today);
+  return [
+    { label: "Today", date: today },
+    { label: "Tomorrow", date: addDays(today, 1) },
+    { label: "Sat", date: addDays(today, (6 - wd + 7) % 7 || 7) },
+    { label: "Next week", date: addDays(today, (8 - wd) % 7 || 7) },
+  ];
+}
+
+/** A month's calendar ("2026-12"): its title and whole weeks from Sunday, each day with whether it's in the month. */
+export function monthGrid(month: string): { title: string; days: { date: string; day: number; inMonth: boolean }[] } {
+  const [y, m] = month.split("-").map(Number);
+  const first = `${y}-${String(m).padStart(2, "0")}-01`;
+  const start = addDays(first, -weekday(first));
+  const last = addDays(`${m === 12 ? y + 1 : y}-${String((m % 12) + 1).padStart(2, "0")}-01`, -1);
+  const end = addDays(last, 6 - weekday(last));
+  const days: { date: string; day: number; inMonth: boolean }[] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) days.push({ date: d, day: Number(d.slice(8)), inMonth: d.slice(0, 7) === month.slice(0, 7) });
+  const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return { title: `${LONG[m - 1]} ${y}`, days };
+}
+
+/** The month before or after ("2026-12" ± 1). */
+export function stepMonth(month: string, n: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const k = y * 12 + (m - 1) + n;
+  return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
+}
+
+/** "+ End time": two hours after the start, kept on the same day (at most 23:mm). */
+export function endAfter(start: string): string {
+  const [h, m] = start.split(":").map(Number);
+  return `${String(Math.min(23, h + 2)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}

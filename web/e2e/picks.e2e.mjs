@@ -542,8 +542,11 @@ await page.getByRole("button", { name: "Undo", exact: true }).click();
 await page.getByRole("button", { name: "Undo", exact: true }).click();
 await until(page, three, (ls) => ls.length === 3 && ls[2].text === "C");
 const after14 = lines(three);
-await page.getByRole("button", { name: "Redo", exact: true }).click();
-await page.getByRole("button", { name: "Redo", exact: true }).click();
+// Redo is in Undo's ⌄ menu (Dec 13).
+for (let i = 0; i < 2; i++) {
+  await page.getByRole("button", { name: "More: Redo" }).click();
+  await page.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
+}
 await until(page, three, (ls) => ls.length === 2 && ls[1].text === "C edited");
 const redone14 = lines(three);
 check(
