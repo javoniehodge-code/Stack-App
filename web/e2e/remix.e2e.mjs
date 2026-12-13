@@ -333,6 +333,61 @@ check(
   JSON.stringify(r5),
 );
 
+// ── R-10: on a desktop, by keyboard: Tab to a feed card's remix button, Enter opens the card, Escape closes it with
+// focus back on the button; neither key opens the remixed Stack underneath. ──
+const r10 = {};
+{
+  const desk = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await ctx.storageState() });
+  const pd = await desk.newPage();
+  pd.on("pageerror", (e) => errors.push(e.message));
+  await pd.goto(APP + "/");
+  const dc = pd.locator("article").filter({ has: pd.getByText(`Cam remix ${RUN}`, { exact: true }) }).first();
+  await dc.waitFor({ timeout: 15000 });
+  await dc.scrollIntoViewIfNeeded();
+  await pd.waitForTimeout(500);
+  const focused = () => pd.evaluate(() => (document.activeElement?.hasAttribute("data-remix-mark") ? "remix" : document.activeElement?.getAttribute("aria-label") || document.activeElement?.tagName));
+  // From the card's band (its own link to the Stack), Tab: the creator's pill, then the remix button.
+  await dc.locator("[data-card-band]").focus();
+  const stops = [];
+  for (let i = 0; i < 4 && (await focused()) !== "remix"; i++) {
+    await pd.keyboard.press("Tab");
+    stops.push(await focused());
+  }
+  r10.tabbed = stops;
+  const at = new URL(pd.url()).pathname;
+  await pd.keyboard.press("Enter");
+  r10.opened = await pd.locator("[data-remix-card]").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  r10.expanded = await dc.locator("[data-remix-mark]").getAttribute("aria-expanded");
+  r10.focusOpen = await focused();
+  await pd.waitForTimeout(400);
+  r10.stayedEnter = new URL(pd.url()).pathname === at;
+  if (SHOTS) await pd.screenshot({ path: `${SHOTS}/r-10-desktop.png` });
+  await pd.keyboard.press("Escape");
+  await pd.waitForTimeout(400);
+  r10.closed = (await pd.locator("[data-remix-card]").count()) === 0;
+  r10.focusAfter = await focused();
+  r10.expandedAfter = await dc.locator("[data-remix-mark]").getAttribute("aria-expanded");
+  r10.stayedEscape = new URL(pd.url()).pathname === at;
+  // Again, with focus inside the card (Tab from the button reaches its Open): Escape closes it, focus back on the button.
+  await pd.keyboard.press("Enter");
+  await pd.locator("[data-remix-card]").waitFor({ timeout: 5000 });
+  await pd.locator("[data-remix-card] a").first().waitFor({ timeout: 5000 });
+  await pd.locator("[data-remix-card] a").first().focus();
+  r10.inCard = await pd.evaluate(() => !!document.activeElement?.closest("[data-remix-card]"));
+  await pd.keyboard.press("Escape");
+  await pd.waitForTimeout(400);
+  r10.closedFromCard = (await pd.locator("[data-remix-card]").count()) === 0;
+  r10.focusFromCard = await focused();
+  r10.stayedCard = new URL(pd.url()).pathname === at;
+  await desk.close();
+}
+check(
+  "R-10. On a desktop, by keyboard: Tab reaches a feed card's remix button, Enter opens the \"Remixed from\" card, Escape closes it with focus still on the button (also from inside the card); the remixed Stack doesn't open",
+  r10.tabbed.at(-1) === "remix" && r10.opened && r10.expanded === "true" && r10.focusOpen === "remix" && r10.stayedEnter && r10.closed && r10.focusAfter === "remix" && r10.expandedAfter === "false" && r10.stayedEscape &&
+    r10.inCard && r10.closedFromCard && r10.focusFromCard === "remix" && r10.stayedCard,
+  JSON.stringify(r10),
+);
+
 // ── R-7: the original made private → no longer available; deleted → no button. ──
 const r7 = {};
 psql(`update public.stacks set visibility = 'private' where id = '${ORIG}'`, false);

@@ -68,7 +68,9 @@ export function RemixMark({ originalId }: { originalId: string }) {
     };
   }, [open]);
 
-  // Closes on a tap anywhere else (the button toggles it itself) or Escape.
+  // Closes on a tap anywhere else (the button toggles it itself) or Escape. Escape is caught before anything else sees
+  // it (capture), wherever focus is: the button and the card keep their keys from the feed card underneath, which
+  // would otherwise hide Escape from a listener on the document.
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
@@ -77,16 +79,18 @@ export function RemixMark({ originalId }: { originalId: string }) {
       setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        btn.current?.focus();
-      }
+      if (e.key !== "Escape") return;
+      // This Escape is the card's: nothing behind it (a sheet, the page) also acts on it.
+      e.stopPropagation();
+      e.preventDefault();
+      setOpen(false);
+      btn.current?.focus();
     };
     document.addEventListener("pointerdown", away, true);
-    document.addEventListener("keydown", key);
+    document.addEventListener("keydown", key, true);
     return () => {
       document.removeEventListener("pointerdown", away, true);
-      document.removeEventListener("keydown", key);
+      document.removeEventListener("keydown", key, true);
     };
   }, [open]);
 
@@ -120,6 +124,7 @@ export function RemixMark({ originalId }: { originalId: string }) {
             data-remix-card
             style={{ top: place.top, right: place.right, width: place.width }}
             onClick={stop}
+            onKeyDown={stop}
           >
             <span className={m.arrow} style={{ right: place.arrow - 7 }} aria-hidden />
             {original === undefined ? (
