@@ -1,0 +1,182 @@
+import type { TextLink } from "./types";
+
+/**
+ * Keeping a pick's text links (docs/party-mode-build-plan.md › 10e) right while its heading or subheading is edited.
+ * Positions count UTF-16 code units, as the text box's selection does (and as public.utf16_place keeps them).
+ */
+export type LinkField = TextLink["in"];
+
+/** One edit of a text: [s, ea) of the old text was replaced by [s, eb) of the new one. */
+export type Change = { s: number; ea: number; eb: number };
+
+/**
+ * The edit that turned `a` into `b`. `caret` (the caret after it) settles which of several equal places changed:
+ * typing "a" before an "a" is an insertion at the caret, not after the first "a".
+ */
+export function changeOf(a: string, b: string, caret?: number): Change {
+  const delta = b.length - a.length;
+  if (caret !== undefined && caret >= 0 && caret <= b.length) {
+    // Typed (or pasted) just before the caret.
+    if (delta > 0 && caret - delta >= 0 && b.slice(0, caret - delta) + b.slice(caret) === a) return { s: caret - delta, ea: caret - delta, eb: caret };
+    // Deleted from the caret on (Backspace leaves the caret where the deletion was).
+    if (delta < 0 && a.slice(0, caret) + a.slice(caret - delta) === b) return { s: caret, ea: caret - delta, eb: caret };
+  }
+  let s = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  let ea = a.length;
+  let eb = b.length;
+  while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) {
+    ea--;
+    eb--;
+  }
+  return { s, ea, eb };
+}
+
+/**
+ * A field's links after one edit (`a` → `b`, the change `c`). The rules (owner, Dec 13):
+ * - a link in the text stays after the words before it: typing at its place goes after it; text deleted around it
+ *   leaves it where the deletion was;
+ * - linked words: an edit before them moves them; typing right before or right after them isn't part of them; an
+ *   edit inside them stretches or shrinks them; replacing across one of their edges keeps the words that are left;
+ *   when none are left the link goes.
+ */
+export function applyChange(links: TextLink[], field: LinkField, a: string, b: string, c: Change): TextLink[] {
+  const { s, ea, eb } = c;
+  if (s === ea && s === eb) return links;
+  const delta = eb - ea;
+  const out: TextLink[] = [];
+  for (const k of links) {
+    if (k.in !== field) {
+      out.push(k);
+      continue;
+    }
+    if (!k.words) {
+      const p = k.at;
+      out.push(p <= s ? k : p >= ea ? { ...k, at: p + delta } : { ...k, at: s });
+      continue;
+    }
+    let A = k.at;
+    let B = A + k.words.length;
+    if (a.slice(A, B) !== k.words) {
+      const f = a.indexOf(k.words);
+      if (f < 0) continue;
+      A = f;
+      B = f + k.words.length;
+    }
+    if (ea <= A) {
+      A += delta;
+      B += delta;
+    } else if (s >= B) {
+      // After the words: not part of them.
+    } else if (A < s && B > ea) {
+      B += delta;
+    } else if (A < s) {
+      B = s;
+    } else if (B > ea) {
+      A = eb;
+      B += delta;
+    } else continue;
+    // Spaces at the edges aren't linked.
+    while (A < B && /\s/.test(b[A])) A++;
+    while (B > A && /\s/.test(b[B - 1])) B--;
+    if (B <= A) continue;
+    out.push({ ...k, at: A, words: b.slice(A, B) });
+  }
+  return out;
+}
+
+/** A field's links after its text went from `a` to `b` (`caret`: where the caret is after it). */
+export function moveLinks(links: TextLink[], field: LinkField, a: string, b: string, caret?: number): TextLink[] {
+  if (a === b) return links;
+  return applyChange(links, field, a, b, changeOf(a, b, caret));
+}
+
+/**
+ * A field as it's saved: without spaces at its start and end (the database trims them), its links moved to match. A
+ * link in the text past the end stays at the end.
+ */
+export function trimField(text: string, links: TextLink[], field: LinkField): { text: string; links: TextLink[] } {
+  const lead = text.length - text.trimStart().length;
+  const t = text.trim();
+  return {
+    text: t,
+    links: links.map((k) => (k.in !== field ? k : { ...k, at: Math.max(0, Math.min(t.length, k.at - lead)) })),
+  };
+}
+
+// A full web address written into a pick's text: one starting with https://, http:// or www. A plain name like
+// "fuunji.jp" isn't one, so a heading such as "Ramen at fuunji.jp" stays as typed.
+const FULL_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
+
+/**
+ * Where a written web address ends: sentence punctuation after it (".", ",", "!"…) isn't part of it, and neither is
+ * a closing bracket that closes one opened before the address ("(see https://x.com/a)"). A closing bracket that
+ * matches one inside the address stays ("https://example.com/wiki/It_(novel)").
+ */
+export function urlEnd(m: string) {
+  let end = m.length;
+  for (;;) {
+    const c = m[end - 1];
+    if (".,;:!?'\"".includes(c)) end--;
+    else if (c === ")" || c === "]") {
+      const open = c === ")" ? "(" : "[";
+      const part = m.slice(0, end);
+      if (part.split(open).length - 1 < part.split(c).length - 1) end--;
+      else break;
+    } else break;
+    if (end === 0) break;
+  }
+  return m.slice(0, end);
+}
+
+/**
+ * Full web addresses written into a field become links in the text where they were (owner, Dec 13). An address is
+ * taken once it's finished: something follows it (a space), or `done` (pasted, Return, Done, or leaving the field).
+ * One the pick already has just leaves the words. Past `max` links in all it stays as typed (`refused`).
+ */
+export function takeUrls(text: string, links: TextLink[], field: LinkField, done: boolean, max: number): { text: string; links: TextLink[]; refused: string[] } {
+  let t = text;
+  let ls = links;
+  const refused: string[] = [];
+  let from = 0;
+  for (;;) {
+    FULL_URL.lastIndex = from;
+    const m = FULL_URL.exec(t);
+    if (!m) break;
+    const raw = urlEnd(m[0]);
+    const start = m.index;
+    const end = start + raw.length;
+    from = start + m[0].length;
+    if (!done && start + m[0].length >= t.length) break;
+    const url = /^https?:/i.test(raw) ? raw : `https://${raw}`;
+    if (!/^https?:\/\/[^\s.]+\.\S+$/i.test(url) || url.length > 2048) continue;
+    const dup = ls.some((k) => k.url === url);
+    if (!dup && ls.length >= max) {
+      refused.push(url);
+      continue;
+    }
+    // The address leaves the words with one space next to it.
+    let s0 = start;
+    let e0 = end;
+    if (t[e0] === " " && (s0 === 0 || t[s0 - 1] === " ")) e0++;
+    else if (s0 > 0 && t[s0 - 1] === " " && (e0 === t.length || /[.,;:!?)\]]/.test(t[e0]))) s0--;
+    const next = t.slice(0, s0) + t.slice(e0);
+    ls = applyChange(ls, field, t, next, { s: s0, ea: e0, eb: s0 });
+    if (!dup) ls = [...ls, { in: field, at: s0, url }];
+    t = next;
+    from = s0;
+  }
+  return { text: t, links: ls, refused };
+}
+
+/** The link at a caret or selection in a field: linked words it's in or touches, or a link in the text at the caret. */
+export function linkAt(links: TextLink[], field: LinkField, start: number, end: number): number {
+  const i = links.findIndex((k) => {
+    if (k.in !== field || !k.words) return false;
+    const B = k.at + k.words.length;
+    // A caret in the words or at their edges; a selection that overlaps them.
+    return start === end ? start >= k.at && start <= B : start < B && end > k.at;
+  });
+  if (i >= 0) return i;
+  return start === end ? links.findIndex((k) => k.in === field && !k.words && k.at === start) : -1;
+}

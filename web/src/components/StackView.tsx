@@ -55,12 +55,20 @@ const stopTap = (e: React.SyntheticEvent) => e.stopPropagation();
  * A heading or subheading with its links in place (owner, Dec 13): links on words are pink, underlined, with a small
  * ↗, and open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
  */
-export function LinkedText({ parts, text, bold = true }: { parts?: TextPart[]; text: string; bold?: boolean }) {
+export function LinkedText({ parts, text, bold = true, inert = false }: { parts?: TextPart[]; text: string; bold?: boolean; inert?: boolean }) {
   if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
   return (
     <>
       {parts.map((p, i) =>
-        p.href ? (
+        p.href && inert ? (
+          // The editor's closed picks (10e): the links' look, not links (a tap there opens the pick).
+          <span key={i} className={p.inline ? "inline-link" : "word-link"}>
+            {p.text}
+            <span className="link-arrow" aria-hidden>
+              ↗
+            </span>
+          </span>
+        ) : p.href ? (
           <a key={i} className={p.inline ? "inline-link" : "word-link"} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
             {p.text}
             <span className="link-arrow" aria-hidden>

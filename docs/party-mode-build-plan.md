@@ -197,6 +197,27 @@ Checks for PR A (written Dec 13, before coding; WL-6 added with the owner's case
 
 **Status: PR A built Dec 13 (branch `word-links-a`, migration `20261218000000_text_links`).** `text_links.test.sql` passes (fails on the earlier schema; rollback and reapply clean; `pick_limits`, `pick_model`, `finalize` pass); `text-links.e2e.mjs` 10/10 (WL-2 to WL-7; WL-7 and SQL check 6 failed on the earlier version: "🎉 G prrunclub.com↗ o"; plus: reopening a Stack or draft in the editor keeps its text links, which the earlier code dropped). All 19 SQL test files pass on a fresh database. `share-link-page` 16/16, `finalize-preview` 12/12, `picks` 43/43, `share-images` 9/9 (S-2 and S-3 break points updated: links under subheadings make picks taller; no line is cut), `links` 10/10, `published` 9/9, `stack-page` 9/9, `cards` 22/22, `feed-actions` 8/8, `finalize` 23/23, `duplicate-item` 4/4, `explore` 35/35. Owner, Dec 13: links blue, not pink; two kinds only; the name is never the link by itself. **Migration applied to production Dec 13** after a read-only preflight (function fingerprints matched a fresh database at 20261217000000; no `utf16_place`; no stack with text links), recorded in `schema_migrations`; verified after: fingerprints match a fresh database at 20261218000000, and "🎉 Go" keeps a link at 5.
 
+**10e. Links in the editor (PR B of 10d; owner's answers Dec 13).** The heading and subheading stay plain text boxes. The Link button works on what's selected:
+- **Words selected, then Link:** a link on those words (sheet: Link, "Shows as" the words, Add). Selecting part of a word or spaces at the edges links the words as selected, without the outer spaces.
+- **Nothing selected, then Link:** a link in the text at the caret (sheet: Link, Name optional, "Shows as" its name or domain, Add). With no caret yet, at the end of the heading.
+- **Caret in linked words, or a selection touching them:** Link is lit and edits that link (Save, Remove link). A chip under the box ("🔗 prrunclub.com") stands for each link in the text in that box; tapping it edits it.
+- **Typing around links:** text typed or deleted before a link moves it; typing right before or right after linked words isn't part of them; changing letters inside them stretches or shrinks the link; replacing a selection across one of its edges keeps the linked words that are left; deleting all its words removes the link. A link in the text stays after the words before it (typing at its place goes after it); deleting the text around it leaves it where the deletion was.
+- **A full web address typed or pasted** (https://… or www.…) becomes a link in the text where it was, once finished (a space after it, a paste, Return, Done, or leaving the box); the address leaves the words. Up to 3 links per pick; past that it stays as typed and a message says why.
+- **Existing picks:** their links become links in the text at the end of the subheading when the pick is opened in the editor, and are saved that way (they look the same as before). A bucket's copy of a pick keeps only its old first link, which no bucket screen shows.
+- **Closed picks** in the editor show their links as on the Stack page (not tappable there: tapping opens the pick). Undo and Redo: adding, editing or removing a link is one step; typing that moves or stretches a link is part of that typing; deleting a link's words and the link come back together. Duplicate copies the links. No link pills.
+
+Checks for PR B (written Dec 13, before coding):
+- LB-1. Select "PR Run Club" in a heading, Link, add an address: closed, the pick shows the words with a blue underline and ↗; after a reload and on the published Stack, the same.
+- LB-2. Caret after "PR Run Club", nothing selected, Link: a chip under the heading; closed, "PR Run Club prrunclub.com↗"; a long name goes to the next row whole (published).
+- LB-3. In the subheading "Join us next Monday, registration link is here", caret at the end, Link with the name Registration: the link sits after "here".
+- LB-4. With the caret in linked words, Link is lit and opens Edit (change the address, Remove link).
+- LB-5. Typing rules: text before a link moves it; typing right after linked words isn't linked; a letter changed inside stretches it; deleting all its words removes it and one Undo brings both back; a link in the text stays after its words when typing at its place.
+- LB-6. Undo/Redo: adding a link is one step (Undo removes it, Redo puts it back); typing that moves a link is undone with the typing.
+- LB-7. Duplicate copies a pick's links (both kinds).
+- LB-8. An existing pick with two links opens with them as chips under the subheading; saved, they are links in the text at its end; the Stack page looks as before.
+- LB-9. A typed "https://fuunji.jp/menu" in a heading becomes a link in the text where it was; a 4th link is refused with the message.
+- LB-10. Positions after emoji: a link added after "🎉 Go" stays after it through save, reload and publishing.
+
 **10b. Follow a creator and see Following posts.** Show Public posts and eligible reposts from followed creators. Verify follow/unfollow, deduplication and empty states. Carry the bilateral block rule into feed and profile access.
 
 **11. Find a Stack through Explore.** Add search, recent searches, Trending and the fixed 12-category taxonomy. Verify category expansion on mobile and desktop, real search results, and the absence of non-Public content. Trending uses real likes once Task 12a lands.

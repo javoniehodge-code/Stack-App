@@ -99,9 +99,10 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
   const out: TextPart[] = [];
   const push = (part: TextPart) => {
     const prev = out[out.length - 1];
-    // A space between a link in the text and the words next to it.
-    if (part.inline && prev && !/\s$/.test(prev.text)) out.push({ text: " " });
-    else if (prev?.inline && !/^\s/.test(part.text)) out.push({ text: " " });
+    // A space between a link in the text and the words next to it, but not inside brackets or before punctuation:
+    // "(see example.com↗)", "Read example.com↗. Great book".
+    if (part.inline && prev && !/[\s([]$/.test(prev.text)) out.push({ text: " " });
+    else if (prev?.inline && /^[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(part.text)) out.push({ text: " " });
     out.push(part);
   };
   for (let c = 0; c < cuts.length; c++) {
