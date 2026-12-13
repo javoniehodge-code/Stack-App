@@ -272,8 +272,8 @@ await shot(page, "feed-card-mine");
 await page.goto(APP + "/explore");
 const trend = page.locator("[class*=pmTrending]").filter({ hasText: `Books ${RUN} to read` });
 await trend.waitFor({ timeout: 10000 });
-const tBand = (await trend.locator("[class*=pmBand]").innerText()).replace(/\s+/g, " ");
-check("6. A Trending card has the small band with the picks count", /2 picks/.test(tBand), tBand);
+const tBand = (await trend.locator("[data-card-band] [class*=bandCount]").innerText()).replace(/\s+/g, " ");
+check("6. A Trending card has the cards' band with the picks count (Dec 12)", /2 picks/.test(tBand), tBand);
 const recent = page.locator("a[class*=recentStack]").filter({ hasText: `${W} in Mexico City` });
 const rText = (await recent.innerText()).replace(/\s+/g, " ");
 check(
@@ -283,7 +283,7 @@ check(
 );
 await shot(page, "explore");
 const trendT = page.locator("[class*=pmTrending]").filter({ hasText: `${W} in Mexico City` });
-if (await trendT.count()) check("6b. The themed Stack's Trending band shows no category (Dec 6)", !(await trendT.locator("[class*=pmBand]").innerText()).includes("Food & Drink"));
+if (await trendT.count()) check("6b. The themed Stack's Trending band shows no category (Dec 6)", !(await trendT.locator("[data-card-band]").innerText()).includes("Food & Drink"));
 
 // 8. Search results are feed cards.
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);

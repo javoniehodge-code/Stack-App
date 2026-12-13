@@ -220,26 +220,109 @@ await page.goto(APP + "/explore");
 const trend = page.locator("[class*=pmTrending]").filter({ hasText: ramen });
 await trend.waitFor({ timeout: 10000 });
 {
+  // TC-1 (Dec 12): the cards' band (one pill: the creator and "{emoji} N"), no follow, no creator row, the title first,
+  // the first 3 picks and no "+ N more lines".
   const band = await trend.evaluate((c) => {
-    const b = c.querySelector("[class*=pmBand]"), p = b.querySelector("[class*=pmPicks]").getBoundingClientRect(), r = b.getBoundingClientRect();
-    return { text: b.textContent.replace(/\s+/g, " ").trim(), right: Math.round(r.right - p.right), split: b.hasAttribute("data-split") };
+    const b = c.querySelector("[data-card-band]"), who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]");
+    const q = count.cloneNode(true);
+    q.querySelectorAll(".sr-only").forEach((x) => x.remove());
+    const body = c.querySelector("[class*=pmTrendBody]");
+    return {
+      name: who.querySelector("[class*=bandName]").textContent.trim(),
+      count: q.textContent.trim(),
+      sr: count.querySelector(".sr-only")?.textContent.trim(),
+      inPill: who.contains(count),
+      buttons: b.querySelectorAll("button").length,
+      category: b.textContent.includes("Food"),
+      titleFirst: !!body.firstElementChild?.className.includes("pmTrendTitle"),
+      lines: body.querySelectorAll("[class*=pmTrendLine]").length,
+      more: /more lines/.test(c.textContent),
+    };
   });
   check(
-    "TR-1. A Trending card's band has no category, only \"N picks\", on the right as on the feed card",
-    /1 pick$/.test(band.text) && !band.text.includes("Food") && band.right <= 24 && !band.split,
+    "TC-1. A Trending card's band is the cards' band: one pill with Explore A and \"{emoji} 1\" (1 pick for screen readers), no follow button, no category; the body starts with the title, then its picks (up to 3), no + N more lines",
+    band.name === "Explore A" && /^\S+ ?1$/u.test(band.count) && band.sr === "pick" && band.inPill && band.buttons === 0 && !band.category && band.titleFirst && band.lines === 1 && !band.more,
     JSON.stringify(band),
   );
-  const bar = await trend.locator("[class*=barRow]").evaluate((b) => ({
-    labels: [...b.querySelectorAll("button")].map((x) => x.getAttribute("aria-label")).join("|"),
-    texts: [...b.querySelectorAll("button")].map((x) => x.textContent.replace(/\s+/g, "")).join("|"),
-    fits: b.scrollWidth <= b.clientWidth + 1 && [...b.querySelectorAll("button")].every((x) => x.getBoundingClientRect().right <= b.getBoundingClientRect().right + 1),
-    height: Math.round(b.getBoundingClientRect().height),
-  }));
+  // The row's real bounds on one card (by default the Ramen Stack's).
+  const barLook = (row = trend.locator("[class*=barRow]")) =>
+    row.evaluate((b) => {
+      const card = b.closest("[class*=pmTrending]").getBoundingClientRect();
+      const show = b.querySelector("[class*=showAll]");
+      const svg = show.querySelector("svg");
+      const probe = document.createElement("span");
+      probe.style.color = "var(--danger)";
+      b.appendChild(probe);
+      const red = getComputedStyle(probe).color;
+      probe.remove();
+      // The real bounds: the five buttons and Show all, left to right.
+      const els = [...b.querySelectorAll("[class*=barGroup] button"), show];
+      const rs = els.map((x) => x.getBoundingClientRect());
+      const range = document.createRange();
+      // Every count's text inside its own button (not clipped or spilling).
+      const countsInside = els.slice(0, 5).every((btn) => {
+        const r = btn.getBoundingClientRect();
+        return [...btn.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).every((n) => {
+          range.selectNodeContents(n);
+          const t = range.getBoundingClientRect();
+          return t.left >= r.left - 0.5 && t.right <= r.right + 0.5 && t.top >= r.top - 0.5 && t.bottom <= r.bottom + 0.5;
+        });
+      });
+      return {
+        labels: els.slice(0, 5).map((x) => x.getAttribute("aria-label")).join("|"),
+        texts: els.slice(0, 5).map((x) => x.textContent.replace(/\s+/g, "")).join("|"),
+        show: show.textContent.trim(),
+        showLabel: show.getAttribute("aria-label"),
+        tight: b.hasAttribute("data-tight"),
+        overlap: rs.slice(1).some((r, i) => r.left < rs[i].right - 0.5),
+        inCard: rs.every((r) => r.left >= card.left + 2 && r.right <= card.right - 2 && r.width > 0),
+        clipped: els.some((x) => x.scrollWidth > x.clientWidth + 1) || b.scrollWidth > b.clientWidth + 1,
+        countsInside,
+        tall: rs.every((r) => r.height >= 40),
+        arrowRed: getComputedStyle(svg).color === red,
+        height: Math.round(b.getBoundingClientRect().height),
+      };
+    });
+  const ok = (x) => !x.overlap && x.inCard && !x.clipped && x.countsInside && x.tall && x.height === 52 && x.show === "Show all" && x.arrowRed;
+  /** The Ramen Stack's counts for one look at the row; `comments` real comment rows (triggers off, test database only). */
+  const withCounts = async (likes, saves, reposts, comments, name) => {
+    psql(`update public.stacks set likes_count = ${likes}, saves_count = ${saves}, reposts_count = ${reposts} where id = '${ids[0]}'`, false);
+    psql(`set session_replication_role = replica; delete from public.comments where stack_id = '${ids[0]}';${comments ? ` insert into public.comments (stack_id, author_id, body) select '${ids[0]}', '${uidA}', 'Go early ${RUN}' from generate_series(1, ${comments});` : ""} set session_replication_role = origin;`, false);
+    await page.reload();
+    await trend.waitFor({ timeout: 20000 });
+    await trend.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    const look = await barLook();
+    await shot(page, name);
+    return look;
+  };
+  const was = sql(`select likes_count || ',' || saves_count || ',' || reposts_count from public.stacks where id = '${ids[0]}'`).split(",");
+  // Every count at 0: a Stack at 0 isn't trending, so this is a Trending card that has no comments, likes, saves or
+  // reposts (the test accounts' own Stacks fill Trending's last places).
+  await page.reload();
+  await trend.waitFor({ timeout: 20000 });
+  const zeroRow = page.locator("[class*=pmTrending]").filter({ hasNot: page.locator("[class*=barGroup] button", { hasText: /\d/ }) }).first().locator("[class*=barRow]");
+  await zeroRow.scrollIntoViewIfNeeded();
+  const zero = await barLook(zeroRow);
+  const big = await withCounts(1200, 96, 0, 1, "trending-big");
+  const bigLabel = big.showLabel;
+  const huge = await withCounts(900000, 900000, 900000, 900000, "trending-900k");
+  // Back as it was: its own counts and the one comment the next checks read.
+  await withCounts(was[0], was[1], was[2], 1, "trending-back");
   check(
-    "TR-2. Its bar is the feed card's: 💬 1 · ♡ · 🔖 · ↻ · Share (the arrow, no word), 52 px, all five inside the card",
-    bar.labels === "1 comment|Like|Save|Repost|Share" && bar.texts.startsWith("💬1|♡") && bar.texts.endsWith("|") && bar.fits && bar.height === 52,
-    JSON.stringify(bar),
+    "TC-2. Its bottom row is the cards' smaller row on the left with Show all → (red arrow; no number on this narrow card, it's in the band) on the right, 52 px, with every button and Show all whole, inside the card, apart and at least 40 px tall, and each count inside its button: with every count at 0 (no numbers), with 1 comment, 1.2K likes and 96 saves, and with all four counts at 900K (counts under their icons)",
+    ok(zero) && zero.labels === "Add a comment|Like|Save|Repost|Share" && zero.texts === "💬|♡|🔖|↻|" && !zero.tight && /^Show all \d+ picks?$/.test(zero.showLabel) &&
+      ok(big) && big.texts === "💬1|♡1.2K|🔖96|↻|" && bigLabel === "Show all 1 picks" && !big.tight &&
+      ok(huge) && huge.texts === "💬900K|♡900K|🔖900K|↻900K|" && huge.labels.startsWith("900000 comments|") && huge.tight,
+    JSON.stringify({ zero, big, huge }),
   );
+  const before = page.url();
+  await trend.getByRole("link", { name: /^Show all 1 picks/ }).click();
+  await page.waitForURL((u) => u.href !== before, { timeout: 10000 }).catch(() => {});
+  const opened = new URL(page.url()).pathname !== "/explore";
+  check("TC-2b. Show all on a Trending card opens the Stack page", opened, page.url());
+  await page.goto(APP + "/explore");
+  await trend.waitFor({ timeout: 10000 });
 }
 {
   const out = {};
