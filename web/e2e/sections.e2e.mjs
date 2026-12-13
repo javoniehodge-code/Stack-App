@@ -185,7 +185,7 @@ await shot("sd5-open");
 const before5 = await rows();
 await page.getByRole("button", { name: "Delete item" }).click();
 await settle();
-sd5.gone = { rows: await rows(), toast: await page.getByText("Item deleted").isVisible(), toolbar: await bar.count() };
+sd5.gone = { rows: await rows(), toast: await page.getByText("Item deleted").count(), toolbar: await bar.count() };
 await bar.getByRole("button", { name: "Undo", exact: true }).click();
 await settle(400);
 sd5.back = {
@@ -195,9 +195,9 @@ sd5.back = {
   link: await page.locator("[data-line-box]").getByText("ramen-nagi.co.jp").count(),
 };
 check(
-  "SD-5a and U-4. An open pick has a 30×30 red trash at its top right, 8px in; it deletes the pick (\"Item deleted\"), the toolbar staying; one Undo brings it back whole (note, tag, link) in its place",
+  "SD-5a and U-4. An open pick has a 30×30 red trash at its top right, 8px in; it deletes the pick with no toast (owner, Dec 13), the toolbar staying; one Undo brings it back whole (note, tag, link) in its place",
   sd5.trash.w === 30 && sd5.trash.h === 30 && sd5.trash.top >= 6 && sd5.trash.top <= 10 && sd5.trash.right >= 6 && sd5.trash.right <= 10 &&
-    !sd5.gone.rows.some((r) => /Nagi/.test(r)) && sd5.gone.toast && sd5.gone.toolbar === 1 &&
+    !sd5.gone.rows.some((r) => /Nagi/.test(r)) && sd5.gone.toast === 0 && sd5.gone.toolbar === 1 &&
     sd5.back.rows.join("|") === before5.join("|") && sd5.back.sub === "Niboshi, get the extra egg" && sd5.back.tag === 1 && sd5.back.link === 1,
   JSON.stringify(sd5),
 );

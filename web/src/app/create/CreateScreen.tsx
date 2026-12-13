@@ -1469,7 +1469,7 @@ export default function CreateScreen({
       setSel(null);
       setToolsOpen(true);
     }
-    toast("Item deleted", { label: "Undo", run: () => undoRef.current() });
+    // No "deleted" toast (owner, Dec 13: it stayed too long); the toolbar's Undo brings it back.
   }
   /**
    * The open pick's Duplicate (owner, Dec 12): a copy right below it (heading, subheading, links, tags, format; a new
@@ -1506,7 +1506,7 @@ export default function CreateScreen({
     edit((w) => mergeHeading(w, sec.id));
     setSel(null);
     setToolsOpen(true);
-    toast("Heading deleted", { label: "Undo", run: () => undoRef.current() });
+    // No "deleted" toast (owner, Dec 13: it stayed too long); the toolbar's Undo brings it back.
   }
   /** Backspace on an empty section heading: the heading goes and its picks join the section above (or are ungrouped). */
   function backspaceHeading(sec: Sec) {
