@@ -446,7 +446,8 @@
 
 /* The cards' smaller bottom row (owner, Dec 12): the icons about 17% smaller, grouped on the left about 14px apart (a
    count of 0 shows no number, a count only adds its width), and "Show all {count} ⌄" on the right. */
-.pmFeedCard .barRow.barCompact {
+.pmFeedCard .barRow.barCompact,
+.pmTrending .barRow.barCompact {
   justify-content: space-between;
   gap: 12px;
   padding: 0 14px 0 12px;
@@ -456,6 +457,37 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+/* Never squeezed: the buttons keep their width (a tight row can't make them overlap). */
+.barGroup > * {
+  flex-shrink: 0;
+}
+/* Explore's Trending cards are 268 px wide: the row is a little tighter there. */
+.pmTrending .barRow.barCompact {
+  gap: 6px;
+  padding: 0 10px 0 8px;
+}
+.pmTrending .barGroup {
+  gap: 0;
+}
+.pmTrending .barCompact .barItem,
+.pmTrending .barCompact .barShare {
+  padding: 0 2px;
+  font-size: 12px;
+}
+.pmTrending .showAll {
+  padding-left: 0;
+}
+/* Counts too wide to sit beside their icons (useTightRow): each count goes under its icon, in small type. */
+.pmTrending .barRow[data-tight] .barGroup {
+  gap: 2px;
+}
+.pmTrending .barRow[data-tight] .barItem {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10px;
+  line-height: 1;
 }
 .barCompact .barItem {
   min-width: 0;
@@ -1236,34 +1268,6 @@
   padding: 12px 14px 4px;
   flex: 1;
 }
-.pmTrendAuthor {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  min-width: 0;
-}
-.pmTrendAvatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
-  font-weight: 800;
-  font-size: 9.5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.pmTrendName {
-  font-weight: 700;
-  font-size: 12.5px;
-  color: oklch(19.4% 0.035 300);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .pmTrendTitle {
   font-family: Outfit, Inter, sans-serif;
   font-size: 19px;
@@ -1298,12 +1302,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.pmTrendMore {
-  font-size: 12px;
-  font-weight: 800;
-  color: oklch(55% 0.22 350);
-  padding: 4px 0 6px;
 }
 /* ── Finalize's preview of the feed card (create flow v4, V5; screenshots 14–15) ── */
 .previewFeedCard {

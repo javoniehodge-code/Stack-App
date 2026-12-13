@@ -196,24 +196,5 @@ export function ThemedStack({
   );
 }
 
-/**
- * The theme band, as in the design: the theme colour with its emoji wallpaper and "{emoji} N picks". On the Stack
- * page the pill sits on the right; on a card (`end`) it's on the left with `end` (the time, or a category) on the
- * right. `small` is the 46 px band of Explore's Trending cards.
- */
-export function ThemeBand({ emoji, color, count, end, small }: { emoji: string; color: string; count: number; end?: string; small?: boolean }) {
-  return (
-    <div className={`${t.pmBand} ${small ? t.pmBandSmall : ""}`} style={{ background: color }} data-split={end !== undefined || undefined}>
-      <span className={small ? t.pmWallSmall : t.pmWallShort} aria-hidden>
-        {Array(24).fill(emoji).join("")}
-      </span>
-      <span className={t.pmPicks}>
-        <span aria-hidden>{emoji}</span>
-        {count} {count === 1 ? "pick" : "picks"}
-      </span>
-      {end && <span className={t.pmBandEnd}>{end}</span>}
-    </div>
-  );
-}
 
 export const themed = t;
