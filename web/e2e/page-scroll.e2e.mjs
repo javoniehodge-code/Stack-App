@@ -128,6 +128,8 @@ async function layout(pg, path) {
     const r = {
       pageScrolls,
       scrolled: Math.round(window.scrollY),
+      // As far as it can go: 400, or less on a tall screen when the page has less than that to scroll.
+      most: Math.min(400, Math.round(document.scrollingElement.scrollHeight - window.innerHeight)),
       innerBoxes: boxes.length,
       headGone: Math.round(head.getBoundingClientRect().top) < headTop0 - 300,
       barSame: bar ? Math.round(innerHeight - bar.getBoundingClientRect().bottom) === barBottom0 : null,
@@ -147,7 +149,7 @@ for (const p of ["/", "/explore", "/profile", "/notifications"]) {
   ps1[`pixel ${p}`] = await layout(px, p);
 }
 ps1.visitor = await layout(visitor, `/${handle}`);
-const scrollsOk = (r) => r.pageScrolls && r.scrolled === 400 && r.innerBoxes === 0 && r.headGone && r.barSame !== false;
+const scrollsOk = (r) => r.pageScrolls && r.scrolled === r.most && r.scrolled >= 300 && r.innerBoxes === 0 && r.headGone && r.barSame !== false;
 // Settings and a follow list are short: the page is their only scroller, and nothing inside them scrolls.
 ps1["/settings"] = await layout(page, "/settings");
 ps1.followers = await layout(page, `/u/${handle}/followers`);
