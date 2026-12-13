@@ -7,13 +7,13 @@ import { createClient } from "@/lib/supabase/client";
 import type { Comment } from "@/lib/types";
 import d from "./CommentDelete.module.css";
 
-// How long Undo is offered (spec: Comments on cards).
-const UNDO_MS = 5000;
+// How long Undo is offered: 2 s, as every toast (owner, Dec 13; was 5 s).
+const UNDO_MS = 2000;
 
 /**
  * Deleting and removing comments (Task 12c-1, owner Dec 8), for a comments list: your own comments, and every comment
  * on your own Stack, get a trash button; it asks first (inline), then the comment goes at once and "Comment deleted ·
- * Undo" shows for 5 seconds. `setComments` changes the list shown; `onCount` gets -1 and +1 as it goes and comes back.
+ * Undo" shows for 2 seconds. `setComments` changes the list shown; `onCount` gets -1 and +1 as it goes and comes back.
  */
 export function useCommentDelete(stackAuthorId: string, setComments: (f: (c: Comment[]) => Comment[]) => void, onCount?: (delta: number) => void) {
   const { viewer } = useAuth();

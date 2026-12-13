@@ -12,7 +12,7 @@ import m from "./RemixMark.module.css";
 type Original = { id: string; slug?: string | null; title: string; emoji: string; color: string; name: string; handle: string };
 
 /**
- * The remix button on a remixed Stack's band (docs/party-mode-build-plan.md › 10i, Dec 13): a 34px round button with
+ * The remix button on a remixed Stack's band (docs/party-mode-build-plan.md › 10i, Dec 13): a 24px round button with
  * the remix icon. Tapping it drops a "Remixed from {title}" card under the band, right-aligned, with Open (the
  * original's page); an original the viewer can't open (private, blocked) reads "The original is no longer available."
  * The original is read when the card first opens. Taps never reach the card underneath (the feed card opens its Stack).
@@ -107,7 +107,7 @@ export function RemixMark({ originalId }: { originalId: string }) {
         }}
         onKeyDown={stop}
       >
-        <RemixGlyph size={17} />
+        <RemixGlyph size={13} />
       </button>
       {open &&
         place &&

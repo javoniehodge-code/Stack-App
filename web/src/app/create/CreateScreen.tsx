@@ -1316,9 +1316,9 @@ export default function CreateScreen({
       const si = w.sections.findIndex((x) => x.lines.some((l) => l.id === line.id));
       const li = w.sections[si].lines.findIndex((l) => l.id === line.id);
       const mid = mapLineIn(w, line.id, (x) => ({ ...x, format: type }));
-      const [next, n] = reflow(mid, si, li, type);
-      edit(() => next);
-      return reflowToast(n, type);
+      const [next] = reflow(mid, si, li, type);
+      // No "Switched N items" toast (owner, Dec 13); the toolbar's Undo puts them back in one step.
+      return edit(() => next);
     }
     if (sel?.kind === "sec") {
       // A heading with nothing typed in it turns back into a pick in its place (owner, Dec 10): Section then Numbered
@@ -1364,16 +1364,6 @@ export default function CreateScreen({
       }
     }
     return n ? [{ ...w, sections: w.sections.map((x, i) => (i === si ? { ...x, lines } : x)) }, n] : [w, 0];
-  }
-
-  /** Says the picks above were switched, with Undo to put them back. */
-  function reflowToast(n: number, type: ListFormat) {
-    if (!n) return;
-    toast(`Switched ${n} ${n === 1 ? "item" : "items"} above to ${type === "num" ? "numbered" : "bullets"}`, {
-      label: "Undo",
-      // The same history as the toolbar's Undo: the switch was one step.
-      run: () => undoRef.current(),
-    });
   }
 
   /** Done on a pick: leaves it (an empty pick goes away). */

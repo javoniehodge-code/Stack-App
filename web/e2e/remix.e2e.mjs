@@ -279,8 +279,8 @@ await pop.getByRole("link", { name: "Open" }).click();
 await page.waitForURL("**/" + handleOf(ORIG), { timeout: 10000 }).catch(() => {});
 r6.opened = where() === "/" + handleOf(ORIG);
 check(
-  "R-9b / R-6. The published remix's page shows the 34px round remix button (\"Remixed. See the original\"); tapping it turns it on and drops \"Remixed from {title} · by Bea Author · @handle\" with Open just under the band, right-aligned; Escape and a tap elsewhere close it; Open goes to the original",
-  r6.own === 1 && r6.look.size === "34x34" && r6.look.radius === "50%" && r6.look.label === "Remixed. See the original" && r6.look.icon &&
+  "R-9b / R-6. The published remix's page shows the 24px round remix button (\"Remixed. See the original\"); tapping it turns it on and drops \"Remixed from {title} · by Bea Author · @handle\" with Open just under the band, right-aligned; Escape and a tap elsewhere close it; Open goes to the original",
+  r6.own === 1 && r6.look.size === "24x24" && r6.look.radius === "50%" && r6.look.label === "Remixed. See the original" && r6.look.icon &&
     r6.text === `🍸 Remixed from ${TITLE} by Bea Author · @r${RUN}b Open` && r6.on !== null && r6.place.below && r6.place.rightIn === 8 && r6.place.width === 340 - 0 &&
     r6.escClosed && r6.awayClosed && r6.opened,
   JSON.stringify(r6),
@@ -303,7 +303,7 @@ r6.gap = await page.evaluate(() => {
 });
 r6.sizes = await page.locator("[data-card-band] > button").evaluateAll((bs) => bs.map((b) => `${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`).join("|"));
 await shot("r-6-others");
-check("R-6. Someone else's remix's page: [remix] then [＋] in the band, 8px apart, the same size (34px, owner Dec 13)", r6.othersOrder === "Remixed. See the original|Follow Cam Closed" && r6.gap === 8 && r6.sizes === "34x34|34x34", JSON.stringify({ order: r6.othersOrder, gap: r6.gap, sizes: r6.sizes }));
+check("R-6. Someone else's remix's page: [remix] then [＋] in the band, 8px apart, the same size (24px, owner Dec 13)", r6.othersOrder === "Remixed. See the original|Follow Cam Closed" && r6.gap === 8 && r6.sizes === "24x24|24x24", JSON.stringify({ order: r6.othersOrder, gap: r6.gap, sizes: r6.sizes }));
 
 // ── R-5: the feed card: the remix button on the band's right; its card doesn't open the Stack. ──
 const r5 = {};

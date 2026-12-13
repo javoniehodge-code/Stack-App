@@ -1,16 +1,22 @@
 /* The remix button and its "Remixed from" card (docs/party-mode-build-plan.md › 10i, Dec 13). */
+/* 24px, like the follow button (owner, Dec 13), with a bigger target than it looks. */
 .button {
   position: relative;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  border: 1.5px solid oklch(22% 0.04 300);
   cursor: pointer;
+}
+.button::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
 }
 .button[data-on] {
   background: oklch(95.5% 0.05 350);
