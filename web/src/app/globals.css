@@ -159,6 +159,18 @@ textarea::placeholder {
   font-weight: 800;
   text-decoration: none;
 }
+/* An @mention in a Stack (lib/mentions.ts): the person's @username, bold, in the accent colour like comment mentions (owner, Dec 14), linked to their profile (no ↗: it stays in
+   the app). */
+.mention-link {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.mention-link:hover,
+.mention-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 /* On the share images (drawn on canvas from the card's boxes, which has no text-decoration), the underline is the link's
    bottom border instead. */
 [data-share-measure] .word-link,

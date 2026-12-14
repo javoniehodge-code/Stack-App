@@ -49,7 +49,9 @@ import { cleanWhen, whenLabel, type When } from "@/lib/dates";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
 import { dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, MAX_LINK_WORDS } from "@/lib/linkEdits";
-import type { Draft, DraftLine, EditTarget, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
+import { insertMention, moveMentions, partialAt, readMentions, trimMentions } from "@/lib/mentions";
+import { MentionList, useMentionSearch, type Person } from "@/components/Mentions";
+import type { Draft, DraftLine, EditTarget, Mention, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
 import s from "./Create.module.css";
 import { stackPath } from "@/lib/links";
@@ -74,12 +76,16 @@ type Line = {
   textLinks: TextLink[];
   /** When it happens (10g); set in the Date panel (10h). */
   when?: When;
+  /** @mentions in its heading (`in: "text"`) and subheading (`in: "note"`), chosen from suggestions (lib/mentions.ts). */
+  mentions: Mention[];
 };
 type Sec = { id: string; headed: boolean; label: string; lines: Line[] };
 // `tags` here are the stack's own (older) tags, which aren't edited here; a pick's tags are on the pick.
 type Work = {
   title: string;
   description: string;
+  /** @mentions in the description. */
+  descMentions: Mention[];
   tags: string[];
   visibility: Visibility;
   location: string;
@@ -95,7 +101,7 @@ type Sel = { kind: "line" | "sec"; id: string } | null;
 /** Where a removed pick was, so Undo can put it back there. */
 /** One step for Undo or Redo: the Build content as it was, and what was open and where the caret was. */
 type Snap = {
-  content: { title: string; description: string; sections: Sec[] };
+  content: { title: string; description: string; descMentions: Mention[]; sections: Sec[] };
   sel: Sel;
   focus: { fid: string; at: number | null } | null;
   /** A typing step: its field's key, and whether the typing left the field empty. */
@@ -114,7 +120,9 @@ type History = {
   kept: Map<string, string>;
 };
 const MAX_UNDO = 30;
-const contentKey = (c: { title: string; description: string; sections: Sec[] }) => JSON.stringify([c.title, c.description, c.sections]);
+const contentKey = (c: { title: string; description: string; descMentions: Mention[]; sections: Sec[] }) => JSON.stringify([c.title, c.description, c.descMentions, c.sections]);
+/** Which accounts a field mentions, for Undo's "is this typing?": choosing a mention is its own step. */
+const mentionsKey = (ms: Mention[]) => JSON.stringify(ms.map((m) => [m.in, m.id]));
 
 /**
  * What kind of step a change to the Stack is, for Undo: none (only Finalize's choices changed), typing in one field
@@ -122,13 +130,13 @@ const contentKey = (c: { title: string; description: string; sections: Sec[] }) 
  * empty), or anything else, one action (with the picks and sections it removed).
  */
 function stepKind(a: Work, b: Work): { typing: true; key: string; empty: boolean; from: string; to: string } | { typing: false; removed: string[] } | null {
-  if (a.title === b.title && a.description === b.description && a.sections === b.sections) return null;
-  const textOnly = a.sections.length === b.sections.length && a.sections.every((x, i) => {
+  if (a.title === b.title && a.description === b.description && a.descMentions === b.descMentions && a.sections === b.sections) return null;
+  const textOnly = mentionsKey(a.descMentions) === mentionsKey(b.descMentions) && a.sections.length === b.sections.length && a.sections.every((x, i) => {
     const y = b.sections[i];
     return x.id === y.id && x.headed === y.headed && x.lines.length === y.lines.length &&
       x.lines.every((l, j) => {
         const m = y.lines[j];
-        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && linksKey(l) === linksKey(m) && JSON.stringify(l.when ?? null) === JSON.stringify(m.when ?? null);
+        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && linksKey(l) === linksKey(m) && mentionsKey(l.mentions) === mentionsKey(m.mentions) && JSON.stringify(l.when ?? null) === JSON.stringify(m.when ?? null);
       });
   });
   if (textOnly) {
@@ -173,6 +181,9 @@ type LinkSheet = { lineId: string; index: number | null; field: "text" | "sub"; 
 /** Where the caret (or selection) was last in an open pick's heading or subheading. */
 type Caret = { id: string; field: "text" | "sub"; start: number; end: number };
 const fieldKey = (f: "text" | "sub") => (f === "text" ? "text" : "note");
+
+/** Under the @mention suggestions (owner, Dec 13: a mention doesn't imply endorsement). */
+const MENTION_NOTE = "They'll be notified when you publish. A mention doesn't mean they endorse this Stack.";
 
 /** Two steps (create flow v4, agreed Nov 29): Build, with the title and description at its top, then Finalize. */
 const STEPS: Record<Step, [number, string]> = { build: [1, "Build"], review: [2, "Finalize"] };
@@ -241,7 +252,7 @@ const FULL_LINKS = `A pick can have up to ${MAX_TEXT_LINKS} links. Remove one to
 let nextId = 1;
 const uid = () => `k${nextId++}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const newLine = (format: ListFormat = "num"): Line => ({ id: crypto.randomUUID(), text: "", sub: "", format, tags: [], textLinks: [] });
+const newLine = (format: ListFormat = "num"): Line => ({ id: crypto.randomUUID(), text: "", sub: "", format, tags: [], textLinks: [], mentions: [] });
 const isEmpty = (l: Line) => !l.text.trim() && !l.sub.trim() && !l.textLinks.length && !l.tags.length;
 const linkLabel = (k: { url: string; name?: string }) => k.name?.trim() || linkDomain(k.url);
 /** A pick's links for Undo's "is this typing?": which links, not where (typing that moves a link is part of it). */
@@ -294,6 +305,7 @@ function toPick(l: DraftLine): Line {
       tags,
       ...(l.legacyUrls?.length ? { legacyUrls: l.legacyUrls } : {}),
       textLinks: asTextLinks(sub, savedLinks(l), Array.isArray(l.textLinks) ? l.textLinks.map((w) => ({ ...w })) : []),
+      mentions: readMentions(l.mentions).filter((m) => m.in !== "description"),
       ...(cleanWhen(l.when) ? { when: cleanWhen(l.when)! } : {}),
     };
   }
@@ -316,6 +328,8 @@ function toPick(l: DraftLine): Line {
     tags,
     ...(legacyUrls.length ? { legacyUrls } : {}),
     textLinks: asTextLinks(sub, links, []),
+    // An older line's text was rewritten above, so it has no mentions (none were saved before them either).
+    mentions: [],
     ...(cleanWhen(l.when) ? { when: cleanWhen(l.when)! } : {}),
   };
 }
@@ -464,6 +478,7 @@ function fromDraft(d: Draft): Work {
   return {
     title: d.title === UNTITLED ? "" : oneLine(d.title),
     description: oneLine(d.description),
+    descMentions: (d.descriptionMentions ?? []).filter((m) => m.in === "description"),
     tags: d.tags,
     visibility: d.visibility,
     location: d.location,
@@ -572,6 +587,21 @@ function publishProblems(w: Work): string[] {
   return out;
 }
 
+/** The description's mentions as publish_draft and publish_stack_edit take them (20261220000000_stack_mentions),
+ *  always sent, [] for none: left out, an edit would keep the published ones. */
+const descMentionsArg = (w: Work) => ({ p_description_mentions: trimMentions(w.description, w.descMentions, "description") });
+
+/**
+ * publish_draft or publish_stack_edit, with the description's mentions. Before the stack_mentions migration the
+ * database doesn't know that argument (PGRST202: no such function, nothing ran), so it's sent once more without them:
+ * the Stack publishes, its mentions plain text.
+ */
+async function publishRpc(sb: ReturnType<typeof createClient>, fn: "publish_draft" | "publish_stack_edit", w: Work, args: Record<string, unknown>) {
+  const first = await sb.rpc(fn, { ...args, ...descMentionsArg(w) });
+  if (first.error?.code !== "PGRST202") return first;
+  return sb.rpc(fn, args);
+}
+
 /** The sections as publish_draft and publish_stack_edit take them (and as drafts keep them). */
 const sectionsArg = (w: Work) =>
   w.sections.map((sec) => ({
@@ -580,6 +610,7 @@ const sectionsArg = (w: Work) =>
       // Saved without spaces at the start and end (as the database keeps them), the links moved to match.
       const h = trimField(l.text, l.textLinks, "text");
       const n = trimField(l.sub, h.links, "note");
+      const ms = trimMentions(l.sub, trimMentions(l.text, l.mentions, "text"), "note");
       return {
       id: l.id,
       text: h.text,
@@ -589,6 +620,7 @@ const sectionsArg = (w: Work) =>
       format: l.format,
       ...(l.tags.length ? { tags: l.tags } : {}),
       ...(n.links.length ? { textLinks: n.links } : {}),
+      ...(ms.length ? { mentions: ms } : {}),
       ...(l.when ? { when: l.when } : {}),
       // Kept on the draft until resolved; publishing drops it.
       ...(leftoverUrls(l).length ? { legacyUrls: leftoverUrls(l) } : {}),
@@ -875,6 +907,7 @@ export default function CreateScreen({
           v: DRAFT_VERSION,
           title: w.title,
           description: w.description,
+          descriptionMentions: w.descMentions,
           sections: sectionsArg(w),
           tags: w.tags,
           style: initial.style,
@@ -918,7 +951,7 @@ export default function CreateScreen({
           }
         }
         if (status === "draft") return null;
-        const { error: pub } = await sb.rpc("publish_draft", {
+        const { error: pub } = await publishRpc(sb, "publish_draft", w, {
           p_id: idRef.current,
           p_title: (title ?? w.title).trim(),
           p_sections: sectionsArg(w),
@@ -997,7 +1030,7 @@ export default function CreateScreen({
     if (!fid) return null;
     return { fid, at: el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement ? (el.selectionStart ?? null) : null };
   };
-  const snapOf = (w: Work): Snap => ({ content: { title: w.title, description: w.description, sections: w.sections }, sel: selRef.current, focus: caretNow() });
+  const snapOf = (w: Work): Snap => ({ content: { title: w.title, description: w.description, descMentions: w.descMentions, sections: w.sections }, sel: selRef.current, focus: caretNow() });
   /** Records the change from `before` to `after` (called from edit's state update; safe to call twice for the same one). */
   function note(before: Work, after: Work) {
     const h = hist.current;
@@ -1475,6 +1508,7 @@ export default function CreateScreen({
       tags: [...l.tags],
       legacyUrls: l.legacyUrls && [...l.legacyUrls],
       textLinks: l.textLinks.map((w) => ({ ...w })),
+      mentions: l.mentions.map((m) => ({ ...m })),
       ...(l.when ? { when: { ...l.when } } : {}),
     };
     focusId.current = copy.id;
@@ -1533,8 +1567,79 @@ export default function CreateScreen({
     const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === id);
     if (!l) return;
     const textLinks = moveLinks(l.textLinks, fieldKey(field), l[field], v, at);
-    mapLine(id, (x) => ({ ...x, [field]: v, textLinks }));
+    const mentions = moveMentions(l.mentions, fieldKey(field), l[field], v, at);
+    mapLine(id, (x) => ({ ...x, [field]: v, textLinks, mentions }));
   }
+
+  // ── @mentions (owner, Dec 13; lib/mentions.ts) ──
+  // Typing @ and a letter in the description, a heading or a subheading suggests creators; choosing one writes their
+  // @username and keeps the mention by account. Typing a username by hand stays plain text.
+  /** The "@partial" being typed: the field ("desc", or "{pick id}:text" / "{pick id}:sub"), where its @ is, the caret. */
+  const [mq, setMq] = useState<{ key: string; start: number; end: number; q: string; above: boolean; h: number } | null>(null);
+  const suggest = useMentionSearch(mq && mq.q ? mq.q : null);
+  /** After typing or moving the caret in a field: whether an "@partial" sits just before the caret. */
+  function trackMention(key: string, el: HTMLTextAreaElement) {
+    const end = el.selectionEnd ?? el.value.length;
+    const p = el.selectionStart === end ? partialAt(oneLine(el.value), end) : null;
+    if (!p) return setMq(null);
+    // Below a field in the top part of what's showing (under the header), above one lower down (over the keyboard).
+    const r = el.getBoundingClientRect();
+    const above = r.top > (window.visualViewport?.height ?? window.innerHeight) * 0.45;
+    setMq((cur) =>
+      cur && cur.key === key && cur.start === p.start && cur.q === p.q && cur.end === end && cur.above === above ? cur : { key, start: p.start, end, q: p.q, above, h: Math.round(r.height) },
+    );
+  }
+  function chooseMention(p: Person) {
+    const q = mq;
+    if (!q) return;
+    setMq(null);
+    let fid = "desc";
+    let caret = 0;
+    if (q.key === "desc") {
+      const r = insertMention(work.description, work.descMentions, "description", q.start, q.end, p);
+      caret = r.caret;
+      edit((w) => ({ ...w, description: r.text, descMentions: r.mentions }));
+    } else {
+      const [id, field] = q.key.split(":") as [string, "text" | "sub"];
+      const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === id);
+      if (!l) return;
+      const r = insertMention(l[field], l.mentions, fieldKey(field), q.start, q.end, p);
+      const textLinks = moveLinks(l.textLinks, fieldKey(field), l[field], r.text, r.caret);
+      caret = r.caret;
+      fid = field === "text" ? id : `${id}-sub`;
+      mapLine(id, (x) => ({ ...x, [field]: r.text, textLinks, mentions: r.mentions }));
+    }
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLTextAreaElement>(`[data-fid="${fid}"]`);
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  }
+  /** Arrow keys, Return/Tab and Escape while suggestions show; true when it handled the key. */
+  function mentionKeys(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!suggest.people.length || e.nativeEvent.isComposing) return false;
+    if (suggest.arrows(e)) return true;
+    if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      chooseMention(suggest.people[suggest.active]);
+      return true;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setMq(null);
+      return true;
+    }
+    return false;
+  }
+  /** The suggestions, over the field `key` while it has an "@partial". */
+  const mentionList = (key: string) =>
+    mq?.key === key && suggest.people.length ? (
+      <div className={s.mentionAnchor} data-place={mq.above ? "above" : "below"} style={{ "--field-h": `${mq.h}px` } as React.CSSProperties}>
+        <MentionList people={suggest.people} active={suggest.active} choose={chooseMention} note={MENTION_NOTE} />
+      </div>
+    ) : null;
 
   /** Add item: a new pick at the end, in the format of the one above it. */
   function addItem() {
@@ -2240,7 +2345,7 @@ export default function CreateScreen({
     const w = { ...workRef.current, title };
     const c = finalChoices(w);
     attempt.current = crypto.randomUUID();
-    const { error } = await createClient().rpc("publish_stack_edit", {
+    const { error } = await publishRpc(createClient(), "publish_stack_edit", w, {
       p_id: target.stackId,
       p_base_version: target.baseVersion,
       p_title: title,
@@ -2990,9 +3095,13 @@ export default function CreateScreen({
                 const r = returnInput(e);
                 if (r) return void (r === "return" && toPicks());
                 const v = oneLine(e.target.value);
-                edit((w) => ({ ...w, description: v }));
+                const at = e.target.selectionEnd;
+                edit((w) => ({ ...w, description: v, descMentions: moveMentions(w.descMentions, "description", w.description, v, at) }));
+                trackMention("desc", e.target);
               }}
+              onSelect={(e) => trackMention("desc", e.currentTarget)}
               onKeyDown={(e) => {
+                if (mentionKeys(e)) return;
                 if (e.key !== "Enter") return;
                 e.preventDefault();
                 if (isReturnKey(e)) toPicks();
@@ -3002,11 +3111,15 @@ export default function CreateScreen({
                 setDescFocus(true);
                 leavePick();
               }}
-              onBlur={() => setDescFocus(false)}
+              onBlur={() => {
+                setDescFocus(false);
+                setMq((q) => (q?.key === "desc" ? null : q));
+              }}
               readOnly={reorder}
               placeholder="Add a description (optional)"
               aria-label="Description"
             />
+            {mentionList("desc")}
             {descCount.text && (
               <div className={s.fieldCount} data-full={descCount.full || undefined}>
                 {descCount.text}
@@ -3216,6 +3329,7 @@ export default function CreateScreen({
                         const hc = counter("heading", l.text.trim().length, MAX_HEADING);
                         const sc = counter("subheading", l.sub.trim().length, MAX_SUBHEADING);
                         const keys = (field: "text" | "sub") => (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+                          if (mentionKeys(e)) return;
                           // Alt+↑ / Alt+↓ moves the pick one place (V4): the keyboard way to reorder.
                           if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
                             e.preventDefault();
@@ -3260,10 +3374,14 @@ export default function CreateScreen({
                           if (r) return;
                           writeText(l.id, field, e.target.value, e.target.selectionEnd);
                           setCaret({ id: l.id, field, start: e.target.selectionStart, end: e.target.selectionEnd });
+                          trackMention(`${l.id}:${field}`, e.target);
                         };
                         // Where the caret is, for Link (10e).
-                        const track = (field: "text" | "sub") => (e: React.SyntheticEvent<HTMLTextAreaElement>) =>
+                        const track = (field: "text" | "sub") => (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
                           setCaret({ id: l.id, field, start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd });
+                          trackMention(`${l.id}:${field}`, e.currentTarget);
+                        };
+                        const untrack = (field: "text" | "sub") => () => setMq((q) => (q?.key === `${l.id}:${field}` ? null : q));
                         // A chip under a box for each link in its text (owner, Dec 13); tapping it edits the link.
                         const chips = (field: "text" | "sub") => {
                           const mine = l.textLinks.map((k, i) => [k, i] as const).filter(([k]) => k.in === fieldKey(field) && !k.words);
@@ -3311,9 +3429,11 @@ export default function CreateScreen({
                                   onSelect={track("text")}
                                   onFocus={track("text")}
                                   onKeyDown={keys("text")}
+                                  onBlur={untrack("text")}
                                   placeholder="Item (required)"
                                   aria-label="Item heading"
                                 />
+                                {mentionList(`${l.id}:text`)}
                                 {chips("text")}
                                 <textarea
                                   autoComplete="off"
@@ -3325,9 +3445,11 @@ export default function CreateScreen({
                                   onSelect={track("sub")}
                                   onFocus={track("sub")}
                                   onKeyDown={keys("sub")}
+                                  onBlur={untrack("sub")}
                                   placeholder="Add a short reason or useful context (optional)"
                                   aria-label="Item subheading"
                                 />
+                                {mentionList(`${l.id}:sub`)}
                                 {chips("sub")}
                                 {/* A dated pick (10h): its date as a chip; tapping it opens the Date panel, ✕ removes it. */}
                                 {l.when && (
@@ -3453,6 +3575,7 @@ export default function CreateScreen({
               photo={viewer.photo}
               title={shownTitle}
               description={work.description.trim()}
+              descriptionMentions={trimMentions(work.description, work.descMentions, "description")}
               city={fin.city}
               sections={sectionsArg(prune(work, null))}
               style={initial.style}

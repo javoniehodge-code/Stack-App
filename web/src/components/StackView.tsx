@@ -1,7 +1,9 @@
 import type { DateMark, When } from "@/lib/dates";
 import { Fragment } from "react";
 import { linkDomain, richParts, tagInfo, type TextPart } from "@/lib/format";
-import type { LineFormat } from "@/lib/types";
+import { mentionParts } from "@/lib/mentions";
+import MentionLink from "./MentionLink";
+import type { LineFormat, Mention } from "@/lib/types";
 
 export type ViewLine = {
   /** A pick's stable id (older lines have none). */
@@ -64,7 +66,10 @@ export function LinkedText({ parts, text, bold = true, inert = false }: { parts?
   return (
     <>
       {parts.map((p, i) =>
-        p.href && inert ? (
+        // An @mention: a profile link (the editor's closed picks: the words, as typed).
+        p.mention ? (
+          inert ? <Fragment key={i}>{p.text}</Fragment> : <MentionLink key={i} id={p.mention.id} handle={p.mention.handle} />
+        ) : p.href && inert ? (
           // The editor's closed picks (10e): the links' look, not links (a tap there opens the pick).
           <span key={i} className={p.inline ? "inline-link" : "word-link"}>
             {p.text}
@@ -84,6 +89,17 @@ export function LinkedText({ parts, text, bold = true, inert = false }: { parts?
         ) : (
           <Fragment key={i}>{p.text}</Fragment>
         ),
+      )}
+    </>
+  );
+}
+
+/** A Stack's description, with its @mentions as profile links (20261220000000_stack_mentions). */
+export function DescriptionText({ text, mentions }: { text: string; mentions?: Mention[] | null }) {
+  return (
+    <>
+      {mentionParts(text, Array.isArray(mentions) ? mentions : []).map((p, i) =>
+        p.mention ? <MentionLink key={i} id={p.mention.id} handle={p.mention.handle} /> : <Fragment key={i}>{p.text}</Fragment>,
       )}
     </>
   );

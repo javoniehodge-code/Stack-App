@@ -10,7 +10,7 @@ import { type FlatLine, flatten, fmtCount, plural, shortDate, stackDates, stackT
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import { BarIcon } from "./BarIcons";
 import { useEngagement, useVisibility } from "@/lib/store";
-import type { Comment, FeedItem, Stack } from "@/lib/types";
+import type { Comment, FeedItem, Mention, Stack } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
 import { useAuth, useResume, useToast } from "./AppProviders";
@@ -20,7 +20,7 @@ import { BookmarkIcon, ShareIcon } from "./icons";
 import { MentionList, useMentions } from "./Mentions";
 import { RepostButton, RepostGlyph } from "./Repost";
 import { ShareButton } from "./Share";
-import { LineMarker, LinkedText, PickHead } from "./StackView";
+import { DescriptionText, LineMarker, LinkedText, PickHead } from "./StackView";
 import { sortTags, themed } from "./ThemedStack";
 import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
@@ -502,7 +502,11 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
           <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
             <div ref={contentRef}>
               <div className={s.pmTitle}>{stack.title}</div>
-              {stack.description && <div className={s.pmDesc}>{stack.description}</div>}
+              {stack.description && (
+                <div className={s.pmDesc}>
+                  <DescriptionText text={stack.description} mentions={stack.description_mentions} />
+                </div>
+              )}
               <DateRange text={stackDates(lines)} />
               <div style={{ height: 16 }} />
               <FeedPickRows lines={lines} />
@@ -1023,6 +1027,7 @@ export function FeedCardPreview({
   photo,
   title,
   description,
+  descriptionMentions,
   city,
   sections,
   style,
@@ -1034,6 +1039,7 @@ export function FeedCardPreview({
   photo?: string | null;
   title: string;
   description: string;
+  descriptionMentions?: Mention[];
   city: string;
   sections: Stack["sections"];
   style: Stack["style"];
@@ -1050,7 +1056,11 @@ export function FeedCardPreview({
         <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : all ? "none" : undefined }}>
           <div ref={contentRef}>
             <div className={s.pmTitle}>{title}</div>
-            {description && <div className={s.pmDesc}>{description}</div>}
+            {description && (
+              <div className={s.pmDesc}>
+                <DescriptionText text={description} mentions={descriptionMentions} />
+              </div>
+            )}
             <DateRange text={stackDates(lines)} />
             <div style={{ height: 16 }} />
             <FeedPickRows lines={lines} />

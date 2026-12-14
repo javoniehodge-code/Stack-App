@@ -2632,3 +2632,18 @@ button.tagChip {
   width: 16px;
   background: oklch(22% 0.04 300);
 }
+
+/* @mention suggestions (lib/mentions.ts): right after the field, shown below it, or above it when the field is low on
+   the screen (over the keyboard). */
+.mentionAnchor {
+  position: relative;
+  height: 0;
+  z-index: 30;
+}
+.mentionAnchor[data-place="below"] > [role="listbox"] {
+  top: 6px;
+  bottom: auto;
+}
+.mentionAnchor[data-place="above"] > [role="listbox"] {
+  bottom: calc(var(--field-h) + 6px);
+}

@@ -284,6 +284,7 @@ export default function DetailScreen({
         band={band}
         title={stack.title}
         description={stack.description}
+        descriptionMentions={stack.description_mentions}
         sections={sectionsOf(lines)}
         meta={metaLabel(stack.is_place ? (stack.location ?? "").trim() : "", dateLabel(stack.published_at, stack.updated_at), stack.categories ?? [])}
         footer={footer}

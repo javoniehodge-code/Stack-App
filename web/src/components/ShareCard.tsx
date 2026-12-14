@@ -3,7 +3,7 @@ import { stackDates, tagInfo, type FlatLine } from "@/lib/format";
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
-import { LinkedText, PickHead } from "./StackView";
+import { DescriptionText, LinkedText, PickHead } from "./StackView";
 import sc from "./ShareCard.module.css";
 import Avatar from "@/components/Avatar";
 
@@ -37,7 +37,16 @@ export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates }
         <div className={sc.mAuthor}>{who}</div>
       )}
       <Title className={sc.mTitle}>{stack.title}</Title>
-      {stack.description && (heading ? <p className={sc.mDesc}>{stack.description}</p> : <div className={sc.mDesc}>{stack.description}</div>)}
+      {stack.description &&
+        (heading ? (
+          <p className={sc.mDesc}>
+            <DescriptionText text={stack.description} mentions={stack.description_mentions} />
+          </p>
+        ) : (
+          <div className={sc.mDesc}>
+            <DescriptionText text={stack.description} mentions={stack.description_mentions} />
+          </div>
+        ))}
       <DateRange text={dates ?? ""} />
     </div>
   );

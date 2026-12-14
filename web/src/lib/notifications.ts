@@ -53,7 +53,7 @@ const missingTable = (code?: string) => code === "42P01" || code === "PGRST205";
 export async function fetchNotifications(sb: SupabaseClient, opts: { type?: NotificationFilter | null; before: Cursor | null }) {
   // "fork" is a remix of your Stack (shown again since remixing went live, Dec 14).
   let q = sb.from("notifications").select(SELECT);
-  if (opts.type === "comment") q = q.in("type", ["comment", "reply", "mention"]);
+  if (opts.type === "comment") q = q.in("type", ["comment", "reply", "mention", "stack_mention"]);
   else if (opts.type) q = q.eq("type", opts.type);
   if (opts.before) {
     const at = `"${opts.before.created_at}"`;
