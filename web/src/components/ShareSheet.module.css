@@ -168,6 +168,8 @@
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
+  /* Room under the line so overflow: hidden doesn't clip the underline. */
+  padding-block: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
