@@ -16,9 +16,6 @@ export const EXPORT_H = 1920;
 /** The tagline under the last image. The name and domain are placeholders until Stack's are final. */
 export const TAGLINE = { lead: "Make your own Stack at", name: "stack", dot: ".", tld: "app" };
 
-/** The preview's safe zones (never exported): app buttons on the right, the caption at the bottom. */
-export const SAFE = { right: 58, bottom: 130 };
-
 const INK = "oklch(22% 0.04 300)";
 const CARD_BG = "oklch(99.5% 0.01 95)";
 const MUTED = "oklch(41.5% 0.035 300)";

@@ -1,7 +1,7 @@
 // Share images and the share sheet (docs/party-mode-build-plan.md › Task 25b, PR 1; checks S-1 to S-6, S-10, S-11):
 // the sheet's Images and Link tabs, the images cut like screenshots of one scrolling card (Mexico City Bars and Etsy
-// Finds from the Dec 6 handoff, project/party-mode/sharing-dec6), the safe zones, the caption and the saved files, and
-// a long name cut with "…" (S-13).
+// Finds from the Dec 6 handoff, project/party-mode/sharing-dec6) and the saved files, and a long name cut with "…"
+// (S-13). Dec 14: the safe zones, the caption and Open page are gone; the address is a blue link row that copies.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (share.<run>.*@stack.test) and its Stacks, and removes them.
 //
@@ -177,19 +177,24 @@ await shot("s1-images");
   const selected = await page.getByRole("tab", { name: /Images/ }).getAttribute("aria-selected");
   const inText = await page.getByText("In a text").count();
   await page.getByRole("tab", { name: /Link/ }).click();
+  const row = sheet().getByRole("button", { name: /^Copy link .*\/mexico-city-bars$/ });
   const link = {
     url: (await sheet().innerText()).includes(`/${handle}/mexico-city-bars`),
-    copy: await sheet().getByRole("button", { name: "Copy", exact: true }).isVisible(),
-    open: await sheet().getByRole("button", { name: "Open page" }).isVisible(),
+    copy: await row.isVisible(),
+    blue: await row.locator("span[class*=url]").first().evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return cs.textDecorationLine.includes("underline") && cs.color !== getComputedStyle(el.parentElement).color;
+    }),
+    noOpen: (await page.getByRole("button", { name: "Open page" }).count()) === 0,
     noBio: (await page.getByText("Add to bio").count()) === 0,
   };
   await shot("s1-link");
-  await sheet().getByRole("button", { name: "Copy", exact: true }).click();
+  await row.click();
   link.toast = await page.getByText(`Link copied · `).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
   link.clip = (await page.evaluate(() => navigator.clipboard.readText())).endsWith(`/${handle}/mexico-city-bars`);
   await page.getByRole("tab", { name: /Images/ }).click();
   check(
-    "S-1. The share sheet has tabs 📸 Images and 🔗 Link, opening on Images, with no \"In a text\"; Link has the address with Copy (\"Link copied · …\") and Open page, and no Add to bio (removed, owner, Dec 6)",
+    "S-1. The share sheet has tabs 📸 Images and 🔗 Link, opening on Images, with no \"In a text\"; Link has the address as a blue underlined row that copies it (\"Link copied · …\"), and no Open page or Add to bio (Dec 14)",
     tabs.map((t) => t.replace(/\s+/g, " ").trim()).join("|") === "📸 Images|🔗 Link" && selected === "true" && inText === 0 && Object.values(link).every(Boolean),
     JSON.stringify({ tabs, selected, inText, link }),
   );
@@ -206,38 +211,39 @@ const mex = await pagesInfo();
   );
 }
 
-// S-11: the row, its counters, the info line and the safe zones.
+// S-11: the row, its counters and the info line; no safe zones; the images fill the space and have arrows (Dec 14).
 {
   const out = {};
   out.counters = mex.map((p) => p.counter).join("|");
   out.info = await page.getByText("3 images · 1080×1920").isVisible();
   out.snap = await page.locator("[class*=pages]").first().evaluate((el) => getComputedStyle(el).scrollSnapType.startsWith("x"));
-  await page.getByRole("button", { name: "Show safe zones" }).click();
-  out.toggled = await page.getByRole("button", { name: "Hide safe zones" }).isVisible();
-  out.zone = await page.getByText("App buttons and caption sit here").first().isVisible();
-  await shot("s11-safe");
+  out.noSafe = (await page.getByRole("button", { name: /safe zones/ }).count()) === 0;
+  out.pageH = await page.locator("[class*=pageWrap] > div").first().evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  out.arrows = [await page.getByRole("button", { name: "Previous image" }).count(), await page.getByRole("button", { name: "Next image" }).count()].join("");
+  await page.getByRole("button", { name: "Next image" }).click();
+  await page.waitForTimeout(800);
+  out.afterNext = await page.locator("[class*=pages]").first().evaluate((el) => Math.round(el.scrollLeft) > 0);
+  await page.locator("[class*=pages]").first().evaluate((el) => el.scrollTo({ left: 0 }));
+  await shot("s11-row");
   check(
-    "S-11. The images snap one by one with \"1 / 3\", \"2 / 3\", \"3 / 3\" under them, then \"3 images · 1080×1920\"; Show safe zones shades them (\"App buttons and caption sit here\") and becomes Hide safe zones",
-    out.counters === "1 / 3|2 / 3|3 / 3" && out.info && out.snap && out.toggled && out.zone,
+    "S-11. The images snap one by one with \"1 / 3\", \"2 / 3\", \"3 / 3\" under them, then \"3 images · 1080×1920\"; no safe zones button; on a 390×844 phone each image is at least 520 tall; a Next image arrow (no Previous on the first) moves the row",
+    out.counters === "1 / 3|2 / 3|3 / 3" && out.info && out.snap && out.noSafe && out.pageH >= 520 && out.arrows === "01" && out.afterNext,
     JSON.stringify(out),
   );
 }
 
-// S-10: exactly Copy caption, Share… and Save 3 images; the caption.
+// S-10: exactly Share… and Save 3 images; no caption (Dec 14).
 {
   const buttons = (await sheet().getByRole("button").allInnerTexts()).map((t) => t.trim());
-  await sheet().getByRole("button", { name: "Copy caption" }).click();
-  const toast = await page.getByText("Caption copied").first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
-  const caption = await page.evaluate(() => navigator.clipboard.readText());
-  const want = "Mexico City Bars 🍸 7 picks, full list + links in bio. #stack #mexicocitybars #mustdo #hiddengem";
+  const caption = await page.getByText("links in bio").count();
   check(
-    "S-10. The Images tab's sheet has Copy caption, then exactly two buttons, Share… and Save 3 images; the caption is \"{title} {emoji} {N} picks, full list + links in bio. #stack #{slug} #{2 tags}\"",
-    buttons.join("|") === "Copy caption|Share…|Save 3 images" && toast && caption === want,
-    JSON.stringify({ buttons, toast, caption }),
+    "S-10. The Images tab's sheet has exactly two buttons, Share… and Save 3 images, and no caption or Copy caption",
+    buttons.join("|") === "Share…|Save 3 images" && caption === 0,
+    JSON.stringify({ buttons, caption }),
   );
 }
 
-// S-6: Save downloads 1080×1920 PNGs named {slug}-{n}.png; the safe zones (still shown) aren't in them.
+// S-6: Save downloads 1080×1920 PNGs named {slug}-{n}.png, the same each time.
 async function saveAll(label) {
   const files = [];
   const done = new Promise((resolve) => {
@@ -255,16 +261,16 @@ async function saveAll(label) {
   return files;
 }
 {
-  const withSafe = await saveAll("Save 3 images");
+  const first = await saveAll("Save 3 images");
   const toast = await page.getByText("3 images saved").first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
   await openShare("mexico-city-bars");
   const plain = await saveAll("Save 3 images");
-  const info = withSafe.map((f) => ({ name: f.name, png: f.bytes.subarray(1, 4).toString() === "PNG", w: f.bytes.readUInt32BE(16), h: f.bytes.readUInt32BE(20) }));
+  const info = first.map((f) => ({ name: f.name, png: f.bytes.subarray(1, 4).toString() === "PNG", w: f.bytes.readUInt32BE(16), h: f.bytes.readUInt32BE(20) }));
   const hash = (f) => createHash("sha256").update(f.bytes).digest("hex");
-  const same = withSafe.length === 3 && plain.length === 3 && withSafe.every((f, i) => hash(f) === hash(plain[i]));
-  if (SHOTS) withSafe.forEach((f) => writeFileSync(`${SHOTS}/${f.name}`, f.bytes));
+  const same = first.length === 3 && plain.length === 3 && first.every((f, i) => hash(f) === hash(plain[i]));
+  if (SHOTS) first.forEach((f) => writeFileSync(`${SHOTS}/${f.name}`, f.bytes));
   check(
-    "S-6. Save 3 images downloads mexico-city-bars-1.png to -3.png, 1080×1920 PNGs (\"3 images saved\"); saved with the safe zones showing they're identical to saved without",
+    "S-6. Save 3 images downloads mexico-city-bars-1.png to -3.png, 1080×1920 PNGs (\"3 images saved\"), identical when saved again",
     info.map((x) => x.name).join("|") === "mexico-city-bars-1.png|mexico-city-bars-2.png|mexico-city-bars-3.png" && info.every((x) => x.png && x.w === 1080 && x.h === 1920) && toast && same,
     JSON.stringify({ info, toast, same }),
   );

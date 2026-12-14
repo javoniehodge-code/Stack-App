@@ -178,6 +178,28 @@
   padding: 2px 0;
 }
 
+.commentActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* A comment's ♡ and its count (Dec 14). */
+.commentLike {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted-60);
+}
+
+.commentLikeOn {
+  color: oklch(55% 0.22 350);
+}
+
 .replyButton:hover {
   color: var(--accent);
 }
