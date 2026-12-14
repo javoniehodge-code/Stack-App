@@ -3,7 +3,6 @@
   z-index: 20;
   padding: calc(var(--safe-top) + 8px) 20px 8px;
   flex-shrink: 0;
-  border-bottom: 2px solid oklch(22% 0.04 300);
   background: oklch(98% 0.02 95);
 }
 
