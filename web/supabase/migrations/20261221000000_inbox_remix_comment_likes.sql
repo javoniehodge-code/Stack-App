@@ -5,8 +5,10 @@
 -- * comment_likes: one row per person per comment they like, from the inbox's ♡ or the ♡ under a comment on the
 --   Stack. Anyone who can see a comment can see its likes (for the count); a like needs a comment you can see.
 --   A deleted comment takes its likes with it (and Undo puts the comment back without them).
--- * "comment_like" notifications: the comment's author hears about each person's like once (unlike + like again
---   doesn't notify twice); not for liking your own; blocked people are skipped by notifications_skip_blocked.
+-- * "comment_like" notifications: the comment's author hears about each person's like once, ever. Who has been told
+--   is kept in private.comment_like_notices, apart from the notifications the recipient can remove (as
+--   private.stack_mention_notices does for Stack mentions), so like, remove the notification, unlike and like again
+--   doesn't notify a second time. Not for liking your own comment, nor between blocked people.
 -- * Removing a notification: each person may delete their own (the inbox's swipe to remove).
 -- Additive and re-runnable. Rollback: rollbacks/20261221000000_inbox_remix_comment_likes.down.sql.
 
@@ -56,6 +58,16 @@ alter table public.notifications add constraint notifications_type_check
 create unique index if not exists notifications_comment_like_uniq on public.notifications (recipient_id, actor_id, comment_id)
   where type = 'comment_like';
 
+-- Who has been told about whose like of which comment (kept when the notification is read or removed).
+create table if not exists private.comment_like_notices (
+  comment_id uuid not null references public.comments (id) on delete cascade,
+  actor_id   uuid not null references public.profiles (id) on delete cascade,
+  at         timestamptz not null default now(),
+  primary key (comment_id, actor_id)
+);
+alter table private.comment_like_notices enable row level security;
+revoke all on private.comment_like_notices from public, anon, authenticated;
+
 create or replace function public.notify_on_comment_like()
 returns trigger
 language plpgsql
@@ -64,13 +76,19 @@ set search_path = public
 as $$
 declare
   c record;
+  n int;
 begin
   select cm.id, cm.author_id, s.id as stack_id, s.title
     into c
     from comments cm
     join stacks s on s.id = cm.stack_id and s.status = 'published'
    where cm.id = new.comment_id;
-  if c.id is null or c.author_id is null or c.author_id = new.user_id then
+  if c.id is null or c.author_id is null or c.author_id = new.user_id or blocked_between(c.author_id, new.user_id) then
+    return null;
+  end if;
+  insert into private.comment_like_notices (comment_id, actor_id) values (c.id, new.user_id) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n = 0 then
     return null;
   end if;
   insert into notifications (recipient_id, actor_id, type, stack_id, comment_id, metadata)

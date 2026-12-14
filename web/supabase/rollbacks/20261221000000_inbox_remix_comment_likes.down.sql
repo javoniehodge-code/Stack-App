@@ -24,6 +24,7 @@ revoke delete on public.notifications from authenticated;
 
 drop table if exists public.comment_likes;
 drop function if exists public.notify_on_comment_like();
+drop table if exists private.comment_like_notices;
 delete from public.notifications where type = 'comment_like';
 drop index if exists public.notifications_comment_like_uniq;
 alter table public.notifications drop constraint if exists notifications_type_check;
