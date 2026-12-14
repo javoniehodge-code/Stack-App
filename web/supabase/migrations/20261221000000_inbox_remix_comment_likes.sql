@@ -4,7 +4,10 @@
 --   shows them. Otherwise unchanged (20261205000000_inbox_seen.sql).
 -- * comment_likes: one row per person per comment they like, from the inbox's ♡ or the ♡ under a comment on the
 --   Stack. Anyone who can see a comment can see its likes (for the count); a like needs a comment you can see.
---   Nobody is notified yet. A deleted comment takes its likes with it (and Undo puts the comment back without them).
+--   A deleted comment takes its likes with it (and Undo puts the comment back without them).
+-- * "comment_like" notifications: the comment's author hears about each person's like once (unlike + like again
+--   doesn't notify twice); not for liking your own; blocked people are skipped by notifications_skip_blocked.
+-- * Removing a notification: each person may delete their own (the inbox's swipe to remove).
 -- Additive and re-runnable. Rollback: rollbacks/20261221000000_inbox_remix_comment_likes.down.sql.
 
 begin;
@@ -45,6 +48,47 @@ create policy "like visible comments" on public.comment_likes for insert to auth
   user_id = auth.uid() and exists (select 1 from public.comments c where c.id = comment_id));
 drop policy if exists "unlike comments" on public.comment_likes;
 create policy "unlike comments" on public.comment_likes for delete to authenticated using (user_id = auth.uid());
+
+-- Notifications for comment likes.
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications add constraint notifications_type_check
+  check (type in ('comment', 'reply', 'mention', 'like', 'save', 'fork', 'follow', 'repost', 'stack_mention', 'comment_like'));
+create unique index if not exists notifications_comment_like_uniq on public.notifications (recipient_id, actor_id, comment_id)
+  where type = 'comment_like';
+
+create or replace function public.notify_on_comment_like()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  c record;
+begin
+  select cm.id, cm.author_id, s.id as stack_id, s.title
+    into c
+    from comments cm
+    join stacks s on s.id = cm.stack_id and s.status = 'published'
+   where cm.id = new.comment_id;
+  if c.id is null or c.author_id is null or c.author_id = new.user_id then
+    return null;
+  end if;
+  insert into notifications (recipient_id, actor_id, type, stack_id, comment_id, metadata)
+  values (c.author_id, new.user_id, 'comment_like', c.stack_id, c.id, jsonb_build_object('stack_title', c.title))
+  on conflict do nothing;
+  return null;
+end;
+$$;
+revoke execute on function public.notify_on_comment_like() from public, anon, authenticated;
+
+drop trigger if exists comment_likes_notify on public.comment_likes;
+create trigger comment_likes_notify after insert on public.comment_likes
+  for each row execute function public.notify_on_comment_like();
+
+-- Removing your own notifications.
+grant delete on public.notifications to authenticated;
+drop policy if exists "remove own notifications" on public.notifications;
+create policy "remove own notifications" on public.notifications for delete to authenticated using (recipient_id = auth.uid());
 
 commit;
 

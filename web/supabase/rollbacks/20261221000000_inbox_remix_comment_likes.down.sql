@@ -1,4 +1,5 @@
--- Rollback for 20261221000000_inbox_remix_comment_likes.sql: the badge leaves remixes out again and comment likes go.
+-- Rollback for 20261221000000_inbox_remix_comment_likes.sql: the badge leaves remixes out again; comment likes, their
+-- notifications and removing notifications go.
 -- Re-runnable.
 
 begin;
@@ -18,7 +19,16 @@ as $$
      and n.created_at > coalesce((select s.seen_at from public.inbox_seen s where s.user_id = auth.uid()), '-infinity'::timestamptz);
 $$;
 
+drop policy if exists "remove own notifications" on public.notifications;
+revoke delete on public.notifications from authenticated;
+
 drop table if exists public.comment_likes;
+drop function if exists public.notify_on_comment_like();
+delete from public.notifications where type = 'comment_like';
+drop index if exists public.notifications_comment_like_uniq;
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications add constraint notifications_type_check
+  check (type in ('comment', 'reply', 'mention', 'like', 'save', 'fork', 'follow', 'repost', 'stack_mention'));
 
 commit;
 

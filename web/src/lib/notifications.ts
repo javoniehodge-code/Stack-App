@@ -2,7 +2,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { profilePath } from "./links";
 
 /** "stack_mention": someone mentioned you in a Stack they published (20261220000000_stack_mentions, PR #164). */
-export type NotificationType = "comment" | "reply" | "mention" | "stack_mention" | "like" | "save" | "fork" | "follow" | "repost";
+export type NotificationType =
+  | "comment"
+  | "reply"
+  | "mention"
+  | "stack_mention"
+  | "like"
+  | "save"
+  | "fork"
+  | "follow"
+  | "repost"
+  /** Someone liked your comment (20261221000000_inbox_remix_comment_likes). */
+  | "comment_like";
 
 /** A type filter (no chips since the Dec 14 inbox; kept for later). "comment" also covers replies and mentions. */
 export type NotificationFilter = "comment" | "like" | "save" | "repost";
@@ -20,7 +31,8 @@ export type Notification = {
   actor: { id: string; handle: string; name: string; photo?: string | null } | null;
   stack: { id: string; title: string; theme_color?: string | null; theme_emoji?: string | null } | null;
   fork: { id: string; title: string } | null;
-  comment: { id: string; body: string } | null;
+  /** parent_id: set on a reply (the comment it answers). Missing before the comment_replies migration. */
+  comment: { id: string; body: string; parent_id?: string | null } | null;
 };
 
 export type Cursor = { created_at: string; id: string };
@@ -32,7 +44,7 @@ const SELECT =
   "actor:profiles!notifications_actor_id_fkey(id,handle,name,photo)," +
   "stack:stacks!notifications_stack_id_fkey(id,title,theme_color,theme_emoji)," +
   "fork:stacks!notifications_fork_id_fkey(id,title)," +
-  "comment:comments!notifications_comment_id_fkey(id,body)";
+  "comment:comments!notifications_comment_id_fkey(id,body,parent_id)";
 
 /** Before the notifications migration runs the table doesn't exist; treat that as "no notifications". */
 const missingTable = (code?: string) => code === "42P01" || code === "PGRST205";
@@ -99,7 +111,7 @@ export function notificationHref(n: Notification, reply = false) {
   if (n.type === "follow") return n.actor ? profilePath(n.actor.handle) : null;
   if (n.type === "fork") return n.fork ? `/s/${n.fork.id}` : null;
   if (!n.stack) return null;
-  if (n.type === "comment" || n.type === "reply" || n.type === "mention") return `/s/${n.stack.id}#${reply && n.comment ? "reply" : "comment"}-${n.comment?.id ?? "deleted"}`;
+  if (n.type === "comment" || n.type === "reply" || n.type === "mention" || n.type === "comment_like") return `/s/${n.stack.id}#${reply && n.comment ? "reply" : "comment"}-${n.comment?.id ?? "deleted"}`;
   return `/s/${n.stack.id}`;
 }
 
@@ -121,12 +133,12 @@ export function sectionOf(iso: string, now = new Date()): Section {
 
 /** One row: a single notification, or likes, saves, reposts or remixes of one Stack in one section (newest first). */
 export type InboxRow = { key: string; items: Notification[] };
-export const GROUPED: NotificationType[] = ["like", "save", "repost", "fork"];
+export const GROUPED: NotificationType[] = ["like", "save", "repost", "fork", "comment_like"];
 
 /**
  * The list as date sections. The list is newest first, so a later page only adds to the last section (or starts the
- * next one). Likes, saves, reposts and remixes of the same Stack in the same section become one row; comments,
- * replies, mentions and follows never group.
+ * next one). Likes, saves, reposts and remixes of the same Stack (likes of the same comment) in the same section become
+ * one row; comments, replies, mentions and follows never group.
  */
 export function inboxSections(items: Notification[], now = new Date()) {
   const out: { label: Section; rows: InboxRow[] }[] = [];
@@ -138,8 +150,9 @@ export function inboxSections(items: Notification[], now = new Date()) {
       groups = new Map();
     }
     const rows = out[out.length - 1].rows;
-    const stackId = n.stack?.id ?? n.stack_id;
-    const key = GROUPED.includes(n.type) && stackId ? `${n.type}:${stackId}` : null;
+    // Comment likes group by comment, the rest by Stack.
+    const target = n.type === "comment_like" ? n.comment_id : (n.stack?.id ?? n.stack_id);
+    const key = GROUPED.includes(n.type) && target ? `${n.type}:${target}` : null;
     const existing = key ? groups.get(key) : undefined;
     if (existing) {
       existing.items.push(n);
@@ -149,5 +162,21 @@ export function inboxSections(items: Notification[], now = new Date()) {
     if (key) groups.set(key, row);
     rows.push(row);
   }
+  return out;
+}
+
+/** Removes notifications (swipe to remove). Before the migration that allows it, nothing is removed: false. */
+export async function removeNotifications(sb: SupabaseClient, ids: string[]) {
+  const { data, error } = await sb.from("notifications").delete().in("id", ids).select("id");
+  notifyChanged();
+  return !error && (data?.length ?? 0) > 0;
+}
+
+/** The comments that replies answer, by id (a deleted one is missing). */
+export async function fetchCommentBodies(sb: SupabaseClient, ids: string[]) {
+  const out = new Map<string, string>();
+  if (!ids.length) return out;
+  const { data } = await sb.from("comments").select("id,body").in("id", ids);
+  for (const r of data ?? []) out.set(r.id as string, r.body as string);
   return out;
 }
