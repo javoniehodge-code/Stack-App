@@ -742,13 +742,60 @@ button.tick {
   display: none;
 }
 .homeCell {
-  flex: 0 0 112px;
-  width: 112px;
+  flex: 0 0 158px;
+  width: 158px;
   scroll-snap-align: start;
   display: flex;
 }
 .homeCell > .tile,
 .homeCell > .newTile {
-  width: 112px;
-  height: 112px;
+  width: 158px;
+  height: 140px;
+  aspect-ratio: auto;
+}
+/* Home's tile (owner Dec 14): emoji in a white square, name, "N left", then a green progress bar. */
+.homeTile {
+  padding: 12px 14px 13px;
+  border-radius: 18px;
+}
+.homeEmoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  font-size: 21px;
+  line-height: 1;
+}
+.homeName {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.homeCounts {
+  font-size: 12px;
+  font-weight: 700;
+  color: oklch(35% 0.04 300);
+}
+.homeBar {
+  display: block;
+  margin-top: 6px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(100% 0 0);
+  overflow: hidden;
+}
+.homeFill {
+  display: block;
+  height: 100%;
+  background: oklch(72% 0.2 145);
+  transition: width 200ms ease;
 }

@@ -1,7 +1,7 @@
 // Buckets, PR 4 (docs/party-mode-build-plan.md › Phase 4, checks HM-1 to HM-7): Home's bucket list. The usual
-// wordmark and no done button (owner, Dec 5), "✅ Bucket list" with its counts and progress bar, one sideways row of
-// tiles with New bucket last, the ＋ New bucket square with how it works when there are none, the counts after ticking on a bucket page, "Stacks" with
-// the For you | Following toggle, nothing of it signed out, and nothing of another account's after switching (HM-9).
+// wordmark and no done button (owner, Dec 5), no bucket list title, counts or overall bar (owner, Dec 14), one sideways row of
+// tiles (emoji square, name, "N left", green bar) with New bucket last, the ＋ New bucket square with how it works when there are none, the counts after ticking on a bucket page, the
+// For you | Following tabs, nothing of it signed out, and nothing of another account's after switching (HM-9).
 // (HM-4, the done history, was dropped with the button.)
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (home.<run>.*@stack.test) and their Stacks, and removes them.
@@ -111,7 +111,7 @@ psql(`update public.bucket_items set done_at = '2026-10-05T15:00:00Z' where owne
 
 const home = async (pg) => {
   await pg.goto(APP + "/");
-  await pg.getByRole("heading", { level: 2, name: "Stacks" }).waitFor();
+  await pg.getByRole("tablist", { name: "Feed" }).waitFor();
   await pg.waitForTimeout(700);
 };
 const view = async (pg) => ({
@@ -120,6 +120,7 @@ const view = async (pg) => ({
   title: await pg.getByRole("heading", { level: 2, name: /Bucket list/ }).count(),
   counts: (await pg.getByText(/^\d+ to do · \d+ done$/).allInnerTexts())[0] ?? null,
   ratio: (await pg.getByText(/^\d+ \/ \d+$/).allInnerTexts())[0] ?? null,
+  bars: await pg.getByRole("list", { name: "Your buckets" }).locator("a [class*=homeFill]").evaluateAll((els) => els.map((el) => el.style.width)),
   tiles: await pg.getByRole("list", { name: "Your buckets" }).locator("a").evaluateAll((els) => els.map((el) => ({ label: el.getAttribute("aria-label"), top: Math.round(el.getBoundingClientRect().top), w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) }))),
   newTile: await pg.getByRole("list", { name: "Your buckets" }).getByRole("button", { name: "New bucket" }).count(),
   howTo: await pg.getByText(/^Open a Stack and tap/).count(),
@@ -137,25 +138,25 @@ await row.getByRole("link", { name: /^Mexico City trip/ }).click();
 await pageO.getByRole("heading", { level: 1, name: "Mexico City trip" }).waitFor();
 hm1.opened = new URL(pageO.url()).pathname;
 check(
-  "HM-1. Signed in with buckets: the usual \"stack.\" wordmark and no done button; \"✅ Bucket list\", \"3 to do · 2 done\", \"2 / 5\"; one row of 112 px tiles in bucket order with New bucket last, scrolling sideways edge to edge; a tile opens its bucket page; no For you ▾ menu",
-  hm1.wordmark === "stack." && hm1.headerButtons === 0 && hm1.title === 1 && hm1.counts === "3 to do · 2 done" && hm1.ratio === "2 / 5" &&
-    JSON.stringify(hm1.tiles.map((t) => t.label)) === '["Mexico City trip: 2 left, 1 done","Tokyo eats: 1 left, 1 done"]' && hm1.tiles.every((t) => t.w === 112 && t.h === 112) && new Set(hm1.tiles.map((t) => t.top)).size === 1 &&
+  "HM-1. Signed in with buckets: the usual \"stack.\" wordmark and no done button; no bucket list title, counts or overall bar; one row of 158×140 tiles each with a green bar in bucket order with New bucket last, scrolling sideways edge to edge; a tile opens its bucket page; no For you ▾ menu",
+  hm1.wordmark === "stack." && hm1.headerButtons === 0 && hm1.title === 0 && hm1.counts === null && hm1.ratio === null && JSON.stringify(hm1.bars) === '["33.33333333333333%","50%"]' &&
+    JSON.stringify(hm1.tiles.map((t) => t.label)) === '["Mexico City trip: 2 left, 1 done","Tokyo eats: 1 left, 1 done"]' && hm1.tiles.every((t) => t.w === 158 && t.h === 140) && new Set(hm1.tiles.map((t) => t.top)).size === 1 &&
     hm1.newTile === 1 && hm1.scroll.left === 0 && hm1.scroll.right === 390 && hm1.oldMenu === 0 && hm1.opened === `/${handleO}/buckets/mexico-city-trip`,
   JSON.stringify(hm1),
 );
 
 // ── HM-5: ticking on a bucket page, then Back: Home's counts and the tile follow. ──
 await pageO.getByRole("button", { name: "Done: Baltra Bar" }).click();
-await pageO.getByText("1 to do · 2 done").waitFor();
+await pageO.getByRole("button", { name: "Done: Baltra Bar" }).waitFor();
 // The tick shows at once; Back once the server has it.
 for (let i = 0; i < 50 && sql(`select done_at is not null from public.bucket_items where owner_id = '${uidO}' and pick_id = '${pid(2)}'`) !== "t"; i++) await pageO.waitForTimeout(100);
 await pageO.goBack();
-await pageO.getByRole("heading", { level: 2, name: "Stacks" }).waitFor();
-await pageO.getByText("2 to do · 3 done").waitFor({ timeout: 6000 }).catch(() => {});
+await pageO.getByRole("tablist", { name: "Feed" }).waitFor();
+await pageO.getByRole("link", { name: "Mexico City trip: 1 left, 2 done" }).waitFor({ timeout: 6000 }).catch(() => {});
 const hm5 = await view(pageO);
 check(
-  "HM-5. Ticking an item on a bucket page and coming Back: Home says \"2 to do · 3 done\", \"3 / 5\" and the tile \"1 left, 2 done\"",
-  hm5.counts === "2 to do · 3 done" && hm5.ratio === "3 / 5" && hm5.tiles[0]?.label === "Mexico City trip: 1 left, 2 done",
+  "HM-5. Ticking an item on a bucket page and coming Back: the tile says \"1 left, 2 done\" and its bar fills to 2/3",
+  hm5.bars[0]?.startsWith("66.66") && hm5.tiles[0]?.label === "Mexico City trip: 1 left, 2 done",
   JSON.stringify(hm5),
 );
 
@@ -210,8 +211,8 @@ await shot(pageV, "hm-3-empty");
   await pageV.locator("[role=dialog][aria-labelledby=bucket-sheet-title]").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
 }
 check(
-  "HM-3. No buckets and nothing done: \"✅ Bucket list\", \"0 to do · 0 done\", no bar, no tiles and no dashed box; just the 112 px ＋ New bucket square with how it works beside it, and the square opens New bucket",
-  hm3.title === 1 && hm3.counts === "0 to do · 0 done" && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 1 && hm3.square && hm3.beside && hm3.dashedBox === 0 && hm3.opens && hm3.bookmark,
+  "HM-3. No buckets and nothing done: no title, counts or bar, no tiles and no dashed box; just the 112 px ＋ New bucket square with how it works beside it, and the square opens New bucket",
+  hm3.title === 0 && hm3.counts === null && hm3.ratio === null && hm3.howTo === 1 && hm3.tiles.length === 0 && hm3.newTile === 1 && hm3.square && hm3.beside && hm3.dashedBox === 0 && hm3.opens && hm3.bookmark,
   JSON.stringify(hm3),
 );
 
@@ -260,14 +261,14 @@ try {
   await nav.getByRole("link", { name: /^Explore/ }).click();
   await pageO.waitForURL("**/explore");
   await nav.getByRole("link", { name: /^Home/ }).click();
-  await pageO.getByRole("heading", { level: 2, name: "Stacks" }).waitFor();
+  await pageO.getByRole("tablist", { name: "Feed" }).waitFor();
   for (let i = 0; i < 50 && !seen.aHeld; i++) await pageO.waitForTimeout(100);
   // A logs out in another tab; this Home stays open and follows.
   const tab2 = await ctxO.newPage();
   await tab2.goto(APP + "/profile");
   await tab2.getByRole("button", { name: "Profile menu" }).click();
   await tab2.getByRole("button", { name: "Log out" }).click();
-  await pageO.getByRole("heading", { level: 2, name: /Bucket list/ }).waitFor({ state: "detached", timeout: 10000 });
+  await pageO.getByRole("region", { name: "Bucket list" }).waitFor({ state: "detached", timeout: 10000 });
   hm9.signedOutHere = true;
   // From here on, nothing of A's may show on this page.
   const sightings = [];
@@ -287,7 +288,7 @@ try {
   const after = Date.now() - 1000;
   await pageO.getByRole("button", { name: "Send code" }).click();
   await pageO.getByLabel("6-digit code").fill(await latestCode(emailV, after));
-  await pageO.getByRole("heading", { level: 2, name: /Bucket list/ }).waitFor({ timeout: 10000 });
+  await pageO.getByRole("region", { name: "Bucket list" }).waitFor({ timeout: 10000 });
   await pageO.getByRole("list", { name: "Your buckets" }).getByRole("link", { name: new RegExp(`^Bravo ${RUN}`) }).waitFor({ timeout: 10000 }).catch(() => {});
   // A's held answer arrives now, late.
   const late = pageO.waitForResponse((r) => r.url().includes("/rest/v1/rpc/bucket_tiles") && JSON.parse(r.request().postData() || "{}").p_owner === uidO, { timeout: 10000 }).catch(() => null);
@@ -308,7 +309,7 @@ await ctxO.unroute("**/rest/v1/rpc/bucket_tiles");
 check(
   "HM-9. Switching accounts on an open Home (A logged out elsewhere, B signed in here) while A's request is held and B's first one fails: none of A's bucket names or counts ever show for B, A's late answer is dropped, and B sees only its own bucket",
   !hm9.error && hm9.signedOutHere && hm9.seen.aHeld === 1 && hm9.seen.bFailed === 1 && hm9.lateStatus === 200 && hm9.sightings.length === 0 &&
-    JSON.stringify(hm9.after.tiles.map((t) => t.label)) === `["Bravo ${RUN}: 0 left, 0 done"]` && hm9.after.counts === "0 to do · 0 done",
+    JSON.stringify(hm9.after.tiles.map((t) => t.label)) === `["Bravo ${RUN}: 0 left, 0 done"]`,
   JSON.stringify(hm9),
 );
 

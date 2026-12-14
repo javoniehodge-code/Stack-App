@@ -27,45 +27,40 @@
   color: var(--accent);
 }
 
-/* "Stacks" with the For you | Following toggle (replaces the For you ▾ menu). */
+/* For you | Following (owner Dec 14): left-aligned text tabs, the active one in ink with a pink underline. */
 .stacksHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 20px 0;
+  padding: 10px 20px 0;
   background: oklch(98% 0.02 95);
-}
-.stacksTitle {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 24px;
-  font-weight: 800;
-  color: oklch(15% 0.05 300);
 }
 .toggle {
   display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(94.5% 0.025 95);
+  gap: 18px;
 }
 .toggleBtn {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 999px;
+  position: relative;
+  padding: 4px 0 8px;
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 13.5px;
+  font-family: var(--display);
+  font-size: 19px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: oklch(68% 0.025 300);
   white-space: nowrap;
   cursor: pointer;
 }
 .toggleBtn[aria-selected="true"] {
-  background: oklch(22% 0.04 300);
-  color: oklch(99% 0.01 95);
+  color: oklch(15% 0.05 300);
+}
+.toggleBtn[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: oklch(55% 0.22 350);
 }
 
 .empty {

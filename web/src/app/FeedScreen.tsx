@@ -192,7 +192,6 @@ export default function FeedScreen({
       </header>
       {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} reload={home.reload} />}
       <div className={s.stacksHead}>
-        <h2 className={s.stacksTitle}>Stacks</h2>
         <div className={s.toggle} role="tablist" aria-label="Feed">
           {(["forYou", "following"] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} className={s.toggleBtn} onClick={() => selectTab(t)}>

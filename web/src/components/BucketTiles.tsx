@@ -40,7 +40,7 @@ export function BucketRow({ tiles, handle, onNew, newRef }: { tiles: BucketTile[
     <div className={b.homeRow} role="list" aria-label="Your buckets">
       {tiles.map((t) => (
         <div key={t.id ?? "unsorted"} role="listitem" className={b.homeCell}>
-          <Tile tile={t} handle={handle} />
+          <Tile tile={t} handle={handle} home />
         </div>
       ))}
       <div role="listitem" className={b.homeCell}>
@@ -50,7 +50,8 @@ export function BucketRow({ tiles, handle, onNew, newRef }: { tiles: BucketTile[
   );
 }
 
-function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
+function Tile({ tile, handle, home }: { tile: BucketTile; handle: string; home?: boolean }) {
+  if (home) return <HomeTile tile={tile} handle={handle} />;
   const counts = `${tile.left_count} left · ${tile.done_count} done`;
   return (
     <Link
@@ -66,6 +67,35 @@ function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
       <span className={b.tileText} aria-hidden>
         <span className={b.tileName}>{tile.name}</span>
         <span className={b.tileCounts}>{counts}</span>
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * Home's tile (owner Dec 14): the emoji in a small white square, the name, "N left" and a green progress bar of what's
+ * done in that bucket.
+ */
+function HomeTile({ tile, handle }: { tile: BucketTile; handle: string }) {
+  const all = tile.left_count + tile.done_count;
+  const pct = all > 0 ? (tile.done_count / all) * 100 : 0;
+  return (
+    <Link
+      href={bucketPath(handle, tile.slug)}
+      className={`${b.tile} ${b.homeTile}`}
+      style={{ background: tileColor(tile) }}
+      aria-label={`${tile.name}: ${tile.left_count} left, ${tile.done_count} done`}
+      data-unsorted={tile.unsorted || undefined}
+    >
+      <span className={b.homeEmoji} aria-hidden>
+        {tile.unsorted ? UNSORTED_EMOJI : tile.emoji}
+      </span>
+      <span className={b.tileText} aria-hidden>
+        <span className={b.homeName}>{tile.name}</span>
+        <span className={b.homeCounts}>{tile.left_count} left</span>
+        <span className={b.homeBar}>
+          <span className={b.homeFill} style={{ width: `${pct}%` }} />
+        </span>
       </span>
     </Link>
   );

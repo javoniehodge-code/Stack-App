@@ -54,8 +54,8 @@ export function useHomeBuckets(viewerId: string | null, initial: BucketTile[], i
 }
 
 /**
- * Home's bucket list (handoff § 3, screens 01–03): "✅ Bucket list", "N to do · N done" and the progress bar, then
- * your tiles in one sideways row (New bucket last; with no buckets and nothing done, just the small ＋ New bucket square
+ * Home's bucket list (handoff § 3, screens 01–03): your tiles in one sideways row, each with its own green progress
+ * bar (owner Dec 14: the "✅ Bucket list" title, the counts and the overall bar above them removed) (New bucket last; with no buckets and nothing done, just the small ＋ New bucket square
  * with how it works beside it, owner Dec 6). No done history on Home (owner, Dec 5: the header's "✅ N done" removed).
  */
 export default function HomeBuckets({
@@ -72,23 +72,7 @@ export default function HomeBuckets({
   const [creating, setCreating] = useState(false);
   const newBtn = useRef<HTMLButtonElement>(null);
   return (
-    <section className={h.section} aria-labelledby="home-buckets-title">
-      <h2 id="home-buckets-title" className={h.title}>
-        <span aria-hidden>✅ </span>Bucket list
-      </h2>
-      <div className={h.counts}>
-        {totals.left} to do · {totals.done} done
-      </div>
-      {totals.all > 0 && (
-        <div className={h.progress}>
-          <span className={h.bar} role="progressbar" aria-label="Done" aria-valuemin={0} aria-valuemax={totals.all} aria-valuenow={totals.done}>
-            <span className={h.fill} style={{ width: `${(totals.done / totals.all) * 100}%` }} />
-          </span>
-          <span className={h.ratio}>
-            {totals.done} / {totals.all}
-          </span>
-        </div>
-      )}
+    <section className={h.section} aria-label="Bucket list">
       {tiles.length === 0 && totals.done === 0 ? (
         // No buckets yet (owner, Dec 6): the small ＋ New bucket square, with how it works beside it.
         <div className={h.empty}>
