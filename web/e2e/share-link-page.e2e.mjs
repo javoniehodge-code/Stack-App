@@ -412,11 +412,11 @@ async function createInSheet(pg, tag, name) {
     d.scrollTop = 0;
     return moved && d.scrollHeight > d.clientHeight;
   });
-  r.controls = (await sheetA.getByRole("button", { name: "Copy", exact: true }).isVisible()) && (await sheetA.getByRole("button", { name: "Open page" }).isVisible());
+  r.controls = (await sheetA.getByRole("button", { name: /^Copy link / }).isVisible()) && (await sheetA.getByRole("button", { name: "Open page" }).count()) === 0;
   await shot(pageA, "s16-link-preview");
   check(
-    "S-16. Signed in, Share › Link shows a browser bar (🔒 and the short address) over the link page at 77% (the signed-out page, ?preview=link), which scrolls; Copy and Open page are under it",
-    r.page && r.made === 1 && r.bar === `🔒 ${new URL(APP).host}${link}` && r.src === `${link}?preview=link` && /matrix\(0\.77, 0, 0, 0\.77/.test(r.scale) && r.scrolls && r.controls,
+    "S-16. Signed in, Share › Link shows a browser bar (🔒 and the short address) over the link page at 90% (the signed-out page, ?preview=link), which scrolls; the address row that copies is under it, with no Open page (Dec 14)",
+    r.page && r.made === 1 && r.bar === `🔒 ${new URL(APP).host}${link}` && r.src === `${link}?preview=link` && /matrix\(0\.9, 0, 0, 0\.9/.test(r.scale) && r.scrolls && r.controls,
     JSON.stringify(r),
   );
   check("S-21. In the Link tab's preview neither the author nor \"made with stack.\" is a link", s21.links.length === 0, JSON.stringify(s21));

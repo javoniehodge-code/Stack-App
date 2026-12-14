@@ -8,11 +8,10 @@ import type { Stack } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { ShareIcon } from "./icons";
 import { drawShareImage, measureShareCard, PAGE_H, PAGE_W, paginate, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
-import { sortTags } from "./ThemedStack";
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
 import { CardIntro, CardPicks } from "./ShareCard";
-import { flatten, fmtCount, stackDates, stackTheme, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
+import { flatten, fmtCount, stackDates, stackTheme, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 
 const stackUrl = (stack: Stack) => `${window.location.origin}${stackPath(stack)}`;
@@ -45,9 +44,10 @@ export function ShareButton({ stack, className, size = 16, onPrivate, label }: {
 
 /**
  * The share sheet (Dec 6 handoff, project/party-mode/sharing-dec6): 📸 Images and 🔗 Link tabs, opening on Images.
- * Images: the share images in a row that snaps image by image, safe zones to preview, Copy caption, Share… and Save.
- * Link: a browser-frame preview of the link page, then the address with Copy and Open page (Add to bio removed, owner,
- * Dec 6).
+ * Images: the share images in a row that snaps image by image, then Share… and Save (safe zones and the caption
+ * removed, Dec 14).
+ * Link: a browser-frame preview of the link page at about 90%, then the address as a blue link that copies (Open page
+ * removed, Dec 14; Add to bio, Dec 6).
  */
 export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => void }) {
   const toast = useToast();
@@ -55,8 +55,10 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   const e = useEngagement(stack);
   const [tab, setTab] = useState<"images" | "link">("images");
   const [images, setImages] = useState<ShareImageSet | null>(null);
-  const [safe, setSafe] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The image the row is on, for the arrows (Dec 14).
+  const [at, setAt] = useState(0);
+  const pagesRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const url = stackUrl(stack);
   const shortUrl = url.replace(/^https?:\/\//, "");
@@ -96,7 +98,14 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   }, [stack, likes, saves, reposts, comments]);
 
   const n = images?.pages.length ?? 1;
-  const caption = shareCaption(stack, theme.emoji, lines.length, base);
+
+  /** One image's step in the row: its width and the gap. */
+  const step = () => {
+    const row = pagesRef.current;
+    const first = row?.firstElementChild as HTMLElement | null;
+    return row && first ? first.offsetWidth + (parseFloat(getComputedStyle(row).columnGap) || 0) : 1;
+  };
+  const go = (d: number) => pagesRef.current?.scrollBy({ left: d * step(), behavior: "smooth" });
 
   async function copyText(text: string, ok: string, fail: string) {
     try {
@@ -180,7 +189,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
       </div>
       <div className={ss.stage}>
         {tab === "link" && (
-          // The link page as visitors get it, in a browser frame at about 77% (handoff § 4, screen 03). It scrolls.
+          // The link page as visitors get it, in a browser frame at about 90% (Dec 14; was 77%). It scrolls.
           <div className={ss.browser} onClick={(ev) => ev.stopPropagation()}>
             <div className={ss.browserBar}>
               <span aria-hidden>🔒</span>
@@ -193,58 +202,61 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
         )}
         {tab === "images" && (
           <>
-            {/* Only an image itself keeps the sheet open: the dark space beside and between them closes it. */}
-            <div className={ss.pages} onClick={(ev) => ev.target !== ev.currentTarget && ev.stopPropagation()}>
-              {images
-                ? images.pages.map((_, i) => (
-                    <div key={i} className={ss.pageWrap} data-start={images.pages[i].start} data-end={images.pages[i].end} data-card-h={images.pages[i].cardH}>
-                      <div className={ss.page}>
-                        <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} />
-                        {safe && (
-                          <div className={ss.safe} aria-hidden>
-                            <span className={ss.safeRight} />
-                            <span className={ss.safeBottom}>App buttons and caption sit here</span>
-                          </div>
-                        )}
+            <div className={ss.row}>
+              {/* Only an image itself keeps the sheet open: the dark space beside and between them closes it. */}
+              <div
+                ref={pagesRef}
+                className={ss.pages}
+                onClick={(ev) => ev.target !== ev.currentTarget && ev.stopPropagation()}
+                onScroll={(ev) => setAt(Math.round(ev.currentTarget.scrollLeft / step()))}
+              >
+                {images
+                  ? images.pages.map((_, i) => (
+                      <div key={i} className={ss.pageWrap} data-start={images.pages[i].start} data-end={images.pages[i].end} data-card-h={images.pages[i].cardH}>
+                        <div className={ss.page}>
+                          <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} />
+                        </div>
+                        <div className={ss.counter}>{n > 1 ? `${i + 1} / ${n}` : "1 image"}</div>
                       </div>
-                      <div className={ss.counter}>{n > 1 ? `${i + 1} / ${n}` : "1 image"}</div>
-                    </div>
-                  ))
-                : (
-                    <div className={ss.pageWrap}>
-                      <div className={ss.page} aria-busy="true" />
-                    </div>
-                  )}
+                    ))
+                  : (
+                      <div className={ss.pageWrap}>
+                        <div className={ss.page} aria-busy="true" />
+                      </div>
+                    )}
+              </div>
+              {/* Small arrows so it's clear the images swipe left and right (Dec 14). */}
+              {images && at > 0 && (
+                <button type="button" className={`${ss.arrow} ${ss.arrowPrev}`} onClick={(ev) => (ev.stopPropagation(), go(-1))} aria-label="Previous image">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M15 5l-7 7 7 7" />
+                  </svg>
+                </button>
+              )}
+              {images && at < n - 1 && (
+                <button type="button" className={`${ss.arrow} ${ss.arrowNext}`} onClick={(ev) => (ev.stopPropagation(), go(1))} aria-label="Next image">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              )}
             </div>
             <div className={ss.info} onClick={(ev) => ev.stopPropagation()}>
-              <span>
-                {n} {n === 1 ? "image" : "images"} · 1080×1920
-              </span>
-              <button type="button" className={ss.safeToggle} onClick={() => setSafe((v) => !v)} aria-pressed={safe}>
-                {safe ? "Hide safe zones" : "Show safe zones"}
-              </button>
+              {n} {n === 1 ? "image" : "images"} · 1080×1920
             </div>
           </>
         )}
       </div>
       <div className={ss.sheet} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-label="Share stack">
         {tab === "images" ? (
-          <>
-            <div className={ss.caption}>
-              <span className={ss.captionText}>{caption}</span>
-              <button type="button" className={ss.captionCopy} onClick={() => copyText(caption, "Caption copied", "Couldn't copy the caption")}>
-                Copy caption
-              </button>
-            </div>
-            <div className={ss.buttons}>
-              <button type="button" className={ss.outline} onClick={shareFiles} disabled={!images || busy}>
-                Share…
-              </button>
-              <button type="button" className={ss.dark} onClick={save} disabled={!images || busy}>
-                {n > 1 ? `Save ${n} images` : "Save image"}
-              </button>
-            </div>
-          </>
+          <div className={ss.buttons}>
+            <button type="button" className={ss.outline} onClick={shareFiles} disabled={!images || busy}>
+              Share…
+            </button>
+            <button type="button" className={ss.dark} onClick={save} disabled={!images || busy}>
+              {n > 1 ? `Save ${n} images` : "Save image"}
+            </button>
+          </div>
         ) : (
           <>
             {unlisted && (
@@ -252,30 +264,22 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
                 <span aria-hidden>🔗</span> Invite Only: only people with this link can open the page.
               </div>
             )}
-            <div className={ss.urlRow}>
+            {/* The whole row copies the link; "Copy" is its label on the right. */}
+            <button type="button" className={ss.urlRow} onClick={() => copyText(url, `Link copied · ${shortUrl}`, "Couldn't copy the link")} aria-label={`Copy link ${shortUrl}`}>
+              <svg className={ss.urlIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
+                <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+              </svg>
               <span className={ss.url}>{shortUrl}</span>
-              <button type="button" className={ss.urlCopy} onClick={() => copyText(url, `Link copied · ${shortUrl}`, "Couldn't copy the link")}>
+              <span className={ss.urlCopy} aria-hidden>
                 Copy
-              </button>
-            </div>
-            <button type="button" className={ss.outline} onClick={() => window.open(url, "_blank", "noopener")}>
-              Open page
+              </span>
             </button>
           </>
         )}
       </div>
     </div>
   );
-}
-
-/** The caption (handoff § 2): "{title} {emoji} {N} picks, full list + links in bio. #stack #{slug} #{up to 2 tags}". */
-export function shareCaption(stack: Stack, emoji: string, picks: number, base: string) {
-  const present = sortTags([...new Set(flatten(stack).flatMap((l) => l.tags ?? []))]);
-  const tags = present
-    .slice(0, 2)
-    .map((t) => "#" + tagInfo(t).name.replace(/[^A-Za-z]/g, "").toLowerCase())
-    .filter((t) => t.length > 2);
-  return `${stack.title} ${emoji} ${picks} ${picks === 1 ? "pick" : "picks"}, full list + links in bio. ${["#stack", "#" + base.replace(/-/g, "").slice(0, 20), ...tags].join(" ")}`;
 }
 
 /** One share image, drawn at the screen's pixel density. */
