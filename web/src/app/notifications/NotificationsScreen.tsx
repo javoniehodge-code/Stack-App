@@ -39,6 +39,7 @@ const VERB: Record<NotificationType, string> = {
   comment: "commented",
   reply: "replied",
   mention: "mentioned you",
+  stack_mention: "mentioned you in",
   fork: "remixed",
   save: "saved",
   follow: "started following you",
@@ -57,6 +58,13 @@ function TypeBadge({ type }: { type: NotificationType }) {
   else if (type === "repost") icon = <RepostGlyph size={10} color={BAR_PINK} width={2.6} />;
   else if (type === "fork") icon = <RemixGlyph size={10} color={BAR_PINK} />;
   else if (type === "follow") return null;
+  else if (type === "stack_mention")
+    icon = (
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={BAR_INK} strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7" />
+      </svg>
+    );
   else icon = <BarIcon kind="comment" size={11} />;
   return (
     <span className={s.typeBadge} data-type={type}>
@@ -359,6 +367,7 @@ function StackItem({ row, gone, onOpen }: { row: InboxRow; gone: boolean; onOpen
           )}{" "}
           {VERB[n.type]} <span className={s.stackTitle}>{title}</span>
         </span>
+        {n.type === "stack_mention" && <span className={s.hint}>Being mentioned doesn’t mean you endorse this Stack.</span>}
         {gone && <GoneNote />}
       </span>
       <span className={s.sideTime}>{timeAgo(n.created_at)}</span>

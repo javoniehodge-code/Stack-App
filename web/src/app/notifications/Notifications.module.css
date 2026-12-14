@@ -156,6 +156,13 @@ button.item:active,
   background: var(--pm-pink);
 }
 
+/* Under a Stack mention: a mention isn't an endorsement (20261220000000_stack_mentions). */
+.hint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: oklch(48% 0.03 300);
+}
+
 .goneNote {
   margin-top: 4px;
   font-size: 12px;

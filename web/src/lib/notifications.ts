@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { profilePath } from "./links";
 
-export type NotificationType = "comment" | "reply" | "mention" | "like" | "save" | "fork" | "follow" | "repost";
+/** "stack_mention": someone mentioned you in a Stack they published (20261220000000_stack_mentions, PR #164). */
+export type NotificationType = "comment" | "reply" | "mention" | "stack_mention" | "like" | "save" | "fork" | "follow" | "repost";
 
 /** A type filter (no chips since the Dec 14 inbox; kept for later). "comment" also covers replies and mentions. */
 export type NotificationFilter = "comment" | "like" | "save" | "repost";
