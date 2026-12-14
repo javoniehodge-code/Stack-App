@@ -70,9 +70,10 @@
   padding: 12px 0;
 }
 
-/* The images, 252×448 (shorter screens shrink them), in a row that snaps image by image. */
+/* The images, about 320×570 (shorter screens shrink them), in a row that snaps image by image (Dec 14: bigger, with
+   the safe zones and caption gone). */
 .pages {
-  --page-h: min(448px, calc(100dvh - 400px));
+  --page-h: min(570px, calc(100dvh - 300px));
   display: flex;
   gap: 14px;
   overflow-x: auto;
@@ -116,39 +117,6 @@
   color: oklch(92% 0.02 95);
 }
 
-/* Safe zones (preview only): a 58 px strip on the right and the bottom 130 px of the 405×720 page. */
-.safe {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.safeRight {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: calc(100% * 58 / 405);
-  background: oklch(60% 0.2 25 / 0.22);
-  border-left: 1.5px dashed oklch(50% 0.2 25);
-}
-
-.safeBottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(100% * 130 / 720);
-  background: oklch(60% 0.2 25 / 0.22);
-  border-top: 1.5px dashed oklch(50% 0.2 25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 800;
-  color: oklch(42% 0.2 25);
-}
-
 .info {
   margin-top: 10px;
   display: flex;
@@ -158,21 +126,6 @@
   font-size: 13px;
   font-weight: 700;
   color: oklch(97% 0.02 95);
-}
-
-.safeToggle {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 2px solid oklch(97% 0.02 95);
-  color: oklch(97% 0.02 95);
-  font-size: 12.5px;
-  font-weight: 800;
-}
-
-.safeToggle[aria-pressed="true"] {
-  background: oklch(97% 0.02 95);
-  color: var(--pm-ink);
 }
 
 .sheet {
@@ -186,48 +139,35 @@
   gap: 12px;
 }
 
-.caption,
+/* The address as a link: icon, blue underlined address, Copy on the right; the whole row copies it. */
 .urlRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px 8px 8px 14px;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 8px 6px 14px;
   border-radius: 16px;
   border: 2px solid var(--pm-ink);
   background: var(--pm-paper);
+  text-align: left;
 }
 
-.captionText {
-  flex: 1;
-  min-width: 0;
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: var(--pm-ink);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-.captionCopy {
+.urlIcon {
   flex-shrink: 0;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 2px solid var(--pm-ink);
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--pm-ink);
+  color: oklch(48% 0.17 255);
 }
 
 .url {
   flex: 1;
   min-width: 0;
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--pm-ink);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: oklch(48% 0.17 255);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -235,6 +175,8 @@
 
 .urlCopy {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
   height: 34px;
   padding: 0 10px;
   font-size: 14px;
@@ -282,13 +224,13 @@
   opacity: 0.55;
 }
 
-/* The Link tab's preview (handoff § 4, screen 03): the link page in a browser frame at 77 %, scrolling. */
+/* The Link tab's preview (Dec 14; handoff § 4, screen 03): the link page in a browser frame at 90 %, scrolling. */
 .browser {
   align-self: center;
-  /* 300 px at 77 % shows the page at a phone's width (390 px), as in the design. */
-  width: min(300px, calc(100% - 28px));
+  /* 360 px at 90 % shows the page at a phone's width (400 px). */
+  width: min(360px, calc(100% - 28px));
   height: 100%;
-  max-height: 560px;
+  max-height: 640px;
   display: flex;
   flex-direction: column;
   border-radius: 18px;
@@ -329,9 +271,9 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(100% / 0.77);
-  height: calc(100% / 0.77);
+  width: calc(100% / 0.9);
+  height: calc(100% / 0.9);
   border: 0;
-  transform: scale(0.77);
+  transform: scale(0.9);
   transform-origin: 0 0;
 }
