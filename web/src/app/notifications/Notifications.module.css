@@ -1,29 +1,26 @@
+/* Inbox, Dec 14 handoff: a large title, date headings, items on the page with faint lines between them. */
 .header {
-  padding: calc(var(--safe-top) + 12px) 20px 0;
+  padding: calc(var(--safe-top) + 14px) 18px 2px;
   flex-shrink: 0;
-  border-bottom: 2px solid var(--pm-ink);
-  background: var(--pm-cream);
-}
-
-.bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 38px;
+  background: var(--pm-cream);
 }
 
 .title {
   margin: 0;
   font-family: var(--display);
   font-weight: 900;
-  font-size: 22px;
+  font-size: 30px;
+  line-height: 1.15;
   color: var(--pm-ink);
-  letter-spacing: -0.4px;
+  letter-spacing: -0.03em;
 }
 
 .markAll {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--pm-pink);
   padding: 8px 0;
 }
@@ -32,36 +29,12 @@
   opacity: 0.5;
 }
 
-.filters {
-  display: flex;
-  gap: 8px;
-  padding: 10px 0 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.filter {
-  flex-shrink: 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: 1px solid oklch(89.6% 0.025 95);
-  color: oklch(30.5% 0.035 300);
-}
-
-.filterOn {
-  background: var(--pm-pink);
-  border-color: var(--pm-pink);
-  color: var(--pm-cream);
-}
-
 .scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 0 var(--tabbar-space);
+  padding: 0 0 var(--tabbar-space);
 }
 /* Scrolls as the page (Dec 4; AppFrame). */
 [data-page] .scroll {
@@ -69,38 +42,77 @@
   overflow: visible;
 }
 
-.groupLabel {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: oklch(47.1% 0.035 300);
-  padding: 16px 20px 6px;
+.sectionLabel {
+  margin: 14px 0 6px;
+  padding: 0 18px;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--pm-ink);
 }
 
-.row {
+/* One item: straight on the page, a faint line under it except the last of its section. */
+.item {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 12px 20px;
+  padding: 12px 18px;
   text-align: left;
-  transition: background 0.12s;
+  border-bottom: 1px solid oklch(90% 0.015 95);
+  color: oklch(22% 0.04 300);
 }
 
-.rowUnread {
-  background: oklch(95.3% 0.05 350);
+.section > .swipe:last-child .item {
+  border-bottom: none;
 }
 
-.row:hover {
+/* Swipe left to remove (Dec 14): the row slides over a Remove button. */
+.swipe {
+  position: relative;
+  overflow: hidden;
+}
+
+.swipeContent {
+  position: relative;
+  background: var(--pm-cream);
+  touch-action: pan-y;
+  transition: transform 0.2s ease;
+}
+
+.removeButton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 92px;
+  padding: 0;
+  text-align: center;
+  background: var(--pm-danger);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* A name, avatar or "2 others" inside a row: opens something else. */
+.inner {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.inner:active {
+  opacity: 0.6;
+}
+
+button.item:active,
+.commentOpen:active,
+.followOpen:active {
   background: oklch(95.1% 0.025 95);
 }
 
-.row:active {
-  background: oklch(93.5% 0.05 350);
-}
-
-.row:focus-visible {
+.item:focus-visible,
+.item button:focus-visible {
   outline: 2px solid var(--pm-pink);
   outline-offset: -2px;
 }
@@ -108,105 +120,70 @@
 .avatarWrap {
   position: relative;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
+  width: 28px;
+  height: 28px;
 }
 
 .avatar {
-  width: 38px;
-  height: 38px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: oklch(90.7% 0.05 350);
   color: oklch(23.1% 0.06 350);
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: 800;
+  font-size: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .typeBadge {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 19px;
-  height: 19px;
+  right: -5px;
+  bottom: -5px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  background: var(--pm-ink);
-  border: 2px solid var(--pm-cream);
+  background: #fff;
+  border: 1.5px solid oklch(22% 0.04 300);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.text {
-  font-size: 14px;
-  line-height: 1.4;
-  color: oklch(30.5% 0.035 300);
+.line {
+  font-size: 13px;
+  line-height: 1.35;
+  color: oklch(22% 0.04 300);
+  overflow-wrap: anywhere;
   text-wrap: pretty;
-  overflow-wrap: anywhere;
 }
 
-.actor {
-  font-weight: 700;
-  color: oklch(17.5% 0.035 300);
-}
-
+.actor,
 .stackTitle {
-  font-weight: 600;
-  color: oklch(19.4% 0.035 300);
+  font-weight: 700;
 }
 
-.snippet,
-.snippetGone {
-  margin-top: 6px;
-  padding: 8px 11px;
-  border-radius: 10px;
-  background: oklch(94.5% 0.025 95);
-  border: 1px solid oklch(91.2% 0.025 95);
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: oklch(24.9% 0.035 300);
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
+.inlineTime,
+.underTime,
+.sideTime {
+  color: oklch(48% 0.03 300);
+  font-weight: 500;
 }
 
-.snippetGone {
-  color: oklch(48.9% 0.035 300);
-  font-style: italic;
-}
-
-.goneNote {
-  margin-top: 6px;
-  font-size: 12.5px;
-  color: var(--pm-danger);
-}
-
-.time {
-  margin-top: 5px;
+.underTime {
   font-size: 12px;
-  color: oklch(48.9% 0.035 300);
+  margin-top: 1px;
 }
 
-.dotCol {
-  width: 8px;
+.sideTime {
   flex-shrink: 0;
-  padding-top: 6px;
+  font-size: 11.5px;
 }
 
 .dot {
-  display: block;
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -214,6 +191,340 @@
 
 .dotOn {
   background: var(--pm-pink);
+}
+
+/* Under a Stack mention: a mention isn't an endorsement (20261220000000_stack_mentions). */
+.hint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: oklch(48% 0.03 300);
+}
+
+.goneNote {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--pm-danger);
+}
+
+/* Comments, replies and mentions: name · time, the comment, then the Stack tag, Reply and ♡. */
+.commentItem {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.commentOpen {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  margin: -12px -18px 0;
+  padding: 12px 18px 0;
+}
+
+.commentTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.commentTop .line {
+  flex: 1;
+  min-width: 0;
+}
+
+.quote,
+.quoteGone {
+  margin: 6px 0 9px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: oklch(22% 0.04 300);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.quoteGone {
+  color: oklch(48% 0.03 300);
+}
+
+.commentActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stackTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 10px 0 3px;
+  margin-right: auto;
+  border-radius: 999px;
+  border: 1.5px solid oklch(22% 0.04 300);
+  background: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+
+.stackTile {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.stackTagTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replyPill {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  color: oklch(22% 0.04 300);
+}
+
+.heartButton {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid oklch(22% 0.04 300);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.replyPill:active,
+.heartButton:active,
+.stackTag:active,
+.followBack:active {
+  transform: scale(0.96);
+}
+
+.replyPillOn {
+  background: oklch(22% 0.04 300);
+  color: #fff;
+}
+
+/* A reply: the comment of yours it answers, above their reply. */
+.answered {
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid oklch(90% 0.015 95);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: oklch(48% 0.03 300);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.answeredLabel {
+  font-weight: 700;
+}
+
+/* Replying right in the inbox. */
+.inlineReply {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inlineInput {
+  width: 100%;
+  resize: none;
+  border: 2px solid oklch(22% 0.04 300);
+  border-radius: 14px;
+  background: #fff;
+  padding: 9px 12px;
+  /* 16px keeps iPhone from zooming in on focus. */
+  font-size: 16px;
+  line-height: 1.35;
+  color: oklch(22% 0.04 300);
+}
+
+.inlineInput:focus {
+  outline: none;
+  border-color: var(--pm-pink);
+}
+
+.inlineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inlineLink {
+  margin-right: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pm-pink);
+  padding: 6px 0;
+}
+
+.inlineCount {
+  font-size: 11.5px;
+  color: oklch(48% 0.03 300);
+}
+
+.inlineCancel {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: oklch(48% 0.03 300);
+}
+
+.inlineSend {
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: var(--pm-pink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.inlineSend:disabled {
+  opacity: 0.45;
+}
+
+/* A comment like: their comment, one line, under the text. */
+.likedQuote {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: oklch(48% 0.03 300);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "and N others": everyone in the row. */
+.peopleSheet {
+  background: var(--pm-cream);
+  padding-inline: 0;
+}
+
+.peopleTitle {
+  padding: 0 18px 8px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: oklch(22% 0.04 300);
+}
+
+.peopleList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 18px;
+  text-align: left;
+  border-bottom: 1px solid oklch(90% 0.015 95);
+  font-size: 13.5px;
+  color: oklch(22% 0.04 300);
+}
+
+.peopleList li:last-child .person {
+  border-bottom: none;
+}
+
+.personAvatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: oklch(90.7% 0.05 350);
+  color: oklch(23.1% 0.06 350);
+  font-weight: 800;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.personText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.personHandle {
+  font-size: 12px;
+  color: oklch(48% 0.03 300);
+}
+
+/* Likes, saves, reposts, remixes: one line. */
+.oneLineText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Follows: the row opens their profile; Follow back sits on the right. */
+.followOpen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  margin: -12px 0 -12px -18px;
+  padding: 12px 0 12px 18px;
+}
+
+.followBack {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid oklch(22% 0.04 300);
+  background: oklch(55% 0.22 350);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.followingPill {
+  background: #fff;
+  color: oklch(22% 0.04 300);
 }
 
 .status {
