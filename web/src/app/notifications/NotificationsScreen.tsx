@@ -1,39 +1,46 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
-import { timeAgo } from "@/lib/format";
+import Avatar from "@/components/Avatar";
+import { BarIcon, BAR_INK, BAR_PATHS, BAR_PINK } from "@/components/BarIcons";
+import { RemixGlyph, RepostGlyph } from "@/components/Repost";
+import { stackTheme, timeAgo } from "@/lib/format";
 import {
   NOTIFICATIONS_PAGE,
+  type InboxRow,
   type Notification,
-  type NotificationFilter,
   type NotificationType,
+  fetchCommentLikes,
   fetchNotifications,
   fetchUnreadCount,
+  inboxSections,
   markInboxSeen,
   markNotificationsRead,
   notificationHref,
+  setCommentLike,
 } from "@/lib/notifications";
+import { fetchFollowing } from "@/lib/queries";
+import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
+import { useStackActions } from "@/lib/useStackActions";
 import p from "../profile/Profile.module.css";
 import s from "./Notifications.module.css";
-import Avatar from "@/components/Avatar";
 
-const FILTERS: [NotificationFilter | null, string, string][] = [
-  [null, "All", ""],
-  ["comment", "Comments", "comments"],
-  ["like", "Likes", "likes"],
-  ["save", "Saves", "saves"],
-  ["repost", "Reposts", "reposts"],
-];
+/**
+ * Inbox (Dec 14 handoff): no filters, date sections (Today, Yesterday, Last 7 days, Last 30 days, Older), items on the
+ * page with faint lines between them. Comments keep their quote, Stack tag, Reply and ♡; likes, saves, reposts and
+ * remixes of one Stack in one section share a row; follows offer Follow back.
+ */
+
 const VERB: Record<NotificationType, string> = {
   like: "liked",
-  comment: "commented on",
-  reply: "replied to your comment on",
-  mention: "mentioned you on",
-  fork: "forked",
+  comment: "commented",
+  reply: "replied",
+  mention: "mentioned you",
+  fork: "remixed",
   save: "saved",
   follow: "started following you",
   repost: "reposted",
@@ -43,63 +50,47 @@ const hasComment = (t: NotificationType) => t === "comment" || t === "reply" || 
 type ListState = { items: Notification[]; done: boolean; loading: boolean; error: boolean };
 const EMPTY: ListState = { items: [], done: false, loading: true, error: false };
 
-function TypeIcon({ type }: { type: NotificationType }) {
-  const ink = "var(--bg)";
-  if (type === "like")
-    return (
-      <svg width="10" height="10" viewBox="0 0 24 24" fill={ink} aria-hidden>
-        <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-      </svg>
-    );
-  if (type === "mention")
-    return (
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" aria-hidden>
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7" />
-      </svg>
-    );
-  if (type === "follow")
-    return (
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" aria-hidden>
-        <circle cx="10" cy="8" r="3.5" />
-        <path d="M3.5 20c1.2-3.4 3.6-5 6.5-5s5.3 1.6 6.5 5M19 8v6M16 11h6" />
-      </svg>
-    );
-  if (type === "save")
-    return (
-      <svg width="10" height="10" viewBox="0 0 24 24" fill={ink} aria-hidden>
-        <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
-      </svg>
-    );
-  if (type === "repost")
-    return (
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M17 2l4 4-4 4" />
-        <path d="M3 11V9a3 3 0 0 1 3-3h15" />
-        <path d="M7 22l-4-4 4-4" />
-        <path d="M21 13v2a3 3 0 0 1-3 3H3" />
-      </svg>
-    );
-  // comment, reply, and anything newer this screen doesn't know yet
+/** The badge on an avatar: the feed's bar icons (10i), so the inbox matches the action bar. */
+function TypeBadge({ type }: { type: NotificationType }) {
+  let icon: React.ReactNode;
+  if (type === "like") icon = <BarIcon kind="like" on size={11} />;
+  else if (type === "save") icon = <BarIcon kind="save" on size={11} />;
+  else if (type === "repost") icon = <RepostGlyph size={10} color={BAR_PINK} width={2.6} />;
+  else if (type === "fork") icon = <RemixGlyph size={10} color={BAR_PINK} />;
+  else if (type === "follow") return null;
+  else icon = <BarIcon kind="comment" size={11} />;
   return (
-    <svg width="10" height="10" viewBox="0 0 24 24" fill={ink} aria-hidden>
-      <path d="M4 5h16v11H9l-5 4z" />
+    <span className={s.typeBadge} data-type={type}>
+      {icon}
+    </span>
+  );
+}
+
+function Heart({ on }: { on: boolean }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d={BAR_PATHS.like} fill={on ? BAR_PINK : "#fff"} stroke={BAR_INK} strokeWidth="2.2" strokeLinejoin="round" />
     </svg>
   );
 }
 
-const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
+function Dot({ on }: { on: boolean }) {
+  return on ? <span className={`${s.dot} ${s.dotOn}`} aria-label="Unread" role="img" /> : null;
+}
 
 export default function NotificationsScreen() {
   const { viewer, requireAuth } = useAuth();
   const router = useRouter();
   const toast = useToast();
-  const [filter, setFilter] = useState<NotificationFilter | null>(null);
   const [list, setList] = useState<ListState>(EMPTY);
   const [unread, setUnread] = useState(0);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [marking, setMarking] = useState(false);
   const [reload, setReload] = useState(0);
+  // People the viewer already followed when Inbox opened: no Follow back for them.
+  const [followed, setFollowed] = useState<Set<string> | null>(null);
+  // Comments the viewer has liked (♡), read as pages arrive.
+  const [liked, setLiked] = useState<Set<string>>(new Set());
   const request = useRef(0);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -108,31 +99,47 @@ export default function NotificationsScreen() {
     if (viewer) markInboxSeen(createClient());
   }, [viewer]);
 
-  // First page for the current filter; read states come from the server, so switching filters keeps them.
+  useEffect(() => {
+    if (!viewer) return;
+    fetchFollowing(createClient(), viewer.id).then((ids) => setFollowed(new Set(ids)));
+  }, [viewer]);
+
+  const readLikes = useCallback((page: Notification[]) => {
+    const ids = page.filter((n) => hasComment(n.type) && n.comment).map((n) => n.comment!.id);
+    if (!ids.length) return;
+    fetchCommentLikes(createClient(), ids).then((got) => got.size && setLiked((l) => new Set([...l, ...got])));
+  }, []);
+
   useEffect(() => {
     if (!viewer) return;
     const id = ++request.current;
-    fetchNotifications(createClient(), { type: filter, before: null })
-      .then((page) => id === request.current && setList({ items: page, done: page.length < NOTIFICATIONS_PAGE, loading: false, error: false }))
+    fetchNotifications(createClient(), { before: null })
+      .then((page) => {
+        if (id !== request.current) return;
+        setList({ items: page, done: page.length < NOTIFICATIONS_PAGE, loading: false, error: false });
+        readLikes(page);
+      })
       .catch(() => id === request.current && setList((l) => ({ ...l, loading: false, error: true })));
     fetchUnreadCount(createClient()).then(setUnread);
-  }, [viewer, filter, reload]);
+  }, [viewer, reload, readLikes]);
 
   const loadMore = useCallback(
     async (after: Notification) => {
       const id = ++request.current;
       setList((l) => ({ ...l, loading: true, error: false }));
       try {
-        const page = await fetchNotifications(createClient(), { type: filter, before: { created_at: after.created_at, id: after.id } });
-        if (id === request.current) setList((l) => ({ items: [...l.items, ...page], done: page.length < NOTIFICATIONS_PAGE, loading: false, error: false }));
+        const page = await fetchNotifications(createClient(), { before: { created_at: after.created_at, id: after.id } });
+        if (id !== request.current) return;
+        setList((l) => ({ items: [...l.items, ...page], done: page.length < NOTIFICATIONS_PAGE, loading: false, error: false }));
+        readLikes(page);
       } catch {
         if (id === request.current) setList((l) => ({ ...l, loading: false, error: true }));
       }
     },
-    [filter],
+    [readLikes],
   );
 
-  // Next page when the end of the list scrolls into view.
+  // Next page when the end of the list scrolls into view; it adds to the last section rather than starting a new one.
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el || list.done || list.loading || list.error) return;
@@ -144,6 +151,8 @@ export default function NotificationsScreen() {
     io.observe(el);
     return () => io.disconnect();
   }, [list, loadMore]);
+
+  const sections = useMemo(() => inboxSections(list.items), [list.items]);
 
   if (!viewer) {
     return (
@@ -162,18 +171,38 @@ export default function NotificationsScreen() {
     setList((l) => ({ ...l, items: l.items.map((n) => (!n.read_at && (!ids || ids.includes(n.id)) ? { ...n, read_at: now } : n)) }));
   };
 
-  async function open(n: Notification) {
-    const href = notificationHref(n);
-    if (!n.read_at) {
-      setRead([n.id]);
-      setUnread((u) => Math.max(0, u - 1));
-      await markNotificationsRead(createClient(), [n.id]);
+  /** Opens a row (all of a grouped row's items are marked read) at the newest item's link. */
+  async function open(row: InboxRow, reply = false) {
+    const n = row.items[0];
+    const href = notificationHref(n, reply);
+    const fresh = row.items.filter((x) => !x.read_at).map((x) => x.id);
+    if (fresh.length) {
+      setRead(fresh);
+      setUnread((u) => Math.max(0, u - fresh.length));
+      await markNotificationsRead(createClient(), fresh);
     }
     if (!href) {
       setGone((g) => new Set(g).add(n.id));
       return;
     }
     router.push(href);
+  }
+
+  async function toggleLike(commentId: string) {
+    if (!viewer) return;
+    const on = !liked.has(commentId);
+    const flip = (v: boolean) =>
+      setLiked((l) => {
+        const next = new Set(l);
+        if (v) next.add(commentId);
+        else next.delete(commentId);
+        return next;
+      });
+    flip(on);
+    if (!(await setCommentLike(createClient(), commentId, viewer.id, on))) {
+      flip(!on);
+      toast("Couldn't like that comment. Try again.");
+    }
   }
 
   async function markAll() {
@@ -188,76 +217,28 @@ export default function NotificationsScreen() {
     setUnread(0);
   }
 
-  const groups = [
-    { label: "New", items: list.items.filter((n) => !n.read_at) },
-    { label: "Today", items: list.items.filter((n) => n.read_at && isToday(n.created_at)) },
-    { label: "Earlier", items: list.items.filter((n) => n.read_at && !isToday(n.created_at)) },
-  ].filter((g) => g.items.length);
-  const filterWord = FILTERS.find(([t]) => t === filter)?.[2];
-
   return (
     <main className={shell.screen}>
       <header className={s.header}>
-        <div className={s.bar}>
-          <h1 className={s.title}>Inbox</h1>
-          {unread > 0 && (
-            <button className={s.markAll} onClick={markAll} disabled={marking}>
-              Mark all read
-            </button>
-          )}
-        </div>
-        <div className={s.filters} role="tablist" aria-label="Filter notifications">
-          {FILTERS.map(([t, label]) => {
-            const on = filter === t;
-            return (
-              <button key={label} role="tab" aria-selected={on} className={`${s.filter} ${on ? s.filterOn : ""}`} onClick={() => {
-                  if (on) return;
-                  setList(EMPTY);
-                  setFilter(t);
-                }}>
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        <h1 className={s.title}>Inbox</h1>
+        {unread > 0 && (
+          <button className={s.markAll} onClick={markAll} disabled={marking}>
+            Mark all read
+          </button>
+        )}
       </header>
 
       <div className={s.scroll}>
-        {groups.map((g) => (
-          <section key={g.label} aria-label={g.label}>
-            <h2 className={s.groupLabel}>{g.label}</h2>
-            {g.items.map((n) => {
-              const actor = n.actor?.name ?? "Someone";
-              const title = n.stack?.title ?? n.metadata.stack_title ?? "your stack";
-              return (
-                <button key={n.id} className={`${s.row} ${!n.read_at ? s.rowUnread : ""}`} onClick={() => open(n)}>
-                  <span className={s.avatarWrap}>
-                    <Avatar className={s.avatar} name={n.actor?.name ?? ""} photo={n.actor?.photo} text={n.actor ? undefined : "?"} />
-                    <span className={s.typeBadge}>
-                      <TypeIcon type={n.type} />
-                    </span>
-                  </span>
-                  <span className={s.body}>
-                    <span className={s.text}>
-                      <span className={s.actor}>{actor}</span> {VERB[n.type] ?? "commented on"}
-                      {n.type !== "follow" && (
-                        <>
-                          {" "}
-                          <span className={s.stackTitle}>{title}</span>
-                        </>
-                      )}
-                    </span>
-                    {(hasComment(n.type) || n.comment_id) &&
-                      (n.comment ? <span className={s.snippet}>“{n.comment.body}”</span> : <span className={s.snippetGone}>This comment was deleted.</span>)}
-                    {n.type === "repost" && n.metadata.note && <span className={s.snippet}>“{n.metadata.note}”</span>}
-                    {gone.has(n.id) && <span className={s.goneNote}>This content is no longer available.</span>}
-                    <span className={s.time}>{timeAgo(n.created_at)}</span>
-                  </span>
-                  <span className={s.dotCol} aria-label={!n.read_at ? "Unread" : undefined}>
-                    <span className={`${s.dot} ${!n.read_at ? s.dotOn : ""}`} />
-                  </span>
-                </button>
-              );
+        {sections.map((sec) => (
+          <section key={sec.label} aria-label={sec.label} className={s.section}>
+            <h2 className={s.sectionLabel}>{sec.label}</h2>
+            {sec.rows.map((row) => {
+              const n = row.items[0];
+              if (hasComment(n.type))
+                return <CommentItem key={row.key} n={n} liked={!!n.comment && liked.has(n.comment.id)} gone={gone.has(n.id)} onOpen={(reply) => open(row, reply)} onLike={toggleLike} />;
+              if (n.type === "follow")
+                return <FollowItem key={row.key} n={n} gone={gone.has(n.id)} followed={followed} onOpen={() => open(row)} />;
+              return <StackItem key={row.key} row={row} gone={gone.has(n.id)} onOpen={() => open(row)} />;
             })}
           </section>
         ))}
@@ -281,18 +262,139 @@ export default function NotificationsScreen() {
         )}
         {!list.loading && !list.error && list.items.length === 0 && (
           <div className={s.state}>
-            {filter ? (
-              <div className={s.stateText}>No {filterWord} yet.</div>
-            ) : (
-              <>
-                <div className={s.stateTitle}>No activity yet</div>
-                <div className={s.stateText}>Likes, saves, reposts, and comments on your Stacks will appear here.</div>
-              </>
-            )}
+            <div className={s.stateTitle}>No activity yet</div>
+            <div className={s.stateText}>Likes, saves, reposts, remixes and comments on your Stacks will appear here.</div>
           </div>
         )}
         {!list.done && !list.error && list.items.length > 0 && <div ref={sentinelRef} className={s.sentinel} />}
       </div>
     </main>
+  );
+}
+
+function ItemAvatar({ n }: { n: Notification }) {
+  return (
+    <span className={s.avatarWrap}>
+      <Avatar className={s.avatar} name={n.actor?.name ?? ""} photo={n.actor?.photo} text={n.actor ? undefined : "?"} />
+      <TypeBadge type={n.type} />
+    </span>
+  );
+}
+
+const GoneNote = () => <span className={s.goneNote}>This content is no longer available.</span>;
+
+/** Comment, reply or mention: name · time, the comment, then the Stack tag, Reply and ♡. */
+function CommentItem({
+  n,
+  liked,
+  gone,
+  onOpen,
+  onLike,
+}: {
+  n: Notification;
+  liked: boolean;
+  gone: boolean;
+  onOpen: (reply: boolean) => void;
+  onLike: (commentId: string) => void;
+}) {
+  const stack = n.stack;
+  const theme = stack ? stackTheme(stack) : null;
+  const title = stack?.title ?? n.metadata.stack_title ?? "your Stack";
+  return (
+    <div className={`${s.item} ${s.commentItem}`} data-type={n.type}>
+      <button className={s.commentOpen} onClick={() => onOpen(false)}>
+        <span className={s.commentTop}>
+          <ItemAvatar n={n} />
+          <span className={s.line}>
+            <span className={s.actor}>{n.actor?.name ?? "Someone"}</span> {VERB[n.type]}
+            <span className={s.inlineTime}> · {timeAgo(n.created_at)}</span>
+          </span>
+          <Dot on={!n.read_at} />
+        </span>
+        {n.comment ? <span className={s.quote}>“{n.comment.body}”</span> : <span className={s.quoteGone}>This comment was deleted.</span>}
+      </button>
+      {gone && <GoneNote />}
+      <div className={s.commentActions}>
+        <button className={s.stackTag} onClick={() => onOpen(false)} aria-label={`Open ${title}`}>
+          {theme && (
+            <span className={s.stackTile} style={{ background: theme.color }} aria-hidden>
+              {theme.emoji}
+            </span>
+          )}
+          <span className={s.stackTagTitle}>{title}</span>
+        </button>
+        {n.comment && stack && (
+          <>
+            <button className={s.replyPill} onClick={() => onOpen(true)}>
+              Reply
+            </button>
+            <button className={`${s.heartButton} ${liked ? s.heartOn : ""}`} onClick={() => onLike(n.comment!.id)} aria-pressed={liked} aria-label={liked ? "Unlike comment" : "Like comment"}>
+              <Heart on={liked} />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Likes, saves, reposts and remixes: one line, grouped by Stack within a section. */
+function StackItem({ row, gone, onOpen }: { row: InboxRow; gone: boolean; onOpen: () => void }) {
+  const n = row.items[0];
+  const others = new Set(row.items.map((x) => x.actor?.id ?? x.id)).size - 1;
+  const name = n.actor?.name ?? "Someone";
+  const title = n.stack?.title ?? n.metadata.stack_title ?? "your Stack";
+  const isUnread = row.items.some((x) => !x.read_at);
+  return (
+    <button className={`${s.item} ${s.oneLine}`} onClick={onOpen} data-type={n.type}>
+      <ItemAvatar n={n} />
+      <span className={s.oneLineText}>
+        <span className={s.line}>
+          {others > 0 ? (
+            <>
+              <span className={s.actor}>{name.split(" ")[0]}</span> and <span className={s.actor}>{others === 1 ? "1 other" : `${others} others`}</span>
+            </>
+          ) : (
+            <span className={s.actor}>{name}</span>
+          )}{" "}
+          {VERB[n.type]} <span className={s.stackTitle}>{title}</span>
+        </span>
+        {gone && <GoneNote />}
+      </span>
+      <span className={s.sideTime}>{timeAgo(n.created_at)}</span>
+      <Dot on={isUnread} />
+    </button>
+  );
+}
+
+/** A follow: name, time under it, and Follow back when the viewer doesn't follow them yet. */
+function FollowItem({ n, gone, followed, onOpen }: { n: Notification; gone: boolean; followed: Set<string> | null; onOpen: () => void }) {
+  const actor = n.actor;
+  const offer = !!actor && !!followed && !followed.has(actor.id);
+  return (
+    <div className={`${s.item} ${s.followItem}`} data-type="follow">
+      <button className={s.followOpen} onClick={onOpen}>
+        <ItemAvatar n={n} />
+        <span className={s.oneLineText}>
+          <span className={s.line}>
+            <span className={s.actor}>{actor?.name ?? "Someone"}</span> {VERB.follow}
+          </span>
+          <span className={s.underTime}>{timeAgo(n.created_at)}</span>
+          {gone && <GoneNote />}
+        </span>
+      </button>
+      {offer && <FollowBack actor={actor} />}
+      <Dot on={!n.read_at} />
+    </div>
+  );
+}
+
+function FollowBack({ actor }: { actor: NonNullable<Notification["actor"]> }) {
+  const a = useStackActions();
+  const following = useIsFollowing(actor.id, false);
+  return (
+    <button className={`${s.followBack} ${following ? s.followingPill : ""}`} onClick={() => a.toggleFollow(actor, following)} aria-pressed={following}>
+      {following ? "Following" : "Follow back"}
+    </button>
   );
 }

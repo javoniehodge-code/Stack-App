@@ -3,7 +3,7 @@ import { profilePath } from "./links";
 
 export type NotificationType = "comment" | "reply" | "mention" | "like" | "save" | "fork" | "follow" | "repost";
 
-/** Filter chips; "comment" also covers replies and mentions. */
+/** A type filter (no chips since the Dec 14 inbox; kept for later). "comment" also covers replies and mentions. */
 export type NotificationFilter = "comment" | "like" | "save" | "repost";
 
 export type Notification = {
@@ -16,8 +16,8 @@ export type Notification = {
   fork_id: string | null;
   metadata: { stack_title?: string; note?: string };
   /** Null when the person, stack, comment or fork has since been deleted. */
-  actor: { handle: string; name: string; photo?: string | null } | null;
-  stack: { id: string; title: string } | null;
+  actor: { id: string; handle: string; name: string; photo?: string | null } | null;
+  stack: { id: string; title: string; theme_color?: string | null; theme_emoji?: string | null } | null;
   fork: { id: string; title: string } | null;
   comment: { id: string; body: string } | null;
 };
@@ -28,8 +28,8 @@ export const NOTIFICATIONS_PAGE = 30;
 
 const SELECT =
   "id,type,created_at,read_at,stack_id,comment_id,fork_id,metadata," +
-  "actor:profiles!notifications_actor_id_fkey(handle,name,photo)," +
-  "stack:stacks!notifications_stack_id_fkey(id,title)," +
+  "actor:profiles!notifications_actor_id_fkey(id,handle,name,photo)," +
+  "stack:stacks!notifications_stack_id_fkey(id,title,theme_color,theme_emoji)," +
   "fork:stacks!notifications_fork_id_fkey(id,title)," +
   "comment:comments!notifications_comment_id_fkey(id,body)";
 
@@ -37,9 +37,9 @@ const SELECT =
 const missingTable = (code?: string) => code === "42P01" || code === "PGRST205";
 
 /** One page, newest first. `before` is the last row of the previous page. */
-export async function fetchNotifications(sb: SupabaseClient, opts: { type: NotificationFilter | null; before: Cursor | null }) {
-  // Forking has been removed from the app, so older fork notifications stay hidden.
-  let q = sb.from("notifications").select(SELECT).neq("type", "fork");
+export async function fetchNotifications(sb: SupabaseClient, opts: { type?: NotificationFilter | null; before: Cursor | null }) {
+  // "fork" is a remix of your Stack (shown again since remixing went live, Dec 14).
+  let q = sb.from("notifications").select(SELECT);
   if (opts.type === "comment") q = q.in("type", ["comment", "reply", "mention"]);
   else if (opts.type) q = q.eq("type", opts.type);
   if (opts.before) {
@@ -55,7 +55,7 @@ export async function fetchNotifications(sb: SupabaseClient, opts: { type: Notif
 }
 
 export async function fetchUnreadCount(sb: SupabaseClient) {
-  const { count, error } = await sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null).neq("type", "fork");
+  const { count, error } = await sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
   return error ? 0 : (count ?? 0);
 }
 
@@ -92,11 +92,78 @@ export const onNotificationsChanged = (fn: () => void) => {
   return () => window.removeEventListener(EVENT, fn);
 };
 
-/** Where tapping a notification goes, or null when that content is gone. */
-export function notificationHref(n: Notification) {
+/** Where tapping a notification goes, or null when that content is gone. `reply`: a comment's Reply button, which opens
+ *  the Stack at that comment with the reply box ready (#reply-<id>). */
+export function notificationHref(n: Notification, reply = false) {
   if (n.type === "follow") return n.actor ? profilePath(n.actor.handle) : null;
   if (n.type === "fork") return n.fork ? `/s/${n.fork.id}` : null;
   if (!n.stack) return null;
-  if (n.type === "comment" || n.type === "reply" || n.type === "mention") return `/s/${n.stack.id}#comment-${n.comment?.id ?? "deleted"}`;
+  if (n.type === "comment" || n.type === "reply" || n.type === "mention") return `/s/${n.stack.id}#${reply && n.comment ? "reply" : "comment"}-${n.comment?.id ?? "deleted"}`;
   return `/s/${n.stack.id}`;
+}
+
+// ---- The Dec 14 inbox: date sections and grouped rows ----
+
+export const SECTIONS = ["Today", "Yesterday", "Last 7 days", "Last 30 days", "Older"] as const;
+export type Section = (typeof SECTIONS)[number];
+
+/** Which date heading a notification falls under, by calendar days in the viewer's local time. */
+export function sectionOf(iso: string, now = new Date()): Section {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(now) - day(new Date(iso))) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days <= 7) return "Last 7 days";
+  if (days <= 30) return "Last 30 days";
+  return "Older";
+}
+
+/** One row: a single notification, or likes, saves, reposts or remixes of one Stack in one section (newest first). */
+export type InboxRow = { key: string; items: Notification[] };
+export const GROUPED: NotificationType[] = ["like", "save", "repost", "fork"];
+
+/**
+ * The list as date sections. The list is newest first, so a later page only adds to the last section (or starts the
+ * next one). Likes, saves, reposts and remixes of the same Stack in the same section become one row; comments,
+ * replies, mentions and follows never group.
+ */
+export function inboxSections(items: Notification[], now = new Date()) {
+  const out: { label: Section; rows: InboxRow[] }[] = [];
+  let groups = new Map<string, InboxRow>();
+  for (const n of items) {
+    const label = sectionOf(n.created_at, now);
+    if (out[out.length - 1]?.label !== label) {
+      out.push({ label, rows: [] });
+      groups = new Map();
+    }
+    const rows = out[out.length - 1].rows;
+    const stackId = n.stack?.id ?? n.stack_id;
+    const key = GROUPED.includes(n.type) && stackId ? `${n.type}:${stackId}` : null;
+    const existing = key ? groups.get(key) : undefined;
+    if (existing) {
+      existing.items.push(n);
+      continue;
+    }
+    const row = { key: key ? `${key}:${n.id}` : n.id, items: [n] };
+    if (key) groups.set(key, row);
+    rows.push(row);
+  }
+  return out;
+}
+
+// ---- Liking a comment from the inbox (comment_likes, Dec 14) ----
+
+/** Of the given comments, the ones the viewer has liked. Before the comment_likes migration, none. */
+export async function fetchCommentLikes(sb: SupabaseClient, commentIds: string[]) {
+  if (!commentIds.length) return new Set<string>();
+  const { data, error } = await sb.from("comment_likes").select("comment_id").in("comment_id", commentIds);
+  return new Set(error ? [] : (data ?? []).map((r) => r.comment_id as string));
+}
+
+/** Likes or unlikes a comment; false when it didn't save (including before the migration). */
+export async function setCommentLike(sb: SupabaseClient, commentId: string, viewerId: string, on: boolean) {
+  const { error } = on
+    ? await sb.from("comment_likes").upsert({ comment_id: commentId }, { onConflict: "user_id,comment_id", ignoreDuplicates: true })
+    : await sb.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", viewerId);
+  return !error;
 }

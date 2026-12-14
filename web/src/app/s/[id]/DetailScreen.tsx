@@ -89,14 +89,18 @@ export default function DetailScreen({
   }, [lock]);
 
   // Arriving from a comment notification: open the sheet, then scroll to the comment and highlight it briefly.
+  // From the inbox's Reply (#reply-<id>, Dec 14): the same, with a reply to that comment started and the box focused.
   const pendingHash = useRef<string | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const focusReply = useRef(false);
   useEffect(() => {
-    const m = /^#comment-(.+)$/.exec(window.location.hash);
-    if (!m) return;
-    pendingHash.current = m[1];
-    const r = requestAnimationFrame(() => setSheetOpen(true));
-    return () => cancelAnimationFrame(r);
-  }, []);
+    if (!replyTo || !focusReply.current) return;
+    focusReply.current = false;
+    const el = composerRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [replyTo]);
   useEffect(() => {
     const id = pendingHash.current;
     if (!sheetOpen || !id) return;
@@ -140,6 +144,29 @@ export default function DetailScreen({
     load();
   };
   const startReply = (c: Comment) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`);
+
+  // Arriving from a notification (#comment-<id> or the inbox's Reply, #reply-<id>): see the refs above.
+  useEffect(() => {
+    const m = /^#(comment|reply)-(.+)$/.exec(window.location.hash);
+    if (!m) return;
+    pendingHash.current = m[2];
+    if (m[1] === "reply" && viewer) {
+      focusReply.current = true;
+      pendingReply.current = m[2];
+    }
+    const r = requestAnimationFrame(() => openSheet());
+    return () => cancelAnimationFrame(r);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on arrival
+  }, []);
+  // The reply from the hash, once the comments are there (with the Stack, or read when the sheet opened).
+  useEffect(() => {
+    const id = pendingReply.current;
+    if (!sheetOpen || !read || !id || !focusReply.current) return;
+    pendingReply.current = null;
+    const c = read.find((x) => x.id === id);
+    if (c) beginReply(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- beginReply is recreated each render
+  }, [sheetOpen, read]);
 
   // Back from a Google sign-in started by commenting or replying: the comments open again with what was typed,
   // and a reply is started on the same comment.
@@ -340,6 +367,7 @@ export default function DetailScreen({
                 <div className={s.composerField}>
                   <MentionList {...mentions} />
                   <textarea
+                    ref={composerRef}
                     className={s.composerInput}
                     value={draft}
                     rows={1}
