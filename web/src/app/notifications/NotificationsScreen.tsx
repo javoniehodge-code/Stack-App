@@ -13,15 +13,14 @@ import {
   type InboxRow,
   type Notification,
   type NotificationType,
-  fetchCommentLikes,
   fetchNotifications,
   fetchUnreadCount,
   inboxSections,
   markInboxSeen,
   markNotificationsRead,
   notificationHref,
-  setCommentLike,
 } from "@/lib/notifications";
+import { fetchCommentLikes, setCommentLike } from "@/lib/commentLikes";
 import { fetchFollowing } from "@/lib/queries";
 import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
@@ -104,11 +103,12 @@ export default function NotificationsScreen() {
     fetchFollowing(createClient(), viewer.id).then((ids) => setFollowed(new Set(ids)));
   }, [viewer]);
 
+  const viewerId = viewer?.id ?? null;
   const readLikes = useCallback((page: Notification[]) => {
     const ids = page.filter((n) => hasComment(n.type) && n.comment).map((n) => n.comment!.id);
-    if (!ids.length) return;
-    fetchCommentLikes(createClient(), ids).then((got) => got.size && setLiked((l) => new Set([...l, ...got])));
-  }, []);
+    if (!ids.length || !viewerId) return;
+    fetchCommentLikes(createClient(), ids, viewerId).then((got) => got.size && setLiked((l) => new Set([...l, ...got])));
+  }, [viewerId]);
 
   useEffect(() => {
     if (!viewer) return;

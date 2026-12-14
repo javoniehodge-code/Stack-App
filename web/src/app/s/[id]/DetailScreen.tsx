@@ -21,6 +21,8 @@ import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { Comment, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
+import { useCommentLikes } from "@/lib/commentLikes";
+import { BAR_GREY, BAR_INK, BAR_PATHS, BAR_PINK } from "@/lib/barIcons";
 import s from "./Detail.module.css";
 import Avatar from "@/components/Avatar";
 
@@ -143,6 +145,13 @@ export default function DetailScreen({
     setSheetOpen(true);
     load();
   };
+  // Likes on comments (Dec 14): the same ♡ as the inbox's.
+  const likes = useCommentLikes(read ? read.map((c) => c.id) : null, viewer?.id ?? null);
+  const likeComment = (id: string) =>
+    requireAuth(
+      () => void likes.toggle(id).then((ok) => ok || toast("Couldn't like that comment. Try again.")),
+      "Sign in to like comments.",
+    );
   const startReply = (c: Comment) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`);
 
   // Arriving from a notification (#comment-<id> or the inbox's Reply, #reply-<id>): see the refs above.
@@ -337,9 +346,22 @@ export default function DetailScreen({
                           <div className={s.commentText}>
                             <CommentBody text={c.body} linkClass={s.mention} />
                           </div>
-                          <button className={s.replyButton} onClick={() => startReply(c)}>
-                            Reply
-                          </button>
+                          <div className={s.commentActions}>
+                            <button className={s.replyButton} onClick={() => startReply(c)}>
+                              Reply
+                            </button>
+                            <button
+                              className={`${s.commentLike} ${likes.get(c.id).liked ? s.commentLikeOn : ""}`}
+                              onClick={() => likeComment(c.id)}
+                              aria-pressed={likes.get(c.id).liked}
+                              aria-label={likes.get(c.id).liked ? "Unlike comment" : "Like comment"}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden>
+                                <path d={BAR_PATHS.like} fill={likes.get(c.id).liked ? BAR_PINK : "#fff"} stroke={likes.get(c.id).liked ? BAR_INK : BAR_GREY} strokeWidth="2.2" strokeLinejoin="round" />
+                              </svg>
+                              {likes.get(c.id).count > 0 && <span>{likes.get(c.id).count}</span>}
+                            </button>
+                          </div>
                         </>
                       )}
                     </div>

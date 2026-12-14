@@ -150,20 +150,3 @@ export function inboxSections(items: Notification[], now = new Date()) {
   }
   return out;
 }
-
-// ---- Liking a comment from the inbox (comment_likes, Dec 14) ----
-
-/** Of the given comments, the ones the viewer has liked. Before the comment_likes migration, none. */
-export async function fetchCommentLikes(sb: SupabaseClient, commentIds: string[]) {
-  if (!commentIds.length) return new Set<string>();
-  const { data, error } = await sb.from("comment_likes").select("comment_id").in("comment_id", commentIds);
-  return new Set(error ? [] : (data ?? []).map((r) => r.comment_id as string));
-}
-
-/** Likes or unlikes a comment; false when it didn't save (including before the migration). */
-export async function setCommentLike(sb: SupabaseClient, commentId: string, viewerId: string, on: boolean) {
-  const { error } = on
-    ? await sb.from("comment_likes").upsert({ comment_id: commentId }, { onConflict: "user_id,comment_id", ignoreDuplicates: true })
-    : await sb.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", viewerId);
-  return !error;
-}
