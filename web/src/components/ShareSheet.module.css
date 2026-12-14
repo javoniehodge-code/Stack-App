@@ -67,13 +67,20 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 12px 0;
+  padding: 8px 0;
+  /* The images size to this space (Dec 14). */
+  container-type: size;
 }
 
-/* The images, about 320×570 (shorter screens shrink them), in a row that snaps image by image (Dec 14: bigger, with
-   the safe zones and caption gone). */
-.pages {
+/* The images in a row that snaps image by image (Dec 14: as big as the space between the tabs and the sheet allows,
+   less the counter and info line (70 px), and narrow enough that the next image still peeks in at the side). */
+.row {
   --page-h: min(570px, calc(100dvh - 300px));
+  --page-h: min(calc(100cqh - 70px), calc((100cqw - 72px) * 16 / 9));
+  position: relative;
+}
+
+.pages {
   display: flex;
   gap: 14px;
   overflow-x: auto;
@@ -84,6 +91,31 @@
 
 .pages::-webkit-scrollbar {
   display: none;
+}
+
+/* The arrows sit over the images' side gutters, level with their middle. */
+.arrow {
+  position: absolute;
+  top: calc(4px + var(--page-h) / 2);
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: oklch(99.5% 0.01 95);
+  border: 2px solid var(--pm-ink);
+  color: var(--pm-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px oklch(0% 0 0 / 0.35);
+}
+
+.arrowPrev {
+  left: 4px;
+}
+
+.arrowNext {
+  right: 4px;
 }
 
 .pageWrap {

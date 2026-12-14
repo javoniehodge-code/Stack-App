@@ -211,20 +211,23 @@ const mex = await pagesInfo();
   );
 }
 
-// S-11: the row, its counters and the info line; no safe zones (Dec 14); the images about 570 tall where there's room.
+// S-11: the row, its counters and the info line; no safe zones; the images fill the space and have arrows (Dec 14).
 {
   const out = {};
   out.counters = mex.map((p) => p.counter).join("|");
   out.info = await page.getByText("3 images · 1080×1920").isVisible();
   out.snap = await page.locator("[class*=pages]").first().evaluate((el) => getComputedStyle(el).scrollSnapType.startsWith("x"));
   out.noSafe = (await page.getByRole("button", { name: /safe zones/ }).count()) === 0;
-  const vh = page.viewportSize().height;
   out.pageH = await page.locator("[class*=pageWrap] > div").first().evaluate((el) => Math.round(el.getBoundingClientRect().height));
-  out.wantH = Math.min(570, vh - 300);
+  out.arrows = [await page.getByRole("button", { name: "Previous image" }).count(), await page.getByRole("button", { name: "Next image" }).count()].join("");
+  await page.getByRole("button", { name: "Next image" }).click();
+  await page.waitForTimeout(800);
+  out.afterNext = await page.locator("[class*=pages]").first().evaluate((el) => Math.round(el.scrollLeft) > 0);
+  await page.locator("[class*=pages]").first().evaluate((el) => el.scrollTo({ left: 0 }));
   await shot("s11-row");
   check(
-    "S-11. The images snap one by one with \"1 / 3\", \"2 / 3\", \"3 / 3\" under them, then \"3 images · 1080×1920\"; no safe zones button; each image is min(570, screen − 300) tall",
-    out.counters === "1 / 3|2 / 3|3 / 3" && out.info && out.snap && out.noSafe && Math.abs(out.pageH - out.wantH) <= 1,
+    "S-11. The images snap one by one with \"1 / 3\", \"2 / 3\", \"3 / 3\" under them, then \"3 images · 1080×1920\"; no safe zones button; on a 390×844 phone each image is at least 520 tall; a Next image arrow (no Previous on the first) moves the row",
+    out.counters === "1 / 3|2 / 3|3 / 3" && out.info && out.snap && out.noSafe && out.pageH >= 520 && out.arrows === "01" && out.afterNext,
     JSON.stringify(out),
   );
 }

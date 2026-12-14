@@ -56,6 +56,9 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   const [tab, setTab] = useState<"images" | "link">("images");
   const [images, setImages] = useState<ShareImageSet | null>(null);
   const [busy, setBusy] = useState(false);
+  // The image the row is on, for the arrows (Dec 14).
+  const [at, setAt] = useState(0);
+  const pagesRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const url = stackUrl(stack);
   const shortUrl = url.replace(/^https?:\/\//, "");
@@ -95,6 +98,14 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   }, [stack, likes, saves, reposts, comments]);
 
   const n = images?.pages.length ?? 1;
+
+  /** One image's step in the row: its width and the gap. */
+  const step = () => {
+    const row = pagesRef.current;
+    const first = row?.firstElementChild as HTMLElement | null;
+    return row && first ? first.offsetWidth + (parseFloat(getComputedStyle(row).columnGap) || 0) : 1;
+  };
+  const go = (d: number) => pagesRef.current?.scrollBy({ left: d * step(), behavior: "smooth" });
 
   async function copyText(text: string, ok: string, fail: string) {
     try {
@@ -191,22 +202,44 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
         )}
         {tab === "images" && (
           <>
-            {/* Only an image itself keeps the sheet open: the dark space beside and between them closes it. */}
-            <div className={ss.pages} onClick={(ev) => ev.target !== ev.currentTarget && ev.stopPropagation()}>
-              {images
-                ? images.pages.map((_, i) => (
-                    <div key={i} className={ss.pageWrap} data-start={images.pages[i].start} data-end={images.pages[i].end} data-card-h={images.pages[i].cardH}>
-                      <div className={ss.page}>
-                        <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} />
+            <div className={ss.row}>
+              {/* Only an image itself keeps the sheet open: the dark space beside and between them closes it. */}
+              <div
+                ref={pagesRef}
+                className={ss.pages}
+                onClick={(ev) => ev.target !== ev.currentTarget && ev.stopPropagation()}
+                onScroll={(ev) => setAt(Math.round(ev.currentTarget.scrollLeft / step()))}
+              >
+                {images
+                  ? images.pages.map((_, i) => (
+                      <div key={i} className={ss.pageWrap} data-start={images.pages[i].start} data-end={images.pages[i].end} data-card-h={images.pages[i].cardH}>
+                        <div className={ss.page}>
+                          <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} />
+                        </div>
+                        <div className={ss.counter}>{n > 1 ? `${i + 1} / ${n}` : "1 image"}</div>
                       </div>
-                      <div className={ss.counter}>{n > 1 ? `${i + 1} / ${n}` : "1 image"}</div>
-                    </div>
-                  ))
-                : (
-                    <div className={ss.pageWrap}>
-                      <div className={ss.page} aria-busy="true" />
-                    </div>
-                  )}
+                    ))
+                  : (
+                      <div className={ss.pageWrap}>
+                        <div className={ss.page} aria-busy="true" />
+                      </div>
+                    )}
+              </div>
+              {/* Small arrows so it's clear the images swipe left and right (Dec 14). */}
+              {images && at > 0 && (
+                <button type="button" className={`${ss.arrow} ${ss.arrowPrev}`} onClick={(ev) => (ev.stopPropagation(), go(-1))} aria-label="Previous image">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M15 5l-7 7 7 7" />
+                  </svg>
+                </button>
+              )}
+              {images && at < n - 1 && (
+                <button type="button" className={`${ss.arrow} ${ss.arrowNext}`} onClick={(ev) => (ev.stopPropagation(), go(1))} aria-label="Next image">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              )}
             </div>
             <div className={ss.info} onClick={(ev) => ev.stopPropagation()}>
               {n} {n === 1 ? "image" : "images"} · 1080×1920
