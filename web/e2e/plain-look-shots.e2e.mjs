@@ -871,7 +871,7 @@ if (process.env.LOOK === "plain") {
     // The bucket with a done item, so Hide can be checked.
     await cards.filter({ hasText: /done/ }).first().click();
     await page.waitForURL(/\/buckets\//);
-    await page.getByRole("button", { name: "Edit bucket" }).waitFor();
+    await page.getByRole("button", { name: "Bucket menu", exact: true }).waitFor();
     for (const [what, loc] of [
       ["privacy pill", page.locator('[class*="visPill"]')],
       ["copy link", page.getByRole("button", { name: "Copy link" })],
@@ -1378,7 +1378,7 @@ if (process.env.LOOK === "plain") {
       const info = await page.locator('[class*="plInfo"]').first().innerText();
       if (!/^🔗 Anyone with the link · /.test(info)) fail(`header says "${info}"`);
       // Share sits beside ⋯ (Javonie, Dec 15).
-      const [sh, more] = [await page.getByRole("button", { name: "Share" }).boundingBox(), await page.getByRole("button", { name: "Edit bucket" }).first().boundingBox()];
+      const [sh, more] = [await page.getByRole("button", { name: "Share" }).boundingBox(), await page.getByRole("button", { name: "Bucket menu", exact: true }).first().boundingBox()];
       if (!sh || !more || sh.x + sh.width > more.x || Math.abs(sh.y - more.y) > 2) fail(`Share isn't beside ⋯ (${JSON.stringify([sh, more])})`);
     }
     at = "The check";
@@ -1594,6 +1594,155 @@ if (process.env.LOOK === "plain") {
   } catch (e) {
     fail(`${at}: ${e.message.split("\n")[0]}`);
     await page.screenshot({ path: `${SHOTS}/extras/bucket-bar-failed.png` }).catch(() => {});
+  }
+}
+// Bucket tools PR C (pack § 7–8; pictures 06, 07, 08), in every look: the one-time swipe tip (Got it, remembered); swipe
+// right marks done; swipe left shows Move and Delete (a tap elsewhere closes it; Delete has Undo; a full swipe deletes);
+// the ⋯ menu (party: the visibility pill) with Edit bucket, the sources switch (off by default, shows the Stack under
+// each pick, saved per bucket and after a reload), Share and Delete bucket, which asks first and then removes the bucket
+// and its items; Unsorted's menu has only the switch. Pictures: extras/bucket-swipe.png, bucket-menu.png,
+// bucket-sources.png, bucket-delete.png.
+{
+  let at = "start";
+  const fail = (m) => barProblems.push(`bucket swipe/menu: ${m}`);
+  try {
+    const MX = bucket("Mexico City trip"),
+      TK = bucket("Tokyo eats");
+    const bucketUrl = `/${meHandle}/buckets/${mxSlug}`;
+    const rowOf = (h) => page.locator("[data-bucket-item]", { hasText: h }).first();
+    const todoHeads = () => page.locator('ul[class*="card"]').first().locator("[data-bucket-item] [class*='rowHead']").allInnerTexts();
+    const drag = async (h, dx) => {
+      const r = await rowOf(h).boundingBox();
+      const x = r.x + r.width / 2,
+        y = r.y + r.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let k = 1; k <= 10; k++) {
+        await page.mouse.move(x + (dx * k) / 10, y);
+        await page.waitForTimeout(16);
+      }
+      return async () => {
+        await page.mouse.up();
+        await page.waitForTimeout(350);
+      };
+    };
+    await go(page, bucketUrl);
+    at = "tip";
+    const tip = page.locator("[data-swipe-tip]");
+    if (!(await tip.isVisible())) fail("no swipe tip on a first visit");
+    else {
+      if (!(await tip.getByText("Swipe right to mark done").count())) fail("the tip's words");
+      await tip.getByRole("button", { name: "Got it" }).click();
+      if (await tip.count()) fail("Got it didn't hide the tip");
+      await page.reload({ waitUntil: "networkidle" });
+      if (await page.locator("[data-swipe-tip]").count()) fail("the tip came back after Got it");
+    }
+    at = "swipe right";
+    const before = await todoHeads();
+    if (before.length < 2) throw new Error(`only ${before.length} to do`);
+    const first = before[0];
+    let up = await drag(first, 150);
+    if (!(await page.locator("[data-swipe-back]").count())) fail("no check behind a row swiped right");
+    await up();
+    await page.waitForTimeout(500);
+    const doneNow = sql(`select done_at is not null from public.bucket_items where bucket_id = '${MX}' and copy->>'heading' = ${q(first)}`);
+    if (doneNow !== "t") fail(`swipe right didn't mark "${first}" done`);
+    if ((await todoHeads()).includes(first)) fail("the item swiped done is still in To do");
+    if (await page.locator("[data-bucket-item-sheet]").count()) fail("the swipe opened the item sheet");
+    at = "swipe left";
+    const target = (await todoHeads())[0];
+    up = await drag(target, -110);
+    await up();
+    const actions = page.locator("[data-swipe-actions]");
+    if (!(await actions.getByRole("button", { name: "Move" }).isVisible()) || !(await actions.getByRole("button", { name: "Delete" }).isVisible())) fail("swipe left didn't show Move and Delete");
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-swipe.png` });
+    await page.mouse.click(200, 120);
+    await page.waitForTimeout(350);
+    if (await actions.count()) fail("a tap elsewhere didn't close the swiped row");
+    if (await page.locator("[data-bucket-item-sheet], [data-bucket-menu]").count()) fail("the tap that closed the row opened something");
+    up = await drag(target, -110);
+    await up();
+    await page.locator("[data-swipe-actions]").getByRole("button", { name: "Delete" }).click();
+    await page.waitForTimeout(300);
+    if ((await todoHeads()).includes(target)) fail("Delete didn't remove the row");
+    await page.getByRole("button", { name: "Undo" }).first().click();
+    await page.waitForTimeout(400);
+    if (!(await todoHeads()).includes(target)) fail("Undo didn't bring the row back");
+    at = "full swipe";
+    up = await drag(target, -360);
+    await up();
+    if ((await todoHeads()).includes(target)) fail("a full swipe left didn't delete");
+    await page.getByRole("button", { name: "Undo" }).first().click();
+    await page.waitForTimeout(400);
+    if (!(await todoHeads()).includes(target)) fail("Undo after a full swipe didn't bring it back");
+    at = "menu";
+    await page
+      .getByRole("button", { name: /Bucket menu$/ })
+      .first()
+      .click();
+    const menu = page.locator("[data-bucket-menu]");
+    await menu.waitFor();
+    for (const n of ["Edit bucket", "Show where picks came from", "Share", "Delete bucket"]) if (!(await menu.getByText(n, { exact: true }).count())) fail(`the menu has no "${n}"`);
+    const sw = menu.getByRole("switch");
+    if ((await sw.getAttribute("aria-checked")) !== "false") fail("sources aren't off by default");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-menu.png` });
+    await sw.click();
+    await page.waitForTimeout(500);
+    if ((await sw.getAttribute("aria-checked")) !== "true") fail("the switch didn't turn on");
+    if (sql(`select show_sources from public.buckets where id = '${MX}'`) !== "t") fail("the switch wasn't saved");
+    if (sql(`select show_sources from public.buckets where id = '${TK}'`) !== "f") fail("the switch changed another bucket");
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+    const sourceShown = async () =>
+      (await page.locator("[data-bucket-item] [class*='plTag'][data-on]").filter({ visible: true }).count()) + (await page.locator("[data-bucket-item] [class*='rowMeta']").filter({ visible: true }).count());
+    if (!(await sourceShown())) fail("sources on, but no Stack shows under the picks");
+    await page.reload({ waitUntil: "networkidle" });
+    if (!(await sourceShown())) fail("sources didn't stay on after a reload");
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-sources.png` });
+    await page
+      .getByRole("button", { name: /Bucket menu$/ })
+      .first()
+      .click();
+    await menu.getByRole("switch").click();
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+    if (await sourceShown()) fail("sources off, but the Stack still shows");
+    at = "unsorted";
+    // Plain only: party's Unsorted has no ⋯ (party keeps its copy-link row; plain becomes the default look).
+    if (process.env.LOOK === "plain") {
+      await go(page, `/${meHandle}/buckets/unsorted`);
+      await page
+        .getByRole("button", { name: "Bucket menu" })
+        .first()
+        .click()
+        .catch(() => fail("Unsorted has no ⋯ (plain)"));
+      if (await menu.count()) {
+        const rows = await menu.locator("button").allInnerTexts();
+        if (rows.length !== 1 || !/Show where picks came from/.test(rows[0])) fail(`Unsorted's menu: ${rows.join(" | ")}`);
+        await page.keyboard.press("Escape");
+      }
+    }
+    at = "delete bucket";
+    asMe(`select public.create_bucket('Delete me', '🧪', 'oklch(85% 0.1 160)')`);
+    const DM = bucket("Delete me");
+    add(DM, BARS, pickIds(BARS).slice(0, 2));
+    await go(page, `/${meHandle}/buckets/${sql(`select slug from public.buckets where id = '${DM}'`)}`);
+    await page
+      .getByRole("button", { name: /Bucket menu$/ })
+      .first()
+      .click();
+    await menu.getByText("Delete bucket", { exact: true }).click();
+    await menu.getByText("Delete Delete me?").waitFor();
+    if (!(await menu.getByText(/Its 2 items will be removed\. This can.t be undone\./).count())) fail("Delete's question doesn't say what goes");
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-delete.png` });
+    await menu.getByRole("button", { name: "Delete bucket" }).click();
+    await page.waitForURL(/\/profile/);
+    if (sql(`select count(*) from public.buckets where id = '${DM}'`) !== "0" || sql(`select count(*) from public.bucket_items where bucket_id = '${DM}'`) !== "0") fail("the bucket or its items are still there");
+  } catch (e) {
+    fail(`${at}: ${e.message.split("\n")[0]}`);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-swipe-failed.png` }).catch(() => {});
   }
 }
 // The Stack editor's Order works like a bucket's Reorder (Javonie, Dec 15), in every look: in Order mode a press

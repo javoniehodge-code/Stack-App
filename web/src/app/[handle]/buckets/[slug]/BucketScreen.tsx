@@ -8,7 +8,8 @@ import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
 import BucketItemSheet from "@/components/BucketItemSheet";
 import BucketSheet, { type SheetBucket } from "@/components/BucketSheet";
-import { AddLine, type BarMode, BucketBar, Grip, SelectTop, useReorder } from "@/components/BucketTools";
+import BucketMenu from "@/components/BucketMenu";
+import { AddLine, type BarMode, BucketBar, Grip, SelectTop, SwipeBack, SwipeTip, useReorder, useSwipe } from "@/components/BucketTools";
 import bt from "@/components/BucketTools.module.css";
 import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
@@ -68,8 +69,27 @@ function Bucket({ page }: { page: BucketPage }) {
   const todo = shown.filter((i) => !i.done_at);
   const done = shown.filter((i) => i.done_at);
   const total = shown.length;
-  // "Show where picks came from" (§ 8, off by default): the source Stack under each pick.
-  const sources = !!bucket.show_sources;
+  // "Show where picks came from" (§ 8, off by default): the source Stack under each pick. The ⋯ menu's switch changes
+  // it here at once and saves it on the server (per bucket; Unsorted's on the profile).
+  const [sourcesOn, setSourcesOn] = useState<{ page: BucketPage; on: boolean } | null>(null);
+  const sources = sourcesOn && sourcesOn.page === page ? sourcesOn.on : !!bucket.show_sources;
+  const [menu, setMenu] = useState(false);
+  async function setSources(on: boolean) {
+    setSourcesOn({ page, on });
+    const { error } = await createClient().rpc("set_bucket_show_sources", { p_id: bucket.id, p_on: on });
+    if (error) {
+      setSourcesOn({ page, on: !on });
+      toast("Couldn't save that. Try again.");
+    }
+  }
+  async function deleteBucket() {
+    const { error } = await createClient().rpc("delete_bucket", { p_id: bucket.id });
+    if (error) return "Couldn't delete the bucket. Try again.";
+    pending.current = null;
+    toast("Bucket deleted");
+    router.replace("/profile?tab=buckets");
+    return null;
+  }
   const vis = BUCKET_VISIBILITY[bucket.visibility];
   const stackIds = [...new Set(items.map((i) => i.stack_id).filter((id): id is string => !!id))];
   const stackCount = stackIds.length;
@@ -323,6 +343,30 @@ function Bucket({ page }: { page: BucketPage }) {
   }
   const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={() => setAdding(null)} />;
 
+  // Swipe (§ 7): for the owner, outside Select, Reorder and Add, while no sheet is open.
+  const pageRef = useRef<HTMLElement>(null);
+  const { swipe, close: closeSwipe } = useSwipe(mine && mode === "normal" && !adding && !sheetFor && !menu && !editing, pageRef, {
+    done: (id) => {
+      const it = items.find((x) => x.id === id);
+      if (it) void setDone(it, !it.done_at);
+    },
+    remove: (id) => remove([id]),
+  });
+  // The one-time tip (§ 7): until "Got it", kept on this device.
+  const [tipSeen, setTipSeen] = useState(true);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device
+      setTipSeen(localStorage.getItem(SWIPE_TIP) === "1");
+    } catch {}
+  }, []);
+  const gotIt = () => {
+    setTipSeen(true);
+    try {
+      localStorage.setItem(SWIPE_TIP, "1");
+    } catch {}
+  };
+
   // The system share sheet with the bucket's address; where there's none, the address is copied.
   async function share() {
     const r = await systemShare({ title: `${bucket.name} · @${owner.handle}`, url: window.location.origin + path });
@@ -348,6 +392,7 @@ function Bucket({ page }: { page: BucketPage }) {
     const tag = sources && !isDone && item.kind !== "note" && item.stack_title;
     const isSel = selected.has(item.id);
     const lifted = drag?.id === item.id;
+    const swiped = swipe?.id === item.id ? swipe : null;
     const li = (
       <li
         key={item.id}
@@ -355,15 +400,32 @@ function Bucket({ page }: { page: BucketPage }) {
         data-bucket-item={item.id}
         data-selected={(mode === "select" && isSel) || undefined}
         data-lifted={lifted || undefined}
+        data-swipe={swiped ? (swiped.dragging ? "drag" : "open") : undefined}
         style={
           lifted
             ? ({
                 "--lift": `${drag.shift}px`,
                 marginBottom: -drag.height,
               } as React.CSSProperties)
-            : undefined
+            : swiped
+              ? ({ "--swipe": `${swiped.dx}px` } as React.CSSProperties)
+              : undefined
         }
       >
+        {swiped && swiped.dx !== 0 && (
+          <SwipeBack
+            dx={swiped.dx}
+            done={isDone}
+            onMove={() => {
+              closeSwipe();
+              void openMove([item.id]);
+            }}
+            onDelete={() => {
+              closeSwipe();
+              remove([item.id]);
+            }}
+          />
+        )}
         {mode === "select" ? (
           <button type="button" className={b.selCircle} data-on={isSel || undefined} aria-pressed={isSel} aria-label={`Select: ${item.heading}`} onClick={() => toggleSelected(item.id)}>
             {isSel && <Check />}
@@ -418,7 +480,7 @@ function Bucket({ page }: { page: BucketPage }) {
   };
 
   return (
-    <main className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined}>
+    <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined}>
       <header className={b.band} style={{ background: color }}>
         <div className={b.wall} aria-hidden>
           {Array(60).fill(emoji).join("")}
@@ -449,33 +511,34 @@ function Bucket({ page }: { page: BucketPage }) {
                       <ShareIcon size={18} />
                     </button>
                   )}
-                  {!bucket.unsorted && (
-                    <button
-                      type="button"
-                      className={b.plMore}
-                      aria-label="Edit bucket"
-                      onClick={(e) => {
-                        opener.current = e.currentTarget;
-                        setEditing(true);
-                      }}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                        <circle cx="5" cy="12" r="2" />
-                        <circle cx="12" cy="12" r="2" />
-                        <circle cx="19" cy="12" r="2" />
-                      </svg>
-                    </button>
-                  )}
+                  {/* The ⋯ menu (§ 8); Unsorted's has only the sources switch. */}
+                  <button
+                    type="button"
+                    className={b.plMore}
+                    aria-label="Bucket menu"
+                    aria-haspopup="dialog"
+                    onClick={(e) => {
+                      opener.current = e.currentTarget;
+                      setMenu(true);
+                    }}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <circle cx="5" cy="12" r="2" />
+                      <circle cx="12" cy="12" r="2" />
+                      <circle cx="19" cy="12" r="2" />
+                    </svg>
+                  </button>
                   {!bucket.unsorted && (
                     <button
                       ref={editBtn}
                       type="button"
                       className={b.visPill}
                       onClick={(e) => {
+                        // Party opens the same menu as plain's ⋯ (§ 8).
                         opener.current = e.currentTarget;
-                        setEditing(true);
+                        setMenu(true);
                       }}
-                      aria-label={`${vis.label} · Edit bucket`}
+                      aria-label={`${vis.label} · Bucket menu`}
                     >
                       <span aria-hidden>{vis.icon}</span> {vis.label} <span className={b.visEdit}>· Edit</span>
                     </button>
@@ -591,6 +654,7 @@ function Bucket({ page }: { page: BucketPage }) {
           onMove={() => void openMove(picked.map((i) => i.id))}
           onDone={() => void markSelected()}
           onFinish={() => setMode("normal")}
+          tip={mode === "normal" && !tipSeen && total > 0 ? <SwipeTip onGotIt={gotIt} /> : undefined}
         />
       )}
       {sheetFor?.kind === "item" && sheetItem && (
@@ -637,6 +701,25 @@ function Bucket({ page }: { page: BucketPage }) {
           )}
         </BackOverlay>
       )}
+      {menu && (
+        <BackOverlay name="bucketMenu" onClosed={() => setMenu(false)} returnTo={opener}>
+          {(close) => (
+            <BucketMenu
+              name={bucket.name}
+              emoji={emoji}
+              color={color}
+              unsorted={bucket.unsorted}
+              count={shown.length}
+              sources={sources}
+              close={close}
+              onEdit={() => setEditing(true)}
+              onSources={(on) => void setSources(on)}
+              onShare={() => void share()}
+              onDelete={deleteBucket}
+            />
+          )}
+        </BackOverlay>
+      )}
       {editing && bucket.id && (
         <BackOverlay
           name="bucketEdit"
@@ -670,6 +753,7 @@ function Bucket({ page }: { page: BucketPage }) {
 
 const noop = () => () => {};
 const DONE_HIDDEN = "stack-bucket-done-hidden";
+const SWIPE_TIP = "stack-bucket-swipe-tip";
 /** How long a delete can be undone (bucket tools § 9). */
 const UNDO_MS = 5000;
 

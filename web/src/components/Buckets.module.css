@@ -1205,3 +1205,29 @@ ul[data-reorder] > .row {
 .page[data-selecting] :is(.head, .owner, .progress, .foot, .footLink) {
   display: none;
 }
+/* Swipe (bucket tools § 7): the row's content slides over what's behind it (Move · Delete, or a check). */
+.row {
+  touch-action: pan-y;
+}
+.row > * {
+  transition: transform 0.18s ease;
+}
+.row[data-swipe] {
+  position: relative;
+  overflow: hidden;
+}
+.row[data-swipe] > :not([data-swipe-back]) {
+  transform: translateX(var(--swipe, 0));
+}
+.row[data-swipe="drag"] > * {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row > * {
+    transition: none;
+  }
+}
+/* Sources on (picture 08): with the Stack tag under a pick, its check stays level with the heading. */
+:global(:root[data-look="plain"]) .row:has(.plTag[data-on]) {
+  align-items: flex-start;
+}

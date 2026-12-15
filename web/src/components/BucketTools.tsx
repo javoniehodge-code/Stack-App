@@ -22,6 +22,7 @@ export function BucketBar({
   onMove,
   onDone,
   onFinish,
+  tip,
 }: {
   mode: BarMode;
   /** How many are selected (Select). */
@@ -35,9 +36,12 @@ export function BucketBar({
   onMove: () => void;
   onDone: () => void;
   onFinish: () => void;
+  /** Shown just above the bar (the one-time swipe tip, § 7). */
+  tip?: React.ReactNode;
 }) {
   return (
     <div className={s.dock} data-bucket-bar={mode}>
+      {tip}
       <div className={s.bar}>
         {mode === "normal" && (
           <>
@@ -355,6 +359,164 @@ function CheckIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+/** The one-time tip above the bar (§ 7, picture 06): "Swipe right to mark done · Got it". */
+export function SwipeTip({ onGotIt }: { onGotIt: () => void }) {
+  return (
+    <div className={s.tip} role="status" data-swipe-tip="">
+      <span>Swipe right to mark done</span>
+      <button type="button" className={s.tipBtn} onClick={onGotIt}>
+        Got it
+      </button>
+    </div>
+  );
+}
+
+/** How wide Move and Delete are together, once a row is swiped open (§ 7). */
+export const SWIPE_ACTIONS = 136;
+
+export type Swipe = { id: string; dx: number; dragging: boolean };
+
+/**
+ * Swipe on a bucket's rows (§ 7), outside Select and Reorder: left shows Move and Delete (a full swipe deletes), right
+ * marks done or not done. One row open at a time; a scroll or a tap anywhere else closes it. `root` holds the rows
+ * (li[data-bucket-item]); the tap that ends a swipe doesn't open the row.
+ */
+export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>, act: { done: (id: string) => void; remove: (id: string) => void }) {
+  const [swipe, setSwipe] = useState<Swipe | null>(null);
+  const cur = useRef<Swipe | null>(null);
+  const actRef = useRef(act);
+  useEffect(() => {
+    actRef.current = act;
+    cur.current = swipe;
+  });
+  const close = () => setSwipe(null);
+
+  useEffect(() => {
+    if (!on) return;
+    const el = root.current;
+    if (!el) return;
+    let g: { id: string; li: HTMLElement; x: number; y: number; base: number; width: number; started: boolean; pointer: number } | null = null;
+    let eatClick = false;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const target = e.target as Element;
+      const open = cur.current;
+      // A tap on an open row's Move or Delete is theirs.
+      if (open && target.closest("[data-swipe-actions]")) return;
+      const li = target.closest<HTMLElement>("li[data-bucket-item]");
+      // Anywhere else closes the open row, and that tap does nothing more.
+      if (open && !open.dragging) {
+        setSwipe(null);
+        if (li && el.contains(li)) eatClick = true;
+        return;
+      }
+      if (!li || !el.contains(li)) return;
+      g = { id: li.dataset.bucketItem!, li, x: e.clientX, y: e.clientY, base: 0, width: li.getBoundingClientRect().width, started: false, pointer: e.pointerId };
+    };
+    const move = (e: PointerEvent) => {
+      if (!g || e.pointerId !== g.pointer) return;
+      const dx = e.clientX - g.x;
+      const dy = e.clientY - g.y;
+      if (!g.started) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+          g = null;
+          return;
+        }
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        g.started = true;
+        g.li.setPointerCapture?.(e.pointerId);
+      }
+      e.preventDefault();
+      const x = Math.max(-g.width, Math.min(g.width * 0.45, g.base + dx));
+      setSwipe({ id: g.id, dx: x, dragging: true });
+    };
+    const up = (e: PointerEvent) => {
+      if (!g || e.pointerId !== g.pointer) return;
+      const st = g;
+      g = null;
+      if (!st.started) return;
+      eatClick = true;
+      const x = Math.max(-st.width, Math.min(st.width * 0.45, st.base + e.clientX - st.x));
+      if (x > 72) {
+        setSwipe(null);
+        actRef.current.done(st.id);
+      } else if (x < -st.width * 0.6) {
+        setSwipe(null);
+        actRef.current.remove(st.id);
+      } else if (x < -SWIPE_ACTIONS / 2) setSwipe({ id: st.id, dx: -SWIPE_ACTIONS, dragging: false });
+      else setSwipe(null);
+    };
+    const cancel = () => {
+      if (g?.started) setSwipe(null);
+      g = null;
+    };
+    // The click that ends a swipe (or closes an open row) doesn't open the item.
+    const click = (e: MouseEvent) => {
+      if (!eatClick) return;
+      eatClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    // A click comes right after its pointerup, or not at all (a drag): don't let a stale flag eat a later tap.
+    const clearEat = () => setTimeout(() => (eatClick = false), 0);
+    const scrolled = () => {
+      if (cur.current && !cur.current.dragging) setSwipe(null);
+    };
+    document.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointerup", clearEat);
+    window.addEventListener("pointercancel", cancel);
+    el.addEventListener("click", click, true);
+    window.addEventListener("scroll", scrolled, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointerup", clearEat);
+      window.removeEventListener("pointercancel", cancel);
+      el.removeEventListener("click", click, true);
+      window.removeEventListener("scroll", scrolled, true);
+    };
+  }, [on, root]);
+
+  // Off (Select, Reorder, a sheet open), no row shows as swiped.
+  return { swipe: on ? swipe : null, close };
+}
+
+/** What a swiped row shows behind it: a check in the bucket's colour (right) or Move and Delete (left). */
+export function SwipeBack({ dx, done, onMove, onDelete }: { dx: number; done: boolean; onMove: () => void; onDelete: () => void }) {
+  if (dx > 0)
+    return (
+      <span className={s.swipeDone} style={{ width: dx }} aria-hidden data-swipe-back="">
+        <span className={s.swipeCheck} style={{ opacity: Math.min(1, dx / 72) }}>
+          {done ? <UndoIcon /> : <CheckIcon />}
+        </span>
+      </span>
+    );
+  return (
+    <span className={s.swipeActions} style={{ width: -dx }} data-swipe-back="" data-swipe-actions="">
+      <button type="button" className={s.swipeMove} onClick={onMove} tabIndex={-1}>
+        <MoveIcon />
+        Move
+      </button>
+      <button type="button" className={s.swipeDelete} onClick={onDelete} tabIndex={-1}>
+        <TrashIcon />
+        Delete
+      </button>
+    </span>
+  );
+}
+
+function UndoIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+      <path d="M4 4v4.5h4.5" />
     </svg>
   );
 }
