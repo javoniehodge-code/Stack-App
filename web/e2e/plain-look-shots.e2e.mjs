@@ -1,0 +1,357 @@
+// Plain look baseline (docs/plain-look-plan.md › Phase 0): opens every screen and sheet at phone width with seeded data
+// and saves one screenshot each, so a restyle can be checked against the app as it was. It checks nothing itself; compare
+// two runs with plain-look-compare.mjs.
+//
+// Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
+// other runners. Sign-in is a session cookie signed with the test JWT secret (the test gateway answers /auth/v1/user
+// from it), so no inbox is needed. It writes only the people it creates (look.<run>.*@stack.test) and their data, and
+// removes them at the end.
+// Names, handles and addresses are fixed (look.<who>@stack.test), so two runs give the same pictures; people left by an
+// interrupted run are removed first.
+//
+//   APP_URL API_URL ANON_KEY JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> [LOOK=party|plain] [SCHEME=light|dark] \
+//     node web/e2e/plain-look-shots.e2e.mjs
+//
+// LOOK and SCHEME are added to every address as ?look= and ?scheme= (from PR 1 of the plan on; before it they do nothing).
+import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { verifyTestDatabase } from "./test-target.mjs";
+
+const refuse = (why) => {
+  console.error(`refusing to run: ${why}`);
+  process.exit(2);
+};
+const env = (k) => process.env[k] || refuse(`set ${k}`);
+const APP = env("APP_URL"), API = env("API_URL"), DB = env("TEST_DB"), TOKEN = env("TEST_ENV_TOKEN");
+const SECRET = env("JWT_SECRET"), SHOTS = env("SHOTS");
+const LOOK = process.env.LOOK || "", SCHEME = process.env.SCHEME || "";
+
+const psql = (q, readOnly) =>
+  execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
+    encoding: "utf8",
+    env: { ...process.env, PGOPTIONS: readOnly ? "-c default_transaction_read_only=on" : "" },
+  }).trim();
+const sql = (q) => psql(q, true);
+const write = (q) => psql(q, false);
+
+for (const u of [APP, API]) if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) refuse(`${u} isn't local`);
+verifyTestDatabase({ conn: DB, token: TOKEN, read: sql, refuse });
+console.log(`target verified: ${new URL(APP).host}, database ${sql("select current_database()")}`);
+mkdirSync(SHOTS, { recursive: true });
+
+const created = [];
+const cleanup = () => {
+  if (!created.length) return;
+  const ids = created.map((u) => `'${u}'`).join(",");
+  write(`delete from public.stacks where author_id in (${ids}); delete from auth.users where id in (${ids})`);
+  console.log(`cleaned up ${created.length} people created by this run`);
+};
+process.on("uncaughtException", (e) => {
+  console.error(String(e.stderr || e.message).split("\n").slice(0, 3).join("\n"));
+  try {
+    cleanup();
+  } finally {
+    process.exit(1);
+  }
+});
+
+const leftover = sql(`select coalesce(string_agg(quote_literal(id::text), ','), '') from auth.users where email ~ '^look\\.[a-z]+@stack\\.test$'`);
+if (leftover) write(`delete from public.stacks where author_id in (${leftover}); delete from auth.users where id in (${leftover})`);
+
+// ---- Seed: the pack's sample people and Stacks --------------------------------------------------------------------
+const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+const person = (tag, name, extra = "") => {
+  const id = crypto.randomUUID();
+  created.push(id);
+  write(`insert into auth.users (id, email) values ('${id}', 'look.${tag}@stack.test')`);
+  write(
+    `insert into public.profiles (id, handle, name, bio) values ('${id}', 'look${tag}', ${q(name)}, ${q(extra)})
+     on conflict (id) do update set handle = excluded.handle, name = excluded.name, bio = excluded.bio`,
+  );
+  return id;
+};
+const me = person("ari", "Ari Rivera", "Lists of places I keep going back to.");
+const renata = person("ren", "Renata Díaz", "Mexico City, mostly bars.");
+const marcus = person("mar", "Marcus Webb", "Reader. Slow walker.");
+const handle = (id) => sql(`select handle from public.profiles where id = '${id}'`);
+
+const pick = (text, note, extra = {}) => ({ id: crypto.randomUUID(), text, note, link: null, format: "num", ...extra });
+const stack = (author, s) => {
+  const lines = s.sections.reduce((n, x) => n + x.lines.length, 0);
+  return write(
+    `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at,
+       theme_emoji, theme_color, location, forked_from_id)
+     values ('${author}', ${q(s.title)}, ${q(s.description || "")}, ${q(JSON.stringify(s.sections))}, 'published',
+       '${s.visibility || "public"}', ${lines}, now() - interval '${s.ago || 60} minutes', ${q(s.emoji || "📋")},
+       ${q(s.color || "oklch(86% 0.13 85)")}, ${q(s.location || "")}, ${s.forkOf ? `'${s.forkOf}'` : "null"})
+     returning id`,
+  ).split("\n")[0];
+};
+const when = (date, start) => ({ when: { date, start } });
+const BARS = stack(renata, {
+  title: "Mexico City Bars",
+  description: "Where I actually drink after three trips — mezcal dens, rooftop spots, and one very loud cantina.",
+  emoji: "🍸",
+  color: "oklch(86% 0.13 85)",
+  location: "Mexico City",
+  ago: 30,
+  sections: [
+    {
+      label: "Friday",
+      lines: [
+        pick("Licorería Limantour", "No menu, just tell them what you like", { tags: ["Must-do"], ...when("2027-01-08", "19:00") }),
+        pick("Departamento", "Rooftop, arrive before 8pm", when("2027-01-08", "21:30")),
+        pick("Baltra Bar", "Small, dark, perfect", when("2027-01-08", "23:00")),
+      ],
+    },
+    {
+      label: "Saturday",
+      lines: [
+        pick("Hanky Panky", "Hidden speakeasy, book ahead", when("2027-01-09", "20:00")),
+        pick("Salón Ríos", "Big group friendly", when("2027-01-09", "22:00")),
+        pick("Bósforo", "Mezcal only, no sign outside", when("2027-01-09", "23:30")),
+        pick("Cantina La Mascota", "Free food with every drink", when("2027-01-09", "18:00")),
+      ],
+    },
+  ],
+});
+const BOOKS = stack(marcus, {
+  title: "Books That Actually Changed How I Think",
+  description: "Not the usual self-help list. These rewired how I make decisions.",
+  emoji: "📖",
+  color: "oklch(84% 0.09 260)",
+  ago: 90,
+  sections: [
+    { label: "Old", lines: [pick("Meditations", "Marcus Aurelius"), pick("The Art of War", "Sun Tzu")] },
+    {
+      label: "New",
+      lines: [pick("Thinking, Fast and Slow", "Daniel Kahneman"), pick("Antifragile", "Nassim Taleb"), pick("The Mom Test", "Rob Fitzpatrick"), pick("Range", "David Epstein")],
+    },
+  ],
+});
+const TOKYO = stack(me, {
+  title: "Tokyo eats",
+  description: "Ramen, sushi counters and one perfect bakery.",
+  emoji: "🍜",
+  color: "oklch(84% 0.12 40)",
+  location: "Tokyo",
+  ago: 200,
+  sections: [{ label: null, lines: [pick("Fuunji", "Tsukemen, go early"), pick("Ichiran", "Solo booths"), pick("Sushi Dai", "Queue at 5am")] }],
+});
+stack(me, {
+  title: "Secret coffee spots",
+  emoji: "☕",
+  color: "oklch(85% 0.1 160)",
+  visibility: "private",
+  ago: 400,
+  sections: [{ label: null, lines: [pick("Glitch", "Single origin"), pick("Onibus", "Cortado")] }],
+});
+const REMIX = stack(me, {
+  title: "Mexico City Bars (my take)",
+  description: "Renata's list with my own stops.",
+  emoji: "🍸",
+  color: "oklch(86% 0.13 85)",
+  location: "Mexico City",
+  ago: 20,
+  forkOf: BARS,
+  sections: [{ label: null, lines: [pick("Licorería Limantour", "Still the best"), pick("Gin Gin", "Gin, obviously")] }],
+});
+write(
+  `insert into public.drafts (id, owner_id, content, step, updated_at) values
+   ('${crypto.randomUUID()}', '${me}', ${q(JSON.stringify({ v: 2, title: "Lisbon weekend", sections: [{ label: "", lines: [pick("Time Out Market", "Go hungry")] }] }))}, 'build', now() - interval '2 hours')`,
+);
+// One statement each, so each gets its own time and the inbox's order is the same on every run.
+for (const [a, b] of [[me, renata], [marcus, me], [renata, me]]) write(`insert into public.follows (follower_id, followee_id) values ('${a}', '${b}')`);
+for (const [a, b] of [[renata, TOKYO], [marcus, TOKYO], [me, BARS]]) write(`insert into public.likes (user_id, stack_id) values ('${a}', '${b}')`);
+write(`insert into public.saves (user_id, stack_id) values ('${me}', '${BOOKS}'), ('${renata}', '${TOKYO}')`);
+write(`insert into public.reposts (user_id, stack_id, note) values ('${marcus}', '${BARS}', 'Going in March')`);
+write(
+  `insert into public.comments (stack_id, author_id, body, created_at) values
+   ('${BARS}', '${marcus}', 'Bósforo is unreal. Thanks for this.', now() - interval '20 minutes'),
+   ('${BARS}', '${me}', 'Adding Gin Gin to my version.', now() - interval '10 minutes'),
+   ('${TOKYO}', '${renata}', 'Fuunji line is worth it.', now() - interval '5 minutes')`,
+);
+const asMe = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${me}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
+asMe(`select public.create_bucket('Mexico City trip', '🌮', 'oklch(86% 0.13 85)')`);
+asMe(`select public.create_bucket('Tokyo eats', '🍜', 'oklch(84% 0.12 40)')`);
+const bucket = (name) => sql(`select id from public.buckets where owner_id = '${me}' and name = ${q(name)}`);
+const pickIds = (sid) => JSON.parse(sql(`select json_agg(l->>'id') from public.stacks s, jsonb_array_elements(s.sections) x, jsonb_array_elements(x->'lines') l where s.id = '${sid}'`));
+const add = (b, sid, ids) => asMe(`select public.add_bucket_picks('${b}', ${q(JSON.stringify(ids.map((p) => ({ stack: sid, pick: p }))))})`);
+add(bucket("Mexico City trip"), BARS, pickIds(BARS).slice(0, 5));
+add(bucket("Tokyo eats"), TOKYO, pickIds(TOKYO));
+write(`update public.bucket_items set done_at = now() - interval '3 days' where owner_id = '${me}' and pick_id = '${pickIds(BARS)[0]}'`);
+const meHandle = handle(me), renHandle = handle(renata);
+const slug = (id) => sql(`select slug from public.stacks where id = '${id}'`);
+const mxSlug = sql(`select slug from public.buckets where id = '${bucket("Mexico City trip")}'`);
+
+// ---- Browser ------------------------------------------------------------------------------------------------------
+const sign = (claims) => {
+  const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const h = b({ alg: "HS256", typ: "JWT" }), p = b(claims);
+  return `${h}.${p}.${crypto.createHmac("sha256", SECRET).update(`${h}.${p}`).digest("base64url")}`;
+};
+const sessionCookie = (uid) => {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const email = `look.ari@stack.test`;
+  const access_token = sign({ sub: uid, role: "authenticated", aud: "authenticated", email, exp, iat: exp - 3600, session_id: crypto.randomUUID() });
+  const user = { id: uid, aud: "authenticated", role: "authenticated", email, app_metadata: { provider: "email" }, user_metadata: {} };
+  const session = { access_token, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "local", user };
+  const ref = new URL(API).hostname.split(".")[0];
+  return { name: `sb-${ref}-auth-token`, value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"), url: APP };
+};
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const browser = await chromium.launch();
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce" };
+const look = (path) => {
+  const u = new URL(path, APP);
+  if (LOOK) u.searchParams.set("look", LOOK);
+  if (SCHEME) u.searchParams.set("scheme", SCHEME);
+  return u.toString();
+};
+const taken = [], missed = [];
+async function capture(page, name, steps) {
+  try {
+    await steps();
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+    taken.push(name);
+    console.log(`shot  ${name}`);
+  } catch (e) {
+    missed.push(name);
+    console.log(`MISS  ${name} — ${String(e.message).split("\n")[0]}`);
+  }
+}
+const go = (page, path) => page.goto(look(path), { waitUntil: "networkidle" });
+const tap = (page, role, name, opts = {}) => page.getByRole(role, { name, ...opts }).first().click();
+
+// Signed out
+const out = await (await browser.newContext(phone)).newPage();
+await capture(out, "out-01-feed", () => go(out, "/"));
+await capture(out, "out-02-explore", () => go(out, "/explore"));
+await capture(out, "out-03-stack", () => go(out, `/${renHandle}/${slug(BARS)}`));
+await capture(out, "out-04-profile", () => go(out, "/profile"));
+await capture(out, "out-05-sign-in-sheet", async () => {
+  await go(out, "/profile");
+  await tap(out, "button", "Sign in / Create account");
+  await out.getByRole("dialog").waitFor();
+});
+await capture(out, "out-06-sign-in-email", async () => {
+  await tap(out, "button", "Continue with email");
+  await out.getByLabel("Email address").waitFor();
+});
+
+// Signed in as Ari
+const ctx = await browser.newContext(phone);
+await ctx.addCookies([sessionCookie(me)]);
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+const close = async () => {
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+};
+
+await capture(page, "01-feed-for-you", () => go(page, "/"));
+await capture(page, "01b-feed-following", async () => {
+  await go(page, "/");
+  await tap(page, "tab", "Following", { exact: true });
+});
+await capture(page, "01c-feed-scrolled", async () => {
+  await go(page, "/");
+  await page.mouse.wheel(0, 900);
+});
+await capture(page, "02-explore", () => go(page, "/explore"));
+await capture(page, "02b-explore-search", async () => {
+  await go(page, "/explore");
+  await page.getByLabel("Search stacks").fill("bars");
+  await page.keyboard.press("Enter");
+});
+const BARS_URL = `/${renHandle}/${slug(BARS)}`;
+await capture(page, "04-stack-dates", () => go(page, BARS_URL));
+await capture(page, "05-stack-dates-scrolled", async () => {
+  await go(page, BARS_URL);
+  await page.mouse.wheel(0, 900);
+});
+await capture(page, "23-stack-no-dates", () => go(page, `/${handle(marcus)}/${slug(BOOKS)}`));
+await capture(page, "18-comments", async () => {
+  await go(page, BARS_URL);
+  await page.getByRole("button", { name: /comment/i }).first().click();
+  await page.getByRole("dialog").waitFor();
+});
+await capture(page, "19-repost-sheet", async () => {
+  await go(page, BARS_URL);
+  await page.getByRole("button", { name: /^Repost/ }).first().click();
+  await page.getByRole("dialog").waitFor();
+});
+await capture(page, "share-sheet", async () => {
+  await go(page, BARS_URL);
+  await page.getByRole("button", { name: /^Share/ }).first().click();
+  await page.getByRole("dialog").waitFor();
+});
+await capture(page, "stack-own-more-sheet", async () => {
+  await go(page, `/${meHandle}/${slug(TOKYO)}`);
+  await tap(page, "button", "Edit, visibility and delete");
+  await page.getByRole("dialog").or(page.getByRole("menu")).first().waitFor();
+});
+await capture(page, "bucket-choose-sheet", async () => {
+  await go(page, BARS_URL);
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await page.getByRole("dialog").waitFor();
+});
+await capture(page, "21-remixed-stack", () => go(page, `/${meHandle}/${slug(REMIX)}`));
+await capture(page, "11-inbox", () => go(page, "/notifications"));
+await capture(page, "03-profile", () => go(page, "/profile"));
+await capture(page, "03b-profile-scrolled", async () => {
+  await go(page, "/profile");
+  await page.mouse.wheel(0, 700);
+});
+await capture(page, "profile-menu", async () => {
+  await go(page, "/profile");
+  await tap(page, "button", "Profile menu");
+  await page.getByRole("dialog").or(page.getByRole("menu")).first().waitFor();
+});
+await capture(page, "12-edit-profile", async () => {
+  await go(page, "/profile");
+  await tap(page, "button", "Profile menu");
+  await page.getByRole("button", { name: "Edit profile" }).or(page.getByRole("menuitem", { name: "Edit profile" })).first().click();
+  await page.getByLabel(/Display name|Name/).first().waitFor();
+});
+for (const tab of ["Buckets", "Drafts", "Saved", "Reposts"]) {
+  await capture(page, `profile-tab-${tab.toLowerCase()}`, async () => {
+    await go(page, "/profile");
+    await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).or(page.getByRole("button", { name: new RegExp(`^${tab}`) })).first().click();
+  });
+}
+await capture(page, "13-bucket-open", () => go(page, `/${meHandle}/buckets/${mxSlug}`));
+await capture(page, "22-profile-other-user", () => go(page, `/${renHandle}`));
+await capture(page, "follow-list", () => go(page, `/u/${meHandle}/followers`));
+await capture(page, "09-editor-new", () => go(page, "/new"));
+await capture(page, "08-editor-pick-open", async () => {
+  await go(page, "/new");
+  await page.getByPlaceholder("Name your Stack").first().fill("Mexico City Bars");
+  await page.getByText("Empty line \u2014 tap to write").first().click();
+  await page.keyboard.type("Licorería Limantour");
+});
+await capture(page, "editor-date-panel", async () => {
+  await tap(page, "button", "Date");
+  await page.waitForTimeout(300);
+});
+await capture(page, "10-finalize", async () => {
+  await close();
+  if (await page.getByRole("button", { name: "Done editing" }).isVisible()) await tap(page, "button", "Done editing");
+  await page.getByRole("button", { name: "Finalize" }).first().click();
+  await page.getByRole("button", { name: "Publish" }).first().waitFor();
+});
+await capture(page, "settings", () => go(page, "/settings"));
+await capture(page, "settings-account", () => go(page, "/settings/account"));
+await capture(page, "settings-blocked", () => go(page, "/settings/blocked"));
+await capture(page, "settings-stacks", () => go(page, "/settings/stacks"));
+
+await browser.close();
+cleanup();
+console.log(`\n${taken.length} screenshots in ${SHOTS}${missed.length ? `; missed ${missed.length}: ${missed.join(", ")}` : ""}`);
+if (errors.length) console.log(`page errors: ${[...new Set(errors)].join(" | ")}`);
