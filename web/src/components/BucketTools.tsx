@@ -93,13 +93,16 @@ export function SelectTop({ count, all, onCancel, onAll }: { count: number; all:
 }
 
 /**
- * A new line at the top of To do (or under the one just added), with the keyboard up. Return adds it and opens the next
- * line; Return on an empty line, or tapping away, closes it (an empty line is never saved; a typed one is).
+ * A new line at the top of To do (or under the one just added), with the keyboard up, and a note under it (Javonie,
+ * Dec 15: a note shouldn't need Edit afterwards). Return, in either, adds it and opens the next line; Return on an empty
+ * line, or tapping away from both, closes it (an empty line is never saved; a typed one is).
  */
-export function AddLine({ onAdd, onClose }: { onAdd: (heading: string) => Promise<boolean>; onClose: () => void }) {
+export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: string) => Promise<boolean>; onClose: () => void }) {
   const [text, setText] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLLIElement>(null);
   const closing = useRef(false);
   useEffect(() => {
     input.current?.focus({ preventScroll: false });
@@ -112,47 +115,56 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string) => Promis
       return onClose();
     }
     setBusy(true);
-    const ok = await onAdd(h);
+    const ok = await onAdd(h, note.trim());
     setBusy(false);
     if (!ok) return;
     setText("");
+    setNote("");
     if (!next) {
       closing.current = true;
       onClose();
     }
   }
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void commit(true);
+    }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      closing.current = true;
+      onClose();
+    }
+  };
 
   return (
-    <li className={s.addRow} data-bucket-add="">
+    <li
+      ref={box}
+      className={s.addRow}
+      data-bucket-add=""
+      onBlur={(e) => {
+        // Tapping away from both fields: keep what was typed, then close. Moving between them isn't leaving.
+        if (closing.current || busy || box.current?.contains(e.relatedTarget as Node | null)) return;
+        void commit(false);
+      }}
+    >
       <div className={s.addLine}>
         <span className={s.addCheck} aria-hidden />
-        <input
-          ref={input}
-          className={s.addInput}
-          value={text}
-          maxLength={200}
-          placeholder="New item"
-          aria-label="New item"
-          enterKeyHint="next"
-          disabled={busy}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              void commit(true);
-            }
-            if (e.key === "Escape") {
-              e.stopPropagation();
-              closing.current = true;
-              onClose();
-            }
-          }}
-          onBlur={() => {
-            // Tapping away: keep what was typed, then close. (A Return that's adding keeps focus, so no blur then.)
-            if (closing.current || busy) return;
-            void commit(false);
-          }}
-        />
+        <div className={s.addFields}>
+          <input
+            ref={input}
+            className={s.addInput}
+            value={text}
+            maxLength={200}
+            placeholder="New item"
+            aria-label="New item"
+            enterKeyHint="next"
+            disabled={busy}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={keys}
+          />
+          <input className={s.addNote} value={note} maxLength={500} placeholder="Add a note" aria-label="Note" enterKeyHint="next" disabled={busy} onChange={(e) => setNote(e.target.value)} onKeyDown={keys} />
+        </div>
       </div>
       <span className={s.addHint}>Return adds it and opens the next line</span>
     </li>

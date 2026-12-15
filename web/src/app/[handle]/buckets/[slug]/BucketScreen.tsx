@@ -17,6 +17,8 @@ import { type BucketItem, type BucketPage, BUCKET_VISIBILITY, bucketPath, fetchB
 import { stackTheme } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/Avatar";
+import { ShareIcon } from "@/components/icons";
+import { systemShare } from "@/components/Share";
 
 /**
  * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
@@ -283,7 +285,7 @@ function Bucket({ page }: { page: BucketPage }) {
     : todo;
 
   // Add (§ 4): a typed item at the top of To do, or under the one just added.
-  async function addNote(heading: string) {
+  async function addNote(heading: string, note: string) {
     const after = adding?.after ?? null;
     const { data, error } = await createClient().rpc("add_bucket_note", {
       p_bucket: bucket.id,
@@ -295,6 +297,9 @@ function Bucket({ page }: { page: BucketPage }) {
       return false;
     }
     const id = data as string;
+    // The note goes on with Edit's function (add_bucket_note takes a heading only); the line is in either way.
+    const noted = note ? !(await createClient().rpc("update_bucket_item", { p_item: id, p_heading: heading, p_note: note })).error : false;
+    if (note && !noted) toast("Added, but the note didn't save. Add it with Edit.");
     setItems((xs) => {
       const prev = after ? xs.find((x) => x.id === after) : undefined;
       const pos = prev ? prev.position + 1 : Math.min(1, ...xs.map((x) => x.position)) - 1;
@@ -309,7 +314,7 @@ function Bucket({ page }: { page: BucketPage }) {
           position: pos,
           state: "ok",
           heading,
-          note: null,
+          note: noted ? note : null,
         },
       ]);
     });
@@ -317,6 +322,12 @@ function Bucket({ page }: { page: BucketPage }) {
     return true;
   }
   const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={() => setAdding(null)} />;
+
+  // The system share sheet with the bucket's address; where there's none, the address is copied.
+  async function share() {
+    const r = await systemShare({ title: `${bucket.name} · @${owner.handle}`, url: window.location.origin + path });
+    if (r === "unsupported" || r === "failed") await copyLink();
+  }
 
   async function copyLink() {
     try {
@@ -423,8 +434,21 @@ function Bucket({ page }: { page: BucketPage }) {
                 </svg>
                 <span className={b.plBackText}>Back</span>
               </button>
+              {!mine && !bucket.unsorted && (
+                <span className={b.topRight}>
+                  <button type="button" className={b.plMore} onClick={share} aria-label="Share">
+                    <ShareIcon size={18} />
+                  </button>
+                </span>
+              )}
               {mine && (
                 <span className={b.topRight}>
+                  {/* Plain (Javonie, Dec 15): Share beside ⋯, as on a Stack. Party keeps its copy-link button. */}
+                  {!bucket.unsorted && (
+                    <button type="button" className={b.plMore} onClick={share} aria-label="Share">
+                      <ShareIcon size={18} />
+                    </button>
+                  )}
                   {!bucket.unsorted && (
                     <button
                       type="button"

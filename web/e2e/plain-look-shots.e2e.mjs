@@ -1377,6 +1377,9 @@ if (process.env.LOOK === "plain") {
     if (process.env.LOOK === "plain") {
       const info = await page.locator('[class*="plInfo"]').first().innerText();
       if (!/^🔗 Anyone with the link · /.test(info)) fail(`header says "${info}"`);
+      // Share sits beside ⋯ (Javonie, Dec 15).
+      const [sh, more] = [await page.getByRole("button", { name: "Share" }).boundingBox(), await page.getByRole("button", { name: "Edit bucket" }).first().boundingBox()];
+      if (!sh || !more || sh.x + sh.width > more.x || Math.abs(sh.y - more.y) > 2) fail(`Share isn't beside ⋯ (${JSON.stringify([sh, more])})`);
     }
     at = "The check";
     // The check: done without the sheet, then back.
@@ -1494,11 +1497,17 @@ if (process.env.LOOK === "plain") {
     const line = page.getByLabel("New item");
     await line.waitFor();
     if (await bar.count()) fail("the bar shows while adding");
+    const noteField = page.locator("[data-bucket-add]").getByLabel("Note");
     await line.fill("Lucha libre at Arena México");
+    await noteField.fill("Friday night, buy tickets at the door");
     await page.screenshot({ path: `${SHOTS}/extras/bucket-add.png` });
     for (const h of ["Lucha libre at Arena México", "Buy mezcal to bring home", "Churros at El Moro"]) {
       await line.fill(h);
-      await line.press("Enter");
+      // The first line's note goes in from the Add line (Javonie, Dec 15), and Return there adds it too.
+      if (h.startsWith("Lucha")) {
+        await noteField.fill("Friday night, buy tickets at the door");
+        await noteField.press("Enter");
+      } else await line.press("Enter");
       await rowOf(h).waitFor();
     }
     await line.press("Enter");
@@ -1506,6 +1515,9 @@ if (process.env.LOOK === "plain") {
     await bar.waitFor();
     const notes = sql(`select string_agg(copy->>'heading', '|' order by position) from public.bucket_items where bucket_id = '${MX}' and kind = 'note'`);
     if (notes !== "Lucha libre at Arena México|Buy mezcal to bring home|Churros at El Moro") fail(`notes saved: ${notes}`);
+    const lucha = sql(`select copy->>'note' from public.bucket_items where bucket_id = '${MX}' and copy->>'heading' = 'Lucha libre at Arena México'`);
+    if (lucha !== "Friday night, buy tickets at the door") fail(`the Add line's note saved as "${lucha}"`);
+    if (!(await rowOf("Lucha libre").innerText()).includes("Friday night")) fail("the row doesn't show the note");
     const firstThree = (await todoHeads()).slice(0, 3).join("|");
     if (firstThree !== notes) fail(`To do starts ${firstThree}`);
     await page.reload({ waitUntil: "networkidle" });

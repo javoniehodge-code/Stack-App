@@ -93,21 +93,21 @@
 }
 .addLine {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding-bottom: 12px;
   border-bottom: 2px solid var(--c-pink);
 }
 .addCheck {
   flex-shrink: 0;
+  margin-top: 1px;
   width: 22px;
   height: 22px;
   border: 1.5px solid var(--c-muted);
   border-radius: 50%;
 }
 .addInput {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -117,6 +117,29 @@
   font-weight: 650;
   caret-color: var(--c-pink);
   outline: none;
+}
+.addFields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The note, as a row's note reads (13px, muted). */
+.addNote {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 13px;
+  caret-color: var(--c-pink);
+  outline: none;
+}
+.addNote::placeholder {
+  color: var(--c-muted);
+  opacity: 0.7;
 }
 .addHint {
   font-size: 12.5px;
