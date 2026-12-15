@@ -37,6 +37,9 @@
   --c-on-gradient: oklch(22% 0.04 300);
   /* Text on a Stack's own colour (strip, emoji tile, avatar): dark ink in every look */
   --c-on-stack: oklch(22% 0.04 300);
+  /* Text on the fixed dark backdrop (the share screen's scrim): light in every look */
+  --c-on-scrim: oklch(97% 0.02 95);
+  --c-on-scrim-2: oklch(92% 0.02 95);
   /* Shapes: a card's border width, drop shadow and corner */
   --border-w: 2px;
   --card-shadow: 4px 4px 0 oklch(22% 0.04 300);
@@ -69,6 +72,8 @@
   --c-gradient: linear-gradient(135deg, #ff5fa8, #ffb86b);
   --c-on-gradient: #17131f;
   --c-on-stack: #17131f;
+  --c-on-scrim: #ffffff;
+  --c-on-scrim-2: rgba(255, 255, 255, 0.72);
   --border-w: 1px;
   --card-shadow: none;
   --card-radius: 28px;
@@ -268,7 +273,6 @@
   --p-icon-86-01-95: oklch(86% 0.01 95); /* plain: --c-icon */
   --p-icon-86_3-025-95: oklch(86.3% 0.025 95); /* plain: --c-icon */
   --p-icon-92-004-80: oklch(92% 0.004 80); /* plain: --c-icon */
-  --p-icon-92-02-95: oklch(92% 0.02 95); /* plain: --c-icon */
   --p-muted-45_2-035-300: oklch(45.2% 0.035 300); /* plain: --c-muted */
   --p-muted-46-03-300: oklch(46% 0.03 300); /* plain: --c-muted */
   --p-muted-47_1-035-300: oklch(47.1% 0.035 300); /* plain: --c-muted */
@@ -428,7 +432,6 @@
   --p-icon-86-01-95: var(--c-icon);
   --p-icon-86_3-025-95: var(--c-icon);
   --p-icon-92-004-80: var(--c-icon);
-  --p-icon-92-02-95: var(--c-icon);
   --p-muted-45_2-035-300: var(--c-muted);
   --p-muted-46-03-300: var(--c-muted);
   --p-muted-47_1-035-300: var(--c-muted);
