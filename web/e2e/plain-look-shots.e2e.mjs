@@ -612,6 +612,55 @@ if (process.env.LOOK === "plain") {
     write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
   }
 }
+// The plain profile's pills with each private tile open, at 320, 375 and 390px (Javonie, Dec 15): every pill whole
+// and inside the page's margins, the hint ("N to do", "Not published", "Only you") inside the page and clear of the
+// pills (it may move below them), and no sideways scrolling. Pictures in <SHOTS>/extras/tabs-<width>-<view>.png.
+if (process.env.LOOK === "plain") {
+  const views = { buckets: "/profile?tab=buckets", saved: "/profile?tab=saved", drafts: "/profile?tab=drafts", private: "/profile?list=private" };
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const [view, path] of Object.entries(views)) {
+      try {
+        await go(page, path);
+        const tabs = page.locator('[role="tablist"][class*="plTabs"]');
+        await tabs.locator('[role="tab"][aria-selected="true"]').waitFor();
+        const m = await tabs.evaluate((el) => {
+          const wrap = el.parentElement;
+          const pills = [...el.querySelectorAll('[role="tab"]')].map((t) => ({ text: t.textContent, r: t.getBoundingClientRect(), clipped: t.scrollWidth > t.clientWidth + 0.5 }));
+          const hint = wrap.querySelector('[class*="plTabsHint"]');
+          const h = hint?.getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return {
+            pills: pills.map((p) => ({ text: p.text, left: p.r.left, right: p.r.right, top: p.r.top, bottom: p.r.bottom, clipped: p.clipped })),
+            box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+            hint: h ? { text: hint.textContent, left: h.left, right: h.right, top: h.top, bottom: h.bottom, clipped: hint.scrollWidth > hint.clientWidth + 0.5 } : null,
+            pageWidth: document.documentElement.scrollWidth,
+            vw: window.innerWidth,
+          };
+        });
+        const where = `tabs ${width}px ${view}`;
+        const n = (x) => Math.round(x * 10) / 10;
+        if (m.pageWidth > m.vw) barProblems.push(`${where}: page scrolls sideways (${m.pageWidth} > ${m.vw})`);
+        if (m.box.left < 19.5 || m.box.right > m.vw - 19.5) barProblems.push(`${where}: pills run ${n(m.box.left)}–${n(m.box.right)}, outside the 20px margins`);
+        for (const p of m.pills) {
+          if (p.clipped) barProblems.push(`${where}: "${p.text}" is clipped`);
+          if (p.left < m.box.left - 0.5 || p.right > m.box.right + 0.5) barProblems.push(`${where}: "${p.text}" sticks out of the pill bar`);
+          if (Math.abs(p.top - m.pills[0].top) > 0.5) barProblems.push(`${where}: "${p.text}" wrapped to another line`);
+        }
+        if (view !== "saved" && !m.hint) barProblems.push(`${where}: no hint`);
+        if (m.hint) {
+          if (m.hint.clipped || m.hint.left < 19.5 || m.hint.right > m.vw - 19.5) barProblems.push(`${where}: hint "${m.hint.text}" at ${n(m.hint.left)}–${n(m.hint.right)} is clipped or outside the margins`);
+          const overlaps = m.hint.left < m.box.right && m.hint.right > m.box.left && m.hint.top < m.box.bottom && m.hint.bottom > m.box.top;
+          if (overlaps) barProblems.push(`${where}: hint "${m.hint.text}" overlaps the pills`);
+        }
+        await page.screenshot({ path: `${SHOTS}/extras/tabs-${width}-${view}.png` });
+      } catch (e) {
+        barProblems.push(`tabs ${width}px ${view}: ${e.message.split("\n")[0]}`);
+      }
+    }
+  }
+  await page.setViewportSize({ width: phone.viewport.width, height: phone.viewport.height });
+}
 await browser.close();
 cleanup();
 const notTaken = SCREENS.filter((n) => !taken.includes(n));

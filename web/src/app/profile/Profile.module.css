@@ -619,15 +619,19 @@
   white-space: nowrap;
 }
 /* Stacks / Reposts (and the open tile): a segmented switch, 4px inner padding, the selected pill solid. */
+/* The hint sits on the pills' right while it fits, and moves below them on narrow phones (320, and 375 with
+   "Not published"), never clipped. */
 .plTabsWrap {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 14px 20px 0;
 }
 .plTabsHint {
+  margin-left: auto;
   font-size: 12px;
   font-weight: 600;
   color: var(--c-muted);
@@ -635,6 +639,8 @@
 }
 .plTabs {
   display: inline-flex;
+  flex-shrink: 0;
+  max-width: 100%;
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
