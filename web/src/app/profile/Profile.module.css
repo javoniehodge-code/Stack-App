@@ -627,7 +627,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 10px;
+  gap: 8px;
   padding: 14px 20px 0;
 }
 .plTabsHint {
@@ -641,15 +641,17 @@
   display: inline-flex;
   flex-shrink: 0;
   max-width: 100%;
-  gap: 2px;
-  padding: 4px;
+  gap: 0;
+  padding: 3px;
   border-radius: 999px;
   background: var(--c-soft);
 }
+/* Pack 15–17: pills 32 tall, 14px side padding, 12px labels, in a 38px bar. */
 .plTab {
-  padding: 9px 15px;
+  height: 32px;
+  padding: 0 14px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   color: var(--c-muted);
@@ -674,7 +676,9 @@
 /* ▾ on Connect and on a selected pill with a menu (Stacks, Drafts, Private). */
 .plCaret {
   flex-shrink: 0;
-  margin-left: 5px;
+  width: 9px;
+  height: 9px;
+  margin-left: 4px;
   transition: transform 0.15s;
 }
 .plCaret[data-open] {
