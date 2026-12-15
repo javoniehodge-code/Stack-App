@@ -227,3 +227,28 @@
 :global(:root[data-look="plain"]) .badge {
   top: 6px;
 }
+/* Inbox's icon: the tray in party, a bell in plain; in plain the unread badge is a small pink dot (Javonie, Dec 15). */
+.partyIcon,
+.plainIcon {
+  display: contents;
+}
+.plainIcon {
+  display: none;
+}
+:global(:root[data-look="plain"]) .partyIcon {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plainIcon {
+  display: contents;
+}
+:global(:root[data-look="plain"]) .badge {
+  top: 9px;
+  right: calc(50% - 12px);
+  min-width: 0;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  background: var(--c-pink-fill);
+  font-size: 0;
+}

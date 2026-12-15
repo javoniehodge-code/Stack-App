@@ -576,3 +576,215 @@ button.item:active,
   font-size: 12.5px;
   color: var(--p-muted-48_9-035-300);
 }
+
+/* ── Plain look: the inbox (pack 11; plan PR 16). Party never matches these selectors. ── */
+.plTime {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plTime {
+  display: inline;
+}
+:global(:root[data-look="plain"]) .sideTime {
+  display: none;
+}
+:global(:root[data-look="plain"]) .header,
+:global(:root[data-look="plain"]) .swipeContent {
+  background: var(--c-page);
+}
+:global(:root[data-look="plain"]) .header {
+  padding: calc(var(--safe-top) + 22px) 20px 4px;
+}
+:global(:root[data-look="plain"]) .title {
+  font-family: var(--sans);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .markAll {
+  color: var(--c-pink);
+}
+/* Date headings: small spaced capitals. */
+:global(:root[data-look="plain"]) .sectionLabel {
+  margin: 22px 0 4px;
+  padding: 0 20px;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+/* Rows: 38px pastel avatars, a hairline inset 20px from each edge. */
+:global(:root[data-look="plain"]) .item {
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 0;
+  background: linear-gradient(var(--c-border), var(--c-border)) 20px 100% / calc(100% - 40px) 1px no-repeat;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .section > .swipe:last-child .item {
+  background: none;
+}
+:global(:root[data-look="plain"]) button.item:active,
+:global(:root[data-look="plain"]) .commentOpen:active,
+:global(:root[data-look="plain"]) .followOpen:active {
+  background-color: var(--c-soft);
+}
+:global(:root[data-look="plain"]) .followOpen {
+  gap: 12px;
+  margin: -14px 0 -14px -20px;
+  padding: 14px 0 14px 20px;
+}
+:global(:root[data-look="plain"]) .avatarWrap,
+:global(:root[data-look="plain"]) .avatar {
+  width: 38px;
+  height: 38px;
+}
+:global(:root[data-look="plain"]) .avatar {
+  background: var(--av, var(--c-soft));
+  color: var(--c-on-stack);
+  font-size: 12.5px;
+}
+:global(:root[data-look="plain"]) .typeBadge {
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+}
+:global(:root[data-look="plain"]) .line {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .inlineTime,
+:global(:root[data-look="plain"]) .underTime {
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .underTime {
+  font-size: 13px;
+}
+:global(:root[data-look="plain"]) .quote {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--c-text);
+}
+/* The Stack tag: a soft pill with a small square in the Stack's colour (plan PR 16). */
+:global(:root[data-look="plain"]) .stackTag {
+  height: 28px;
+  padding: 0 12px 0 9px;
+  gap: 7px;
+  border: 0;
+  background: var(--c-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .stackTile {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  font-size: 0;
+}
+/* Reply as a quiet word and an outline heart, no pills. */
+:global(:root[data-look="plain"]) .replyPill,
+:global(:root[data-look="plain"]) .heartButton {
+  border: 0;
+  background: none;
+}
+:global(:root[data-look="plain"]) .replyPill {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .replyPillOn {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .followBack {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--c-pink-fill);
+  color: white;
+  font-size: 13.5px;
+}
+:global(:root[data-look="plain"]) .followingPill {
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+/* A comment: everything under the name lines up with the text (past the 38px avatar), the Stack tag on its own line,
+   then Reply and the heart. */
+:global(:root[data-look="plain"]) .commentOpen {
+  margin: -14px -20px 0;
+  padding: 14px 20px 0;
+}
+:global(:root[data-look="plain"]) .commentTop {
+  gap: 12px;
+}
+:global(:root[data-look="plain"]) .quote,
+:global(:root[data-look="plain"]) .quoteGone,
+:global(:root[data-look="plain"]) .commentActions,
+:global(:root[data-look="plain"]) .commentItem .answered {
+  margin-left: 50px;
+}
+:global(:root[data-look="plain"]) .quote,
+:global(:root[data-look="plain"]) .quoteGone {
+  margin-top: 2px;
+}
+:global(:root[data-look="plain"]) .commentActions {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  gap: 4px;
+}
+:global(:root[data-look="plain"]) .commentActions::before {
+  content: "";
+  order: 1;
+  flex-basis: 100%;
+}
+:global(:root[data-look="plain"]) .commentActions > .replyPill,
+:global(:root[data-look="plain"]) .commentActions > .heartButton {
+  order: 2;
+  margin-left: -6px;
+}
+:global(:root[data-look="plain"]) .commentActions > .heartButton {
+  margin-left: 0;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .heartButton path {
+  fill: none;
+  stroke: currentColor;
+}
+:global(:root[data-look="plain"]) .heartButton[aria-pressed="true"] {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .heartButton[aria-pressed="true"] path {
+  fill: var(--c-pink);
+}
+/* A grouped row (Javonie, Dec 15, as in pack 11): two 26px avatars overlapping inside the 38px spot, the newest at
+   the upper left, the next in front of it at the lower right; the kind badge gives way. */
+.plSecond {
+  display: none;
+}
+:global(:root[data-look="plain"]) [data-pair] > .avatar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  font-size: 9.5px;
+  z-index: 0;
+}
+:global(:root[data-look="plain"]) [data-pair] > .plSecond {
+  display: flex;
+  top: auto;
+  left: auto;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--c-page);
+}
+:global(:root[data-look="plain"]) [data-pair] > .typeBadge {
+  display: none;
+}
+:global(:root[data-look="plain"]) .avatarWrap {
+  display: block;
+}
