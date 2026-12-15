@@ -42,7 +42,7 @@
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: oklch(80% 0.025 95);
+  background: var(--p-icon-80-025-95);
 }
 
 .statusDot[data-state="saving"] {
@@ -185,8 +185,8 @@
   width: calc(100% + 28px);
   margin: 2px -14px 0;
   padding: 10px 14px;
-  border-color: oklch(88% 0.025 95);
-  background: oklch(98.6% 0.025 95);
+  border-color: var(--p-border-88-025-95);
+  background: var(--p-card-98_6-025-95);
 }
 
 /* The title being written (create flow v4, screenshot 01): its text sits inside the app's pink focus ring, which
@@ -202,7 +202,7 @@
 .sectionInput::placeholder,
 .lineInput::placeholder,
 .noteInput::placeholder {
-  color: oklch(62% 0.035 300);
+  color: var(--p-icon-62-035-300);
 }
 /* The text cursor uses the accent color across the create screen. */
 .titleInput,
@@ -293,7 +293,7 @@
 }
 
 .lineDivided {
-  border-bottom: 1px solid oklch(91.2% 0.025 95);
+  border-bottom: 1px solid var(--p-divider-91_2-025-95);
 }
 
 .num {
@@ -354,7 +354,7 @@
 .para {
   font-size: 15px;
   line-height: 1.55;
-  color: oklch(22% 0.035 300);
+  color: var(--p-text-22-035-300);
   white-space: pre-wrap;
 }
 
@@ -368,7 +368,7 @@
 .head[data-empty],
 .para[data-empty],
 .boldLine[data-empty] {
-  color: oklch(58% 0.035 300);
+  color: var(--p-muted-58-035-300);
 }
 
 .pills {
@@ -404,8 +404,8 @@
   padding: 12px 12px 8px;
   border-radius: 16px;
   background: var(--paper);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
 }
 
 
@@ -455,7 +455,7 @@
 
 .lineInput[data-ph]:empty::before {
   content: attr(data-ph);
-  color: oklch(62% 0.035 300);
+  color: var(--p-icon-62-035-300);
   pointer-events: none;
 }
 
@@ -469,7 +469,7 @@
 .noteInput {
   font-size: 14px;
   line-height: 1.5;
-  color: oklch(38% 0.035 300);
+  color: var(--p-text-2-38-035-300);
 }
 .titleInput:focus-visible,
 .descInput:focus-visible,
@@ -574,7 +574,7 @@
 }
 
 .secondary {
-  border: 1.5px solid oklch(88.5% 0.025 95);
+  border: 1.5px solid var(--p-border-88_5-025-95);
   font-size: 14.5px;
   font-weight: 600;
   color: var(--text);
@@ -624,14 +624,14 @@
 }
 
 .privacyRow + .privacyRow {
-  border-top: 1px solid oklch(93% 0.025 95);
+  border-top: 1px solid var(--p-divider-93-025-95);
 }
 
 .radio {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid oklch(80% 0.025 95);
+  border: var(--border-w) solid var(--p-border-80-025-95);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -683,7 +683,7 @@
   gap: 10px;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid oklch(88.5% 0.025 95);
+  border: 1px solid var(--p-border-88_5-025-95);
   border-radius: 999px;
   background: var(--paper);
 }
@@ -719,7 +719,7 @@
 }
 
 .previewMain {
-  background: oklch(96.5% 0.025 95);
+  background: var(--p-soft-96_5-025-95);
 }
 
 .previewPage {
@@ -831,7 +831,7 @@
 .scrim {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.42);
+  background: var(--p-dim-rgb-0-0-0-a042);
   display: flex;
   align-items: flex-end;
   z-index: 40;
@@ -926,7 +926,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1.5px solid oklch(86% 0.025 95);
+  border: 1.5px solid var(--p-border-86-025-95);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -939,9 +939,9 @@
   margin: 2px 4px 6px;
   overflow: hidden;
   border-radius: 18px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
+  box-shadow: var(--shadow-3);
 }
 
 /* Done, at the right end after a divider: closes what's open. */
@@ -951,10 +951,10 @@
   align-items: center;
   justify-content: center;
   padding: 0 8px;
-  border-left: 1.5px solid oklch(91% 0.025 95);
+  border-left: 1.5px solid var(--p-divider-91-025-95);
   font-size: 12px;
   font-weight: 800;
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 
 /* Seven buttons and Done fit a 375-wide phone (narrower ones scroll the buttons sideways, Done stays put). */
@@ -992,13 +992,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: oklch(55% 0.22 350);
-  color: oklch(100% 0 0);
-  border: 1.5px solid oklch(55% 0.22 350);
+  background: var(--c-pink-fill);
+  color: var(--p-on-pink-100-0-0);
+  border: 1.5px solid var(--c-pink);
 }
 .toolHist[aria-disabled] {
   background: transparent;
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
   opacity: 0.4;
   cursor: default;
 }
@@ -1018,10 +1018,10 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 2px 2px 0 oklch(22% 0.04 300);
-  color: oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-2);
+  color: var(--p-text-22-04-300);
 }
 
 .openTools:active {
@@ -1062,11 +1062,11 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  color: oklch(22% 0.035 300);
+  color: var(--p-text-22-035-300);
 }
 
 .tool:hover:not(:disabled) {
-  background: oklch(96% 0.025 95);
+  background: var(--p-soft-96-025-95);
 }
 
 /* The format in use. */
@@ -1104,12 +1104,12 @@
   flex-shrink: 0;
   width: 1px;
   margin: 10px 1px;
-  background: oklch(91% 0.025 95);
+  background: var(--p-soft-91-025-95);
 }
 
 /* ── The Add link / Edit link sheet ── */
 .scrim[data-light] {
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--p-dim-rgb-0-0-0-a022);
 }
 
 .lsHead {
@@ -1123,7 +1123,7 @@
   height: 36px;
   font-size: 13px;
   font-weight: 600;
-  color: oklch(48% 0.16 30);
+  color: var(--p-danger-48-16-30);
 }
 
 .lsLabel {
@@ -1155,7 +1155,7 @@
 }
 
 .lsInput[data-name] {
-  border-color: oklch(88% 0.025 95);
+  border-color: var(--p-border-88-025-95);
 }
 
 .lsInput[data-name]:focus {
@@ -1163,8 +1163,8 @@
 }
 
 .lsInput[data-locked] {
-  border-color: oklch(91% 0.025 95);
-  background: oklch(97% 0.025 95);
+  border-color: var(--p-divider-91-025-95);
+  background: var(--p-soft-97-025-95);
   color: var(--muted-60);
 }
 
@@ -1196,7 +1196,7 @@
 }
 
 .lsCancel {
-  border: 1px solid oklch(88.5% 0.025 95);
+  border: 1px solid var(--p-border-88_5-025-95);
   font-weight: 600;
   color: var(--muted-72);
 }
@@ -1231,11 +1231,11 @@ button.visit {
   padding: 2px 0;
   font-size: 14px;
   line-height: 1.5;
-  color: oklch(38% 0.035 300);
+  color: var(--p-text-2-38-035-300);
   caret-color: var(--warn);
 }
 .subInput::placeholder {
-  color: oklch(66% 0.035 300);
+  color: var(--p-icon-66-035-300);
 }
 .subInput:focus-visible {
   outline: none;
@@ -1244,7 +1244,7 @@ button.visit {
 .subView {
   font-size: 14px;
   line-height: 1.5;
-  color: oklch(42% 0.035 300);
+  color: var(--c-text-2);
   overflow-wrap: anywhere;
 }
 
@@ -1282,18 +1282,18 @@ button.visit {
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.3;
-  color: oklch(32% 0.02 80);
-  background: oklch(94% 0.025 95);
+  color: var(--p-text-2-32-02-80);
+  background: var(--p-soft-94-025-95);
 }
 button.tagChip {
   cursor: pointer;
 }
-.tagChip[data-group="highlight"] { background: oklch(93% 0.07 85); }
-.tagChip[data-group="price"] { background: oklch(93% 0.06 150); }
-.tagChip[data-group="good"] { background: oklch(93% 0.05 260); }
-.tagChip[data-group="know"] { background: oklch(93% 0.06 40); }
-.tagChip[data-group="when"] { background: oklch(93% 0.06 330); }
-.tagChip[data-group="try"] { background: oklch(93% 0.06 185); }
+.tagChip[data-group="highlight"] { background: oklch(93% 0.07 85); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="price"] { background: oklch(93% 0.06 150); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="good"] { background: oklch(93% 0.05 260); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="know"] { background: oklch(93% 0.06 40); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="when"] { background: oklch(93% 0.06 330); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="try"] { background: oklch(93% 0.06 185); color: var(--p-on-stack-32-02-80); }
 .tagChip[data-on] {
   border-color: var(--text);
 }
@@ -1352,10 +1352,10 @@ button.tagChip {
   font-variant-numeric: tabular-nums;
 }
 .fieldCount[data-full] {
-  color: oklch(52% 0.19 28);
+  color: var(--p-danger-52-19-28);
 }
 .charCount[data-full] {
-  color: oklch(52% 0.19 28);
+  color: var(--p-danger-52-19-28);
 }
 
 /* At a limit, the add control looks off and says why. */
@@ -1388,7 +1388,7 @@ button.tagChip {
   min-height: 34px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1.5px solid oklch(85% 0.025 95);
+  border: 1.5px solid var(--p-border-85-025-95);
   background: var(--paper);
   font: inherit;
   font-size: 13px;
@@ -1398,7 +1398,7 @@ button.tagChip {
 }
 .catChip[data-on] {
   border-color: var(--text-bright);
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .catChip[aria-disabled] {
   opacity: 0.4;
@@ -1426,13 +1426,13 @@ button.tagChip {
   cursor: pointer;
 }
 .fzVis[data-divided] {
-  border-top: 1px solid oklch(93% 0.025 95);
+  border-top: 1px solid var(--p-divider-93-025-95);
 }
 .fzRadio {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid oklch(80% 0.02 300);
+  border: var(--border-w) solid var(--p-border-80-02-300);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1444,10 +1444,10 @@ button.tagChip {
   border-radius: 50%;
 }
 .fzRadio[data-on] {
-  border-color: oklch(55% 0.22 350);
+  border-color: var(--c-pink);
 }
 .fzRadio[data-on] > span {
-  background: oklch(55% 0.22 350);
+  background: var(--c-pink-fill);
 }
 .fzVisText {
   flex: 1;
@@ -1458,38 +1458,38 @@ button.tagChip {
 }
 .fzVisLabel {
   font-size: 14.5px;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
 }
 .fzVisDesc {
   font-size: 12.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   margin-top: 1px;
 }
 /* Design: emoji tiles ring in ink when picked, light otherwise. */
 .emojiBtn {
   height: 40px;
-  border-color: oklch(90% 0.025 95);
-  background: oklch(99.5% 0.01 95);
+  border-color: var(--p-border-90-025-95);
+  background: var(--c-card);
 }
 
 /* Finalize's bottom bar, as in the design: a quiet Back and a dark Publish. */
 .fzFooter {
-  border-top: 1px solid oklch(91.8% 0.025 95);
-  background: oklch(99.5% 0.01 95);
+  border-top: 1px solid var(--p-divider-91_8-025-95);
+  background: var(--c-card);
 }
 .fzBack {
   height: 48px;
   font-size: 14px;
   font-weight: 600;
-  color: oklch(36% 0.035 300);
+  color: var(--p-text-2-36-035-300);
 }
 .fzPublish {
   flex: 1;
   height: 48px;
   border: none;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1516,7 +1516,7 @@ button.tagChip {
 .fzWhy {
   font-size: 12px;
   font-weight: 600;
-  color: oklch(50% 0.18 30);
+  color: var(--p-danger-50-18-30);
   text-align: center;
 }
 
@@ -1529,40 +1529,40 @@ button.tagChip {
 /* ── 2d: the create flow in the design's palette (Create Flow prototype) ──
    Scoped to the create screens: pink accent, plum ink, cream paper. Other screens keep theirs for now. */
 .pm {
-  --bg: oklch(98% 0.02 95);
-  --surface: oklch(94.5% 0.025 95);
-  --sunken: oklch(97.6% 0.025 95);
-  --line: oklch(91.8% 0.025 95);
-  --line-2: oklch(90.7% 0.025 95);
-  --line-3: oklch(89.6% 0.025 95);
-  --line-4: oklch(87.4% 0.025 95);
-  --handle: oklch(86.3% 0.025 95);
-  --text: oklch(19.4% 0.035 300);
-  --text-2: oklch(24.9% 0.035 300);
-  --text-bright: oklch(14.8% 0.035 300);
-  --muted-72: oklch(36% 0.035 300);
-  --muted-66: oklch(41.5% 0.035 300);
-  --muted-62: oklch(45.2% 0.035 300);
-  --muted-60: oklch(47.1% 0.035 300);
-  --muted-56: oklch(50.8% 0.035 300);
-  --num: oklch(55% 0.035 300);
-  --accent: oklch(55% 0.22 350);
-  --warn: oklch(55% 0.22 350);
-  --on-accent: oklch(99.5% 0.01 95);
-  --danger: oklch(48% 0.16 30);
+  --bg: var(--c-page);
+  --surface: var(--c-soft);
+  --sunken: var(--p-card-97_6-025-95);
+  --line: var(--p-divider-91_8-025-95);
+  --line-2: var(--p-divider-90_7-025-95);
+  --line-3: var(--p-border-89_6-025-95);
+  --line-4: var(--p-border-87_4-025-95);
+  --handle: var(--p-border-86_3-025-95);
+  --text: var(--p-text-19_4-035-300);
+  --text-2: var(--p-text-24_9-035-300);
+  --text-bright: var(--p-text-14_8-035-300);
+  --muted-72: var(--p-text-2-36-035-300);
+  --muted-66: var(--p-text-2-41_5-035-300);
+  --muted-62: var(--p-muted-45_2-035-300);
+  --muted-60: var(--p-muted-47_1-035-300);
+  --muted-56: var(--p-muted-50_8-035-300);
+  --num: var(--p-muted-55-035-300);
+  --accent: var(--c-pink);
+  --warn: var(--c-pink);
+  --on-accent: var(--c-on-solid);
+  --danger: var(--p-danger-48-16-30);
   background: var(--bg);
 }
 /* The design's focus ring: pink, 3px, a little outside the field. */
 .pm :is(button, input, textarea, [role="button"], [contenteditable]):focus-visible {
-  outline: 3px solid oklch(55% 0.22 350) !important;
+  outline: 3px solid var(--c-pink) !important;
   outline-offset: 2px;
 }
 .pm input::placeholder,
 .pm textarea::placeholder {
-  color: oklch(62% 0.02 300);
+  color: var(--p-icon-62-02-300);
 }
 .pm :is(input, textarea, [contenteditable]) {
-  caret-color: oklch(55% 0.22 350);
+  caret-color: var(--c-pink);
 }
 /* Headings in Outfit, as in the design. */
 .pm .titleInput,
@@ -1574,15 +1574,15 @@ button.tagChip {
   font-weight: 800;
 }
 .pm .sectionInput {
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
 }
 .pm .sectionBar {
-  background: oklch(22% 0.04 300);
+  background: var(--c-solid);
 }
 /* Main buttons are dark (ink), as in the design; the accent stays for Done and highlights. */
 .pm .primary {
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
 }
 
 /* ── 2d: components, as in the design (Create Flow prototype) ── */
@@ -1596,22 +1596,22 @@ button.tagChip {
   padding: 0 10px;
   border-radius: 999px;
   background: oklch(96% 0.04 25);
-  border: 1.5px solid oklch(50% 0.2 25);
+  border: 1.5px solid var(--p-danger-50-2-25);
   font: inherit;
   font-size: 12px;
   font-weight: 800;
-  color: oklch(45% 0.2 25);
+  color: var(--p-danger-45-2-25);
   cursor: pointer;
 }
 
 /* Toolbar: the format in use in pink. */
 .pm .tool {
-  color: oklch(22% 0.035 300);
+  color: var(--p-text-22-035-300);
 }
 .pm .tool[data-on] {
-  color: oklch(55% 0.22 350);
-  background: oklch(95.5% 0.05 350);
-  box-shadow: inset 0 0 0 1.5px oklch(55% 0.22 350);
+  color: var(--c-pink);
+  background: var(--p-pink-tint-95_5-05-350);
+  box-shadow: inset 0 0 0 1.5px var(--c-pink);
 }
 .pm .tool:disabled {
   opacity: 0.35;
@@ -1621,7 +1621,7 @@ button.tagChip {
   box-shadow: none;
 }
 .pm .toolDate[data-open] {
-  box-shadow: inset 0 0 0 1.5px oklch(55% 0.22 350);
+  box-shadow: inset 0 0 0 1.5px var(--c-pink);
 }
 /* Undo's ⌄ (owner, Dec 13): Redo lives in its menu. A dot when there's something to redo. */
 .toolHistMore {
@@ -1635,10 +1635,10 @@ button.tagChip {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 .toolHistMore[aria-expanded="true"] {
-  background: oklch(95.5% 0.05 350);
+  background: var(--p-pink-tint-95_5-05-350);
 }
 .histMenu {
   position: absolute;
@@ -1648,9 +1648,9 @@ button.tagChip {
   min-width: 140px;
   padding: 5px;
   border-radius: 16px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
 }
 .histMenu [aria-disabled] {
   opacity: 0.45;
@@ -1665,12 +1665,12 @@ button.tagChip {
   box-shadow: inset 0 0 0 1.5px var(--link);
 }
 .pm .toolTags {
-  color: oklch(48% 0.2 350);
+  color: var(--p-pink-48-2-350);
   min-width: 40px;
 }
 .pm .toolTags[data-on] {
-  background: oklch(95% 0.05 350);
-  box-shadow: inset 0 0 0 1.5px oklch(66% 0.24 350);
+  background: var(--p-pink-tint-95-05-350);
+  box-shadow: inset 0 0 0 1.5px var(--p-pink-66-24-350);
 }
 .toolEmoji {
   font-size: 15px;
@@ -1686,10 +1686,10 @@ button.tagChip {
 /* The pick being edited. */
 .pm .lineInput {
   font-weight: 600;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
 }
 .pm .subInput {
-  color: oklch(38% 0.035 300);
+  color: var(--p-text-2-38-035-300);
 }
 
 /* What a pick still needs, in the counters' red. */
@@ -1697,17 +1697,17 @@ button.tagChip {
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1.45;
-  color: oklch(52% 0.19 28);
+  color: var(--p-danger-52-19-28);
   margin-top: 2px;
 }
 
 /* Tag chips, in the design's group colours (spec, Tag group colors). */
 .pm .tagChip,
 .pm .tagOption {
-  border: 1.5px solid oklch(22% 0.04 300);
+  border: 1.5px solid var(--c-border);
   font-weight: 800;
-  color: oklch(22% 0.04 300);
-  background: oklch(94% 0.02 95);
+  color: var(--p-text-22-04-300);
+  background: var(--p-soft-94-02-95);
 }
 .pm .tagChip {
   height: 24px;
@@ -1717,7 +1717,7 @@ button.tagChip {
   gap: 4px;
 }
 .pm .tagChip[data-group="highlight"],
-.pm .tagOption[data-on][data-group="highlight"] { background: oklch(66% 0.24 350); color: oklch(99% 0 0); }
+.pm .tagOption[data-on][data-group="highlight"] { background: var(--p-pink-fill-66-24-350); color: var(--p-on-pink-99-0-0); }
 .pm .tagChip[data-group="price"],
 .pm .tagOption[data-on][data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
 .pm .tagChip[data-group="good"],
@@ -1741,9 +1741,9 @@ button.tagChip {
 .tagsPanel {
   position: relative;
   border-radius: 16px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
   padding: 10px 8px;
   max-height: min(480px, 72vh);
   overflow-y: auto;
@@ -1752,7 +1752,7 @@ button.tagChip {
   margin-bottom: 6px;
   font-size: 12.5px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1776,7 +1776,7 @@ button.tagChip {
 }
 .tagsNone {
   font-size: 12px;
-  color: oklch(50% 0.035 300);
+  color: var(--p-muted-50-035-300);
 }
 .tagsCount {
   flex-shrink: 0;
@@ -1784,11 +1784,11 @@ button.tagChip {
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 999px;
-  background: oklch(93% 0.03 95);
-  color: oklch(22% 0.04 300);
+  background: var(--p-soft-93-03-95);
+  color: var(--p-text-22-04-300);
 }
 .tagsCount[data-full] {
-  background: oklch(92% 0.17 100);
+  background: var(--p-pink-tint-92-17-100);
 }
 .pm .tagGroup {
   margin-top: 10px;
@@ -1798,14 +1798,14 @@ button.tagChip {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(38% 0.035 300);
+  color: var(--p-text-2-38-035-300);
   margin-bottom: 5px;
 }
 .tagGroupHint {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 600;
-  color: oklch(50% 0.035 300);
+  color: var(--p-muted-50-035-300);
 }
 .pm .tagsPanel .tagRow {
   gap: 5px;
@@ -1815,15 +1815,15 @@ button.tagChip {
   height: 30px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 2px solid oklch(85% 0.03 95);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--p-border-85-03-95);
+  background: var(--p-card-100-0-0);
   font: inherit;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
 .pm .tagOption[data-on] {
-  border-color: oklch(22% 0.04 300);
+  border-color: var(--c-border);
 }
 .pm .tagOption[aria-disabled] {
   opacity: 0.4;
@@ -1840,8 +1840,8 @@ button.tagChip {
   border-radius: 999px;
   border: none;
   cursor: pointer;
-  background: oklch(22% 0.04 300);
-  color: oklch(98% 0.02 95);
+  background: var(--c-solid);
+  color: var(--p-on-solid-98-02-95);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
@@ -1850,7 +1850,7 @@ button.tagChip {
 /* The link sheet. */
 .pm .sheet {
   border-radius: 20px 20px 0 0;
-  border-top: 2px solid oklch(22% 0.04 300);
+  border-top: var(--border-w) solid var(--c-border);
   padding: 10px 20px 30px;
 }
 .pm .lsLabel {
@@ -1858,7 +1858,7 @@ button.tagChip {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
   margin: 14px 2px 6px;
 }
 .pm .lsOptional {
@@ -1868,34 +1868,34 @@ button.tagChip {
 }
 .pm .lsInput {
   height: 46px;
-  border: 1.5px solid oklch(88% 0.025 95);
+  border: 1.5px solid var(--p-border-88-025-95);
   border-radius: 12px;
-  background: oklch(99.5% 0.01 95);
+  background: var(--c-card);
   font-size: 15px;
-  color: oklch(17.5% 0.035 300);
+  color: var(--p-text-17_5-035-300);
   padding: 0 14px;
 }
 .pm .lsCancel {
-  border: 2px solid oklch(22% 0.04 300);
-  color: oklch(36% 0.035 300);
+  border: var(--border-w) solid var(--c-border);
+  color: var(--p-text-2-36-035-300);
 }
 .pm .lsSubmit {
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
 }
 .pm .lsRemove {
-  color: oklch(48% 0.16 30);
+  color: var(--p-danger-48-16-30);
 }
 
 /* Secondary buttons: outlined in ink. */
 .pm .secondary {
-  border: 2px solid oklch(22% 0.04 300);
-  color: oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
+  color: var(--p-text-22-04-300);
 }
 
 /* "Your Stack is live". */
 .pm .doneIcon {
-  background: oklch(92.9% 0.05 350);
+  background: var(--p-pink-tint-92_9-05-350);
 }
 .pm .doneTitle {
   font-size: 22px;
@@ -1904,19 +1904,19 @@ button.tagChip {
 
 /* Naming the Stack at publish: a pink field. */
 .pm .sheetInput {
-  border: 1.5px solid oklch(55% 0.22 350);
+  border: 1.5px solid var(--c-pink);
   border-radius: 12px;
 }
 
 /* Publish: black with a pink offset shadow (spec, design tokens: primary dark buttons). */
 .pm .fzPublish {
-  box-shadow: 3px 3px 0 oklch(55% 0.22 350);
+  box-shadow: var(--shadow-pink-3);
 }
 
 /* The toolbar's Location once a city is set: filled ink with a light icon. */
 .tool[data-filled] {
-  background: oklch(22% 0.04 300);
-  color: oklch(98% 0.02 95);
+  background: var(--c-solid);
+  color: var(--p-on-solid-98-02-95);
   border-radius: 12px;
 }
 
@@ -1941,7 +1941,7 @@ button.tagChip {
   z-index: 5;
   transition: none;
   border-radius: 14px;
-  background: oklch(100% 0 0);
+  background: var(--p-card-100-0-0);
   box-shadow:
     0 0 0 2px oklch(22% 0.04 300),
     0 12px 26px oklch(22% 0.04 300 / 0.22);
@@ -1988,9 +1988,9 @@ button.tagChip {
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
-  color: oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
+  color: var(--p-text-22-04-300);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2014,10 +2014,10 @@ button.tagChip {
   height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  background: oklch(93.5% 0.03 95);
+  background: var(--p-soft-93_5-03-95);
   font-size: 13px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 
 /* Under the card. */
@@ -2026,18 +2026,18 @@ button.tagChip {
   text-align: center;
   font-size: 13px;
   font-weight: 700;
-  color: oklch(42% 0.035 300);
+  color: var(--c-text-2);
 }
 
 /* ‹ Edit: an outlined pill beside Publish, where Build's Finalize button was. */
 .fzBack {
   height: 48px;
   padding: 0 18px 0 12px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 999px;
   font-size: 15px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 
 /* Finalize's "Not saved · Retry", just above Edit and Publish; takes no room until a save fails. */
@@ -2045,11 +2045,11 @@ button.tagChip {
   display: flex;
   justify-content: center;
   flex-shrink: 0;
-  background: oklch(99.5% 0.01 95);
+  background: var(--c-card);
 }
 .fzSaveRow:not(:empty) {
   padding: 8px 20px 0;
-  border-top: 1px solid oklch(91.8% 0.025 95);
+  border-top: 1px solid var(--p-divider-91_8-025-95);
 }
 
 /* ── Finalize's settings bar and panels (create flow v4, V6; visual spec, screenshots 14–22) ── */
@@ -2088,10 +2088,10 @@ button.tagChip {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 20px;
-  background: oklch(100% 0 0);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
   transition: border-radius 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -2115,7 +2115,7 @@ button.tagChip {
 .fzLocNote {
   font-size: 12.5px;
   font-weight: 600;
-  color: oklch(42% 0.035 300);
+  color: var(--c-text-2);
   margin: -2px 0 10px;
 }
 .fzLocField {
@@ -2125,9 +2125,9 @@ button.tagChip {
   height: 46px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
-  color: oklch(48% 0.16 30);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
+  color: var(--p-danger-48-16-30);
 }
 .fzLocInput {
   flex: 1;
@@ -2139,7 +2139,7 @@ button.tagChip {
   font: inherit;
   font-size: 15px;
   font-weight: 600;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .fzDock[data-open] .fzBar {
   border-top-left-radius: 0;
@@ -2150,10 +2150,10 @@ button.tagChip {
   min-height: 52px;
   padding: 7px 6px;
   border: none;
-  border-left: 2px solid oklch(22% 0.04 300);
+  border-left: var(--border-w) solid var(--c-border);
   background: transparent;
   font: inherit;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2166,10 +2166,10 @@ button.tagChip {
   border-left: none;
 }
 .fzTab[data-on] {
-  background: oklch(92% 0.17 100);
+  background: var(--p-pink-tint-92-17-100);
 }
 .fzTab:focus-visible {
-  outline: 3px solid var(--accent, oklch(62% 0.24 350));
+  outline: 3px solid var(--accent, var(--p-pink-62-24-350));
   outline-offset: -5px;
 }
 .fzTabLabel {
@@ -2180,7 +2180,7 @@ button.tagChip {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: oklch(42% 0.035 300);
+  color: var(--c-text-2);
 }
 .fzCaret {
   font-size: 10px;
@@ -2212,10 +2212,10 @@ button.tagChip {
   right: 0;
   bottom: calc(100% - 2px);
   padding: 12px 14px 14px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   border-bottom: none;
   border-radius: 20px 20px 0 0;
-  background: oklch(100% 0 0);
+  background: var(--p-card-100-0-0);
   box-shadow: 4px 0 0 oklch(22% 0.04 300);
   clip-path: inset(100% -10px 0 -10px);
   opacity: 0;
@@ -2253,15 +2253,15 @@ button.tagChip {
   font-family: Outfit, Inter, sans-serif;
   font-size: 16px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .fzDone {
   height: 30px;
   padding: 0 14px;
   border: none;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
@@ -2288,29 +2288,29 @@ button.tagChip {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 2px solid oklch(88% 0.02 95);
+  border: var(--border-w) solid var(--p-border-88-02-95);
   cursor: pointer;
 }
 .fzColour[aria-pressed="true"] {
-  border: 3px solid oklch(22% 0.04 300);
+  border: 3px solid var(--c-border);
 }
 .fzEmoji {
   flex-shrink: 0;
   width: 42px;
   height: 40px;
   border-radius: 11px;
-  border: 2px solid oklch(91% 0.025 95);
-  background: oklch(99% 0.012 95);
+  border: var(--border-w) solid var(--p-divider-91-025-95);
+  background: var(--p-card-99-012-95);
   font-size: 20px;
   cursor: pointer;
 }
 .fzEmoji[aria-pressed="true"] {
-  border-color: oklch(22% 0.04 300);
+  border-color: var(--c-border);
 }
 .fzOptional {
   font-size: 12.5px;
   font-weight: 600;
-  color: oklch(42% 0.035 300);
+  color: var(--c-text-2);
 }
 /* Category: text-only pills in two sideways rows; a picked one fills with its Explore colour (Q4 = B). */
 .fzCats {
@@ -2327,10 +2327,10 @@ button.tagChip {
   white-space: nowrap;
   font-size: 12.5px;
   font-weight: 800;
-  background: oklch(99% 0.012 95);
+  background: var(--p-card-99-012-95);
 }
 .fzCats .catChip[data-on] {
-  border-color: oklch(22% 0.04 300);
+  border-color: var(--c-border);
 }
 .fzCats .catChip[data-dim] {
   opacity: 0.45;
@@ -2341,7 +2341,7 @@ button.tagChip {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: oklch(22% 0.04 300 / 0.14);
+  background: var(--p-soft-22-04-300-a14);
   opacity: 0;
   pointer-events: none;
   transition: opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -2372,9 +2372,9 @@ button.tagChip {
   align-items: center;
   justify-content: center;
   border-radius: 14px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   background: oklch(94% 0.04 15);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-3);
   font-size: 26px;
 }
 
@@ -2392,9 +2392,9 @@ button.tagChip {
   min-width: 170px;
   padding: 5px;
   border-radius: 16px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
 }
 .listItem {
   width: 100%;
@@ -2406,11 +2406,11 @@ button.tagChip {
   border-radius: 11px;
   font-size: 14px;
   font-weight: 700;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   text-align: left;
 }
 .listItem[aria-checked="true"] {
-  background: oklch(95.5% 0.05 350);
+  background: var(--p-pink-tint-95_5-05-350);
 }
 
 /* ── Reorder mode (Dec 10 handoff § 4): every pick and heading a row in a box, ↑ ↓ on the right ── */
@@ -2419,19 +2419,19 @@ button.tagChip {
   align-items: center;
   margin: 0 -12px 8px;
   padding: 10px 10px 10px 12px;
-  border: 1.5px solid oklch(88% 0.025 95);
+  border: 1.5px solid var(--p-border-88-025-95);
   border-radius: 14px;
-  background: oklch(100% 0 0);
+  background: var(--p-card-100-0-0);
   cursor: default;
 }
 .buildBody[data-reorder] .lineDivided {
-  border-bottom: 1.5px solid oklch(88% 0.025 95);
+  border-bottom: 1.5px solid var(--p-border-88-025-95);
 }
 .buildBody[data-reorder] .secArrows {
   margin-left: auto;
 }
 .buildBody[data-reorder] .secArrow {
-  border-color: oklch(30% 0.035 300);
+  border-color: var(--p-border-30-035-300);
 }
 .buildBody[data-reorder] .sectionInput {
   cursor: default;
@@ -2447,18 +2447,18 @@ button.tagChip {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
-  color: oklch(38% 0.035 300);
+  color: var(--p-text-2-38-035-300);
 }
 .reorderHist {
   flex-shrink: 0;
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 2px solid oklch(55% 0.22 350);
+  border: var(--border-w) solid var(--c-pink);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 .reorderHist[aria-disabled] {
   opacity: 0.4;
@@ -2469,8 +2469,8 @@ button.tagChip {
   height: 44px;
   padding: 0 22px;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
-  color: oklch(98% 0.02 95);
+  background: var(--c-solid);
+  color: var(--p-on-solid-98-02-95);
   font-size: 14px;
   font-weight: 800;
 }
@@ -2488,7 +2488,7 @@ button.tagChip {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: oklch(48% 0.16 30);
+  color: var(--p-danger-48-16-30);
 }
 .pickTrash:hover {
   background: oklch(96% 0.03 30);
@@ -2502,9 +2502,9 @@ button.tagChip {
   margin: 0 -12px;
   padding: 6px 12px 8px;
   border-radius: 16px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
 }
 .sectionBox[data-open] .sectionRule {
   margin-right: 38px;
@@ -2536,7 +2536,7 @@ button.tagChip {
   height: 32px;
   padding: 0 4px;
   border-radius: 999px;
-  border: 1.5px solid oklch(86% 0.025 95);
+  border: 1.5px solid var(--p-border-86-025-95);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2544,7 +2544,7 @@ button.tagChip {
   min-width: 0;
 }
 .pm .tagsPanel .tagCell[data-on] {
-  border-color: oklch(22% 0.04 300);
+  border-color: var(--c-border);
 }
 .tagCellEmoji {
   flex-shrink: 0;
@@ -2587,7 +2587,7 @@ button.tagChip {
   font-size: 11.5px;
 }
 .pm .tagsPanel .tagPrice[data-on] {
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
 }
 /* The narrowest phones: a little smaller, so every name still fits in two lines. */
 @media (max-width: 359px) {
@@ -2625,12 +2625,12 @@ button.tagChip {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: oklch(82% 0.02 300);
+  background: var(--p-icon-82-02-300);
   transition: width 200ms, background 200ms;
 }
 .tagDot[data-on]::before {
   width: 16px;
-  background: oklch(22% 0.04 300);
+  background: var(--c-solid);
 }
 
 /* @mention suggestions (lib/mentions.ts): right after the field, shown below it, or above it when the field is low on
@@ -2646,4 +2646,30 @@ button.tagChip {
 }
 .mentionAnchor[data-place="above"] > [role="listbox"] {
   bottom: calc(var(--field-h) + 6px);
+}
+
+/* ── Plain look only (owner, Dec 14). Party never matches these selectors. ── */
+/* The trash: pink in white, white in black. The copy button: pink in white. */
+:global(:root[data-look="plain"]) .pickTrash {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"][data-scheme="dark"]) .pickTrash {
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .pickTrash:hover {
+  background: var(--c-soft);
+}
+:global(:root[data-look="plain"][data-scheme="light"]) .dupBtn {
+  color: var(--c-pink);
+}
+/* Tags: one fill for every group (the pack's grey pill), with the look's text colour. In the picker a chosen
+   tag takes the same fill and a text-coloured edge. */
+:global(:root[data-look="plain"]) .tagChip[data-group],
+:global(:root[data-look="plain"]) .pm .tagChip[data-group],
+:global(:root[data-look="plain"]) .pm .tagOption[data-on][data-group] {
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .pm .tagOption[data-on] {
+  border-color: var(--c-text);
 }

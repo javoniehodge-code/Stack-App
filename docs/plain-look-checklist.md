@@ -71,6 +71,8 @@ Signed in
 - `09-editor-new` Editor, nothing open · picture 09
 - `08-editor-pick-open` Editor, a pick open · picture 08
 - `editor-date-panel` Editor: date panel
+- `editor-tags-panel` Editor: tag picker with one tag from three groups
+- `editor-tag-chips` Editor: the open pick's tag chips
 - `10-finalize` Finalize · picture 10
 - `settings` Settings (with the look rows once a look was chosen)
 - `settings-account` Account and sign-in
@@ -87,3 +89,13 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   Links are pink in plain (owner, Dec 14).
 - Baseline hardening (Dec 14): one list of expected screens; runner and comparator fail on missing, extra, empty or
   unreadable pictures and on page errors; feed order and Trending ties made stable. Party: 40 of 40 identical again.
+- PR 2 (Dec 14): `Create.module.css` and `DatePanel.module.css` on the role names (`web/scripts/plain-look-colours.mjs`):
+  76 party shades and 3 shadow names in `globals.css`; 2px borders on `--border-w`. Left as written: tag and status
+  colours, warning and danger tints, one side shadow, a data-URL icon. Text on a kept pastel fill (tag chips) uses
+  `--c-on-stack` (dark ink in every look); the script now does this and flags kept fills with no text colour of their
+  own. Party: 42 of 42 identical (tag screens added); every value expands back to the original text, apart from the
+  six tag chip colours added by hand, each equal to the colour they inherited.
+- PR 2 owner tweaks (Dec 14, plain only, under `:root[data-look="plain"]` selectors): trash pink in white and white
+  in black, copy pink in white; tags one grey fill (`--c-soft`, as in the pack) in every group; the time field takes
+  the card fill and a light clock in black. New screen `editor-date-time` (a day and 8:30 to 10:45 PM picked).
+  Party: 43 of 43 identical.
