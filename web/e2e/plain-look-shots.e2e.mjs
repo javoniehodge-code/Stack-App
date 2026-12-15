@@ -1303,6 +1303,22 @@ if (process.env.LOOK === "plain") {
     await page.getByRole("dialog").getByRole("button", { name: /Save Stack|Unsave Stack/ }).click();
     await page.waitForTimeout(600);
   });
+  // Links are blue in the plain look (Javonie, Dec 15: pink clashed with the dates), not the pink.
+  await step("blue-links", async () => {
+    await go(page, BARS_URL);
+    const c = await page.evaluate(() => {
+      const probe = (v) => {
+        const d = document.createElement("i");
+        d.style.color = v;
+        document.body.append(d);
+        const out = getComputedStyle(d).color;
+        d.remove();
+        return out;
+      };
+      return { link: probe("var(--link)"), blue: probe("var(--c-link)"), pink: probe("var(--c-pink)") };
+    });
+    if (c.link !== c.blue || c.link === c.pink) barProblems.push(`sweep links: --link is ${c.link}, want the blue ${c.blue}`);
+  });
   await step("not-found", async () => {
     await page.goto(look(`/nobody-here-${Date.now()}`));
     await page.waitForTimeout(800);
