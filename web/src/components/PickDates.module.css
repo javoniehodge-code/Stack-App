@@ -121,14 +121,17 @@ button.stamp:active {
 }
 :global(:root[data-look="plain"]) .stamp {
   width: 40px;
-  border-radius: 10px;
+  border-radius: 11px;
 }
 :global(:root[data-look="plain"]) .stampMonth {
   line-height: 12.5px;
 }
+:global(:root[data-look="plain"]) .stampMonth {
+  letter-spacing: 0.08em;
+}
 :global(:root[data-look="plain"]) .stampDay {
   font-family: Inter, sans-serif;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 27px;
 }
 .rangeDays {

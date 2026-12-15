@@ -318,6 +318,6 @@
 
 /* Plain look (pack 04): ⋯ in bigger, bolder dots. */
 :global(:root[data-look="plain"]) .more svg {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
 }

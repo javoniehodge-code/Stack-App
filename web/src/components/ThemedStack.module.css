@@ -870,3 +870,117 @@
   background: var(--c-pink-tint);
   box-shadow: inset 0 0 0 1.5px var(--c-pink);
 }
+
+/* ── Plain look, the Stack page at the plan's sizes (docs/plain-look-plan.md › Sizes, owner Dec 15; CSS px on a 420px
+   phone). Later in the file than the rules above, so these win. ── */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTop {
+  margin-bottom: 22px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plTile {
+  border-radius: 18px;
+  font-size: 28px;
+  margin-bottom: 14px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plKicker {
+  font-size: 11px;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTitle {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmDesc {
+  font-size: 14px;
+  line-height: 1.45;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plAvatar {
+  font-size: 10.5px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plName {
+  font-size: 13.5px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plAgo {
+  font-size: 13px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plFollow svg {
+  width: 18px;
+  height: 18px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChip {
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+/* Sections: 16px above each heading, 8px below; the picks' box 16px from the screen's sides (the text sits at 20). */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSection + .plSection {
+  margin-top: 16px;
+}
+/* The first heading: 16px under the chips (the 22px spacer before the sections, less 6). */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSection:first-of-type {
+  margin-top: -6px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecHead {
+  margin: 0 0 8px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecLabel {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecInfo {
+  font-size: 12.5px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecCard {
+  margin: 0 -4px;
+  border-width: 1px;
+  border-radius: 22px;
+  padding: 0 14px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmLine {
+  padding: 14px 0;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmHead {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmSub {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTags {
+  margin-top: 7px;
+  gap: 4px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTag {
+  height: auto;
+  padding: 4px 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* A saved pick: the filled bookmark alone, bigger, no circle. */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-on] {
+  background: transparent;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-on] svg {
+  width: 22px;
+  height: 22px;
+}
+/* Action bar 62 tall, 20px above the bottom edge; Save all 46 tall with 18px sides; counts 12.5. */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmDock {
+  padding-bottom: calc(20px + var(--safe-bottom, 0px));
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmDock .pmBar {
+  height: 62px;
+  padding: 0 8px 0 14px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSaveAll {
+  padding: 0 18px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBar button:not([aria-label="Share"], .plSaveAll) {
+  font-size: 12.5px;
+  font-weight: 600;
+}
