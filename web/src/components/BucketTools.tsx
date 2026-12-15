@@ -1,0 +1,326 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import s from "./BucketTools.module.css";
+
+/**
+ * The open bucket's tools for its owner (bucket tools pack § 3–6, pictures 01, 03, 04, 05), in both looks: the bottom
+ * bar in its three modes, Select's top row, the line Add types into, and Reorder's drag.
+ */
+
+export type BarMode = "normal" | "select" | "reorder";
+
+/** The floating bar: Reorder · Select · ＋ Add; in Select, Delete N · Move to… · Mark done; in Reorder, Done. */
+export function BucketBar({
+  mode,
+  count,
+  allDone,
+  onReorder,
+  onSelect,
+  onAdd,
+  onDelete,
+  onMove,
+  onDone,
+  onFinish,
+}: {
+  mode: BarMode;
+  /** How many are selected (Select). */
+  count: number;
+  /** Everything selected is done: Mark done reads Not done. */
+  allDone: boolean;
+  onReorder: () => void;
+  onSelect: () => void;
+  onAdd: () => void;
+  onDelete: () => void;
+  onMove: () => void;
+  onDone: () => void;
+  onFinish: () => void;
+}) {
+  return (
+    <div className={s.dock} data-bucket-bar={mode}>
+      <div className={s.bar}>
+        {mode === "normal" && (
+          <>
+            <button type="button" className={s.btn} onClick={onReorder}>
+              <ReorderIcon /> Reorder
+            </button>
+            <button type="button" className={s.btn} onClick={onSelect}>
+              <SelectIcon /> Select
+            </button>
+            <button type="button" className={`${s.btn} ${s.solid}`} onClick={onAdd}>
+              <PlusIcon /> Add
+            </button>
+          </>
+        )}
+        {mode === "select" && (
+          <>
+            <button type="button" className={`${s.btn} ${s.danger}`} disabled={!count} onClick={onDelete}>
+              <TrashIcon /> {count ? `Delete ${count}` : "Delete"}
+            </button>
+            <button type="button" className={s.btn} disabled={!count} onClick={onMove}>
+              <MoveIcon /> Move to…
+            </button>
+            <button type="button" className={`${s.btn} ${s.solid}`} disabled={!count} onClick={onDone}>
+              <CheckIcon /> {allDone && count ? "Not done" : "Mark done"}
+            </button>
+          </>
+        )}
+        {mode === "reorder" && (
+          <button type="button" className={`${s.btn} ${s.solid} ${s.wide}`} onClick={onFinish}>
+            Done
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Select's top row, in place of Back and ⋯: Cancel · N selected · Select all. */
+export function SelectTop({ count, all, onCancel, onAll }: { count: number; all: boolean; onCancel: () => void; onAll: () => void }) {
+  return (
+    <div className={s.selectTop}>
+      <button type="button" className={s.cancel} onClick={onCancel}>
+        Cancel
+      </button>
+      <span className={s.selected} role="status">
+        {count} selected
+      </span>
+      <button type="button" className={s.all} onClick={onAll}>
+        {all ? "Select none" : "Select all"}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * A new line at the top of To do (or under the one just added), with the keyboard up. Return adds it and opens the next
+ * line; Return on an empty line, or tapping away, closes it (an empty line is never saved; a typed one is).
+ */
+export function AddLine({ onAdd, onClose }: { onAdd: (heading: string) => Promise<boolean>; onClose: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const closing = useRef(false);
+  useEffect(() => {
+    input.current?.focus({ preventScroll: false });
+  }, []);
+
+  async function commit(next: boolean) {
+    const h = text.trim();
+    if (!h) {
+      closing.current = true;
+      return onClose();
+    }
+    setBusy(true);
+    const ok = await onAdd(h);
+    setBusy(false);
+    if (!ok) return;
+    setText("");
+    if (!next) {
+      closing.current = true;
+      onClose();
+    }
+  }
+
+  return (
+    <li className={s.addRow} data-bucket-add="">
+      <div className={s.addLine}>
+        <span className={s.addCheck} aria-hidden />
+        <input
+          ref={input}
+          className={s.addInput}
+          value={text}
+          maxLength={200}
+          placeholder="New item"
+          aria-label="New item"
+          enterKeyHint="next"
+          disabled={busy}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void commit(true);
+            }
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              closing.current = true;
+              onClose();
+            }
+          }}
+          onBlur={() => {
+            // Tapping away: keep what was typed, then close. (A Return that's adding keeps focus, so no blur then.)
+            if (closing.current || busy) return;
+            void commit(false);
+          }}
+        />
+      </div>
+      <span className={s.addHint}>Return adds it and opens the next line</span>
+    </li>
+  );
+}
+
+export type Drag = {
+  id: string;
+  from: number;
+  to: number;
+  shift: number;
+  height: number;
+};
+
+/**
+ * Reorder's drag (§ 6): press anywhere on a To do row and drag; the row lifts and follows the finger, a dashed gap
+ * shows where it lands, and letting go calls `onDrop(from, to)`. `list` is the To do list; `ids` its items in order.
+ */
+export function useReorder(on: boolean, ids: string[], list: React.RefObject<HTMLUListElement | null>, onDrop: (from: number, to: number) => void) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const state = useRef<{
+    id: string;
+    from: number;
+    startY: number;
+    tops: number[];
+    heights: number[];
+  } | null>(null);
+  const idsRef = useRef(ids);
+  const dropRef = useRef(onDrop);
+  useEffect(() => {
+    idsRef.current = ids;
+    dropRef.current = onDrop;
+  });
+
+  useEffect(() => {
+    if (!on) return;
+    const ul = list.current;
+    if (!ul) return;
+    const rowsNow = () => Array.from(ul.querySelectorAll<HTMLElement>(":scope > li[data-bucket-item]"));
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      const li = (e.target as Element).closest<HTMLElement>("li[data-bucket-item]");
+      if (!li || li.parentElement !== ul) return;
+      const id = li.dataset.bucketItem!;
+      const from = idsRef.current.indexOf(id);
+      if (from < 0) return;
+      const rects = rowsNow().map((r) => r.getBoundingClientRect());
+      state.current = {
+        id,
+        from,
+        startY: e.clientY,
+        tops: rects.map((r) => r.top),
+        heights: rects.map((r) => r.height),
+      };
+      li.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+      setDrag({
+        id,
+        from,
+        to: from,
+        shift: 0,
+        height: rects[from]?.height ?? 0,
+      });
+    };
+    const move = (e: PointerEvent) => {
+      const st = state.current;
+      if (!st) return;
+      e.preventDefault();
+      const dy = e.clientY - st.startY;
+      const center = st.tops[st.from] + dy + st.heights[st.from] / 2;
+      let to = 0;
+      st.tops.forEach((top, j) => {
+        if (j !== st.from && top + st.heights[j] / 2 < center) to++;
+      });
+      // Where the lifted row's slot is once the others make room, so the row stays under the finger.
+      const order = st.tops.map((_, j) => j).filter((j) => j !== st.from);
+      order.splice(to, 0, st.from);
+      let slot = st.tops[0];
+      for (const j of order) {
+        if (j === st.from) break;
+        slot += st.heights[j];
+      }
+      setDrag({
+        id: st.id,
+        from: st.from,
+        to,
+        shift: st.tops[st.from] + dy - slot,
+        height: st.heights[st.from],
+      });
+    };
+    const up = () => {
+      const st = state.current;
+      if (!st) return;
+      state.current = null;
+      setDrag((d) => {
+        if (d && d.to !== d.from) queueMicrotask(() => dropRef.current(d.from, d.to));
+        return null;
+      });
+    };
+    ul.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      ul.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      state.current = null;
+    };
+  }, [on, list]);
+
+  return on ? drag : null;
+}
+
+/** The six dots on a row in Reorder. */
+export function Grip() {
+  return (
+    <span className={s.grip} aria-hidden>
+      <svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor">
+        {[3, 10, 17].flatMap((y) => [3, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.1" />))}
+      </svg>
+    </span>
+  );
+}
+
+function ReorderIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M8 20V4M4 8l4-4 4 4" />
+      <path d="M16 4v16M12 16l4 4 4-4" />
+    </svg>
+  );
+}
+function SelectIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.8 2.8L16.5 9.5" />
+    </svg>
+  );
+}
+function PlusIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+function TrashIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />
+    </svg>
+  );
+}
+function MoveIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6 8h12M14 4l4 4-4 4" />
+      <path d="M18 16H6M10 12l-4 4 4 4" />
+    </svg>
+  );
+}
+function CheckIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}

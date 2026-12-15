@@ -8,6 +8,8 @@ import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
 import BucketItemSheet from "@/components/BucketItemSheet";
 import BucketSheet, { type SheetBucket } from "@/components/BucketSheet";
+import { AddLine, type BarMode, BucketBar, Grip, SelectTop, useReorder } from "@/components/BucketTools";
+import bt from "@/components/BucketTools.module.css";
 import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
 import b from "@/components/Buckets.module.css";
@@ -47,7 +49,11 @@ function Bucket({ page }: { page: BucketPage }) {
   const router = useRouter();
   const editBtn = useRef<HTMLButtonElement>(null);
   // The address with the site's own host, once in the browser.
-  const host = useSyncExternalStore(noop, () => window.location.host, () => "");
+  const host = useSyncExternalStore(
+    noop,
+    () => window.location.host,
+    () => "",
+  );
   // Only one change per item at a time.
   const busy = useRef(new Set<string>());
 
@@ -77,7 +83,12 @@ function Bucket({ page }: { page: BucketPage }) {
       .in("id", idsKey.split(","))
       .then(({ data }) => {
         if (!live || !data) return;
-        type Row = { id: string; title: string; theme_color: string | null; theme_emoji: string | null };
+        type Row = {
+          id: string;
+          title: string;
+          theme_color: string | null;
+          theme_emoji: string | null;
+        };
         setStackThemes(Object.fromEntries((data as Row[]).map((r) => [r.id, stackTheme(r)])));
       });
     return () => {
@@ -107,7 +118,10 @@ function Bucket({ page }: { page: BucketPage }) {
     busy.current.add(item.id);
     const before = item.done_at;
     setItems((xs) => sortItems(xs.map((x) => (x.id === item.id ? { ...x, done_at: on ? new Date().toISOString() : null } : x))));
-    const { data, error } = await createClient().rpc("set_bucket_item_done", { p_item: item.id, p_done: on });
+    const { data, error } = await createClient().rpc("set_bucket_item_done", {
+      p_item: item.id,
+      p_done: on,
+    });
     busy.current.delete(item.id);
     if (error) {
       setItems((xs) => sortItems(xs.map((x) => (x.id === item.id ? { ...x, done_at: before } : x))));
@@ -118,7 +132,10 @@ function Bucket({ page }: { page: BucketPage }) {
   }
 
   // The delete waiting out its Undo. A new delete, the end of the toast, or leaving the screen removes it for good.
-  const pending = useRef<{ ids: string[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const pending = useRef<{
+    ids: string[];
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
   const flush = useCallback(() => {
     const p = pending.current;
     if (!p) return;
@@ -170,25 +187,136 @@ function Bucket({ page }: { page: BucketPage }) {
   }
 
   async function saveItem(item: BucketItem, heading: string, note: string) {
-    const { error } = await createClient().rpc("update_bucket_item", { p_item: item.id, p_heading: heading, p_note: note });
+    const { error } = await createClient().rpc("update_bucket_item", {
+      p_item: item.id,
+      p_heading: heading,
+      p_note: note,
+    });
     if (error) return "Couldn't save that. Try again.";
     setItems((xs) => xs.map((x) => (x.id === item.id ? { ...x, heading, note: note || null } : x)));
     return null;
   }
 
-  // The item sheet, or Move's bucket sheet, for one item.
-  const [sheetFor, setSheetFor] = useState<{ kind: "item" | "move"; id: string } | null>(null);
-  const sheetItem = sheetFor ? items.find((x) => x.id === sheetFor.id) : undefined;
+  // The item sheet for one item, or Move's bucket sheet for one or more (Select).
+  const [sheetFor, setSheetFor] = useState<{ kind: "item"; id: string } | { kind: "move"; ids: string[] } | null>(null);
+  const sheetItem = sheetFor?.kind === "item" ? items.find((x) => x.id === sheetFor.id) : undefined;
+  const moving = sheetFor?.kind === "move" ? items.filter((x) => sheetFor.ids.includes(x.id)) : [];
   const [moveTo, setMoveTo] = useState<SheetBucket[] | null>(null);
-  async function openMove(item: BucketItem) {
+  async function openMove(ids: string[]) {
     const tiles = await fetchBucketTiles(createClient(), owner.id).catch(() => []);
     setMoveTo(
       tiles
         .filter((x) => x.id && x.id !== bucket.id)
-        .map((x) => ({ id: x.id!, name: x.name, emoji: x.emoji, color: tileColor(x), left: x.left_count, done: x.done_count })),
+        .map((x) => ({
+          id: x.id!,
+          name: x.name,
+          emoji: x.emoji,
+          color: tileColor(x),
+          left: x.left_count,
+          done: x.done_count,
+        })),
     );
-    setSheetFor({ kind: "move", id: item.id });
+    setSheetFor({ kind: "move", ids });
   }
+
+  // The bar's modes (§ 3): normal, Select (§ 5) and Reorder (§ 6); and Add's line (§ 4), which hides the bar.
+  const [mode, setMode] = useState<BarMode>("normal");
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const [adding, setAdding] = useState<{
+    after: string | null;
+    key: number;
+  } | null>(null);
+  const todoList = useRef<HTMLUListElement>(null);
+  const visible = [...todo, ...(doneHidden ? [] : done)];
+  const picked = shown.filter((i) => selected.has(i.id));
+  const allPicked = visible.length > 0 && visible.every((i) => selected.has(i.id));
+  const startSelect = () => {
+    setAdding(null);
+    setSelected(new Set());
+    setMode("select");
+  };
+  const endSelect = () => {
+    setSelected(new Set());
+    setMode("normal");
+  };
+  const toggleSelected = (id: string) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  async function markSelected() {
+    const on = !picked.every((i) => i.done_at);
+    endSelect();
+    await Promise.all(picked.filter((i) => !!i.done_at !== on).map((i) => setDone(i, on)));
+  }
+
+  // Reorder: the whole list goes to set_bucket_order (done items too), so a delete still waiting on Undo goes first.
+  const todoIds = todo.map((i) => i.id);
+  async function reorder(from: number, to: number) {
+    const before = items;
+    const next = [...todo];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    const order = [...next, ...done].map((i) => i.id);
+    const place = new Map(order.map((id, k) => [id, k + 1]));
+    setItems((xs) => sortItems(xs.map((x) => (place.has(x.id) ? { ...x, position: place.get(x.id)! } : x))));
+    const { error } = await createClient().rpc("set_bucket_order", {
+      p_bucket: bucket.id,
+      p_items: order,
+    });
+    if (error) {
+      setItems(before);
+      toast("Couldn't save the order. Try again.");
+    }
+  }
+  const drag = useReorder(mode === "reorder", todoIds, todoList, (from, to) => void reorder(from, to));
+  // To do in the order shown while dragging.
+  const todoShown = drag
+    ? (() => {
+        const xs = [...todo];
+        const [m] = xs.splice(drag.from, 1);
+        xs.splice(drag.to, 0, m);
+        return xs;
+      })()
+    : todo;
+
+  // Add (§ 4): a typed item at the top of To do, or under the one just added.
+  async function addNote(heading: string) {
+    const after = adding?.after ?? null;
+    const { data, error } = await createClient().rpc("add_bucket_note", {
+      p_bucket: bucket.id,
+      p_heading: heading,
+      p_after: after,
+    });
+    if (error || !data) {
+      toast("Couldn't add it. Try again.");
+      return false;
+    }
+    const id = data as string;
+    setItems((xs) => {
+      const prev = after ? xs.find((x) => x.id === after) : undefined;
+      const pos = prev ? prev.position + 1 : Math.min(1, ...xs.map((x) => x.position)) - 1;
+      const shifted = prev ? xs.map((x) => (x.position >= pos ? { ...x, position: x.position + 1 } : x)) : xs;
+      return sortItems([
+        ...shifted,
+        {
+          id,
+          kind: "note",
+          pick_id: null,
+          done_at: null,
+          position: pos,
+          state: "ok",
+          heading,
+          note: null,
+        },
+      ]);
+    });
+    setAdding((a) => ({ after: id, key: (a?.key ?? 0) + 1 }));
+    return true;
+  }
+  const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={() => setAdding(null)} />;
 
   async function copyLink() {
     try {
@@ -207,10 +335,30 @@ function Bucket({ page }: { page: BucketPage }) {
     const isDone = !!item.done_at;
     const theme = item.stack_id ? stackThemes[item.stack_id] : undefined;
     const tag = sources && !isDone && item.kind !== "note" && item.stack_title;
-    return (
-      <li key={item.id} className={b.row} data-bucket-item={item.id}>
-        {mine ? (
-          <button type="button" className={b.tick} data-done={isDone || undefined} aria-pressed={isDone} aria-label={`Done: ${item.heading}`} onClick={() => setDone(item, !isDone)}>
+    const isSel = selected.has(item.id);
+    const lifted = drag?.id === item.id;
+    const li = (
+      <li
+        key={item.id}
+        className={b.row}
+        data-bucket-item={item.id}
+        data-selected={(mode === "select" && isSel) || undefined}
+        data-lifted={lifted || undefined}
+        style={
+          lifted
+            ? ({
+                "--lift": `${drag.shift}px`,
+                marginBottom: -drag.height,
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
+        {mode === "select" ? (
+          <button type="button" className={b.selCircle} data-on={isSel || undefined} aria-pressed={isSel} aria-label={`Select: ${item.heading}`} onClick={() => toggleSelected(item.id)}>
+            {isSel && <Check />}
+          </button>
+        ) : mine ? (
+          <button type="button" className={b.tick} data-done={isDone || undefined} aria-pressed={isDone} aria-label={`Done: ${item.heading}`} disabled={mode === "reorder"} onClick={() => setDone(item, !isDone)}>
             {isDone && <Check />}
           </button>
         ) : (
@@ -225,6 +373,8 @@ function Bucket({ page }: { page: BucketPage }) {
               className={b.rowOpen}
               aria-haspopup="dialog"
               onClick={(e) => {
+                if (mode === "reorder") return;
+                if (mode === "select") return toggleSelected(item.id);
                 opener.current = e.currentTarget;
                 setSheetFor({ kind: "item", id: item.id });
               }}
@@ -249,60 +399,69 @@ function Bucket({ page }: { page: BucketPage }) {
               ))}
           </span>
         </div>
+        {mode === "reorder" && !isDone && <Grip />}
       </li>
     );
+    // Where the lifted row will land: a dashed gap the row's height.
+    return lifted ? [li, <li key="gap" className={b.dropGap} style={{ height: drag.height }} aria-hidden />] : li;
   };
 
   return (
-    <main className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties}>
+    <main className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined}>
       <header className={b.band} style={{ background: color }}>
         <div className={b.wall} aria-hidden>
           {Array(60).fill(emoji).join("")}
         </div>
         <div className={b.top}>
-          <button type="button" onClick={back} className={`${t.pmEdit} ${b.plBack}`} aria-label="Back">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M14.5 5.5L8 12l6.5 6.5" />
-            </svg>
-            <span className={b.plBackText}>Back</span>
-          </button>
-          {mine && (
-            <span className={b.topRight}>
-              {!bucket.unsorted && (
-                <button
-                  type="button"
-                  className={b.plMore}
-                  aria-label="Edit bucket"
-                  onClick={(e) => {
-                    opener.current = e.currentTarget;
-                    setEditing(true);
-                  }}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                    <circle cx="5" cy="12" r="2" />
-                    <circle cx="12" cy="12" r="2" />
-                    <circle cx="19" cy="12" r="2" />
-                  </svg>
-                </button>
-              )}
-              {!bucket.unsorted && (
-                <button
-                  ref={editBtn}
-                  type="button"
-                  className={b.visPill}
-                  onClick={(e) => {
-                    opener.current = e.currentTarget;
-                    setEditing(true);
-                  }}
-                  aria-label={`${vis.label} · Edit bucket`}
-                >
-                  <span aria-hidden>{vis.icon}</span> {vis.label} <span className={b.visEdit}>· Edit</span>
-                </button>
-              )}
-              <button type="button" className={b.linkBtn} onClick={copyLink} aria-label="Copy link">
-                <LinkIcon />
+          {mode === "select" ? (
+            <SelectTop count={picked.length} all={allPicked} onCancel={endSelect} onAll={() => setSelected(allPicked ? new Set() : new Set(visible.map((i) => i.id)))} />
+          ) : (
+            <>
+              <button type="button" onClick={back} className={`${t.pmEdit} ${b.plBack}`} aria-label="Back">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M14.5 5.5L8 12l6.5 6.5" />
+                </svg>
+                <span className={b.plBackText}>Back</span>
               </button>
-            </span>
+              {mine && (
+                <span className={b.topRight}>
+                  {!bucket.unsorted && (
+                    <button
+                      type="button"
+                      className={b.plMore}
+                      aria-label="Edit bucket"
+                      onClick={(e) => {
+                        opener.current = e.currentTarget;
+                        setEditing(true);
+                      }}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                        <circle cx="5" cy="12" r="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <circle cx="19" cy="12" r="2" />
+                      </svg>
+                    </button>
+                  )}
+                  {!bucket.unsorted && (
+                    <button
+                      ref={editBtn}
+                      type="button"
+                      className={b.visPill}
+                      onClick={(e) => {
+                        opener.current = e.currentTarget;
+                        setEditing(true);
+                      }}
+                      aria-label={`${vis.label} · Edit bucket`}
+                    >
+                      <span aria-hidden>{vis.icon}</span> {vis.label} <span className={b.visEdit}>· Edit</span>
+                    </button>
+                  )}
+                  <button type="button" className={b.linkBtn} onClick={copyLink} aria-label="Copy link">
+                    <LinkIcon />
+                  </button>
+                </span>
+              )}
+            </>
           )}
         </div>
         <div className={b.head}>
@@ -341,13 +500,26 @@ function Bucket({ page }: { page: BucketPage }) {
             </span>
           </div>
         )}
-        {total === 0 && <div className={b.emptyBox}>Nothing in this bucket yet.</div>}
-        {total > 0 && (
+        {total === 0 && !adding && <div className={b.emptyBox}>Nothing in this bucket yet.</div>}
+        {(total > 0 || adding) && (
           <section aria-labelledby="todo-label">
-            <h2 id="todo-label" className={b.section}>
-              To do · {todo.length}
-            </h2>
-            {todo.length > 0 ? <ul className={b.card}>{todo.map(row)}</ul> : <div className={b.allDone}>🎉 Everything here is done.</div>}
+            <div className={bt.sectionHead}>
+              <h2 id="todo-label" className={b.section}>
+                To do · {todo.length}
+              </h2>
+              {mode === "reorder" && todo.length > 1 && <span className={bt.reorderHint}>Drag to reorder</span>}
+            </div>
+            {todo.length > 0 || adding ? (
+              <ul ref={todoList} className={b.card} data-reorder={mode === "reorder" || undefined} data-dragging={drag ? "" : undefined}>
+                {adding?.after === null && addLine}
+                {todoShown.flatMap((i) => {
+                  const r = row(i);
+                  return adding && adding.after === i.id ? [r, addLine].flat() : [r].flat();
+                })}
+              </ul>
+            ) : (
+              <div className={b.allDone}>🎉 Everything here is done.</div>
+            )}
           </section>
         )}
         {done.length > 0 && (
@@ -376,6 +548,27 @@ function Bucket({ page }: { page: BucketPage }) {
           </p>
         )}
       </div>
+      {mine && !adding && (
+        <BucketBar
+          mode={mode}
+          count={picked.length}
+          allDone={picked.length > 0 && picked.every((i) => i.done_at)}
+          onReorder={() => {
+            flush();
+            setMode("reorder");
+          }}
+          onSelect={startSelect}
+          onAdd={() => setAdding({ after: null, key: 0 })}
+          onDelete={() => {
+            const ids = picked.map((i) => i.id);
+            endSelect();
+            remove(ids);
+          }}
+          onMove={() => void openMove(picked.map((i) => i.id))}
+          onDone={() => void markSelected()}
+          onFinish={() => setMode("normal")}
+        />
+      )}
       {sheetFor?.kind === "item" && sheetItem && (
         <BackOverlay name="bucketItem" onClosed={() => setSheetFor(null)} returnTo={opener}>
           {(close) => (
@@ -386,18 +579,18 @@ function Bucket({ page }: { page: BucketPage }) {
               close={close}
               onDone={() => close(() => void setDone(sheetItem, !sheetItem.done_at))}
               onSave={(h, n) => saveItem(sheetItem, h, n)}
-              onMove={() => close(() => void openMove(sheetItem))}
+              onMove={() => close(() => void openMove([sheetItem.id]))}
               onDelete={() => close(() => remove([sheetItem.id]))}
             />
           )}
         </BackOverlay>
       )}
-      {sheetFor?.kind === "move" && sheetItem && moveTo && (
+      {sheetFor?.kind === "move" && moving.length > 0 && moveTo && (
         <BackOverlay name="bucketMove" onClosed={() => setSheetFor(null)} returnTo={opener}>
           {(close) => (
             <BucketSheet
               title="Move to a bucket"
-              subtitle={sheetItem.heading}
+              subtitle={moving.length === 1 ? moving[0].heading : `${moving.length} items`}
               buckets={moveTo}
               lastId={null}
               checked={[]}
@@ -406,12 +599,13 @@ function Bucket({ page }: { page: BucketPage }) {
               close={close}
               onCreated={(bk) => setMoveTo((xs) => [bk, ...(xs ?? [])])}
               onTap={async (bk) => {
-                const { error } = await createClient().rpc("move_bucket_items", { p_items: [sheetItem.id], p_bucket: bk.id });
-                if (error) return "Couldn't move it. Try again.";
-                const id = sheetItem.id;
+                const ids = moving.map((x) => x.id);
+                const { error } = await createClient().rpc("move_bucket_items", { p_items: ids, p_bucket: bk.id });
+                if (error) return ids.length === 1 ? "Couldn't move it. Try again." : "Couldn't move them. Try again.";
                 close(() => {
-                  setItems((xs) => xs.filter((x) => x.id !== id));
-                  toast(`Moved to ${bk.name}`, undefined, { emoji: bk.emoji, color: bk.color });
+                  setItems((xs) => xs.filter((x) => !ids.includes(x.id)));
+                  if (mode === "select") endSelect();
+                  toast(ids.length === 1 ? `Moved to ${bk.name}` : `Moved ${ids.length} to ${bk.name}`, undefined, { emoji: bk.emoji, color: bk.color });
                 });
                 return null;
               }}
