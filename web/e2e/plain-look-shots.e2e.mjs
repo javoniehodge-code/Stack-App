@@ -1760,6 +1760,127 @@ if (process.env.LOOK === "plain") {
     await page.screenshot({ path: `${SHOTS}/extras/bucket-swipe-failed.png` }).catch(() => {});
   }
 }
+// Bucket tools full set (spec "Tests"), in every look, after PR A–C's checks: a delete still waiting on Undo is removed
+// when you leave the screen (Back, or a full page load); one pick in two buckets shows in both, its bookmark is filled,
+// done in one leaves the other, and removing it from one leaves the other; a visitor with the link sees no bar, no ⋯,
+// no swipe, and the item sheet with no actions. Picture: extras/bucket-visitor.png.
+{
+  let at = "start";
+  const fail = (m) => barProblems.push(`bucket full set: ${m}`);
+  try {
+    const MX = bucket("Mexico City trip"), TK = bucket("Tokyo eats");
+    const mxUrl = `/${meHandle}/buckets/${mxSlug}`;
+    const tkUrl = `/${meHandle}/buckets/${sql(`select slug from public.buckets where id = '${TK}'`)}`;
+    const rowId = (id) => page.locator(`[data-bucket-item="${id}"]`);
+    const sheet = page.locator("[data-bucket-item-sheet]");
+    const headOf = (id) => sql(`select copy->>'heading' from public.bucket_items where id = '${id}'`);
+    const deleteFromSheet = async (id) => {
+      await rowId(id).locator("button[aria-haspopup=dialog]").click();
+      await sheet.getByRole("button", { name: "Delete" }).click();
+      await page.getByRole("button", { name: "Undo" }).first().waitFor();
+    };
+    // Two picks in Mexico City trip to delete and leave.
+    const spare = sql(`select string_agg(p::text, ',') from (select p from unnest(array[${pickIds(BARS).map(q).join(",")}]::uuid[]) p where p not in (select pick_id from public.bucket_items where bucket_id = '${MX}' and pick_id is not null) limit 3) x`).split(",").filter(Boolean);
+    if (spare.length < 3) throw new Error(`only ${spare.length} picks left to add`);
+    add(MX, BARS, spare);
+    // Removed within 3 s of leaving (well before the 5 s Undo would have ended on the old page).
+    const gone = async (id) => {
+      for (let k = 0; k < 15; k++) {
+        if (sql(`select count(*) from public.bucket_items where id = '${id}'`) === "0") return true;
+        await page.waitForTimeout(200);
+      }
+      return false;
+    };
+    const idOf = (b, pk) => sql(`select id from public.bucket_items where bucket_id = '${b}' and pick_id = '${pk}'`);
+    // Leaving runs in a context of its own: a route on a context (the photo check's) swallows the request a page
+    // sends as it goes away, which a real browser sends.
+    const lc = await browser.newContext(phone);
+    await lc.addCookies([sessionCookie(me)]);
+    const lp = await lc.newPage();
+    watch(lp, "bucket leave");
+    const deleteOn = async (id) => {
+      await lp.locator(`[data-bucket-item="${id}"]`).locator("button[aria-haspopup=dialog]").click();
+      await lp.locator("[data-bucket-item-sheet]").getByRole("button", { name: "Delete" }).click();
+      await lp.getByRole("button", { name: "Undo" }).first().waitFor();
+    };
+    try {
+      at = "leave by Back";
+      await go(lp, "/profile?tab=buckets");
+      await go(lp, mxUrl);
+      const a = idOf(MX, spare[0]);
+      await deleteOn(a);
+      await lp.getByRole("button", { name: "Back" }).first().click();
+      await lp.waitForURL((u) => !u.pathname.includes(`/buckets/${mxSlug}`));
+      if (!(await gone(a))) fail("a delete waiting on Undo wasn't removed after Back");
+      at = "leave by loading a page";
+      await go(lp, mxUrl);
+      const c = idOf(MX, spare[1]);
+      await deleteOn(c);
+      await go(lp, "/profile");
+      if (!(await gone(c))) fail("a delete waiting on Undo wasn't removed after loading another page");
+    } finally {
+      await lc.close();
+    }
+    at = "one pick in two buckets";
+    const both = spare[2];
+    add(TK, BARS, [both]);
+    const inMx = idOf(MX, both), inTk = idOf(TK, both);
+    const h = headOf(inMx);
+    if (!inMx || !inTk) throw new Error("the pick isn't in both buckets");
+    await go(page, tkUrl);
+    if (!(await rowId(inTk).count())) fail("the pick doesn't show in Tokyo eats");
+    await go(page, mxUrl);
+    if (!(await rowId(inMx).count())) fail("the pick doesn't show in Mexico City trip");
+    await rowId(inMx).getByRole("button", { name: `Done: ${h}` }).click();
+    await page.waitForTimeout(600);
+    if (sql(`select done_at is not null from public.bucket_items where id = '${inMx}'`) !== "t") fail("done didn't save");
+    if (sql(`select done_at is null from public.bucket_items where id = '${inTk}'`) !== "t") fail("done in one bucket marked the other copy done");
+    if (process.env.LOOK === "plain") {
+      await go(page, BARS_URL);
+      const mark = page.getByRole("button", { name: new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: in your bucket list$`) }).filter({ visible: true });
+      if (!(await mark.count())) fail("the pick's bookmark isn't filled");
+      await go(page, mxUrl);
+    }
+    await deleteFromSheet(inMx);
+    await page.waitForTimeout(5600);
+    if (sql(`select count(*) from public.bucket_items where id = '${inMx}'`) !== "0") fail("removing from one bucket didn't remove it there");
+    if (sql(`select count(*) from public.bucket_items where id = '${inTk}'`) !== "1") fail("removing from one bucket removed the other copy");
+    at = "visitor";
+    const vc = await browser.newContext(phone);
+    await vc.addCookies([sessionCookie(renata)]);
+    const vp = await vc.newPage();
+    watch(vp, "bucket visitor");
+    try {
+      await go(vp, mxUrl);
+      const first = vp.locator("[data-bucket-item]").first();
+      await first.waitFor();
+      if (await vp.locator("[data-bucket-bar]").count()) fail("a visitor sees the bar");
+      if (await vp.getByRole("button", { name: /Bucket menu$/ }).count()) fail("a visitor sees the ⋯ menu");
+      if (process.env.LOOK === "plain" && !(await vp.getByRole("button", { name: "Share" }).first().isVisible())) fail("a visitor has no Share");
+      const r = await first.boundingBox();
+      await vp.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+      await vp.mouse.down();
+      for (let k = 1; k <= 8; k++) await vp.mouse.move(r.x + r.width / 2 - 15 * k, r.y + r.height / 2);
+      if (await vp.locator("[data-swipe-back]").count()) fail("a visitor can swipe");
+      await vp.mouse.up();
+      await vp.waitForTimeout(300);
+      if (await vp.locator("[data-bucket-item-sheet]").count()) await vp.keyboard.press("Escape");
+      await vp.waitForTimeout(300);
+      await first.locator("button[aria-haspopup=dialog]").click();
+      const vs = vp.locator("[data-bucket-item-sheet]");
+      await vs.waitFor();
+      for (const n of ["Mark done", "Not done", "Edit", "Move", "Delete"]) if (await vs.getByRole("button", { name: n, exact: true }).count()) fail(`a visitor's item sheet has ${n}`);
+      if (!(await vs.getByText("From", { exact: true }).count())) fail("a visitor's item sheet has no From card");
+      await vp.waitForTimeout(300);
+      await vp.screenshot({ path: `${SHOTS}/extras/bucket-visitor.png` });
+    } finally {
+      await vc.close();
+    }
+  } catch (e) {
+    fail(`${at}: ${e.message.split("\n")[0]}`);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-full-failed.png` }).catch(() => {});
+  }
+}
 // The Stack editor's Order works like a bucket's Reorder (Javonie, Dec 15), in every look: in Order mode a press
 // anywhere on a row lifts it at once (no hold) as a tilted card, the others slide aside and a dashed gap the row's size
 // shows where it lands; letting go moves it. Once with a mouse, once with real touch on an iPhone 15 profile.

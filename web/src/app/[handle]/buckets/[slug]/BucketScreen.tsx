@@ -17,6 +17,7 @@ import b from "@/components/Buckets.module.css";
 import { type BucketItem, type BucketPage, BUCKET_VISIBILITY, bucketPath, fetchBucketTiles, sortItems, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
 import { stackTheme } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import Avatar from "@/components/Avatar";
 import { ShareIcon } from "@/components/icons";
 import { systemShare } from "@/components/Share";
@@ -166,30 +167,52 @@ function Bucket({ page }: { page: BucketPage }) {
     ids: string[];
     timer: ReturnType<typeof setTimeout>;
   } | null>(null);
-  const flush = useCallback(() => {
-    const p = pending.current;
-    if (!p) return;
-    pending.current = null;
-    clearTimeout(p.timer);
+  // The signed-in token, kept ready: a page that's going away can't wait for the client to look it up.
+  const token = useRef<string | null>(null);
+  const readToken = useCallback(() => {
     void createClient()
-      .rpc("remove_bucket_items", { p_items: p.ids })
-      .then(({ error }) => {
-        if (error) {
-          setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id))));
-          toast("Couldn't remove it. Try again.");
-          return;
-        }
-        setItems((xs) => xs.filter((x) => !p.ids.includes(x.id)));
-      });
-  }, [toast]);
+      .auth.getSession()
+      .then(({ data }) => (token.current = data.session?.access_token ?? null));
+  }, []);
+  useEffect(readToken, [readToken]);
+  const flush = useCallback(
+    (leaving?: boolean) => {
+      const p = pending.current;
+      if (!p) return;
+      pending.current = null;
+      clearTimeout(p.timer);
+      // Leaving the page (closed, reloaded, another site): a keepalive request goes out at once and outlives the page.
+      if (leaving === true && token.current) {
+        void fetch(`${SUPABASE_URL}/rest/v1/rpc/remove_bucket_items`, {
+          method: "POST",
+          keepalive: true,
+          headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token.current}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_items: p.ids }),
+        }).catch(() => {});
+        return;
+      }
+      void createClient()
+        .rpc("remove_bucket_items", { p_items: p.ids })
+        .then(({ error }) => {
+          if (error) {
+            setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id))));
+            toast("Couldn't remove it. Try again.");
+            return;
+          }
+          setItems((xs) => xs.filter((x) => !p.ids.includes(x.id)));
+        });
+    },
+    [toast],
+  );
   useEffect(() => {
+    const leave = () => flush(true);
     const hide = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === "hidden") flush(true);
     };
-    window.addEventListener("pagehide", flush);
+    window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", hide);
     return () => {
-      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pagehide", leave);
       document.removeEventListener("visibilitychange", hide);
       flush();
     };
@@ -197,8 +220,9 @@ function Bucket({ page }: { page: BucketPage }) {
 
   function remove(ids: string[]) {
     flush();
+    readToken();
     setHidden((h) => new Set([...h, ...ids]));
-    const mark = { ids, timer: setTimeout(flush, UNDO_MS) };
+    const mark = { ids, timer: setTimeout(() => flush(), UNDO_MS) };
     pending.current = mark;
     toast(
       ids.length === 1 ? "Removed" : `Removed ${ids.length}`,
