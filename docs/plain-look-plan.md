@@ -2,16 +2,16 @@
 
 Dec 14, 2026. Written against `main` at `984bcb8` (PR #163). If `main` has moved, re-run the counts in "Where the app is today" before starting.
 
-This plan changes how Stack looks, from Party Mode (cream page, ink borders, hard shadows) to the plain look (white or near-black page, colour only in small pieces). It is a restyle. It does not change what any button does, what is saved, who can see what, or any route.
+This plan changes how Stack looks, from Party Mode (cream page, ink borders, hard shadows) to the plain look (white or near-black page, colour only in small pieces). It is a restyle. Apart from PR 18c (saving to a bucket), it does not change what any button does, what is saved, who can see what, or any route.
 
-The pictures are in `project/plain-look/white/` and `project/plain-look/black/`, 23 screens each, same numbers in both folders.
+The pictures are in `project/plain-look/white/` and `project/plain-look/black/`, 28 screens each, same numbers in both folders.
 
 ## The look, in six rules
 
 1. **The page is plain.** White `#ffffff` in light, near-black `#0f0d13` in dark. No cream, no tint, no pattern, no background gradient.
 2. **Colour lives only in small pieces:** the 5px strip on top of a card or Stack in that Stack's colour, the emoji tile, avatars, date stamps, links, progress bars, and buttons.
 3. **No gradient on text.** Pink text is solid pink.
-4. **The pink-to-orange gradient appears in three places only:** the ＋ button in the bottom bar, the Publish button, and the strip on a shared profile card.
+4. **The pink-to-orange gradient appears on these only:** the ＋ button in the bottom bar, Publish, Save all, the month strip of a date stamp, the dashed date rail, and the strip on a shared profile card. Everything else pink is solid pink, including the profile photo ring. **Decided Dec 15: date stamps and the date rail stay solid pink** (the gradient is for the ＋ button, Publish, Save all and the shared profile card's strip).
 5. **Shared images have no pattern background.**
 6. **Hairlines, not ink.** Cards and tiles have a 1px border and no drop shadow in light. The 2px ink borders and hard offset shadows of Party Mode go away.
 
@@ -41,6 +41,92 @@ The pictures are in `project/plain-look/white/` and `project/plain-look/black/`,
 Shapes: feed card radius 28; grid tiles and option cards 20–24; emoji tiles 13–18; pills and buttons fully round; sheets 30 on the top corners. Item numbers stay in the mono font.
 
 Stack colours (`THEME_COLORS` and `CATEGORIES` in `web/src/lib/format.ts`) do not change. They are now used only as fills for the strip, emoji tile, avatar and progress bar. Text on top of a Stack-colour fill is always dark ink (`#17131f`), in both looks.
+
+## Sizes
+
+All values are CSS pixels on a 420px-wide phone (the pictures are exported at 2×, so measure a picture and halve it). The pictures start at the top of the app, below the status bar: keep the app's `--safe-top` and `--safe-bottom` on top of every value here. On narrower phones keep the same sizes and let widths flex; do not scale type down.
+
+### Type
+
+One family: Inter (the pictures use it for everything, titles included; see decision 3). Item numbers use the mono font. Negative letter spacing on large text is part of the look; keep it.
+
+| Use | Size | Weight | Line height | Letter spacing |
+|---|---|---|---|---|
+| Stack page title | 26 | 800 | 1.05 | −0.035em |
+| Inbox / page heading ("Inbox") | 30 | 800 | 1.1 | −0.04em |
+| Open bucket title | 30 | 800 | 1.08 | −0.04em |
+| Feed card title | 24 | 800 | 1.12 | −0.03em |
+| Profile name | 24 | 800 | 1.2 | −0.03em |
+| Logo wordmark | 24 (feed), 20 (profile) | 800 | 1 | −0.04em |
+| Section heading on Stack page | 19 | 800 | 1.2 | −0.02em |
+| Sheet title, Explore section heading | 18 | 800 | 1.2 | −0.02em |
+| Profile stat number | 18 | 800 | 1.1 | 0 |
+| Pick name | 14.5 (feed), 15 (Stack page) | 650 | 1.3 | 0 |
+| Grid tile title | 14–15 | 700 | 1.2 | −0.02em |
+| Body: description, bio | 13.5–14 | 400 | 1.45 | 0 |
+| Creator name on card | 13.5 | 700 | 1.2 | 0 |
+| Buttons (Follow, Connect, Edit profile) | 13.5 | 700 | 1 | 0 |
+| Pills: feed tabs, jump chips | 13 / 12.5 | 700 | 1 | 0 |
+| Pick note, secondary line | 12.5 | 400–500 | 1.35 | 0 |
+| Link in a pick | 12.5 | 700 | 1.3 | 0, underline offset 3 |
+| Date / time line on a pick | 12 | 800 | 1.3 | 0 |
+| Counts in the card's bottom row | 12.5 | 600 | 1 | 0 |
+| Tag pill | 11 | 700 | 1 | 0 |
+| Item number (mono) | 11 | 800 | 1.3 | 0 |
+| Kicker ("FOOD & DRINK · 7 PICKS"), section labels ("TODAY", "ONLY YOU SEE THIS") | 10.5–11 | 800 | 1.2 | +0.08em, uppercase |
+| Badge ("📌 Pinned", "DRAFT") | 10 | 800 | 1 | +0.06em for DRAFT |
+| Date stamp: month / day | 8.5 / 16 | 800 | 1 | +0.08em on month |
+
+### Spacing
+
+- Page side margin: **20–22px** for text and lists; **16px** for cards, grouped boxes and sheets' option cards (they sit slightly wider than the text).
+- Feed top bar: 26px above, 14px below. Space between feed cards: 16px.
+- Inside a feed card: 18px left and right; creator row starts 14px from the top (below the 5px strip); 14px between creator row and title; 4px between title and description; picks list starts 8px below; card bottom row has 10px above and 14px below.
+- A pick row: 11px top and bottom on the feed, 14px on the Stack page; 12px gap between number and text.
+- Stack page: 20px side padding in the header; 22px under the top buttons; 14px under the emoji tile; 16px above each section heading, 8px below it.
+- Grid: 2 columns, 10–12px gap, 20px side margin.
+- Sheet: 10px above the handle, 12px below it; rows 11–13px top and bottom; 26px bottom padding before the safe area.
+- Bottom bar sits 22px above the bottom edge; the Stack page action bar 20px. Leave `--tabbar-space` under every scroll area so the last item clears it.
+
+### Components
+
+| Piece | Size | Corners | Notes |
+|---|---|---|---|
+| Feed card | full width − 32 | 28 | 1px border, colour strip 5px on top |
+| Grouped box (picks on Stack page) | full width − 32 | 22 | rows inside have 14px side margin and a divider between, none after the last |
+| Grid tile (profile, buckets, drafts) | half width | 20–22 | 5px strip; 12–14px padding; emoji tile 40–44 |
+| Emoji tile | 56 on Stack page and open bucket, 40–46 in tiles and rows, 42 in the bucket sheet | 13–18 (about a third of its size) | emoji at half the tile size |
+| Avatar | 32 on cards, 38 in inbox, 34 in comments, 26 for replies and in stacked pairs, 84 on profile | round | initials 10.5 at 32 |
+| Profile photo ring | 84 | round | 3px solid pink ring around the photo |
+| Round icon button (back, share, ⋯) | 38 | round | icon 18 |
+| Follow ＋ / ✓ and remix button | 32 (feed and Stack page) | round | ＋ glyph 18; remix icon 16 |
+| Bookmark button on a pick | 34 | round | icon 15–18; filled bookmark (saved) 22 with no circle |
+| Bottom bar | 60 tall | round | icons 22, 22px apart; ＋ 44 round |
+| Stack page action bar | 62 tall | round | Save all button 46 tall, 18px side padding |
+| Primary buttons (Follow, Connect, Edit profile) | 42 tall | round | two side by side, 8px gap |
+| Large buttons (Finalize, Publish, Done, Add item) | 50–54 tall | round | |
+| Segmented switch (For you / Following, Stacks / Reposts) | 4px inner padding; each pill 8px × 14–16px | round | selected pill = solid fill |
+| Jump chips | 32 tall, 13px side padding | round | 8px apart |
+| Tag pill | 4px × 9px padding | round | 7px above, 4px right |
+| Stat box (Stacks / Followers / Following) | 11px vertical padding | 20 | dividers between |
+| Private row ("Only you see this") | 10px padding, dashed border | 20 | four tiles, 6px gap, tile corners 14 |
+| Bottom sheet | full width | 30 on top only | handle 40 × 4.5, 40% muted |
+| Option card in a sheet (Repost / Remix) | full width − 32, 14px padding | 20 | icon tile 46, corners 15 |
+| Toast / pill above the bar | 44–46 tall | round | sits 94–96px above the bottom edge; emoji circle 32 |
+| Progress bar | 4–5 tall (7 on open bucket) | round | |
+| Date stamp | 40 wide | 11 | month strip on top, day below |
+| Date rail | 2 wide, dashed 4/4 | — | centred in a 40px column |
+| Card bottom row counts | 7px × 10px padding each, 8px apart | round | icon 15; zero hides the number |
+| Switch (toggle) | 46 × 28, knob 22 | round | on = pink |
+| Editor toolbar | each tool 50 tall | 13 | label 9px / 700 under a 16px icon |
+
+### Icons
+
+Line icons, 24px grid, **2px stroke**, round caps and joins, no fill unless the state is "on". Sizes: 22 in the bottom bar, 18 in round buttons, 15–16 inline with text. The four bar icons and the remix icon are the ones from the remix handoff (#162, #163); reuse them, do not redraw.
+
+### How to check
+
+For each screen, put the build and the picture side by side at the same width (420px, or halve the picture) and compare: title size, side margins, card corners, row heights. If something is within 1–2px, leave it; if a whole block is off, fix the spacing value, not the picture.
 
 ## Where the app is today
 
@@ -111,6 +197,7 @@ One PR per line. Each PR gets only its own pictures. "Restyle" means colours, bo
 | 17 | 12 edit profile | Restyle | `EditProfileSheet`, `EditLinksSheet`, `PhotoPicker` | Fields as underlined rows; pink underline on the active one. |
 | 18 | 18 comments, 19 repost sheet, 20, 21 remix | Restyle | `Sheet`, `CommentBody`, `CommentDelete`, `Repost`, `RemixMark` | Behaviour from #163 unchanged. |
 | 18b | 22 another user's profile | Restyle | `u/[handle]/UserScreen`, `VisitorMenu` | Same as the owner profile without the "Only you see this" row. Back arrow in place of the logo. Pink Follow (soft grey "Following" once followed) and Connect. The "Followed by …" line is optional: build it only if the data already exists; otherwise leave it out. |
+| 18c | 24–28 save to a bucket | Behaviour + restyle | `StackBuckets`, `BucketEditor`, `Sheet`, the pick bookmark in `StackView` / `ThemedStack` | **This one changes behaviour.** Tapping a pick's bookmark opens the bucket sheet straight away: no menu, no "Select more picks" step. Buckets listed with last used first ("Last used" label), each with a round check, and "＋ New bucket" at the bottom. First save: tapping a bucket adds the pick, closes the sheet, fills the bookmark in that bucket's colour and shows a toast "Added to {bucket}". Tapping a filled bookmark reopens the sheet with its buckets checked; tapping a row adds or removes, and Done closes. "Save all" opens the same sheet titled "Save all N picks" and adds every pick to the bucket tapped. Option (27, 28): a switch at the bottom of the sheet, "Use it for the rest of this Stack", off by default. When on, the bucket tapped becomes this Stack's save target: every later bookmark tap on this Stack saves straight there with no sheet, and a pill above the bottom bar shows "Saving to {bucket} · {count}" with Stop. It ends on Stop or when leaving the Stack; it never carries to another Stack. Tapping a filled bookmark still opens the sheet. Remove the old menu and the select-more mode. Can ship in Party look first. |
 
 ### Phase 5 · Everything without a picture
 

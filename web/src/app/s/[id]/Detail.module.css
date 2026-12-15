@@ -307,11 +307,17 @@
 
 /* Plain look (pack 04): ⋯ as a soft circle beside Share. */
 :global(:root[data-look="plain"]) .more {
-  width: 44px;
-  height: 44px;
-  margin-left: 10px;
+  width: 38px;
+  height: 38px;
+  margin-left: 8px;
   border: none;
   background: var(--c-soft);
   box-shadow: none;
   color: var(--c-text);
+}
+
+/* Plain look (pack 04): ⋯ in bigger, bolder dots. */
+:global(:root[data-look="plain"]) .more svg {
+  width: 18px;
+  height: 18px;
 }

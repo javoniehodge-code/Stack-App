@@ -1,4 +1,4 @@
-import { cleanWhen, dateMarks, dateRange, type DateMark, type When } from "./dates";
+import { cleanWhen, dateMarks, dateRange, daySpan, type DateMark, type When } from "./dates";
 import { isWebAddress, urlEnd } from "./linkEdits";
 import { mentionFits, readMentions } from "./mentions";
 import type { Line, LineFormat, Mention, Stack, TextLink } from "./types";
@@ -337,6 +337,8 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
 
 /** A Stack's date range for under its description ("Dec 19 – 21"), from all its picks; empty without dates. */
 export const stackDates = (lines: Pick<FlatLine, "when">[]) => dateRange(lines.flatMap((l) => (l.when ? [l.when.date] : [])));
+/** The days a Stack's dates span (3 for "Dec 19 – 21"); 0 for one day or none. Shown in the plain look only. */
+export const stackDays = (lines: Pick<FlatLine, "when">[]) => daySpan(lines.flatMap((l) => (l.when ? [l.when.date] : [])));
 
 export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 

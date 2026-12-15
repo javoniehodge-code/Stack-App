@@ -982,3 +982,18 @@ textarea::placeholder {
 [data-share-measure] .word-link {
   border-bottom-color: color-mix(in oklch, var(--link) 70%, transparent);
 }
+
+/* Plain look's small details from the pack (owner, Dec 15: "the little details match where functionality is the
+   same"): the share icon is the open box with an arrow up, and the comment bubble has no dots. */
+[data-share-icon="plain"] {
+  display: none;
+}
+:root[data-look="plain"] [data-share-icon="party"] {
+  display: none;
+}
+:root[data-look="plain"] [data-share-icon="plain"] {
+  display: block;
+}
+:root[data-look="plain"] [data-comment-dot] {
+  display: none;
+}

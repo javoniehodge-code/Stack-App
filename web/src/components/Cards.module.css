@@ -1497,7 +1497,7 @@
 :global(:root[data-look="plain"]) .pmFeedCard {
   border-radius: var(--card-radius);
 }
-:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .cardBand {
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .cardBand {
   height: 72px;
   padding: 5px 16px 0 18px;
   gap: 10px;
@@ -1505,20 +1505,27 @@
   background: var(--c-card);
   box-shadow: inset 0 5px 0 var(--band);
 }
-:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .cardBand > [aria-hidden]:first-child {
+/* The link page (and the share sheet's Link preview) has the Stack's strip across the page's top, as the shared images
+   do, so its card has none. */
+:global(:root[data-look="plain"]) [data-link-card] .cardBand {
+  height: 66px;
+  padding-top: 0;
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .cardBand > [aria-hidden]:first-child {
   display: none;
 }
-:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .bandWho {
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .bandWho {
   height: auto;
   padding: 0;
   gap: 12px;
   border: none;
   background: none;
 }
-:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .bandWhoLink {
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .bandWhoLink {
   gap: 12px;
 }
-:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .bandAvatar {
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .bandAvatar {
   width: 36px;
   height: 36px;
   background: var(--band);
@@ -1526,11 +1533,11 @@
   font-size: 12px;
   font-weight: 800;
 }
-:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .bandName {
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .bandName {
   font-size: 15px;
   color: var(--c-text);
 }
-:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .bandCount {
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .bandCount {
   gap: 4px;
   font-size: 14px;
   font-weight: 600;

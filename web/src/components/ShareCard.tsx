@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { stackDates, tagInfo, type FlatLine } from "@/lib/format";
+import { dateRange } from "@/lib/dates";
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
@@ -17,7 +18,7 @@ import Avatar from "@/components/Avatar";
  * The author (no Follow), the title and the description. `heading`: the title as the page's h1. `authorHref`: the
  * author is a link there (the link page: their profile, owner Dec 7; never on the images).
  */
-export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string; noAuthor?: boolean; dates?: string }) {
+export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates, days }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string; noAuthor?: boolean; dates?: string; days?: number }) {
   const Title = heading ? "h1" : "div";
   const who = (
     <>
@@ -47,7 +48,7 @@ export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates }
             <DescriptionText text={stack.description} mentions={stack.description_mentions} />
           </div>
         ))}
-      <DateRange text={dates ?? ""} />
+      <DateRange text={dates ?? ""} days={days} />
     </div>
   );
 }
@@ -68,6 +69,8 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
               <div className={sc.mSec} data-nocut data-first={i === 0 || undefined}>
                 <span className={sc.mSecBar} />
                 <span className={sc.mSecLabel}>{l.label}</span>
+                {/* Plain look's images only: the section's first date on the right ("Dec 19", pack 06). */}
+                {sectionDate(lines, i) && <span className={sc.mSecDate}>{sectionDate(lines, i)}</span>}
               </div>
             )}
             <div className={sc.mLine} data-last={endOfSection || undefined}>
@@ -112,4 +115,11 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
       })}
     </>
   );
+}
+
+/** The first date in the section that starts at line `i`, as "Dec 19" (empty without one). */
+function sectionDate(lines: FlatLine[], i: number) {
+  const dates: string[] = [];
+  for (let j = i; j < lines.length && (j === i || !lines[j].label); j++) if (lines[j].when?.date) dates.push(lines[j].when!.date);
+  return dates.length ? dateRange([dates.sort()[0]]) : "";
 }

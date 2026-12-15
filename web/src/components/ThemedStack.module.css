@@ -512,6 +512,8 @@
 :global(:root[data-look="plain"]) .pmTag[data-group] {
   background: var(--c-soft);
   color: var(--c-text);
+  /* No outline in plain (pack 04, 05); kept transparent so the pill's size doesn't change. */
+  border-color: transparent;
 }
 
 /* Plain look: place names read bold, as in the pack's feed (01). */
@@ -522,10 +524,9 @@
 /* ── Plain look: the Stack page (plan PR 8; pack 04, 05, 23). The page stays white or black with the Stack's colour as
    a strip at the very top; an emoji tile, "CATEGORY · N PICKS · 📍 CITY", a heavy title, the creator, then jump chips
    to each section (its first date, else its name). Each section is a heading with "Dec 19 · 3 picks" and its picks in
-   one rounded card, a bookmark on each pick. The bar floats with Save all on its right, Share moves up beside ⋯, and
-   once the title scrolls away a small header shows it with the section you're in. Finalize's preview is unchanged
+   one rounded card, a bookmark on each pick. The bar floats with Save all on its right and stays on screen, and
+   Share moves up beside ⋯. Finalize's preview is unchanged
    (data-stack-page is only on the Stack page). ── */
-.plCompact,
 .plHead,
 .plByline,
 .plChips,
@@ -541,7 +542,10 @@
   --frame: var(--c-page) !important;
   padding-top: calc(16px + var(--safe-top, 0px));
 }
+/* The strip is the top of the page and scrolls away with it (owner, Dec 15), on its own or in the reader. */
 :global(:root[data-look="plain"]) [data-page] .pmScreen[data-stack-page]::before {
+  display: block;
+  position: absolute;
   height: calc(6px + var(--safe-top, 0px));
   background: var(--stack);
 }
@@ -553,8 +557,8 @@
   margin-bottom: 14px;
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmEdit {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   justify-content: center;
   border: none;
@@ -572,8 +576,8 @@
   margin-left: auto;
 }
 .plTopShare {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -650,8 +654,8 @@
   text-decoration: none;
 }
 .plAvatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   flex-shrink: 0;
   display: grid;
@@ -677,8 +681,8 @@
 .plFollow {
   margin-left: auto;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -698,10 +702,10 @@
 }
 .plChip {
   flex-shrink: 0;
-  height: 38px;
-  padding: 0 16px;
+  height: 32px;
+  padding: 0 14px;
   border-radius: 999px;
-  border: 1.5px solid var(--c-border);
+  border: 1px solid var(--c-border);
   background: var(--c-soft);
   color: var(--c-text-2);
   font: inherit;
@@ -764,8 +768,8 @@
   place-items: center;
   flex-shrink: 0;
   align-self: flex-start;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   margin: -6px 0 0;
   border-radius: 50%;
   background: var(--c-soft);
@@ -823,49 +827,6 @@
   font-weight: 800;
   cursor: pointer;
 }
-/* The small header once the title has scrolled away (pack 05). */
-:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plCompact[data-show] {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  max-width: 440px;
-  margin-inline: auto;
-  z-index: 9;
-  padding: calc(12px + var(--safe-top, 0px)) 16px 10px;
-  background: var(--c-page);
-  border-bottom: 1px solid var(--c-divider);
-}
-.plCompact > :not(.plCompactText):not(.pmEdit) {
-  order: 2;
-}
-.plCompact .plTopRight {
-  display: none !important;
-}
-.plCompactText {
-  order: 1;
-  flex: 1;
-  min-width: 0;
-}
-.plCompactTitle {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--c-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.plCompactSub {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .plRemix {
   margin-left: auto;
   flex-shrink: 0;
@@ -908,4 +869,115 @@
 .plRemix [data-remix-mark][data-on] {
   background: var(--c-pink-tint);
   box-shadow: inset 0 0 0 1.5px var(--c-pink);
+}
+
+/* ── Plain look, the Stack page at the plan's sizes (docs/plain-look-plan.md › Sizes, owner Dec 15; CSS px on a 420px
+   phone). Later in the file than the rules above, so these win. ── */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTop {
+  margin-bottom: 22px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plTile {
+  border-radius: 18px;
+  font-size: 28px;
+  margin-bottom: 14px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plKicker {
+  font-size: 11px;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTitle {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmDesc {
+  font-size: 14px;
+  line-height: 1.45;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plAvatar {
+  font-size: 10.5px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plName {
+  font-size: 13.5px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plAgo {
+  font-size: 13px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plFollow svg {
+  width: 18px;
+  height: 18px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChip {
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+/* Sections: 16px above each heading, 8px below; the picks' box 16px from the screen's sides (the text sits at 20). */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSection + .plSection {
+  margin-top: 16px;
+}
+/* The first heading: 16px under the chips (the 22px spacer before the sections, less 6). */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSection:first-of-type {
+  margin-top: -6px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecHead {
+  margin: 0 0 8px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecLabel {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecInfo {
+  font-size: 12.5px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecCard {
+  margin: 0 -4px;
+  border-width: 1px;
+  border-radius: 22px;
+  padding: 0 14px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmLine {
+  padding: 14px 0;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmHead {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmSub {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTags {
+  margin-top: 7px;
+  gap: 4px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTag {
+  height: auto;
+  padding: 4px 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* A saved pick (owner, Dec 15): the same button, filled pink, on the card's colour (white) with a faint grey ring. */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-on] {
+  background: var(--c-card);
+  box-shadow: inset 0 0 0 1px var(--c-border);
+}
+/* Action bar 62 tall, 20px above the bottom edge; Save all 46 tall with 18px sides; counts 12.5. */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmDock {
+  padding-bottom: calc(20px + var(--safe-bottom, 0px));
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmDock .pmBar {
+  height: 62px;
+  padding: 0 8px 0 14px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSaveAll {
+  padding: 0 18px;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBar button:not([aria-label="Share"], .plSaveAll) {
+  font-size: 12.5px;
+  font-weight: 600;
 }

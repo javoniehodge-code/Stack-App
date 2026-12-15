@@ -21,7 +21,7 @@ export function BarIcon({ kind, on = false, size = 18 }: { kind: BarIconKind; on
         <>
           <path d={BAR_PATHS.comment} fill="#fff" stroke={BAR_GREY} strokeWidth="2" strokeLinejoin="round" />
           {BAR_PATHS.commentDots.map((x) => (
-            <circle key={x} cx={x} cy="10" r="1.2" fill={BAR_GREY} />
+            <circle key={x} cx={x} cy="10" r="1.2" fill={BAR_GREY} data-comment-dot />
           ))}
         </>
       ) : (

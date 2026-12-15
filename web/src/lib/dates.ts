@@ -76,6 +76,15 @@ export function whenLabel(w: When): string {
 }
 
 /** The Stack's dates, earliest to latest: "Dec 19", "Dec 19 – 21", "Dec 30 – Jan 2". Empty without dates. */
+/** How many calendar days the dates span, first to last ("Dec 19 – 21" is 3); 0 for one day or none. */
+export function daySpan(dates: string[]): number {
+  const ok = dates.filter((d) => ymd(d)).sort();
+  if (ok.length < 2) return 0;
+  const [a, b] = [ymd(ok[0])!, ymd(ok[ok.length - 1])!];
+  const n = Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000) + 1;
+  return n > 1 ? n : 0;
+}
+
 export function dateRange(dates: string[]): string {
   const ok = dates.filter((d) => ymd(d)).sort();
   if (!ok.length) return "";

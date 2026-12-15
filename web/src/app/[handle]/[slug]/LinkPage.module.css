@@ -116,3 +116,60 @@
   color: var(--p-pink-48-22-350);
 }
 
+
+/* ── Plain look (owner, Dec 15: the Share screen matches the images): the link page, and so the share sheet's Link
+   preview, is drawn like the shared images: the look's page colour with the Stack's colour as a strip at the top, no
+   pattern, a flat card with a hairline border, the creator row, heavy titles (ShareCard.module.css), soft pills. ── */
+:global(:root[data-look="plain"]) .page {
+  background: var(--c-page) !important;
+  padding-top: 26px;
+}
+:global(:root[data-look="plain"]) .page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: var(--stack);
+}
+:global(:root[data-look="plain"]) .wall {
+  display: none;
+}
+:global(:root[data-look="plain"]) .back {
+  border: none;
+  box-shadow: none;
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .card {
+  border: 1px solid var(--c-border);
+  border-radius: 24px;
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) .activity {
+  border-top: 1px solid var(--c-divider);
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .activity > button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .cta {
+  background: var(--c-text);
+  color: var(--c-page);
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) .madeWith {
+  font-family: Inter, sans-serif;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .dot {
+  color: var(--c-pink);
+}

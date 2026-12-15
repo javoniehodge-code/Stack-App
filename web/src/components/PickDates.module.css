@@ -108,3 +108,37 @@ button.stamp:active {
 .addCal:active {
   opacity: 0.7;
 }
+
+/* Plain look (pack 04, 05): the dotted rail in a light pink, the look's pink at half strength. */
+:global(:root[data-look="plain"]) .run {
+  color: color-mix(in srgb, var(--c-pink) 50%, transparent);
+}
+
+/* Plain look (pack 04, 05, 06): a slightly bigger stamp, its month on a solid pink band (owner, Dec 15: solid, not the
+   pack's gradient) and a bigger Inter day. */
+:global(:root[data-look="plain"]) .gutter {
+  width: 40px;
+}
+:global(:root[data-look="plain"]) .stamp {
+  width: 40px;
+  border-radius: 11px;
+}
+:global(:root[data-look="plain"]) .stampMonth {
+  line-height: 12.5px;
+}
+:global(:root[data-look="plain"]) .stampMonth {
+  letter-spacing: 0.08em;
+}
+:global(:root[data-look="plain"]) .stampDay {
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  line-height: 27px;
+}
+.rangeDays {
+  display: none;
+}
+:global(:root[data-look="plain"]) .rangeDays {
+  display: inline;
+  /* The row's 5px gap is wider than a space: "Jan 8 – 9 · 2 days" reads as one phrase. */
+  margin-left: -1.5px;
+}

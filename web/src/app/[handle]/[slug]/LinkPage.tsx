@@ -9,7 +9,7 @@ import { CardBand } from "@/components/StackCards";
 import { BarIcon } from "@/components/BarIcons";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
-import { flatten, fmtCount, plural, stackDates, stackTheme } from "@/lib/format";
+import { flatten, fmtCount, plural, stackDates, stackDays, stackTheme } from "@/lib/format";
 import { profilePath, stackPath } from "@/lib/links";
 import type { Stack } from "@/lib/types";
 import s from "./LinkPage.module.css";
@@ -59,7 +59,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
     requireAuth(() => router.replace(`${stackPath(stack)}?choose=picks`), "Sign in or create a free account to save these picks to your bucket list.", `bucketchoose:${stack.id}`);
 
   return (
-    <main className={s.page} style={{ background: theme.color }}>
+    <main className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
       <span className={s.wall} aria-hidden>
         {wall}
       </span>
@@ -73,7 +73,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           Back
         </button>
       )}
-      <article className={s.card}>
+      <article className={s.card} data-link-card>
         {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count. */}
         <CardBand
           emoji={theme.emoji}
@@ -85,7 +85,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         <div className={`${s.body} ${sc.text}`}>
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
               preview, which stays put. */}
-          <CardIntro stack={stack} heading noAuthor dates={stackDates(lines)} />
+          <CardIntro stack={stack} heading noAuthor dates={stackDates(lines)} days={stackDays(lines)} />
           <CardPicks lines={lines} />
         </div>
         <div className={s.activity}>
