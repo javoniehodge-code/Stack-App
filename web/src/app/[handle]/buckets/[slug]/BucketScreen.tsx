@@ -54,6 +54,7 @@ function Bucket({ page }: { page: BucketPage }) {
   const done = items.filter((i) => i.done_at);
   const total = items.length;
   const vis = BUCKET_VISIBILITY[bucket.visibility];
+  const stackCount = new Set(items.map((i) => i.stack_id).filter(Boolean)).size;
 
   async function setDone(item: BucketItem, on: boolean) {
     if (busy.current.has(item.id)) return;
@@ -137,17 +138,17 @@ function Bucket({ page }: { page: BucketPage }) {
   };
 
   return (
-    <main className={`${shell.screen} ${b.page}`}>
+    <main className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties}>
       <header className={b.band} style={{ background: color }}>
         <div className={b.wall} aria-hidden>
           {Array(60).fill(emoji).join("")}
         </div>
         <div className={b.top}>
-          <button type="button" onClick={back} className={t.pmEdit}>
+          <button type="button" onClick={back} className={`${t.pmEdit} ${b.plBack}`} aria-label="Back">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M14.5 5.5L8 12l6.5 6.5" />
             </svg>
-            Back
+            <span className={b.plBackText}>Back</span>
           </button>
           {mine && (
             <span className={b.topRight}>
@@ -169,6 +170,12 @@ function Bucket({ page }: { page: BucketPage }) {
           <div className={b.headText}>
             <div className={b.kicker}>✅ Bucket list</div>
             <h1 className={b.name}>{bucket.name}</h1>
+            {/* Plain look (pack 13): who sees it and what's in it, under the title. */}
+            <div className={b.plInfo}>
+              {mine ? `${vis.icon} ${bucket.visibility === "private" || bucket.unsorted ? "Only you" : vis.label} · ` : ""}
+              {total === 1 ? "1 item" : `${total} items`}
+              {stackCount > 0 && ` from ${stackCount === 1 ? "1 Stack" : `${stackCount} Stacks`}`}
+            </div>
           </div>
         </div>
         <Link href={`/${owner.handle}`} className={b.owner}>
@@ -185,6 +192,9 @@ function Bucket({ page }: { page: BucketPage }) {
             </span>
             <span className={b.progressText}>
               {todo.length} to do · {done.length} done
+            </span>
+            <span className={b.plProgressText}>
+              {done.length} of {total} done
             </span>
           </div>
         )}

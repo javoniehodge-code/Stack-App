@@ -82,3 +82,49 @@
   border: none;
   background: var(--c-soft);
 }
+
+/* Plain look (pack 14): Home's Buckets tab and the ring in the top bar. Party never shows them. */
+.plBuckets,
+.plRing {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plBuckets {
+  display: block;
+}
+.plSummary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px 0;
+  font-size: 12.5px;
+  color: var(--c-muted);
+}
+.plSummary strong {
+  font-weight: 700;
+  color: var(--c-text);
+}
+.plOnlyYou {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+:global(:root[data-look="plain"]) .plRing {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.plRing svg {
+  position: absolute;
+  inset: 0;
+}
+.plRingCount {
+  position: relative;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--c-text);
+}

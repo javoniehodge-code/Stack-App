@@ -4,7 +4,7 @@ import { BarIcon } from "@/components/BarIcons";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
-import { BucketRow, NewBucketTile } from "@/components/BucketTiles";
+import { BucketGrid, BucketRow, NewBucketTile } from "@/components/BucketTiles";
 import { type BucketTile, fetchBucketTiles, nextBucketColor } from "@/lib/buckets";
 import { createClient } from "@/lib/supabase/client";
 import h from "./HomeBuckets.module.css";
@@ -114,5 +114,56 @@ export default function HomeBuckets({
         </BackOverlay>
       )}
     </section>
+  );
+}
+
+/**
+ * Plain look (pack 14, plan PR 13): Home's Buckets tab. "16 to do across 5 buckets" and "🔒 Only you", then your
+ * buckets as the two-column grid tiles, ＋ New bucket last.
+ */
+export function PlainBuckets({
+  tiles,
+  totals,
+  handle,
+  reload,
+}: {
+  tiles: BucketTile[];
+  totals: { left: number; done: number; all: number };
+  handle: string;
+  reload: () => Promise<void>;
+}) {
+  const [creating, setCreating] = useState(false);
+  const newBtn = useRef<HTMLButtonElement>(null);
+  const count = tiles.length;
+  return (
+    <section className={h.plBuckets} aria-label="Your buckets">
+      <div className={h.plSummary}>
+        <span>
+          <strong>{totals.left} to do</strong> across {count === 1 ? "1 bucket" : `${count} buckets`}
+        </span>
+        <span className={h.plOnlyYou}>🔒 Only you</span>
+      </div>
+      <BucketGrid tiles={tiles} handle={handle} onNew={() => setCreating(true)} newRef={newBtn} />
+      {creating && (
+        <BackOverlay name="bucketNew" onClosed={() => setCreating(false)} returnTo={newBtn}>
+          {(close) => <BucketEditor handle={handle} color={nextBucketColor(tiles)} close={close} onCreated={reload} />}
+        </BackOverlay>
+      )}
+    </section>
+  );
+}
+
+/** Plain look (pack 01, 14): the ring at the top right of Home: what's left to do, with the share done in pink. */
+export function BucketRing({ totals, onClick }: { totals: { left: number; done: number; all: number }; onClick: () => void }) {
+  const r = 16.5, c = 2 * Math.PI * r;
+  const share = totals.all ? totals.done / totals.all : 0;
+  return (
+    <button type="button" className={h.plRing} onClick={onClick} aria-label={`Buckets: ${totals.left} to do`}>
+      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden>
+        <circle cx="19" cy="19" r={r} fill="none" stroke="var(--c-soft)" strokeWidth="3" />
+        <circle cx="19" cy="19" r={r} fill="none" stroke="var(--c-pink)" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 19 19)" />
+      </svg>
+      <span className={h.plRingCount}>{totals.left}</span>
+    </button>
   );
 }

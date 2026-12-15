@@ -612,6 +612,31 @@ if (process.env.LOOK === "plain") {
     write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
   }
 }
+// Home's Buckets tab (pack 14, plan PR 13): the ring opens it, the tiles show, Back from a bucket returns to it, and
+// For you brings the feed back. Pictures: extras/home-buckets.png, extras/home-for-you.png.
+if (process.env.LOOK === "plain") {
+  try {
+    await go(page, "/");
+    await page.getByRole("button", { name: /^Buckets: \d+ to do$/ }).click();
+    await page.getByRole("tab", { name: "Buckets", selected: true }).waitFor();
+    await page.locator('[class*="plTileBar"]').first().waitFor();
+    if (!/[?&]tab=buckets/.test(page.url())) barProblems.push(`home buckets: address ${page.url()}`);
+    if (await page.locator('[class*="feedArea"] article, [class*="feedArea"] [class*="pmFeedCard"]').first().isVisible().catch(() => false)) barProblems.push("home buckets: the feed still shows");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/extras/home-buckets.png` });
+    await page.locator('a[class*="tile"]').first().click();
+    await page.waitForURL(/\/buckets\//);
+    await page.goBack();
+    await page.getByRole("tab", { name: "Buckets", selected: true }).waitFor();
+    await page.getByRole("tab", { name: "For you" }).click();
+    await page.getByRole("tab", { name: "For you", selected: true }).waitFor();
+    if (/[?&]tab=buckets/.test(page.url())) barProblems.push("home buckets: For you kept ?tab=buckets");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/extras/home-for-you.png` });
+  } catch (e) {
+    barProblems.push(`home buckets: ${e.message.split("\n")[0]}`);
+  }
+}
 // The plain profile's pills with each private tile open, at 320, 375 and 390px (Javonie, Dec 15): every pill whole
 // and inside the page's margins, the hint ("N to do", "Not published", "Only you") inside the page and clear of the
 // pills (it may move below them), and no sideways scrolling. Pictures in <SHOTS>/extras/tabs-<width>-<view>.png.
