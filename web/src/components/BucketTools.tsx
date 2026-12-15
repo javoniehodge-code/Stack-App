@@ -95,7 +95,7 @@ export function SelectTop({ count, all, onCancel, onAll }: { count: number; all:
 /**
  * A new line at the top of To do (or under the one just added), with the keyboard up, and a note under it (Javonie,
  * Dec 15: a note shouldn't need Edit afterwards). Return, in either, adds it and opens the next line; Return on an empty
- * line, or tapping away from both, closes it (an empty line is never saved; a typed one is).
+ * line, Done, or tapping away from both, closes it (an empty line is never saved; a typed one is).
  */
 export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: string) => Promise<boolean>; onClose: () => void }) {
   const [text, setText] = useState("");
@@ -166,7 +166,13 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
           <input className={s.addNote} value={note} maxLength={500} placeholder="Add a note" aria-label="Note" enterKeyHint="next" disabled={busy} onChange={(e) => setNote(e.target.value)} onKeyDown={keys} />
         </div>
       </div>
-      <span className={s.addHint}>Return adds it and opens the next line</span>
+      <div className={s.addFoot}>
+        <span className={s.addHint}>Return adds it and opens the next line</span>
+        {/* Javonie, Dec 15: a way to finish adding. A typed line is added first; an empty one isn't. */}
+        <button type="button" className={s.addDone} disabled={busy} onClick={() => void commit(false)}>
+          Done
+        </button>
+      </div>
     </li>
   );
 }

@@ -1512,6 +1512,16 @@ if (process.env.LOOK === "plain") {
     }
     await line.press("Enter");
     await line.waitFor({ state: "detached" });
+    // Done (Javonie, Dec 15) adds a typed line and closes.
+    await bar.getByRole("button", { name: "Add" }).click();
+    await line.fill("Tacos al pastor");
+    await page.locator("[data-bucket-add]").getByRole("button", { name: "Done" }).click();
+    await line.waitFor({ state: "detached" });
+    await rowOf("Tacos al pastor").waitFor();
+    await rowOf("Tacos al pastor").locator("button[aria-haspopup=dialog]").click();
+    await page.locator("[data-bucket-item-sheet]").getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Undo" }).waitFor();
+    await page.waitForTimeout(5600);
     await bar.waitFor();
     const notes = sql(`select string_agg(copy->>'heading', '|' order by position) from public.bucket_items where bucket_id = '${MX}' and kind = 'note'`);
     if (notes !== "Lucha libre at Arena México|Buy mezcal to bring home|Churros at El Moro") fail(`notes saved: ${notes}`);
