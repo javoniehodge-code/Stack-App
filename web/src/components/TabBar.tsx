@@ -87,7 +87,12 @@ export default function TabBar() {
   // The create flow and stack pages are full screen.
   // The editor and a Stack's page fill the screen (a Stack is at /{username}/{slug}, or the older /s/{id}).
   if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path) || isBucketPath(path)) return null;
-  if (replacement) return <div className={styles.tabBarWrap}>{replacement}</div>;
+  if (replacement)
+    return (
+      <div className={styles.tabBarWrap} data-tab-bar>
+        {replacement}
+      </div>
+    );
   // The tab you're on takes you to the top of its screen instead (Dec 4): no reload, no history step, and Profile keeps
   // its tab (Drafts stays Drafts). Explore with search results open still goes back to Explore's start.
   const toTop = (href: string, active: boolean) => (e: React.MouseEvent) => {
@@ -105,7 +110,7 @@ export default function TabBar() {
   // Frosted float (Dec 2026): a translucent cream pill over the page. Home, Explore, Create (the yellow +), Profile,
   // Inbox (agreed Nov 29).
   return (
-    <div className={styles.tabBarWrap}>
+    <div className={styles.tabBarWrap} data-tab-bar>
       <nav className={styles.tabBar} aria-label="Main">
         {tab("/", "Home", <HomeIcon />, path === "/")}
         {tab("/explore", "Explore", <NavSearchIcon />, path === "/explore")}
