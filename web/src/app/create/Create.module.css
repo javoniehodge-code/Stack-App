@@ -2823,3 +2823,71 @@ button.tagChip {
     font-size: 13px;
   }
 }
+
+/* ── Plain look: Finalize (pack 10; plan PR 15). Party never matches these selectors. ── */
+:global(:root[data-look="plain"]) .previewCaption {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+/* The settings row: a flat rounded bar with thin dividers, small muted labels over bigger values. */
+:global(:root[data-look="plain"]) .fzBar {
+  border: 1px solid var(--c-border);
+  border-radius: 22px;
+  background: var(--c-card);
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) .fzTab {
+  min-height: 54px;
+  gap: 3px;
+  border-left: 1px solid var(--c-border);
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .fzTab:first-child {
+  border-left: none;
+}
+:global(:root[data-look="plain"]) .fzTab[data-on] {
+  background: var(--c-pink-tint);
+}
+:global(:root[data-look="plain"]) .fzTabLabel,
+:global(:root[data-look="plain"]) .fzBar[data-tabs="4"] .fzTabLabel {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .fzTabValue {
+  font-size: 14px;
+  font-weight: 700;
+}
+:global(:root[data-look="plain"]) .fzPanel {
+  border: 1px solid var(--c-border);
+  box-shadow: none;
+}
+/* Bottom: no bar behind; ← Edit as a soft pill, Publish in the one gradient with dark text, both 54 tall. */
+:global(:root[data-look="plain"]) .fzFooter,
+:global(:root[data-look="plain"]) .fzSaveRow {
+  border-top: 0;
+  background: var(--c-page);
+}
+:global(:root[data-look="plain"]) .fzBack {
+  height: 54px;
+  padding: 0 28px 0 22px;
+  gap: 6px;
+  border: 0;
+  background: var(--c-soft);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .pm .fzPublish {
+  height: 54px;
+  background: var(--c-gradient);
+  color: var(--c-on-gradient);
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) .fzPanel {
+  background: var(--c-card);
+}

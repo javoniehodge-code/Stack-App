@@ -538,6 +538,18 @@ await capture(page, "10-finalize", async () => {
   await page.getByRole("button", { name: "Finalize" }).first().click();
   await page.getByRole("button", { name: "Publish" }).first().waitFor();
 });
+// Finalize in plain (pack 10, plan PR 15): ← Edit and Publish 54 tall, Publish in the gradient, no bar behind them.
+if (process.env.LOOK === "plain") {
+  const fin = await page.evaluate(() => {
+    const pub = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Publish");
+    const edit = pub?.closest("footer")?.querySelector("button");
+    const cs = (el) => (el ? getComputedStyle(el) : null);
+    return { pubH: pub?.getBoundingClientRect().height, editH: edit?.getBoundingClientRect().height, pubBg: cs(pub)?.backgroundImage, footBorder: cs(pub?.closest("footer"))?.borderTopWidth };
+  });
+  if (fin.pubH !== 54 || fin.editH !== 54) barProblems.push(`finalize: Edit/Publish heights ${fin.editH}/${fin.pubH}, want 54`);
+  if (!/gradient/.test(fin.pubBg || "")) barProblems.push(`finalize: Publish not in the gradient (${fin.pubBg})`);
+  if (fin.footBorder !== "0px") barProblems.push(`finalize: a rule above the bottom bar (${fin.footBorder})`);
+}
 await capture(page, "settings", () => go(page, "/settings"));
 await capture(page, "settings-account", () => go(page, "/settings/account"));
 await capture(page, "settings-blocked", () => go(page, "/settings/blocked"));
