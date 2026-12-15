@@ -321,3 +321,228 @@
   width: 18px;
   height: 18px;
 }
+
+/* ── Plain look (plan PR 18, pack 18): the comments sheet full width from the bottom with 30px top corners, "Comments"
+   as a left heading, each comment with a pastel initial circle, the name, the text and Reply, its ♡ and count in a
+   column on the right, hairlines under top-level comments, and the box as a soft pill beside your own circle and a
+   round pink send arrow. ── */
+.plShow,
+.plComposerAvatar,
+.plSheetMeta {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plShow {
+  display: contents;
+}
+:global(:root[data-look="plain"]) .plHide {
+  display: none;
+}
+:global(:root[data-look="plain"]) .scrim {
+  background: var(--c-dim);
+  padding: 0;
+}
+:global(:root[data-look="plain"]) .sheet {
+  height: 58%;
+  border: none;
+  border-radius: 30px 30px 0 0;
+  box-shadow: none;
+  background: var(--c-card);
+}
+:global(:root[data-look="plain"]) .sheetHead {
+  padding: 10px 22px 0;
+}
+:global(:root[data-look="plain"]) .grabber {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: var(--c-muted);
+  opacity: 0.4;
+  margin: 0 auto 8px;
+}
+:global(:root[data-look="plain"]) .sheetTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 40px;
+  border-bottom: none;
+}
+:global(:root[data-look="plain"]) .sheetTitleRow > span:first-child,
+:global(:root[data-look="plain"]) .hide {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plSheetMeta {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .sheetTitle {
+  flex-shrink: 0;
+}
+:global(:root[data-look="plain"]) .plTime {
+  font-weight: 500;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .sheetTitle {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .commentList {
+  padding: 4px 22px 8px;
+}
+:global(:root[data-look="plain"]) .comment {
+  position: relative;
+  gap: 12px;
+  padding: 14px 0;
+}
+:global(:root[data-look="plain"]) .comment:not(.reply) {
+  border-bottom: 1px solid var(--c-border);
+}
+:global(:root[data-look="plain"]) .reply {
+  margin-left: 46px;
+  padding-top: 4px;
+}
+:global(:root[data-look="plain"]) .commentHighlight {
+  background: var(--c-pink-tint);
+  box-shadow: 0 0 0 6px var(--c-pink-tint);
+}
+:global(:root[data-look="plain"]) .commentAvatar {
+  width: 34px;
+  height: 34px;
+  background: var(--av, var(--c-soft));
+  color: var(--c-on-stack);
+  font-size: 12px;
+  font-weight: 800;
+}
+:global(:root[data-look="plain"]) .reply .commentAvatar {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+/* Room on the right for the ♡ column. */
+:global(:root[data-look="plain"]) .commentMain {
+  padding-right: 40px;
+}
+:global(:root[data-look="plain"]) .commentAuthor {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: 3px;
+}
+:global(:root[data-look="plain"]) .commentText {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .mention,
+:global(:root[data-look="plain"]) .replyingHandle {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .replyButton {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .commentLike {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  width: 32px;
+  margin: 0;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .reply .commentLike {
+  top: 6px;
+}
+:global(:root[data-look="plain"]) .commentLike svg {
+  width: 18px;
+  height: 18px;
+}
+:global(:root[data-look="plain"]) .commentLike svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+:global(:root[data-look="plain"]) .commentLikeOn {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .noCommentsTitle {
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .noCommentsText,
+:global(:root[data-look="plain"]) .replyingTo,
+:global(:root[data-look="plain"]) .replyingClear,
+:global(:root[data-look="plain"]) .composerCount {
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .composer {
+  padding: 8px 16px 12px;
+  border-top: none;
+}
+:global(:root[data-look="plain"]) .composerRow {
+  gap: 10px;
+}
+:global(:root[data-look="plain"]) .plComposerAvatar {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--av, var(--c-soft));
+  color: var(--c-on-stack);
+  font-size: 12px;
+  font-weight: 800;
+}
+:global(:root[data-look="plain"]) .composerInput {
+  min-height: 46px;
+  padding: 12px 18px;
+  border: 1px solid transparent;
+  border-radius: 23px;
+  background: var(--c-soft);
+  font-size: 15px;
+  color: var(--c-text);
+  caret-color: var(--c-pink-fill);
+}
+:global(:root[data-look="plain"]) .composerInput::placeholder {
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .composerInput:focus {
+  border-color: var(--c-pink-fill);
+}
+:global(:root[data-look="plain"]) .post {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}
+:global(:root[data-look="plain"]) .post:disabled {
+  opacity: 0.45;
+}
+/* Your own comment's trash sits in the name row without making it taller. */
+:global(:root[data-look="plain"]) .commentTop {
+  align-items: center;
+  height: 20px;
+  margin-bottom: 3px;
+}
+:global(:root[data-look="plain"]) .commentTop .commentAuthor {
+  margin-bottom: 0;
+}

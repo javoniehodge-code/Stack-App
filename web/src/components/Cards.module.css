@@ -1808,3 +1808,204 @@
   line-height: 1.3;
   color: var(--c-pink);
 }
+
+/* ── Plain look (plan PR 18, pack 18): the feed's comments sheet like the Stack page's: full width from the bottom
+   with 30px top corners, "Comments" as a left heading (Done stays on the right), pastel initial circles, the name,
+   text and Reply, hairlines under top-level comments, and a soft pill box beside your own circle with a round pink
+   send arrow. ── */
+.plFcShow,
+.plFcAvatar,
+.plFcMeta {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plFcShow {
+  display: contents;
+}
+:global(:root[data-look="plain"]) .plFcHide {
+  display: none;
+}
+:global(:root[data-look="plain"]) .fcScrim {
+  background: var(--c-dim);
+}
+:global(:root[data-look="plain"]) .fcSheet {
+  width: 100%;
+  height: max(300px, 58dvh);
+  margin: 0;
+  padding-bottom: var(--safe-bottom);
+  border: none;
+  border-radius: 30px 30px 0 0;
+  box-shadow: none;
+  background: var(--c-card);
+}
+:global(:root[data-look="plain"]) .fcHead {
+  padding: 10px 22px 0;
+}
+:global(:root[data-look="plain"]) .fcGrabber {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: var(--c-muted);
+  opacity: 0.4;
+  margin-bottom: 8px;
+}
+:global(:root[data-look="plain"]) .fcTitleRow {
+  justify-content: space-between;
+  gap: 12px;
+  height: 40px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+:global(:root[data-look="plain"]) .fcDone,
+:global(:root[data-look="plain"]) .fcOn {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plFcMeta {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .fcTitle {
+  flex-shrink: 0;
+}
+:global(:root[data-look="plain"]) .plFcTime {
+  font-weight: 500;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .fcComment {
+  position: relative;
+}
+:global(:root[data-look="plain"]) .fcBody {
+  padding-right: 40px;
+}
+:global(:root[data-look="plain"]) .plFcLike {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  width: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .fcReply .plFcLike {
+  top: 6px;
+}
+:global(:root[data-look="plain"]) .plFcLikeOn {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .fcTitle {
+  font-size: 18px;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .fcList {
+  padding: 0 22px 8px;
+}
+:global(:root[data-look="plain"]) .fcEmptyTitle {
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .fcEmptyText,
+:global(:root[data-look="plain"]) .fcReplying,
+:global(:root[data-look="plain"]) .fcCount {
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .fcComment {
+  padding: 14px 0;
+  border-bottom-color: var(--c-border);
+}
+:global(:root[data-look="plain"]) .fcComment.fcReply {
+  margin-left: 46px;
+  padding-top: 4px;
+  border-bottom-color: transparent;
+}
+:global(:root[data-look="plain"]) .fcInitial {
+  width: 34px;
+  height: 34px;
+  background: var(--av, var(--c-soft));
+  color: var(--c-on-stack);
+}
+:global(:root[data-look="plain"]) .fcReply .fcInitial {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+:global(:root[data-look="plain"]) .fcAuthor {
+  font-size: 14px;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .fcText {
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .fcComment .replyButton {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .fcComment .mention,
+:global(:root[data-look="plain"]) .fcReplying .mention {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .fcForm {
+  gap: 10px;
+  padding: 8px 16px 12px;
+  border-top: none;
+}
+:global(:root[data-look="plain"]) .plFcAvatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--av, var(--c-soft));
+  color: var(--c-on-stack);
+  font-size: 12px;
+  font-weight: 800;
+}
+:global(:root[data-look="plain"]) .fcInput {
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  background: var(--c-soft);
+  color: var(--c-text);
+  caret-color: var(--c-pink-fill);
+}
+:global(:root[data-look="plain"]) .fcInput::placeholder {
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .fcInput:focus-visible {
+  border-color: var(--c-pink-fill);
+}
+:global(:root[data-look="plain"]) .fcPost {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+  opacity: 0.45;
+}
+:global(:root[data-look="plain"]) .fcPost[data-ready] {
+  opacity: 1;
+}
+/* Your own comment's trash sits in the name row without making it taller. */
+:global(:root[data-look="plain"]) .fcTop {
+  align-items: center;
+  height: 20px;
+}

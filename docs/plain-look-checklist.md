@@ -129,3 +129,8 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   Save pill, a pink ring and dark camera badge on the photo, the bio row growing with its text; Edit links as open
   hairline rows with a "Links" heading and Add a link in one soft box; the photo sheet and Move and scale in the shared
   sheet pieces. New shots: photo-menu, edit-links. Party: 45 of 45 identical.
+- PR 18 (Dec 15, plan PR 18, pack 18-21): comments sheets (Stack page and feed) full width with "Comments" + "N ·
+  title", names with "· 20m", pastel initial circles, a ♡ column (now in the feed sheet too), own circle + soft box +
+  round pink send arrow; no Hide/Done: pull down or tap outside closes (lib/usePullToClose, both looks). Repost sheet
+  with "by …" on the title line and open cards. Short Stacks keep the bar at the bottom. New shot: feed-comments;
+  the seed adds a reply and comment likes. Party: 46 of 46 identical.

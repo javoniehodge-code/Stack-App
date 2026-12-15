@@ -135,8 +135,10 @@ function RepostSheet({ stack, e, onClose }: { stack: Stack; e: Engagement; onClo
     <div className={sheet.scrim} onClick={onClose}>
       <div className={`${sheet.sheet} ${r.sheet}`} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-label="Repost or remix">
         <div className={sheet.grabber} />
-        <div className={r.title}>{stack.title}</div>
-        <div className={r.by}>by {stack.author.name || `@${stack.author.handle}`}</div>
+        <div className={r.head}>
+          <div className={r.title}>{stack.title}</div>
+          <div className={r.by}>by {stack.author.name || `@${stack.author.handle}`}</div>
+        </div>
         {e.reposted ? (
           <button className={`${r.card} ${r.cardDone}`} disabled={busy} onClick={() => run(a.undoRepost(stack.id, e))}>
             <span className={`${r.tile} ${r.tileDone}`}>
