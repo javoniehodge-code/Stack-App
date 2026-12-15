@@ -85,6 +85,7 @@ node web/e2e/finalize-preview.e2e.mjs   # create flow v4 V5: Finalize's feed car
 node web/e2e/picks.e2e.mjs           # the pick editor: subheadings, tags, counters, limits, Undo, older content, the create flow's small details (SHOTS=<dir> saves screenshots)
 node web/e2e/finalize.e2e.mjs        # the Finalize step: theme, place and city, visibility, categories, the card, publish
 node web/e2e/publish-checks.e2e.mjs  # the publish checks: the red box, Publish off with its reason, the city, the Couldn't publish sheet, slugs, the server's checks
+node web/e2e/plain-look-shots.e2e.mjs   # plain look baseline: one picture per screen and sheet (SHOTS=<dir>, JWT_SECRET for the cookie sign-in; LOOK=plain [SCHEME=dark]); exit 1 unless every screen in plain-look-screens.mjs was taken with no page error, into an empty folder); compare two runs with plain-look-compare.mjs <before> <after> [diffs] (exit 1 if pictures differ, 2 if either run is missing, extra, empty or unreadable pictures)
 node web/e2e/legacy-draft.e2e.mjs old|new   # a draft from the previous app build is recovered by this one (run old, then new)
 node --experimental-strip-types web/e2e/legacy-adopt.test.mjs   # old-draft recovery is safe to retry (no network or database)
 ```

@@ -1,0 +1,89 @@
+# Plain look checklist
+
+Plan: [plain-look-plan.md](plain-look-plan.md). Pictures: `project/plain-look/white/` and `black/`.
+
+## Counts on `main` at `18c4130` (Dec 14, re-run for PR 0)
+
+The plan's counts were taken at `984bcb8`; three PRs (share sheet, inbox, @mentions) landed since.
+
+| What | Plan (`984bcb8`) | Now (`18c4130`) |
+|---|---|---|
+| CSS module files | 36 | 36 |
+| Colours written out by hand in them | ~1,080 (211 different) | 1,106 (222 different) |
+| The Party ink `oklch(22% 0.04 300)` | 292 | 309 |
+| `2px solid` borders | ~129 | 155 |
+| Hard offset shadows (`Npx Npx 0 …`) | 63 | 64 |
+| Colours written out in `.tsx`/`.ts` files | — | 96 |
+
+Biggest files: `create/Create.module.css` 241, `components/Buckets.module.css` 114, `components/Cards.module.css` 106,
+`components/ThemedStack.module.css` 57, `explore/Explore.module.css` 52, `notifications/Notifications.module.css` 47.
+
+(Counted with `grep -oE '#[0-9a-fA-F]{3,8}\b|oklch\([^)]*\)|rgba?\([^)]*\)|hsla?\([^)]*\)'` over `web/src/**/*.module.css`.)
+
+## Screenshot check
+
+`web/e2e/plain-look-shots.e2e.mjs` takes one picture of each screen and sheet below at 390 × 844 with the same sample
+data every run; `web/e2e/plain-look-compare.mjs <before> <after> [diffs]` lists the pictures that changed. Two runs on
+the same code give identical pictures. The expected names are in `web/e2e/plain-look-screens.mjs`; both scripts check
+against it, so an empty or incomplete run fails:
+- the runner needs an empty folder and exits 1 for any screen it didn't take, a page error or a seeding error;
+- the comparator exits 2 if either folder is missing a screen, holds one not in the list, or has an empty or
+  unreadable picture, and 1 if pictures differ. Run it with no `LOOK` for party, `LOOK=plain` for white, `LOOK=plain SCHEME=dark`
+for black.
+
+## Screens and sheets (one line each)
+
+Signed out
+- `out-01-feed` Home feed
+- `out-02-explore` Explore
+- `out-03-stack` A Stack page
+- `out-04-profile` Profile (sign-in prompt)
+- `out-05-sign-in-sheet` Sign-in sheet
+- `out-06-sign-in-email` Sign-in sheet, email step
+
+Signed in
+- `01-feed-for-you` Home: buckets and For you · pictures 01, 14
+- `01b-feed-following` Home: Following
+- `01c-feed-scrolled` Home: scrolled feed cards · picture 01
+- `02-explore` Explore · picture 02
+- `02b-explore-search` Explore: search results
+- `04-stack-dates` Stack page with dates · picture 04
+- `05-stack-dates-scrolled` Stack page, scrolled · picture 05
+- `23-stack-no-dates` Stack page without dates · picture 23
+- `21-remixed-stack` A remix's Stack page · picture 21
+- `18-comments` Comments sheet · picture 18
+- `19-repost-sheet` Repost or remix sheet · picture 19
+- `share-sheet` Share sheet · pictures 06, 07 (the images)
+- `bucket-choose-sheet` Save to a bucket sheet
+- `stack-own-more-sheet` Your Stack's ⋯ (edit, visibility, delete)
+- `11-inbox` Inbox · picture 11
+- `03-profile` Your profile · picture 03
+- `03b-profile-scrolled` Your profile, scrolled
+- `profile-menu` Profile ⋯ menu
+- `12-edit-profile` Edit profile sheet · picture 12
+- `profile-tab-buckets` Profile › Buckets · picture 15
+- `profile-tab-drafts` Profile › Drafts · picture 16
+- `profile-tab-saved` Profile › Saved
+- `profile-tab-reposts` Profile › Reposts
+- `13-bucket-open` A bucket's page · picture 13
+- `22-profile-other-user` Someone else's profile · picture 22
+- `follow-list` Followers list
+- `09-editor-new` Editor, nothing open · picture 09
+- `08-editor-pick-open` Editor, a pick open · picture 08
+- `editor-date-panel` Editor: date panel
+- `10-finalize` Finalize · picture 10
+- `settings` Settings (with the look rows once a look was chosen)
+- `settings-account` Account and sign-in
+- `settings-blocked` Blocked accounts
+- `settings-stacks` Settings › Stacks
+
+Not covered yet (no seeded state for them; add when their PR comes): the private-tab view (picture 17), the photo
+picker, the visibility sheet, the publish toasts and errors, the public share link page, empty states.
+
+## Status (one line per PR)
+
+- PR 0 + PR 1 (Dec 14): baseline script and checklist; role colours for party, plain white and plain black; the look
+  switch (`?look=plain`, `?scheme=dark`, hidden Settings rows). Party: 40 of 40 pictures identical to `main`.
+  Links are pink in plain (owner, Dec 14).
+- Baseline hardening (Dec 14): one list of expected screens; runner and comparator fail on missing, extra, empty or
+  unreadable pictures and on page errors; feed order and Trending ties made stable. Party: 40 of 40 identical again.

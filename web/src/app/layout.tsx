@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, Inter, Outfit } from "next/font/google";
 import AppFrame from "@/components/AppFrame";
 import AppProviders from "@/components/AppProviders";
 import TabBar from "@/components/TabBar";
+import { LOOK_SCRIPT, THEME_COLORS } from "@/lib/look";
 import { fetchProfile } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -25,7 +26,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fcf9ea",
+  // Party's cream; the look script in <head> changes it for the plain look before the first paint.
+  themeColor: THEME_COLORS.party,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -36,7 +38,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     viewer = await fetchProfile(sb, "id", viewerId);
   }
   return (
-    <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`}>
+    // data-look and data-scheme are set by the script before the first paint (lib/look.ts), so React keeps them.
+    <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`} data-look="party" data-scheme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
+      </head>
       <body>
         <AppFrame>
           <AppProviders initialViewer={viewer}>
