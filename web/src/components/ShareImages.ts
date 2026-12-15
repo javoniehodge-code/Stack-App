@@ -65,7 +65,47 @@ export type ShareImageSet = {
   ago: string;
   counts: { comments: string; likes: string; saves: string; reposts: string };
   fonts: Fonts;
+  /** The plain look's images (plan PR 9, pack 06, 07): its colours and the author for each image's top row. Null:
+   *  party's images, exactly as before. */
+  plain?: PlainColours | null;
 };
+
+export type PlainColours = {
+  page: string;
+  card: string;
+  border: string;
+  divider: string;
+  text: string;
+  muted: string;
+  soft: string;
+  pink: string;
+  /** Dark ink on the Stack's colour (the avatar's initials). */
+  onStack: string;
+  stack: string;
+  author: { name: string; initials: string; img: HTMLImageElement | null };
+};
+
+/** The plain look's colours as the page has them (white or black), read off the measured card. */
+export function plainColours(root: HTMLElement, stack: { author: { name: string; handle: string } }, stackColor: string): PlainColours {
+  const cs = getComputedStyle(root);
+  const v = (n: string) => cs.getPropertyValue(n).trim();
+  const name = stack.author.name || stack.author.handle;
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+  const img = document.querySelector<HTMLImageElement>("[data-share-measure] img");
+  return {
+    page: v("--c-page"),
+    card: v("--c-card"),
+    border: v("--c-border"),
+    divider: v("--c-divider"),
+    text: v("--c-text"),
+    muted: v("--c-muted"),
+    soft: v("--c-soft"),
+    pink: v("--c-pink"),
+    onStack: v("--c-on-stack"),
+    stack: stackColor,
+    author: { name, initials, img: img && img.complete && img.naturalWidth ? img : null },
+  };
+}
 
 /** Where the long card may end an image: under any line of text or row of tags, or at the end of a pick, never right
  *  under a section title (its text is marked data-nocut). Blocks are the intro and each pick (with its section title). */
@@ -111,6 +151,15 @@ export function measureShareCard(root: HTMLElement): Measure {
       if (!r.width || !r.height) continue;
       const x = r.left - o.left, y = r.top - o.top;
       const rad = radiusOf(cs.borderTopLeftRadius, r.width, r.height);
+      // The plain look's date line keeps its calendar icon (pack 06): an outline with a solid top band, in the line's
+      // colour. Party's images never drew the icon and still don't.
+      if (el instanceof SVGSVGElement && root.dataset.shareLook === "plain" && el.closest("[data-date-range]")) {
+        const c = getComputedStyle(el.parentElement!).color;
+        const s = Math.min(r.width, r.height) - 2, ix = x + (r.width - s) / 2, iy = y + (r.height - s) / 2;
+        ops.push({ k: "s", x: ix, y: iy, w: s, h: s, r: 2, color: c, width: 1.5 });
+        ops.push({ k: "f", x: ix, y: iy, w: s, h: s * 0.3, r: 2, color: c });
+        continue;
+      }
       if (el instanceof HTMLImageElement) {
         // Drawn only once loaded (the sheet waits for it); the avatar's border goes back on top of it.
         if (el.complete && el.naturalWidth) ops.push({ k: "i", x, y, w: r.width, h: r.height, r: rad, img: el });
@@ -334,6 +383,7 @@ function pill(c: CanvasRenderingContext2D, text: string, font: string, x: number
 
 /** Draws image `index` into a canvas of any size with the 9:16 shape. */
 export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, index: number) {
+  if (set.plain) return drawPlainImage(canvas, set, set.plain, index);
   const page = set.pages[index];
   const { sans, display } = set.fonts;
   const c = canvas.getContext("2d")!;
@@ -474,6 +524,160 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
     x += dw;
     c.fillStyle = INK;
     c.fillText(TAGLINE.tld, x, ty + 21);
+    c.textBaseline = "alphabetic";
+  }
+}
+
+/**
+ * The plain look's image (plan PR 9; pack 06, 07): the page white or black with the Stack's colour as a strip along
+ * the top, no pattern; a flat card with a thin outline; its top row the author (avatar in the Stack's colour) and
+ * "{emoji} {picks}"; the counts as soft pills on the last image; the tagline in a light pill. Same cuts and card size
+ * as party's, so a Stack splits into the same images in either look.
+ */
+function drawPlainImage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainColours, index: number) {
+  const page = set.pages[index];
+  const { sans } = set.fonts;
+  const c = canvas.getContext("2d")!;
+  const k = canvas.width / PAGE_W;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.fillStyle = p.page;
+  c.fillRect(0, 0, PAGE_W, PAGE_H + 1);
+  c.fillStyle = set.theme.color;
+  c.fillRect(0, 0, PAGE_W, 8);
+
+  const x0 = CARD_X, y0 = CARD_Y, h0 = page.cardH;
+  roundRect(c, x0, y0, CARD_W, h0, CARD_R);
+  c.fillStyle = p.card;
+  c.fill();
+  c.save();
+  roundRect(c, x0 + 1, y0 + 1, CARD_W - 2, h0 - 2, CARD_R - 1);
+  c.clip();
+  const ix = x0 + 1, iw = CARD_W - 2;
+
+  // Top row: the author's avatar (photo, else initials on the Stack's colour), name, then "{emoji} {picks}".
+  const mid = y0 + 1 + (HEAD - 2) / 2 + 4;
+  const ax = ix + SIDE, ar = 16;
+  c.save();
+  c.beginPath();
+  c.arc(ax + ar, mid, ar, 0, Math.PI * 2);
+  c.closePath();
+  c.fillStyle = p.stack;
+  c.fill();
+  if (p.author.img) {
+    c.clip();
+    const im = p.author.img;
+    const sc = Math.max((ar * 2) / im.naturalWidth, (ar * 2) / im.naturalHeight);
+    c.drawImage(im, ax + ar - (im.naturalWidth * sc) / 2, mid - (im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc);
+  } else {
+    c.fillStyle = p.onStack;
+    c.font = `800 11.5px ${sans}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(p.author.initials, ax + ar, mid + 0.5);
+  }
+  c.restore();
+  c.textAlign = "left";
+  c.textBaseline = "middle";
+  c.font = `700 15px ${sans}`;
+  c.fillStyle = p.text;
+  let nx = ax + ar * 2 + 12;
+  const nameMax = iw - SIDE * 2 - ar * 2 - 12 - 60;
+  let name = p.author.name;
+  while (name.length > 1 && c.measureText(name).width > nameMax) name = name.slice(0, -1);
+  if (name !== p.author.name) name = name.trimEnd() + "…";
+  c.fillText(name, nx, mid + 0.5);
+  nx += c.measureText(name).width + 14;
+  c.font = `500 15px ${sans}`;
+  c.fillStyle = p.muted;
+  c.fillText(`${set.theme.emoji} ${set.picks}`, nx, mid + 0.5);
+  c.textBaseline = "alphabetic";
+
+  // Content: the long card from this image's start, clipped to its slice (as party's).
+  const pad = page.first ? 18 : 14;
+  const top = y0 + 1 + HEAD + pad;
+  c.save();
+  c.beginPath();
+  c.rect(ix, top, iw, page.end - page.start);
+  c.clip();
+  c.translate(ix + SIDE, top - page.start);
+  paintOps(c, set.ops, page.start, page.end);
+  c.restore();
+
+  // The last image: a hairline, then the counts as soft pills (none at 0, as on the cards).
+  if (page.last) {
+    const footY = y0 + h0 - 1 - FOOT;
+    c.fillStyle = p.divider;
+    c.fillRect(ix, footY, iw, 1);
+    const items: { kind: "comment" | "like" | "save" | "repost"; n: string }[] = [
+      { kind: "comment", n: set.counts.comments },
+      { kind: "like", n: set.counts.likes },
+      { kind: "save", n: set.counts.saves },
+      { kind: "repost", n: set.counts.reposts },
+    ];
+    const fm = footY + 1 + (FOOT - 1) / 2;
+    c.font = `600 13px ${sans}`;
+    let x = ix + 14;
+    items.forEach((it) => {
+      const icon = it.kind === "repost" ? 15 : 16;
+      const nw = it.n !== "0" ? 5 + c.measureText(it.n).width : 0;
+      const w = 11 + icon + nw + 11;
+      roundRect(c, x, fm - 15, w, 30, 15);
+      c.fillStyle = p.soft;
+      c.fill();
+      c.save();
+      c.translate(x + 11, fm - icon / 2);
+      c.scale(icon / 24, icon / 24);
+      c.lineWidth = 2;
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      c.strokeStyle = p.text;
+      if (it.kind === "repost") BAR_PATHS.repost.forEach((d) => c.stroke(new Path2D(d)));
+      else {
+        c.stroke(new Path2D(it.kind === "comment" ? BAR_PATHS.comment : it.kind === "like" ? BAR_PATHS.like : BAR_PATHS.save));
+        if (it.kind === "comment") {
+          c.fillStyle = p.text;
+          BAR_PATHS.commentDots.forEach((cx) => {
+            c.beginPath();
+            c.arc(cx, 10, 1.2, 0, Math.PI * 2);
+            c.fill();
+          });
+        }
+      }
+      c.restore();
+      if (nw) {
+        c.fillStyle = p.text;
+        c.textBaseline = "middle";
+        c.fillText(it.n, x + 11 + icon + 5, fm + 0.5);
+        c.textBaseline = "alphabetic";
+      }
+      x += w + 7;
+    });
+  }
+  c.restore();
+
+  // The card's thin outline, on top of its content.
+  roundRect(c, x0 + 0.5, y0 + 0.5, CARD_W - 1, h0 - 1, CARD_R - 0.5);
+  c.strokeStyle = p.border;
+  c.lineWidth = 1;
+  c.stroke();
+
+  // The tagline, 22 px under the last card: a light pill, "stack.app" in pink.
+  if (page.last) {
+    const ty = y0 + h0 + 22;
+    const lead = `${TAGLINE.lead} `;
+    const site = `${TAGLINE.name}${TAGLINE.dot}${TAGLINE.tld}`;
+    c.font = `800 15px ${sans}`;
+    const lw = c.measureText(lead).width, sw = c.measureText(site).width;
+    const w = 22 + lw + sw + 22;
+    const tx = (PAGE_W - w) / 2;
+    roundRect(c, tx, ty, w, 44, 22);
+    c.fillStyle = "#f3f1f7";
+    c.fill();
+    c.textBaseline = "middle";
+    c.fillStyle = "#1b1626";
+    c.fillText(lead, tx + 22, ty + 22.5);
+    c.fillStyle = "#d6237a";
+    c.fillText(site, tx + 22 + lw, ty + 22.5);
     c.textBaseline = "alphabetic";
   }
 }

@@ -7,7 +7,7 @@ import { useEngagement, useVisibility } from "@/lib/store";
 import type { Stack } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { ShareIcon } from "./icons";
-import { drawShareImage, measureShareCard, PAGE_H, PAGE_W, paginate, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
+import { drawShareImage, measureShareCard, PAGE_H, PAGE_W, paginate, plainColours, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
 import { CardIntro, CardPicks } from "./ShareCard";
@@ -67,6 +67,8 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   const comments = stack.comments?.length ?? stack.comment_count ?? 0;
   const { likes, saves, reposts } = e;
   const base = stack.slug || slug(stack.title) || "stack";
+  // Read once when Share opens: the images follow the look this browser is in.
+  const [plainLook] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.look === "plain");
 
   // The images are measured from the off-screen card once the page fonts it uses have loaded.
   useEffect(() => {
@@ -81,7 +83,10 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
       if (measureRef.current) await Promise.all([...measureRef.current.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
       if (!live || !measureRef.current) return;
       const m = measureShareCard(measureRef.current);
+      // The plain look (plan PR 9, pack 06, 07): the images take the look's own colours, white or black.
+      const plain = plainLook ? plainColours(measureRef.current, stack, theme.color) : null;
       setImages({
+        plain,
         pages: paginate(m),
         ops: m.ops,
         theme,
@@ -172,7 +177,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
 
   return (
     <div className={ss.scrim} onClick={onClose}>
-      <ShareCardMeasure ref={measureRef} stack={stack} lines={lines} />
+      <ShareCardMeasure ref={measureRef} stack={stack} lines={lines} plain={plainLook} />
       {/* The dark space around the close button and tabs closes the sheet too. */}
       <div className={ss.top}>
         <button type="button" className={ss.close} onClick={onClose} aria-label="Close">
@@ -298,10 +303,12 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
 
 /** The long card the images are cut from, laid out off screen at the images' content width (329 px): the author,
  *  title and description, then every pick with all its tags and no links. */
-function ShareCardMeasure({ ref, stack, lines }: { ref: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[] }) {
+function ShareCardMeasure({ ref, stack, lines, plain }: { ref: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[]; plain: boolean }) {
+  // Party's images keep the party palette in every look (data-palette); the plain look's are drawn in its own colours,
+  // the author in each image's top row instead of over the title (pack 06).
   return (
-    <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-palette="party">
-      <CardIntro stack={stack} block dates={stackDates(lines)} />
+    <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-palette={plain ? undefined : "party"} data-share-look={plain ? "plain" : undefined}>
+      <CardIntro stack={stack} block dates={stackDates(lines)} noAuthor={plain} />
       <CardPicks lines={lines} />
     </div>
   );

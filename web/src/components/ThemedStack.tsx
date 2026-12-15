@@ -101,11 +101,11 @@ export function ThemedStack({
   // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
   const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
   useBarHide(!!footer && !!atBottom && !preview && !select, dockRef, reader ? screenRef : undefined);
-  // Plain look (pack 04, 05, 23): jump chips to each section, and a small header with the title once it scrolls away.
+  // Plain look (pack 04, 23): jump chips to each section, the one you're in dark. (No small header with the title on
+  // scroll: Stacks aren't long enough for it, owner Dec 15.)
   const uid = useId();
   const secId = (i: number) => `sec${uid.replace(/:/g, "")}-${i}`;
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const [scrolled, setScrolled] = useState<{ past: boolean; at: number }>({ past: false, at: 0 });
+  const [scrolled, setScrolled] = useState<{ at: number }>({ at: 0 });
   const info = sections.map((sec) => sectionInfo(sec));
   const chips = !preview && sections.length > 1;
   useEffect(() => {
@@ -113,13 +113,12 @@ export function ThemedStack({
     let raf = 0;
     const measure = () => {
       raf = 0;
-      const past = !!titleRef.current && titleRef.current.getBoundingClientRect().bottom < 56;
       let at = 0;
       sections.forEach((_, i) => {
         const el = document.getElementById(secId(i));
         if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) at = i;
       });
-      setScrolled((s) => (s.past === past && s.at === at ? s : { past, at }));
+      setScrolled((s) => (s.at === at ? s : { at }));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure);
@@ -132,7 +131,6 @@ export function ThemedStack({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- secId is stable for this Stack
   }, [preview, sections.length]);
-  const current = info[scrolled.at];
   const jump = (i: number) => document.getElementById(secId(i))?.scrollIntoView({ behavior: "smooth", block: "start" });
   const wall = (
     <div className={t.pmWallLong} aria-hidden>
@@ -149,18 +147,6 @@ export function ThemedStack({
       data-reader={reader || undefined}
       data-stack-page={!preview || undefined}
     >
-      {/* Plain look only: the title and the section you're in, once the title has scrolled away (pack 05). */}
-      {!preview && !reader && (
-        <div className={t.plCompact} data-show={scrolled.past || undefined}>
-          <OverlayHostProvider value={overlays}>{top}</OverlayHostProvider>
-          <div className={t.plCompactText}>
-            <div className={t.plCompactTitle}>{title}</div>
-            {current?.label || current?.date ? (
-              <div className={t.plCompactSub}>{[current.label, current.dateText].filter(Boolean).join(" · ")}</div>
-            ) : null}
-          </div>
-        </div>
-      )}
       {/* In the reader the wallpaper stays put on screen only while this Stack is there (sticky in a track as tall as
           the Stack), not behind the others. */}
       {reader ? <div className={t.pmWallTrack}>{wall}</div> : wall}
@@ -173,9 +159,7 @@ export function ThemedStack({
           {band}
           <div className={t.pmBody}>
             {head && !preview && <div className={t.plHead}>{head}</div>}
-            <h1 ref={titleRef} className={t.pmTitle}>
-              {title}
-            </h1>
+            <h1 className={t.pmTitle}>{title}</h1>
             {description && (
               <p className={t.pmDesc}>
                 <DescriptionText text={description} mentions={descriptionMentions} />

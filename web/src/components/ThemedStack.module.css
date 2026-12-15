@@ -522,10 +522,9 @@
 /* ── Plain look: the Stack page (plan PR 8; pack 04, 05, 23). The page stays white or black with the Stack's colour as
    a strip at the very top; an emoji tile, "CATEGORY · N PICKS · 📍 CITY", a heavy title, the creator, then jump chips
    to each section (its first date, else its name). Each section is a heading with "Dec 19 · 3 picks" and its picks in
-   one rounded card, a bookmark on each pick. The bar floats with Save all on its right, Share moves up beside ⋯, and
-   once the title scrolls away a small header shows it with the section you're in. Finalize's preview is unchanged
+   one rounded card, a bookmark on each pick. The bar floats with Save all on its right and stays on screen, and
+   Share moves up beside ⋯. Finalize's preview is unchanged
    (data-stack-page is only on the Stack page). ── */
-.plCompact,
 .plHead,
 .plByline,
 .plChips,
@@ -822,49 +821,6 @@
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;
-}
-/* The small header once the title has scrolled away (pack 05). */
-:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plCompact[data-show] {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  max-width: 440px;
-  margin-inline: auto;
-  z-index: 9;
-  padding: calc(12px + var(--safe-top, 0px)) 16px 10px;
-  background: var(--c-page);
-  border-bottom: 1px solid var(--c-divider);
-}
-.plCompact > :not(.plCompactText):not(.pmEdit) {
-  order: 2;
-}
-.plCompact .plTopRight {
-  display: none !important;
-}
-.plCompactText {
-  order: 1;
-  flex: 1;
-  min-width: 0;
-}
-.plCompactTitle {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--c-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.plCompactSub {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .plRemix {
   margin-left: auto;

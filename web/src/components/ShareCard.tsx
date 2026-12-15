@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { stackDates, tagInfo, type FlatLine } from "@/lib/format";
+import { dateRange } from "@/lib/dates";
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import type { Stack } from "@/lib/types";
 import { sortTags } from "./ThemedStack";
@@ -68,6 +69,8 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
               <div className={sc.mSec} data-nocut data-first={i === 0 || undefined}>
                 <span className={sc.mSecBar} />
                 <span className={sc.mSecLabel}>{l.label}</span>
+                {/* Plain look's images only: the section's first date on the right ("Dec 19", pack 06). */}
+                {sectionDate(lines, i) && <span className={sc.mSecDate}>{sectionDate(lines, i)}</span>}
               </div>
             )}
             <div className={sc.mLine} data-last={endOfSection || undefined}>
@@ -112,4 +115,11 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
       })}
     </>
   );
+}
+
+/** The first date in the section that starts at line `i`, as "Dec 19" (empty without one). */
+function sectionDate(lines: FlatLine[], i: number) {
+  const dates: string[] = [];
+  for (let j = i; j < lines.length && (j === i || !lines[j].label); j++) if (lines[j].when?.date) dates.push(lines[j].when!.date);
+  return dates.length ? dateRange([dates.sort()[0]]) : "";
 }

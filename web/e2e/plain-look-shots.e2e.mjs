@@ -296,6 +296,23 @@ await capture(page, "05-stack-dates-scrolled", async () => {
   await go(page, BARS_URL);
   await page.mouse.wheel(0, 900);
 });
+const barProblems = [];
+// The plain look's action bar stays on screen on every Stack (owner, Dec 15): scrolled to the very end, the dock is
+// still pinned to the bottom of the screen, not slid away or attached to the card's end as party's long Stacks do.
+if (process.env.LOOK === "plain") {
+  await go(page, BARS_URL);
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 1200);
+  await page.waitForTimeout(700);
+  const dock = await page.evaluate(() => {
+    const d = document.querySelector('[class*="pmDock"]');
+    if (!d) return null;
+    const r = d.getBoundingClientRect();
+    return { attached: d.hasAttribute("data-attached"), hidden: d.hasAttribute("data-hidden"), bottom: Math.round(r.bottom), top: Math.round(r.top), vh: innerHeight, y: Math.round(scrollY) };
+  });
+  console.log(`bar check: page ${tall}px, dock ${JSON.stringify(dock)}`);
+  if (!dock || dock.attached || dock.hidden || dock.top < 0 || Math.abs(dock.bottom - dock.vh) > 2) barProblems.push(`Stack page bar left the screen after scrolling: ${JSON.stringify(dock)}`);
+}
 await capture(page, "23-stack-no-dates", () => go(page, `/${handle(marcus)}/${slug(BOOKS)}`));
 await capture(page, "18-comments", async () => {
   await go(page, BARS_URL);
@@ -489,6 +506,7 @@ const problems = [
   ...[...new Set(errors)].map((e) => `page error, ${e}`),
   ...exportProblems,
   ...remixProblems,
+  ...barProblems,
 ];
 console.log(`\n${taken.length} of ${SCREENS.length} screenshots in ${SHOTS}`);
 if (problems.length) {

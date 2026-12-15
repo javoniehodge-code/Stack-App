@@ -37,7 +37,8 @@ const SETTLE = "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ea
 export function useBarHide(enabled: boolean, dock: React.RefObject<HTMLElement | null>, root?: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = dock.current;
-    if (!enabled || !el || BAR_HIDE === "never") return;
+    // The plain look's bar stays on screen on every Stack (owner, Dec 15), long or short.
+    if (!enabled || !el || BAR_HIDE === "never" || document.documentElement.dataset.look === "plain") return;
     if (BAR_HIDE === "attach") return attach(el, root?.current ?? null);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let last = window.scrollY;
