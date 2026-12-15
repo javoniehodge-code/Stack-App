@@ -32,13 +32,13 @@
   font-family: var(--display);
   font-weight: 800;
   font-size: 19px;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
   margin: 0 0 8px;
 }
 
 .gateText {
   font-size: 13px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   line-height: 1.5;
   margin-bottom: 20px;
   max-width: 260px;
@@ -50,7 +50,7 @@
   padding: 13px;
   border-radius: 10px;
   background: var(--pm-ink);
-  color: oklch(99.5% 0.01 95);
+  color: var(--c-on-solid);
   font-weight: 700;
   font-size: 14px;
   text-align: center;
@@ -61,8 +61,8 @@
 .bar {
   padding: calc(var(--safe-top) + 12px) 20px 0;
   flex-shrink: 0;
-  background: oklch(98% 0.02 95);
-  border-bottom: 2px solid oklch(22% 0.04 300);
+  background: var(--c-page);
+  border-bottom: var(--border-w) solid var(--c-border);
 }
 
 .barRow {
@@ -76,12 +76,12 @@
   font-family: var(--display);
   font-weight: 800;
   font-size: 19px;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   letter-spacing: -0.6px;
 }
 
 .wordmarkDot {
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 
 .scroll {
@@ -98,7 +98,7 @@
 
 /* A profile page (yours, someone else's, signed out): the Party Mode cream throughout, as in screenshots 01 and 23. */
 .page {
-  background: oklch(98% 0.02 95);
+  background: var(--c-page);
 }
 
 /* Profile header: avatar beside the names and counts */
@@ -117,10 +117,10 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 3px solid oklch(98% 0.02 95);
+  border: 3px solid var(--p-divider-98-02-95);
   box-shadow: 0 0 0 2px oklch(22% 0.04 300), 4px 4px 0 2px oklch(22% 0.04 300);
-  background: oklch(22% 0.04 300);
-  color: oklch(98% 0.02 95);
+  background: var(--c-solid);
+  color: var(--p-on-solid-98-02-95);
   font-family: var(--display);
   font-weight: 800;
   font-size: 24px;
@@ -164,7 +164,7 @@
   font-weight: 800;
   font-size: 18px;
   line-height: 1.2;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   letter-spacing: -0.3px;
   white-space: nowrap;
   overflow: hidden;
@@ -173,7 +173,7 @@
 
 .heroHandle {
   font-size: 12.5px;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
   margin-top: 1px;
 }
 
@@ -182,16 +182,16 @@
   gap: 12px;
   margin-top: 6px;
   font-size: 12px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .heroStats strong {
   font-weight: 700;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
 }
 
 .heroBio {
   font-size: 13.5px;
-  color: oklch(24.9% 0.035 300);
+  color: var(--p-text-24_9-035-300);
   line-height: 1.5;
   margin-top: 12px;
   text-wrap: pretty;
@@ -220,18 +220,18 @@
   padding: 32px 20px;
   text-align: center;
   font-size: 13.5px;
-  color: oklch(36% 0.035 300);
+  color: var(--p-text-2-36-035-300);
 }
 .retry {
   margin-top: 12px;
   height: 40px;
   padding: 0 18px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   font-size: 13.5px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 
 /* Show as list (P5b, P8; screenshot 04): rows across the page between 1 px dividers. */
@@ -256,8 +256,8 @@
   height: 40px;
   padding: 0 14px;
   border-radius: 999px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
 }
 .search input {
   flex: 1;
@@ -267,7 +267,7 @@
   background: transparent;
   font-family: inherit;
   font-size: 14px;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   appearance: none;
 }
 .search input::-webkit-search-cancel-button {
@@ -294,10 +294,10 @@
   margin: 16px 20px 0;
   padding: 10px 14px;
   border-radius: 14px;
-  background: oklch(94% 0.025 95);
+  background: var(--p-soft-94-025-95);
   font-size: 13px;
   line-height: 1.4;
-  color: oklch(36% 0.035 300);
+  color: var(--p-text-2-36-035-300);
 }
 .listNote + .tileGrid,
 .listNote + .rowList {
@@ -325,23 +325,23 @@
   gap: 10px;
   padding: 8px 8px 8px 16px;
   border-radius: 999px;
-  background: oklch(92% 0.17 100);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-pink-tint-92-17-100);
+  border: var(--border-w) solid var(--c-border);
 }
 .moveText {
   flex: 1;
   min-width: 0;
   font-size: 13.5px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .moveDone {
   flex-shrink: 0;
   height: 34px;
   padding: 0 18px;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
-  color: oklch(98% 0.02 95);
+  background: var(--c-solid);
+  color: var(--p-on-solid-98-02-95);
   font-size: 13.5px;
   font-weight: 800;
   cursor: pointer;
@@ -372,7 +372,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 20px;
-  background: var(--pm-cream, oklch(98% 0.02 95));
+  background: var(--pm-cream, var(--c-page));
   border-bottom: 1px solid var(--line);
 }
 .selectCancel,
@@ -381,17 +381,17 @@
   height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   font-size: 13.5px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .selectCancel {
-  background: oklch(100% 0 0);
+  background: var(--p-card-100-0-0);
 }
 .selectAll {
-  background: oklch(92% 0.17 100);
+  background: var(--p-pink-tint-92-17-100);
 }
 .selectAll:disabled {
   opacity: 0.5;
@@ -402,7 +402,7 @@
   text-align: center;
   font-size: 15px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .selectBar + .searchWrap {
   padding-top: 14px;
@@ -414,7 +414,7 @@
   height: 48px;
   border-radius: 999px;
   background: oklch(55% 0.21 25);
-  color: oklch(100% 0 0);
+  color: var(--p-on-solid-100-0-0);
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;

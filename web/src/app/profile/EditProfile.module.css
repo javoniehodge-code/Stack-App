@@ -1,8 +1,8 @@
 /* Edit profile sheet, from the Party Mode design (Edit profile): cream, a 2 px ink top edge, Cancel · title · Save. */
 
 .sheet.sheet {
-  background: oklch(94.5% 0.025 95);
-  border-top: 2px solid var(--pm-ink);
+  background: var(--c-soft);
+  border-top: var(--border-w) solid var(--pm-ink);
   padding: 14px 20px calc(32px + var(--safe-bottom));
   max-height: 88%;
   color: var(--pm-ink);
@@ -12,7 +12,7 @@
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: oklch(86.3% 0.025 95);
+  background: var(--p-icon-86_3-025-95);
   margin: 0 auto 16px;
 }
 
@@ -31,7 +31,7 @@
 
 .cancel {
   justify-self: start;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 
 .save {
@@ -48,7 +48,7 @@
   margin: 0;
   font-weight: 700;
   font-size: 15px;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
 }
 
 .photo {
@@ -71,8 +71,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: oklch(92% 0.17 100);
-  border: 2px solid var(--pm-ink);
+  background: var(--p-pink-tint-92-17-100);
+  border: var(--border-w) solid var(--pm-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,9 +100,9 @@
   overflow: hidden;
   border-radius: 50%;
   background: var(--pm-ink);
-  color: oklch(99.5% 0.01 95);
-  border: 2px solid var(--pm-ink);
-  box-shadow: 3px 3px 0 var(--pm-ink);
+  color: var(--c-on-solid);
+  border: var(--border-w) solid var(--pm-ink);
+  box-shadow: var(--shadow-3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,7 +117,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
   margin: 16px 0 6px;
 }
 
@@ -128,11 +128,11 @@
   min-height: 46px;
   padding: 0 12px;
   border-radius: 12px;
-  background: oklch(99.5% 0.01 95);
-  border: 1px solid oklch(90.7% 0.025 95);
+  background: var(--c-card);
+  border: 1px solid var(--p-divider-90_7-025-95);
   outline: none;
   font-size: 14px;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
 }
 
 .input:focus,
@@ -150,7 +150,7 @@
 .handleField {
   display: flex;
   align-items: center;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
 }
 
 .handleField input {
@@ -162,7 +162,7 @@
   outline: none;
   background: transparent;
   font-size: 14px;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
 }
 
 .bio {
@@ -180,7 +180,7 @@
 .bioCount {
   font-family: var(--mono);
   font-size: 10.5px;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
 }
 
 .bioCount[data-near] {

@@ -12,7 +12,7 @@
 .measure,
 .text {
   font-family: var(--sans);
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
 }
 
 .mIntro {
@@ -40,7 +40,7 @@
   height: 30px;
   border-radius: 50%;
   background: var(--pm-ink);
-  color: oklch(99.5% 0.01 95);
+  color: var(--c-on-solid);
   font-weight: 700;
   font-size: 11px;
   display: flex;
@@ -52,7 +52,7 @@
 .mName {
   font-weight: 600;
   font-size: 14px;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -60,7 +60,7 @@
 
 .mHandle {
   font-size: 13px;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
   white-space: nowrap;
 }
 
@@ -68,7 +68,7 @@
   font-family: var(--display);
   font-size: 24px;
   font-weight: 800;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   line-height: 1.1;
   letter-spacing: -0.5px;
   margin: 14px 0 8px;
@@ -78,7 +78,7 @@
 
 .mDesc {
   font-size: 13.5px;
-  color: oklch(39.7% 0.035 300);
+  color: var(--p-text-2-39_7-035-300);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -88,7 +88,7 @@
   align-items: baseline;
   gap: 10px;
   padding: 30px 0 8px;
-  border-bottom: 1.5px solid oklch(19.4% 0.035 300);
+  border-bottom: 1.5px solid var(--p-border-19_4-035-300);
 }
 
 .mSec[data-first] {
@@ -112,7 +112,7 @@
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.25;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   text-wrap: balance;
 }
 
@@ -123,7 +123,7 @@
   /* A date's dotted line runs the row's full height (PickDates.module.css). */
   --dt-row-top: 11px;
   --dt-row-bottom: 12px;
-  border-bottom: 1px solid oklch(91.2% 0.025 95);
+  border-bottom: 1px solid var(--p-divider-91_2-025-95);
 }
 
 .mLine[data-last] {
@@ -134,7 +134,7 @@
   font-family: var(--mono);
   font-size: 12px;
   line-height: 22px;
-  color: oklch(55% 0.035 300);
+  color: var(--p-muted-55-035-300);
   flex-shrink: 0;
   width: 18px;
   font-variant-numeric: tabular-nums;
@@ -168,7 +168,7 @@
 .mPara {
   font-size: 15px;
   line-height: 1.55;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   text-wrap: pretty;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -183,14 +183,14 @@
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.35;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
 .mSub {
   font-size: 14px;
-  color: oklch(38% 0.035 300);
+  color: var(--p-text-2-38-035-300);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -213,11 +213,11 @@
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  background: oklch(94% 0.02 95);
+  background: var(--p-soft-94-02-95);
   color: var(--pm-ink);
 }
 
-.mTag[data-group="highlight"] { background: oklch(66% 0.24 350); color: oklch(99% 0 0); }
+.mTag[data-group="highlight"] { background: var(--p-pink-fill-66-24-350); color: var(--p-on-pink-99-0-0); }
 .mTag[data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
 .mTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
 .mTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }

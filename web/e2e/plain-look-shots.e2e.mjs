@@ -14,9 +14,12 @@
 //     node web/e2e/plain-look-shots.e2e.mjs
 //
 // LOOK and SCHEME are added to every address as ?look= and ?scheme= (from PR 1 of the plan on; before it they do nothing).
+//
+// Exports: from the Share screen it presses Save and keeps the PNGs it downloads in <SHOTS>/exports/ (export-1.png, …).
+// Each must be a real 1080×1920 PNG, or the run fails. plain-look-export-check.mjs compares two runs' exports.
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
-import { mkdirSync, readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { SCREENS } from "./plain-look-screens.mjs";
 import { verifyTestDatabase } from "./test-target.mjs";
@@ -309,6 +312,36 @@ await capture(page, "share-sheet", async () => {
   await page.getByRole("button", { name: /^Share/ }).first().click();
   await page.getByRole("dialog").waitFor();
 });
+// The real export: Save on the Share screen downloads each image (desktop), kept in <SHOTS>/exports/.
+const exportProblems = [];
+try {
+  const save = page.getByRole("button", { name: /^Save (\d+ images|image)$/ }).first();
+  const label = (await save.textContent()) ?? "";
+  const want = Number(label.match(/\d+/)?.[0] ?? 1);
+  const files = [];
+  const got = new Promise((done) => {
+    page.on("download", async (d) => {
+      files.push(d);
+      if (files.length === want) done();
+    });
+  });
+  await save.click();
+  await Promise.race([got, page.waitForTimeout(15000)]);
+  if (files.length !== want) exportProblems.push(`export: ${files.length} of ${want} images downloaded`);
+  mkdirSync(`${SHOTS}/exports`, { recursive: true });
+  for (const [i, d] of files.entries()) {
+    const to = `${SHOTS}/exports/export-${i + 1}.png`;
+    await d.saveAs(to);
+    const b = readFileSync(to);
+    const png = b.length > 24 && b.subarray(1, 4).toString() === "PNG";
+    const size = png ? `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` : "";
+    if (!png) exportProblems.push(`export: ${d.suggestedFilename()} isn't a PNG`);
+    else if (size !== "1080x1920") exportProblems.push(`export: ${d.suggestedFilename()} is ${size}, not 1080x1920`);
+  }
+  console.log(`export ${files.length} image(s) in ${SHOTS}/exports`);
+} catch (e) {
+  exportProblems.push(`export: ${String(e.message).split("\n")[0]}`);
+}
 await capture(page, "stack-own-more-sheet", async () => {
   await go(page, `/${meHandle}/${slug(TOKYO)}`);
   await tap(page, "button", "Edit, visibility and delete");
@@ -399,6 +432,7 @@ const problems = [
   ...notTaken.map((n) => `missing ${n}${missed.includes(n) ? " (capture failed)" : " (never captured)"}`),
   ...missed.filter((n) => !SCREENS.includes(n) || taken.includes(n)).map((n) => `bad capture ${n}`),
   ...[...new Set(errors)].map((e) => `page error, ${e}`),
+  ...exportProblems,
 ];
 console.log(`\n${taken.length} of ${SCREENS.length} screenshots in ${SHOTS}`);
 if (problems.length) {

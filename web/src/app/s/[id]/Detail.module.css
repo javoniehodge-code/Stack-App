@@ -122,7 +122,7 @@
   height: 32px;
   border-radius: 50%;
   background: var(--p-pink-tint-90_7-05-350);
-  color: oklch(23.1% 0.06 350);
+  color: var(--p-pink-23_1-06-350);
   font-weight: 700;
   font-size: 12px;
   display: flex;

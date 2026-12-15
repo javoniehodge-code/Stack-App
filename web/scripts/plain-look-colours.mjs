@@ -204,9 +204,11 @@ let g = readFileSync(GLOBALS, "utf8");
 const START = "/* ── party shades (written by web/scripts/plain-look-colours.mjs) ── */";
 const END = "/* ── end of party shades ── */";
 const old = g.includes(START) ? g.slice(g.indexOf(START), g.indexOf(END) + END.length) : "";
-for (const m of old.matchAll(/^\s*(--p-[a-z0-9_-]+): ((?:oklch|rgba?)\([^)]*\));\s*\/\* plain: (--c-[a-z0-9-]+) \*\/$/gm)) {
-  if (!shades.has(m[1])) shades.set(m[1], { party: m[2], role: m[3].slice(4) });
+// Any value and any plain variable: shades added by hand (a hex party value, a plain name other than a --c- role) are kept.
+for (const m of old.matchAll(/^\s*(--p-[a-z0-9_-]+): ([^;]+);\s*\/\* plain: (--[a-z0-9-]+) \*\/$/gm)) {
+  if (!shades.has(m[1])) shades.set(m[1], { party: m[2], role: m[3].startsWith("--c-") ? m[3].slice(4) : m[3] });
 }
+const plainVar = (role) => (role.startsWith("--") ? role : `--c-${role}`);
 for (const m of old.matchAll(/--shadow-(\d+):/g)) shadows.add(+m[1]);
 for (const m of old.matchAll(/--shadow-pink-(\d+):/g)) pinkShadows.add(+m[1]);
 const names = [...shades.keys()].sort();
@@ -216,15 +218,18 @@ const block = `${START}
 :root {
 ${[...shadows].sort((a, b) => a - b).map((n) => `  --shadow-${n}: ${n}px ${n}px 0 oklch(22% 0.04 300);`).join("\n")}
 ${[...pinkShadows].sort((a, b) => a - b).map((n) => `  --shadow-pink-${n}: ${n}px ${n}px 0 oklch(55% 0.22 350);`).join("\n")}
-${names.map((n) => `  ${n}: ${shades.get(n).party}; /* plain: --c-${shades.get(n).role} */`).join("\n")}
+${names.map((n) => `  ${n}: ${shades.get(n).party}; /* plain: ${plainVar(shades.get(n).role)} */`).join("\n")}
 }
 :root[data-look="plain"] {
 ${[...shadows].sort((a, b) => a - b).map((n) => `  --shadow-${n}: none;`).join("\n")}
 ${[...pinkShadows].sort((a, b) => a - b).map((n) => `  --shadow-pink-${n}: none;`).join("\n")}
-${names.map((n) => `  ${n}: var(--c-${shades.get(n).role});`).join("\n")}
+${names.map((n) => `  ${n}: var(${plainVar(shades.get(n).role)});`).join("\n")}
 }
 ${END}`;
 g = old ? g.replace(old, block) : g.replace("\n* {\n", `\n${block}\n\n* {\n`);
 writeFileSync(GLOBALS, g);
 console.log(`${names.length} party shades, ${shadows.size + pinkShadows.size} shadows in globals.css`);
 console.log(report.length ? `left as written (${report.length}):\n  ${report.join("\n  ")}` : "nothing left as written");
+
+// The share images keep the party palette until their restyle: rewrite that block too.
+await import("./plain-look-party-scope.mjs");

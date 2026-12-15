@@ -300,7 +300,7 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
  *  title and description, then every pick with all its tags and no links. */
 function ShareCardMeasure({ ref, stack, lines }: { ref: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[] }) {
   return (
-    <div ref={ref} className={sc.measure} aria-hidden data-share-measure>
+    <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-palette="party">
       <CardIntro stack={stack} block dates={stackDates(lines)} />
       <CardPicks lines={lines} />
     </div>

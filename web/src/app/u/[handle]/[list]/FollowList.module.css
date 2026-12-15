@@ -21,7 +21,7 @@
   flex: 1;
   text-align: center;
   padding: 11px 0 9px;
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--border-w) solid transparent;
   font-size: 13px;
   font-weight: 700;
   color: var(--muted-60);
@@ -64,8 +64,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: oklch(90.7% 0.03 60);
-  color: oklch(23.1% 0.03 60);
+  background: var(--p-soft-90_7-03-60);
+  color: var(--p-text-23_1-03-60);
   font-weight: 700;
   font-size: 13px;
   display: flex;

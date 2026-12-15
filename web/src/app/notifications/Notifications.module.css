@@ -129,7 +129,7 @@ button.item:active,
   height: 28px;
   border-radius: 50%;
   background: var(--p-pink-tint-90_7-05-350);
-  color: oklch(23.1% 0.06 350);
+  color: var(--p-pink-23_1-06-350);
   font-weight: 800;
   font-size: 10px;
   display: flex;
@@ -469,7 +469,7 @@ button.item:active,
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--p-pink-tint-90_7-05-350);
-  color: oklch(23.1% 0.06 350);
+  color: var(--p-pink-23_1-06-350);
   font-weight: 800;
   font-size: 12px;
   display: flex;

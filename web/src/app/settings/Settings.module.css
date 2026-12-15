@@ -23,7 +23,7 @@
   margin: 0;
   font-weight: 700;
   font-size: 16px;
-  color: oklch(17.5% 0.006 80);
+  color: var(--p-text-17_5-006-80);
   text-align: center;
 }
 
@@ -57,7 +57,7 @@
 }
 
 .group > * + * {
-  border-top: 1px solid oklch(91.2% 0.006 80);
+  border-top: 1px solid var(--p-divider-91_2-006-80);
 }
 
 .row {
@@ -74,12 +74,12 @@
 .rowLabel {
   flex: 1;
   font-size: 14.5px;
-  color: oklch(17.5% 0.006 80);
+  color: var(--p-text-17_5-006-80);
 }
 
 .rowValue {
   font-size: 13px;
-  color: oklch(43.4% 0.006 80);
+  color: var(--p-text-2-43_4-006-80);
 }
 
 .logOut {
@@ -107,7 +107,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid oklch(92.9% 0.006 80);
+  border-bottom: 1px solid var(--p-divider-92_9-006-80);
 }
 
 .personAvatar {
@@ -134,7 +134,7 @@
 .personName {
   font-size: 14px;
   font-weight: 600;
-  color: oklch(17.5% 0.006 80);
+  color: var(--p-text-17_5-006-80);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -142,7 +142,7 @@
 
 .personHandle {
   font-size: 12px;
-  color: oklch(43.4% 0.006 80);
+  color: var(--p-text-2-43_4-006-80);
 }
 
 .unblock {
@@ -163,7 +163,7 @@
 .verified {
   font-size: 12.5px;
   font-weight: 800;
-  color: oklch(40% 0.12 150);
+  color: var(--p-success-40-12-150);
 }
 
 .methodIcon {
@@ -183,12 +183,12 @@
 
 .methodName {
   font-size: 14.5px;
-  color: oklch(17.5% 0.006 80);
+  color: var(--p-text-17_5-006-80);
 }
 
 .methodSub {
   font-size: 12px;
-  color: oklch(43.4% 0.006 80);
+  color: var(--p-text-2-43_4-006-80);
   margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -197,7 +197,7 @@
 .connected {
   font-size: 12.5px;
   font-weight: 800;
-  color: oklch(40% 0.12 150);
+  color: var(--p-success-40-12-150);
 }
 
 .connect {

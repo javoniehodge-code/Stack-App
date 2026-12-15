@@ -32,9 +32,9 @@
   margin-bottom: 14px;
   padding: 0 16px 0 11px;
   border-radius: 999px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid var(--pm-ink);
-  box-shadow: 3px 3px 0 var(--pm-ink);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--pm-ink);
+  box-shadow: var(--shadow-3);
   color: var(--pm-ink);
   font: inherit;
   font-size: 15px;
@@ -49,10 +49,10 @@
 
 .card {
   position: relative;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid var(--pm-ink);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--pm-ink);
   border-radius: 26px;
-  box-shadow: 5px 5px 0 var(--pm-ink);
+  box-shadow: var(--shadow-5);
   overflow: hidden;
 }
 
@@ -63,12 +63,12 @@
 /* The activity row at the card's end (owner, Dec 8): the feed card's 💬 ♡ 🔖 ↻ with their counts; signed out, each
    asks to sign in. */
 .activity {
-  border-top: 1px solid oklch(91.2% 0.025 95);
+  border-top: 1px solid var(--p-divider-91_2-025-95);
   display: flex;
   align-items: center;
   justify-content: space-around;
   padding: 2px 8px;
-  color: oklch(30% 0.04 300);
+  color: var(--p-text-2-30-04-300);
 }
 
 .cta {
@@ -79,9 +79,9 @@
   padding: 14px;
   border-radius: 18px;
   background: var(--pm-ink);
-  color: oklch(98% 0.02 95);
+  color: var(--p-on-solid-98-02-95);
   text-align: center;
-  box-shadow: 3px 3px 0 var(--pm-pink);
+  box-shadow: var(--shadow-pink-3);
 }
 
 .ctaTitle {
@@ -113,6 +113,6 @@
 }
 
 .dot {
-  color: oklch(48% 0.22 350);
+  color: var(--p-pink-48-22-350);
 }
 

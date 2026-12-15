@@ -7,7 +7,7 @@
   max-width: 440px;
   margin-inline: auto;
   z-index: 40;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--p-dim-rgb-0-0-0-a05);
   display: flex;
   align-items: flex-end;
 }
@@ -17,11 +17,11 @@
   height: calc(100% - 48px);
   display: flex;
   flex-direction: column;
-  background: oklch(98% 0.02 95);
-  border-top: 2px solid oklch(22% 0.04 300);
+  background: var(--c-page);
+  border-top: var(--border-w) solid var(--c-border);
   border-radius: 26px 26px 0 0;
   overflow: hidden;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 
 /* Cancel · Edit links · Save */
@@ -32,15 +32,15 @@
   align-items: center;
   height: 56px;
   padding: 0 18px;
-  border-bottom: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border-bottom: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
 }
 .cancel {
   justify-self: start;
   height: 44px;
   font-size: 14px;
   font-weight: 600;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .title {
   font-family: var(--display);
@@ -52,7 +52,7 @@
   height: 44px;
   font-size: 14px;
   font-weight: 800;
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 .save:disabled {
   opacity: 0.5;
@@ -71,15 +71,15 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(45% 0.04 300);
+  color: var(--p-text-2-45-04-300);
 }
 
 /* The card looks like Connect's. */
 .card {
   border-radius: 20px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 
@@ -91,10 +91,10 @@
   padding: 8px 16px;
 }
 .row + .row {
-  border-top: 1px solid oklch(92% 0.02 95);
+  border-top: 1px solid var(--c-divider);
 }
 .row[data-empty] {
-  background: oklch(98.5% 0.01 95);
+  background: var(--p-card-98_5-01-95);
 }
 .rowBody {
   flex: 1;
@@ -130,38 +130,38 @@
 }
 .at {
   font-size: 12.5px;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
 }
 /* The same sizes as the Connect card's (name 14.5, handle 12.5). */
 .value {
   flex: 1;
   min-width: 0;
   font-size: 12.5px;
-  color: oklch(40% 0.035 300);
+  color: var(--p-text-2-40-035-300);
 }
 .value::placeholder,
 .nameInput::placeholder {
-  color: oklch(60% 0.02 300);
+  color: var(--p-muted-60-02-300);
 }
 .rowError {
   margin-top: 2px;
   font-size: 12px;
   font-weight: 700;
-  color: oklch(50% 0.2 25);
+  color: var(--p-danger-50-2-25);
 }
 .arrow {
   font-size: 15px;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
 }
 .row[data-empty] .arrow {
-  color: oklch(85% 0.02 300);
+  color: var(--p-icon-85-02-300);
 }
 
 .hint {
   margin: 8px 6px 0;
   font-size: 12px;
   line-height: 1.45;
-  color: oklch(45% 0.035 300);
+  color: var(--p-text-2-45-035-300);
 }
 
 /* ADD A LINK: a type dropdown (a native select over a pill in the type's colour) and the address. */
@@ -179,12 +179,12 @@
   gap: 6px;
   padding: 0 30px 0 8px;
   border-radius: 14px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   font-size: 13.5px;
   font-weight: 800;
 }
 .typePill:focus-within {
-  outline: 2px solid oklch(55% 0.22 350);
+  outline: var(--border-w) solid var(--c-pink);
   outline-offset: 2px;
 }
 .typeIcon {
@@ -214,29 +214,29 @@
   height: 44px;
   padding: 0 12px;
   border-radius: 14px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(99% 0.01 95);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-99-01-95);
   outline: none;
   font: inherit;
   font-size: 14px;
   color: inherit;
 }
 .addInput[data-bad] {
-  border-color: oklch(55% 0.21 25);
+  border-color: var(--p-danger-55-21-25);
 }
 .addError {
   margin: 6px 2px 0;
   font-size: 12.5px;
   font-weight: 700;
-  color: oklch(50% 0.2 25);
+  color: var(--p-danger-50-2-25);
 }
 .addButton {
   width: 100%;
   height: 44px;
   margin-top: 10px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(95% 0.02 95);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-soft-95-02-95);
   opacity: 0.6;
   font-size: 14px;
   font-weight: 800;
@@ -244,7 +244,7 @@
   color: inherit;
 }
 .addButton[data-ready] {
-  background: oklch(92% 0.17 100);
+  background: var(--p-pink-tint-92-17-100);
   opacity: 1;
 }
 
@@ -252,6 +252,6 @@
   margin-top: 16px;
   text-align: center;
   font-size: 12.5px;
-  color: oklch(45% 0.035 300);
+  color: var(--p-text-2-45-035-300);
 }
 
