@@ -1,0 +1,121 @@
+/* The bucket's ⋯ menu (bucket tools § 8, picture 07): sizes from the picture (2x on a 420px phone). */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 8px;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+.title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 69px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row + .row {
+  border-top: 1px solid var(--c-divider);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.label {
+  font-size: 16px;
+  font-weight: 700;
+}
+.sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+.row[data-danger] .label {
+  color: var(--c-danger);
+}
+
+/* Delete's question. */
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.askTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.askText {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+.deleteBtn,
+.cancelBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.deleteBtn {
+  background: var(--c-danger);
+  color: var(--c-on-pink);
+}
+.cancelBtn {
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+.deleteBtn:disabled,
+.cancelBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.row[aria-disabled="true"] {
+  cursor: default;
+}

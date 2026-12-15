@@ -186,3 +186,79 @@
   font-weight: 650;
   color: var(--c-muted);
 }
+
+/* The one-time swipe tip above the bar (§ 7, picture 06): a dark pill, "Got it" in pink. */
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font-size: 14.5px;
+  font-weight: 650;
+  box-shadow: var(--c-bar-shadow);
+  pointer-events: auto;
+}
+.tipBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-pink);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+/* Swipe (§ 7): the row slides; behind it, Move (grey) and Delete (red) on the right, or a check on the left. */
+.swipeActions,
+.swipeDone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  overflow: hidden;
+}
+.swipeActions {
+  right: 0;
+}
+.swipeDone {
+  left: 0;
+  align-items: center;
+  background: var(--tile, var(--c-pink-fill));
+  color: var(--c-on-stack);
+}
+.swipeCheck {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  flex-shrink: 0;
+}
+.swipeMove,
+.swipeDelete {
+  flex: 1 0 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: var(--c-on-pink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+}
+.swipeMove {
+  background: var(--c-icon);
+}
+.swipeDelete {
+  background: var(--c-danger);
+}
