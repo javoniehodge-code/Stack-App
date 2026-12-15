@@ -1,9 +1,137 @@
+/*
+ * Colours by role (docs/plain-look-plan.md › Phase 1). Three sets of values:
+ *   party (the default, today's look): :root;
+ *   plain white: <html data-look="plain">;
+ *   plain black: <html data-look="plain" data-scheme="dark">.
+ * The look and scheme are set before the first paint by the script in layout.tsx (?look= and ?scheme= in the address,
+ * then this browser's choice, else party and light). New styling uses these role names, never a written-out colour.
+ * The older names further down point at them, so the screens built before this keep working in every look.
+ */
 :root {
-  /* Light warm palette (design "Stack App"; the old dark sage one is "Stack App Green") */
+  --c-page: oklch(98% 0.02 95);
+  --c-card: oklch(99.5% 0.01 95);
+  --c-border: oklch(22% 0.04 300);
+  --c-divider: oklch(92% 0.02 95);
+  /* Pills, chips, round buttons and inputs */
+  --c-soft: oklch(94.5% 0.025 95);
+  --c-text: oklch(19.4% 0.006 80);
+  --c-text-2: oklch(42% 0.035 300);
+  --c-muted: oklch(50.8% 0.006 80);
+  --c-icon: oklch(47.1% 0.006 80);
+  /* A solid button or selected pill, and the text on it */
+  --c-solid: oklch(22% 0.04 300);
+  --c-on-solid: oklch(99.5% 0.01 95);
+  /* Pink as text or an icon; as a fill (Follow back, Save, send) and the text on it; as a tint (a selected tool) */
+  --c-pink: oklch(55% 0.22 350);
+  --c-pink-fill: oklch(55% 0.22 350);
+  --c-on-pink: oklch(99.5% 0.01 95);
+  --c-pink-tint: oklch(55% 0.22 350 / 0.14);
+  --c-link: oklch(42% 0.17 255);
+  --c-danger: oklch(56% 0.18 27);
+  /* The floating bottom bar, and the dim behind a sheet */
+  --c-bar: oklch(98% 0.02 95 / 0.74);
+  --c-bar-shadow: 0 8px 24px oklch(22% 0.04 300 / 0.12);
+  --c-dim: oklch(22% 0.04 300 / 0.55);
+  /* The one gradient (plain: the + button, Publish, a shared profile card's strip) and the text on it */
+  --c-gradient: oklch(92% 0.17 100);
+  --c-on-gradient: oklch(22% 0.04 300);
+  /* Text on a Stack's own colour (strip, emoji tile, avatar): dark ink in every look */
+  --c-on-stack: oklch(22% 0.04 300);
+  /* Shapes: a card's border width, drop shadow and corner */
+  --border-w: 2px;
+  --card-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  --card-radius: 24px;
+  --theme-color: #fcf9ea;
+  color-scheme: light;
+}
+
+:root[data-look="plain"] {
+  --c-page: #ffffff;
+  --c-card: #ffffff;
+  --c-border: rgba(27, 22, 38, 0.1);
+  --c-divider: rgba(27, 22, 38, 0.08);
+  --c-soft: rgba(27, 22, 38, 0.05);
+  --c-text: #1b1626;
+  --c-text-2: #4a4358;
+  --c-muted: #6e6680;
+  --c-icon: #9a92ab;
+  --c-solid: #1b1626;
+  --c-on-solid: #ffffff;
+  --c-pink: #e0257f;
+  --c-pink-fill: #e0257f;
+  --c-on-pink: #ffffff;
+  --c-pink-tint: rgba(224, 37, 127, 0.14);
+  --c-link: #1a73e8;
+  --c-danger: #e5484d;
+  --c-bar: rgba(255, 255, 255, 0.82);
+  --c-bar-shadow: 0 6px 20px rgba(27, 22, 38, 0.1);
+  --c-dim: rgba(10, 8, 14, 0.5);
+  --c-gradient: linear-gradient(135deg, #ff5fa8, #ffb86b);
+  --c-on-gradient: #17131f;
+  --c-on-stack: #17131f;
+  --border-w: 1px;
+  --card-shadow: none;
+  --card-radius: 28px;
+  --theme-color: #ffffff;
+
+  /* The older names, onto the roles (in party they keep their own values, below). */
+  --surface: var(--c-soft);
+  --sunken: var(--c-card);
+  --line: var(--c-divider);
+  --line-2: var(--c-divider);
+  --line-3: var(--c-border);
+  --line-4: var(--c-border);
+  --handle: var(--c-icon);
+  --text-2: var(--c-text);
+  --text-bright: var(--c-text);
+  --muted-72: var(--c-text-2);
+  --muted-66: var(--c-text-2);
+  --muted-62: var(--c-muted);
+  --muted-60: var(--c-muted);
+  --accent: var(--c-pink);
+  --num: var(--c-muted);
+  /* Links in picks and descriptions are pink in the plain look (owner, Dec 14: "makes the platform really unique");
+     --c-link stays blue for the share box's address. */
+  --link: var(--c-pink);
+  --link-bg: color-mix(in srgb, var(--link) 10%, transparent);
+  --link-bg-hover: color-mix(in srgb, var(--link) 18%, transparent);
+  --on-accent: var(--c-on-pink);
+  --warn: var(--c-danger);
+  --pm-ink-strong: var(--c-text);
+  --pm-danger: var(--c-danger);
+  --pm-danger-text: var(--c-danger);
+  --pm-success: rgba(48, 164, 108, 0.18);
+  --pm-success-text: #30a46c;
+}
+
+:root[data-look="plain"][data-scheme="dark"] {
+  --c-page: #0f0d13;
+  --c-card: #1a1721;
+  --c-border: rgba(255, 255, 255, 0.08);
+  --c-divider: rgba(255, 255, 255, 0.08);
+  --c-soft: rgba(255, 255, 255, 0.08);
+  --c-text: #f4f1fa;
+  --c-text-2: #cfc9dc;
+  --c-muted: #a9a3b8;
+  --c-icon: #8f889f;
+  --c-solid: #f4f1fa;
+  --c-on-solid: #17131f;
+  --c-pink: #ff7ab5;
+  --c-link: #6aa9ff;
+  --c-bar: rgba(30, 25, 42, 0.82);
+  --c-bar-shadow: none;
+  --c-dim: rgba(0, 0, 0, 0.62);
+  --theme-color: #0f0d13;
+  color-scheme: dark;
+}
+
+:root {
+  /* Older names (Party Mode and before). Where one is the same as a role in party, it points at the role; the rest
+     keep party's value here and point at a role in plain (above). */
   /* The page: a warm cream (agreed Dec 3, about #FCF9EA). */
-  --bg: oklch(98% 0.02 95);
+  --bg: var(--c-page);
   /* Inside a Stack (cards, tiles, the Stack page, picks): a lighter, less yellow cream (agreed Dec 3, about #FFFEF6). */
-  --paper: oklch(99.5% 0.01 95);
+  --paper: var(--c-card);
   --surface: oklch(94.5% 0.006 80);
   --sunken: oklch(98.4% 0.006 80);
   --line: oklch(91.8% 0.006 80);
@@ -11,40 +139,40 @@
   --line-3: oklch(89.6% 0.006 80);
   --line-4: oklch(87.4% 0.006 80);
   --handle: oklch(86.3% 0.006 80);
-  --text: oklch(19.4% 0.006 80);
+  --text: var(--c-text);
   --text-2: oklch(24.9% 0.006 80);
   --text-bright: oklch(14.8% 0.006 80);
   --muted-72: oklch(36% 0.006 80);
   --muted-66: oklch(41.5% 0.006 80);
   --muted-62: oklch(45.2% 0.006 80);
   --muted-60: oklch(47.1% 0.006 80);
-  --muted-56: oklch(50.8% 0.006 80);
+  --muted-56: var(--c-muted);
   --accent: oklch(64% 0.16 50);
   /* Item numbers, and links shown as a blue pill with their domain */
   --num: oklch(55% 0.006 80);
   /* Links are the original blue everywhere, as text, not pills (owner, Dec 13). */
-  --link: oklch(42% 0.17 255);
+  --link: var(--c-link);
   --link-bg: oklch(95.5% 0.025 255);
   --link-bg-hover: oklch(92% 0.04 255);
   /* The editor toolbar's Link icon: blue like the links. */
   --tool-link: var(--link);
   --on-accent: var(--paper);
-  --danger: oklch(56% 0.18 27);
+  --danger: var(--c-danger);
   --warn: oklch(54% 0.16 45);
 
   --sans: var(--font-inter), Inter, -apple-system, sans-serif;
   --mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
   --display: var(--font-outfit), Outfit, var(--sans);
 
-  /* Party Mode tokens (docs/stack-spec.md › Shared styles). New Party Mode screens use these. */
-  --pm-ink: oklch(22% 0.04 300);
+  /* Party Mode tokens (docs/stack-spec.md › Shared styles). */
+  --pm-ink: var(--c-solid);
   --pm-ink-strong: oklch(15% 0.05 300);
-  --pm-cream: oklch(98% 0.02 95);
+  --pm-cream: var(--c-page);
   --pm-paper: var(--paper);
-  --pm-surface-muted: oklch(94.5% 0.025 95);
-  --pm-text-muted: oklch(42% 0.035 300);
-  --pm-divider: oklch(92% 0.02 95);
-  --pm-pink: oklch(55% 0.22 350);
+  --pm-surface-muted: var(--c-soft);
+  --pm-text-muted: var(--c-text-2);
+  --pm-divider: var(--c-divider);
+  --pm-pink: var(--c-pink);
   --pm-yellow: oklch(92% 0.17 100);
   --pm-danger: oklch(52% 0.2 25);
   --pm-danger-text: oklch(45% 0.2 25);
@@ -58,8 +186,6 @@
   --safe-right: env(safe-area-inset-right, 0px);
   /* Room at the bottom of a scroll area under the floating bar (Dec 2026), so its last item scrolls clear of it. */
   --tabbar-space: calc(110px + var(--safe-bottom));
-
-  color-scheme: light;
 }
 
 * {
