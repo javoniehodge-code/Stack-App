@@ -993,6 +993,65 @@ if (process.env.LOOK === "plain") {
   await tc.close();
   write(`delete from public.comments where stack_id = '${BARS}' and body like 'Extra note number %'`);
 }
+// Someone else's profile on a phone (Javonie, Dec 15), iPhone 15 with touch taps: Following -> Follow -> Following,
+// Connect and Share open their sheets, and Marcus's Reposts open in the reader with the Reposts sequence. Marcus also
+// gets reposts that must NOT show: a private Stack, one that went back to a draft (unavailable), and one by someone
+// the viewer blocked. Picture: extras/phone-visitor-reposts.png.
+if (process.env.LOOK === "plain") {
+  const hidden = [
+    write(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at)
+      values ('${dee}', 'Hidden private', ${q(JSON.stringify([{ label: null, lines: [pick("Hidden pick", "")] }]))}, 'published', 'private', 1, now()) returning id`).split("\n")[0],
+    write(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at)
+      values ('${dee}', 'Hidden draft', ${q(JSON.stringify([{ label: null, lines: [pick("Hidden pick", "")] }]))}, 'published', 'public', 1, now()) returning id`).split("\n")[0],
+    write(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at)
+      values ('${renata}', 'Hidden blocked', ${q(JSON.stringify([{ label: null, lines: [pick("Hidden pick", "")] }]))}, 'published', 'public', 1, now()) returning id`).split("\n")[0],
+  ];
+  for (const id of hidden) write(`insert into public.reposts (user_id, stack_id) values ('${marcus}', '${id}')`);
+  write(`update public.stacks set status = 'draft' where id = '${hidden[1]}'`);
+  write(`update public.stacks set author_id = '${dee}' where id = '${hidden[2]}'`);
+  write(`insert into public.blocks (blocker_id, blocked_id) values ('${me}', '${dee}')`);
+  // Dee's Stacks the viewer can't see because of the block: make the private/draft ones someone else's.
+  write(`update public.stacks set author_id = '${renata}' where id in ('${hidden[0]}', '${hidden[1]}')`);
+  const vc = await browser.newContext({ ...devices["iPhone 15"], reducedMotion: "no-preference" });
+  await vc.addCookies([sessionCookie(me)]);
+  const vp = await vc.newPage();
+  watch(vp, "phone visitor");
+  const fail = (m) => barProblems.push(`phone visitor: ${m}`);
+  try {
+    await go(vp, `/${renHandle}`);
+    const follow = vp.getByRole("button", { name: /^(Follow|Following)$/ }).filter({ visible: true }).first();
+    const text = async () => (await follow.textContent()).trim();
+    if ((await text()) !== "Following") fail(`starts as "${await text()}", want Following`);
+    await follow.tap();
+    await vp.waitForTimeout(600);
+    if ((await text()) !== "Follow") fail("tapping Following didn't unfollow");
+    await follow.tap();
+    await vp.waitForTimeout(600);
+    if ((await text()) !== "Following") fail("tapping Follow didn't follow again");
+    await vp.getByRole("button", { name: /^Connect/ }).filter({ visible: true }).first().tap();
+    await vp.getByRole("dialog", { name: "Connect" }).waitFor();
+    await vp.keyboard.press("Escape");
+    await vp.getByRole("dialog", { name: "Connect" }).waitFor({ state: "detached" });
+    await vp.getByRole("button", { name: "Share profile" }).filter({ visible: true }).first().tap();
+    await vp.getByRole("dialog", { name: "Share profile" }).waitFor();
+    await vp.keyboard.press("Escape");
+    await vp.getByRole("dialog", { name: "Share profile" }).waitFor({ state: "detached" });
+
+    await go(vp, `/${handle(marcus)}`);
+    await vp.getByRole("tab", { name: "Reposts" }).filter({ visible: true }).tap();
+    await vp.getByText("Mexico City Bars", { exact: true }).filter({ visible: true }).first().waitFor();
+    for (const t of ["Hidden private", "Hidden draft", "Hidden blocked"]) if (await vp.getByText(t).count()) fail(`"${t}" shows in Reposts`);
+    await vp.screenshot({ path: `${SHOTS}/extras/phone-visitor-reposts.png` });
+    await vp.getByText("Mexico City Bars", { exact: true }).filter({ visible: true }).first().tap();
+    await vp.waitForURL((u) => u.pathname === BARS_URL, { timeout: 10000 });
+    await vp.getByText("That's all of @" + handle(marcus) + "'s Reposts").waitFor({ state: "attached", timeout: 10000 });
+  } catch (e) {
+    fail(e.message.split("\n")[0]);
+  }
+  await vc.close();
+  write(`delete from public.blocks where blocker_id = '${me}' and blocked_id = '${dee}'`);
+  write(`delete from public.stacks where id in ('${hidden.join("','")}')`);
+}
 // Phone check (Javonie, Dec 15), on an iPhone 15 profile with touch taps and motion on: the bucket row swipes
 // sideways on its own, the sun/moon switch flips the look, ticking an item marks it done (and back), and Hide/Show
 // sticks across a reload and a trip to home and back. Pictures: extras/phone-*.png.
