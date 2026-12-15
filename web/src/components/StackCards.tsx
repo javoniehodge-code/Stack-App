@@ -775,6 +775,7 @@ export function Tile({
   pressProps,
   move,
   selected,
+  plMeta,
 }: {
   emoji: string;
   color: string;
@@ -801,6 +802,8 @@ export function Tile({
   move?: "pin" | "drag" | "rest";
   /** Select mode (P7): whether it's picked (a check circle, a pink outline); tapping it (onOpen) toggles. */
   selected?: boolean;
+  /** Plain look only: the grid tile's one line under the title ("4 picks · Learning"), in place of the lines and stats. */
+  plMeta?: string;
 }) {
   const keys = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -864,13 +867,17 @@ export function Tile({
       </div>
     );
   return (
-    <div className={s.gridCard} {...shared} style={dim ? { opacity: 0.5 } : undefined}>
+    <div className={s.gridCard} {...shared} data-pl-meta={plMeta ? "" : undefined} style={dim ? { opacity: 0.5 } : undefined}>
       {more}
       {check}
       <div className={s.gridStrip} style={{ background: color }}>
         <span aria-hidden>{emoji}</span>
         {badge && <span className={s.gridBadges}>{badge}</span>}
       </div>
+      {/* Plain look (pack 03): a colour strip on top, the emoji in its own square. Hidden in Party. */}
+      <span className={s.plTileEmoji} style={{ background: color }} aria-hidden>
+        {emoji}
+      </span>
       <div className={s.gridTitle}>{title}</div>
       <div className={s.gridLines}>
         {lines.length ? (
@@ -891,6 +898,7 @@ export function Tile({
           </span>
         )}
       </div>
+      {plMeta && <div className={s.plTileMeta}>{plMeta}</div>}
     </div>
   );
 }
@@ -940,6 +948,9 @@ export function GridCard({
   const lines = flatten(stack);
   const theme = stackTheme(stack);
   const mine = !repost && !saved;
+  // Plain look's line under the title (pack 03): "N picks · Category", or the maker's @handle on Saved and Reposts.
+  const category = stack.categories?.[0];
+  const plMeta = plural(lines.length, "pick") + (repost || saved ? ` · @${stack.author.handle}` : category ? ` · ${category}` : "");
   const meta = repost || saved ? `@${stack.author.handle}` : visibility === "private" ? "🔒 Private" : visibility === "unlisted" ? `🔗 ${VIS.unlisted.label}` : shortDate(stack.published_at ?? stack.created_at);
   return (
     <Tile
@@ -957,6 +968,7 @@ export function GridCard({
       pressProps={pressProps}
       move={move}
       selected={selected}
+      plMeta={plMeta}
       badge={
         saved ? (
           <button

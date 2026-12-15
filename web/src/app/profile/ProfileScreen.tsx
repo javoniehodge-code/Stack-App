@@ -26,6 +26,7 @@ import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
 import { ConnectTab, LayoutIcon, ProfileTabs, TabMenu, TabMenuDivider, TabMenuRow } from "./ProfileTabs";
 import { type Layout, useLayout } from "./useLayout";
 import p from "./Profile.module.css";
+import { PlainActions, PlainTabs, PRIVATE_LABEL, type PrivateKey, PrivateTiles, useBucketsToDo, usePlainLook } from "./PlainProfile";
 
 export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "connect";
 
@@ -103,6 +104,9 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   const [draftsLayout, setDraftsLayout] = useLayout(viewer?.id ?? "", "drafts");
   // Back from scrolling through Stacks opened here: the last one read is in view (Task 9b).
   useLastReadInView(!!viewer && !!data);
+  const plain = usePlainLook();
+  const toDo = useBucketsToDo(viewer?.id ?? "");
+  const engagementOf = useEngagementLookup();
 
   if (!viewer || !data) {
     return (
@@ -116,8 +120,64 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     );
   }
 
+  // Plain look (pack 03): Buckets, Saved, Drafts and Private are tiles; the open one is the third pill beside Stacks
+  // and Reposts.
+  const opened: PrivateKey | null = tab === "buckets" || tab === "saved" || tab === "drafts" ? tab : tab === "mine" && list === "hidden" ? "private" : null;
+  const pickPlain = (k: "mine" | "reposts" | PrivateKey) => {
+    if (k === opened || (k === "mine" && tab === "mine" && list === "public")) {
+      if (k === "mine" || k === "private") return setMenu("mine");
+      if (k === "drafts") return setMenu("drafts");
+      return;
+    }
+    setMenu(null);
+    const to = k === "mine" ? { tab: null, list: null } : k === "private" ? { tab: null, list: "private" } : { tab: k, list: null };
+    leaveModes(() => replaceParams({ ...to, q: null }));
+  };
+  const plainTabs: { key: "mine" | "reposts" | PrivateKey; label: string; menu?: boolean }[] = [
+    { key: "mine", label: "Stacks", menu: true },
+    { key: "reposts", label: "Reposts" },
+    ...(opened ? [{ key: opened, label: PRIVATE_LABEL[opened], menu: opened !== "buckets" && opened !== "saved" }] : []),
+  ];
+  const tabMenu =
+    menu === "mine" && tab === "mine" ? (
+      <TabMenu label="Stacks" onClose={() => setMenu(null)}>
+        {(close) => (
+          <>
+            {/* Plain: Public and Private are the Stacks pill and the Private tile, so the menu keeps the rest. */}
+            {!plain && (
+              <>
+                {(["public", "hidden"] as const).map((l) => (
+                  <TabMenuRow
+                    key={l}
+                    icon={l === "public" ? "🌐" : "🔒"}
+                    label={l === "public" ? "Public" : "Private & Invite Only"}
+                    count={lists[l].length}
+                    checked={list === l}
+                    // After the menu's own history step is gone, so the change replaces the page's entry.
+                    onClick={() => close(() => setList(l))}
+                  />
+                ))}
+                <TabMenuDivider />
+              </>
+            )}
+            <LayoutRow layout={stacksLayout} set={setStacksLayout} close={close} />
+            <TabMenuRow icon={<SelectIcon />} label="Select stacks" onClick={() => close(() => startSelect("mine"))} />
+          </>
+        )}
+      </TabMenu>
+    ) : menu === "drafts" && tab === "drafts" ? (
+      <TabMenu label="Drafts" onClose={() => setMenu(null)}>
+        {(close) => (
+          <>
+            <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />
+            <TabMenuRow icon={<SelectIcon />} label="Select drafts" onClick={() => close(() => startSelect("drafts"))} />
+          </>
+        )}
+      </TabMenu>
+    ) : null;
+
   return (
-    <main className={`${shell.screen} ${p.page}`}>
+    <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicCount={lists.public.length} />}>
         <span className={p.wordmark}>
@@ -126,44 +186,26 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       </ProfileBar>
       <div className={p.scroll}>
         <ProfileHero profile={viewer} stackCount={lists.public.length + lists.hidden.length} followers={data.counts.followers} following={data.counts.following} />
-        <ProfileTabs
-          tabs={TABS.map((t) => (t.key === "mine" && list === "hidden" ? { ...t, label: "🔒 Private" } : t))}
-          selected={tab}
-          onSelect={selectTab}
-          menu={
-            menu === "mine" && tab === "mine" ? (
-              <TabMenu label="Stacks" onClose={() => setMenu(null)}>
-                {(close) => (
-                  <>
-                    {(["public", "hidden"] as const).map((l) => (
-                      <TabMenuRow
-                        key={l}
-                        icon={l === "public" ? "🌐" : "🔒"}
-                        label={l === "public" ? "Public" : "Private & Invite Only"}
-                        count={lists[l].length}
-                        checked={list === l}
-                        // After the menu's own history step is gone, so the change replaces the page's entry.
-                        onClick={() => close(() => setList(l))}
-                      />
-                    ))}
-                    <TabMenuDivider />
-                    <LayoutRow layout={stacksLayout} set={setStacksLayout} close={close} />
-                    <TabMenuRow icon={<SelectIcon />} label="Select stacks" onClick={() => close(() => startSelect("mine"))} />
-                  </>
-                )}
-              </TabMenu>
-            ) : menu === "drafts" && tab === "drafts" ? (
-              <TabMenu label="Drafts" onClose={() => setMenu(null)}>
-                {(close) => (
-                  <>
-                    <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />
-                    <TabMenuRow icon={<SelectIcon />} label="Select drafts" onClick={() => close(() => startSelect("drafts"))} />
-                  </>
-                )}
-              </TabMenu>
-            ) : null
-          }
-        />
+        <div className={p.plOnly}>
+          <PlainActions profile={viewer} onEdit={() => setEditing("profile")} onEditLinks={() => setEditing("links")} />
+          <PrivateTiles
+            toDo={toDo}
+            saved={data.saved.filter((st) => engagementOf(st).saved).length}
+            drafts={data.drafts.filter((d) => !removed.has(d.id)).length}
+            hidden={lists.hidden.length}
+            selected={opened}
+            onPick={pickPlain}
+          />
+          <PlainTabs tabs={plainTabs} selected={opened ?? (tab === "reposts" ? "reposts" : "mine")} onSelect={pickPlain} menu={plain ? tabMenu : null} hint={opened === "buckets" ? (toDo === null ? undefined : `${toDo} to do`) : opened === "drafts" ? "Not published" : opened === "private" ? "Only you" : undefined} />
+        </div>
+        <div className={p.partyOnly}>
+          <ProfileTabs
+            tabs={TABS.map((t) => (t.key === "mine" && list === "hidden" ? { ...t, label: "🔒 Private" } : t))}
+            selected={tab}
+            onSelect={selectTab}
+            menu={plain ? null : tabMenu}
+          />
+        </div>
         <div>
           {(["mine", "saved", "reposts", "drafts"] as const).includes(tab as ProfileList) && data.failed.includes(tab as ProfileList) ? (
             <ReadFailed what={{ mine: "your stacks", saved: "your saved stacks", reposts: "your reposts", drafts: "your drafts" }[tab as ProfileList]} />

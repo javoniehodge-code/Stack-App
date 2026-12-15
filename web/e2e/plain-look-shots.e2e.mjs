@@ -483,7 +483,8 @@ await capture(page, "profile-menu", async () => {
 });
 await capture(page, "12-edit-profile", async () => {
   await go(page, "/profile");
-  await tap(page, "button", "Profile menu");
+  // Plain: Edit profile is a button on the profile (pack 03), no longer in ⋯.
+  if (LOOK !== "plain") await tap(page, "button", "Profile menu");
   await page.getByRole("button", { name: "Edit profile" }).or(page.getByRole("menuitem", { name: "Edit profile" })).first().click();
   await page.getByLabel(/Display name|Name/).first().waitFor();
 });
@@ -578,6 +579,38 @@ if (process.env.LOOK === "plain") {
   if (kicker !== "Food & Drink · 7 picks · 📍 Mexico City") barProblems.push(`kicker: "${kicker}"`);
   const range = (await page.locator("[data-stack-page] [data-date-range]").first().innerText()).replace(/\s+/g, " ").trim();
   if (!/Jan 8 – 9 · 2 days$/.test(range)) barProblems.push(`date line: "${range}"`);
+}
+// Your plain profile (pack 03): the counts box (with "Show stack and follower counts" on), the Private tile opening as
+// the third pill ("🔒 Private", "Only you"), and Connect's sheet. Pictures in <SHOTS>/extras/.
+if (process.env.LOOK === "plain") {
+  write(`update public.profiles set show_follow_counts = true where id = '${me}'`);
+  try {
+    await go(page, "/profile");
+    mkdirSync(`${SHOTS}/extras`, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/extras/profile-counts.png` });
+    const stats = (await page.locator('[class*="heroStats"]').first().innerText()).replace(/\s+/g, " ").trim();
+    if (!/^\d+ Stacks? \d+ Followers? \d+ Following$/.test(stats)) barProblems.push(`profile counts: "${stats}"`);
+    await page.getByRole("button", { name: /^Private/ }).click();
+    await page.getByRole("tab", { name: "🔒 Private", selected: true }).waitFor();
+    if (!/[?&]list=private/.test(page.url())) barProblems.push(`private tile: address ${page.url()}`);
+    await page.screenshot({ path: `${SHOTS}/extras/profile-private.png` });
+    await page.getByRole("tab", { name: "Stacks" }).click();
+    await page.getByRole("tab", { name: "🔒 Private" }).waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Profile menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Profile menu" });
+    await menu.waitFor();
+    if (await menu.getByRole("button", { name: "Edit profile" }).count()) barProblems.push("plain ⋯ menu still has Edit profile");
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Connect" }).click();
+    await page.getByRole("dialog", { name: "Connect" }).waitFor();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}/extras/profile-connect.png` });
+  } catch (e) {
+    barProblems.push(`plain profile: ${e.message.split("\n")[0]}`);
+  } finally {
+    write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
+  }
 }
 await browser.close();
 cleanup();
