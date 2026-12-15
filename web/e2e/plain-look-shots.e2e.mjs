@@ -684,6 +684,37 @@ if (process.env.LOOK === "plain") {
     write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
   }
 }
+// Someone else's profile (pack 22): the centred head, a round back button, Share beside ⋯, "Following" as a soft
+// button (you follow Renata) that turns into a pink Follow when tapped (and back), Connect ▾ opening their links in a
+// sheet, and no Connect tab. Picture: extras/visitor-follow.png.
+if (process.env.LOOK === "plain") {
+  try {
+    await go(page, `/${renHandle}`);
+    const follow = page.getByRole("button", { name: /^(Follow|Following)$/ }).filter({ visible: true });
+    const look = () => follow.first().evaluate((b) => ({ text: b.textContent.trim(), bg: getComputedStyle(b).backgroundColor, h: Math.round(b.getBoundingClientRect().height) }));
+    const pinkFill = await page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--c-pink-fill)"; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; });
+    if ((await follow.count()) !== 1) barProblems.push(`visitor: ${await follow.count()} Follow buttons showing, want 1`);
+    const before = await look();
+    if (before.text !== "Following" || before.bg === pinkFill || before.h !== 42) barProblems.push(`visitor: followed button ${JSON.stringify(before)}`);
+    await follow.first().click();
+    await page.waitForTimeout(600);
+    const after = await look();
+    if (after.text !== "Follow" || after.bg !== pinkFill) barProblems.push(`visitor: Follow isn't pink after unfollowing ${JSON.stringify(after)}`);
+    await page.screenshot({ path: `${SHOTS}/extras/visitor-follow.png` });
+    await follow.first().click();
+    await page.waitForTimeout(600);
+    if ((await look()).text !== "Following") barProblems.push("visitor: following again didn't stick");
+    if (await page.getByRole("tab", { name: "Connect" }).filter({ visible: true }).count()) barProblems.push("visitor: a Connect tab still shows");
+    const backW = await page.getByRole("button", { name: "Back" }).first().evaluate((b) => Math.round(b.getBoundingClientRect().width));
+    if (backW !== 38) barProblems.push(`visitor: back button is ${backW}px wide, want a 38px circle`);
+    if (!(await page.getByRole("button", { name: "Share profile" }).first().isVisible())) barProblems.push("visitor: no Share button beside ⋯");
+    await page.getByRole("button", { name: /^Connect/ }).filter({ visible: true }).first().click();
+    await page.getByRole("dialog", { name: "Connect" }).waitFor();
+    await page.keyboard.press("Escape");
+  } catch (e) {
+    barProblems.push(`visitor: ${e.message.split("\n")[0]}`);
+  }
+}
 // Edit profile (pack 12): every field is an underlined row (no box, no fill), the row you're typing in gets a pink
 // underline, Save is a pink pill, the photo has a pink ring, and the bio row grows with its text. Picture:
 // extras/edit-profile-bio.png.

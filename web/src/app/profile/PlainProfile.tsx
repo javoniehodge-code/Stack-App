@@ -31,13 +31,22 @@ export function usePlainLook() {
 
 /** Edit profile and Connect, side by side under the bio. Connect opens your links in a sheet. */
 export function PlainActions({ profile, onEdit, onEditLinks }: { profile: Profile; onEdit: () => void; onEditLinks: () => void }) {
-  const [connect, setConnect] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
   return (
     <div className={p.plActions}>
       <button type="button" className={p.plPrimary} onClick={onEdit}>
         Edit profile
       </button>
+      <PlainConnect profile={profile} onEditLinks={onEditLinks} />
+    </div>
+  );
+}
+
+/** Connect ▾: the profile's links in a sheet (with Edit links on your own). */
+export function PlainConnect({ profile, onEditLinks }: { profile: Profile; onEditLinks?: () => void }) {
+  const [connect, setConnect] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <>
       <button ref={button} type="button" className={p.plSecondary} aria-haspopup="dialog" onClick={() => setConnect(true)}>
         Connect
         <Caret />
@@ -51,13 +60,13 @@ export function PlainActions({ profile, onEdit, onEditLinks }: { profile: Profil
                 <div id="pl-connect-title" className={p.plSheetTitle}>
                   Connect
                 </div>
-                <ConnectTab profile={profile} onEditLinks={() => close(onEditLinks)} />
+                <ConnectTab profile={profile} onEditLinks={onEditLinks && (() => close(onEditLinks))} />
               </div>
             </div>
           )}
         </BackOverlay>
       )}
-    </div>
+    </>
   );
 }
 
