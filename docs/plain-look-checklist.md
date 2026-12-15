@@ -104,3 +104,9 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   note's warm fill (its text now dark ink in every look), the comment highlight, a fade and a dark accent.
   Party: 43 of 43 identical; every value expands back to the original text (one equal-value line, the repost note).
   Pages these files share with later PRs (feed header, sheets, profile page) still show party colours in plain.
+- PR 4 (Dec 14): Feed, HomeBuckets, Explore, Notifications, AppShell, Sheet, Share, ShareSheet, AuthSheet, Visibility,
+  CommentDelete, Mentions and StackBuckets on the role names. By hand: Explore's category chips and tiles keep dark ink
+  on their category colours; warm grey fills and the comment-delete box become soft/border in plain; the inbox's white
+  pills become the card; the tab bar takes --c-bar. Plain `--surface` now points at --c-card (it fills sheets, dialogs
+  and cards; --c-soft left them see-through). Party: 43 of 43 identical. Still party in plain: Buckets, Profile, Settings
+  (PR 5).
