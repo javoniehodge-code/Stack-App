@@ -648,6 +648,10 @@ if (process.env.LOOK === "plain") {
           if (Math.abs(p.top - m.pills[0].top) > 0.5) barProblems.push(`${where}: "${p.text}" wrapped to another line`);
         }
         if (view !== "saved" && !m.hint) barProblems.push(`${where}: no hint`);
+        // The tiles for each view (pack 15–17, plan PR 12): buckets with their share done and a bar, drafts with
+        // "Continue editing →", private Stacks with the 🔒 Private badge.
+        const tileMark = { buckets: '[class*="plTileBar"]', drafts: 'text="Continue editing →"', private: '[data-kind="private"]' }[view];
+        if (tileMark && !(await page.locator(tileMark).first().isVisible())) barProblems.push(`${where}: the ${view} tiles miss ${tileMark}`);
         // Pills that open a menu show ▾ (Javonie, Dec 15), and so does Connect.
         if ((view === "drafts" || view === "private") && !(await tabs.locator('[role="tab"][aria-selected="true"] svg').count())) barProblems.push(`${where}: the selected pill has no ▾`);
         if (!(await page.getByRole("button", { name: "Connect" }).locator("svg").count())) barProblems.push(`${where}: Connect has no ▾`);

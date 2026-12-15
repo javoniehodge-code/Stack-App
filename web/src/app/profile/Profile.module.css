@@ -719,3 +719,8 @@
 :global(:root[data-look="plain"]) .ownPage .search svg {
   stroke: var(--c-muted);
 }
+/* Pack 15–17: no notes or hints under the pills; the pill row's hint ("Only you", "Not published") says it. */
+:global(:root[data-look="plain"]) .ownPage .listNote,
+:global(:root[data-look="plain"]) .ownPage .listHint {
+  display: none;
+}
