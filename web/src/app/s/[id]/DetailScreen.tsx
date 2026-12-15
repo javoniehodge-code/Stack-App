@@ -14,7 +14,10 @@ import { useStackBuckets } from "@/components/StackBuckets";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
-import { flatten, suggestColor, suggestEmoji } from "@/lib/format";
+import { flatten, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
+import { ShareButton } from "@/components/Share";
+import { RemixMark } from "@/components/RemixMark";
+import Link from "next/link";
 import { stackPath } from "@/lib/links";
 import { downloadEvent } from "@/components/PickDates";
 import { useIsFollowing } from "@/lib/store";
@@ -227,6 +230,55 @@ export default function DetailScreen({
     />
   );
 
+  // Plain look only (pack 04, 23): the emoji tile and "CATEGORY · N PICKS · 📍 CITY" over the title, and the creator
+  // row under it, in place of the band.
+  const city = stack.is_place ? (stack.location ?? "").trim() : "";
+  const kicker = [(stack.categories ?? [])[0], `${lines.length} ${lines.length === 1 ? "pick" : "picks"}`, city && `📍 ${city}`].filter(Boolean).join(" · ");
+  const head = (
+    <>
+      <span className={t.plTile} style={{ background: color }} aria-hidden>
+        {emoji}
+      </span>
+      <div className={t.plKicker}>{kicker}</div>
+    </>
+  );
+  const ago = timeAgo(stack.published_at);
+  const byline = (
+    <>
+      <Link href={a.authorHref(stack.author)} className={t.plWho}>
+        <Avatar className={t.plAvatar} name={stack.author.name} photo={stack.author.photo} />
+        <span className={t.plName}>{stack.author.name}</span>
+      </Link>
+      {ago && <span className={t.plAgo}>· {ago}</span>}
+      {/* A remix keeps its mark (10i), before follow, as on the band. */}
+      {stack.forked_from_id && (
+        <span className={t.plRemix}>
+          <RemixMark originalId={stack.forked_from_id} />
+        </span>
+      )}
+      {!mine && (
+        <button
+          type="button"
+          className={t.plFollow}
+          data-on={isFollowing || undefined}
+          aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${stack.author.name}`}
+          onClick={() => a.toggleFollow(stack.author, isFollowing)}
+        >
+          {isFollowing ? (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          ) : (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden>
+              <path d="M12 4.5v15M4.5 12h15" />
+            </svg>
+          )}
+        </button>
+      )}
+    </>
+  );
+  const onPrivateShare = mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined;
+
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
   // on your own Stack's ⋯). 💬 opens the comments sheet.
   // The cards' smaller row (Dec 12): grouped on the left, no number at 0, nothing on the right.
@@ -238,8 +290,12 @@ export default function DetailScreen({
       comments={{ count: read ? read.length : (stack.comment_count ?? 0), onOpen: () => (sheetOpen ? setSheetOpen(false) : openSheet()), open: sheetOpen }}
       onSave={bk.openSave}
       // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
-      onPrivateShare={mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined}
+      onPrivateShare={onPrivateShare}
       />
+      {/* Plain look only (pack 04): Save all on the right of the bar (Save Stack or Choose picks). */}
+      <button type="button" className={t.plSaveAll} onClick={bk.openSave}>
+        Save all
+      </button>
     </div>
   );
 
@@ -265,6 +321,10 @@ export default function DetailScreen({
                 Back
               </button>
             )}
+            {/* Plain look only (pack 04): Share up here, beside ⋯. */}
+            <span className={t.plTopRight}>
+              <ShareButton stack={stack} className={t.plTopShare} size={17} onPrivate={onPrivateShare} />
+            </span>
             {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's,
                 Report and Block (coming soon). */}
             <button
@@ -299,6 +359,9 @@ export default function DetailScreen({
         }
         reader={!!reader}
         after={reader?.after}
+        head={head}
+        byline={byline}
+        onBookmark={(ln) => ln.id && bk.openPick(ln.id)}
       />
 
       {sheetOpen && (
