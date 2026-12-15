@@ -87,3 +87,7 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   Links are pink in plain (owner, Dec 14).
 - Baseline hardening (Dec 14): one list of expected screens; runner and comparator fail on missing, extra, empty or
   unreadable pictures and on page errors; feed order and Trending ties made stable. Party: 40 of 40 identical again.
+- PR 2 (Dec 14): `Create.module.css` and `DatePanel.module.css` on the role names (`web/scripts/plain-look-colours.mjs`):
+  76 party shades and 3 shadow names in `globals.css`; 2px borders on `--border-w`. Left as written: tag and status
+  colours, warning and danger tints, one side shadow, a data-URL icon. Party: 40 of 40 identical, and every value
+  expands back to the original text.
