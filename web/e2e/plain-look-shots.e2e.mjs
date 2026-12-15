@@ -1596,6 +1596,84 @@ if (process.env.LOOK === "plain") {
     await page.screenshot({ path: `${SHOTS}/extras/bucket-bar-failed.png` }).catch(() => {});
   }
 }
+// The Stack editor's Order works like a bucket's Reorder (Javonie, Dec 15), in every look: in Order mode a press
+// anywhere on a row lifts it at once (no hold) as a tilted card, the others slide aside and a dashed gap the row's size
+// shows where it lands; letting go moves it. Once with a mouse, once with real touch on an iPhone 15 profile.
+// Pictures: extras/editor-order.png, extras/editor-order-touch.png.
+for (const how of ["mouse", "touch"]) {
+  const fail = (m) => barProblems.push(`editor order (${how}): ${m}`);
+  const ec = await browser.newContext(how === "touch" ? { ...devices["iPhone 15"], reducedMotion: "no-preference" } : phone);
+  await ec.addCookies([sessionCookie(me)]);
+  const ep = await ec.newPage();
+  watch(ep, `editor order ${how}`);
+  try {
+    await go(ep, "/new");
+    await ep.getByText("Empty line \u2014 tap to write").first().click();
+    for (const [i, t] of ["Alpha", "Bravo", "Charlie"].entries()) {
+      // Return goes from a pick's name to its note, and from the note to a new pick.
+      if (i) for (let k = 0; k < 2; k++) await ep.keyboard.press("Enter");
+      await ep.keyboard.type(t);
+    }
+    await ep.getByRole("button", { name: "Reorder" }).click();
+    await ep.locator("[data-reorder]").waitFor();
+    const heads = () => ep.locator("[data-reorder] [data-row-id]").allInnerTexts().then((xs) => xs.map((x) => x.match(/Alpha|Bravo|Charlie/)?.[0]).filter(Boolean));
+    const before = await heads();
+    if (before.join("|") !== "Alpha|Bravo|Charlie") throw new Error(`rows before: ${before.join("|")}`);
+    const row = (t) => ep.locator("[data-reorder] [data-row-id]", { hasText: t }).first();
+    const a = await row("Alpha").boundingBox();
+    const c = await row("Charlie").boundingBox();
+    const x = c.x + 60, y0 = c.y + c.height / 2, y1 = a.y + 4;
+    let cdp;
+    const touch = (type, ty) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: ty }] });
+    if (how === "touch") {
+      cdp = await ec.newCDPSession(ep);
+      await touch("touchStart", y0);
+    } else {
+      await ep.mouse.move(x, y0);
+      await ep.mouse.down();
+    }
+    // Lifted at once: no hold.
+    await ep.waitForTimeout(60);
+    if (!(await ep.locator("[data-dragging]").count())) fail("the row didn't lift as soon as it was pressed");
+    for (let k = 1; k <= 10; k++) {
+      if (how === "touch") await touch("touchMove", y0 + ((y1 - y0) * k) / 10);
+      else await ep.mouse.move(x, y0 + ((y1 - y0) * k) / 10);
+      await ep.waitForTimeout(20);
+    }
+    await ep.waitForTimeout(250);
+    const mid = await ep.evaluate(() => {
+      const lifted = document.querySelector("[data-dragging]");
+      const gap = document.querySelector("[data-drop-line]");
+      const g = gap?.getBoundingClientRect();
+      const l = lifted?.getBoundingClientRect();
+      const first = [...document.querySelectorAll("[data-reorder] [data-row-id]:not([data-dragging])")][0]?.getBoundingClientRect();
+      return {
+        tilt: /rotate\(-1deg\)/.test(lifted?.style.transform ?? ""),
+        dashed: gap ? getComputedStyle(gap).borderTopStyle : null,
+        gapH: g?.height,
+        rowH: lifted?.offsetHeight,
+        gapAboveOthers: g && first ? g.bottom <= first.top + 1 : false,
+        scrolled: document.querySelector("[data-reorder]")?.closest("[class*=__scroll]")?.scrollTop ?? 0,
+      };
+    });
+    if (!mid.tilt) fail("the lifted row isn't tilted");
+    if (mid.dashed !== "dashed") fail(`no dashed gap (${mid.dashed})`);
+    if (!mid.gapH || Math.abs(mid.gapH - mid.rowH) > 2) fail(`the gap isn't the row's size (${mid.gapH} vs ${mid.rowH})`);
+    if (!mid.gapAboveOthers) fail("the gap isn't at the top, above the other rows");
+    await ep.screenshot({ path: `${SHOTS}/extras/editor-order${how === "touch" ? "-touch" : ""}.png` });
+    if (how === "touch") await touch("touchEnd");
+    else await ep.mouse.up();
+    await ep.waitForTimeout(500);
+    const after = await heads();
+    if (after.join("|") !== "Charlie|Alpha|Bravo") fail(`after the drop: ${after.join("|")}`);
+    if (await ep.locator("[data-dragging], [data-drop-line]").count()) fail("the lift or gap stayed after the drop");
+  } catch (e) {
+    fail(e.message.split("\n")[0]);
+    await ep.screenshot({ path: `${SHOTS}/extras/editor-order-failed-${how}.png` }).catch(() => {});
+  } finally {
+    await ec.close();
+  }
+}
 await browser.close();
 cleanup();
 const notTaken = SCREENS.filter((n) => !taken.includes(n));

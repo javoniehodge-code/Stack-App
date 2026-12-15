@@ -1935,16 +1935,27 @@ button.tagChip {
   transition: transform 160ms ease;
 }
 
-/* The lifted row follows the finger: a white card with a shadow, above the rest. */
+/* The lifted row follows the finger, as in a bucket's Reorder (Dec 15): a card with a soft shadow, tilted a little,
+   above the rest. */
 .buildBody [data-row-id][data-dragging] {
   position: relative;
   z-index: 5;
   transition: none;
-  border-radius: 14px;
-  background: var(--p-card-100-0-0);
-  box-shadow:
-    0 0 0 2px oklch(22% 0.04 300),
-    0 12px 26px oklch(22% 0.04 300 / 0.22);
+  margin-left: -8px;
+  margin-right: -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  background: var(--c-card);
+  box-shadow: var(--c-bar-shadow);
+  cursor: grabbing;
+}
+.buildBody[data-reorder] [data-row-id][data-dragging] {
+  margin-left: -12px;
+  margin-right: -12px;
+  padding-left: 12px;
+  padding-right: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1953,16 +1964,19 @@ button.tagChip {
   }
 }
 
-/* Where it will land: a pink line across the gap. */
-.dropLine {
+/* Where it will land: a dashed gap the row's size, as in a bucket's Reorder. */
+.dropGap {
   position: absolute;
-  left: -4px;
-  right: -4px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--pm-pink);
-  z-index: 4;
+  left: -8px;
+  right: -8px;
+  border: 1.5px dashed var(--c-border);
+  border-radius: 16px;
+  z-index: 1;
   pointer-events: none;
+}
+.buildBody[data-reorder] .dropGap {
+  left: -12px;
+  right: -12px;
 }
 
 /* Rows can be held and dragged: no long-press menu or text selection on them. */
@@ -2422,7 +2436,11 @@ button.tagChip {
   border: 1.5px solid var(--p-border-88-025-95);
   border-radius: 14px;
   background: var(--p-card-100-0-0);
-  cursor: default;
+  cursor: grab;
+  /* Press anywhere on a row and drag (Dec 15): the finger moves the row, not the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .buildBody[data-reorder] .lineDivided {
   border-bottom: 1.5px solid var(--p-border-88-025-95);
