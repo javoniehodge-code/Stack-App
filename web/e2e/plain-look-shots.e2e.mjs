@@ -859,6 +859,99 @@ if (process.env.LOOK === "plain") {
     barProblems.push(`home buckets: ${e.message.split("\n")[0]}`);
   }
 }
+// Touch dragging on both comment sheets (Javonie, Dec 15), with real touch events on an iPhone 15 profile: a short
+// pull springs back, a long pull closes, a swipe down inside a list that's scrolled down scrolls the list (the sheet
+// stays), and Reply, ♡ and typing still work. The trash sits under the ♡. Ten extra comments make the list scroll;
+// they go afterwards.
+if (process.env.LOOK === "plain") {
+  for (let i = 1; i <= 10; i++) write(`insert into public.comments (stack_id, author_id, body, created_at) values ('${BARS}', '${dee}', 'Extra note number ${i} for scrolling.', now() - interval '${i} seconds')`);
+  const tc = await browser.newContext({ ...devices["iPhone 15"], reducedMotion: "no-preference" });
+  await tc.addCookies([sessionCookie(me)]);
+  const tp = await tc.newPage();
+  watch(tp, "touch");
+  const cdp = await tc.newCDPSession(tp);
+  const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const swipe = async (x, y0, y1, steps = 14) => {
+    await touch("touchStart", x, y0);
+    for (let i = 1; i <= steps; i++) {
+      await touch("touchMove", x, y0 + ((y1 - y0) * i) / steps);
+      await tp.waitForTimeout(16);
+    }
+    await touch("touchEnd");
+    await tp.waitForTimeout(500);
+  };
+  const touchCheck = async (where, listSel, open) => {
+    const fail = (m) => barProblems.push(`touch ${where}: ${m}`);
+    try {
+      await open();
+      const dialog = tp.getByRole("dialog").first();
+      await dialog.waitFor();
+      await tp.waitForTimeout(400);
+      const box = await dialog.boundingBox();
+      const x = box.x + box.width / 2;
+      // The trash (your own comment) sits under the ♡, at the bottom of the comment.
+      const pos = await dialog.evaluate((d) => {
+        const t = d.querySelector('[aria-label="Delete your comment"]')?.getBoundingClientRect();
+        const row = d.querySelector('[aria-label="Delete your comment"]')?.closest('[id^="comment-"], [class*="fcComment"]');
+        const h = row?.querySelector('[aria-label="Like comment"], [aria-label="Unlike comment"]')?.getBoundingClientRect();
+        const r = row?.getBoundingClientRect();
+        return t && h && r && { under: t.top >= h.bottom - 1 && Math.abs(t.left + t.width / 2 - (h.left + h.width / 2)) < 4, nearBottom: r.bottom - t.bottom < 16 };
+      });
+      if (!pos || !pos.under || !pos.nearBottom) fail(`trash isn't under the ♡ at the comment's bottom (${JSON.stringify(pos)})`);
+      await swipe(x, box.y + 14, box.y + 54);
+      if (!(await dialog.isVisible())) fail("a short pull closed the sheet");
+      else if (await dialog.evaluate((d) => d.style.transform)) fail("a short pull didn't spring back");
+      const list = dialog.locator(listSel).first();
+      const scrolls = await list.evaluate((el) => el.scrollHeight > el.clientHeight + 20);
+      if (!scrolls) fail("the list is too short to test scrolling");
+      else {
+        const bottom = await list.evaluate((el) => (el.scrollTop = el.scrollHeight, el.scrollTop));
+        const lb = await list.boundingBox();
+        await swipe(x, lb.y + 60, lb.y + 260);
+        const after = await list.evaluate((el) => el.scrollTop);
+        if (!(await dialog.isVisible())) fail("a swipe inside a scrolled list closed the sheet");
+        else if (await dialog.evaluate((d) => d.style.transform)) fail("a swipe inside a scrolled list moved the sheet");
+        if (!(after < bottom - 40)) fail(`a swipe down didn't scroll the list (${bottom} → ${after})`);
+        await list.evaluate((el) => (el.scrollTop = 0));
+      }
+      await dialog.getByRole("button", { name: "Reply" }).first().tap();
+      await tp.waitForTimeout(300);
+      if (!(await dialog.getByText(/Replying to/).isVisible())) fail("Reply didn't start a reply");
+      await dialog.getByRole("button", { name: "Cancel reply" }).tap();
+      const heart = dialog.getByRole("button", { name: /^(Like|Unlike) comment$/ }).first();
+      const was = await heart.getAttribute("aria-pressed");
+      await heart.tap();
+      await tp.waitForTimeout(600);
+      const now = await dialog.getByRole("button", { name: /^(Like|Unlike) comment$/ }).first().getAttribute("aria-pressed");
+      if (now === was) fail("tapping ♡ didn't change it");
+      await dialog.getByRole("button", { name: /^(Like|Unlike) comment$/ }).first().tap();
+      await tp.waitForTimeout(600);
+      const field = dialog.locator("textarea, input").last();
+      // Reply put "@handle " in the box (Cancel reply keeps it, as before); start from empty.
+      await field.fill("");
+      await field.tap();
+      await tp.keyboard.type("hello there");
+      if ((await field.inputValue()) !== "hello there") fail(`typing gave "${await field.inputValue()}"`);
+      await field.fill("");
+      await tp.screenshot({ path: `${SHOTS}/extras/touch-${where}.png` });
+      const box2 = await dialog.boundingBox();
+      await swipe(x, box2.y + 14, box2.y + 320);
+      if (await dialog.isVisible()) fail("a long pull didn't close the sheet");
+    } catch (e) {
+      fail(e.message.split("\n")[0]);
+    }
+  };
+  await touchCheck("stack", '[class*="commentList"]', async () => {
+    await go(tp, BARS_URL);
+    await tp.getByRole("button", { name: /comment/i }).first().tap();
+  });
+  await touchCheck("feed", '[class*="fcList"]', async () => {
+    await go(tp, "/");
+    await tp.locator("article").filter({ has: tp.getByText("Mexico City Bars", { exact: true }) }).first().getByRole("button", { name: /comment/i }).first().tap();
+  });
+  await tc.close();
+  write(`delete from public.comments where stack_id = '${BARS}' and body like 'Extra note number %'`);
+}
 // Phone check (Javonie, Dec 15), on an iPhone 15 profile with touch taps and motion on: the bucket row swipes
 // sideways on its own, the sun/moon switch flips the look, ticking an item marks it done (and back), and Hide/Show
 // sticks across a reload and a trip to home and back. Pictures: extras/phone-*.png.

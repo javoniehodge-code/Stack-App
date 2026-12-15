@@ -2009,3 +2009,10 @@
   align-items: center;
   height: 20px;
 }
+/* Javonie, Dec 15: on comments you can delete, the trash sits under the ♡, at the bottom of the comment. */
+:global(:root[data-look="plain"]) .fcTop > button {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  margin: 0;
+}
