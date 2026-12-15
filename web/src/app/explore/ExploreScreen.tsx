@@ -261,8 +261,15 @@ export default function ExploreScreen({
         <div className={s.body}>
           <div className={s.chips}>
             {EXPLORE_CATS.slice(0, EXPLORE_CATS_SHOWN).map((name) => (
-              <button key={name} className={s.chip} style={{ background: categoryStyle(name).color }} onClick={() => openCategory(name)}>
-                <span aria-hidden>{categoryStyle(name).emoji}</span>
+              <button
+                key={name}
+                className={s.chip}
+                style={{ background: categoryStyle(name).color, "--cat": categoryStyle(name).color } as React.CSSProperties}
+                onClick={() => openCategory(name)}
+              >
+                <span aria-hidden className={s.chipEmoji}>
+                  {categoryStyle(name).emoji}
+                </span>
                 {name}
               </button>
             ))}
@@ -274,7 +281,7 @@ export default function ExploreScreen({
           {shownTrending.length > 0 && (
             <section>
               <h2 className={s.sectionTitle}>
-                🔥 Trending this week
+                <span className={s.fire}>🔥 </span>Trending this week
               </h2>
               <div className={`${cards.trendingRow} ${s.trendingRow}`}>
                 {shownTrending.map((st) => (
