@@ -54,6 +54,9 @@ import { MentionList, useMentionSearch, type Person } from "@/components/Mention
 import type { Draft, DraftLine, EditTarget, Mention, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
 import p from "../profile/Profile.module.css";
 import s from "./Create.module.css";
+import b from "@/components/Buckets.module.css";
+import bt from "@/components/BucketTools.module.css";
+import { Grip } from "@/components/BucketTools";
 import { stackPath } from "@/lib/links";
 
 type Step = EditorStep;
@@ -268,12 +271,6 @@ const savedLinks = (l: DraftLine): EditLink[] =>
   (Array.isArray(l.links) ? l.links : l.link ? [{ url: l.link, name: l.linkName ?? "" }] : [])
     .filter((k: PickLink) => typeof k?.url === "string" && k.url)
     .map((k: PickLink) => ({ url: k.url, name: k.name ?? "" }));
-/** The selected heading's ↑ / ↓ (V4, screenshot 12). */
-const secArrow = (d: "up" | "down") => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={d === "up" ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"} />
-  </svg>
-);
 const linkIcon = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
@@ -389,6 +386,8 @@ type Drag = {
   to: number;
   dy: number;
   h: number;
+  /** How far the rows it passes slide: its height and the space below it. */
+  step: number;
   rows: { id: string; top: number; height: number }[];
   startY: number;
   bodyTop: number;
@@ -1682,9 +1681,10 @@ export default function CreateScreen({
     });
   }
 
-  // ── Drag to reorder (V4, agreed Nov 30) ──
-  // Press and hold a pick or a section heading for 0.3 s, then drag: the rows it passes slide aside to make room and a
-  // pink line shows where it will land. Moving more than 8px before the hold is a scroll, not a drag. Escape, a cancelled
+  // ── Drag to reorder (V4, agreed Nov 30; like a bucket's Reorder since Dec 15) ──
+  // Press and hold a pick or a section heading for 0.3 s, then drag (in Order mode, press anywhere on a row and drag
+  // straight away): the row lifts as a tilted card, the rows it passes slide aside, and a dashed gap shows where it
+  // will land. Moving more than 8px before the hold is a scroll, not a drag. Escape, a cancelled
   // touch or pointer, leaving the window or the page cancel it, and nothing moves.
   const scrollRef = useRef<HTMLDivElement>(null);
   const downAt = useRef<HTMLElement | null>(null);
@@ -1836,6 +1836,12 @@ export default function CreateScreen({
     stopGesture();
     const g = gesture.current;
     pointer.current = { x: e.clientX, y: e.clientY };
+    // Order mode, like a bucket's Reorder (Javonie, Dec 15): no hold, the row lifts as soon as it's pressed.
+    if (reorder) {
+      e.preventDefault();
+      lift(id);
+      return;
+    }
     press.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => beginDrag(id, g), 300) };
   }
 
@@ -1851,22 +1857,32 @@ export default function CreateScreen({
       frame(() => {
         frames.current = [];
         if (g !== gesture.current) return;
-        const sc = scrollRef.current;
-        const body = bodyRef.current;
-        if (!sc || !body) return;
-        const top0 = sc.getBoundingClientRect().top;
-        const rows = [...body.querySelectorAll<HTMLElement>("[data-row-id]")].map((el) => {
-          const r = el.getBoundingClientRect();
-          return { id: el.dataset.rowId ?? "", top: r.top - top0 + sc.scrollTop, height: r.height };
-        });
-        const from = rows.findIndex((r) => r.id === id);
-        if (from < 0) return;
-        navigator.vibrate?.(8);
-        const d: Drag = { id, from, to: from, dy: 0, h: rows[from].height, rows, startY: contentY(pointer.current.y), bodyTop: body.getBoundingClientRect().top - top0 + sc.scrollTop };
-        dragNow.current = d;
-        setDrag(d);
+        lift(id);
       }),
     );
+  }
+
+  /** Measures the rows and lifts `id` under the pointer. */
+  function lift(id: string) {
+    const sc = scrollRef.current;
+    const body = bodyRef.current;
+    if (!sc || !body) return;
+    const top0 = sc.getBoundingClientRect().top;
+    const rows = [...body.querySelectorAll<HTMLElement>("[data-row-id]")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: el.dataset.rowId ?? "", top: r.top - top0 + sc.scrollTop, height: r.height };
+    });
+    const from = rows.findIndex((r) => r.id === id);
+    if (from < 0) return;
+    navigator.vibrate?.(8);
+    const h = rows[from].height;
+    // The space a row takes, with the room below it (Order mode's boxes sit 8px apart).
+    const next = rows[from + 1];
+    const prev = rows[from - 1];
+    const step = next ? next.top - rows[from].top : prev ? rows[from].top - prev.top - prev.height + h : h;
+    const d: Drag = { id, from, to: from, dy: 0, h, step: step > 0 ? step : h, rows, startY: contentY(pointer.current.y), bodyTop: body.getBoundingClientRect().top + body.clientTop - top0 + sc.scrollTop };
+    dragNow.current = d;
+    setDrag(d);
   }
 
   /** The finger (or pointer) moved: the dragged row follows it, and its landing place is where its middle is. */
@@ -2011,18 +2027,19 @@ export default function CreateScreen({
   function shiftOf(d: Drag, i: number) {
     if (i === d.from) return d.dy;
     const j = i < d.from ? i : i - 1;
-    return ((j < d.to ? j : j + 1) - i) * d.h;
+    return ((j < d.to ? j : j + 1) - i) * d.step;
   }
   const rowStyle = (id: string): React.CSSProperties | undefined => {
     const i = drag ? drag.rows.findIndex((r) => r.id === id) : -1;
-    return drag && i >= 0 ? { transform: `translateY(${shiftOf(drag, i)}px)` } : undefined;
+    if (!drag || i < 0) return undefined;
+    // The lifted row tilts a little, as in a bucket's Reorder.
+    return { transform: `translateY(${shiftOf(drag, i)}px)${i === drag.from ? " rotate(-1deg)" : ""}` };
   };
-  /** The pink line: the top of the gap the dragged row would fill, in the picks area. */
-  const dropLineTop = (() => {
+  /** The dashed gap: where the dragged row would land, in the picks area (its own height). */
+  const dropGapTop = (() => {
     if (!drag) return 0;
-    const others = drag.rows.map((r, i) => ({ ...r, i })).filter((r) => r.i !== drag.from);
-    if (!others.length) return drag.rows[drag.from].top - drag.bodyTop;
-    const y = drag.to === 0 ? others[0].top + shiftOf(drag, others[0].i) - drag.h : others[drag.to - 1].top + others[drag.to - 1].height + shiftOf(drag, others[drag.to - 1].i);
+    const { rows, from, to, h } = drag;
+    const y = to < from ? rows[to].top : to > from ? rows[to].top + rows[to].height - h : rows[from].top;
     return y - drag.bodyTop;
   })();
 
@@ -2030,18 +2047,6 @@ export default function CreateScreen({
    * Moves a section heading one line up or down, so the line it passes changes section. Past an empty headed
    * section, the two headings swap places.
    */
-  /** Whether a pick can move up or down one place (across sections), for Reorder mode's arrows. */
-  function canMovePick(id: string, dir: -1 | 1) {
-    const si = work.sections.findIndex((x) => x.lines.some((l) => l.id === id));
-    if (si < 0) return false;
-    const i = work.sections[si].lines.findIndex((l) => l.id === id);
-    return dir < 0 ? i > 0 || si > 0 || work.sections[0].headed : i < work.sections[si].lines.length - 1 || si < work.sections.length - 1;
-  }
-  /** A move from Reorder mode's arrows: the arrow keeps the focus (nothing opens). */
-  function moveRow(move: () => void) {
-    move();
-    focusId.current = null;
-  }
   /** The toolbar's Reorder: closes what's open and switches the form to Reorder mode (Dec 10 handoff § 4). */
   function startReorder() {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -3141,6 +3146,13 @@ export default function CreateScreen({
               </div>
             )}
 
+            {step === "build" && reorder && (
+              // Order mode's heading, as on a bucket in Reorder (Javonie, Dec 15).
+              <div className={`${bt.sectionHead} ${s.orderHead}`}>
+                <h2 className={b.section}>Items · {work.sections.reduce((n, x) => n + x.lines.length, 0)}</h2>
+                <span className={bt.reorderHint}>Drag to reorder</span>
+              </div>
+            )}
             {step === "build" && (
               <div
                 ref={bodyRef}
@@ -3149,9 +3161,9 @@ export default function CreateScreen({
                 data-reorder={reorder || undefined}
               >
                 <div style={{ height: 4 }} />
-                {drag && <div className={s.dropLine} style={{ top: dropLineTop - 1.5 }} data-drop-line aria-hidden />}
+                {drag && <div className={s.dropGap} style={{ top: dropGapTop, height: drag.h }} data-drop-line aria-hidden />}
 
-                {work.sections.map((sec, si) => {
+                {work.sections.map((sec) => {
                   const secSel = sel?.kind === "sec" && sel.id === sec.id;
                   return (
                     <div key={sec.id} className={s.section}>
@@ -3206,28 +3218,10 @@ export default function CreateScreen({
                                 placeholder="Section heading"
                                 aria-label="Section title"
                               />
+                              {/* Order mode, like a bucket's Reorder (Javonie, Dec 15): the grip dots, no arrows. */}
                               {reorder && (
-                                // Reorder mode (Dec 10; the open heading's own arrows are gone): ↑ / ↓ move the heading by
-                                // itself past one pick; faded when it can't move.
-                                <span className={s.secArrows}>
-                                  <button
-                                    className={s.secArrow}
-                                    aria-disabled={si === 0 || undefined}
-                                    onMouseDown={keep}
-                                    onClick={() => si > 0 && moveRow(() => moveHeading(sec.id, -1))}
-                                    aria-label="Move heading up"
-                                  >
-                                    {secArrow("up")}
-                                  </button>
-                                  <button
-                                    className={s.secArrow}
-                                    aria-disabled={(!sec.lines.length && si === work.sections.length - 1) || undefined}
-                                    onMouseDown={keep}
-                                    onClick={() => (sec.lines.length || si < work.sections.length - 1) && moveRow(() => moveHeading(sec.id, 1))}
-                                    aria-label="Move heading down"
-                                  >
-                                    {secArrow("down")}
-                                  </button>
+                                <span className={s.orderGrip}>
+                                  <Grip />
                                 </span>
                               )}
                             </div>
@@ -3308,34 +3302,8 @@ export default function CreateScreen({
                                 <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
                               </div>
                               {reorder && (
-                                // Reorder mode (Dec 10): ↑ / ↓ move the pick one place, across sections; faded at the ends.
-                                <span className={s.secArrows}>
-                                  <button
-                                    className={s.secArrow}
-                                    aria-disabled={!canMovePick(l.id, -1) || undefined}
-                                    onMouseDown={keep}
-                                    onPointerDown={(e) => e.stopPropagation()}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (canMovePick(l.id, -1)) moveRow(() => moveLine(l.id, -1));
-                                    }}
-                                    aria-label={`Move ${l.text.trim() || "item"} up`}
-                                  >
-                                    {secArrow("up")}
-                                  </button>
-                                  <button
-                                    className={s.secArrow}
-                                    aria-disabled={!canMovePick(l.id, 1) || undefined}
-                                    onMouseDown={keep}
-                                    onPointerDown={(e) => e.stopPropagation()}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (canMovePick(l.id, 1)) moveRow(() => moveLine(l.id, 1));
-                                    }}
-                                    aria-label={`Move ${l.text.trim() || "item"} down`}
-                                  >
-                                    {secArrow("down")}
-                                  </button>
+                                <span className={s.orderGrip}>
+                                  <Grip />
                                 </span>
                               )}
                             </div>
@@ -3538,7 +3506,6 @@ export default function CreateScreen({
           {step === "build" && reorder && (
             // Reorder mode's bar, in place of Finalize (Dec 10 handoff § 4; with Redo, owner Dec 10).
             <footer className={`${s.footer} ${s.reorderBar}`}>
-              <span className={s.reorderHint}>Use the arrows to move items and sections.</span>
               <button className={s.reorderHist} aria-label="Undo" aria-disabled={!histSize.undo || undefined} title={histSize.undo ? "Undo" : "Nothing to undo"} onClick={undo}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M9 14L4 9l5-5" />
