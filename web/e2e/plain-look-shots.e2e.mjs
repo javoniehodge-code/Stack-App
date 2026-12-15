@@ -1372,6 +1372,12 @@ if (process.env.LOOK === "plain") {
     const [first, second, third] = todoIds;
     const h1 = headOf(first), h2 = headOf(second), h3 = headOf(third);
     await go(page, bucketUrl);
+    at = "header";
+    // The header says who can open it (Javonie, Dec 15): anyone with the link; "Only you" is Unsorted's.
+    if (process.env.LOOK === "plain") {
+      const info = await page.locator('[class*="plInfo"]').first().innerText();
+      if (!/^🔗 Anyone with the link · /.test(info)) fail(`header says "${info}"`);
+    }
     at = "The check";
     // The check: done without the sheet, then back.
     await rowOf(h1).getByRole("button", { name: `Done: ${h1}` }).click();

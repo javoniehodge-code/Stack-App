@@ -118,6 +118,15 @@ begin
   assert pg_temp.try(a, format('select public.move_bucket_items(array[%L]::uuid[], %L)', n1, bs)) = 'P0002', 'T4 into someone else''s';
   assert pg_temp.val(b, format('select public.move_bucket_items(array[%L]::uuid[], %L)', n1, bs)) = '0', 'T4 someone else''s items';
   assert pg_temp.list(trip) = 'Book the hotel Two', 'T4 B moved nothing';
+  -- A done item lands in the target's To do; a pick the target already has keeps the target's own done state.
+  perform pg_temp.val(a, format('select public.set_bucket_item_done((select id from public.bucket_items where bucket_id = %L and copy->>''heading'' = ''Two''), true)', trip));
+  perform pg_temp.val(a, format('select public.set_bucket_item_done((select id from public.bucket_items where bucket_id = %L and copy->>''heading'' = ''Uno''), true)', food));
+  perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))));
+  assert pg_temp.list(trip) = 'Book the hotel One Two✓', 'T4b set up: ' || pg_temp.list(trip);
+  j := (select jsonb_agg(id order by position) from public.bucket_items where bucket_id = trip and copy->>'heading' in ('Two', 'One'));
+  assert pg_temp.val(a, format('select public.move_bucket_items(%L, %L)', (select array_agg(x::uuid) from jsonb_array_elements_text(j) x), food)) = '2', 'T4b moved';
+  assert pg_temp.list(food) = 'Two Uno✓', 'T4b target: ' || pg_temp.list(food);
+  assert pg_temp.list(trip) = 'Book the hotel', 'T4b source: ' || pg_temp.list(trip);
 
   -- 5. Sources switch: off by default, per bucket, Unsorted on the profile; only the owner sees it on.
   assert (pg_temp.val(a, 'select public.bucket_page(''bta'', ''trip'')')::jsonb->'bucket'->>'show_sources') = 'false', 'T5 default';

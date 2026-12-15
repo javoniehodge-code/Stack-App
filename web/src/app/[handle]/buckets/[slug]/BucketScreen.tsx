@@ -314,7 +314,8 @@ function Bucket({ page }: { page: BucketPage }) {
             <h1 className={b.name}>{bucket.name}</h1>
             {/* Plain look (pack 13): who sees it and what's in it, under the title. */}
             <div className={b.plInfo}>
-              {mine ? `${vis.icon} ${bucket.visibility === "private" || bucket.unsorted ? "Only you" : vis.label} · ` : ""}
+              {/* Unsorted is the owner's only; every other bucket opens for anyone with its link (Javonie, Dec 15). */}
+              {mine ? (bucket.unsorted ? "🔒 Only you · " : "🔗 Anyone with the link · ") : ""}
               {total === 1 ? "1 item" : `${total} items`}
               {stackCount > 0 && ` from ${stackCount === 1 ? "1 Stack" : `${stackCount} Stacks`}`}
             </div>
