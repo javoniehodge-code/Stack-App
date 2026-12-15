@@ -105,6 +105,18 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   // Back from scrolling through Stacks opened here: the last one read is in view (Task 9b).
   useLastReadInView(!!viewer && !!data);
   const plain = usePlainLook();
+  // Plain look: the magnifier beside the pills opens the search on this tab and list (Javonie, Dec 15). Another tab or
+  // list starts closed again.
+  const [searchFor, setSearchFor] = useState<string | null>(null);
+  const searchKey = `${tab}:${list}`;
+  const searchOpen = searchFor === searchKey || !!query;
+  // Focus goes to the bar once it's on screen.
+  const focusSearch = useRef(false);
+  useEffect(() => {
+    if (!focusSearch.current) return;
+    focusSearch.current = false;
+    document.querySelector<HTMLInputElement>("[data-profile-search] input")?.focus();
+  }, [searchFor]);
   const toDo = useBucketsToDo(viewer?.id ?? "");
   const engagementOf = useEngagementLookup();
 
@@ -176,6 +188,16 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       </TabMenu>
     ) : null;
 
+  const savedCount = data.saved.filter((st) => engagementOf(st).saved).length;
+  // The lists that have a search (from SEARCH_FROM stacks, as in Party): Stacks (Public or Private) and Saved.
+  const searchable = (tab === "mine" && lists[list].length >= SEARCH_FROM) || (tab === "saved" && savedCount >= SEARCH_FROM);
+  // Tapping it again closes an empty search.
+  const openSearch = () => {
+    if (searchOpen && !query) return setSearchFor(null);
+    focusSearch.current = true;
+    setSearchFor(searchKey);
+  };
+
   return (
     <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
@@ -190,13 +212,13 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
           <PlainActions profile={viewer} onEdit={() => setEditing("profile")} onEditLinks={() => setEditing("links")} />
           <PrivateTiles
             toDo={toDo}
-            saved={data.saved.filter((st) => engagementOf(st).saved).length}
+            saved={savedCount}
             drafts={data.drafts.filter((d) => !removed.has(d.id)).length}
             hidden={lists.hidden.length}
             selected={opened}
             onPick={pickPlain}
           />
-          <PlainTabs tabs={plainTabs} selected={opened ?? (tab === "reposts" ? "reposts" : "mine")} onSelect={pickPlain} menu={plain ? tabMenu : null} hint={opened === "buckets" ? (toDo === null ? undefined : `${toDo} to do`) : opened === "drafts" ? "Not published" : opened === "private" ? "Only you" : undefined} />
+          <PlainTabs tabs={plainTabs} selected={opened ?? (tab === "reposts" ? "reposts" : "mine")} onSelect={pickPlain} menu={plain ? tabMenu : null} onSearch={searchable ? openSearch : undefined} searchOpen={searchOpen} hint={opened === "buckets" ? (toDo === null ? undefined : `${toDo} to do`) : opened === "drafts" ? "Not published" : opened === "private" ? "Only you" : undefined} />
         </div>
         <div className={p.partyOnly}>
           <ProfileTabs
@@ -221,9 +243,9 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
                   leaveRef={leaveRef}
                 />
               )}
-              {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} />}
+              {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} plSearchClosed={!searchOpen} />}
               {/* Keyed by list: a new list starts with its own (empty) search. */}
-              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} onDeleted={(id) => setRemoved((r) => new Set(r).add(id))} leaveRef={leaveRef} selecting={selecting === "mine"} onSelectEnd={() => setSelecting(null)} />}
+              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} onDeleted={(id) => setRemoved((r) => new Set(r).add(id))} leaveRef={leaveRef} selecting={selecting === "mine"} onSelectEnd={() => setSelecting(null)} plSearchClosed={!searchOpen} />}
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}
@@ -418,7 +440,7 @@ function RepostTile({ stack, onOpen }: { stack: Stack; onOpen: () => void }) {
 
 /** Your saved stacks as tiles (P4a; screenshot 21). A tile's bookmark unsaves it and it goes, with "Removed from Saved"
  * (P12; #21b). Search shows from 7 saved stacks. */
-function Saved({ saved, query: initial, onQuery }: { saved: Stack[]; query: string; onQuery: (q: string) => void }) {
+function Saved({ saved, query: initial, onQuery, plSearchClosed = false }: { saved: Stack[]; query: string; onQuery: (q: string) => void; plSearchClosed?: boolean }) {
   // Typed here, mirrored to the address (?q=).
   const [query, setQuery] = useState(initial);
   const engagementOf = useEngagementLookup();
@@ -436,6 +458,7 @@ function Saved({ saved, query: initial, onQuery }: { saved: Stack[]; query: stri
             onQuery(q);
           }}
           placeholder="Search saved stacks"
+          plClosed={plSearchClosed && !query}
         />}
       {shown.length > 0 && (
         <div className={p.tileGrid}>

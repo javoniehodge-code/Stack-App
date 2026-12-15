@@ -670,3 +670,52 @@
   gap: 10px;
   padding-top: 12px;
 }
+
+/* ▾ on Connect and on a selected pill with a menu (Stacks, Drafts, Private). */
+.plCaret {
+  flex-shrink: 0;
+  margin-left: 5px;
+  transition: transform 0.15s;
+}
+.plCaret[data-open] {
+  transform: rotate(180deg);
+}
+.plTab {
+  display: inline-flex;
+  align-items: center;
+}
+/* The magnifier beside the pills (Javonie, Dec 15): a 38px soft circle on the pills' row; with it there, the hint
+   goes on its own line below. It opens the search bar, which stays hidden in plain until then. */
+.plSearchButton {
+  margin-left: auto;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c-text);
+  cursor: pointer;
+}
+.plSearchButton[aria-pressed="true"] {
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+}
+.plTabsHint[data-below] {
+  order: 3;
+  flex-basis: 100%;
+  text-align: right;
+}
+:global(:root[data-look="plain"]) .ownPage [data-pl-closed] {
+  display: none;
+}
+:global(:root[data-look="plain"]) .ownPage .search {
+  height: 44px;
+  border: 0;
+  background: var(--c-soft);
+}
+:global(:root[data-look="plain"]) .ownPage .search svg {
+  stroke: var(--c-muted);
+}

@@ -50,6 +50,7 @@ export default function MyStacks({
   leaveRef,
   selecting = false,
   onSelectEnd = () => {},
+  plSearchClosed = false,
 }: {
   stacks: Stack[];
   list: StackList;
@@ -64,6 +65,8 @@ export default function MyStacks({
   /** Select mode (P7; Stacks ▾ › Select stacks), and its end. */
   selecting?: boolean;
   onSelectEnd?: () => void;
+  /** Plain look: the search stays hidden until the magnifier opens it (an active search stays open). */
+  plSearchClosed?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -243,6 +246,7 @@ export default function MyStacks({
         onQuery(q);
       }}
       placeholder="Search your stacks"
+      plClosed={plSearchClosed && !query}
     />
   );
 

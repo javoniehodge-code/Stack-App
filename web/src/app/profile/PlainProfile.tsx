@@ -7,6 +7,7 @@ import { fetchBucketTiles } from "@/lib/buckets";
 import { currentLook, LOOK_EVENT } from "@/lib/look";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
+import { SearchIcon } from "@/components/icons";
 import { ConnectTab } from "./ProfileTabs";
 import p from "./Profile.module.css";
 
@@ -39,6 +40,7 @@ export function PlainActions({ profile, onEdit, onEditLinks }: { profile: Profil
       </button>
       <button ref={button} type="button" className={p.plSecondary} aria-haspopup="dialog" onClick={() => setConnect(true)}>
         Connect
+        <Caret />
       </button>
       {connect && (
         <BackOverlay name="profileConnect" onClosed={() => setConnect(false)} returnTo={button}>
@@ -128,7 +130,12 @@ export function PlainTabs<K extends string>({
   onSelect,
   menu,
   hint,
+  onSearch,
+  searchOpen = false,
 }: {
+  /** The magnifier on the right, for lists with a search; it opens the search bar. */
+  onSearch?: () => void;
+  searchOpen?: boolean;
   /** On the right of the pills: a note on the open tile ("16 to do", "Not published", "Only you"). */
   hint?: string;
   tabs: { key: K; label: string; menu?: boolean }[];
@@ -154,12 +161,28 @@ export function PlainTabs<K extends string>({
               onClick={() => onSelect(key)}
             >
               {label}
+              {withMenu && <Caret open={!!menu} />}
             </button>
           );
         })}
       </div>
-      {hint && <span className={p.plTabsHint}>{hint}</span>}
+      {onSearch && (
+        <button type="button" className={p.plSearchButton} aria-label="Search" aria-pressed={searchOpen} onClick={onSearch}>
+          <SearchIcon size={18} color="currentColor" width={2} />
+        </button>
+      )}
+      {hint && <span className={p.plTabsHint} data-below={onSearch ? "" : undefined}>{hint}</span>}
       {menu && <div className={p.plMenuAnchor}>{menu}</div>}
     </div>
+  );
+}
+
+/** ▾ beside a label that opens a menu or sheet (Connect, the selected Stacks, Drafts or Private pill); it turns up
+ *  while the menu is open. */
+function Caret({ open = false }: { open?: boolean }) {
+  return (
+    <svg className={p.plCaret} data-open={open || undefined} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
   );
 }

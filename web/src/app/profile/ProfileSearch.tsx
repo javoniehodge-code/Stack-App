@@ -15,9 +15,20 @@ export function matchesQuery(stack: Stack, query: string) {
 }
 
 /** The search box above Stacks and Saved (03 "Search box", #01b, #21): a white pill with ✕ while there's text. */
-export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+export function SearchBox({
+  value,
+  onChange,
+  placeholder,
+  plClosed = false,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  /** Plain look: hidden until the magnifier beside the pills opens it (Javonie, Dec 15). Party always shows it. */
+  plClosed?: boolean;
+}) {
   return (
-    <div className={p.searchWrap}>
+    <div className={p.searchWrap} data-profile-search="" data-pl-closed={plClosed || undefined}>
       <label className={p.search}>
         <SearchIcon size={15} color="oklch(22% 0.04 300)" width={2.4} />
         <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} enterKeyHint="search" />

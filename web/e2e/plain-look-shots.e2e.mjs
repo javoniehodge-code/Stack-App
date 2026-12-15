@@ -648,6 +648,9 @@ if (process.env.LOOK === "plain") {
           if (Math.abs(p.top - m.pills[0].top) > 0.5) barProblems.push(`${where}: "${p.text}" wrapped to another line`);
         }
         if (view !== "saved" && !m.hint) barProblems.push(`${where}: no hint`);
+        // Pills that open a menu show ▾ (Javonie, Dec 15), and so does Connect.
+        if ((view === "drafts" || view === "private") && !(await tabs.locator('[role="tab"][aria-selected="true"] svg').count())) barProblems.push(`${where}: the selected pill has no ▾`);
+        if (!(await page.getByRole("button", { name: "Connect" }).locator("svg").count())) barProblems.push(`${where}: Connect has no ▾`);
         if (m.hint) {
           if (m.hint.clipped || m.hint.left < 19.5 || m.hint.right > m.vw - 19.5) barProblems.push(`${where}: hint "${m.hint.text}" at ${n(m.hint.left)}–${n(m.hint.right)} is clipped or outside the margins`);
           const overlaps = m.hint.left < m.box.right && m.hint.right > m.box.left && m.hint.top < m.box.bottom && m.hint.bottom > m.box.top;
@@ -658,6 +661,45 @@ if (process.env.LOOK === "plain") {
         barProblems.push(`tabs ${width}px ${view}: ${e.message.split("\n")[0]}`);
       }
     }
+  }
+  // Search (Javonie, Dec 15): with 7+ Stacks, a magnifier on the pills' row, inside the margins and clear of the pills;
+  // the search bar stays hidden until it's tapped, then opens focused and filters. Pictures: extras/search-<width>.png.
+  const extra = [1, 2, 3, 4, 5].map((i) => stack(me, { title: `Search test ${i}`, emoji: "☕", ago: 900 + i, sections: [{ label: null, lines: [pick(`Spot ${i}`, "")] }] }));
+  try {
+    for (const width of [320, 375, 390]) {
+      const where = `search ${width}px`;
+      try {
+        await page.setViewportSize({ width, height: 844 });
+        await go(page, "/profile");
+        const button = page.getByRole("button", { name: "Search", exact: true });
+        await button.waitFor();
+        if (await page.locator("[data-profile-search] input").isVisible()) barProblems.push(`${where}: the search bar shows before the magnifier is tapped`);
+        const m = await button.evaluate((b) => {
+          const pills = document.querySelector('[role="tablist"][class*="plTabs"]').getBoundingClientRect();
+          const r = b.getBoundingClientRect();
+          return { pills: { left: pills.left, right: pills.right, top: pills.top, bottom: pills.bottom }, b: { left: r.left, right: r.right, top: r.top, bottom: r.bottom }, page: document.documentElement.scrollWidth, vw: innerWidth };
+        });
+        if (m.b.right > m.vw - 19.5 || m.b.left < 19.5) barProblems.push(`${where}: magnifier outside the margins`);
+        if (m.b.left < m.pills.right && m.b.top < m.pills.bottom && m.b.bottom > m.pills.top) barProblems.push(`${where}: magnifier overlaps the pills`);
+        if (m.page > m.vw) barProblems.push(`${where}: page scrolls sideways`);
+        await button.click();
+        const input = page.locator("[data-profile-search] input");
+        await input.waitFor({ state: "visible" });
+        if (!(await input.evaluate((el) => el === document.activeElement))) barProblems.push(`${where}: the search bar isn't focused when it opens`);
+        await input.fill("Search test 3");
+        await page.waitForTimeout(200);
+        const tiles = await page.locator('[class*="gridCard"]:visible').count();
+        if (tiles !== 1) barProblems.push(`${where}: search shows ${tiles} tiles, expected 1`);
+        await page.screenshot({ path: `${SHOTS}/extras/search-${width}.png` });
+        await input.fill("");
+        await button.click();
+        if (await input.isVisible()) barProblems.push(`${where}: tapping the magnifier again doesn't close an empty search`);
+      } catch (e) {
+        barProblems.push(`${where}: ${e.message.split("\n")[0]}`);
+      }
+    }
+  } finally {
+    write(`delete from public.stacks where id in (${extra.map((id) => `'${id}'`).join(",")})`);
   }
   await page.setViewportSize({ width: phone.viewport.width, height: phone.viewport.height });
 }
