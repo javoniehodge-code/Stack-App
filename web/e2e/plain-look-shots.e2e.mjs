@@ -612,27 +612,66 @@ if (process.env.LOOK === "plain") {
     write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
   }
 }
-// Home's Buckets tab (pack 14, plan PR 13): the ring opens it, the tiles show, Back from a bucket returns to it, and
-// For you brings the feed back. Pictures: extras/home-buckets.png, extras/home-for-you.png.
+// Home's bucket row (pack 01 cards; Javonie, Dec 15): your buckets sit in a horizontal row above the feed, with no
+// Buckets tab and no ring; a card opens its bucket, which shows ⋯ (no privacy pill or link), no owner row on your own
+// bucket, and Hide on Done that sticks after a reload. Pictures: extras/home-buckets.png, extras/bucket-open.png,
+// extras/bucket-done-hidden.png.
 if (process.env.LOOK === "plain") {
   try {
     await go(page, "/");
-    await page.getByRole("button", { name: /^Buckets: \d+ to do$/ }).click();
-    await page.getByRole("tab", { name: "Buckets", selected: true }).waitFor();
-    await page.locator('[class*="plTileBar"]').first().waitFor();
-    if (!/[?&]tab=buckets/.test(page.url())) barProblems.push(`home buckets: address ${page.url()}`);
-    if (await page.locator('[class*="feedArea"] article, [class*="feedArea"] [class*="pmFeedCard"]').first().isVisible().catch(() => false)) barProblems.push("home buckets: the feed still shows");
+    const row = page.getByRole("list", { name: "Your buckets" });
+    await row.waitFor();
+    const cards = row.locator("a");
+    if ((await cards.count()) < 1) barProblems.push("home buckets: no cards in the row");
+    if (await page.getByRole("tab", { name: "Buckets" }).count()) barProblems.push("home buckets: a Buckets tab is still there");
+    if (await page.getByRole("button", { name: /^Buckets: / }).count()) barProblems.push("home buckets: the ring is still there");
+    const feedCard = page.locator('[class*="pmFeedCard"], main article').first();
+    await feedCard.waitFor();
+    const rb = await row.boundingBox();
+    const fb = await feedCard.boundingBox();
+    if (!rb || !fb || rb.y + rb.height > fb.y + 1) barProblems.push("home buckets: the row is not above the feed");
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    if (sideways) barProblems.push("home buckets: the page scrolls sideways");
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/extras/home-buckets.png` });
-    await page.locator('a[class*="tile"]').first().click();
+    // The sun/moon switch in the top right (Javonie, Dec 15, in place of the "14" ring) flips white and black and back.
+    const start = await page.evaluate(() => document.documentElement.dataset.scheme);
+    const flip = start === "dark" ? "light" : "dark";
+    await page.getByRole("button", { name: `Switch to ${flip}` }).click();
+    await page.waitForTimeout(600);
+    const flipped = await page.evaluate(() => [document.documentElement.dataset.scheme, localStorage.getItem("stack-scheme"), document.querySelector('meta[name="theme-color"]')?.getAttribute("content")]);
+    if (flipped[0] !== flip || flipped[1] !== flip) barProblems.push(`scheme switch: got ${flipped.join(", ")}`);
+    if (flipped[2] !== (flip === "dark" ? "#0f0d13" : "#ffffff")) barProblems.push(`scheme switch: toolbar colour ${flipped[2]}`);
+    await page.screenshot({ path: `${SHOTS}/extras/home-switched.png`, clip: { x: 0, y: 0, width: page.viewportSize().width, height: 160 } });
+    await page.getByRole("button", { name: `Switch to ${start}` }).click();
+    await page.waitForTimeout(600);
+    if ((await page.evaluate(() => document.documentElement.dataset.scheme)) !== start) barProblems.push("scheme switch: did not switch back");
+    // The bucket with a done item, so Hide can be checked.
+    await cards.filter({ hasText: /done/ }).first().click();
     await page.waitForURL(/\/buckets\//);
-    await page.goBack();
-    await page.getByRole("tab", { name: "Buckets", selected: true }).waitFor();
-    await page.getByRole("tab", { name: "For you" }).click();
-    await page.getByRole("tab", { name: "For you", selected: true }).waitFor();
-    if (/[?&]tab=buckets/.test(page.url())) barProblems.push("home buckets: For you kept ?tab=buckets");
+    await page.getByRole("button", { name: "Edit bucket" }).waitFor();
+    for (const [what, loc] of [
+      ["privacy pill", page.locator('[class*="visPill"]')],
+      ["copy link", page.getByRole("button", { name: "Copy link" })],
+      ["owner row", page.locator('a[data-mine]')],
+    ]) {
+      if (await loc.first().isVisible().catch(() => false)) barProblems.push(`open bucket: the ${what} still shows`);
+    }
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${SHOTS}/extras/home-for-you.png` });
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-open.png`, fullPage: true });
+    const hide = page.getByRole("button", { name: "Hide" });
+    if (await hide.count()) {
+      await hide.click();
+      if (await page.locator("#done-list").isVisible()) barProblems.push("open bucket: Hide left the done list showing");
+      await page.reload();
+      await page.getByRole("button", { name: "Show" }).waitFor();
+      if (await page.locator("#done-list").isVisible()) barProblems.push("open bucket: Hide did not stick after a reload");
+      await page.screenshot({ path: `${SHOTS}/extras/bucket-done-hidden.png`, fullPage: true });
+      await page.getByRole("button", { name: "Show" }).click();
+      await page.locator("#done-list").waitFor();
+    } else {
+      barProblems.push("open bucket: no Hide button (the test bucket needs a done item)");
+    }
   } catch (e) {
     barProblems.push(`home buckets: ${e.message.split("\n")[0]}`);
   }

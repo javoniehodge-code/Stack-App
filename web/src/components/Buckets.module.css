@@ -875,7 +875,11 @@ button.tick {
   display: inline;
 }
 .plInfo,
-.plProgressText {
+.plProgressText,
+.plMore,
+.plNote,
+.plTag,
+.plHide {
   display: none;
 }
 :global(:root[data-look="plain"]) .band {
@@ -1031,4 +1035,86 @@ button.tick {
 :global(:root[data-look="plain"]) .footLink {
   font-size: 12.5px;
   color: var(--c-muted);
+}
+/* Javonie, Dec 15: every bucket is private, so plain shows a ⋯ (edit) button instead of the privacy pill and link;
+   no owner row on your own bucket; a small grey ×; the pick's note and its Stack as a tag; Hide on Done. */
+:global(:root[data-look="plain"]) .visPill,
+:global(:root[data-look="plain"]) .linkBtn,
+:global(:root[data-look="plain"]) .rowMeta,
+:global(:root[data-look="plain"]) .owner[data-mine] {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plMore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c-text);
+  cursor: pointer;
+}
+:global(:root[data-look="plain"]) .remove {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+  color: var(--c-muted);
+  opacity: 0.8;
+}
+:global(:root[data-look="plain"]) .plNote {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+:global(:root[data-look="plain"]) .plTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font-size: 11px;
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:global(:root[data-look="plain"]) .plTagSquare {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+:global(:root[data-look="plain"]) .doneHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+:global(:root[data-look="plain"]) .plHide {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+:global(:root[data-look="plain"]) .plHide svg[data-down] {
+  transform: rotate(180deg);
+}
+:global(:root[data-look="plain"]) .card[data-pl-hidden] {
+  display: none;
 }

@@ -11,8 +11,8 @@ import { useVisibilityLookup } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { FeedItem, Stack } from "@/lib/types";
 import type { BucketTile } from "@/lib/buckets";
-import { useSearchParams } from "next/navigation";
-import HomeBuckets, { BucketRing, PlainBuckets, useHomeBuckets } from "./HomeBuckets";
+import SchemeSwitch from "@/components/SchemeSwitch";
+import HomeBuckets, { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
 
 type Tab = "forYou" | "following";
@@ -179,23 +179,6 @@ export default function FeedScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed, tab]);
 
-  // Plain look (pack 14, plan PR 13): Buckets is a third tab beside For you and Following (?tab=buckets, so Back from
-  // a bucket comes back to it). Party keeps its bucket row above the feed and never reads it.
-  const params = useSearchParams();
-  const bucketsOpen = !!viewer && params.get("tab") === "buckets";
-  const setBuckets = (open: boolean) => {
-    const url = new URL(window.location.href);
-    if (open) url.searchParams.set("tab", "buckets");
-    else url.searchParams.delete("tab");
-    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-    window.scrollTo({ top: 0 });
-  };
-  const pickPlain = (t: Tab | "buckets") => {
-    if (t === "buckets") return bucketsOpen || setBuckets(true);
-    if (bucketsOpen) setBuckets(false);
-    selectTab(t);
-  };
-
   const shown = feed?.stacks.filter((st) => visOf(st) === "public") ?? [];
   const empty = feed && !feed.loading && shown.length === 0;
 
@@ -206,23 +189,20 @@ export default function FeedScreen({
           <h1 className={s.wordmark}>
             stack<span className={s.dot}>.</span>
           </h1>
-          {viewer && <BucketRing totals={home.totals} onClick={() => pickPlain("buckets")} />}
+          <SchemeSwitch />
         </div>
       </header>
-      <div className={s.plOnly}>
-        <div className={s.plTabs} role="tablist" aria-label="Home">
-          {(["forYou", "following", ...(viewer ? (["buckets"] as const) : [])] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={t === "buckets" ? bucketsOpen : !bucketsOpen && tab === t} className={s.plTab} onClick={() => pickPlain(t)}>
-              {t === "forYou" ? "For you" : t === "following" ? "Following" : "Buckets"}
-            </button>
-          ))}
+      {/* Plain look (pack 01; Javonie, Dec 15): your buckets as one row of cards above the feed, and nothing at all
+          until you have one. */}
+      {viewer && home.tiles.length > 0 && (
+        <div className={s.plOnly}>
+          <PlainBucketRow tiles={home.tiles} handle={viewer.handle} />
         </div>
-        {viewer && bucketsOpen && <PlainBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} reload={home.reload} />}
-      </div>
+      )}
       <div className={s.partyOnly}>
         {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} reload={home.reload} />}
       </div>
-      <div className={`${s.stacksHead} ${s.partyOnly}`}>
+      <div className={s.stacksHead}>
         <h2 className={s.stacksTitle}>Stacks</h2>
         <div className={s.toggle} role="tablist" aria-label="Feed">
           {(["forYou", "following"] as const).map((t) => (
@@ -233,7 +213,6 @@ export default function FeedScreen({
         </div>
       </div>
 
-      <div className={s.feedArea} data-pl-hidden={bucketsOpen || undefined}>
       {empty ? (
         <div className={s.empty}>
           <div className={s.emptyTitle}>Nothing here yet</div>
@@ -255,7 +234,6 @@ export default function FeedScreen({
           {!feed && <div className={cards.feedLoading}>Loading…</div>}
         </div>
       )}
-      </div>
     </main>
   );
 }

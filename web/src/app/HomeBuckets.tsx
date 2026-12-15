@@ -4,8 +4,9 @@ import { BarIcon } from "@/components/BarIcons";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
-import { BucketGrid, BucketRow, NewBucketTile } from "@/components/BucketTiles";
-import { type BucketTile, fetchBucketTiles, nextBucketColor } from "@/lib/buckets";
+import Link from "next/link";
+import { BucketRow, NewBucketTile } from "@/components/BucketTiles";
+import { type BucketTile, bucketPath, fetchBucketTiles, nextBucketColor, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
 import { createClient } from "@/lib/supabase/client";
 import h from "./HomeBuckets.module.css";
 
@@ -118,52 +119,40 @@ export default function HomeBuckets({
 }
 
 /**
- * Plain look (pack 14, plan PR 13): Home's Buckets tab. "16 to do across 5 buckets" and "🔒 Only you", then your
- * buckets as the two-column grid tiles, ＋ New bucket last.
+ * Plain look (pack 01; Javonie, Dec 15): your buckets as one row of cards above the feed (emoji square, name,
+ * "4 left · 6 done", a bar in the bucket's colour), scrolling sideways. Home shows it only once you have a bucket.
  */
-export function PlainBuckets({
-  tiles,
-  totals,
-  handle,
-  reload,
-}: {
-  tiles: BucketTile[];
-  totals: { left: number; done: number; all: number };
-  handle: string;
-  reload: () => Promise<void>;
-}) {
-  const [creating, setCreating] = useState(false);
-  const newBtn = useRef<HTMLButtonElement>(null);
-  const count = tiles.length;
+export function PlainBucketRow({ tiles, handle }: { tiles: BucketTile[]; handle: string }) {
   return (
-    <section className={h.plBuckets} aria-label="Your buckets">
-      <div className={h.plSummary}>
-        <span>
-          <strong>{totals.left} to do</strong> across {count === 1 ? "1 bucket" : `${count} buckets`}
-        </span>
-        <span className={h.plOnlyYou}>🔒 Only you</span>
-      </div>
-      <BucketGrid tiles={tiles} handle={handle} onNew={() => setCreating(true)} newRef={newBtn} />
-      {creating && (
-        <BackOverlay name="bucketNew" onClosed={() => setCreating(false)} returnTo={newBtn}>
-          {(close) => <BucketEditor handle={handle} color={nextBucketColor(tiles)} close={close} onCreated={reload} />}
-        </BackOverlay>
-      )}
-    </section>
-  );
-}
-
-/** Plain look (pack 01, 14): the ring at the top right of Home: what's left to do, with the share done in pink. */
-export function BucketRing({ totals, onClick }: { totals: { left: number; done: number; all: number }; onClick: () => void }) {
-  const r = 16.5, c = 2 * Math.PI * r;
-  const share = totals.all ? totals.done / totals.all : 0;
-  return (
-    <button type="button" className={h.plRing} onClick={onClick} aria-label={`Buckets: ${totals.left} to do`}>
-      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden>
-        <circle cx="19" cy="19" r={r} fill="none" stroke="var(--c-soft)" strokeWidth="3" />
-        <circle cx="19" cy="19" r={r} fill="none" stroke="var(--c-pink)" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${share * c} ${c}`} transform="rotate(-90 19 19)" />
-      </svg>
-      <span className={h.plRingCount}>{totals.left}</span>
-    </button>
+    <div className={h.plRow} role="list" aria-label="Your buckets">
+      {tiles.map((t) => {
+        const total = t.left_count + t.done_count;
+        const counts = total === 0 ? "Empty" : t.left_count === 0 ? `All ${total} done` : t.done_count === 0 ? `${t.left_count} left` : `${t.left_count} left · ${t.done_count} done`;
+        const color = tileColor(t);
+        return (
+          <Link
+            key={t.id ?? "unsorted"}
+            role="listitem"
+            href={bucketPath(handle, t.slug)}
+            className={h.plCard}
+            style={{ "--tile": color } as React.CSSProperties}
+            aria-label={`${t.name}: ${t.left_count} left, ${t.done_count} done`}
+          >
+            <span className={h.plCardEmoji} aria-hidden>
+              {t.unsorted ? UNSORTED_EMOJI : t.emoji}
+            </span>
+            <span className={h.plCardName} aria-hidden>
+              {t.name}
+            </span>
+            <span className={h.plCardCounts} aria-hidden>
+              {counts}
+            </span>
+            <span className={h.plCardBar} aria-hidden>
+              <span style={{ width: `${total ? (t.done_count / total) * 100 : 0}%` }} />
+            </span>
+          </Link>
+        );
+      })}
+    </div>
   );
 }

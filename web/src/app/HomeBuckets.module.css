@@ -83,48 +83,74 @@
   background: var(--c-soft);
 }
 
-/* Plain look (pack 14): Home's Buckets tab and the ring in the top bar. Party never shows them. */
-.plBuckets,
-.plRing {
+/* Plain look (pack 01): the bucket cards above the feed. 130 × 111, 22 corners, 11px apart, 22px in from the edge;
+   the bucket's colour in the emoji square and the bar. */
+.plRow {
+  display: flex;
+  gap: 11px;
+  padding: 16px 20px 2px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 20px;
+  scrollbar-width: none;
+}
+.plRow::-webkit-scrollbar {
   display: none;
 }
-:global(:root[data-look="plain"]) .plBuckets {
-  display: block;
-}
-.plSummary {
+.plCard {
+  flex: 0 0 130px;
+  min-width: 0;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 16px 20px 0;
-  font-size: 12.5px;
-  color: var(--c-muted);
-}
-.plSummary strong {
-  font-weight: 700;
+  flex-direction: column;
+  padding: 12px 12px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 22px;
+  background: var(--c-card);
   color: var(--c-text);
+  text-decoration: none;
+  scroll-snap-align: start;
 }
-.plOnlyYou {
-  flex-shrink: 0;
-  font-weight: 600;
-}
-:global(:root[data-look="plain"]) .plRing {
-  position: relative;
+.plCardEmoji {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--tile);
+  font-size: 17px;
+  line-height: 1;
 }
-.plRing svg {
-  position: absolute;
-  inset: 0;
+.plCardName {
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.plRingCount {
-  position: relative;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--c-text);
+.plCardCounts {
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plCardBar {
+  display: block;
+  height: 4px;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  overflow: hidden;
+}
+.plCardBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tile);
 }

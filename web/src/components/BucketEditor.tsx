@@ -8,7 +8,6 @@ import {
   type BucketItem,
   type BucketVisibility,
   BUCKET_EMOJIS,
-  BUCKET_VISIBILITY,
   bucketPath,
   MAX_BUCKET_NAME,
   sortItems,
@@ -57,7 +56,8 @@ export default function BucketEditor({
   const [name, setName] = useState(bucket?.name ?? "");
   const [emoji, setEmoji] = useState<string | null>(bucket?.emoji ?? null);
   const [color, setColor] = useState(bucket?.color ?? newColor ?? THEME_COLORS[0]);
-  const [visibility, setVisibility] = useState<BucketVisibility>(bucket?.visibility ?? "private");
+  // Kept as it is when editing; new buckets are private (the database keeps every bucket private).
+  const [visibility] = useState<BucketVisibility>(bucket?.visibility ?? "private");
   // Items: To do and Done, each in its own order; removed ones are left out when saving.
   const sorted = sortItems(items);
   const [todo, setTodo] = useState(() => sorted.filter((i) => !i.done_at));
@@ -256,27 +256,7 @@ export default function BucketEditor({
           ))}
         </div>
 
-        <div className={b.sheetLabel} id="bucket-who">
-          Who can see this bucket?
-        </div>
-        <div className={b.whoList} role="radiogroup" aria-labelledby="bucket-who">
-          {(["public", "unlisted", "private"] as const).map((v) => {
-            const o = BUCKET_VISIBILITY[v];
-            return (
-              <button key={v} type="button" role="radio" aria-checked={visibility === v} className={b.who} onClick={() => setVisibility(v)}>
-                <span className={b.whoIcon} aria-hidden>
-                  {o.icon}
-                </span>
-                <span className={b.whoText}>
-                  <span className={b.whoLabel}>{o.label}</span>
-                  <span className={b.whoHint}>{o.hint}</span>
-                </span>
-                <span className={b.radio} aria-hidden />
-              </button>
-            );
-          })}
-        </div>
-
+        {/* Every bucket is private (Javonie, Dec 15): no "Who can see this bucket?" choice. */}
         {editing && (
           <>
             <div className={b.sheetLabel}>Items · {todo.length + done.length}</div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth, useBack, useToast } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
@@ -54,7 +54,44 @@ function Bucket({ page }: { page: BucketPage }) {
   const done = items.filter((i) => i.done_at);
   const total = items.length;
   const vis = BUCKET_VISIBILITY[bucket.visibility];
-  const stackCount = new Set(items.map((i) => i.stack_id).filter(Boolean)).size;
+  const stackIds = [...new Set(items.map((i) => i.stack_id).filter((id): id is string => !!id))];
+  const stackCount = stackIds.length;
+  // Plain look (pack 13): each item's Stack as a tag with the Stack's colour. Read for the Stacks you can open; the
+  // others' tags go without the colour.
+  const [stackColors, setStackColors] = useState<Record<string, string>>({});
+  const idsKey = stackIds.join(",");
+  useEffect(() => {
+    if (!idsKey) return;
+    let live = true;
+    createClient()
+      .from("stacks")
+      .select("id, theme_color")
+      .in("id", idsKey.split(","))
+      .then(({ data }) => {
+        if (!live || !data) return;
+        setStackColors(Object.fromEntries((data as { id: string; theme_color: string | null }[]).filter((r) => r.theme_color).map((r) => [r.id, r.theme_color!])));
+      });
+    return () => {
+      live = false;
+    };
+  }, [idsKey]);
+  // Plain look (pack 13): Done can be hidden; the choice is kept on this device.
+  const [doneHidden, setDoneHidden] = useState(false);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device
+      setDoneHidden(localStorage.getItem(DONE_HIDDEN) === "1");
+    } catch {}
+  }, []);
+  const toggleDone = () => {
+    const next = !doneHidden;
+    setDoneHidden(next);
+    try {
+      localStorage.setItem(DONE_HIDDEN, next ? "1" : "0");
+    } catch {}
+  };
+  // The ⋯ or Private · Edit that opened Edit, where focus goes back.
+  const opener = useRef<HTMLButtonElement | null>(null);
 
   async function setDone(item: BucketItem, on: boolean) {
     if (busy.current.has(item.id)) return;
@@ -97,12 +134,22 @@ function Bucket({ page }: { page: BucketPage }) {
     const status = item.state === "unavailable" ? "Stack no longer available" : item.state === "removed" ? "No longer in this Stack" : null;
     const meta = [...from, status].filter(Boolean).join(" · ");
     const isDone = !!item.done_at;
+    const tagColor = item.stack_id ? stackColors[item.stack_id] : undefined;
     const text = (
       <span className={b.rowText}>
         <span className={b.rowHead} data-done={isDone || undefined}>
           {item.heading}
         </span>
         {meta && <span className={b.rowMeta}>{meta}</span>}
+        {/* Plain look (pack 13; Javonie, Dec 15): the pick's note, then its Stack as a tag; no creator. */}
+        {!isDone && item.note && <span className={b.plNote}>{item.note}</span>}
+        {status && <span className={b.plNote}>{status}</span>}
+        {!isDone && item.stack_title && (
+          <span className={b.plTag}>
+            {tagColor && <span className={b.plTagSquare} style={{ background: tagColor }} aria-hidden />}
+            {item.stack_title}
+          </span>
+        )}
       </span>
     );
     return (
@@ -153,7 +200,33 @@ function Bucket({ page }: { page: BucketPage }) {
           {mine && (
             <span className={b.topRight}>
               {!bucket.unsorted && (
-                <button ref={editBtn} type="button" className={b.visPill} onClick={() => setEditing(true)} aria-label={`${vis.label} · Edit bucket`}>
+                <button
+                  type="button"
+                  className={b.plMore}
+                  aria-label="Edit bucket"
+                  onClick={(e) => {
+                    opener.current = e.currentTarget;
+                    setEditing(true);
+                  }}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <circle cx="5" cy="12" r="2" />
+                    <circle cx="12" cy="12" r="2" />
+                    <circle cx="19" cy="12" r="2" />
+                  </svg>
+                </button>
+              )}
+              {!bucket.unsorted && (
+                <button
+                  ref={editBtn}
+                  type="button"
+                  className={b.visPill}
+                  onClick={(e) => {
+                    opener.current = e.currentTarget;
+                    setEditing(true);
+                  }}
+                  aria-label={`${vis.label} · Edit bucket`}
+                >
                   <span aria-hidden>{vis.icon}</span> {vis.label} <span className={b.visEdit}>· Edit</span>
                 </button>
               )}
@@ -178,7 +251,7 @@ function Bucket({ page }: { page: BucketPage }) {
             </div>
           </div>
         </div>
-        <Link href={`/${owner.handle}`} className={b.owner}>
+        <Link href={`/${owner.handle}`} className={b.owner} data-mine={mine || undefined}>
           <Avatar className={b.avatar} hidden name={owner.name || owner.handle} photo={owner.photo} />
           <span className={b.ownerName}>{owner.name}</span>
           <span className={b.ownerHandle}>@{owner.handle}</span>
@@ -209,10 +282,20 @@ function Bucket({ page }: { page: BucketPage }) {
         )}
         {done.length > 0 && (
           <section aria-labelledby="done-label">
-            <h2 id="done-label" className={b.section}>
-              Done · {done.length}
-            </h2>
-            <ul className={b.card}>{done.map(row)}</ul>
+            <div className={b.doneHead}>
+              <h2 id="done-label" className={b.section}>
+                Done · {done.length}
+              </h2>
+              <button type="button" className={b.plHide} aria-expanded={!doneHidden} aria-controls="done-list" onClick={toggleDone}>
+                {doneHidden ? "Show" : "Hide"}
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-down={doneHidden || undefined}>
+                  <path d="M6 15l6-6 6 6" />
+                </svg>
+              </button>
+            </div>
+            <ul id="done-list" className={b.card} data-pl-hidden={doneHidden || undefined}>
+              {done.map(row)}
+            </ul>
           </section>
         )}
         <p className={b.foot}>{mine ? (bucket.unsorted ? BUCKET_VISIBILITY.private.foot : vis.foot) : "Tap a pick to open its Stack. Save it or press and hold it there to add it to your own bucket list."}</p>
@@ -233,7 +316,7 @@ function Bucket({ page }: { page: BucketPage }) {
               router.refresh();
             }
           }}
-          returnTo={editBtn}
+          returnTo={opener}
         >
           {(close) => (
             <BucketEditor
@@ -255,6 +338,7 @@ function Bucket({ page }: { page: BucketPage }) {
 }
 
 const noop = () => () => {};
+const DONE_HIDDEN = "stack-bucket-done-hidden";
 
 /** A Private bucket, a deleted one, or someone else's Unsorted. */
 function NotAvailable() {
