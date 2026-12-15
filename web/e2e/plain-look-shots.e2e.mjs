@@ -699,6 +699,26 @@ if (process.env.LOOK === "plain") {
     if (rgb(got.ring || "") !== rgb(pink)) barProblems.push(`edit profile: no pink ring on the photo (${got.ring})`);
     await page.screenshot({ path: `${SHOTS}/extras/edit-profile-bio.png` });
     await page.getByRole("button", { name: "Cancel" }).first().click();
+    // Edit links: an empty link's icon is grey and faded; typing into it brings the colour back.
+    await page.getByRole("dialog", { name: "Edit profile" }).waitFor({ state: "detached" });
+    await page.getByRole("button", { name: /^Connect/ }).first().click();
+    await page.getByRole("button", { name: /Edit links/ }).first().click();
+    const links = page.getByRole("dialog", { name: "Edit links" });
+    await links.waitFor();
+    const tile = () => page.evaluate(() => {
+      const row = document.querySelector('[aria-label="TikTok username"]').closest("[class*=rowBody]").parentElement;
+      const s = getComputedStyle(row.firstElementChild);
+      return s.filter + " " + s.opacity;
+    });
+    await page.waitForTimeout(300);
+    const before = await tile();
+    await page.getByLabel("TikTok username").fill("lookari");
+    await page.waitForTimeout(300);
+    const after = await tile();
+    if (!/grayscale\(1\) 0\.4/.test(before)) barProblems.push(`edit links: an empty icon isn't greyed out (${before})`);
+    if (!/^none 1$/.test(after)) barProblems.push(`edit links: a filled icon isn't in colour (${after})`);
+    await page.screenshot({ path: `${SHOTS}/extras/edit-links-filled.png` });
+    await links.getByRole("button", { name: "Cancel" }).click();
   } catch (e) {
     barProblems.push(`edit profile: ${e.message.split("\n")[0]}`);
   }

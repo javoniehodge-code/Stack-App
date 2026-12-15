@@ -385,3 +385,12 @@
   background: var(--c-pink-fill);
   color: var(--c-on-pink);
 }
+/* Javonie, Dec 15: a link with nothing in it shows a muted, greyed-out icon; its colour comes in as soon as you type,
+   so you can see at a glance which links are filled. The tile is the row's first child (LinkTile). */
+:global(:root[data-look="plain"]) .row > :first-child {
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+:global(:root[data-look="plain"]) .row[data-empty] > :first-child {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
