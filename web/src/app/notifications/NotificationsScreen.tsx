@@ -11,7 +11,7 @@ import { RemixGlyph, RepostGlyph } from "@/components/Repost";
 import sheet from "@/components/Sheet.module.css";
 import { fetchCommentLikes, setCommentLike } from "@/lib/commentLikes";
 import { MAX_COMMENT, postComment } from "@/lib/comments";
-import { stackTheme, timeAgo } from "@/lib/format";
+import { stackTheme, suggestColor, timeAgo } from "@/lib/format";
 import { profilePath } from "@/lib/links";
 import {
   NOTIFICATIONS_PAGE,
@@ -443,7 +443,8 @@ export default function NotificationsScreen() {
 function ItemAvatar({ n, onProfile }: { n: Notification; onProfile?: () => void }) {
   const face = (
     <span className={s.avatarWrap}>
-      <Avatar className={s.avatar} name={n.actor?.name ?? ""} photo={n.actor?.photo} text={n.actor ? undefined : "?"} />
+      {/* --av: the plain look's pastel for this person (pack 11); party doesn't use it. */}
+      <Avatar className={s.avatar} name={n.actor?.name ?? ""} photo={n.actor?.photo} text={n.actor ? undefined : "?"} style={{ "--av": suggestColor(n.actor?.id ?? "?") } as React.CSSProperties} />
       <TypeBadge type={n.type} />
     </span>
   );
@@ -663,6 +664,8 @@ function StackItem({
           )}{" "}
           {VERB[n.type]}
           {n.type !== "comment_like" && <> {titleEl}</>}
+          {/* Plain look (pack 11): the time follows the words. */}
+          <span className={`${s.inlineTime} ${s.plTime}`}> · {timeAgo(n.created_at)}</span>
         </span>
         {n.type === "comment_like" && <span className={s.likedQuote}>{n.comment ? `“${n.comment.body}”` : "This comment was deleted."}</span>}
         {n.type === "stack_mention" && <span className={s.hint}>Being mentioned doesn’t mean you endorse this Stack.</span>}
