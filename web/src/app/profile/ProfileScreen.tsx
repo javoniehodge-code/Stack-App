@@ -376,6 +376,9 @@ function Drafts({
               lines={d.preview.map((text, i) => ({ num: String(i + 1).padStart(2, "0"), text }))}
               count={plural(d.lineCount, "line")}
               meta={`Edited ${editedAgo(d)}`}
+              plMeta={`${plural(d.lineCount, "pick")} · Edited ${editedAgo(d)}`}
+              plAction="Continue editing →"
+              plDraft
               onOpen={toggle ? () => toggle(d.id) : () => !swallowed() && open(d)}
               row={layout === "list"}
               selected={selected ? selected.has(d.id) : undefined}

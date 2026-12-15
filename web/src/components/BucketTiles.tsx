@@ -52,20 +52,32 @@ export function BucketRow({ tiles, handle, onNew, newRef }: { tiles: BucketTile[
 
 function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
   const counts = `${tile.left_count} left · ${tile.done_count} done`;
+  // Plain look (pack 15): "4 left · 3 done", "2 left" with none done, "All 5 done"; the share done, and a bar.
+  const total = tile.left_count + tile.done_count;
+  const plCounts = total === 0 ? "Empty" : tile.left_count === 0 ? `All ${total} done` : tile.done_count === 0 ? `${tile.left_count} left` : counts;
+  const done = total ? tile.done_count / total : 0;
+  const color = tileColor(tile);
   return (
     <Link
       href={bucketPath(handle, tile.slug)}
       className={b.tile}
-      style={{ background: tileColor(tile) }}
+      style={{ background: color, "--tile": color } as React.CSSProperties}
       aria-label={`${tile.name}: ${tile.left_count} left, ${tile.done_count} done`}
       data-unsorted={tile.unsorted || undefined}
     >
       <span className={b.tileEmoji} aria-hidden>
         {tile.unsorted ? UNSORTED_EMOJI : tile.emoji}
       </span>
+      <span className={b.plTileDone} aria-hidden>
+        {total > 0 && done === 1 ? "✓" : `${Math.round(done * 100)}%`}
+      </span>
       <span className={b.tileText} aria-hidden>
         <span className={b.tileName}>{tile.name}</span>
         <span className={b.tileCounts}>{counts}</span>
+        <span className={b.plTileCounts}>{plCounts}</span>
+      </span>
+      <span className={b.plTileBar} aria-hidden>
+        <span style={{ width: `${done * 100}%` }} />
       </span>
     </Link>
   );

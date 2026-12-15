@@ -1744,9 +1744,6 @@
   color: var(--c-text);
   font-size: 10px;
 }
-:global(:root[data-look="plain"]) .gridBadge[data-kind="draft"] {
-  border: 1px dashed var(--c-border);
-}
 :global(:root[data-look="plain"]) .plTileEmoji {
   display: flex;
   align-items: center;
@@ -1780,4 +1777,34 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* Plain look: drafts (pack 16) have a dashed outline, a solid DRAFT badge and a pink "Continue editing →"; private
+   and Invite Only tiles carry their badge (pack 17), which Party leaves out (it says so in the tile's foot). */
+.gridBadge[data-kind="private"],
+.gridBadge[data-kind="unlisted"],
+.plTileAction {
+  display: none;
+}
+:global(:root[data-look="plain"]) .gridBadge[data-kind="private"],
+:global(:root[data-look="plain"]) .gridBadge[data-kind="unlisted"] {
+  display: flex;
+}
+:global(:root[data-look="plain"]) .gridBadge[data-kind="draft"] {
+  border: 0;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+:global(:root[data-look="plain"]) .gridCard[data-pl-draft] {
+  border-style: dashed;
+  border-color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .plTileAction {
+  display: block;
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--c-pink);
 }

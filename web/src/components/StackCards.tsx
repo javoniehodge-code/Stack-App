@@ -776,6 +776,8 @@ export function Tile({
   move,
   selected,
   plMeta,
+  plAction,
+  plDraft = false,
 }: {
   emoji: string;
   color: string;
@@ -804,6 +806,10 @@ export function Tile({
   selected?: boolean;
   /** Plain look only: the grid tile's one line under the title ("4 picks · Learning"), in place of the lines and stats. */
   plMeta?: string;
+  /** Plain look only: a pink line under it ("Continue editing →", pack 16). */
+  plAction?: string;
+  /** Plain look only: a draft's dashed outline (pack 16). */
+  plDraft?: boolean;
 }) {
   const keys = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -867,7 +873,7 @@ export function Tile({
       </div>
     );
   return (
-    <div className={s.gridCard} {...shared} data-pl-meta={plMeta ? "" : undefined} style={dim ? { opacity: 0.5 } : undefined}>
+    <div className={s.gridCard} {...shared} data-pl-meta={plMeta ? "" : undefined} data-pl-draft={plDraft || undefined} style={dim ? { opacity: 0.5 } : undefined}>
       {more}
       {check}
       <div className={s.gridStrip} style={{ background: color }}>
@@ -899,14 +905,15 @@ export function Tile({
         )}
       </div>
       {plMeta && <div className={s.plTileMeta}>{plMeta}</div>}
+      {plAction && <div className={s.plTileAction}>{plAction}</div>}
     </div>
   );
 }
 
 /** "📌 Pinned" or a dashed "Draft" on a tile's band. */
-export const TileBadge = ({ kind }: { kind: "pinned" | "draft" }) => (
+export const TileBadge = ({ kind }: { kind: "pinned" | "draft" | "private" | "unlisted" }) => (
   <span className={s.gridBadge} data-kind={kind}>
-    {kind === "pinned" ? "📌 Pinned" : "Draft"}
+    {kind === "pinned" ? "📌 Pinned" : kind === "draft" ? "Draft" : kind === "private" ? "🔒 Private" : `🔗 ${VIS.unlisted.label}`}
   </span>
 );
 
@@ -988,6 +995,9 @@ export function GridCard({
           </button>
         ) : pinned ? (
           <TileBadge kind="pinned" />
+        ) : mine && visibility !== "public" ? (
+          // Plain look only (pack 17): "🔒 Private" on the tile; Party shows it in the tile's foot instead.
+          <TileBadge kind={visibility === "private" ? "private" : "unlisted"} />
         ) : undefined
       }
     />
