@@ -233,7 +233,7 @@ export default function EditLinksSheet({ onClose }: { onClose: () => void }) {
               <div className={e.label} style={{ marginTop: 22 }}>
                 Add a link
               </div>
-              <div className={e.card} style={{ padding: 12 }}>
+              <div className={`${e.card} ${e.addCard}`} style={{ padding: 12 }}>
                 <div className={e.addRow}>
                   <label className={e.typePill} style={{ background: current.bg }}>
                     <span className={e.typeIcon} aria-hidden>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import Avatar from "@/components/Avatar";
 import sheet from "@/components/Sheet.module.css";
@@ -27,6 +27,14 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const [crop, setCrop] = useState<{ jpeg: Blob; url: string } | null | undefined>(undefined);
   const [menu, setMenu] = useState(false);
   const toast = useToast();
+  // Plain (pack 12): the bio row grows with its text, like the other underlined rows, instead of a fixed three lines.
+  const bioRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = bioRef.current;
+    if (!el || document.documentElement.dataset.look !== "plain") return;
+    el.style.height = "0px";
+    el.style.height = `${el.scrollHeight + 1}px`; // + the 1px underline (border-box)
+  }, [bio]);
   useEffect(() => () => (crop ? URL.revokeObjectURL(crop.url) : undefined), [crop]);
   // Back closes the sheet and stays on the page under it (Profile › Connect, Settings).
   const close = useBackClose("editSheet", onClose);
@@ -133,7 +141,13 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
               <Avatar className={e.avatar} name={name || handle} photo={crop === null ? null : viewer.photo} />
             )}
             <span className={e.camera} aria-hidden>
-              📷
+              <span className={e.plHide}>📷</span>
+              <span className={e.plShow}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+              </span>
             </span>
           </button>
           <button type="button" className={e.photoAction} onClick={() => setMenu(true)} aria-hidden tabIndex={-1}>
@@ -159,7 +173,7 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
             {bio.length} / 160
           </span>
         </div>
-        <textarea id="ep-bio" className={`${e.input} ${e.bio}`} rows={3} value={bio} maxLength={160} onChange={(ev) => setBio(ev.target.value)} placeholder="A line about what you collect" />
+        <textarea ref={bioRef} id="ep-bio" className={`${e.input} ${e.bio}`} rows={3} value={bio} maxLength={160} onChange={(ev) => setBio(ev.target.value)} placeholder="A line about what you collect" />
         {error && (
           <div className={e.error} role="alert">
             {error}

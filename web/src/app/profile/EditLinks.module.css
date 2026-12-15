@@ -255,3 +255,133 @@
   color: var(--p-text-2-45-035-300);
 }
 
+
+/* ── Plain look (plan PR 17, pack 12's Links block): the page fill, Cancel · title · a pink Save pill with no rule
+   under it, "Links" as a heading, the rows as open hairline rows (no box), and Add a link in one soft box. ── */
+.addCard {
+  /* Party: nothing extra. */
+}
+:global(:root[data-look="plain"]) .sheet {
+  border-top: none;
+  border-radius: 30px 30px 0 0;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .head {
+  height: 60px;
+  padding: 0 20px;
+  border-bottom: none;
+  background: var(--c-page);
+}
+:global(:root[data-look="plain"]) .cancel {
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .title {
+  font-family: var(--sans);
+  font-size: 16.5px;
+}
+:global(:root[data-look="plain"]) .save {
+  height: 36px;
+  padding: 0 17px;
+  border-radius: 999px;
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}
+:global(:root[data-look="plain"]) .body {
+  padding: 8px 20px calc(40px + var(--safe-bottom));
+}
+:global(:root[data-look="plain"]) .label {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .card {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) .row {
+  min-height: 58px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--c-border);
+}
+:global(:root[data-look="plain"]) .row + .row {
+  border-top: none;
+}
+:global(:root[data-look="plain"]) .row[data-empty] {
+  background: transparent;
+}
+:global(:root[data-look="plain"]) .name,
+:global(:root[data-look="plain"]) .nameInput {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .at,
+:global(:root[data-look="plain"]) .value {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .value,
+:global(:root[data-look="plain"]) .nameInput {
+  caret-color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .value::placeholder,
+:global(:root[data-look="plain"]) .nameInput::placeholder {
+  color: var(--c-muted);
+  opacity: 0.7;
+}
+:global(:root[data-look="plain"]) .rowError,
+:global(:root[data-look="plain"]) .addError {
+  color: var(--c-danger);
+}
+:global(:root[data-look="plain"]) .arrow {
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .row[data-empty] .arrow {
+  color: var(--c-border);
+}
+:global(:root[data-look="plain"]) .hint,
+:global(:root[data-look="plain"]) .allUsed {
+  margin-inline: 0;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .label[style] {
+  margin-top: 24px !important;
+}
+:global(:root[data-look="plain"]) .card.addCard {
+  margin-top: 8px;
+  border-radius: 20px;
+  background: var(--c-soft);
+}
+/* The type pill keeps its pastel; its words are dark ink in both colours. */
+:global(:root[data-look="plain"]) .typePill {
+  border: none;
+  color: var(--c-on-stack);
+}
+:global(:root[data-look="plain"]) .typePill:focus-within {
+  outline-color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .addInput {
+  border: 1px solid transparent;
+  background: var(--c-card);
+  caret-color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .addInput:focus {
+  border-color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .addInput[data-bad] {
+  border-color: var(--c-danger);
+}
+:global(:root[data-look="plain"]) .addButton {
+  border: none;
+  background: var(--c-card);
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .addButton[data-ready] {
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}

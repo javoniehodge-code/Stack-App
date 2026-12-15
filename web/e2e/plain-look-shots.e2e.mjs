@@ -488,6 +488,19 @@ await capture(page, "12-edit-profile", async () => {
   await page.getByRole("button", { name: "Edit profile" }).or(page.getByRole("menuitem", { name: "Edit profile" })).first().click();
   await page.getByLabel(/Display name|Name/).first().waitFor();
 });
+// The bio field focused (pack 12: the active row's pink underline), then the photo sheet over it.
+await capture(page, "photo-menu", async () => {
+  await page.getByLabel("Bio").first().click();
+  await page.getByRole("button", { name: /profile photo/ }).first().click();
+  await page.getByRole("dialog", { name: "Profile photo" }).waitFor();
+});
+await capture(page, "edit-links", async () => {
+  await go(page, "/profile");
+  if (LOOK === "plain") await page.getByRole("button", { name: /^Connect/ }).first().click();
+  else await page.getByRole("tab", { name: /^Connect/ }).or(page.getByRole("button", { name: /^Connect/ })).first().click();
+  await page.getByRole("button", { name: /Edit links/ }).first().click();
+  await page.getByRole("dialog", { name: "Edit links" }).waitFor();
+});
 for (const tab of ["Buckets", "Drafts", "Saved", "Reposts"]) {
   await capture(page, `profile-tab-${tab.toLowerCase()}`, async () => {
     await go(page, "/profile");
@@ -649,6 +662,45 @@ if (process.env.LOOK === "plain") {
     barProblems.push(`plain profile: ${e.message.split("\n")[0]}`);
   } finally {
     write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
+  }
+}
+// Edit profile (pack 12): every field is an underlined row (no box, no fill), the row you're typing in gets a pink
+// underline, Save is a pink pill, the photo has a pink ring, and the bio row grows with its text. Picture:
+// extras/edit-profile-bio.png.
+if (process.env.LOOK === "plain") {
+  try {
+    await go(page, "/profile");
+    await page.getByRole("button", { name: "Edit profile" }).first().click();
+    const bio = page.getByLabel("Bio");
+    await bio.fill("Coffee, books and small decisions, mostly in San Juan. Lists of places I keep going back to.");
+    await bio.focus();
+    const got = await page.evaluate(() => {
+      const css = (sel) => getComputedStyle(document.querySelector(sel));
+      const name = css("#ep-name");
+      const bio = css("#ep-bio");
+      const bioEl = document.querySelector("#ep-bio");
+      const save = [...document.querySelectorAll("button[type=submit]")].find((b) => b.textContent.trim() === "Save");
+      const avatar = document.querySelector('[aria-label$="profile photo"] > span');
+      return {
+        nameBg: name.backgroundColor, nameBorder: name.borderTopWidth + "/" + name.borderBottomWidth, nameLine: name.borderBottomColor,
+        bioLine: bio.borderBottomColor, bioShadow: bio.boxShadow, bioFits: bioEl.scrollHeight <= bioEl.clientHeight + 1,
+        saveBg: save && getComputedStyle(save).backgroundColor, ring: avatar && getComputedStyle(avatar).borderTopColor,
+        pink: getComputedStyle(document.documentElement).getPropertyValue("--c-pink-fill").trim(),
+      };
+    });
+    const rgb = (c) => c.replace(/\s/g, "");
+    const pink = await page.evaluate((c) => { const d = document.createElement("i"); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; }, got.pink);
+    if (got.nameBg !== "rgba(0, 0, 0, 0)") barProblems.push(`edit profile: Name field has a fill (${got.nameBg})`);
+    if (got.nameBorder !== "0px/1px") barProblems.push(`edit profile: Name field borders ${got.nameBorder}, want only an underline`);
+    if (rgb(got.nameLine) === rgb(pink)) barProblems.push("edit profile: an idle row's underline is pink");
+    if (rgb(got.bioLine) !== rgb(pink) || !/inset/.test(got.bioShadow)) barProblems.push(`edit profile: the active row's underline isn't pink (${got.bioLine}, ${got.bioShadow})`);
+    if (!got.bioFits) barProblems.push("edit profile: the bio row scrolls instead of growing");
+    if (rgb(got.saveBg || "") !== rgb(pink)) barProblems.push(`edit profile: Save isn't a pink pill (${got.saveBg})`);
+    if (rgb(got.ring || "") !== rgb(pink)) barProblems.push(`edit profile: no pink ring on the photo (${got.ring})`);
+    await page.screenshot({ path: `${SHOTS}/extras/edit-profile-bio.png` });
+    await page.getByRole("button", { name: "Cancel" }).first().click();
+  } catch (e) {
+    barProblems.push(`edit profile: ${e.message.split("\n")[0]}`);
   }
 }
 // Home's bucket row (pack 01 cards; Javonie, Dec 15): your buckets sit in a horizontal row above the feed, with no
