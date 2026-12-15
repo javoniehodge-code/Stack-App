@@ -538,6 +538,33 @@ await capture(page, "10-finalize", async () => {
   await page.getByRole("button", { name: "Finalize" }).first().click();
   await page.getByRole("button", { name: "Publish" }).first().waitFor();
 });
+// Inbox in plain (Javonie, Dec 15): the tab is a bell with a dot, and a grouped like shows two overlapping avatars.
+if (process.env.LOOK === "plain") {
+  const ib = await browser.newContext(phone);
+  await ib.addCookies([sessionCookie(me)]);
+  const ip = await ib.newPage();
+  watch(ip, "inbox");
+  try {
+    await go(ip, "/notifications");
+    await ip.getByRole("heading", { name: "Inbox" }).waitFor();
+    const got = await ip.evaluate(() => {
+      const tab = document.querySelector('nav[aria-label="Main"] a[href="/notifications"]');
+      const shown = (sel) => [...(tab?.querySelectorAll(sel) ?? [])].filter((e) => e.getBoundingClientRect().width > 0).length;
+      const pair = document.querySelector("[data-pair]");
+      const box = pair?.getBoundingClientRect();
+      // Both small avatars shown and inside the 38px spot.
+      const faces = pair ? [...pair.children].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.width < 30 && r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5 && box.width >= 37; }).length : 0;
+      return { icons: shown("svg"), bell: !!tab?.querySelector('[class*="plainIcon"] svg') && tab.querySelector('[class*="plainIcon"] svg').getBoundingClientRect().width > 0, faces };
+    });
+    if (!got.bell || got.icons !== 1) barProblems.push(`inbox: tab icon (bell shown ${got.bell}, ${got.icons} icons)`);
+    if (got.faces !== 2) barProblems.push(`inbox: grouped like shows ${got.faces} small avatars, want 2`);
+    await ip.screenshot({ path: `${SHOTS}/extras/inbox.png` });
+  } catch (e) {
+    barProblems.push(`inbox: ${e.message.split("\n")[0]}`);
+  } finally {
+    await ib.close();
+  }
+}
 // Finalize in plain (pack 10, plan PR 15): ← Edit and Publish 54 tall, Publish in the gradient, no bar behind them.
 if (process.env.LOOK === "plain") {
   const fin = await page.evaluate(() => {

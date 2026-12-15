@@ -440,11 +440,13 @@ export default function NotificationsScreen() {
   );
 }
 
-function ItemAvatar({ n, onProfile }: { n: Notification; onProfile?: () => void }) {
+function ItemAvatar({ n, second, onProfile }: { n: Notification; second?: Actor | null; onProfile?: () => void }) {
   const face = (
-    <span className={s.avatarWrap}>
+    <span className={s.avatarWrap} data-pair={second ? "" : undefined}>
       {/* --av: the plain look's pastel for this person (pack 11); party doesn't use it. */}
       <Avatar className={s.avatar} name={n.actor?.name ?? ""} photo={n.actor?.photo} text={n.actor ? undefined : "?"} style={{ "--av": suggestColor(n.actor?.id ?? "?") } as React.CSSProperties} />
+      {/* Plain look (pack 11; Javonie, Dec 15): a grouped row shows the next person's avatar overlapping. */}
+      {second && <Avatar className={`${s.avatar} ${s.plSecond}`} name={second.name} photo={second.photo} hidden style={{ "--av": suggestColor(second.id) } as React.CSSProperties} />}
       <TypeBadge type={n.type} />
     </span>
   );
@@ -636,6 +638,7 @@ function StackItem({
 }) {
   const n = row.items[0];
   const others = new Set(row.items.map((x) => x.actor?.id ?? x.id)).size - 1;
+  const second = row.items.find((x) => x.actor && x.actor.id !== n.actor?.id)?.actor ?? null;
   const title = n.stack?.title ?? n.metadata.stack_title ?? "your Stack";
   const isUnread = row.items.some((x) => !x.read_at);
   // A remix opens their remix; its Stack name opens your original.
@@ -649,7 +652,7 @@ function StackItem({
     );
   return (
     <button className={`${s.item} ${s.oneLine}`} onClick={() => onOpen()} data-type={n.type}>
-      <ItemAvatar n={n} onProfile={onProfile} />
+      <ItemAvatar n={n} second={second} onProfile={onProfile} />
       <span className={s.oneLineText}>
         <span className={s.line}>
           <ActorName actor={n.actor} short={others > 0} onProfile={onProfile} />

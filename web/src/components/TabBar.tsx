@@ -40,6 +40,15 @@ const InboxIcon = () =>
     </>,
   );
 
+// Plain look (pack; Javonie, Dec 15): Inbox is a bell, with a pink dot for unread.
+const BellIcon = () =>
+  icon(
+    <>
+      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </>,
+  );
+
 /** The Inbox badge for the signed-in viewer: unread since Inbox was last opened. Refreshed on navigation, focus, reads and opening Inbox. */
 function useUnreadCount(path: string) {
   const { viewer } = useAuth();
@@ -122,7 +131,12 @@ export default function TabBar() {
           "/notifications",
           "Inbox",
           <>
-            <InboxIcon />
+            <span className={styles.partyIcon}>
+              <InboxIcon />
+            </span>
+            <span className={styles.plainIcon}>
+              <BellIcon />
+            </span>
             {unread > 0 && <span className={styles.badge}>{badge}</span>}
           </>,
           path === "/notifications",

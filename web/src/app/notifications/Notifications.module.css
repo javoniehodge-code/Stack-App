@@ -759,3 +759,32 @@ button.item:active,
 :global(:root[data-look="plain"]) .heartButton[aria-pressed="true"] path {
   fill: var(--c-pink);
 }
+/* A grouped row (Javonie, Dec 15, as in pack 11): two 26px avatars overlapping inside the 38px spot, the newest at
+   the upper left, the next in front of it at the lower right; the kind badge gives way. */
+.plSecond {
+  display: none;
+}
+:global(:root[data-look="plain"]) [data-pair] > .avatar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  font-size: 9.5px;
+  z-index: 0;
+}
+:global(:root[data-look="plain"]) [data-pair] > .plSecond {
+  display: flex;
+  top: auto;
+  left: auto;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--c-page);
+}
+:global(:root[data-look="plain"]) [data-pair] > .typeBadge {
+  display: none;
+}
+:global(:root[data-look="plain"]) .avatarWrap {
+  display: block;
+}
