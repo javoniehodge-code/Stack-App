@@ -95,3 +95,7 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   `--c-on-stack` (dark ink in every look); the script now does this and flags kept fills with no text colour of their
   own. Party: 42 of 42 identical (tag screens added); every value expands back to the original text, apart from the
   six tag chip colours added by hand, each equal to the colour they inherited.
+- PR 2 owner tweaks (Dec 14, plain only, under `:root[data-look="plain"]` selectors): trash pink in white and white
+  in black, copy pink in white; tags one grey fill (`--c-soft`, as in the pack) in every group; the time field takes
+  the card fill and a light clock in black. New screen `editor-date-time` (a day and 8:30 to 10:45 PM picked).
+  Party: 43 of 43 identical.

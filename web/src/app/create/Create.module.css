@@ -2647,3 +2647,29 @@ button.tagChip {
 .mentionAnchor[data-place="above"] > [role="listbox"] {
   bottom: calc(var(--field-h) + 6px);
 }
+
+/* ── Plain look only (owner, Dec 14). Party never matches these selectors. ── */
+/* The trash: pink in white, white in black. The copy button: pink in white. */
+:global(:root[data-look="plain"]) .pickTrash {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"][data-scheme="dark"]) .pickTrash {
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .pickTrash:hover {
+  background: var(--c-soft);
+}
+:global(:root[data-look="plain"][data-scheme="light"]) .dupBtn {
+  color: var(--c-pink);
+}
+/* Tags: one fill for every group (the pack's grey pill), with the look's text colour. In the picker a chosen
+   tag takes the same fill and a text-coloured edge. */
+:global(:root[data-look="plain"]) .tagChip[data-group],
+:global(:root[data-look="plain"]) .pm .tagChip[data-group],
+:global(:root[data-look="plain"]) .pm .tagOption[data-on][data-group] {
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .pm .tagOption[data-on] {
+  border-color: var(--c-text);
+}

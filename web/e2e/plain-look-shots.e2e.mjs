@@ -357,6 +357,15 @@ await capture(page, "editor-date-panel", async () => {
   await tap(page, "button", "Date");
   await page.waitForTimeout(300);
 });
+// A day and a real time range picked, so the time fields show their text and clock on the panel's fill.
+await capture(page, "editor-date-time", async () => {
+  await page.locator("button[data-today]").first().click();
+  await page.getByRole("switch", { name: "Add a time" }).click();
+  await page.getByLabel("Start time", { exact: true }).fill("20:30");
+  await tap(page, "button", "+ End time");
+  await page.getByLabel("End time", { exact: true }).fill("22:45");
+  await page.waitForTimeout(300);
+});
 // Tags: one from each of three groups (the most a pick takes), so the panel and the chips show their pastel fills.
 await capture(page, "editor-tags-panel", async () => {
   await close();
