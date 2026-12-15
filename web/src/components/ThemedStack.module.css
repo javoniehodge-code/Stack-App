@@ -513,3 +513,8 @@
   background: var(--c-soft);
   color: var(--c-text);
 }
+
+/* Plain look: place names read bold, as in the pack's feed (01). */
+:global(:root[data-look="plain"]) .pmHead {
+  font-weight: 700;
+}
