@@ -56,11 +56,13 @@ export function TimeLine({ ln }: { ln: ViewLine }) {
 }
 
 /** The Stack's dates under its description: "Dec 19 – 21". Nothing when it has none. */
-export function DateRange({ text }: { text: string }) {
+export function DateRange({ text, days = 0 }: { text: string; days?: number }) {
   return text ? (
     <div className={d.range} data-date-range>
       <CalendarIcon size={13} />
       {text}
+      {/* Plain look only (pack 04, owner Dec 15): how many days it spans, "· 3 days". */}
+      {days > 1 && <span className={d.rangeDays}>· {days} days</span>}
     </div>
   ) : null;
 }

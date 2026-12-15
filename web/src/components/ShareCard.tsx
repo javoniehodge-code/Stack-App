@@ -18,7 +18,7 @@ import Avatar from "@/components/Avatar";
  * The author (no Follow), the title and the description. `heading`: the title as the page's h1. `authorHref`: the
  * author is a link there (the link page: their profile, owner Dec 7; never on the images).
  */
-export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string; noAuthor?: boolean; dates?: string }) {
+export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates, days }: { stack: Stack; block?: boolean; heading?: boolean; authorHref?: string; noAuthor?: boolean; dates?: string; days?: number }) {
   const Title = heading ? "h1" : "div";
   const who = (
     <>
@@ -48,7 +48,7 @@ export function CardIntro({ stack, block, heading, authorHref, noAuthor, dates }
             <DescriptionText text={stack.description} mentions={stack.description_mentions} />
           </div>
         ))}
-      <DateRange text={dates ?? ""} />
+      <DateRange text={dates ?? ""} days={days} />
     </div>
   );
 }

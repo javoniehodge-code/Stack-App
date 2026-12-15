@@ -9,7 +9,7 @@ import { CardBand } from "@/components/StackCards";
 import { BarIcon } from "@/components/BarIcons";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
-import { flatten, fmtCount, plural, stackDates, stackTheme } from "@/lib/format";
+import { flatten, fmtCount, plural, stackDates, stackDays, stackTheme } from "@/lib/format";
 import { profilePath, stackPath } from "@/lib/links";
 import type { Stack } from "@/lib/types";
 import s from "./LinkPage.module.css";
@@ -85,7 +85,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         <div className={`${s.body} ${sc.text}`}>
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
               preview, which stays put. */}
-          <CardIntro stack={stack} heading noAuthor dates={stackDates(lines)} />
+          <CardIntro stack={stack} heading noAuthor dates={stackDates(lines)} days={stackDays(lines)} />
           <CardPicks lines={lines} />
         </div>
         <div className={s.activity}>

@@ -11,7 +11,7 @@ import { drawShareImage, loadAvatar, measureShareCard, PAGE_H, PAGE_W, paginate,
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
 import { CardIntro, CardPicks } from "./ShareCard";
-import { flatten, fmtCount, stackDates, stackTheme, timeAgo, type FlatLine } from "@/lib/format";
+import { flatten, fmtCount, stackDates, stackDays, stackTheme, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 import { photoUrl } from "@/lib/photo";
 
@@ -311,7 +311,7 @@ function ShareCardMeasure({ ref, stack, lines, plain }: { ref: React.Ref<HTMLDiv
   // the author in each image's top row instead of over the title (pack 06).
   return (
     <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-palette={plain ? undefined : "party"} data-share-look={plain ? "plain" : undefined}>
-      <CardIntro stack={stack} block dates={stackDates(lines)} noAuthor={plain} />
+      <CardIntro stack={stack} block dates={stackDates(lines)} days={stackDays(lines)} noAuthor={plain} />
       <CardPicks lines={lines} />
     </div>
   );

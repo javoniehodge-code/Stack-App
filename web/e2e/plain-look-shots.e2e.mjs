@@ -567,6 +567,18 @@ await capture(page, "settings-stacks", () => go(page, "/settings/stacks"));
     if (hits < 400) exportProblems.push(`exports-photo: the creator's photo isn't in image 1's avatar (${hits} pixels)`);
   }
 }
+// The plain Stack page's line over the title (pack 04): with a category and a place set, "FOOD & DRINK · 7 PICKS ·
+// 📍 MEXICO CITY"; and its date line gives the days it spans ("Jan 8 – 9 · 2 days"). Picture in <SHOTS>/extras/.
+if (process.env.LOOK === "plain") {
+  write(`update public.stacks set is_place = true, categories = array['Food & Drink'] where id = '${BARS}'`);
+  await go(page, BARS_URL);
+  mkdirSync(`${SHOTS}/extras`, { recursive: true });
+  await page.screenshot({ path: `${SHOTS}/extras/stack-category-place.png` });
+  const kicker = (await page.locator('[class*="plKicker"]').first().textContent()) ?? "";
+  if (kicker !== "Food & Drink · 7 picks · 📍 Mexico City") barProblems.push(`kicker: "${kicker}"`);
+  const range = (await page.locator("[data-stack-page] [data-date-range]").first().innerText()).replace(/\s+/g, " ").trim();
+  if (!/Jan 8 – 9 · 2 days$/.test(range)) barProblems.push(`date line: "${range}"`);
+}
 await browser.close();
 cleanup();
 const notTaken = SCREENS.filter((n) => !taken.includes(n));

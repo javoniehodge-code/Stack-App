@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
-import { type FlatLine, flatten, fmtCount, plural, shortDate, stackDates, stackTheme, tagInfo } from "@/lib/format";
+import { type FlatLine, flatten, fmtCount, plural, shortDate, stackDates, stackDays, stackTheme, tagInfo } from "@/lib/format";
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import { BarIcon } from "./BarIcons";
 import { useEngagement, useVisibility } from "@/lib/store";
@@ -514,7 +514,7 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
                   <DescriptionText text={stack.description} mentions={stack.description_mentions} />
                 </div>
               )}
-              <DateRange text={stackDates(lines)} />
+              <DateRange text={stackDates(lines)} days={stackDays(lines)} />
               <div style={{ height: 16 }} />
               <FeedPickRows lines={lines} />
             </div>
@@ -1068,7 +1068,7 @@ export function FeedCardPreview({
                 <DescriptionText text={description} mentions={descriptionMentions} />
               </div>
             )}
-            <DateRange text={stackDates(lines)} />
+            <DateRange text={stackDates(lines)} days={stackDays(lines)} />
             <div style={{ height: 16 }} />
             <FeedPickRows lines={lines} />
           </div>

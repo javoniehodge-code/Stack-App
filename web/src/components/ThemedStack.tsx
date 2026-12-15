@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AddToCalendar, DateGutter, DateRange, TimeLine } from "./PickDates";
 import { DescriptionText, LineMarker, LinkedText, PickHead, type ViewLine } from "@/components/StackView";
 import type { Mention } from "@/lib/types";
-import { stackDates, TAG_ORDER, tagInfo } from "@/lib/format";
+import { stackDates, stackDays, TAG_ORDER, tagInfo } from "@/lib/format";
 import { dateRange, dayName, stampOf } from "@/lib/dates";
 import { useBarHide } from "@/lib/useBarHide";
 import { usePageColor } from "@/lib/usePageColor";
@@ -165,7 +165,7 @@ export function ThemedStack({
                 <DescriptionText text={description} mentions={descriptionMentions} />
               </p>
             )}
-            <DateRange text={dates} />
+            <DateRange text={dates} days={stackDays(all.map(({ ln }) => ln))} />
             {byline && !preview && (
               // The remix card opens under this row (RemixMark), as it does under the band.
               <div className={t.plByline} data-remix-anchor>
