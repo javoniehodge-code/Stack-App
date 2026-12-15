@@ -5,7 +5,7 @@
   inset: 0;
   max-width: 440px;
   margin-inline: auto;
-  background: oklch(22% 0.04 300 / 0.55);
+  background: var(--c-dim);
   display: flex;
   align-items: flex-end;
   z-index: 70;
@@ -13,9 +13,9 @@
 
 .sheet {
   width: 100%;
-  background: oklch(98% 0.02 95);
+  background: var(--c-page);
   border-radius: 28px 28px 0 0;
-  border-top: 2px solid var(--pm-ink);
+  border-top: var(--border-w) solid var(--pm-ink);
   padding: 12px 18px calc(30px + var(--safe-bottom));
   color: var(--pm-ink);
 }
@@ -24,7 +24,7 @@
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: oklch(80% 0.03 300);
+  background: var(--p-icon-80-03-300);
   margin: 0 auto 14px;
 }
 
@@ -37,8 +37,8 @@
 
 .list {
   border-radius: 18px;
-  border: 2px solid var(--pm-ink);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--pm-ink);
+  background: var(--p-card-100-0-0);
   overflow: hidden;
 }
 
@@ -57,16 +57,16 @@
 }
 
 .row + .row {
-  border-top: 1px solid oklch(92% 0.02 95);
+  border-top: 1px solid var(--c-divider);
 }
 
 .row:focus-within {
-  outline: 2px solid var(--pm-pink);
+  outline: var(--border-w) solid var(--pm-pink);
   outline-offset: -4px;
 }
 
 .remove {
-  color: oklch(50% 0.2 25);
+  color: var(--p-danger-50-2-25);
 }
 
 /* Off screen, still focusable through its label. */
@@ -80,7 +80,7 @@
 
 .note {
   font-size: 12px;
-  color: oklch(45% 0.04 300);
+  color: var(--p-text-2-45-04-300);
   margin: 10px 6px 0;
 }
 
@@ -90,7 +90,7 @@
   margin-top: 8px;
   font-size: 14px;
   font-weight: 700;
-  color: oklch(40% 0.04 300);
+  color: var(--p-text-2-40-04-300);
 }
 
 .crop {
@@ -99,8 +99,8 @@
   max-width: 440px;
   margin-inline: auto;
   z-index: 75;
-  background: oklch(16% 0.03 300);
-  color: oklch(98% 0.02 95);
+  background: var(--p-solid-16-03-300);
+  color: var(--p-on-solid-98-02-95);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -154,9 +154,9 @@
   height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  background: oklch(92% 0.17 100);
-  color: oklch(22% 0.04 300);
-  border: 2px solid oklch(98% 0.02 95);
+  background: var(--p-pink-tint-92-17-100);
+  color: var(--p-text-22-04-300);
+  border: var(--border-w) solid var(--p-divider-98-02-95);
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
@@ -193,7 +193,7 @@
   inset: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 400px oklch(16% 0.03 300 / 0.72);
-  border: 2px solid oklch(98% 0.02 95);
+  border: var(--border-w) solid var(--p-divider-98-02-95);
   pointer-events: none;
 }
 

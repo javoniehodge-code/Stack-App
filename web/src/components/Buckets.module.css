@@ -19,15 +19,15 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 10px 10px 9px;
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
-  color: oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-3);
+  color: var(--c-on-stack); /* on the bucket's colour: dark in every look */
   text-decoration: none;
   overflow: hidden;
 }
 .tile:active {
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-1);
 }
 .tileEmoji {
   font-size: 28px;
@@ -53,7 +53,7 @@
 .tileCounts {
   font-size: 10.5px;
   font-weight: 800;
-  color: oklch(28% 0.04 300);
+  color: var(--p-on-stack-28-04-300); /* on the bucket's colour: dark in every look */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -64,12 +64,12 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border: 2px dashed oklch(55% 0.04 300);
+  border: 2px dashed var(--p-border-55-04-300);
   background: transparent;
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .newPlus {
@@ -81,32 +81,32 @@
   padding: 24px 20px;
   text-align: center;
   font-size: 13px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .retry {
   margin-top: 10px;
   height: 36px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 
 /* ── The bucket page (§ 5, screenshots 04, 05). ── */
 .page {
-  background: oklch(98% 0.02 95);
+  background: var(--c-page);
   padding-bottom: calc(32px + var(--safe-bottom));
 }
 .band {
   position: relative;
   overflow: hidden;
   padding: calc(12px + var(--safe-top)) 20px 20px;
-  border-bottom: 2px solid oklch(22% 0.04 300);
+  border-bottom: var(--border-w) solid var(--c-border);
 }
 .wall {
   position: absolute;
@@ -142,13 +142,13 @@
   height: 40px;
   padding: 0 14px;
   border-radius: 999px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-3);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -162,9 +162,9 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: oklch(22% 0.04 300);
+  background: var(--c-solid);
   border: none;
-  color: oklch(99.5% 0.01 95);
+  color: var(--c-on-solid);
   cursor: pointer;
 }
 .head {
@@ -182,9 +182,9 @@
   display: grid;
   place-items: center;
   font-size: 36px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
 }
 .headText {
   min-width: 0;
@@ -194,7 +194,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(28% 0.04 300);
+  color: var(--p-on-stack-28-04-300); /* on the bucket's colour: dark in every look */
 }
 .name {
   margin: 2px 0 0;
@@ -202,7 +202,7 @@
   font-size: 25px;
   font-weight: 800;
   line-height: 1.1;
-  color: oklch(15% 0.05 300);
+  color: var(--p-on-stack-15-05-300); /* on the bucket's colour: dark in every look */
   overflow-wrap: anywhere;
 }
 .owner {
@@ -212,7 +212,7 @@
   gap: 8px;
   margin-top: 14px;
   max-width: 100%;
-  color: oklch(22% 0.04 300);
+  color: var(--c-on-stack); /* on the bucket's colour: dark in every look */
   text-decoration: none;
   font-size: 13px;
 }
@@ -223,8 +223,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   font-size: 12px;
   font-weight: 800;
 }
@@ -234,7 +234,7 @@
 }
 .ownerHandle {
   font-weight: 600;
-  color: oklch(30% 0.04 300);
+  color: var(--p-on-stack-30-04-300); /* on the bucket's colour: dark in every look */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -252,8 +252,8 @@
   flex: 1;
   height: 10px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   overflow: hidden;
 }
 .barFill {
@@ -265,7 +265,7 @@
 .progressText {
   font-size: 12.5px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   white-space: nowrap;
 }
 .section {
@@ -274,16 +274,16 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .card {
   list-style: none;
   margin: 0;
   padding: 0 14px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 22px;
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  box-shadow: var(--card-shadow);
 }
 .row {
   display: flex;
@@ -293,19 +293,19 @@
   padding: 10px 0;
 }
 .row + .row {
-  border-top: 1px solid oklch(92% 0.02 95);
+  border-top: 1px solid var(--c-divider);
 }
 .tick {
   flex-shrink: 0;
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   display: grid;
   place-items: center;
   padding: 0;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 button.tick {
   cursor: pointer;
@@ -332,23 +332,23 @@ button.tick {
 .rowHead {
   font-size: 14.5px;
   font-weight: 700;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   overflow-wrap: anywhere;
 }
 .rowHead[data-done] {
   text-decoration: line-through;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .rowMeta {
   font-size: 12px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .chevron {
   flex-shrink: 0;
   font-size: 20px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .remove {
   flex-shrink: 0;
@@ -357,14 +357,14 @@ button.tick {
   border: none;
   background: none;
   font-size: 15px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   cursor: pointer;
 }
 .allDone {
   padding: 14px 16px;
   border-radius: 18px;
   background: oklch(95% 0.06 145);
-  border: 2px solid oklch(80% 0.2 145);
+  border: var(--border-w) solid oklch(80% 0.2 145);
   font-size: 13.5px;
   font-weight: 700;
   color: oklch(30% 0.1 145);
@@ -373,22 +373,22 @@ button.tick {
   margin-top: 6px;
   padding: 22px 16px;
   border-radius: 20px;
-  border: 2px dashed oklch(55% 0.04 300);
+  border: 2px dashed var(--p-border-55-04-300);
   text-align: center;
   font-size: 13.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .foot {
   margin: 22px 0 0;
   text-align: center;
   font-size: 13px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .footLink {
   margin: 8px 0 0;
   text-align: center;
   font-size: 12.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   overflow-wrap: anywhere;
 }
 .gone {
@@ -400,31 +400,31 @@ button.tick {
   font-family: var(--display);
   font-size: 22px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .goneText {
   margin: 8px 0 20px;
   font-size: 14px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .goneHome {
   height: 44px;
   padding: 0 22px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
-  background: oklch(92% 0.17 100);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-3);
+  background: var(--p-pink-tint-92-17-100);
   font: inherit;
   font-size: 14px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 
 /* ── New / Edit bucket (§ 6, screenshots 06, 08). ── */
 /* Doubled so it wins over the shared sheet's own background. */
 .sheet.sheet {
-  background: oklch(98% 0.02 95);
+  background: var(--c-page);
   border-radius: 24px 24px 0 0;
 }
 .sheetTitle {
@@ -432,7 +432,7 @@ button.tick {
   font-family: var(--display);
   font-size: 22px;
   font-weight: 800;
-  color: oklch(15% 0.05 300);
+  color: var(--p-text-15-05-300);
 }
 .namePill {
   display: flex;
@@ -441,7 +441,7 @@ button.tick {
   height: 62px;
   padding: 0 18px;
   border-radius: 22px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
 }
 .nameEmoji {
   font-size: 26px;
@@ -456,13 +456,13 @@ button.tick {
   font-family: var(--display);
   font-size: 20px;
   font-weight: 800;
-  color: oklch(15% 0.05 300);
+  color: var(--p-text-15-05-300);
 }
 .nameInput::placeholder {
-  color: oklch(35% 0.04 300 / 0.7);
+  color: var(--p-muted-35-04-300-a07);
 }
 .namePill:focus-within {
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-3);
 }
 .sheetLabel {
   margin: 20px 0 8px;
@@ -470,7 +470,7 @@ button.tick {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .emojiGrid {
   display: grid;
@@ -481,15 +481,15 @@ button.tick {
   aspect-ratio: 1.1;
   min-width: 0;
   border-radius: 12px;
-  border: 2px solid oklch(90% 0.02 95);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--p-border-90-02-95);
+  background: var(--p-card-100-0-0);
   font-size: 19px;
   line-height: 1;
   padding: 0;
   cursor: pointer;
 }
 .emojiBtn[aria-pressed="true"] {
-  border-color: oklch(22% 0.04 300);
+  border-color: var(--c-border);
 }
 .colors {
   display: flex;
@@ -499,12 +499,12 @@ button.tick {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 2px solid oklch(90% 0.02 95);
+  border: var(--border-w) solid var(--p-border-90-02-95);
   padding: 0;
   cursor: pointer;
 }
 .swatch[aria-pressed="true"] {
-  border: 3px solid oklch(22% 0.04 300);
+  border: 3px solid var(--c-border);
 }
 .whoList {
   display: flex;
@@ -517,17 +517,17 @@ button.tick {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 18px;
-  border: 2px solid oklch(90% 0.02 95);
+  border: var(--border-w) solid var(--p-border-90-02-95);
   background: transparent;
   font: inherit;
   text-align: left;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .who[aria-checked="true"] {
-  background: oklch(100% 0 0);
-  border-color: oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border-color: var(--c-border);
+  box-shadow: var(--shadow-3);
 }
 .whoIcon {
   font-size: 20px;
@@ -545,23 +545,23 @@ button.tick {
 }
 .whoHint {
   font-size: 12.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .radio {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
 }
 .who[aria-checked="true"] .radio {
-  background: oklch(55% 0.22 350);
-  box-shadow: inset 0 0 0 3px oklch(100% 0 0);
+  background: var(--c-pink-fill);
+  box-shadow: inset 0 0 0 3px var(--p-card-100-0-0);
 }
 .editCard {
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 20px;
   overflow: hidden;
 }
@@ -578,7 +578,7 @@ button.tick {
   padding: 7px 0;
 }
 .editRow + .editRow {
-  border-top: 1px solid oklch(92% 0.02 95);
+  border-top: 1px solid var(--c-divider);
 }
 .editText {
   flex: 1;
@@ -589,14 +589,14 @@ button.tick {
 .editHead {
   font-size: 14px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .editSub {
   font-size: 12px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -614,9 +614,9 @@ button.tick {
   cursor: pointer;
 }
 .editBtn {
-  border: 1.5px solid oklch(85% 0.03 95);
-  background: oklch(100% 0 0);
-  color: oklch(22% 0.04 300);
+  border: 1.5px solid var(--p-border-85-03-95);
+  background: var(--p-card-100-0-0);
+  color: var(--p-text-22-04-300);
 }
 .editBtn:disabled {
   opacity: 0.35;
@@ -624,19 +624,19 @@ button.tick {
 }
 .editRemove {
   border: none;
-  background: oklch(94% 0.04 25);
-  color: oklch(52% 0.2 25);
+  background: var(--p-soft-94-04-25);
+  color: var(--p-danger-52-2-25);
   font-size: 14px;
   font-weight: 800;
 }
 .editDivider {
   padding: 12px 14px 2px;
-  border-top: 4px solid oklch(94% 0.02 95);
+  border-top: 4px solid var(--p-divider-94-02-95);
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .editDivider[data-first] {
   border-top: none;
@@ -644,16 +644,16 @@ button.tick {
 .editEmpty {
   padding: 14px;
   border-radius: 16px;
-  border: 2px dashed oklch(85% 0.03 95);
+  border: 2px dashed var(--p-border-85-03-95);
   font-size: 13px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   text-align: center;
 }
 .removedNote {
   margin-top: 8px;
   font-size: 12.5px;
   font-weight: 700;
-  color: oklch(45% 0.2 25);
+  color: var(--p-danger-45-2-25);
 }
 .sheetLink {
   display: flex;
@@ -662,14 +662,14 @@ button.tick {
   margin-top: 14px;
   padding: 10px 10px 10px 14px;
   border-radius: 16px;
-  border: 1.5px solid oklch(88% 0.03 95);
-  background: oklch(100% 0 0);
+  border: 1.5px solid var(--p-border-88-03-95);
+  background: var(--p-card-100-0-0);
 }
 .sheetLinkText {
   flex: 1;
   min-width: 0;
   font-size: 12.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -679,12 +679,12 @@ button.tick {
   height: 32px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .primary {
@@ -693,21 +693,21 @@ button.tick {
   height: 54px;
   margin-top: 22px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
-  background: oklch(92% 0.17 100);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-3);
+  background: var(--p-pink-tint-92-17-100);
   font: inherit;
   font-size: 16px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   text-align: center;
   cursor: pointer;
 }
 /* Faded grey until the name has text (screenshot 08). */
 .primary:disabled {
-  background: oklch(72% 0.01 300);
-  border-color: oklch(72% 0.01 300);
-  color: oklch(99% 0 0);
+  background: var(--p-icon-72-01-300);
+  border-color: var(--p-border-72-01-300);
+  color: var(--p-on-solid-99-0-0);
   box-shadow: none;
   cursor: default;
 }
@@ -721,7 +721,7 @@ button.tick {
   font: inherit;
   font-size: 14.5px;
   font-weight: 800;
-  color: oklch(52% 0.2 25);
+  color: var(--p-danger-52-2-25);
   cursor: pointer;
 }
 

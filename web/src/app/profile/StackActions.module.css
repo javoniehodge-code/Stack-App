@@ -13,7 +13,7 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -26,19 +26,19 @@
   font-family: var(--display);
   font-size: 17px;
   font-weight: 800;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 .meta {
   font-size: 12px;
-  color: oklch(48% 0.02 300);
+  color: var(--p-muted-48-02-300);
   margin-top: 2px;
 }
 
 .card {
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 18px;
   overflow: hidden;
   margin-bottom: 10px;
@@ -52,7 +52,7 @@
   padding: 8px 16px;
   background: none;
   text-align: left;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .row + .row {
@@ -63,10 +63,10 @@
   cursor: default;
 }
 .row[data-danger] {
-  color: oklch(50% 0.2 25);
+  color: var(--p-danger-50-2-25);
 }
 .row:focus-visible {
-  outline: 3px solid oklch(55% 0.22 350);
+  outline: 3px solid var(--c-pink);
   outline-offset: -3px;
 }
 .icon {
@@ -88,7 +88,7 @@
 .sub {
   font-size: 11.5px;
   font-weight: 500;
-  color: oklch(48% 0.02 300);
+  color: var(--p-muted-48-02-300);
   margin-top: 1px;
 }
 
@@ -99,14 +99,14 @@
   font-family: var(--display);
   font-size: 20px;
   font-weight: 800;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   margin: 0 0 8px;
   overflow-wrap: anywhere;
 }
 .confirmText {
   font-size: 13.5px;
   line-height: 1.45;
-  color: oklch(40% 0.02 300);
+  color: var(--p-text-2-40-02-300);
   margin: 0 0 18px;
 }
 .danger {
@@ -115,7 +115,7 @@
   min-height: 48px;
   border-radius: 999px;
   background: oklch(55% 0.2 25);
-  color: oklch(100% 0 0);
+  color: var(--p-on-solid-100-0-0);
   font-size: 15px;
   font-weight: 800;
   margin-bottom: 6px;

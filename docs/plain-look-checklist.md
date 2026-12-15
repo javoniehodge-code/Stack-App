@@ -110,3 +110,10 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   pills become the card; the tab bar takes --c-bar. Plain `--surface` now points at --c-card (it fills sheets, dialogs
   and cards; --c-soft left them see-through). Party: 43 of 43 identical. Still party in plain: Buckets, Profile, Settings
   (PR 5).
+- PR 4 follow-up (Dec 14): roles --c-on-scrim / --c-on-scrim-2 for text on the share screen's fixed dark backdrop.
+- PR 5 (Dec 14): Buckets, Profile, ProfileTabs, ProfileMenu, EditProfile, EditLinks, PhotoPicker, StackActions,
+  ShareCard, Settings, LinkPage, ProfileShare, Block and FollowList on the role names. By hand: bucket tiles and the
+  open bucket's header keep dark ink on the bucket colour; pink-tint avatars (inbox, comments) get pink initials in
+  plain; red tints become the soft fill; "Verified" green uses the success colour; share image tags one grey fill.
+  The mapping script now keeps hand-added shades (hex values, non --c- plain names) when it rewrites globals.css.
+  Party: 43 of 43 identical. Phase 2 colour mapping done.
