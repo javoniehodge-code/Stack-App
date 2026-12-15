@@ -654,6 +654,8 @@ if (process.env.LOOK === "plain") {
       ["privacy pill", page.locator('[class*="visPill"]')],
       ["copy link", page.getByRole("button", { name: "Copy link" })],
       ["owner row", page.locator('a[data-mine]')],
+      ["× on an item", page.getByRole("button", { name: /^Remove / })],
+      ["Stack tag on an item", page.locator('[class*="plTag"]')],
     ]) {
       if (await loc.first().isVisible().catch(() => false)) barProblems.push(`open bucket: the ${what} still shows`);
     }

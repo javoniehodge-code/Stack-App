@@ -1038,6 +1038,10 @@ button.tick {
 }
 /* Javonie, Dec 15: every bucket is private, so plain shows a ⋯ (edit) button instead of the privacy pill and link;
    no owner row on your own bucket; a small grey ×; the pick's note and its Stack as a tag; Hide on Done. */
+/* Javonie, Dec 15: no × and no Stack tag on items in plain for now; both stay wired (remove(), item.stack_*) so a
+   later navigation bar can call them. */
+:global(:root[data-look="plain"]) .row .remove,
+:global(:root[data-look="plain"]) .plTag,
 :global(:root[data-look="plain"]) .visPill,
 :global(:root[data-look="plain"]) .linkBtn,
 :global(:root[data-look="plain"]) .rowMeta,
@@ -1057,36 +1061,12 @@ button.tick {
   color: var(--c-text);
   cursor: pointer;
 }
-:global(:root[data-look="plain"]) .remove {
-  width: 26px;
-  height: 26px;
-  font-size: 11px;
-  color: var(--c-muted);
-  opacity: 0.8;
-}
 :global(:root[data-look="plain"]) .plNote {
   display: block;
   font-size: 12.5px;
   line-height: 1.35;
   color: var(--c-muted);
   overflow-wrap: anywhere;
-}
-:global(:root[data-look="plain"]) .plTag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--c-soft);
-  color: var(--c-text);
-  font-size: 11px;
-  font-weight: 700;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 :global(:root[data-look="plain"]) .plTagSquare {
   flex-shrink: 0;
