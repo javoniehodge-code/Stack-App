@@ -111,7 +111,7 @@ declare
   pink   text := 'oklch(85% 0.1 340)';
   trip uuid; gigs uuid; open_ uuid; other uuid;
   r text;
-  j jsonb;
+  j jsonb; n0 bigint;
 begin
   -- BD-1: new buckets are Private, with a slug from the name, unique per owner, never `unsorted`.
   trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Mexico City trip', '🌮', yellow));
@@ -262,16 +262,17 @@ begin
   j := pg_temp.val(a, 'select public.bucket_page(''bka'', ''open-one'')');
   assert (select string_agg(x->>'heading' || ':' || (x->>'state'), ' ' order by (x->>'position')::int) from jsonb_array_elements(j->'items') x) = 'My own secret:ok Stays:unavailable Goes:unavailable', 'BD-7 deleted';
 
-  -- BD-6: deleting buckets moves their items to Unsorted, in order, after any already there, keeping done.
-  assert pg_temp.val(a, format('select public.delete_bucket(%L)', gigs)) = '2', 'BD-6 moved';
-  assert pg_temp.val(a, format('select public.delete_bucket(%L)', trip)) = '2', 'BD-6 moved 2';
-  assert (select string_agg(pg_temp.pname(pick_id) || '#' || position || case when done_at is not null then '✓' else '' end, ' ' order by position)
-            from public.bucket_items where owner_id = a and bucket_id is null) = 'p3#1 p1#2✓ p2#3 u1#4', 'BD-6 unsorted';
+  -- BD-6: deleting buckets removes them and their items (Javonie, Dec 15); Unsorted keeps what it had.
+  n0 := (select count(*) from public.bucket_items where owner_id = a and bucket_id is null);
+  assert pg_temp.val(a, format('select public.delete_bucket(%L)', gigs)) = (select count(*) from public.bucket_items where bucket_id = gigs)::text, 'BD-6 removed';
+  assert pg_temp.val(a, format('select public.delete_bucket(%L)', trip)) = (select count(*) from public.bucket_items where bucket_id = trip)::text, 'BD-6 removed 2';
+  assert (select count(*) from public.bucket_items where owner_id = a and bucket_id in (gigs, trip)) = 0, 'BD-6 items gone';
+  assert (select count(*) from public.bucket_items where owner_id = a and bucket_id is null) = n0, 'BD-6 unsorted unchanged';
   assert pg_temp.try(b, format('select public.delete_bucket(%L)', open_)) = 'P0002', 'BD-6 B deletes A''s';
 
   -- BD-9: tiles. A: every bucket newest first, then Unsorted; B and signed out: Public ones; C: none.
   assert pg_temp.val(a, format('select string_agg(slug || '':'' || left_count || ''/'' || done_count, '' '') from public.bucket_tiles(%L)', a))
-         = 'open-one:3/0 bucket:0/0 unsorted-bucket:0/0 unsorted:3/1', 'BD-9 A: ' || pg_temp.val(a, format('select string_agg(slug || '':'' || left_count || ''/'' || done_count, '' '') from public.bucket_tiles(%L)', a));
+         = 'open-one:3/0 bucket:0/0 unsorted-bucket:0/0', 'BD-9 A (Unsorted is empty, so no tile): ' || pg_temp.val(a, format('select string_agg(slug || '':'' || left_count || ''/'' || done_count, '' '') from public.bucket_tiles(%L)', a));
   assert pg_temp.val(b, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'BD-9 B (nothing listed)';
   assert pg_temp.val(null, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'BD-9 anon (nothing listed)';
   assert pg_temp.val(c, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'BD-9 C';

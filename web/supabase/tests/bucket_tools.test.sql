@@ -137,12 +137,14 @@ begin
   assert pg_temp.val(b, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'T6 not listed';
   assert (select visibility from public.buckets where id = trip) = 'private', 'T6 private';
 
-  -- 7. Deleting a bucket: its items go to Unsorted, a pick Unsorted already has isn't doubled.
+  -- 7. Deleting a bucket removes its items; Unsorted and other buckets keep their own copies.
   perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))));
   perform pg_temp.val(a, format('select public.move_bucket_items(array[(select id from public.bucket_items where bucket_id = %L and pick_id = %L)]::uuid[], null)', food, p1));
   assert (select count(*) from public.bucket_items where owner_id = a and bucket_id is null and pick_id = p1::uuid) = 1, 'T7 one in Unsorted';
-  assert pg_temp.val(a, format('select public.delete_bucket(%L)', trip)) = '2', 'T7 moved (One dropped)';
-  assert (select count(*) from public.bucket_items where owner_id = a and bucket_id is null and pick_id = p1::uuid) = 1, 'T7 not doubled';
+  assert pg_temp.val(a, format('select public.delete_bucket(%L)', trip))
+         = (select count(*) from public.bucket_items where bucket_id = trip)::text, 'T7 returns how many went';
+  assert (select count(*) from public.bucket_items where owner_id = a and bucket_id = trip) = 0, 'T7 items gone';
+  assert (select count(*) from public.bucket_items where owner_id = a and bucket_id is null and pick_id = p1::uuid) = 1, 'T7 Unsorted keeps its copy';
 
   -- No direct writes, including the new columns.
   foreach r in array array[

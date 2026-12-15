@@ -66,14 +66,15 @@ got=$("${P[@]}" -c "select string_agg(position::text, ',' order by position) fro
 echo "2. pick 2: $(cat "$tmp/a"); pick 3: $b; places: $got"
 [[ "$(cat "$tmp/a")" == ok && "$b" == '{"kept": 0, "added": 1, "moved": 0}' && "$got" == "1,2" ]] || { echo "FAIL 2"; fail=1; }
 
-# 3. Y (with pick 1) deleted, held, while pick 4 is added to Y; then Z deleted: Unsorted gets 1, 2, 3 in turn.
+# 3. Y (with pick 1) deleted, held, while pick 4 is added to Y (refused); then Z deleted: both buckets' items are
+#    gone and Unsorted stays empty (deleting removes items, Javonie Dec 15).
 ( as_owner "select public.delete_bucket('$Y')" 1 >/dev/null 2>"$tmp/a.err" && echo ok || echo "failed: $(cat "$tmp/a.err")" ) > "$tmp/a" &
 sleep 0.3
 c=$({ as_owner "$(add "$Y" 4)" 2>&1 >/dev/null || true; } | grep -o 'no such bucket' || echo "added")
 wait
 as_owner "select public.delete_bucket('$Z')" >/dev/null
-got=$("${P[@]}" -c "select string_agg(position::text, ',' order by position) from public.bucket_items where owner_id = '$uid' and bucket_id is null")
-echo "3. delete Y: $(cat "$tmp/a"); add to Y: $c; Unsorted places: $got"
-[[ "$(cat "$tmp/a")" == ok && "$c" == "no such bucket" && "$got" == "1,2,3" ]] || { echo "FAIL 3"; fail=1; }
+got=$("${P[@]}" -c "select count(*) from public.bucket_items where owner_id = '$uid' and (bucket_id is null or bucket_id in ('$Y', '$Z'))")
+echo "3. delete Y: $(cat "$tmp/a"); add to Y: $c; items left in Unsorted, Y and Z: $got"
+[[ "$(cat "$tmp/a")" == ok && "$c" == "no such bucket" && "$got" == "0" ]] || { echo "FAIL 3"; fail=1; }
 
 [[ $fail == 0 ]] && echo "PASS bucket races" || { echo "FAIL bucket races"; exit 1; }

@@ -172,7 +172,7 @@ export default function BucketEditor({
     setBusy(true);
     const { error } = await createClient().rpc("delete_bucket", { p_id: bucket.id });
     const gone = () => {
-      toast("Bucket deleted. Its picks moved to Unsorted.");
+      toast("Bucket deleted");
       router.replace("/profile?tab=buckets");
     };
     // Closed while it was on its way: the bucket is gone all the same. Leave its page only if that's still where you

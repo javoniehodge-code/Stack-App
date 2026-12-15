@@ -12,7 +12,7 @@
 -- 5. "Show where picks came from": buckets.show_sources (off by default); Unsorted's on the profile. set through
 --    set_bucket_show_sources; bucket_page returns it, and each item's kind.
 -- 6. A bucket opens from its link for anyone (not blocked), though every bucket is private and none is listed.
--- 7. delete_bucket still moves the bucket's items to Unsorted; a pick already in Unsorted is not doubled.
+-- 7. delete_bucket removes the bucket and its items (Javonie, Dec 15; before: they moved to Unsorted).
 --
 -- Rollback: rollbacks/20261223000000_bucket_tools.down.sql (only while no pick is in two buckets and no typed item
 -- exists). Release: database first; the app tolerates the migration not being applied yet.
@@ -213,28 +213,19 @@ begin
   end if;
 end $$;
 
--- 6 · deleting a bucket moves its items to Unsorted, after any there, keeping done; a pick Unsorted already has is
--- dropped instead of doubled. Returns how many moved.
+-- 7 · deleting a bucket removes it and its items. Returns how many items went.
 create or replace function public.delete_bucket(p_id uuid)
 returns int language plpgsql security definer set search_path = '' as $$
 declare
-  uid  uuid := private.bucket_owner();
-  base int;
-  n    int;
+  uid uuid := private.bucket_owner();
+  n   int;
 begin
   perform 1 from public.buckets where id = p_id and owner_id = uid for update;
   if not found then
     raise exception 'no such bucket' using errcode = 'P0002';
   end if;
-  delete from public.bucket_items i
-   where i.owner_id = uid and i.bucket_id = p_id and i.pick_id is not null
-     and exists (select 1 from public.bucket_items u where u.owner_id = uid and u.bucket_id is null and u.pick_id = i.pick_id);
-  select coalesce(max(position), 0) into base from public.bucket_items where owner_id = uid and bucket_id is null;
-  with moved as (
-    select id, row_number() over (order by position, created_at, id) as rn
-      from public.bucket_items where owner_id = uid and bucket_id = p_id
-  )
-  update public.bucket_items i set bucket_id = null, position = base + moved.rn from moved where i.id = moved.id;
+  -- Its items go with it (bucket tools § 8); copies of the same picks in other buckets stay.
+  delete from public.bucket_items where owner_id = uid and bucket_id = p_id;
   get diagnostics n = row_count;
   delete from public.buckets where id = p_id and owner_id = uid;
   return n;
