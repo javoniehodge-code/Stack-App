@@ -259,3 +259,14 @@
   box-shadow: none;
   transform: none;
 }
+
+/* Plain look piece (plan PR 6): Cancel as the sheet's soft, fully round full-width button. */
+:global(:root[data-look="plain"]) .cancel {
+  height: 54px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font-size: 15px;
+  text-align: center;
+}

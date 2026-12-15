@@ -121,3 +121,7 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   card they are drawn from carries data-palette="party", which re-declares every :root variable at its party value
   (block written by web/scripts/plain-look-party-scope.mjs, also run by the mapping script). The shots run now saves
   the real PNG exports; plain-look-export-check.mjs found 2 of 2 differing in black before, identical after.
+- PR 6 (Dec 14, plan Phase 3): shared pieces under plain only. Bottom bar (icons only, names kept for screen readers,
+  current tab in text colour, ＋ a round gradient button), bottom sheet (30px corners, card fill, soft handle, dim),
+  sheet buttons (pink primary, soft full-width Cancel), segmented switch (soft track, solid pill), progress bar (soft
+  6px track). Cards, grid and emoji tiles come with their screens (PR 7 on). Party: 43 of 43 identical, exports too.

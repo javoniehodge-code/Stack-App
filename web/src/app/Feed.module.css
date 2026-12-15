@@ -102,3 +102,18 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* Plain look piece (plan PR 6): the segmented switch. A soft track with no border; the chosen side a solid pill. */
+:global(:root[data-look="plain"]) .toggle {
+  padding: 4px;
+  border: none;
+}
+:global(:root[data-look="plain"]) .toggleBtn {
+  height: 36px;
+  padding: 0 18px;
+  font-size: 14.5px;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .toggleBtn[aria-selected="true"] {
+  color: var(--c-on-solid);
+}
