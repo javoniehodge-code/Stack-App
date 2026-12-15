@@ -14,7 +14,8 @@ import { useStackBuckets } from "@/components/StackBuckets";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
-import { flatten, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
+import { flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
+import { usePullToClose } from "@/lib/usePullToClose";
 import { ShareButton } from "@/components/Share";
 import { RemixMark } from "@/components/RemixMark";
 import Link from "next/link";
@@ -69,6 +70,9 @@ export default function DetailScreen({
   const pendingReply = useRef<string | null>(null);
   // The comments sheet opens straight away from a "comment" link or a comment notification (#comment-<id>).
   const [sheetOpen, setSheetOpen] = useState(openComposer);
+  // Pull the comments sheet down to close it (Javonie, Dec 15); a tap outside closes it too.
+  const commentSheet = useRef<HTMLDivElement>(null);
+  usePullToClose(commentSheet, sheetOpen, () => setSheetOpen(false));
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<{ id: string; handle: string } | null>(null);
   const [posting, setPosting] = useState(false);
@@ -208,7 +212,7 @@ export default function DetailScreen({
       toast("Couldn't post your comment. Try again.");
       return;
     }
-    setComments((c) => [...c, { ...data, author: { handle: viewer.handle } }]);
+    setComments((c) => [...c, { ...data, author: { handle: viewer.handle, name: viewer.name, photo: viewer.photo } }]);
     setDraft("");
     setReplyTo(null);
     mentions.close();
@@ -366,7 +370,7 @@ export default function DetailScreen({
 
       {sheetOpen && (
         <div className={s.scrim} onClick={() => setSheetOpen(false)}>
-          <div className={s.sheet} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="comments-title">
+          <div ref={commentSheet} className={s.sheet} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="comments-title">
             <div className={s.sheetHead}>
               <div className={s.grabber} />
               <div className={s.sheetTitleRow}>
@@ -377,6 +381,10 @@ export default function DetailScreen({
                 <button className={s.hide} onClick={() => setSheetOpen(false)}>
                   Hide
                 </button>
+                {/* Plain (pack 18): no Hide (pull down or tap outside); the count and the Stack's name instead. */}
+                <span className={s.plSheetMeta}>
+                  {read ? comments.length : (stack.comment_count ?? 0)} · {stack.title}
+                </span>
               </div>
             </div>
             <div className={s.commentList}>
@@ -399,10 +407,16 @@ export default function DetailScreen({
                 const { comment: c, isReply } = row;
                 return (
                   <div key={c.id} id={`comment-${c.id}`} className={`${s.comment} ${isReply ? s.reply : ""}`}>
-                    <Avatar className={s.commentAvatar} name={c.author?.name ?? ""} photo={c.author?.photo} text={(c.author?.handle ?? "?").charAt(0).toUpperCase()} />
+                    <Avatar className={s.commentAvatar} name={c.author?.name ?? ""} photo={c.author?.photo} text={<CommentInitials c={c} />} style={{ "--av": suggestColor(c.author_id ?? c.author?.handle ?? "?") } as React.CSSProperties} />
                     <div className={s.commentMain}>
                       <div className={s.commentTop}>
-                        <div className={s.commentAuthor}>@{c.author?.handle ?? "deleted"}</div>
+                        <div className={s.commentAuthor}>
+                          <span className={s.plHide}>@{c.author?.handle ?? "deleted"}</span>
+                          <span className={s.plShow}>
+                            {c.author?.name || `@${c.author?.handle ?? "deleted"}`}
+                            <span className={s.plTime}> · {timeAgo(c.created_at ?? null)}</span>
+                          </span>
+                        </div>
                         {del.trash(c)}
                       </div>
                       {del.confirm(c) ?? (
@@ -450,6 +464,7 @@ export default function DetailScreen({
                 </div>
               )}
               <div className={s.composerRow}>
+                {viewer && <Avatar className={s.plComposerAvatar} name={viewer.name ?? ""} photo={viewer.photo} hidden style={{ "--av": suggestColor(viewer.id) } as React.CSSProperties} />}
                 <div className={s.composerField}>
                   <MentionList {...mentions} />
                   <textarea
@@ -468,8 +483,13 @@ export default function DetailScreen({
                     aria-label={replyTo ? `Reply to @${replyTo.handle}` : "Comment"}
                   />
                 </div>
-                <button type="submit" className={s.post} disabled={!draft.trim() || posting}>
-                  {posting ? "Posting…" : replyTo ? "Reply" : "Post"}
+                <button type="submit" className={s.post} disabled={!draft.trim() || posting} aria-label={posting ? "Posting…" : replyTo ? "Reply" : "Post"}>
+                  <span className={s.plHide}>{posting ? "Posting…" : replyTo ? "Reply" : "Post"}</span>
+                  <span className={s.plShow}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+                    </svg>
+                  </span>
                 </button>
               </div>
               {draft.length >= COMMENT_COUNT_FROM && <div className={s.composerCount}>{MAX_COMMENT - draft.length} left</div>}
@@ -491,4 +511,15 @@ function sectionsOf(lines: ViewLine[]): ThemedSection[] {
     out[out.length - 1].lines.push(ln);
   });
   return out;
+}
+
+/** A comment's circle without a photo: the @handle's first letter in party, the name's initials in plain (pack 18). */
+function CommentInitials({ c }: { c: Comment }) {
+  const letter = (c.author?.handle ?? "?").charAt(0).toUpperCase();
+  return (
+    <>
+      <span className={s.plHide}>{letter}</span>
+      <span className={s.plShow}>{c.author?.name ? initials(c.author.name) : letter}</span>
+    </>
+  );
 }

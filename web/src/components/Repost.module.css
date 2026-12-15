@@ -111,3 +111,91 @@
   font-size: 15px;
   text-align: center;
 }
+
+/* ── Plain look (plan PR 18, pack 19): the title with "by …" on the same line at the right, the options as open
+   cards (1px rule, radius 20, no shadow), 46px icon tiles with no border (Repost soft, Remix pink tint with a pink
+   icon), and grey chevrons. ── */
+.head {
+  /* Party: the title and "by …" stack as before. */
+  display: block;
+}
+:global(:root[data-look="plain"]) .sheet {
+  padding: 10px 16px calc(26px + var(--safe-bottom));
+}
+:global(:root[data-look="plain"]) .head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 6px 14px;
+}
+:global(:root[data-look="plain"]) .title {
+  min-width: 0;
+  font-size: 18px;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .by {
+  flex-shrink: 0;
+  max-width: 45%;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .card {
+  gap: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid var(--c-border);
+  background: var(--c-card);
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) .cardDone {
+  border-color: var(--c-pink);
+  background: var(--c-pink-tint);
+}
+:global(:root[data-look="plain"]) .tile {
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 15px;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .tileRepost {
+  background: var(--c-soft);
+}
+:global(:root[data-look="plain"]) .tileRemix {
+  background: var(--c-pink-tint);
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .tileDone {
+  background: var(--c-card);
+}
+:global(:root[data-look="plain"]) .cardTitle {
+  font-size: 16px;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .cardDone .cardTitle {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .help {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .end {
+  stroke: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .cardDone .end {
+  stroke: var(--c-pink);
+}
+/* The glyphs take the tile's colour (ink on Repost, pink on Remix and when reposted), so they read in black too. */
+:global(:root[data-look="plain"]) .tile svg {
+  stroke: currentColor;
+}
+:global(:root[data-look="plain"]) .tileDone {
+  color: var(--c-pink);
+}

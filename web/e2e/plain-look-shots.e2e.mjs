@@ -188,6 +188,12 @@ write(
    ('${BARS}', '${me}', 'Adding Gin Gin to my version.', now() - interval '10 minutes'),
    ('${TOKYO}', '${renata}', 'Fuunji line is worth it.', now() - interval '5 minutes')`,
 );
+// A reply and comment likes (pack 18): Renata answers Marcus; two people like Marcus's comment and you like the reply,
+// so the sheet shows a thread, a count and a liked ♡.
+const bosforo = `(select id from public.comments where stack_id = '${BARS}' and author_id = '${marcus}')`;
+write(`insert into public.comments (stack_id, author_id, parent_id, body, created_at) values ('${BARS}', '${renata}', ${bosforo}, 'Ask for the mezcal flight this time.', now() - interval '15 minutes')`);
+write(`insert into public.comment_likes (user_id, comment_id) values ('${renata}', ${bosforo}), ('${dee}', ${bosforo})`);
+write(`insert into public.comment_likes (user_id, comment_id) select '${me}', id from public.comments where stack_id = '${BARS}' and author_id = '${renata}'`);
 const asMe = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${me}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
 asMe(`select public.create_bucket('Mexico City trip', '🌮', 'oklch(86% 0.13 85)')`);
 asMe(`select public.create_bucket('Tokyo eats', '🍜', 'oklch(84% 0.12 40)')`);
@@ -350,6 +356,12 @@ await capture(page, "18-comments", async () => {
   await page.getByRole("button", { name: /comment/i }).first().click();
   await page.getByRole("dialog").waitFor();
 });
+// The feed's own comments sheet (from a card's 💬), which is a different sheet from the Stack page's.
+await capture(page, "feed-comments", async () => {
+  await go(page, "/");
+  await page.locator("article").filter({ has: page.getByText("Mexico City Bars", { exact: true }) }).first().getByRole("button", { name: /comment/i }).first().click();
+  await page.getByRole("dialog").waitFor();
+});
 await capture(page, "19-repost-sheet", async () => {
   await go(page, BARS_URL);
   await page.getByRole("button", { name: /^Repost/ }).first().click();
@@ -415,6 +427,14 @@ await capture(page, "bucket-choose-sheet", async () => {
   await page.getByRole("dialog").waitFor();
 });
 await capture(page, "21-remixed-stack", () => go(page, `/${meHandle}/${slug(REMIX)}`));
+// A short Stack (pack 21): the bar sits at the bottom of the screen, not right under the picks.
+if (process.env.LOOK === "plain") {
+  const dock = await page.evaluate(() => {
+    const r = document.querySelector('[class*="pmDock"]')?.getBoundingClientRect();
+    return r && { bottom: Math.round(r.bottom), vh: innerHeight };
+  });
+  if (!dock || Math.abs(dock.bottom - dock.vh) > 2) barProblems.push(`short Stack: bar at ${JSON.stringify(dock)}, not at the bottom`);
+}
 // The remix mark on a published remix (10i): its card opens under the band (party) or the creator row (plain), names
 // the original, closes with Escape and with a tap elsewhere, and Open goes to the original. Pictures of the open card
 // go to <SHOTS>/remix/ (not compared); any step that fails fails the run.
@@ -723,6 +743,56 @@ if (process.env.LOOK === "plain") {
     barProblems.push(`edit profile: ${e.message.split("\n")[0]}`);
   }
 }
+// Comments (pack 18; Javonie, Dec 15), on the Stack page and from a feed card: no Hide/Done, "N · title" in the
+// header, names with "· 20m" (not @handles), a ♡ per comment, a round send arrow; a short pull springs back, a long
+// pull down closes the sheet, and so does a tap outside it. Pictures: extras/comments-*.png.
+if (process.env.LOOK === "plain") {
+  const sheetCheck = async (where, open) => {
+    try {
+      await open();
+      const dialog = page.getByRole("dialog").first();
+      await dialog.waitFor();
+      await page.waitForTimeout(300);
+      const text = (await dialog.innerText()).replace(/\s+/g, " ");
+      if (await dialog.getByRole("button", { name: /^(Hide|Done)$/ }).isVisible().catch(() => false)) barProblems.push(`${where}: Hide/Done still shows`);
+      if (!/Comments \d+ · Mexico City Bars/.test(text)) barProblems.push(`${where}: header says "${text.slice(0, 60)}"`);
+      if (/@look/.test(text.split("Add a comment")[0])) barProblems.push(`${where}: a comment still shows an @handle`);
+      if (!/Renata Díaz · \d+m/.test(text)) barProblems.push(`${where}: no "name · time" on a comment`);
+      const hearts = await dialog.getByRole("button", { name: /Like comment|Unlike comment/ }).count();
+      if (hearts < 3) barProblems.push(`${where}: ${hearts} hearts, want one per comment (3)`);
+      if (!(await dialog.getByRole("button", { name: "Unlike comment" }).count())) barProblems.push(`${where}: your liked reply isn't shown liked`);
+      await page.screenshot({ path: `${SHOTS}/extras/comments-${where}.png` });
+      const box = await dialog.boundingBox();
+      const pull = async (dy) => {
+        await page.mouse.move(box.x + box.width / 2, box.y + 14);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width / 2, box.y + 14 + dy, { steps: 12 });
+        await page.mouse.up();
+        await page.waitForTimeout(450);
+      };
+      await pull(30);
+      if (!(await dialog.isVisible())) barProblems.push(`${where}: a short pull closed the sheet`);
+      await pull(260);
+      if (await dialog.isVisible()) barProblems.push(`${where}: pulling down didn't close the sheet`);
+      await open();
+      await dialog.waitFor();
+      await page.mouse.click(box.x + box.width / 2, 40);
+      await page.waitForTimeout(400);
+      if (await dialog.isVisible()) barProblems.push(`${where}: a tap outside didn't close the sheet`);
+    } catch (e) {
+      barProblems.push(`${where}: ${e.message.split("\n")[0]}`);
+    }
+  };
+  mkdirSync(`${SHOTS}/extras`, { recursive: true });
+  await sheetCheck("stack", async () => {
+    await go(page, BARS_URL);
+    await page.getByRole("button", { name: /comment/i }).first().click();
+  });
+  await sheetCheck("feed", async () => {
+    await go(page, "/");
+    await page.locator("article").filter({ has: page.getByText("Mexico City Bars", { exact: true }) }).first().getByRole("button", { name: /comment/i }).first().click();
+  });
+}
 // Home's bucket row (pack 01 cards; Javonie, Dec 15): your buckets sit in a horizontal row above the feed, with no
 // Buckets tab and no ring; a card opens its bucket, which shows ⋯ (no privacy pill or link), no owner row on your own
 // bucket, and Hide on Done that sticks after a reload. Pictures: extras/home-buckets.png, extras/bucket-open.png,
@@ -788,6 +858,99 @@ if (process.env.LOOK === "plain") {
   } catch (e) {
     barProblems.push(`home buckets: ${e.message.split("\n")[0]}`);
   }
+}
+// Touch dragging on both comment sheets (Javonie, Dec 15), with real touch events on an iPhone 15 profile: a short
+// pull springs back, a long pull closes, a swipe down inside a list that's scrolled down scrolls the list (the sheet
+// stays), and Reply, ♡ and typing still work. The trash sits under the ♡. Ten extra comments make the list scroll;
+// they go afterwards.
+if (process.env.LOOK === "plain") {
+  for (let i = 1; i <= 10; i++) write(`insert into public.comments (stack_id, author_id, body, created_at) values ('${BARS}', '${dee}', 'Extra note number ${i} for scrolling.', now() - interval '${i} seconds')`);
+  const tc = await browser.newContext({ ...devices["iPhone 15"], reducedMotion: "no-preference" });
+  await tc.addCookies([sessionCookie(me)]);
+  const tp = await tc.newPage();
+  watch(tp, "touch");
+  const cdp = await tc.newCDPSession(tp);
+  const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const swipe = async (x, y0, y1, steps = 14) => {
+    await touch("touchStart", x, y0);
+    for (let i = 1; i <= steps; i++) {
+      await touch("touchMove", x, y0 + ((y1 - y0) * i) / steps);
+      await tp.waitForTimeout(16);
+    }
+    await touch("touchEnd");
+    await tp.waitForTimeout(500);
+  };
+  const touchCheck = async (where, listSel, open) => {
+    const fail = (m) => barProblems.push(`touch ${where}: ${m}`);
+    try {
+      await open();
+      const dialog = tp.getByRole("dialog").first();
+      await dialog.waitFor();
+      await tp.waitForTimeout(400);
+      const box = await dialog.boundingBox();
+      const x = box.x + box.width / 2;
+      // The trash (your own comment) sits under the ♡, at the bottom of the comment.
+      const pos = await dialog.evaluate((d) => {
+        const t = d.querySelector('[aria-label="Delete your comment"]')?.getBoundingClientRect();
+        const row = d.querySelector('[aria-label="Delete your comment"]')?.closest('[id^="comment-"], [class*="fcComment"]');
+        const h = row?.querySelector('[aria-label="Like comment"], [aria-label="Unlike comment"]')?.getBoundingClientRect();
+        const r = row?.getBoundingClientRect();
+        return t && h && r && { under: t.top >= h.bottom - 1 && Math.abs(t.left + t.width / 2 - (h.left + h.width / 2)) < 4, nearBottom: r.bottom - t.bottom < 16 };
+      });
+      if (!pos || !pos.under || !pos.nearBottom) fail(`trash isn't under the ♡ at the comment's bottom (${JSON.stringify(pos)})`);
+      await swipe(x, box.y + 14, box.y + 54);
+      if (!(await dialog.isVisible())) fail("a short pull closed the sheet");
+      else if (await dialog.evaluate((d) => d.style.transform)) fail("a short pull didn't spring back");
+      const list = dialog.locator(listSel).first();
+      const scrolls = await list.evaluate((el) => el.scrollHeight > el.clientHeight + 20);
+      if (!scrolls) fail("the list is too short to test scrolling");
+      else {
+        const bottom = await list.evaluate((el) => (el.scrollTop = el.scrollHeight, el.scrollTop));
+        const lb = await list.boundingBox();
+        await swipe(x, lb.y + 60, lb.y + 260);
+        const after = await list.evaluate((el) => el.scrollTop);
+        if (!(await dialog.isVisible())) fail("a swipe inside a scrolled list closed the sheet");
+        else if (await dialog.evaluate((d) => d.style.transform)) fail("a swipe inside a scrolled list moved the sheet");
+        if (!(after < bottom - 40)) fail(`a swipe down didn't scroll the list (${bottom} → ${after})`);
+        await list.evaluate((el) => (el.scrollTop = 0));
+      }
+      await dialog.getByRole("button", { name: "Reply" }).first().tap();
+      await tp.waitForTimeout(300);
+      if (!(await dialog.getByText(/Replying to/).isVisible())) fail("Reply didn't start a reply");
+      await dialog.getByRole("button", { name: "Cancel reply" }).tap();
+      const heart = dialog.getByRole("button", { name: /^(Like|Unlike) comment$/ }).first();
+      const was = await heart.getAttribute("aria-pressed");
+      await heart.tap();
+      await tp.waitForTimeout(600);
+      const now = await dialog.getByRole("button", { name: /^(Like|Unlike) comment$/ }).first().getAttribute("aria-pressed");
+      if (now === was) fail("tapping ♡ didn't change it");
+      await dialog.getByRole("button", { name: /^(Like|Unlike) comment$/ }).first().tap();
+      await tp.waitForTimeout(600);
+      const field = dialog.locator("textarea, input").last();
+      // Reply put "@handle " in the box (Cancel reply keeps it, as before); start from empty.
+      await field.fill("");
+      await field.tap();
+      await tp.keyboard.type("hello there");
+      if ((await field.inputValue()) !== "hello there") fail(`typing gave "${await field.inputValue()}"`);
+      await field.fill("");
+      await tp.screenshot({ path: `${SHOTS}/extras/touch-${where}.png` });
+      const box2 = await dialog.boundingBox();
+      await swipe(x, box2.y + 14, box2.y + 320);
+      if (await dialog.isVisible()) fail("a long pull didn't close the sheet");
+    } catch (e) {
+      fail(e.message.split("\n")[0]);
+    }
+  };
+  await touchCheck("stack", '[class*="commentList"]', async () => {
+    await go(tp, BARS_URL);
+    await tp.getByRole("button", { name: /comment/i }).first().tap();
+  });
+  await touchCheck("feed", '[class*="fcList"]', async () => {
+    await go(tp, "/");
+    await tp.locator("article").filter({ has: tp.getByText("Mexico City Bars", { exact: true }) }).first().getByRole("button", { name: /comment/i }).first().tap();
+  });
+  await tc.close();
+  write(`delete from public.comments where stack_id = '${BARS}' and body like 'Extra note number %'`);
 }
 // Phone check (Javonie, Dec 15), on an iPhone 15 profile with touch taps and motion on: the bucket row swipes
 // sideways on its own, the sun/moon switch flips the look, ticking an item marks it done (and back), and Hide/Show

@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
-import { type FlatLine, flatten, fmtCount, plural, shortDate, stackDates, stackDays, stackTheme, tagInfo } from "@/lib/format";
+import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackDates, stackDays, stackTheme, suggestColor, tagInfo, timeAgo } from "@/lib/format";
+import { useCommentLikes } from "@/lib/commentLikes";
+import { BAR_PATHS } from "@/lib/barIcons";
+import { usePullToClose } from "@/lib/usePullToClose";
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
 import { BarIcon } from "./BarIcons";
 import { useEngagement, useVisibility } from "@/lib/store";
@@ -437,7 +440,7 @@ function useCardComments(stack: Stack) {
       toast("Couldn't post your comment. Try again.");
       return false;
     }
-    setComments((c) => [...(c ?? []), { ...data, author: { handle: viewer.handle } }]);
+    setComments((c) => [...(c ?? []), { ...data, author: { handle: viewer.handle, name: viewer.name, photo: viewer.photo } }]);
     setTotal((n) => n + 1);
     setDraft("");
     setReplyTo(null);
@@ -574,6 +577,15 @@ function FeedCommentsSheet({
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const mentions = useMentions(draft, setDraft);
+  const { viewer, requireAuth } = useAuth();
+  const toast = useToast();
+  // Pull the sheet down to close it (Javonie, Dec 15); a tap outside closes it too.
+  const sheetBox = useRef<HTMLDivElement>(null);
+  usePullToClose(sheetBox, true, onDone);
+  // Plain (pack 18): the ♡ and its count on each comment, as on the Stack page's sheet.
+  const likes = useCommentLikes(loadState ? null : comments.map((c) => c.id), viewer?.id ?? null);
+  const like = (id: string) =>
+    requireAuth(() => void likes.toggle(id).then((ok) => ok || toast("Couldn't like that comment. Try again.")), "Sign in to like comments.");
   // -1 until the comments are read, so the ones arriving then don't count as new.
   const count = useRef(loadState ? -1 : comments.length);
   // A new comment: scroll the list to it.
@@ -589,7 +601,7 @@ function FeedCommentsSheet({
   const ready = !!draft.trim() && !posting && !loadState;
   return (
     <div className={s.fcScrim} onClick={onDone}>
-      <div className={s.fcSheet} onClick={stop} role="dialog" aria-modal="true" aria-labelledby="feed-comments-title" tabIndex={-1}>
+      <div ref={sheetBox} className={s.fcSheet} onClick={stop} role="dialog" aria-modal="true" aria-labelledby="feed-comments-title" tabIndex={-1}>
         <div className={s.fcHead}>
           <div className={s.fcGrabber} />
           <div className={s.fcTitleRow}>
@@ -599,6 +611,10 @@ function FeedCommentsSheet({
             <button type="button" className={s.fcDone} onClick={onDone}>
               Done
             </button>
+            {/* Plain (pack 18): no Done (pull down or tap outside); the count and the Stack's name instead. */}
+            <span className={s.plFcMeta}>
+              {comments.length} · {title}
+            </span>
           </div>
         </div>
         <div className={s.fcOn}>on {title}</div>
@@ -625,10 +641,25 @@ function FeedCommentsSheet({
               const { comment: c, isReply } = row;
               return (
                 <div key={c.id} className={`${s.fcComment} ${isReply ? s.fcReply : ""}`}>
-                  <Avatar className={s.fcInitial} name={c.author?.name ?? ""} photo={c.author?.photo} text={(c.author?.handle ?? "?").charAt(0).toUpperCase()} />
+                  <Avatar
+                    className={s.fcInitial}
+                    name={c.author?.name ?? ""}
+                    photo={c.author?.photo}
+                    text={
+                      <>
+                        <span className={s.plFcHide}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
+                        <span className={s.plFcShow}>{c.author?.name ? initials(c.author.name) : (c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
+                      </>
+                    } style={{ "--av": suggestColor(c.author_id ?? c.author?.handle ?? "?") } as React.CSSProperties} />
                   <div className={s.fcBody}>
                     <div className={s.fcTop}>
-                      <div className={s.fcAuthor}>@{c.author?.handle ?? "deleted"}</div>
+                      <div className={s.fcAuthor}>
+                        <span className={s.plFcHide}>@{c.author?.handle ?? "deleted"}</span>
+                        <span className={s.plFcShow}>
+                          {c.author?.name || `@${c.author?.handle ?? "deleted"}`}
+                          <span className={s.plFcTime}> · {timeAgo(c.created_at ?? null)}</span>
+                        </span>
+                      </div>
                       {del?.trash(c)}
                     </div>
                     {del?.confirm(c) ?? (
@@ -639,6 +670,20 @@ function FeedCommentsSheet({
                         <button type="button" className={s.replyButton} onClick={() => onReply(c)}>
                           Reply
                         </button>
+                        <span className={s.plFcShow}>
+                          <button
+                            type="button"
+                            className={`${s.plFcLike} ${likes.get(c.id).liked ? s.plFcLikeOn : ""}`}
+                            onClick={() => like(c.id)}
+                            aria-pressed={likes.get(c.id).liked}
+                            aria-label={likes.get(c.id).liked ? "Unlike comment" : "Like comment"}
+                          >
+                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+                              <path d={BAR_PATHS.like} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                            </svg>
+                            {likes.get(c.id).count > 0 && <span>{likes.get(c.id).count}</span>}
+                          </button>
+                        </span>
                       </>
                     )}
                   </div>
@@ -664,6 +709,7 @@ function FeedCommentsSheet({
           }}
         >
           <MentionList {...mentions} />
+          {viewer && <Avatar className={s.plFcAvatar} name={viewer.name ?? ""} photo={viewer.photo} hidden style={{ "--av": suggestColor(viewer.id) } as React.CSSProperties} />}
           <input
             ref={input}
             className={s.fcInput}
@@ -678,8 +724,13 @@ function FeedCommentsSheet({
             placeholder={replyTo ? "Write a reply…" : "Add a comment"}
             aria-label={replyTo ? `Reply to @${replyTo.handle}` : `Comment on ${title}`}
           />
-          <button type="submit" className={s.fcPost} disabled={!ready} data-ready={ready || undefined}>
-            Post
+          <button type="submit" className={s.fcPost} disabled={!ready} data-ready={ready || undefined} aria-label="Post">
+            <span className={s.plFcHide}>Post</span>
+            <span className={s.plFcShow}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+              </svg>
+            </span>
           </button>
         </form>
         {draft.length >= COMMENT_COUNT_FROM && <div className={s.fcCount}>{MAX_COMMENT - draft.length} left</div>}
