@@ -11,7 +11,8 @@ import { useVisibilityLookup } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { FeedItem, Stack } from "@/lib/types";
 import type { BucketTile } from "@/lib/buckets";
-import HomeBuckets, { useHomeBuckets } from "./HomeBuckets";
+import SchemeSwitch from "@/components/SchemeSwitch";
+import HomeBuckets, { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
 
 type Tab = "forYou" | "following";
@@ -188,9 +189,19 @@ export default function FeedScreen({
           <h1 className={s.wordmark}>
             stack<span className={s.dot}>.</span>
           </h1>
+          <SchemeSwitch />
         </div>
       </header>
-      {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} reload={home.reload} />}
+      {/* Plain look (pack 01; Javonie, Dec 15): your buckets as one row of cards above the feed, and nothing at all
+          until you have one. */}
+      {viewer && home.tiles.length > 0 && (
+        <div className={s.plOnly}>
+          <PlainBucketRow tiles={home.tiles} handle={viewer.handle} />
+        </div>
+      )}
+      <div className={s.partyOnly}>
+        {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} reload={home.reload} />}
+      </div>
       <div className={s.stacksHead}>
         <h2 className={s.stacksTitle}>Stacks</h2>
         <div className={s.toggle} role="tablist" aria-label="Feed">

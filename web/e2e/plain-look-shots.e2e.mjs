@@ -217,7 +217,7 @@ const sessionCookie = (uid) => {
   return { name: `sb-${ref}-auth-token`, value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"), url: APP };
 };
 
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch();
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce" };
 const look = (path) => {
@@ -610,6 +610,138 @@ if (process.env.LOOK === "plain") {
     barProblems.push(`plain profile: ${e.message.split("\n")[0]}`);
   } finally {
     write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
+  }
+}
+// Home's bucket row (pack 01 cards; Javonie, Dec 15): your buckets sit in a horizontal row above the feed, with no
+// Buckets tab and no ring; a card opens its bucket, which shows ⋯ (no privacy pill or link), no owner row on your own
+// bucket, and Hide on Done that sticks after a reload. Pictures: extras/home-buckets.png, extras/bucket-open.png,
+// extras/bucket-done-hidden.png.
+if (process.env.LOOK === "plain") {
+  try {
+    await go(page, "/");
+    const row = page.getByRole("list", { name: "Your buckets" });
+    await row.waitFor();
+    const cards = row.locator("a");
+    if ((await cards.count()) < 1) barProblems.push("home buckets: no cards in the row");
+    if (await page.getByRole("tab", { name: "Buckets" }).count()) barProblems.push("home buckets: a Buckets tab is still there");
+    if (await page.getByRole("button", { name: /^Buckets: / }).count()) barProblems.push("home buckets: the ring is still there");
+    const feedCard = page.locator('[class*="pmFeedCard"], main article').first();
+    await feedCard.waitFor();
+    const rb = await row.boundingBox();
+    const fb = await feedCard.boundingBox();
+    if (!rb || !fb || rb.y + rb.height > fb.y + 1) barProblems.push("home buckets: the row is not above the feed");
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    if (sideways) barProblems.push("home buckets: the page scrolls sideways");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/extras/home-buckets.png` });
+    // The sun/moon switch in the top right (Javonie, Dec 15, in place of the "14" ring) flips white and black and back.
+    const start = await page.evaluate(() => document.documentElement.dataset.scheme);
+    const flip = start === "dark" ? "light" : "dark";
+    await page.getByRole("button", { name: `Switch to ${flip}` }).click();
+    await page.waitForTimeout(600);
+    const flipped = await page.evaluate(() => [document.documentElement.dataset.scheme, localStorage.getItem("stack-scheme"), document.querySelector('meta[name="theme-color"]')?.getAttribute("content")]);
+    if (flipped[0] !== flip || flipped[1] !== flip) barProblems.push(`scheme switch: got ${flipped.join(", ")}`);
+    if (flipped[2] !== (flip === "dark" ? "#0f0d13" : "#ffffff")) barProblems.push(`scheme switch: toolbar colour ${flipped[2]}`);
+    await page.screenshot({ path: `${SHOTS}/extras/home-switched.png`, clip: { x: 0, y: 0, width: page.viewportSize().width, height: 160 } });
+    await page.getByRole("button", { name: `Switch to ${start}` }).click();
+    await page.waitForTimeout(600);
+    if ((await page.evaluate(() => document.documentElement.dataset.scheme)) !== start) barProblems.push("scheme switch: did not switch back");
+    // The bucket with a done item, so Hide can be checked.
+    await cards.filter({ hasText: /done/ }).first().click();
+    await page.waitForURL(/\/buckets\//);
+    await page.getByRole("button", { name: "Edit bucket" }).waitFor();
+    for (const [what, loc] of [
+      ["privacy pill", page.locator('[class*="visPill"]')],
+      ["copy link", page.getByRole("button", { name: "Copy link" })],
+      ["owner row", page.locator('a[data-mine]')],
+      ["× on an item", page.getByRole("button", { name: /^Remove / })],
+      ["Stack tag on an item", page.locator('[class*="plTag"]')],
+    ]) {
+      if (await loc.first().isVisible().catch(() => false)) barProblems.push(`open bucket: the ${what} still shows`);
+    }
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-open.png`, fullPage: true });
+    const hide = page.getByRole("button", { name: "Hide" });
+    if (await hide.count()) {
+      await hide.click();
+      if (await page.locator("#done-list").isVisible()) barProblems.push("open bucket: Hide left the done list showing");
+      await page.reload();
+      await page.getByRole("button", { name: "Show" }).waitFor();
+      if (await page.locator("#done-list").isVisible()) barProblems.push("open bucket: Hide did not stick after a reload");
+      await page.screenshot({ path: `${SHOTS}/extras/bucket-done-hidden.png`, fullPage: true });
+      await page.getByRole("button", { name: "Show" }).click();
+      await page.locator("#done-list").waitFor();
+    } else {
+      barProblems.push("open bucket: no Hide button (the test bucket needs a done item)");
+    }
+  } catch (e) {
+    barProblems.push(`home buckets: ${e.message.split("\n")[0]}`);
+  }
+}
+// Phone check (Javonie, Dec 15), on an iPhone 15 profile with touch taps and motion on: the bucket row swipes
+// sideways on its own, the sun/moon switch flips the look, ticking an item marks it done (and back), and Hide/Show
+// sticks across a reload and a trip to home and back. Pictures: extras/phone-*.png.
+if (process.env.LOOK === "plain") {
+  const iphone = await browser.newContext({ ...devices["iPhone 15"], reducedMotion: "no-preference" });
+  await iphone.addCookies([sessionCookie(me)]);
+  const ph = await iphone.newPage();
+  watch(ph, "iPhone");
+  const fail = (m) => barProblems.push(`phone: ${m}`);
+  try {
+    await go(ph, "/");
+    const row = ph.getByRole("list", { name: "Your buckets" });
+    await row.waitFor();
+    const fit = await row.evaluate((el) => ({ over: el.scrollWidth > el.clientWidth, page: document.documentElement.scrollWidth > innerWidth + 1, snap: getComputedStyle(el).overflowX }));
+    if (fit.page) fail("home scrolls sideways");
+    if (fit.over && fit.snap !== "auto" && fit.snap !== "scroll") fail(`bucket row cannot scroll (overflow-x ${fit.snap})`);
+    await ph.screenshot({ path: `${SHOTS}/extras/phone-home.png` });
+    const start = await ph.evaluate(() => document.documentElement.dataset.scheme);
+    const other = start === "dark" ? "light" : "dark";
+    await ph.getByRole("button", { name: `Switch to ${other}` }).tap();
+    await ph.waitForTimeout(700);
+    if ((await ph.evaluate(() => document.documentElement.dataset.scheme)) !== other) fail("switch tap did not flip the look");
+    await ph.screenshot({ path: `${SHOTS}/extras/phone-home-switched.png` });
+    await ph.reload();
+    if ((await ph.evaluate(() => document.documentElement.dataset.scheme)) !== other) fail("switched look not kept after a reload");
+    await ph.getByRole("button", { name: `Switch to ${start}` }).tap();
+    await ph.waitForTimeout(700);
+    if ((await ph.evaluate(() => document.documentElement.dataset.scheme)) !== start) fail("switch tap did not flip back");
+
+    await row.locator("a").filter({ hasText: /done/ }).first().tap();
+    await ph.waitForURL(/\/buckets\//);
+    const doneCount = async () => Number((await ph.locator("#done-label").innerText()).match(/(\d+)/)[1]);
+    const before = await doneCount();
+    const tick = ph.getByRole("button", { name: /^Done: / }).and(ph.locator(":not([aria-pressed=true])")).first();
+    const name = (await tick.getAttribute("aria-label")).replace(/^Done: /, "");
+    await tick.tap();
+    await ph.waitForFunction((n) => Number(document.querySelector("#done-label")?.textContent.match(/(\d+)/)[1]) === n, before + 1);
+    await ph.reload();
+    await ph.locator("#done-label").waitFor();
+    if ((await doneCount()) !== before + 1) fail("ticked item not saved");
+    await ph.screenshot({ path: `${SHOTS}/extras/phone-bucket-ticked.png`, fullPage: true });
+    await ph.getByRole("button", { name: `Done: ${name}` }).tap();
+    await ph.waitForFunction((n) => Number(document.querySelector("#done-label")?.textContent.match(/(\d+)/)[1]) === n, before);
+
+    await ph.getByRole("button", { name: "Hide" }).tap();
+    if (await ph.locator("#done-list").isVisible()) fail("Hide left the done list showing");
+    await ph.reload();
+    await ph.getByRole("button", { name: "Show" }).waitFor();
+    if (await ph.locator("#done-list").isVisible()) fail("Hide not kept after a reload");
+    const bucketUrl = ph.url();
+    await go(ph, "/");
+    await ph.goto(bucketUrl, { waitUntil: "networkidle" });
+    await ph.getByRole("button", { name: "Show" }).waitFor();
+    if (await ph.locator("#done-list").isVisible()) fail("Hide not kept after going home and back");
+    await ph.screenshot({ path: `${SHOTS}/extras/phone-bucket-hidden.png`, fullPage: true });
+    await ph.getByRole("button", { name: "Show" }).tap();
+    await ph.locator("#done-list").waitFor();
+    await ph.reload();
+    await ph.locator("#done-list").waitFor();
+    await ph.getByRole("button", { name: "Hide" }).waitFor();
+  } catch (e) {
+    fail(e.message.split("\n")[0]);
+  } finally {
+    await iphone.close();
   }
 }
 // The plain profile's pills with each private tile open, at 320, 375 and 390px (Javonie, Dec 15): every pill whole

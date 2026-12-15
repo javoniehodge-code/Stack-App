@@ -117,3 +117,33 @@
 :global(:root[data-look="plain"]) .toggleBtn[aria-selected="true"] {
   color: var(--c-on-solid);
 }
+
+/* Plain look (pack 01; plan PR 13): no rule under the bar and the 24px wordmark; your buckets as a row of cards; then
+   For you | Following on the left with no "Stacks" heading. The Party bucket section gives way. */
+.plOnly {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plOnly {
+  display: block;
+}
+:global(:root[data-look="plain"]) .partyOnly,
+:global(:root[data-look="plain"]) .stacksTitle {
+  display: none;
+}
+:global(:root[data-look="plain"]) .header {
+  padding-top: calc(var(--safe-top) + 18px);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+:global(:root[data-look="plain"]) .wordmark {
+  font-family: var(--sans);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .stacksHead {
+  justify-content: flex-start;
+  padding-top: 20px;
+}

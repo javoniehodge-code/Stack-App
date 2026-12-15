@@ -4,8 +4,9 @@ import { BarIcon } from "@/components/BarIcons";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
+import Link from "next/link";
 import { BucketRow, NewBucketTile } from "@/components/BucketTiles";
-import { type BucketTile, fetchBucketTiles, nextBucketColor } from "@/lib/buckets";
+import { type BucketTile, bucketPath, fetchBucketTiles, nextBucketColor, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
 import { createClient } from "@/lib/supabase/client";
 import h from "./HomeBuckets.module.css";
 
@@ -114,5 +115,44 @@ export default function HomeBuckets({
         </BackOverlay>
       )}
     </section>
+  );
+}
+
+/**
+ * Plain look (pack 01; Javonie, Dec 15): your buckets as one row of cards above the feed (emoji square, name,
+ * "4 left · 6 done", a bar in the bucket's colour), scrolling sideways. Home shows it only once you have a bucket.
+ */
+export function PlainBucketRow({ tiles, handle }: { tiles: BucketTile[]; handle: string }) {
+  return (
+    <div className={h.plRow} role="list" aria-label="Your buckets">
+      {tiles.map((t) => {
+        const total = t.left_count + t.done_count;
+        const counts = total === 0 ? "Empty" : t.left_count === 0 ? `All ${total} done` : t.done_count === 0 ? `${t.left_count} left` : `${t.left_count} left · ${t.done_count} done`;
+        const color = tileColor(t);
+        return (
+          <Link
+            key={t.id ?? "unsorted"}
+            role="listitem"
+            href={bucketPath(handle, t.slug)}
+            className={h.plCard}
+            style={{ "--tile": color } as React.CSSProperties}
+            aria-label={`${t.name}: ${t.left_count} left, ${t.done_count} done`}
+          >
+            <span className={h.plCardEmoji} aria-hidden>
+              {t.unsorted ? UNSORTED_EMOJI : t.emoji}
+            </span>
+            <span className={h.plCardName} aria-hidden>
+              {t.name}
+            </span>
+            <span className={h.plCardCounts} aria-hidden>
+              {counts}
+            </span>
+            <span className={h.plCardBar} aria-hidden>
+              <span style={{ width: `${total ? (t.done_count / total) * 100 : 0}%` }} />
+            </span>
+          </Link>
+        );
+      })}
+    </div>
   );
 }

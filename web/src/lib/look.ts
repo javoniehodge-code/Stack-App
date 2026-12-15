@@ -57,5 +57,14 @@ export function setLook(look: Look, scheme: Scheme) {
   d.dataset.scheme = scheme;
   const color = look === "plain" ? (scheme === "dark" ? THEME_COLORS.dark : THEME_COLORS.plain) : THEME_COLORS.party;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
+  // An address's ?look= / ?scheme= wins on load, so drop them once the choice is made here, or a reload would undo it.
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("look") || url.searchParams.has("scheme")) {
+      url.searchParams.delete("look");
+      url.searchParams.delete("scheme");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+  } catch {}
   window.dispatchEvent(new Event(LOOK_EVENT));
 }
