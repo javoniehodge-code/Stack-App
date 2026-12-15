@@ -116,3 +116,6 @@
   opacity: 0.5;
   cursor: default;
 }
+.row[aria-disabled="true"] {
+  cursor: default;
+}

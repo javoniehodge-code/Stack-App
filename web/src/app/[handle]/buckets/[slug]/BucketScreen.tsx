@@ -74,9 +74,17 @@ function Bucket({ page }: { page: BucketPage }) {
   const [sourcesOn, setSourcesOn] = useState<{ page: BucketPage; on: boolean } | null>(null);
   const sources = sourcesOn && sourcesOn.page === page ? sourcesOn.on : !!bucket.show_sources;
   const [menu, setMenu] = useState(false);
+  // One save at a time: the switch waits while it saves, so what's saved is always what it shows.
+  const [sourcesSaving, setSourcesSaving] = useState(false);
+  const savingSources = useRef(false);
   async function setSources(on: boolean) {
+    if (savingSources.current) return;
+    savingSources.current = true;
+    setSourcesSaving(true);
     setSourcesOn({ page, on });
     const { error } = await createClient().rpc("set_bucket_show_sources", { p_id: bucket.id, p_on: on });
+    savingSources.current = false;
+    setSourcesSaving(false);
     if (error) {
       setSourcesOn({ page, on: !on });
       toast("Couldn't save that. Try again.");
@@ -711,6 +719,7 @@ function Bucket({ page }: { page: BucketPage }) {
               unsorted={bucket.unsorted}
               count={shown.length}
               sources={sources}
+              saving={sourcesSaving}
               close={close}
               onEdit={() => setEditing(true)}
               onSources={(on) => void setSources(on)}

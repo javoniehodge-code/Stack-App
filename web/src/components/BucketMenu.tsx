@@ -19,6 +19,7 @@ export default function BucketMenu({
   unsorted,
   count,
   sources,
+  saving,
   close,
   onEdit,
   onSources,
@@ -32,6 +33,8 @@ export default function BucketMenu({
   /** How many items the bucket has, for Delete's question. */
   count: number;
   sources: boolean;
+  /** The switch's last change is still saving: it waits. */
+  saving: boolean;
   close: (then?: () => void) => void;
   onEdit: () => void;
   onSources: (on: boolean) => void;
@@ -100,7 +103,7 @@ export default function BucketMenu({
                   </span>
                 </button>
               )}
-              <button type="button" role="switch" aria-checked={sources} className={s.row} onClick={() => onSources(!sources)}>
+              <button type="button" role="switch" aria-checked={sources} aria-busy={saving || undefined} aria-disabled={saving || undefined} className={s.row} onClick={() => !saving && onSources(!sources)}>
                 <span className={s.icon}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1" />

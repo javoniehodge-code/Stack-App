@@ -408,10 +408,11 @@ export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>,
       // A tap on an open row's Move or Delete is theirs.
       if (open && target.closest("[data-swipe-actions]")) return;
       const li = target.closest<HTMLElement>("li[data-bucket-item]");
-      // Anywhere else closes the open row, and that tap does nothing more.
+      // Anywhere else closes the open row, and that tap does nothing more: not another row, the bar, the ⋯ menu or any
+      // other control on the screen.
       if (open && !open.dragging) {
         setSwipe(null);
-        if (li && el.contains(li)) eatClick = true;
+        eatClick = true;
         return;
       }
       if (!li || !el.contains(li)) return;
@@ -471,7 +472,7 @@ export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>,
     window.addEventListener("pointerup", up);
     window.addEventListener("pointerup", clearEat);
     window.addEventListener("pointercancel", cancel);
-    el.addEventListener("click", click, true);
+    document.addEventListener("click", click, true);
     window.addEventListener("scroll", scrolled, true);
     return () => {
       document.removeEventListener("pointerdown", down, true);
@@ -479,7 +480,7 @@ export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>,
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointerup", clearEat);
       window.removeEventListener("pointercancel", cancel);
-      el.removeEventListener("click", click, true);
+      document.removeEventListener("click", click, true);
       window.removeEventListener("scroll", scrolled, true);
     };
   }, [on, root]);

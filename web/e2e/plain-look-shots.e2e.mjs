@@ -1656,10 +1656,17 @@ if (process.env.LOOK === "plain") {
     const actions = page.locator("[data-swipe-actions]");
     if (!(await actions.getByRole("button", { name: "Move" }).isVisible()) || !(await actions.getByRole("button", { name: "Delete" }).isVisible())) fail("swipe left didn't show Move and Delete");
     await page.screenshot({ path: `${SHOTS}/extras/bucket-swipe.png` });
-    await page.mouse.click(200, 120);
+    // The tap that closes it does nothing else, wherever it lands (Javonie, Dec 15): the bar's Select, then ⋯.
+    await page.locator("[data-bucket-bar]").getByRole("button", { name: "Select" }).click();
     await page.waitForTimeout(350);
-    if (await actions.count()) fail("a tap elsewhere didn't close the swiped row");
-    if (await page.locator("[data-bucket-item-sheet], [data-bucket-menu]").count()) fail("the tap that closed the row opened something");
+    if (await actions.count()) fail("a tap on Select didn't close the swiped row");
+    if ((await page.locator("[data-bucket-bar]").getAttribute("data-bucket-bar")) !== "normal") fail("the tap that closed the row also started Select");
+    up = await drag(target, -110);
+    await up();
+    await page.getByRole("button", { name: /Bucket menu$/ }).first().click();
+    await page.waitForTimeout(350);
+    if (await actions.count()) fail("a tap on ⋯ didn't close the swiped row");
+    if (await page.locator("[data-bucket-item-sheet], [data-bucket-menu]").count()) fail("the tap that closed the row also opened a sheet");
     up = await drag(target, -110);
     await up();
     await page.locator("[data-swipe-actions]").getByRole("button", { name: "Delete" }).click();
@@ -1687,8 +1694,16 @@ if (process.env.LOOK === "plain") {
     if ((await sw.getAttribute("aria-checked")) !== "false") fail("sources aren't off by default");
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/extras/bucket-menu.png` });
+    // Two quick taps: the second waits for the first to save, so the switch and what's saved agree (Javonie, Dec 15).
     await sw.click();
-    await page.waitForTimeout(500);
+    await sw.click({ force: true, timeout: 1000 }).catch(() => {});
+    await page.waitForTimeout(800);
+    const shownOn = (await sw.getAttribute("aria-checked")) === "true";
+    if ((sql(`select show_sources from public.buckets where id = '${MX}'`) === "t") !== shownOn) fail("after two quick taps, the switch and the saved setting disagree");
+    if (!shownOn) {
+      await sw.click();
+      await page.waitForTimeout(500);
+    }
     if ((await sw.getAttribute("aria-checked")) !== "true") fail("the switch didn't turn on");
     if (sql(`select show_sources from public.buckets where id = '${MX}'`) !== "t") fail("the switch wasn't saved");
     if (sql(`select show_sources from public.buckets where id = '${TK}'`) !== "f") fail("the switch changed another bucket");
