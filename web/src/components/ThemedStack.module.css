@@ -540,7 +540,10 @@
   --frame: var(--c-page) !important;
   padding-top: calc(16px + var(--safe-top, 0px));
 }
+/* The strip is the top of the page and scrolls away with it (owner, Dec 15), on its own or in the reader. */
 :global(:root[data-look="plain"]) [data-page] .pmScreen[data-stack-page]::before {
+  display: block;
+  position: absolute;
   height: calc(6px + var(--safe-top, 0px));
   background: var(--stack);
 }

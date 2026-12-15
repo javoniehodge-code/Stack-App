@@ -7,12 +7,13 @@ import { useEngagement, useVisibility } from "@/lib/store";
 import type { Stack } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { ShareIcon } from "./icons";
-import { drawShareImage, measureShareCard, PAGE_H, PAGE_W, paginate, plainColours, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
+import { drawShareImage, loadAvatar, measureShareCard, PAGE_H, PAGE_W, paginate, plainColours, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
 import { CardIntro, CardPicks } from "./ShareCard";
 import { flatten, fmtCount, stackDates, stackTheme, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
+import { photoUrl } from "@/lib/photo";
 
 const stackUrl = (stack: Stack) => `${window.location.origin}${stackPath(stack)}`;
 
@@ -81,10 +82,12 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
       await document.fonts.ready;
       // The author's photo (9c): drawn once it has loaded; one that fails leaves the avatar's circle.
       if (measureRef.current) await Promise.all([...measureRef.current.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
+      // Plain draws the creator's avatar itself: their photo is loaded here and waited for (initials if none or it fails).
+      const avatar = plainLook ? await loadAvatar(stack.author.photo ? photoUrl(stack.author.photo) : null) : null;
       if (!live || !measureRef.current) return;
       const m = measureShareCard(measureRef.current);
       // The plain look (plan PR 9, pack 06, 07): the images take the look's own colours, white or black.
-      const plain = plainLook ? plainColours(measureRef.current, stack, theme.color) : null;
+      const plain = plainLook ? plainColours(measureRef.current, stack, theme.color, avatar) : null;
       setImages({
         plain,
         pages: paginate(m),

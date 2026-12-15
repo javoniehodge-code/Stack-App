@@ -59,7 +59,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
     requireAuth(() => router.replace(`${stackPath(stack)}?choose=picks`), "Sign in or create a free account to save these picks to your bucket list.", `bucketchoose:${stack.id}`);
 
   return (
-    <main className={s.page} style={{ background: theme.color }}>
+    <main className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
       <span className={s.wall} aria-hidden>
         {wall}
       </span>
@@ -73,7 +73,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           Back
         </button>
       )}
-      <article className={s.card}>
+      <article className={s.card} data-link-card>
         {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count. */}
         <CardBand
           emoji={theme.emoji}

@@ -238,11 +238,13 @@ p.mDesc {
 
 /* ── Plain look's share images (plan PR 9; pack 06, 07): measured in the look's own colours (Share.tsx drops the
    party palette there). A heavy Inter title, section titles as big headings with their first date on the right, no
-   bar or rule. Only the off-screen card the images are cut from ([data-share-look]); the link page is unchanged. ── */
+   bar or rule. The off-screen card the images are cut from ([data-share-look]) and, in plain, the link page and the share
+   sheet's Link preview ([data-link-card], owner Dec 15: the Share screen matches the images). ── */
 .mSecDate {
   display: none;
 }
-.measure[data-share-look="plain"] .mTitle {
+.measure[data-share-look="plain"] .mTitle,
+:global(:root[data-look="plain"]) [data-link-card] .mTitle {
   font-family: Inter, sans-serif;
   font-size: 26px;
   font-weight: 900;
@@ -250,31 +252,37 @@ p.mDesc {
   line-height: 1.08;
   margin-top: 0;
 }
-.measure[data-share-look="plain"] .mSec {
+.measure[data-share-look="plain"] .mSec,
+:global(:root[data-look="plain"]) [data-link-card] .mSec {
   border-bottom: none;
   padding: 24px 0 6px;
 }
-.measure[data-share-look="plain"] .mSec[data-first] {
+.measure[data-share-look="plain"] .mSec[data-first],
+:global(:root[data-look="plain"]) [data-link-card] .mSec[data-first] {
   padding-top: 6px;
 }
-.measure[data-share-look="plain"] .mSecBar {
+.measure[data-share-look="plain"] .mSecBar,
+:global(:root[data-look="plain"]) [data-link-card] .mSecBar {
   display: none;
 }
-.measure[data-share-look="plain"] .mSecLabel {
+.measure[data-share-look="plain"] .mSecLabel,
+:global(:root[data-look="plain"]) [data-link-card] .mSecLabel {
   font-family: Inter, sans-serif;
   font-size: 22px;
   font-weight: 900;
   letter-spacing: -0.5px;
   color: var(--c-text);
 }
-.measure[data-share-look="plain"] .mSecDate {
+.measure[data-share-look="plain"] .mSecDate,
+:global(:root[data-look="plain"]) [data-link-card] .mSecDate {
   display: block;
   flex-shrink: 0;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--c-muted);
 }
-.measure[data-share-look="plain"] .mTag[data-group] {
+.measure[data-share-look="plain"] .mTag[data-group],
+:global(:root[data-look="plain"]) [data-link-card] .mTag[data-group] {
   background: var(--c-soft);
   color: var(--c-text);
   border: none;

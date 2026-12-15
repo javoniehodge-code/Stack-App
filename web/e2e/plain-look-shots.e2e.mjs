@@ -313,6 +313,37 @@ if (process.env.LOOK === "plain") {
   console.log(`bar check: page ${tall}px, dock ${JSON.stringify(dock)}`);
   if (!dock || dock.attached || dock.hidden || dock.top < 0 || Math.abs(dock.bottom - dock.vh) > 2) barProblems.push(`Stack page bar left the screen after scrolling: ${JSON.stringify(dock)}`);
 }
+// The plain Stack page's colour strip is the top of the page and scrolls away with it (owner, Dec 15), whether the
+// Stack is opened on its own or from a profile (the reader): the pixel 3px from the top is the Stack's colour at the
+// top of the page and the page colour once scrolled (nothing stays pinned there).
+if (process.env.LOOK === "plain") {
+  const sharp = createRequire(import.meta.url)("sharp");
+  const topPixel = async () => {
+    const buf = await page.screenshot({ clip: { x: 6, y: 3, width: 1, height: 1 } });
+    const { data } = await sharp(buf).raw().toBuffer({ resolveWithObject: true });
+    return `${data[0]},${data[1]},${data[2]}`;
+  };
+  const pageColour = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  for (const [how, open] of [
+    ["on its own", () => go(page, BARS_URL)],
+    ["from a profile", async () => {
+      await go(page, `/${renHandle}`);
+      await page.getByText("Mexico City Bars").first().click();
+      await page.waitForURL((u) => u.pathname === BARS_URL);
+    }],
+  ]) {
+    await open();
+    await page.waitForTimeout(500);
+    const seen = [await topPixel()];
+    for (const dy of [300, 600]) {
+      await page.mouse.wheel(0, dy);
+      await page.waitForTimeout(400);
+      seen.push(await topPixel());
+    }
+    const page0 = pageColour.match(/\d+/g)?.slice(0, 3).join(",");
+    if (seen[0] === page0 || seen.slice(1).some((c) => c !== page0)) barProblems.push(`strip (${how}): top pixel ${seen.join(" / ")}, page ${page0}`);
+  }
+}
 await capture(page, "23-stack-no-dates", () => go(page, `/${handle(marcus)}/${slug(BOOKS)}`));
 await capture(page, "18-comments", async () => {
   await go(page, BARS_URL);
@@ -331,34 +362,48 @@ await capture(page, "share-sheet", async () => {
 });
 // The real export: Save on the Share screen downloads each image (desktop), kept in <SHOTS>/exports/.
 const exportProblems = [];
-try {
-  const save = page.getByRole("button", { name: /^Save (\d+ images|image)$/ }).first();
-  const label = (await save.textContent()) ?? "";
-  const want = Number(label.match(/\d+/)?.[0] ?? 1);
-  const files = [];
-  const got = new Promise((done) => {
-    page.on("download", async (d) => {
-      files.push(d);
-      if (files.length === want) done();
+// Save on the open Share screen, keeping each image in <SHOTS>/<dir>/; returns the saved paths.
+async function saveExports(dir) {
+  const saved = [];
+  try {
+    const save = page.getByRole("button", { name: /^Save (\d+ images|image)$/ }).first();
+    // The button's count settles once the images are cut (it can say "Save image" for a moment while they are).
+    let label = "";
+    for (let i = 0, prev = null; i < 20; i++, prev = label) {
+      label = (await save.textContent()) ?? "";
+      if (label === prev) break;
+      await page.waitForTimeout(400);
+    }
+    const want = Number(label.match(/\d+/)?.[0] ?? 1);
+    const files = [];
+    const got = new Promise((done) => {
+      const on = async (d) => {
+        files.push(d);
+        if (files.length === want) (page.off("download", on), done());
+      };
+      page.on("download", on);
     });
-  });
-  await save.click();
-  await Promise.race([got, page.waitForTimeout(15000)]);
-  if (files.length !== want) exportProblems.push(`export: ${files.length} of ${want} images downloaded`);
-  mkdirSync(`${SHOTS}/exports`, { recursive: true });
-  for (const [i, d] of files.entries()) {
-    const to = `${SHOTS}/exports/export-${i + 1}.png`;
-    await d.saveAs(to);
-    const b = readFileSync(to);
-    const png = b.length > 24 && b.subarray(1, 4).toString() === "PNG";
-    const size = png ? `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` : "";
-    if (!png) exportProblems.push(`export: ${d.suggestedFilename()} isn't a PNG`);
-    else if (size !== "1080x1920") exportProblems.push(`export: ${d.suggestedFilename()} is ${size}, not 1080x1920`);
+    await save.click();
+    await Promise.race([got, page.waitForTimeout(15000)]);
+    if (files.length !== want) exportProblems.push(`${dir}: ${files.length} of ${want} images downloaded`);
+    mkdirSync(`${SHOTS}/${dir}`, { recursive: true });
+    for (const [i, d] of files.entries()) {
+      const to = `${SHOTS}/${dir}/export-${i + 1}.png`;
+      await d.saveAs(to);
+      const b = readFileSync(to);
+      const png = b.length > 24 && b.subarray(1, 4).toString() === "PNG";
+      const size = png ? `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` : "";
+      if (!png) exportProblems.push(`${dir}: ${d.suggestedFilename()} isn't a PNG`);
+      else if (size !== "1080x1920") exportProblems.push(`${dir}: ${d.suggestedFilename()} is ${size}, not 1080x1920`);
+      else saved.push(to);
+    }
+    console.log(`export ${files.length} image(s) in ${SHOTS}/${dir}`);
+  } catch (e) {
+    exportProblems.push(`${dir}: ${String(e.message).split("\n")[0]}`);
   }
-  console.log(`export ${files.length} image(s) in ${SHOTS}/exports`);
-} catch (e) {
-  exportProblems.push(`export: ${String(e.message).split("\n")[0]}`);
+  return saved;
 }
+await saveExports("exports");
 await capture(page, "stack-own-more-sheet", async () => {
   await go(page, `/${meHandle}/${slug(TOKYO)}`);
   await tap(page, "button", "Edit, visibility and delete");
@@ -497,6 +542,31 @@ await capture(page, "settings-account", () => go(page, "/settings/account"));
 await capture(page, "settings-blocked", () => go(page, "/settings/blocked"));
 await capture(page, "settings-stacks", () => go(page, "/settings/stacks"));
 
+// The creator's photo in the share images (owner, Dec 15): with a profile photo set (a test picture in one solid colour,
+// served for the avatars bucket here), Share's first image must show it in the author's avatar, in every look; the
+// images are kept in <SHOTS>/exports-photo/ (not compared). Last, so no other screen shows the photo.
+{
+  const sharp = createRequire(import.meta.url)("sharp");
+  const TEST_PHOTO = [0, 194, 168];
+  const photo = await sharp({ create: { width: 96, height: 96, channels: 3, background: { r: TEST_PHOTO[0], g: TEST_PHOTO[1], b: TEST_PHOTO[2] } } }).png().toBuffer();
+  await ctx.route("**/storage/v1/object/public/avatars/**", (r) => r.fulfill({ status: 200, body: photo, contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
+  write(`update public.profiles set photo = '${renata}/${crypto.randomUUID()}.jpg' where id = '${renata}'`);
+  await go(page, BARS_URL);
+  await page.getByRole("button", { name: /^Share/ }).first().click();
+  await page.getByRole("dialog").waitFor();
+  const [first] = await saveExports("exports-photo");
+  if (first) {
+    const { data, info } = await sharp(first).raw().toBuffer({ resolveWithObject: true });
+    let hits = 0;
+    for (let y = 0; y < 420; y++)
+      for (let x = 0; x < info.width; x++) {
+        const o = (y * info.width + x) * info.channels;
+        if (Math.abs(data[o] - TEST_PHOTO[0]) < 4 && Math.abs(data[o + 1] - TEST_PHOTO[1]) < 4 && Math.abs(data[o + 2] - TEST_PHOTO[2]) < 4) hits++;
+      }
+    console.log(`photo export: ${hits} pixels of the test photo in the top of image 1`);
+    if (hits < 400) exportProblems.push(`exports-photo: the creator's photo isn't in image 1's avatar (${hits} pixels)`);
+  }
+}
 await browser.close();
 cleanup();
 const notTaken = SCREENS.filter((n) => !taken.includes(n));

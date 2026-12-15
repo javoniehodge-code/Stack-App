@@ -165,3 +165,8 @@
   z-index: 10;
   pointer-events: none;
 }
+
+/* Plain look (owner, Dec 15): nothing stays pinned at the top; each Stack's own strip scrolls away with it. */
+:global(:root[data-look="plain"]) .statusBand {
+  display: none;
+}

@@ -1,4 +1,5 @@
 import { BAR_GREY, BAR_PATHS } from "@/lib/barIcons";
+import { initials as initialsOf } from "@/lib/format";
 /*
  * Share images (Dec 6 handoff, project/party-mode/sharing-dec6): every image is the same card on the Stack's theme,
  * as if screenshotted while it scrolls. The long card is laid out once off screen by the browser (ShareCardMeasure in
@@ -86,12 +87,25 @@ export type PlainColours = {
 };
 
 /** The plain look's colours as the page has them (white or black), read off the measured card. */
-export function plainColours(root: HTMLElement, stack: { author: { name: string; handle: string } }, stackColor: string): PlainColours {
+/** The creator's photo for the plain images' avatar, loaded on its own (the card they're measured from has no author
+ *  row in plain). Waited for before drawing; null (initials) when there's no photo or it fails to load. */
+export async function loadAvatar(src: string | null): Promise<HTMLImageElement | null> {
+  if (!src) return null;
+  const im = new Image();
+  im.crossOrigin = "anonymous";
+  im.src = src;
+  try {
+    await im.decode();
+    return im.naturalWidth ? im : null;
+  } catch {
+    return null;
+  }
+}
+
+export function plainColours(root: HTMLElement, stack: { author: { name: string; handle: string } }, stackColor: string, avatar: HTMLImageElement | null): PlainColours {
   const cs = getComputedStyle(root);
   const v = (n: string) => cs.getPropertyValue(n).trim();
   const name = stack.author.name || stack.author.handle;
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
-  const img = document.querySelector<HTMLImageElement>("[data-share-measure] img");
   return {
     page: v("--c-page"),
     card: v("--c-card"),
@@ -103,7 +117,7 @@ export function plainColours(root: HTMLElement, stack: { author: { name: string;
     pink: v("--c-pink"),
     onStack: v("--c-on-stack"),
     stack: stackColor,
-    author: { name, initials, img: img && img.complete && img.naturalWidth ? img : null },
+    author: { name, initials: initialsOf(name), img: avatar },
   };
 }
 
