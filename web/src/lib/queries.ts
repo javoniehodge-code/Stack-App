@@ -288,6 +288,12 @@ export async function fetchMyReposts(sb: SupabaseClient, viewerId: string, stric
   return stacks.map((stack, i) => ({ stack, note: rows[i].note ?? "" }));
 }
 
+/** Someone else's reposts, newest first (plain look, pack 22): reposts of published Stacks are public. */
+export async function fetchUserReposts(sb: SupabaseClient, viewerId: string | null, userId: string): Promise<Stack[]> {
+  const rows = await repostRows(sb, userId);
+  return withViewerState(sb, viewerId, rows.map((r) => r.stack));
+}
+
 /** `strict` as in fetchAuthorStacks. */
 export async function fetchSaved(sb: SupabaseClient, viewerId: string, strict = false) {
   const { data, error } = await sb

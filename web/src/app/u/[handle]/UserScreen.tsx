@@ -25,14 +25,15 @@ import type { BucketTile } from "@/lib/buckets";
 import BlockSheet from "./BlockSheet";
 import VisitorMenu from "./VisitorMenu";
 
-type Tab = "stacks" | "buckets" | "connect";
+type Tab = "stacks" | "buckets" | "reposts" | "connect";
 
 /**
  * Someone else's profile, signed in or out (P9; the owner's visitor view, Dec 3): Back and ⋯ (Share profile, Block)
  * in the bar; the name with a Follow pill beside it, the handle, the counts (only if they show them) and the bio; then
  * Stacks (their Public Stacks, pinned first) and Connect (their links) as equal tabs, with Buckets between them when
  * they have Public buckets (Phase 4, Q-1; never Invite Only or Private ones, and no New bucket). Nothing of the
- * owner's: no ▾ menus, hold sheet, Select, search, Reposts or Drafts.
+ * owner's: no ▾ menus, hold sheet, Select, search or Drafts. The plain look adds a Reposts pill (pack 22; Javonie, Dec 15):
+ * their reposts of published Stacks, which are public; party has no Reposts tab.
  */
 export default function UserScreen({
   profile,
@@ -40,6 +41,7 @@ export default function UserScreen({
   counts,
   following,
   buckets = [],
+  reposts = [],
 }: {
   profile: Profile;
   stacks: Stack[];
@@ -47,6 +49,8 @@ export default function UserScreen({
   following: boolean;
   /** Their Public buckets, as tiles. */
   buckets?: BucketTile[];
+  /** Their reposts (plain look only). */
+  reposts?: Stack[];
 }) {
   const back = useBack();
   const router = useRouter();
@@ -125,15 +129,41 @@ export default function UserScreen({
             </button>
             <PlainConnect profile={profile} />
           </div>
-          <PlainTabs tabs={tabs.filter((x) => x.key !== "connect")} selected={tab === "connect" ? "stacks" : tab} onSelect={setTab} />
+          <PlainTabs
+            tabs={[...tabs.filter((x) => x.key !== "connect"), { key: "reposts" as const, label: "Reposts" }]}
+            selected={tab === "connect" ? "stacks" : tab}
+            onSelect={setTab}
+          />
         </div>
         <div className={p.partyOnly}>
-          <ProfileTabs tabs={tabs} selected={tab} onSelect={setTab} fill />
+          <ProfileTabs tabs={tabs} selected={tab === "reposts" ? "stacks" : tab} onSelect={setTab} fill />
         </div>
         {tab === "connect" ? (
           <ConnectTab profile={profile} />
         ) : tab === "buckets" && buckets.length ? (
           <BucketGrid tiles={buckets} handle={profile.handle} />
+        ) : tab === "reposts" ? (
+          reposts.length > 0 ? (
+            <div className={cards.userGrid}>
+              {reposts.map((st) => (
+                <GridCard
+                  key={st.id}
+                  stack={st}
+                  repost
+                  onOpen={() =>
+                    openInReader(router, st, {
+                      ids: reposts.map((x) => x.id),
+                      next: `Next in @${profile.handle}'s Reposts`,
+                      end: `That's all of @${profile.handle}'s Reposts`,
+                      profile: profilePath(profile.handle),
+                    })
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <div className={cards.empty}>No reposts yet.</div>
+          )
         ) : stacks.length > 0 ? (
           <div className={cards.userGrid}>
             {stacks.map((st) => (

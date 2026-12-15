@@ -711,6 +711,16 @@ if (process.env.LOOK === "plain") {
     await page.getByRole("button", { name: /^Connect/ }).filter({ visible: true }).first().click();
     await page.getByRole("dialog", { name: "Connect" }).waitFor();
     await page.keyboard.press("Escape");
+    // The Reposts pill (Javonie, Dec 15): Renata has none; Marcus reposted Bars, shown with its maker's @handle.
+    const repostsPill = page.getByRole("tab", { name: "Reposts" }).filter({ visible: true });
+    await repostsPill.click();
+    await page.getByText("No reposts yet.").waitFor();
+    await go(page, `/${handle(marcus)}`);
+    await page.getByRole("tab", { name: "Reposts" }).filter({ visible: true }).click();
+    const tile = page.getByText(`@${renHandle}`).filter({ visible: true });
+    await tile.first().waitFor();
+    if ((await tile.count()) !== 1) barProblems.push(`visitor: ${await tile.count()} repost tiles, want 1`);
+    await page.screenshot({ path: `${SHOTS}/extras/visitor-reposts.png` });
   } catch (e) {
     barProblems.push(`visitor: ${e.message.split("\n")[0]}`);
   }
