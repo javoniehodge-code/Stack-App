@@ -251,7 +251,12 @@ function MoreDots({ cut }: { cut: { top: number; line: number } }) {
 function ShowAllLabel({ count }: { count?: number }) {
   return (
     <>
-      Show all{count === undefined ? "" : ` ${count}`}
+      {/* The plain look says "All {count}" (pack picture 01), and only the arrow in a tight row; party keeps "Show all". */}
+      <span className={s.showAllWords}>
+        <span className={s.showAllLong}>Show all</span>
+        <span className={s.showAllShort}>All</span>
+        {count === undefined ? "" : ` ${count}`}
+      </span>
       <svg className={s.showAllArrow} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>
@@ -484,6 +489,8 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
   const contentRef = useRef<HTMLDivElement>(null);
   const cut = useLineCap(contentRef, FEED_CAP);
   const comments = useCardComments(stack);
+  const barRef = useRef<HTMLDivElement>(null);
+  useTightRow(barRef);
 
   return (
     <article className={s.pmFeedCard}>
@@ -516,11 +523,11 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
           <div style={{ height: 14 }} />
         </div>
       </div>
-      <div className={`${s.actions} ${s.barRow} ${s.barCompact}`} onClick={stop}>
+      <div ref={barRef} className={`${s.actions} ${s.barRow} ${s.barCompact}`} onClick={stop}>
         <div className={s.barGroup}>
           <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact />
         </div>
-        <Link href={stackPath(stack)} className={s.showAll}>
+        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`}>
           <ShowAllLabel count={lines.length} />
         </Link>
       </div>

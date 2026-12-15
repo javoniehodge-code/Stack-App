@@ -478,6 +478,10 @@
   min-width: 0;
   padding: 0 4px;
 }
+/* Party says "Show all"; the plain look's shorter "All" (below) is hidden here. */
+.showAllShort {
+  display: none;
+}
 .showAll {
   flex-shrink: 0;
   display: inline-flex;
@@ -1593,4 +1597,106 @@
 }
 :global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .showAllArrow {
   color: var(--c-on-solid);
+}
+
+/* Plain look, the cards' bottom row at every count (Dec 15): "All {n} →" as in the pack, pills that keep to the card.
+   When the counts don't fit beside their icons (useTightRow sets data-tight), each count goes under its icon in a
+   taller pill and Show all keeps only its arrow, so the whole row stays inside the card. Trending's 268 px card gets
+   smaller pills and gaps throughout. */
+:global(:root[data-look="plain"]) .showAllLong {
+  display: none;
+}
+:global(:root[data-look="plain"]) .showAllShort {
+  display: inline;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barRow.barCompact {
+  gap: 8px;
+  /* Repost draws in --muted-66 (RepostButton): the same ink as the other pills here. */
+  --muted-66: var(--c-text);
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barGroup {
+  gap: 5px;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barCompact .barItem {
+  min-width: 36px;
+  padding: 0 9px;
+  gap: 5px;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .showAll {
+  gap: 5px;
+}
+/* Trending (268 px). */
+:global(:root[data-look="plain"]) .pmTrending .barRow.barCompact {
+  gap: 6px;
+  padding: 0 11px 6px;
+}
+:global(:root[data-look="plain"]) .pmTrending .barGroup {
+  gap: 4px;
+}
+:global(:root[data-look="plain"]) .pmTrending .barCompact .barItem {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12.5px;
+}
+:global(:root[data-look="plain"]) .pmTrending .barCompact .barShare {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+}
+:global(:root[data-look="plain"]) .pmTrending .showAll {
+  height: 32px;
+  padding: 0 11px;
+  gap: 4px;
+  font-size: 13px;
+}
+/* A tight row: counts under their icons, Show all as its arrow alone. */
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barRow[data-tight] .barGroup {
+  gap: 4px;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barRow[data-tight] .barItem {
+  flex-direction: column;
+  justify-content: center;
+  min-width: 34px;
+  height: 42px;
+  padding: 0 4px;
+  gap: 2px;
+  border-radius: 14px;
+  font-size: 10px;
+  line-height: 1;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barRow[data-tight] .showAll {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+:global(:root[data-look="plain"]) .pmTrending .barRow[data-tight] .showAll {
+  width: 32px;
+}
+:global(:root[data-look="plain"]) .pmTrending .barRow[data-tight] .barGroup {
+  gap: 3px;
+}
+:global(:root[data-look="plain"]) .pmTrending .barRow[data-tight] .barItem {
+  min-width: 32px;
+  padding: 0 2px;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barRow[data-tight] .showAllWords {
+  display: none;
+}
+/* The row's drawn icons (BarIcons.tsx) take the pill's ink instead of party's fixed white fill and grey line, so they
+   read in black too: outlines in the text colour, pink and filled when liked or saved, pink arrows when reposted. */
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barCompact [data-bar-icon] {
+  stroke: currentColor;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barCompact [data-bar-icon] path {
+  fill: transparent;
+  stroke: currentColor;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barCompact [data-bar-icon] circle {
+  fill: currentColor;
+}
+:global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barCompact [data-bar-icon][data-on]:not([data-bar-icon="repost"]) path {
+  fill: currentColor;
 }
