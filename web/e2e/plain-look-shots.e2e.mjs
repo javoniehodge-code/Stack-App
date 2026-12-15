@@ -1353,6 +1353,124 @@ if (process.env.LOOK === "plain") {
   }
   await nc.close();
 }
+// Bucket tools PR A (bucket tools pack § 1, 2, 9, 11; pictures 02 and plain-look pack 24), in every look, at the end of
+// the run because it changes the test buckets: tapping a row opens the item sheet (not the Stack), the check marks
+// done without opening it, Open goes to the Stack, Edit changes the bucket's copy only, Delete hides the item with a
+// 5-second Undo (Undo brings it back; otherwise it's removed), Move puts it in another bucket, and saving a saved pick
+// into a second bucket keeps it in both. Pictures: extras/bucket-item-sheet.png, bucket-item-edit.png,
+// bucket-undo.png, bucket-move.png, bucket-save-multi.png.
+{
+  let at = "start";
+  const fail = (m) => barProblems.push(`bucket tools: ${m}`);
+  try {
+    const MX = bucket("Mexico City trip"), TK = bucket("Tokyo eats");
+    const bucketUrl = `/${meHandle}/buckets/${mxSlug}`;
+    const rowOf = (h) => page.locator("[data-bucket-item]", { hasText: h }).first();
+    const sheet = page.locator("[data-bucket-item-sheet]");
+    const todoIds = JSON.parse(sql(`select json_agg(id order by position) from public.bucket_items where bucket_id = '${MX}' and done_at is null`));
+    const headOf = (id) => sql(`select copy->>'heading' from public.bucket_items where id = '${id}'`);
+    const [first, second, third] = todoIds;
+    const h1 = headOf(first), h2 = headOf(second), h3 = headOf(third);
+    await go(page, bucketUrl);
+    at = "header";
+    // The header says who can open it (Javonie, Dec 15): anyone with the link; "Only you" is Unsorted's.
+    if (process.env.LOOK === "plain") {
+      const info = await page.locator('[class*="plInfo"]').first().innerText();
+      if (!/^🔗 Anyone with the link · /.test(info)) fail(`header says "${info}"`);
+    }
+    at = "The check";
+    // The check: done without the sheet, then back.
+    await rowOf(h1).getByRole("button", { name: `Done: ${h1}` }).click();
+    await page.waitForTimeout(400);
+    if (await sheet.count()) fail("the check opened the item sheet");
+    if (!sql(`select done_at from public.bucket_items where id = '${first}'`)) fail("the check did not mark it done");
+    await rowOf(h1).getByRole("button", { name: `Done: ${h1}` }).click();
+    await page.waitForTimeout(400);
+    at = "The row";
+    // The row: the sheet, on the same page.
+    await rowOf(h1).locator("button[aria-haspopup=dialog]").click();
+    await sheet.waitFor();
+    if (!page.url().includes("/buckets/")) fail(`tapping the row left the bucket (${page.url()})`);
+    const fromText = (await sheet.innerText()).replace(/\s+/g, " ");
+    if (!/From Mexico City Bars/i.test(fromText)) fail(`From card says "${fromText}"`);
+    for (const a of ["Mark done", "Edit", "Move", "Delete"]) if (!(await sheet.getByRole("button", { name: a }).count())) fail(`no ${a} in the sheet`);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-item-sheet.png` });
+    at = "Edit";
+    // Edit: the copy changes, the Stack doesn't.
+    const stackBefore = sql(`select sections::text from public.stacks where id = '${BARS}'`);
+    await sheet.getByRole("button", { name: "Edit" }).click();
+    await sheet.getByLabel("Heading").fill("Edited heading");
+    await sheet.getByLabel("Note").fill("A note of my own");
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-item-edit.png` });
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await sheet.getByRole("heading", { name: "Edited heading" }).waitFor();
+    if (headOf(first) !== "Edited heading") fail(`edit saved "${headOf(first)}"`);
+    if (sql(`select sections::text from public.stacks where id = '${BARS}'`) !== stackBefore) fail("edit changed the Stack");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    if (!(await rowOf("Edited heading").innerText()).includes("A note of my own")) fail("the row does not show the edited note");
+    at = "Open goes";
+    // Open goes to the Stack.
+    await rowOf("Edited heading").locator("button[aria-haspopup=dialog]").click();
+    await sheet.getByRole("link", { name: "Open" }).click();
+    await page.waitForURL((u) => u.pathname === `/${renHandle}/${slug(BARS)}`, { timeout: 10000 }).catch(() => fail(`Open went to ${page.url()}`));
+    at = "Delete";
+    // Delete with Undo.
+    await go(page, bucketUrl);
+    await rowOf(h2).locator("button[aria-haspopup=dialog]").click();
+    await sheet.getByRole("button", { name: "Delete" }).click();
+    const undo = page.getByRole("button", { name: "Undo" });
+    await undo.waitFor();
+    if (await rowOf(h2).count()) fail("Delete left the row showing");
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-undo.png` });
+    await undo.click();
+    await rowOf(h2).waitFor();
+    await page.waitForTimeout(5600);
+    if (sql(`select count(*) from public.bucket_items where id = '${second}'`) !== "1") fail("Undo did not keep the item");
+    await rowOf(h2).locator("button[aria-haspopup=dialog]").click();
+    await sheet.getByRole("button", { name: "Delete" }).click();
+    await page.waitForTimeout(5600);
+    if (sql(`select count(*) from public.bucket_items where id = '${second}'`) !== "0") fail("Delete did not remove the item after 5 s");
+    at = "Move to";
+    // Move to Tokyo eats.
+    await rowOf(h3).locator("button[aria-haspopup=dialog]").click();
+    await sheet.getByRole("button", { name: "Move" }).click();
+    const move = page.getByRole("dialog", { name: "Move to a bucket" });
+    await move.waitFor();
+    if (await move.getByRole("checkbox", { name: /Mexico City trip/ }).count()) fail("Move lists the bucket the item is in");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-move.png` });
+    await move.getByRole("checkbox", { name: /Tokyo eats/ }).click();
+    await page.getByText("Moved to Tokyo eats").waitFor();
+    if (await rowOf(h3).count()) fail("the moved item still shows");
+    if (sql(`select bucket_id from public.bucket_items where id = '${third}'`) !== TK) fail("Move did not put it in Tokyo eats");
+    at = "A saved pick";
+    // A saved pick into a second bucket (plain: the pick's bookmark).
+    if (process.env.LOOK === "plain") {
+      await go(page, BARS_URL);
+      const saved = page.getByRole("button", { name: /: in your bucket list$/ }).filter({ visible: true }).first();
+      await saved.click();
+      const save = page.getByRole("dialog", { name: "Save to a bucket" });
+      await save.waitFor();
+      await save.getByRole("checkbox", { name: /Tokyo eats/ }).click();
+      await save.getByRole("checkbox", { name: /Tokyo eats/, checked: true }).waitFor();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${SHOTS}/extras/bucket-save-multi.png` });
+      const n = await save.getByRole("checkbox", { checked: true }).count();
+      if (n < 2) fail(`the save sheet ticks ${n} bucket(s), not 2`);
+      await save.getByRole("button", { name: "Done" }).click();
+      // Tokyo eats now holds two picks from Mexico City Bars: the one moved above and the one saved here.
+      const inTokyo = sql(`select count(*) from public.bucket_items where bucket_id = '${TK}' and stack_id = '${BARS}'`);
+      if (inTokyo !== "2") fail(`Tokyo eats has ${inTokyo} pick(s) from Mexico City Bars, not 2`);
+      const multi = sql(`select count(*) from (select pick_id from public.bucket_items where owner_id = '${me}' and pick_id is not null group by pick_id having count(*) > 1) x`);
+      if (multi !== "1") fail(`${multi} pick(s) are in two buckets, not 1`);
+    }
+  } catch (e) {
+    fail(`${at}: ${e.message.split("\n")[0]}`);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-tools-failed.png` }).catch(() => {});
+  }
+}
 await browser.close();
 cleanup();
 const notTaken = SCREENS.filter((n) => !taken.includes(n));

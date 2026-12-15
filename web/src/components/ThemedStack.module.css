@@ -838,6 +838,13 @@
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-on] {
   color: var(--c-pink);
 }
+/* Saved into a bucket (plan PR 18c, pack 25): filled in that bucket's colour, with a deeper edge so a pale colour reads. */
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-on][style] {
+  color: var(--bk);
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-on][style] path {
+  stroke: color-mix(in oklab, var(--bk) 70%, black);
+}
 /* The bar's drawn icons take the bar's ink, so they read in black too (as on the cards). */
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBar [data-bar-icon] {
   stroke: currentColor;

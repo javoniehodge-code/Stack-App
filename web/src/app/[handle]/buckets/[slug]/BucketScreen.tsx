@@ -2,22 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth, useBack, useToast } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
+import BucketItemSheet from "@/components/BucketItemSheet";
+import BucketSheet, { type SheetBucket } from "@/components/BucketSheet";
 import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
 import b from "@/components/Buckets.module.css";
-import { type BucketItem, type BucketPage, BUCKET_VISIBILITY, bucketPath, sortItems, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
+import { type BucketItem, type BucketPage, BUCKET_VISIBILITY, bucketPath, fetchBucketTiles, sortItems, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
+import { stackTheme } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/Avatar";
 
 /**
  * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
  * for the owner, "{who can see it} · Edit" and copy link), the emoji tile, "✅ BUCKET LIST", the name and the owner;
- * the progress bar; TO DO and DONE cards. The owner ticks and removes items; anyone else only reads, and opens a pick's
- * Stack where they may. `page` null: not there, or not theirs to see.
+ * the progress bar; TO DO and DONE cards. Tapping a row opens the item's sheet (bucket tools § 2), where its Stack is
+ * one tap further (Open); the owner ticks items, and edits, moves and deletes them (with Undo) from the sheet. Anyone
+ * else only reads. `page` null: not there, or not theirs to see.
  */
 export default function BucketScreen({ page }: { page: BucketPage | null }) {
   if (!page) return <NotAvailable />;
@@ -50,26 +54,31 @@ function Bucket({ page }: { page: BucketPage }) {
   const path = bucketPath(owner.handle, bucket.slug);
   const color = tileColor(bucket);
   const emoji = bucket.unsorted ? UNSORTED_EMOJI : bucket.emoji;
-  const todo = items.filter((i) => !i.done_at);
-  const done = items.filter((i) => i.done_at);
-  const total = items.length;
+  // Deleted items wait out their Undo hidden here, and are removed for good once it ends (bucket tools § 9).
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const shown = items.filter((i) => !hidden.has(i.id));
+  const todo = shown.filter((i) => !i.done_at);
+  const done = shown.filter((i) => i.done_at);
+  const total = shown.length;
+  // "Show where picks came from" (§ 8, off by default): the source Stack under each pick.
+  const sources = !!bucket.show_sources;
   const vis = BUCKET_VISIBILITY[bucket.visibility];
   const stackIds = [...new Set(items.map((i) => i.stack_id).filter((id): id is string => !!id))];
   const stackCount = stackIds.length;
-  // Plain look (pack 13): each item's Stack as a tag with the Stack's colour. Read for the Stacks you can open; the
-  // others' tags go without the colour.
-  const [stackColors, setStackColors] = useState<Record<string, string>>({});
+  // Each item's Stack, for its tile in the item sheet and its tag when sources are on. Read for the Stacks you can open.
+  const [stackThemes, setStackThemes] = useState<Record<string, { emoji: string; color: string }>>({});
   const idsKey = stackIds.join(",");
   useEffect(() => {
     if (!idsKey) return;
     let live = true;
     createClient()
       .from("stacks")
-      .select("id, theme_color")
+      .select("id, title, theme_color, theme_emoji")
       .in("id", idsKey.split(","))
       .then(({ data }) => {
         if (!live || !data) return;
-        setStackColors(Object.fromEntries((data as { id: string; theme_color: string | null }[]).filter((r) => r.theme_color).map((r) => [r.id, r.theme_color!])));
+        type Row = { id: string; title: string; theme_color: string | null; theme_emoji: string | null };
+        setStackThemes(Object.fromEntries((data as Row[]).map((r) => [r.id, stackTheme(r)])));
       });
     return () => {
       live = false;
@@ -108,14 +117,77 @@ function Bucket({ page }: { page: BucketPage }) {
     setItems((xs) => sortItems(xs.map((x) => (x.id === item.id ? { ...x, done_at: (data as string | null) ?? null } : x))));
   }
 
-  async function remove(item: BucketItem) {
-    if (busy.current.has(item.id)) return;
-    busy.current.add(item.id);
-    const { error } = await createClient().rpc("remove_bucket_items", { p_items: [item.id] });
-    busy.current.delete(item.id);
-    if (error) return toast("Couldn't remove it. Try again.");
-    setItems((xs) => xs.filter((x) => x.id !== item.id));
-    toast("Removed from your bucket list");
+  // The delete waiting out its Undo. A new delete, the end of the toast, or leaving the screen removes it for good.
+  const pending = useRef<{ ids: string[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const flush = useCallback(() => {
+    const p = pending.current;
+    if (!p) return;
+    pending.current = null;
+    clearTimeout(p.timer);
+    void createClient()
+      .rpc("remove_bucket_items", { p_items: p.ids })
+      .then(({ error }) => {
+        if (error) {
+          setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id))));
+          toast("Couldn't remove it. Try again.");
+          return;
+        }
+        setItems((xs) => xs.filter((x) => !p.ids.includes(x.id)));
+      });
+  }, [toast]);
+  useEffect(() => {
+    const hide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", hide);
+      flush();
+    };
+  }, [flush]);
+
+  function remove(ids: string[]) {
+    flush();
+    setHidden((h) => new Set([...h, ...ids]));
+    const mark = { ids, timer: setTimeout(flush, UNDO_MS) };
+    pending.current = mark;
+    toast(
+      ids.length === 1 ? "Removed" : `Removed ${ids.length}`,
+      {
+        label: "Undo",
+        run: () => {
+          if (pending.current !== mark) return;
+          clearTimeout(mark.timer);
+          pending.current = null;
+          setHidden((h) => new Set([...h].filter((id) => !ids.includes(id))));
+        },
+      },
+      undefined,
+      UNDO_MS,
+    );
+  }
+
+  async function saveItem(item: BucketItem, heading: string, note: string) {
+    const { error } = await createClient().rpc("update_bucket_item", { p_item: item.id, p_heading: heading, p_note: note });
+    if (error) return "Couldn't save that. Try again.";
+    setItems((xs) => xs.map((x) => (x.id === item.id ? { ...x, heading, note: note || null } : x)));
+    return null;
+  }
+
+  // The item sheet, or Move's bucket sheet, for one item.
+  const [sheetFor, setSheetFor] = useState<{ kind: "item" | "move"; id: string } | null>(null);
+  const sheetItem = sheetFor ? items.find((x) => x.id === sheetFor.id) : undefined;
+  const [moveTo, setMoveTo] = useState<SheetBucket[] | null>(null);
+  async function openMove(item: BucketItem) {
+    const tiles = await fetchBucketTiles(createClient(), owner.id).catch(() => []);
+    setMoveTo(
+      tiles
+        .filter((x) => x.id && x.id !== bucket.id)
+        .map((x) => ({ id: x.id!, name: x.name, emoji: x.emoji, color: tileColor(x), left: x.left_count, done: x.done_count })),
+    );
+    setSheetFor({ kind: "move", id: item.id });
   }
 
   async function copyLink() {
@@ -128,32 +200,15 @@ function Bucket({ page }: { page: BucketPage }) {
   }
 
   const row = (item: BucketItem) => {
-    const shown = item.state !== "unavailable" && !!item.stack_path;
     const author = item.stack_path && viewer && item.stack_path.startsWith(`/${viewer.handle.toLowerCase()}/`) ? "You" : item.author;
-    const from = [item.stack_title && `from ${item.stack_title}`, item.stack_title && author];
     const status = item.state === "unavailable" ? "Stack no longer available" : item.state === "removed" ? "No longer in this Stack" : null;
-    const meta = [...from, status].filter(Boolean).join(" · ");
+    // Party: "from {Stack} · {who}" under the pick, only with sources on.
+    const meta = sources ? [item.stack_title && `from ${item.stack_title}`, item.stack_title && author, status].filter(Boolean).join(" · ") : "";
     const isDone = !!item.done_at;
-    const tagColor = item.stack_id ? stackColors[item.stack_id] : undefined;
-    const text = (
-      <span className={b.rowText}>
-        <span className={b.rowHead} data-done={isDone || undefined}>
-          {item.heading}
-        </span>
-        {meta && <span className={b.rowMeta}>{meta}</span>}
-        {/* Plain look (pack 13; Javonie, Dec 15): the pick's note, then its Stack as a tag; no creator. */}
-        {!isDone && item.note && <span className={b.plNote}>{item.note}</span>}
-        {status && <span className={b.plNote}>{status}</span>}
-        {!isDone && item.stack_title && (
-          <span className={b.plTag}>
-            {tagColor && <span className={b.plTagSquare} style={{ background: tagColor }} aria-hidden />}
-            {item.stack_title}
-          </span>
-        )}
-      </span>
-    );
+    const theme = item.stack_id ? stackThemes[item.stack_id] : undefined;
+    const tag = sources && !isDone && item.kind !== "note" && item.stack_title;
     return (
-      <li key={item.id} className={b.row}>
+      <li key={item.id} className={b.row} data-bucket-item={item.id}>
         {mine ? (
           <button type="button" className={b.tick} data-done={isDone || undefined} aria-pressed={isDone} aria-label={`Done: ${item.heading}`} onClick={() => setDone(item, !isDone)}>
             {isDone && <Check />}
@@ -163,23 +218,37 @@ function Bucket({ page }: { page: BucketPage }) {
             {isDone && <Check />}
           </span>
         )}
-        {shown ? (
-          <Link href={item.stack_path!} className={b.rowLink}>
-            {text}
-            {!mine && (
-              <span className={b.chevron} aria-hidden>
-                ›
+        <div className={b.rowLink}>
+          <span className={b.rowText}>
+            <button
+              type="button"
+              className={b.rowOpen}
+              aria-haspopup="dialog"
+              onClick={(e) => {
+                opener.current = e.currentTarget;
+                setSheetFor({ kind: "item", id: item.id });
+              }}
+            >
+              <span className={b.rowHead} data-done={isDone || undefined}>
+                {item.heading}
               </span>
-            )}
-          </Link>
-        ) : (
-          <span className={b.rowLink}>{text}</span>
-        )}
-        {mine && (
-          <button type="button" className={b.remove} aria-label={`Remove ${item.heading}`} onClick={() => remove(item)}>
-            ✕
-          </button>
-        )}
+              {!isDone && item.note && <span className={b.rowNote}>{item.note}</span>}
+              {meta && <span className={b.rowMeta}>{meta}</span>}
+            </button>
+            {/* Sources on (§ 1, picture 08): the Stack as a tag; tapping it opens the Stack. */}
+            {tag &&
+              (item.state !== "unavailable" && item.stack_path ? (
+                <Link href={item.stack_path} className={b.plTag} data-on="">
+                  <span className={b.plTagSquare} style={theme ? { background: theme.color } : undefined} aria-hidden />
+                  {status ? status : item.stack_title}
+                </Link>
+              ) : (
+                <span className={b.plTag} data-on="">
+                  {status ?? item.stack_title}
+                </span>
+              ))}
+          </span>
+        </div>
       </li>
     );
   };
@@ -245,7 +314,8 @@ function Bucket({ page }: { page: BucketPage }) {
             <h1 className={b.name}>{bucket.name}</h1>
             {/* Plain look (pack 13): who sees it and what's in it, under the title. */}
             <div className={b.plInfo}>
-              {mine ? `${vis.icon} ${bucket.visibility === "private" || bucket.unsorted ? "Only you" : vis.label} · ` : ""}
+              {/* Unsorted is the owner's only; every other bucket opens for anyone with its link (Javonie, Dec 15). */}
+              {mine ? (bucket.unsorted ? "🔒 Only you · " : "🔗 Anyone with the link · ") : ""}
               {total === 1 ? "1 item" : `${total} items`}
               {stackCount > 0 && ` from ${stackCount === 1 ? "1 Stack" : `${stackCount} Stacks`}`}
             </div>
@@ -298,7 +368,7 @@ function Bucket({ page }: { page: BucketPage }) {
             </ul>
           </section>
         )}
-        <p className={b.foot}>{mine ? (bucket.unsorted ? BUCKET_VISIBILITY.private.foot : vis.foot) : "Tap a pick to open its Stack. Save it or press and hold it there to add it to your own bucket list."}</p>
+        <p className={b.foot}>{mine ? (bucket.unsorted ? "Only you can see this bucket." : vis.foot) : "Tap a pick to see where it's from. Save it from its Stack to add it to your own bucket list."}</p>
         {bucket.visibility !== "private" && host && (
           <p className={b.footLink}>
             <span aria-hidden>🔗</span> {host}
@@ -306,6 +376,49 @@ function Bucket({ page }: { page: BucketPage }) {
           </p>
         )}
       </div>
+      {sheetFor?.kind === "item" && sheetItem && (
+        <BackOverlay name="bucketItem" onClosed={() => setSheetFor(null)} returnTo={opener}>
+          {(close) => (
+            <BucketItemSheet
+              item={sheetItem}
+              mine={mine}
+              theme={sheetItem.stack_id ? (stackThemes[sheetItem.stack_id] ?? null) : null}
+              close={close}
+              onDone={() => close(() => void setDone(sheetItem, !sheetItem.done_at))}
+              onSave={(h, n) => saveItem(sheetItem, h, n)}
+              onMove={() => close(() => void openMove(sheetItem))}
+              onDelete={() => close(() => remove([sheetItem.id]))}
+            />
+          )}
+        </BackOverlay>
+      )}
+      {sheetFor?.kind === "move" && sheetItem && moveTo && (
+        <BackOverlay name="bucketMove" onClosed={() => setSheetFor(null)} returnTo={opener}>
+          {(close) => (
+            <BucketSheet
+              title="Move to a bucket"
+              subtitle={sheetItem.heading}
+              buckets={moveTo}
+              lastId={null}
+              checked={[]}
+              done={false}
+              keepSwitch={false}
+              close={close}
+              onCreated={(bk) => setMoveTo((xs) => [bk, ...(xs ?? [])])}
+              onTap={async (bk) => {
+                const { error } = await createClient().rpc("move_bucket_items", { p_items: [sheetItem.id], p_bucket: bk.id });
+                if (error) return "Couldn't move it. Try again.";
+                const id = sheetItem.id;
+                close(() => {
+                  setItems((xs) => xs.filter((x) => x.id !== id));
+                  toast(`Moved to ${bk.name}`, undefined, { emoji: bk.emoji, color: bk.color });
+                });
+                return null;
+              }}
+            />
+          )}
+        </BackOverlay>
+      )}
       {editing && bucket.id && (
         <BackOverlay
           name="bucketEdit"
@@ -321,7 +434,7 @@ function Bucket({ page }: { page: BucketPage }) {
           {(close) => (
             <BucketEditor
               bucket={{ ...bucket, id: bucket.id! }}
-              items={items}
+              items={shown}
               handle={owner.handle}
               close={close}
               onSaved={(closed) => {
@@ -339,6 +452,8 @@ function Bucket({ page }: { page: BucketPage }) {
 
 const noop = () => () => {};
 const DONE_HIDDEN = "stack-bucket-done-hidden";
+/** How long a delete can be undone (bucket tools § 9). */
+const UNDO_MS = 5000;
 
 /** A Private bucket, a deleted one, or someone else's Unsorted. */
 function NotAvailable() {

@@ -25,7 +25,9 @@ export type BucketItemState = "ok" | "removed" | "unavailable";
 /** An item on a bucket's page. Someone else's item from a Stack they can't open comes with its heading only. */
 export type BucketItem = {
   id: string;
-  pick_id?: string;
+  pick_id?: string | null;
+  /** pick: saved from a Stack; note: typed in the bucket (bucket tools § 4; no Stack). */
+  kind?: "pick" | "note";
   done_at: string | null;
   position: number;
   state: BucketItemState;
@@ -40,7 +42,7 @@ export type BucketItem = {
 };
 
 export type BucketPage = {
-  bucket: { id: string | null; name: string; emoji: string; color: string | null; visibility: BucketVisibility; slug: string; unsorted: boolean; created_at?: string };
+  bucket: { id: string | null; name: string; emoji: string; color: string | null; visibility: BucketVisibility; slug: string; unsorted: boolean; created_at?: string; show_sources?: boolean };
   owner: { id: string; handle: string; name: string; photo?: string | null };
   mine: boolean;
   items: BucketItem[];
@@ -57,7 +59,8 @@ export const MAX_BUCKET_NAME = 40;
 export const BUCKET_VISIBILITY: Record<BucketVisibility, { icon: string; label: string; hint: string; foot: string }> = {
   public: { icon: "🌐", label: "Public", hint: "On your profile. Anyone can open it.", foot: "This is what visitors see. Unsorted stays private." },
   unlisted: { icon: "🔗", label: "Invite Only", hint: "Not on your profile. Anyone with the link can open it.", foot: "Only people with the link can see this." },
-  private: { icon: "🔒", label: "Private", hint: "Only you.", foot: "Only you can see this bucket." },
+  // Every bucket is private (Javonie, Dec 15): never on a profile, but anyone with its link can open it.
+  private: { icon: "🔒", label: "Private", hint: "Not on your profile. Anyone with the link can open it.", foot: "Not on your profile. Anyone with the link can open it." },
 };
 
 /** A bucket's address: /{handle}/buckets/{slug} (Unsorted: /{handle}/buckets/unsorted, the owner's only). */

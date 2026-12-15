@@ -1,0 +1,265 @@
+/* Save to a bucket (pack 24–28, plan PR 18c; bucket tools Move), in both looks. */
+.sheet {
+  width: 100%;
+  max-height: 92%;
+  overflow-y: auto;
+  background: var(--c-card);
+  color: var(--c-text);
+  border-radius: 30px 30px 0 0;
+  padding: 10px 20px calc(26px + var(--safe-bottom, 0px));
+}
+.grabber {
+  width: 40px;
+  height: 4.5px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--c-muted);
+  opacity: 0.4;
+}
+.title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.subtitle {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.list > li + li {
+  border-top: 1px solid var(--c-border);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:disabled {
+  cursor: default;
+}
+.row[data-busy] {
+  opacity: 0.6;
+}
+.tile,
+.newTile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  font-size: 21px;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.last {
+  margin-left: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.counts {
+  font-size: 12.5px;
+  color: var(--c-muted);
+}
+.check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c-border);
+  color: var(--c-on-stack);
+}
+.newTile {
+  border: 1.5px dashed var(--c-border);
+  color: var(--c-muted);
+  font-size: 18px;
+}
+.newLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+.newInput {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.newInput:focus {
+  border-color: var(--c-pink-fill);
+}
+.newAdd {
+  flex-shrink: 0;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.error {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--c-danger);
+}
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--c-soft);
+}
+.keepText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.keepTitle {
+  font-size: 14px;
+  font-weight: 700;
+}
+.keepHint {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--c-muted);
+}
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-border);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.switch[aria-checked="true"] {
+  background: var(--c-pink-fill);
+}
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  transition: transform 0.15s;
+}
+.switch[aria-checked="true"] .knob {
+  transform: translateX(18px);
+}
+.done {
+  display: block;
+  text-align: center;
+  width: 100%;
+  height: 52px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* The save target's pill, above the Stack page's bar (pack 28). */
+.pill {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(95px + var(--safe-bottom, 0px));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  min-height: 46px;
+  margin-inline: auto;
+  padding: 7px 7px 7px 7px;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.pillIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.pillText {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pillStop {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-on-solid) 16%, transparent);
+  color: var(--c-on-solid);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}

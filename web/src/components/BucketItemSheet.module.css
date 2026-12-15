@@ -1,0 +1,177 @@
+/* A bucket item's sheet (bucket tools § 2, picture 02), in both looks. Sizes from the picture (2x on a 420px phone):
+   heading 22/800, From card radius 22 with a 40px tile, Open pill 34 tall, round actions 52 with 12.5px labels. */
+.heading {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.heading[data-done] {
+  text-decoration: line-through;
+  color: var(--c-muted);
+}
+.note {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--c-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.from {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 13px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 22px;
+}
+.fromTile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--c-soft);
+  font-size: 20px;
+}
+.fromText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.fromLabel {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.fromTitle {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.from:is([data-state="removed"], [data-state="unavailable"]) .fromTitle {
+  font-weight: 600;
+  color: var(--c-muted);
+}
+.open {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 18px;
+}
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.circle {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+.action[data-kind="done"] .circle {
+  background: var(--tile, var(--c-soft));
+  color: var(--c-on-stack);
+}
+.action[data-kind="delete"] .circle {
+  color: var(--c-danger);
+}
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.headingInput,
+.noteInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font: inherit;
+  outline: none;
+}
+.headingInput {
+  font-size: 18px;
+  font-weight: 800;
+}
+.noteInput {
+  font-size: 15px;
+  line-height: 1.4;
+  resize: none;
+}
+.headingInput:focus,
+.noteInput:focus {
+  border-color: var(--c-pink-fill);
+}
+.editHint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--c-muted);
+}
+.editActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+.cancel,
+.save {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cancel {
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+.save {
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+}
+.save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

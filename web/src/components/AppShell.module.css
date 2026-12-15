@@ -114,6 +114,36 @@
   color: oklch(80% 0.12 55);
 }
 
+/* The toast's emoji circle: plain look only (pack 25); Party never passes one, and hides it anyway. */
+.toastIcon {
+  display: none;
+}
+:global(:root[data-look="plain"]) .toast[data-icon] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  min-height: 46px;
+  padding: 7px 18px 7px 7px;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  bottom: calc(95px + var(--safe-bottom));
+}
+:global(:root[data-look="plain"]) .toast[data-icon] .toastIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+
 /* Frosted float (Dec 2026): translucent cream pill over the page with a 16px blur; current tab ink on a faint tint;
    Create stays yellow. It floats over the content (not a row of its own), so each screen that shows it leaves
    --tabbar-space at the bottom of its scroll area. */

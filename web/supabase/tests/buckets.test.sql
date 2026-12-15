@@ -1,5 +1,6 @@
 -- Regression tests for 20261213000000_buckets.sql (party-mode-build-plan.md › Phase 4, BD-1 to BD-9; BD-10 is
--- buckets_concurrency.sh). Run only on a disposable test database that has it applied (never on live). Everything
+-- buckets_concurrency.sh), as changed by 20261222000000_buckets_private.sql (every bucket private, none listed for
+-- anyone else) and 20261223000000_bucket_tools.sql (a pick in several buckets; a bucket opens from its link). Run only on a disposable test database that has it applied (never on live). Everything
 -- runs in one transaction and is rolled back.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/buckets.test.sql
 
@@ -110,7 +111,7 @@ declare
   pink   text := 'oklch(85% 0.1 340)';
   trip uuid; gigs uuid; open_ uuid; other uuid;
   r text;
-  j jsonb;
+  j jsonb; n0 bigint;
 begin
   -- BD-1: new buckets are Private, with a slug from the name, unique per owner, never `unsorted`.
   trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Mexico City trip', '🌮', yellow));
@@ -167,16 +168,17 @@ begin
   assert pg_temp.try(b, format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks(s1 || ':p3'))) = 'P0002', 'BD-4 into A''s bucket';
   -- A's own Private Stack's pick is fine for A.
   assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', open_, pg_temp.picks(sa || ':a1'))) = '{"kept": 0, "added": 1, "moved": 0}', 'BD-4 own private';
-  -- Moving keeps done; again in the same bucket is kept.
+  -- A pick in a second bucket is a second copy (bucket tools, Dec 15), with its own done state; nothing moves. Again
+  -- in the same bucket is kept.
   assert pg_temp.try(a, format('select public.set_bucket_item_done((select id from public.bucket_items where pick_id = %L), true)', pg_temp.pid('p1'))) is null;
   j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', gigs, pg_temp.picks(s1 || ':p1', s1 || ':p3')));
-  assert j = '{"kept": 0, "added": 1, "moved": 1}', 'BD-4 move: ' || j;
+  assert j = '{"kept": 0, "added": 2, "moved": 0}', 'BD-4 second bucket: ' || j;
   assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', gigs, pg_temp.picks(s1 || ':p1'))) = '{"kept": 1, "added": 0, "moved": 0}', 'BD-4 kept';
-  assert pg_temp.items() = 'p2@mexico-city-trip#2 u1@mexico-city-trip#3 p1@mexico-city-trip-2#1✓ p3@mexico-city-trip-2#2 a1@open-one#1', 'BD-4 after move: ' || pg_temp.items();
-  assert (select count(*) from public.bucket_items where owner_id = a and pick_id = pg_temp.pid('p1')) = 1, 'BD-4 one row';
+  assert pg_temp.items() = 'p1@mexico-city-trip#1✓ p2@mexico-city-trip#2 u1@mexico-city-trip#3 p1@mexico-city-trip-2#1 p3@mexico-city-trip-2#2 a1@open-one#1', 'BD-4 after: ' || pg_temp.items();
+  assert (select count(*) from public.bucket_items where owner_id = a and pick_id = pg_temp.pid('p1')) = 2, 'BD-4 two copies';
 
   -- BD-5: done, remove, order.
-  r := (select id::text from public.bucket_items where owner_id = a and pick_id = pg_temp.pid('p1'));
+  r := (select id::text from public.bucket_items where owner_id = a and pick_id = pg_temp.pid('p1') and bucket_id = gigs);
   assert pg_temp.val(a, format('select public.set_bucket_item_done(%L, false)', r)) is null, 'BD-5 to do';
   assert pg_temp.val(a, format('select public.set_bucket_item_done(%L, true)', r)) is not null, 'BD-5 done';
   assert pg_temp.try(b, format('select public.set_bucket_item_done(%L, false)', r)) = 'P0002', 'BD-5 B ticks A''s';
@@ -186,23 +188,22 @@ begin
   assert pg_temp.try(a, format('select public.set_bucket_order(%L, (select array_agg(id order by position desc) from public.bucket_items where bucket_id = %L))', gigs, gigs)) is null, 'BD-5 order';
   assert (select string_agg(pg_temp.pname(pick_id), ' ' order by position) from public.bucket_items where bucket_id = gigs) = 'p3 p1', 'BD-5 new order';
 
-  -- BD-3: reading. B and signed-out see A's Public and Invite Only buckets, not Private; C (blocking A) sees none;
-  -- nobody but A reads A's items directly.
-  assert pg_temp.val(b, format('select string_agg(slug, '' '' order by slug) from public.buckets where owner_id = %L', a)) = 'mexico-city-trip-2 open-one', 'BD-3 B sees';
-  assert pg_temp.val(null, format('select string_agg(slug, '' '' order by slug) from public.buckets where owner_id = %L', a)) = 'mexico-city-trip-2 open-one', 'BD-3 anon sees';
+  -- BD-3: reading. Every bucket is private, so nobody but A lists A's buckets or reads A's items directly.
+  assert pg_temp.val(b, format('select count(*) from public.buckets where owner_id = %L', a)) = '0', 'BD-3 B sees';
+  assert pg_temp.val(null, format('select count(*) from public.buckets where owner_id = %L', a)) = '0', 'BD-3 anon sees';
   assert pg_temp.val(c, format('select count(*) from public.buckets where owner_id = %L', a)) = '0', 'BD-3 C sees';
   assert pg_temp.val(a, format('select count(*) from public.buckets where owner_id = %L', a)) = '5', 'BD-3 A sees';
   assert pg_temp.val(b, format('select count(*) from public.bucket_items where owner_id = %L', a)) = '0', 'BD-3 B reads items';
   assert pg_temp.try(null, 'select count(*) from public.bucket_items') = '42501', 'BD-3 anon reads items';
 
-  -- BD-8: the page. B sees A's Public bucket, with only the heading of A's Private Stack's pick; A sees it all; Private
-  -- and Unsorted pages are A's only; C sees nothing.
+  -- BD-8: the page. Any bucket opens from its link (Dec 15): B sees A's, with only the heading of A's Private Stack's
+  -- pick; A sees it all; Unsorted is A's only; C (blocked) sees nothing.
   j := pg_temp.val(b, 'select public.bucket_page(''bka'', ''open-one'')');
-  assert j->'items'->0 = ('{"id": "' || (j->'items'->0->>'id') || '", "state": "unavailable", "done_at": null, "heading": "My own secret", "position": 1}')::jsonb, 'BD-8 B''s view: ' || (j->'items'->0)::text;
+  assert j->'items'->0 = ('{"id": "' || (j->'items'->0->>'id') || '", "kind": "pick", "state": "unavailable", "done_at": null, "heading": "My own secret", "position": 1}')::jsonb, 'BD-8 B''s view: ' || (j->'items'->0)::text;
   assert (j->>'mine')::boolean = false and j->'bucket'->>'name' = 'Open one', 'BD-8 B header';
   j := pg_temp.val(a, 'select public.bucket_page(''bka'', ''open-one'')');
   assert j->'items'->0->>'stack_title' = 'Bucket test 5a1' and j->'items'->0->>'state' = 'ok' and (j->>'mine')::boolean, 'BD-8 A''s view: ' || (j->'items'->0)::text;
-  assert pg_temp.val(b, 'select public.bucket_page(''bka'', ''mexico-city-trip'')') is null, 'BD-8 private for B';
+  assert pg_temp.val(b, 'select public.bucket_page(''bka'', ''mexico-city-trip'')') is not null, 'BD-8 opens from its link for B';
   assert pg_temp.val(null, 'select public.bucket_page(''bka'', ''mexico-city-trip-2'')') is not null, 'BD-8 invite only for anon';
   assert pg_temp.val(c, 'select public.bucket_page(''bka'', ''mexico-city-trip-2'')') is null, 'BD-8 blocked';
   assert pg_temp.val(b, 'select public.bucket_page(''bka'', ''unsorted'')') is null, 'BD-8 unsorted for B';
@@ -226,10 +227,10 @@ begin
     foreach slug in array array['anon-public', 'anon-invite'] loop
       page := pg_temp.val(null, format('select public.bucket_page(%L, %L)', 'bka', slug));
       assert page is not null and jsonb_array_length(page->'items') = 2, 'BD-8b ' || slug || ' opens: ' || coalesce(page::text, 'null');
-      assert (select bool_and(array(select jsonb_object_keys(x) order by 1) = array['done_at', 'heading', 'id', 'position', 'state']
+      assert (select bool_and(array(select jsonb_object_keys(x) order by 1) = array['done_at', 'heading', 'id', 'kind', 'position', 'state']
                               and x->>'state' = 'unavailable' and (x->>'heading' like 'Hidden heading %' or x->>'heading' like 'Later private %'))
                 from jsonb_array_elements(page->'items') x), 'BD-8b ' || slug || ' items: ' || (page->'items')::text;
-      assert (select bool_and(array(select jsonb_object_keys(x) order by 1) = array['done_at', 'heading', 'id', 'position', 'state'])
+      assert (select bool_and(array(select jsonb_object_keys(x) order by 1) = array['done_at', 'heading', 'id', 'kind', 'position', 'state'])
                 from jsonb_array_elements(page->'items') x), 'BD-8b ' || slug || ' only those fields: ' || (page->'items')::text;
       assert (page->'items')::text !~ '(Secret note|secret\.example|Hidden gem|Bucket test|Renata|Alex|0000000005a2|0000000005b6|bucket-test|stack_path|stack_title|stack_id|author|pick_id|note|tags|link)',
              'BD-8b ' || slug || ' leaks: ' || (page->'items')::text;
@@ -261,18 +262,19 @@ begin
   j := pg_temp.val(a, 'select public.bucket_page(''bka'', ''open-one'')');
   assert (select string_agg(x->>'heading' || ':' || (x->>'state'), ' ' order by (x->>'position')::int) from jsonb_array_elements(j->'items') x) = 'My own secret:ok Stays:unavailable Goes:unavailable', 'BD-7 deleted';
 
-  -- BD-6: deleting buckets moves their items to Unsorted, in order, after any already there, keeping done.
-  assert pg_temp.val(a, format('select public.delete_bucket(%L)', gigs)) = '2', 'BD-6 moved';
-  assert pg_temp.val(a, format('select public.delete_bucket(%L)', trip)) = '2', 'BD-6 moved 2';
-  assert (select string_agg(pg_temp.pname(pick_id) || '#' || position || case when done_at is not null then '✓' else '' end, ' ' order by position)
-            from public.bucket_items where owner_id = a and bucket_id is null) = 'p3#1 p1#2✓ p2#3 u1#4', 'BD-6 unsorted';
+  -- BD-6: deleting buckets removes them and their items (Javonie, Dec 15); Unsorted keeps what it had.
+  n0 := (select count(*) from public.bucket_items where owner_id = a and bucket_id is null);
+  assert pg_temp.val(a, format('select public.delete_bucket(%L)', gigs)) = (select count(*) from public.bucket_items where bucket_id = gigs)::text, 'BD-6 removed';
+  assert pg_temp.val(a, format('select public.delete_bucket(%L)', trip)) = (select count(*) from public.bucket_items where bucket_id = trip)::text, 'BD-6 removed 2';
+  assert (select count(*) from public.bucket_items where owner_id = a and bucket_id in (gigs, trip)) = 0, 'BD-6 items gone';
+  assert (select count(*) from public.bucket_items where owner_id = a and bucket_id is null) = n0, 'BD-6 unsorted unchanged';
   assert pg_temp.try(b, format('select public.delete_bucket(%L)', open_)) = 'P0002', 'BD-6 B deletes A''s';
 
   -- BD-9: tiles. A: every bucket newest first, then Unsorted; B and signed out: Public ones; C: none.
   assert pg_temp.val(a, format('select string_agg(slug || '':'' || left_count || ''/'' || done_count, '' '') from public.bucket_tiles(%L)', a))
-         = 'open-one:3/0 bucket:0/0 unsorted-bucket:0/0 unsorted:3/1', 'BD-9 A: ' || pg_temp.val(a, format('select string_agg(slug || '':'' || left_count || ''/'' || done_count, '' '') from public.bucket_tiles(%L)', a));
-  assert pg_temp.val(b, format('select string_agg(slug, '' '') from public.bucket_tiles(%L)', a)) = 'open-one', 'BD-9 B';
-  assert pg_temp.val(null, format('select string_agg(slug, '' '') from public.bucket_tiles(%L)', a)) = 'open-one', 'BD-9 anon';
+         = 'open-one:3/0 bucket:0/0 unsorted-bucket:0/0', 'BD-9 A (Unsorted is empty, so no tile): ' || pg_temp.val(a, format('select string_agg(slug || '':'' || left_count || ''/'' || done_count, '' '') from public.bucket_tiles(%L)', a));
+  assert pg_temp.val(b, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'BD-9 B (nothing listed)';
+  assert pg_temp.val(null, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'BD-9 anon (nothing listed)';
   assert pg_temp.val(c, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'BD-9 C';
 end $test$;
 
