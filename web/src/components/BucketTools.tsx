@@ -94,14 +94,16 @@ export function SelectTop({ count, all, onCancel, onAll }: { count: number; all:
 
 /**
  * A new line at the top of To do (or under the one just added), with the keyboard up, and a note under it (Javonie,
- * Dec 15: a note shouldn't need Edit afterwards). Return, in either, adds it and opens the next line; Return on an empty
- * line, Done, or tapping away from both, closes it (an empty line is never saved; a typed one is).
+ * Dec 15: a note shouldn't need Edit afterwards). Return in the heading goes to the note; Return in the note adds it and
+ * opens the next line (Javonie, Dec 15). Return on an empty heading, Done, or tapping away from both, closes it (an
+ * empty line is never saved; a typed one is).
  */
 export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: string) => Promise<boolean>; onClose: () => void }) {
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const noteInput = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLLIElement>(null);
   const closing = useRef(false);
   useEffect(() => {
@@ -120,15 +122,18 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
     if (!ok) return;
     setText("");
     setNote("");
+    if (next) requestAnimationFrame(() => input.current?.focus());
     if (!next) {
       closing.current = true;
       onClose();
     }
   }
-  const keys = (e: React.KeyboardEvent) => {
+  const keys = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      void commit(true);
+      // From the heading, on to the note (or closed when it's empty); from the note, added with the next line opened.
+      if (e.currentTarget === input.current && text.trim()) noteInput.current?.focus();
+      else void commit(true);
     }
     if (e.key === "Escape") {
       e.stopPropagation();
@@ -163,11 +168,22 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
             onChange={(e) => setText(e.target.value)}
             onKeyDown={keys}
           />
-          <input className={s.addNote} value={note} maxLength={500} placeholder="Add a note" aria-label="Note" enterKeyHint="next" disabled={busy} onChange={(e) => setNote(e.target.value)} onKeyDown={keys} />
+          <input
+            ref={noteInput}
+            className={s.addNote}
+            value={note}
+            maxLength={500}
+            placeholder="Add a note"
+            aria-label="Note"
+            enterKeyHint="enter"
+            disabled={busy}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={keys}
+          />
         </div>
       </div>
       <div className={s.addFoot}>
-        <span className={s.addHint}>Return adds it and opens the next line</span>
+        <span className={s.addHint}>Return goes to the note, then adds it</span>
         {/* Javonie, Dec 15: a way to finish adding. A typed line is added first; an empty one isn't. */}
         <button type="button" className={s.addDone} disabled={busy} onClick={() => void commit(false)}>
           Done

@@ -1503,12 +1503,13 @@ if (process.env.LOOK === "plain") {
     await page.screenshot({ path: `${SHOTS}/extras/bucket-add.png` });
     for (const h of ["Lucha libre at Arena México", "Buy mezcal to bring home", "Churros at El Moro"]) {
       await line.fill(h);
-      // The first line's note goes in from the Add line (Javonie, Dec 15), and Return there adds it too.
-      if (h.startsWith("Lucha")) {
-        await noteField.fill("Friday night, buy tickets at the door");
-        await noteField.press("Enter");
-      } else await line.press("Enter");
+      // Return in the heading goes to the note; Return in the note adds it and opens the next line (Javonie, Dec 15).
+      await line.press("Enter");
+      if (!(await noteField.evaluate((el) => el === document.activeElement))) fail("Return in the heading didn't move to the note");
+      if (h.startsWith("Lucha")) await noteField.fill("Friday night, buy tickets at the door");
+      await noteField.press("Enter");
       await rowOf(h).waitFor();
+      await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "New item");
     }
     await line.press("Enter");
     await line.waitFor({ state: "detached" });
