@@ -293,7 +293,7 @@ export function CardBand({
     </>
   );
   return (
-    <div {...open} className={s.cardBand} style={{ background: color }} data-card-band>
+    <div {...open} className={s.cardBand} style={{ "--band": color } as React.CSSProperties} data-card-band>
       <span className={themed.pmWallShort} aria-hidden>
         {Array(24).fill(emoji).join("")}
       </span>
