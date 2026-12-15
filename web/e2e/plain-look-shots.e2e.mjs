@@ -744,6 +744,38 @@ if (process.env.LOOK === "plain") {
     await iphone.close();
   }
 }
+// The editor's toolbar (pack 08, plan PR 14) at 320, 375 and 390px: every tool, Undo and Done whole on one row, no
+// sideways scrolling, full labels (Section, Reorder) and Undo's label. Pictures: extras/toolbar-<width>.png.
+if (process.env.LOOK === "plain") {
+  for (const width of [320, 375, 390]) {
+    const c = await browser.newContext({ ...phone, viewport: { width, height: 760 } });
+    await c.addCookies([sessionCookie(me)]);
+    const pg = await c.newPage();
+    watch(pg, `toolbar ${width}`);
+    try {
+      await go(pg, "/new");
+      await pg.getByText("Empty line \u2014 tap to write").first().click();
+      await pg.keyboard.type("Licorería Limantour");
+      const bar = pg.getByRole("toolbar", { name: "Format" });
+      await bar.waitFor();
+      const got = await bar.evaluate((row) => {
+        const box = row.parentElement.getBoundingClientRect();
+        const parts = [...row.querySelectorAll("button"), row.parentElement.querySelector('[aria-label="Done editing"]')];
+        const out = parts.filter((b) => { const r = b.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.width < 12; }).map((b) => b.getAttribute("aria-label") || b.textContent.trim());
+        return { scrolls: row.scrollWidth > row.clientWidth + 1, out, page: document.documentElement.scrollWidth > innerWidth + 1, text: row.innerText.replace(/\s+/g, " ") };
+      });
+      if (got.scrolls) barProblems.push(`toolbar ${width}: the tools scroll sideways`);
+      if (got.out.length) barProblems.push(`toolbar ${width}: cut off: ${got.out.join(", ")}`);
+      if (got.page) barProblems.push(`toolbar ${width}: the page scrolls sideways`);
+      for (const word of ["Section", "Reorder", "Undo"]) if (!got.text.includes(word)) barProblems.push(`toolbar ${width}: no "${word}" label`);
+      await pg.screenshot({ path: `${SHOTS}/extras/toolbar-${width}.png`, clip: { x: 0, y: 0, width, height: 260 } });
+    } catch (e) {
+      barProblems.push(`toolbar ${width}: ${e.message.split("\n")[0]}`);
+    } finally {
+      await c.close();
+    }
+  }
+}
 // The plain profile's pills with each private tile open, at 320, 375 and 390px (Javonie, Dec 15): every pill whole
 // and inside the page's margins, the hint ("N to do", "Not published", "Only you") inside the page and clear of the
 // pills (it may move below them), and no sideways scrolling. Pictures in <SHOTS>/extras/tabs-<width>-<view>.png.
