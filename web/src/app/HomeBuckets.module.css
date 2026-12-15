@@ -8,12 +8,12 @@
   font-size: 24px;
   font-weight: 800;
   line-height: 1.15;
-  color: oklch(15% 0.05 300);
+  color: var(--p-text-15-05-300);
 }
 .counts {
   margin-top: 2px;
   font-size: 13.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .progress {
   display: flex;
@@ -25,8 +25,8 @@
   flex: 1;
   height: 10px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   overflow: hidden;
 }
 .fill {
@@ -38,7 +38,7 @@
 .ratio {
   font-size: 13px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   white-space: nowrap;
 }
 /* No buckets yet (owner, Dec 6): the small ＋ New bucket square (Home's 112 px tile), with how it works beside it. */
@@ -65,7 +65,7 @@
   margin: 0;
   font-size: 13.5px;
   line-height: 1.5;
-  color: oklch(35% 0.035 300);
+  color: var(--p-text-2-35-035-300);
 }
 /* The save button's bookmark in the hint (10i), in line with the words. */
 .inlineIcon {

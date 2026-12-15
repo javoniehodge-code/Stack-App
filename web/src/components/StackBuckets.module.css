@@ -1,7 +1,7 @@
 /* Adding picks on the Stack page (Phase 4, PR 3; handoff screens 10–14). Ink oklch(22% 0.04 300). */
 .sheet {
   width: 100%;
-  background: oklch(98% 0.02 95);
+  background: var(--c-page);
   border-radius: 24px 24px 0 0;
   padding: 14px 20px calc(24px + var(--safe-bottom));
   max-height: 92%;
@@ -13,21 +13,21 @@
   font-size: 21px;
   font-weight: 800;
   line-height: 1.2;
-  color: oklch(15% 0.05 300);
+  color: var(--p-text-15-05-300);
   overflow-wrap: anywhere;
 }
 .subtitle {
   margin-top: 4px;
   font-size: 13.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   overflow-wrap: anywhere;
 }
 .card {
   margin-top: 16px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 22px;
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 .row {
@@ -41,30 +41,30 @@
   background: none;
   font: inherit;
   text-align: left;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .row + .row {
-  border-top: 1px solid oklch(92% 0.02 95);
+  border-top: 1px solid var(--c-divider);
 }
 .row[data-danger] {
-  color: oklch(45% 0.2 25);
+  color: var(--p-danger-45-2-25);
 }
 .rowIcon {
   flex-shrink: 0;
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   display: grid;
   place-items: center;
   font-size: 19px;
 }
 .rowIcon[data-tone="pink"] {
-  background: oklch(90% 0.07 350);
+  background: var(--p-pink-tint-90-07-350);
 }
 .rowIcon[data-tone="yellow"] {
-  background: oklch(92% 0.17 100);
+  background: var(--p-pink-tint-92-17-100);
 }
 .menuIcon {
   flex-shrink: 0;
@@ -84,7 +84,7 @@
 }
 .rowHint {
   font-size: 13px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .cancel {
   display: block;
@@ -96,7 +96,7 @@
   font: inherit;
   font-size: 15px;
   font-weight: 800;
-  color: oklch(35% 0.035 300);
+  color: var(--p-text-2-35-035-300);
   text-align: center;
   cursor: pointer;
 }
@@ -106,7 +106,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 .pills {
   display: flex;
@@ -125,21 +125,21 @@
   font: inherit;
   font-size: 14px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
 }
 .pill {
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
 }
 .pill[aria-checked="true"] {
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-3);
 }
 .newPill {
-  border: 2px dashed oklch(55% 0.04 300);
+  border: 2px dashed var(--p-border-55-04-300);
   background: transparent;
 }
 .newInput {
@@ -148,12 +148,12 @@
   flex: 1 1 180px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   outline: none;
 }
 .primary {
@@ -165,13 +165,13 @@
   border-radius: 999px;
   /* Ink with an offset shadow (owner, Dec 9), in a lighter ink so it shows against the button: it reads as a button,
      and pressing it sinks it into its shadow so a tap is felt. While adding, it stays pressed in. */
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   box-shadow: 4px 4px 0 oklch(62% 0.03 300);
-  background: oklch(22% 0.04 300);
+  background: var(--c-solid);
   font: inherit;
   font-size: 16px;
   font-weight: 800;
-  color: oklch(99% 0.01 95);
+  color: var(--p-on-solid-99-01-95);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -187,8 +187,8 @@
   box-shadow: 0 0 0 oklch(62% 0.03 300);
 }
 .primary:disabled:not([data-busy]) {
-  background: oklch(72% 0.01 300);
-  border-color: oklch(72% 0.01 300);
+  background: var(--p-icon-72-01-300);
+  border-color: var(--p-border-72-01-300);
   box-shadow: none;
   cursor: default;
 }
@@ -213,12 +213,12 @@
   height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   font: inherit;
   font-size: 14px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .selectCount {
@@ -227,7 +227,7 @@
   text-align: center;
   font-size: 13.5px;
   font-weight: 700;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   /* Short states stay on one line; a longer one ("Couldn’t load your picks") wraps rather than run under the buttons. */
   line-height: 1.25;
   text-wrap: balance;
@@ -237,13 +237,13 @@
   height: 42px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
-  background: oklch(92% 0.17 100);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-3);
+  background: var(--p-pink-tint-92-17-100);
   font: inherit;
   font-size: 14px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -251,4 +251,11 @@
   opacity: 0.45;
   box-shadow: none;
   cursor: default;
+}
+
+/* Plain look only: no hard offset shadow (the plain look has none). */
+:global(:root[data-look="plain"]) .primary,
+:global(:root[data-look="plain"]) .primary[data-busy] {
+  box-shadow: none;
+  transform: none;
 }

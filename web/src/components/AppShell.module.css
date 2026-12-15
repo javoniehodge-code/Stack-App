@@ -118,7 +118,7 @@
   /* Prefixed first: the build keeps only the last of the pair, and Chrome reads only the standard one. */
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   backdrop-filter: blur(16px) saturate(1.2);
-  border: 1px solid oklch(86% 0.03 95);
+  border: 1px solid var(--p-border-86-03-95);
   box-shadow: 0 8px 24px oklch(22% 0.04 300 / 0.12);
   display: flex;
   align-items: center;
@@ -137,12 +137,12 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  color: oklch(46% 0.03 300);
+  color: var(--p-muted-46-03-300);
 }
 
 .tab[data-on] {
-  background: oklch(22% 0.04 300 / 0.08);
-  color: oklch(22% 0.04 300);
+  background: var(--p-soft-22-04-300-a08);
+  color: var(--p-text-22-04-300);
 }
 
 .tabLabel {
@@ -164,9 +164,9 @@
   padding: 0 5px;
   box-sizing: border-box;
   border-radius: 999px;
-  background: oklch(55% 0.22 350);
-  color: oklch(99% 0 0);
-  border: 2px solid oklch(98% 0.02 95);
+  background: var(--c-pink-fill);
+  color: var(--p-on-pink-99-0-0);
+  border: var(--border-w) solid var(--p-divider-98-02-95);
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
@@ -180,8 +180,14 @@
   width: 40px;
   height: 30px;
   border-radius: 12px;
-  background: oklch(92% 0.17 100);
+  background: var(--p-pink-tint-92-17-100);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Plain look only: the bar takes the look's frosted bar colour and its soft shadow. */
+:global(:root[data-look="plain"]) .tabBar {
+  background: var(--c-bar);
+  box-shadow: var(--c-bar-shadow);
 }
