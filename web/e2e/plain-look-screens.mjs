@@ -10,6 +10,6 @@ export const SCREENS = [
   "stack-own-more-sheet", "bucket-choose-sheet", "21-remixed-stack", "11-inbox", "03-profile", "03b-profile-scrolled",
   "profile-menu", "12-edit-profile", "profile-tab-buckets", "profile-tab-drafts", "profile-tab-saved",
   "profile-tab-reposts", "13-bucket-open", "22-profile-other-user", "follow-list", "09-editor-new",
-  "08-editor-pick-open", "editor-date-panel", "10-finalize", "settings", "settings-account", "settings-blocked",
+  "08-editor-pick-open", "editor-date-panel", "editor-tags-panel", "editor-tag-chips", "10-finalize", "settings", "settings-account", "settings-blocked",
   "settings-stacks",
 ];

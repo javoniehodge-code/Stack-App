@@ -1288,12 +1288,12 @@ button.visit {
 button.tagChip {
   cursor: pointer;
 }
-.tagChip[data-group="highlight"] { background: oklch(93% 0.07 85); }
-.tagChip[data-group="price"] { background: oklch(93% 0.06 150); }
-.tagChip[data-group="good"] { background: oklch(93% 0.05 260); }
-.tagChip[data-group="know"] { background: oklch(93% 0.06 40); }
-.tagChip[data-group="when"] { background: oklch(93% 0.06 330); }
-.tagChip[data-group="try"] { background: oklch(93% 0.06 185); }
+.tagChip[data-group="highlight"] { background: oklch(93% 0.07 85); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="price"] { background: oklch(93% 0.06 150); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="good"] { background: oklch(93% 0.05 260); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="know"] { background: oklch(93% 0.06 40); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="when"] { background: oklch(93% 0.06 330); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="try"] { background: oklch(93% 0.06 185); color: var(--p-on-stack-32-02-80); }
 .tagChip[data-on] {
   border-color: var(--text);
 }

@@ -12,6 +12,11 @@
 // Colours with no role (tag and Stack colours, status dots, warning and danger tints, colours inside data: URLs) are
 // left as written and listed, for the PR.
 //
+// Text on a kept light fill: a pastel background left as written stays light in plain black too, so the text on it must
+// stay dark. In a rule that keeps a light fill, a text colour that would be a text role becomes "on-stack" (dark ink in
+// every look) instead. A rule that keeps a light fill but sets no text colour of its own is listed as "check": its text
+// comes from another rule and needs a colour added by hand (the same as the inherited one, so party doesn't change).
+//
 //   node web/scripts/plain-look-colours.mjs <file.module.css>…   (rewrites the files and globals.css; prints the report)
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -33,6 +38,7 @@ const ROLE_PARTY = {
   "pink-fill": "oklch(55% 0.22 350)",
   "on-solid": "oklch(99.5% 0.01 95)",
   "on-pink": "oklch(99.5% 0.01 95)",
+  "on-stack": "oklch(22% 0.04 300)",
   "pink-tint": "oklch(55% 0.22 350 / 0.14)",
   link: "oklch(42% 0.17 255)",
   danger: "oklch(56% 0.18 27)",
@@ -112,6 +118,7 @@ const slug = (v) => {
 };
 const COLOUR = /(oklch\([^)]*\)|rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b)/g;
 
+const TEXT_ROLES = new Set(["text", "text-2", "muted", "icon", "on-solid"]);
 const shades = new Map(); // name -> { party, role }
 const shadows = new Set();
 const pinkShadows = new Set();
@@ -127,6 +134,13 @@ for (const file of process.argv.slice(2)) {
     while (b < lines.length - 1 && !lines[b].includes("}")) b++;
     return lines.slice(a, b + 1).join("\n");
   };
+  // Whether a line's rule keeps a light fill as written (a tag, status or warning tint): text on it stays dark.
+  const keptLightBg = (i) =>
+    [...blockOf(i).matchAll(/background(?:-color)?\s*:\s*(oklch\([^)]*\))/g)].some((m) => {
+      const p = parse(m[1]);
+      return p && p.L >= 85 && !roleOf(m[1], "background");
+    });
+  const ownText = (i) => /(^|[\s{;])color\s*:/.test(blockOf(i));
   const pinkBg = (i) => /background(-color)?\s*:\s*(oklch\((55|48|62|66)% 0\.2\d? 350\)|var\(--(pm-pink|accent)\))/.test(blockOf(i));
   const out = lines.map((line, i) => {
     const t = line.trim();
@@ -165,7 +179,8 @@ for (const file of process.argv.slice(2)) {
       }
       v = v.replace(/\b2px solid\b/g, "var(--border-w) solid");
       v = v.replace(COLOUR, (c) => {
-        const role = c.startsWith("#") ? null : roleOf(c, prop, pinkBg(i));
+        let role = c.startsWith("#") ? null : roleOf(c, prop, pinkBg(i));
+        if (TEXT_ROLES.has(role) && keptLightBg(i)) role = "on-stack";
         if (!role) {
           report.push(`${path.basename(file)}:${i + 1} ${prop}: ${c} (${selector}) has no role, left as written`);
           return c;
@@ -176,6 +191,8 @@ for (const file of process.argv.slice(2)) {
         return `var(${name})`;
       });
       if (v !== value) next = next.replace(value, v);
+      if (/^background(-color)?$/.test(prop) && keptLightBg(i) && !ownText(i))
+        report.push(`${path.basename(file)}:${i + 1} CHECK ${t.includes("{") ? t.split("{")[0].trim() : selector}: keeps a light fill but sets no text colour; add one (on-stack, same as the inherited colour)`);
     }
     return next;
   });

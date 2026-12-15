@@ -242,6 +242,7 @@
   --p-on-pink-99-0-0: oklch(99% 0 0); /* plain: --c-on-pink */
   --p-on-solid-100-0-0: oklch(100% 0 0); /* plain: --c-on-solid */
   --p-on-solid-98-02-95: oklch(98% 0.02 95); /* plain: --c-on-solid */
+  --p-on-stack-32-02-80: oklch(32% 0.02 80); /* plain: --c-on-stack */
   --p-pink-48-2-350: oklch(48% 0.2 350); /* plain: --c-pink */
   --p-pink-62-24-350: oklch(62% 0.24 350); /* plain: --c-pink */
   --p-pink-66-24-350: oklch(66% 0.24 350); /* plain: --c-pink */
@@ -323,6 +324,7 @@
   --p-on-pink-99-0-0: var(--c-on-pink);
   --p-on-solid-100-0-0: var(--c-on-solid);
   --p-on-solid-98-02-95: var(--c-on-solid);
+  --p-on-stack-32-02-80: var(--c-on-stack);
   --p-pink-48-2-350: var(--c-pink);
   --p-pink-62-24-350: var(--c-pink);
   --p-pink-66-24-350: var(--c-pink);

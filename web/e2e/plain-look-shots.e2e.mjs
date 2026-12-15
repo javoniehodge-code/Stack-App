@@ -357,6 +357,21 @@ await capture(page, "editor-date-panel", async () => {
   await tap(page, "button", "Date");
   await page.waitForTimeout(300);
 });
+// Tags: one from each of three groups (the most a pick takes), so the panel and the chips show their pastel fills.
+await capture(page, "editor-tags-panel", async () => {
+  await close();
+  await tap(page, "button", "Tags", { exact: true });
+  const option = (name) => page.getByRole("menuitemcheckbox", { name, exact: true }).first().click();
+  await option("Must do");
+  await option("$$");
+  await tap(page, "button", "Tag screen 2 of 4");
+  await option("Start here");
+  await page.waitForTimeout(300);
+});
+await capture(page, "editor-tag-chips", async () => {
+  await page.getByRole("menu").getByText("Done", { exact: true }).click();
+  await page.getByRole("menu").waitFor({ state: "hidden" });
+});
 await capture(page, "10-finalize", async () => {
   await close();
   if (await page.getByRole("button", { name: "Done editing" }).isVisible()) await tap(page, "button", "Done editing");
