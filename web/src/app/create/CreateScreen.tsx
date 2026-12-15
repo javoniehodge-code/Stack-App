@@ -1729,9 +1729,18 @@ export default function CreateScreen({
         revealCaret();
       }
     };
+    // For a second after the caret moves or the view changes, the editor's place is checked on every frame, not only
+    // on visualViewport's events: Safari slides the view while the keyboard comes up and tells about it late, which
+    // left the top row and toolbar off screen for a moment before they jumped back (Javonie, Dec 15).
+    let followUntil = 0;
+    const frame = () => {
+      update();
+      if (!raf && performance.now() < followUntil) raf = requestAnimationFrame(frame);
+    };
     const schedule = (alsoReveal = false) => {
       if (alsoReveal) reveal = true;
-      if (!raf) raf = requestAnimationFrame(update);
+      followUntil = Math.max(followUntil, performance.now() + 1000);
+      if (!raf) raf = requestAnimationFrame(frame);
     };
     const onViewport = () => schedule(true);
     // Once more a moment after the caret moves: if Safari slid the view anyway (it can, without an event), the editor
@@ -2693,7 +2702,11 @@ export default function CreateScreen({
         >
           {FORMATS[0][2]}
           {/* Short labels so Date fits (owner, Dec 13: "people will get it"). */}
-          <span className={s.toolLabel}>Sec</span>
+          <span className={s.toolLabel}>
+            <span className={s.plHide}>Sec</span>
+            {/* Plain look (pack 08): the full word. */}
+            <span className={s.plShow}>Section</span>
+          </span>
         </button>
         {/* One button for the list type (Dec 10 handoff § 3): it shows the open pick's, and opens a menu of both. */}
         <button
@@ -2718,7 +2731,10 @@ export default function CreateScreen({
             <path d="M8 4v16M4 8l4-4 4 4" />
             <path d="M16 20V4M12 16l4 4 4-4" />
           </svg>
-          <span className={s.toolLabel}>Order</span>
+          <span className={s.toolLabel}>
+            <span className={s.plHide}>Order</span>
+            <span className={s.plShow}>Reorder</span>
+          </span>
         </button>
         <span className={s.toolDivider} />
         <button
@@ -2754,9 +2770,14 @@ export default function CreateScreen({
             onMouseDown={keep}
             onClick={() => (tagFor === selLine.id ? setTagFor(null) : (setListMenu(false), setHistMenu(false), openTags(selLine.id)))}
           >
-            <span className={s.toolEmoji} aria-hidden>
+            <span className={`${s.toolEmoji} ${s.plHide}`} aria-hidden>
               🏷️
             </span>
+            {/* Plain look (pack 08): a line tag, like the other tools. */}
+            <svg className={s.plShow} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
+              <circle cx="7.5" cy="7.5" r="1.5" />
+            </svg>
             <span className={s.toolLabel}>
               {selLine.tags.length ? `Tags · ${selLine.tags.length}` : "Tags"}
               <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -2781,6 +2802,8 @@ export default function CreateScreen({
             <path d="M9 14L4 9l5-5" />
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </svg>
+          {/* Plain look (pack 08): "Undo" under the arrow. */}
+          <span className={`${s.toolLabel} ${s.plShow}`}>Undo</span>
         </button>
         {/* Redo is under Undo's ⌄ (owner, Dec 13), to make room for Date. */}
         <button
@@ -3016,7 +3039,8 @@ export default function CreateScreen({
           </div>
           <span className={s.stepLabel}>
             {stepNum}/2 · {stepName}
-            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
+            {/* Plain look (pack 08/09; Javonie, Dec 15): no item count after Build. */}
+            {step === "build" && n > 0 ? <span className={s.plHide}>{` · ${countLabel}`}</span> : ""}
           </span>
         </div>
       )}
@@ -3556,6 +3580,10 @@ export default function CreateScreen({
                 }}
               >
                 Finalize
+                {/* Plain look (pack 09): "Finalize →". */}
+                <svg className={s.plShow} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
               </button>
             </footer>
           )}
