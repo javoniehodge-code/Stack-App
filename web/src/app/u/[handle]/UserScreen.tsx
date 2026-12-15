@@ -16,20 +16,24 @@ import { profilePath } from "@/lib/links";
 import { openInReader, useLastReadInView } from "@/lib/reader";
 import { ProfileBar, ProfileHero } from "@/app/profile/ProfileHead";
 import { ConnectTab, ProfileTabs } from "@/app/profile/ProfileTabs";
+import { PlainConnect, PlainTabs } from "@/app/profile/PlainProfile";
+import m from "@/app/profile/ProfileMenu.module.css";
+import { ShareIcon } from "@/components/icons";
 import p from "@/app/profile/Profile.module.css";
 import { BucketGrid } from "@/components/BucketTiles";
 import type { BucketTile } from "@/lib/buckets";
 import BlockSheet from "./BlockSheet";
 import VisitorMenu from "./VisitorMenu";
 
-type Tab = "stacks" | "buckets" | "connect";
+type Tab = "stacks" | "buckets" | "reposts" | "connect";
 
 /**
  * Someone else's profile, signed in or out (P9; the owner's visitor view, Dec 3): Back and ⋯ (Share profile, Block)
  * in the bar; the name with a Follow pill beside it, the handle, the counts (only if they show them) and the bio; then
  * Stacks (their Public Stacks, pinned first) and Connect (their links) as equal tabs, with Buckets between them when
  * they have Public buckets (Phase 4, Q-1; never Invite Only or Private ones, and no New bucket). Nothing of the
- * owner's: no ▾ menus, hold sheet, Select, search, Reposts or Drafts.
+ * owner's: no ▾ menus, hold sheet, Select, search or Drafts. The plain look adds a Reposts pill (pack 22; Javonie, Dec 15):
+ * their reposts of published Stacks, which are public; party has no Reposts tab.
  */
 export default function UserScreen({
   profile,
@@ -37,6 +41,7 @@ export default function UserScreen({
   counts,
   following,
   buckets = [],
+  reposts = [],
 }: {
   profile: Profile;
   stacks: Stack[];
@@ -44,6 +49,8 @@ export default function UserScreen({
   following: boolean;
   /** Their Public buckets, as tiles. */
   buckets?: BucketTile[];
+  /** Their reposts (plain look only). */
+  reposts?: Stack[];
 }) {
   const back = useBack();
   const router = useRouter();
@@ -52,6 +59,9 @@ export default function UserScreen({
   useLastReadInView();
   // The ⋯ button: where focus goes back to when Share profile or Block closes.
   const more = useRef<HTMLButtonElement>(null);
+  // Plain look (pack 22): Share as its own round button beside ⋯; focus returns to it.
+  const shareButton = useRef<HTMLButtonElement>(null);
+  const [shareFrom, setShareFrom] = useState<"menu" | "button">("menu");
   const [tab, setTab] = useState<Tab>("stacks");
   const tabs: { key: Tab; label: string }[] = [
     { key: "stacks", label: "Stacks" },
@@ -67,17 +77,35 @@ export default function UserScreen({
   const followers = counts.followers - (following ? 1 : 0) + (isFollowing ? 1 : 0);
 
   return (
-    <main className={`${shell.screen} ${p.page}`}>
+    <main className={`${shell.screen} ${p.page} ${p.visitorPage}`}>
       <ProfileBar
         right={
-          <VisitorMenu
+          <>
+            <button
+              ref={shareButton}
+              type="button"
+              className={m.plShare}
+              aria-label="Share profile"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setShareFrom("button");
+                setSharing(true);
+              }}
+            >
+              <ShareIcon size={18} color="currentColor" />
+            </button>
+            <VisitorMenu
             buttonRef={more}
-            onShare={() => setSharing(true)}
+            onShare={() => {
+              setShareFrom("menu");
+              setSharing(true);
+            }}
             onBlock={() => requireAuth(() => setBlocking(true), "Sign in to block accounts.", `block:${profile.id}`)}
-          />
+            />
+          </>
         }
       >
-        <button onClick={back} className={t.pmEdit}>
+        <button onClick={back} className={`${t.pmEdit} ${p.plBack}`} aria-label="Back">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M14.5 5.5L8 12l6.5 6.5" />
           </svg>
@@ -92,11 +120,50 @@ export default function UserScreen({
           following={counts.following}
           nameAction={<FollowButton className={p.visitorFollow} following={isFollowing} onClick={() => a.toggleFollow(profile, isFollowing)} />}
         />
-        <ProfileTabs tabs={tabs} selected={tab} onSelect={setTab} fill />
+        {/* Plain look (pack 22): a pink Follow (soft "Following" once followed) and Connect ▾ under the counts, then the
+            pills; Connect is a sheet there, not a tab. Party keeps the Follow pill by the name and the three tabs. */}
+        <div className={p.plOnly}>
+          <div className={p.plActions}>
+            <button type="button" className={p.plFollow} data-following={isFollowing || undefined} aria-pressed={isFollowing} onClick={() => a.toggleFollow(profile, isFollowing)}>
+              {isFollowing ? "Following" : "Follow"}
+            </button>
+            <PlainConnect profile={profile} />
+          </div>
+          <PlainTabs
+            tabs={[...tabs.filter((x) => x.key !== "connect"), { key: "reposts" as const, label: "Reposts" }]}
+            selected={tab === "connect" ? "stacks" : tab}
+            onSelect={setTab}
+          />
+        </div>
+        <div className={p.partyOnly}>
+          <ProfileTabs tabs={tabs} selected={tab === "reposts" ? "stacks" : tab} onSelect={setTab} fill />
+        </div>
         {tab === "connect" ? (
           <ConnectTab profile={profile} />
         ) : tab === "buckets" && buckets.length ? (
           <BucketGrid tiles={buckets} handle={profile.handle} />
+        ) : tab === "reposts" ? (
+          reposts.length > 0 ? (
+            <div className={cards.userGrid}>
+              {reposts.map((st) => (
+                <GridCard
+                  key={st.id}
+                  stack={st}
+                  repost
+                  onOpen={() =>
+                    openInReader(router, st, {
+                      ids: reposts.map((x) => x.id),
+                      next: `Next in @${profile.handle}'s Reposts`,
+                      end: `That's all of @${profile.handle}'s Reposts`,
+                      profile: profilePath(profile.handle),
+                    })
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <div className={cards.empty}>No reposts yet.</div>
+          )
         ) : stacks.length > 0 ? (
           <div className={cards.userGrid}>
             {stacks.map((st) => (
@@ -121,7 +188,7 @@ export default function UserScreen({
         )}
       </div>
       {sharing && (
-        <BackOverlay name="visitorShare" onClosed={() => setSharing(false)} returnTo={more}>
+        <BackOverlay name="visitorShare" onClosed={() => setSharing(false)} returnTo={shareFrom === "button" ? shareButton : more}>
           {(close) => <ProfileShareSheet profile={profile} stackCount={stacks.length} onClose={() => close()} />}
         </BackOverlay>
       )}

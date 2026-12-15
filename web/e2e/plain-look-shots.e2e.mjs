@@ -684,6 +684,47 @@ if (process.env.LOOK === "plain") {
     write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
   }
 }
+// Someone else's profile (pack 22): the centred head, a round back button, Share beside ⋯, "Following" as a soft
+// button (you follow Renata) that turns into a pink Follow when tapped (and back), Connect ▾ opening their links in a
+// sheet, and no Connect tab. Picture: extras/visitor-follow.png.
+if (process.env.LOOK === "plain") {
+  try {
+    await go(page, `/${renHandle}`);
+    const follow = page.getByRole("button", { name: /^(Follow|Following)$/ }).filter({ visible: true });
+    const look = () => follow.first().evaluate((b) => ({ text: b.textContent.trim(), bg: getComputedStyle(b).backgroundColor, h: Math.round(b.getBoundingClientRect().height) }));
+    const pinkFill = await page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--c-pink-fill)"; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; });
+    if ((await follow.count()) !== 1) barProblems.push(`visitor: ${await follow.count()} Follow buttons showing, want 1`);
+    const before = await look();
+    if (before.text !== "Following" || before.bg === pinkFill || before.h !== 42) barProblems.push(`visitor: followed button ${JSON.stringify(before)}`);
+    await follow.first().click();
+    await page.waitForTimeout(600);
+    const after = await look();
+    if (after.text !== "Follow" || after.bg !== pinkFill) barProblems.push(`visitor: Follow isn't pink after unfollowing ${JSON.stringify(after)}`);
+    await page.screenshot({ path: `${SHOTS}/extras/visitor-follow.png` });
+    await follow.first().click();
+    await page.waitForTimeout(600);
+    if ((await look()).text !== "Following") barProblems.push("visitor: following again didn't stick");
+    if (await page.getByRole("tab", { name: "Connect" }).filter({ visible: true }).count()) barProblems.push("visitor: a Connect tab still shows");
+    const backW = await page.getByRole("button", { name: "Back" }).first().evaluate((b) => Math.round(b.getBoundingClientRect().width));
+    if (backW !== 38) barProblems.push(`visitor: back button is ${backW}px wide, want a 38px circle`);
+    if (!(await page.getByRole("button", { name: "Share profile" }).first().isVisible())) barProblems.push("visitor: no Share button beside ⋯");
+    await page.getByRole("button", { name: /^Connect/ }).filter({ visible: true }).first().click();
+    await page.getByRole("dialog", { name: "Connect" }).waitFor();
+    await page.keyboard.press("Escape");
+    // The Reposts pill (Javonie, Dec 15): Renata has none; Marcus reposted Bars, shown with its maker's @handle.
+    const repostsPill = page.getByRole("tab", { name: "Reposts" }).filter({ visible: true });
+    await repostsPill.click();
+    await page.getByText("No reposts yet.").waitFor();
+    await go(page, `/${handle(marcus)}`);
+    await page.getByRole("tab", { name: "Reposts" }).filter({ visible: true }).click();
+    const tile = page.getByText(`@${renHandle}`).filter({ visible: true });
+    await tile.first().waitFor();
+    if ((await tile.count()) !== 1) barProblems.push(`visitor: ${await tile.count()} repost tiles, want 1`);
+    await page.screenshot({ path: `${SHOTS}/extras/visitor-reposts.png` });
+  } catch (e) {
+    barProblems.push(`visitor: ${e.message.split("\n")[0]}`);
+  }
+}
 // Edit profile (pack 12): every field is an underlined row (no box, no fill), the row you're typing in gets a pink
 // underline, Save is a pink pill, the photo has a pink ring, and the bio row grows with its text. Picture:
 // extras/edit-profile-bio.png.
@@ -951,6 +992,65 @@ if (process.env.LOOK === "plain") {
   });
   await tc.close();
   write(`delete from public.comments where stack_id = '${BARS}' and body like 'Extra note number %'`);
+}
+// Someone else's profile on a phone (Javonie, Dec 15), iPhone 15 with touch taps: Following -> Follow -> Following,
+// Connect and Share open their sheets, and Marcus's Reposts open in the reader with the Reposts sequence. Marcus also
+// gets reposts that must NOT show: a private Stack, one that went back to a draft (unavailable), and one by someone
+// the viewer blocked. Picture: extras/phone-visitor-reposts.png.
+if (process.env.LOOK === "plain") {
+  const hidden = [
+    write(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at)
+      values ('${dee}', 'Hidden private', ${q(JSON.stringify([{ label: null, lines: [pick("Hidden pick", "")] }]))}, 'published', 'private', 1, now()) returning id`).split("\n")[0],
+    write(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at)
+      values ('${dee}', 'Hidden draft', ${q(JSON.stringify([{ label: null, lines: [pick("Hidden pick", "")] }]))}, 'published', 'public', 1, now()) returning id`).split("\n")[0],
+    write(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at)
+      values ('${renata}', 'Hidden blocked', ${q(JSON.stringify([{ label: null, lines: [pick("Hidden pick", "")] }]))}, 'published', 'public', 1, now()) returning id`).split("\n")[0],
+  ];
+  for (const id of hidden) write(`insert into public.reposts (user_id, stack_id) values ('${marcus}', '${id}')`);
+  write(`update public.stacks set status = 'draft' where id = '${hidden[1]}'`);
+  write(`update public.stacks set author_id = '${dee}' where id = '${hidden[2]}'`);
+  write(`insert into public.blocks (blocker_id, blocked_id) values ('${me}', '${dee}')`);
+  // Dee's Stacks the viewer can't see because of the block: make the private/draft ones someone else's.
+  write(`update public.stacks set author_id = '${renata}' where id in ('${hidden[0]}', '${hidden[1]}')`);
+  const vc = await browser.newContext({ ...devices["iPhone 15"], reducedMotion: "no-preference" });
+  await vc.addCookies([sessionCookie(me)]);
+  const vp = await vc.newPage();
+  watch(vp, "phone visitor");
+  const fail = (m) => barProblems.push(`phone visitor: ${m}`);
+  try {
+    await go(vp, `/${renHandle}`);
+    const follow = vp.getByRole("button", { name: /^(Follow|Following)$/ }).filter({ visible: true }).first();
+    const text = async () => (await follow.textContent()).trim();
+    if ((await text()) !== "Following") fail(`starts as "${await text()}", want Following`);
+    await follow.tap();
+    await vp.waitForTimeout(600);
+    if ((await text()) !== "Follow") fail("tapping Following didn't unfollow");
+    await follow.tap();
+    await vp.waitForTimeout(600);
+    if ((await text()) !== "Following") fail("tapping Follow didn't follow again");
+    await vp.getByRole("button", { name: /^Connect/ }).filter({ visible: true }).first().tap();
+    await vp.getByRole("dialog", { name: "Connect" }).waitFor();
+    await vp.keyboard.press("Escape");
+    await vp.getByRole("dialog", { name: "Connect" }).waitFor({ state: "detached" });
+    await vp.getByRole("button", { name: "Share profile" }).filter({ visible: true }).first().tap();
+    await vp.getByRole("dialog", { name: "Share profile" }).waitFor();
+    await vp.keyboard.press("Escape");
+    await vp.getByRole("dialog", { name: "Share profile" }).waitFor({ state: "detached" });
+
+    await go(vp, `/${handle(marcus)}`);
+    await vp.getByRole("tab", { name: "Reposts" }).filter({ visible: true }).tap();
+    await vp.getByText("Mexico City Bars", { exact: true }).filter({ visible: true }).first().waitFor();
+    for (const t of ["Hidden private", "Hidden draft", "Hidden blocked"]) if (await vp.getByText(t).count()) fail(`"${t}" shows in Reposts`);
+    await vp.screenshot({ path: `${SHOTS}/extras/phone-visitor-reposts.png` });
+    await vp.getByText("Mexico City Bars", { exact: true }).filter({ visible: true }).first().tap();
+    await vp.waitForURL((u) => u.pathname === BARS_URL, { timeout: 10000 });
+    await vp.getByText("That's all of @" + handle(marcus) + "'s Reposts").waitFor({ state: "attached", timeout: 10000 });
+  } catch (e) {
+    fail(e.message.split("\n")[0]);
+  }
+  await vc.close();
+  write(`delete from public.blocks where blocker_id = '${me}' and blocked_id = '${dee}'`);
+  write(`delete from public.stacks where id in ('${hidden.join("','")}')`);
 }
 // Phone check (Javonie, Dec 15), on an iPhone 15 profile with touch taps and motion on: the bucket row swipes
 // sideways on its own, the sun/moon switch flips the look, ticking an item marks it done (and back), and Hide/Show

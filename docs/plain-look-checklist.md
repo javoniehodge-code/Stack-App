@@ -134,3 +134,6 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   round pink send arrow; no Hide/Done: pull down or tap outside closes (lib/usePullToClose, both looks). Repost sheet
   with "by …" on the title line and open cards. Short Stacks keep the bar at the bottom. New shot: feed-comments;
   the seed adds a reply and comment likes. Party: 46 of 46 identical.
+- PR 18b (Dec 15, plan PR 18b, pack 22): someone else's profile with your profile's centred head, a round back
+  button, Share beside ⋯, a pink Follow (soft "Following" once followed) beside Connect ▾ (a sheet; no Connect tab),
+  and the pills. "Followed by …" left out (no data yet). Party: 46 of 46 identical.
