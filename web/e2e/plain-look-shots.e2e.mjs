@@ -353,6 +353,61 @@ await capture(page, "bucket-choose-sheet", async () => {
   await page.getByRole("dialog").waitFor();
 });
 await capture(page, "21-remixed-stack", () => go(page, `/${meHandle}/${slug(REMIX)}`));
+// The remix mark on a published remix (10i): its card opens under the band (party) or the creator row (plain), names
+// the original, closes with Escape and with a tap elsewhere, and Open goes to the original. Pictures of the open card
+// go to <SHOTS>/remix/ (not compared); any step that fails fails the run.
+const remixProblems = [];
+try {
+  mkdirSync(`${SHOTS}/remix`, { recursive: true });
+  await go(page, `/${meHandle}/${slug(REMIX)}`);
+  const mark = page.locator("[data-remix-mark]:visible").first();
+  const card = page.locator("[data-remix-card]");
+  const openCard = async () => {
+    await mark.click();
+    await card.getByText("Mexico City Bars").waitFor({ timeout: 10000 });
+  };
+  await openCard();
+  const text = await card.innerText();
+  if (!/Remixed from/.test(text) || !/Renata/.test(text)) remixProblems.push(`remix: card says "${text.replace(/\s+/g, " ")}"`);
+  const anchor = await mark.evaluate((b) => {
+    const a = b.closest("[data-card-band], [data-remix-anchor]");
+    return a ? { kind: a.hasAttribute("data-card-band") ? "band" : "creator row", bottom: a.getBoundingClientRect().bottom } : null;
+  });
+  const box = await card.boundingBox();
+  const vw = page.viewportSize().width;
+  if (!anchor) remixProblems.push("remix: the mark has no band or creator row to open under");
+  else if (!box || box.y < anchor.bottom || box.y > anchor.bottom + 20) remixProblems.push(`remix: card at y ${box?.y}, not under the ${anchor.kind} (${anchor.bottom})`);
+  if (box && (box.x < 0 || box.x + box.width > vw)) remixProblems.push(`remix: card off screen (${box.x}..${box.x + box.width} of ${vw})`);
+  console.log(`remix card under the ${anchor?.kind}`);
+  await page.screenshot({ path: `${SHOTS}/remix/open.png` });
+  await page.keyboard.press("Escape");
+  if (await card.isVisible()) remixProblems.push("remix: Escape didn't close the card");
+  await openCard();
+  // A tap on the page's left margin, just under the card (party's frame, plain's page edge): nothing else there.
+  const open = await card.boundingBox();
+  await page.mouse.click(4, open.y + open.height + 12);
+  await page.waitForTimeout(200);
+  if (await card.isVisible()) remixProblems.push("remix: a tap elsewhere didn't close the card");
+  await openCard();
+  await card.getByRole("link", { name: "Open" }).click();
+  await page.waitForURL((u) => u.pathname === BARS_URL, { timeout: 10000 });
+} catch (e) {
+  remixProblems.push(`remix: ${String(e.message).split("\n")[0]}`);
+}
+// The browser's colours in the plain look (Dec 15): after that tap through to the original (a client-side navigation,
+// where Next writes its own theme colour back), every theme-color tag and the page under the browser's toolbars are
+// still the look's page colour, never party's cream or the Stack's colour.
+if (LOOK === "plain") {
+  const want = SCHEME === "dark" ? "#0f0d13" : "#ffffff";
+  const seen = await page.evaluate(() => ({
+    metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content),
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor,
+  }));
+  const hex = (rgb) => "#" + (rgb.match(/\d+/g) || []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+  if (!seen.metas.length || seen.metas.some((c) => c.toLowerCase() !== want)) remixProblems.push(`browser colour: theme-color ${seen.metas.join(", ")}, want ${want}`);
+  if (hex(seen.html) !== want || hex(seen.body) !== want) remixProblems.push(`browser colour: page ${seen.html} / ${seen.body}, want ${want}`);
+}
 await capture(page, "11-inbox", () => go(page, "/notifications"));
 await capture(page, "03-profile", () => go(page, "/profile"));
 await capture(page, "03b-profile-scrolled", async () => {
@@ -433,6 +488,7 @@ const problems = [
   ...missed.filter((n) => !SCREENS.includes(n) || taken.includes(n)).map((n) => `bad capture ${n}`),
   ...[...new Set(errors)].map((e) => `page error, ${e}`),
   ...exportProblems,
+  ...remixProblems,
 ];
 console.log(`\n${taken.length} of ${SCREENS.length} screenshots in ${SHOTS}`);
 if (problems.length) {

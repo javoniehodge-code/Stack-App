@@ -15,6 +15,9 @@ export const THEME_COLORS = { party: "#fcf9ea", plain: "#ffffff", dark: "#0f0d13
 /**
  * Runs in <head> before the first paint, so the page never flashes the other look. An address's ?look= / ?scheme= wins
  * and is remembered; otherwise the remembered choice; otherwise party and light.
+ * In the plain look the browser's theme colour stays the page's (white or black) on every page: Next writes the
+ * layout's party cream (or a Stack's colour) back into the theme-color tag on each navigation, which Safari and other
+ * mobile browsers paint behind their toolbars, so a watcher puts the look's colour back (Dec 15).
  */
 export const LOOK_SCRIPT = `(function(){try{
 var q=new URLSearchParams(location.search),s=window.localStorage,d=document.documentElement;
@@ -23,9 +26,9 @@ if(l==="party"||l==="plain")s.setItem("${LOOK_KEY}",l);else l=s.getItem("${LOOK_
 if(c==="light"||c==="dark")s.setItem("${SCHEME_KEY}",c);else c=s.getItem("${SCHEME_KEY}");
 if(l!=="plain")l="party";if(c!=="dark")c="light";
 d.setAttribute("data-look",l);d.setAttribute("data-scheme",c);
-var t=l==="plain"?(c==="dark"?"${THEME_COLORS.dark}":"${THEME_COLORS.plain}"):"${THEME_COLORS.party}";
-var f=function(){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",t);};
+var f=function(){if(d.getAttribute("data-look")!=="plain")return;var t=d.getAttribute("data-scheme")==="dark"?"${THEME_COLORS.dark}":"${THEME_COLORS.plain}";var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)if(m[i].getAttribute("content")!==t)m[i].setAttribute("content",t);};
 f();document.addEventListener("DOMContentLoaded",f);
+if(window.MutationObserver)new MutationObserver(f).observe(document.head||d,{subtree:true,childList:true,attributes:true,attributeFilter:["content"]});
 }catch(e){}})();`;
 
 /** The look and scheme this page is in now. */

@@ -10,7 +10,8 @@ import { useEffect } from "react";
  */
 export function usePageColor(color: string | null) {
   useEffect(() => {
-    if (!color) return;
+    // The plain look keeps the page white or black to every edge (the Stack's colour is only a strip at the top).
+    if (!color || document.documentElement.dataset.look === "plain") return;
     const html = document.documentElement, body = document.body;
     const before = { html: html.style.background, body: body.style.background };
     html.style.background = color;

@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AddToCalendar, DateGutter, DateRange, TimeLine } from "./PickDates";
 import { DescriptionText, LineMarker, LinkedText, PickHead, type ViewLine } from "@/components/StackView";
 import type { Mention } from "@/lib/types";
 import { stackDates, TAG_ORDER, tagInfo } from "@/lib/format";
+import { dateRange, dayName, stampOf } from "@/lib/dates";
 import { useBarHide } from "@/lib/useBarHide";
 import { usePageColor } from "@/lib/usePageColor";
 import { OverlayHostProvider } from "./OverlayHost";
@@ -48,6 +49,9 @@ export function ThemedStack({
   reader,
   after,
   calendar,
+  head,
+  byline,
+  onBookmark,
 }: {
   emoji: string;
   color: string;
@@ -79,6 +83,12 @@ export function ThemedStack({
   after?: React.ReactNode;
   /** Add to calendar for a dated pick (10g; the Stack page only): its link under the note, and its stamp. */
   calendar?: (ln: ViewLine) => void;
+  /** Plain look only (pack 04, 23): above the title, the emoji tile and "CATEGORY · N PICKS · 📍 CITY". */
+  head?: React.ReactNode;
+  /** Plain look only: under the title, the creator with follow. */
+  byline?: React.ReactNode;
+  /** Plain look only: each pick's bookmark (its bucket-list menu). */
+  onBookmark?: (ln: ViewLine) => void;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   // Dates (10g): a Stack with none looks exactly as before.
@@ -91,6 +101,39 @@ export function ThemedStack({
   // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
   const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
   useBarHide(!!footer && !!atBottom && !preview && !select, dockRef, reader ? screenRef : undefined);
+  // Plain look (pack 04, 05, 23): jump chips to each section, and a small header with the title once it scrolls away.
+  const uid = useId();
+  const secId = (i: number) => `sec${uid.replace(/:/g, "")}-${i}`;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [scrolled, setScrolled] = useState<{ past: boolean; at: number }>({ past: false, at: 0 });
+  const info = sections.map((sec) => sectionInfo(sec));
+  const chips = !preview && sections.length > 1;
+  useEffect(() => {
+    if (preview) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const past = !!titleRef.current && titleRef.current.getBoundingClientRect().bottom < 56;
+      let at = 0;
+      sections.forEach((_, i) => {
+        const el = document.getElementById(secId(i));
+        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) at = i;
+      });
+      setScrolled((s) => (s.past === past && s.at === at ? s : { past, at }));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- secId is stable for this Stack
+  }, [preview, sections.length]);
+  const current = info[scrolled.at];
+  const jump = (i: number) => document.getElementById(secId(i))?.scrollIntoView({ behavior: "smooth", block: "start" });
   const wall = (
     <div className={t.pmWallLong} aria-hidden>
       {Array(240).fill(emoji).join("")}
@@ -98,25 +141,76 @@ export function ThemedStack({
   );
 
   return (
-    <div ref={screenRef} className={t.pmScreen} style={{ background: color, "--frame": color } as React.CSSProperties} data-bottom={atBottom || undefined} data-reader={reader || undefined}>
+    <div
+      ref={screenRef}
+      className={t.pmScreen}
+      style={{ background: color, "--frame": color, "--stack": color } as React.CSSProperties}
+      data-bottom={atBottom || undefined}
+      data-reader={reader || undefined}
+      data-stack-page={!preview || undefined}
+    >
+      {/* Plain look only: the title and the section you're in, once the title has scrolled away (pack 05). */}
+      {!preview && !reader && (
+        <div className={t.plCompact} data-show={scrolled.past || undefined}>
+          <OverlayHostProvider value={overlays}>{top}</OverlayHostProvider>
+          <div className={t.plCompactText}>
+            <div className={t.plCompactTitle}>{title}</div>
+            {current?.label || current?.date ? (
+              <div className={t.plCompactSub}>{[current.label, current.dateText].filter(Boolean).join(" · ")}</div>
+            ) : null}
+          </div>
+        </div>
+      )}
       {/* In the reader the wallpaper stays put on screen only while this Stack is there (sticky in a track as tall as
           the Stack), not behind the others. */}
       {reader ? <div className={t.pmWallTrack}>{wall}</div> : wall}
-      <div className={t.pmTop}>{top}</div>
+      {/* Sheets opened from up here (the plain look's Share) are drawn outside the top row too, over the bar. */}
+      <div className={t.pmTop}>
+        <OverlayHostProvider value={overlays}>{top}</OverlayHostProvider>
+      </div>
       <div className={t.pmCardWrap}>
         <article className={t.pmCard}>
           {band}
           <div className={t.pmBody}>
-            <h1 className={t.pmTitle}>{title}</h1>
+            {head && !preview && <div className={t.plHead}>{head}</div>}
+            <h1 ref={titleRef} className={t.pmTitle}>
+              {title}
+            </h1>
             {description && (
               <p className={t.pmDesc}>
                 <DescriptionText text={description} mentions={descriptionMentions} />
               </p>
             )}
             <DateRange text={dates} />
+            {byline && !preview && (
+              // The remix card opens under this row (RemixMark), as it does under the band.
+              <div className={t.plByline} data-remix-anchor>
+                {byline}
+              </div>
+            )}
+            {chips && (
+              <div className={t.plChips} role="navigation" aria-label="Sections">
+                {info.map((x, i) => (
+                  <button key={i} type="button" className={t.plChip} aria-current={scrolled.at === i || undefined} onClick={() => jump(i)}>
+                    {x.chip} · {x.count}
+                  </button>
+                ))}
+              </div>
+            )}
             <div style={{ height: 22 }} />
-            {all.map(({ ln, label, sectionEnd }, i) => {
-              const last = i === all.length - 1 || sectionEnd;
+            {sections.map((sec, si) => (
+              <section key={sec.key} id={secId(si)} className={t.plSection}>
+                {!preview && (sec.label || info[si].dateText) ? (
+                  <div className={t.plSecHead}>
+                    <h2 className={t.plSecLabel}>{sec.label || info[si].chip}</h2>
+                    <span className={t.plSecInfo}>{[info[si].dateText, `${info[si].count} ${info[si].count === 1 ? "pick" : "picks"}`].filter(Boolean).join(" · ")}</span>
+                  </div>
+                ) : null}
+                <div className={t.plSecCard}>
+            {sec.lines.map((ln, li) => {
+              const i = sections.slice(0, si).reduce((n, x) => n + x.lines.length, 0) + li;
+              const label = li === 0 ? sec.label : null;
+              const last = i === all.length - 1 || li === sec.lines.length - 1;
               return (
                 <div key={i}>
                   {label && (
@@ -190,10 +284,27 @@ export function ThemedStack({
                         </svg>
                       </span>
                     ) : null}
+                    {/* Plain look only: the pick's bookmark (pack 04), filled once it's in your bucket list. */}
+                    {onBookmark && ln.id && !select && (
+                      <button
+                        type="button"
+                        className={t.plBookmark}
+                        data-on={marked?.(ln) || undefined}
+                        aria-label={marked?.(ln) ? `${ln.head || "Pick"}: in your bucket list` : `Add ${ln.head || "this pick"} to your bucket list`}
+                        onClick={(e) => (e.stopPropagation(), onBookmark(ln))}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
+                          <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 </div>
               );
             })}
+                </div>
+              </section>
+            ))}
             {meta && <div className={t.pmMeta}>{meta}</div>}
           </div>
         </article>
@@ -216,5 +327,13 @@ export function ThemedStack({
   );
 }
 
+
+/** A section's chip and heading info (plain look): its first date as "Sat 19" and "Dec 19", else its name, and the
+ *  number of picks. */
+function sectionInfo(sec: ThemedSection) {
+  const first = sec.lines.map((ln) => ln.when?.date).filter((d): d is string => !!d).sort()[0];
+  const date = first ? `${dayName(first)} ${stampOf(first).day}` : "";
+  return { label: sec.label || "", date, dateText: first ? dateRange([first]) : "", chip: date || sec.label || "Picks", count: sec.lines.length };
+}
 
 export const themed = t;

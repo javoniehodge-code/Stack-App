@@ -314,6 +314,8 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
 
   return {
     openSave,
+    /** A pick's menu, as a hold opens it (the plain look's bookmark on each pick). */
+    openPick: openMenu,
     sheets,
     selectBar,
     select: selected ? { selected, toggle } : undefined,

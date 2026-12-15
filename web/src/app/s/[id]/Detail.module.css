@@ -304,3 +304,14 @@
   color: var(--muted-56);
   margin: 4px 16px 0;
 }
+
+/* Plain look (pack 04): ⋯ as a soft circle beside Share. */
+:global(:root[data-look="plain"]) .more {
+  width: 44px;
+  height: 44px;
+  margin-left: 10px;
+  border: none;
+  background: var(--c-soft);
+  box-shadow: none;
+  color: var(--c-text);
+}

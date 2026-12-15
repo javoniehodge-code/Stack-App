@@ -32,6 +32,10 @@ const block = `${START}
 ${[...party.keys()].sort().map((n) => `  ${n}: ${party.get(n)};`).join("\n")}
 }
 ${END}`;
-css = css.replace("\nbody {\n", `\n${block}\n\nbody {\n`);
+// Before the "html,\nbody {" rule, never between its two selectors (that made the palette apply to <html> and left
+// <html> without the page background, Dec 15).
+const at = css.indexOf("\nhtml,\nbody {\n");
+if (at < 0) throw new Error('globals.css has no "html,\\nbody {" rule to put the palette before');
+css = `${css.slice(0, at)}\n${block}\n${css.slice(at)}`;
 writeFileSync(GLOBALS, css);
 console.log(`party palette: ${party.size} variables (${plain.size} of them set by the plain look)`);

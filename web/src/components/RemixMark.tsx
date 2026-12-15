@@ -12,7 +12,7 @@ import m from "./RemixMark.module.css";
 type Original = { id: string; slug?: string | null; title: string; emoji: string; color: string; name: string; handle: string };
 
 /**
- * The remix button on a remixed Stack's band (docs/party-mode-build-plan.md › 10i, Dec 13): a 24px round button with
+ * The remix button on a remixed Stack's band (and the plain look's creator row) (docs/party-mode-build-plan.md › 10i, Dec 13): a 24px round button with
  * the remix icon. Tapping it drops a "Remixed from {title}" card under the band, right-aligned, with Open (the
  * original's page); an original the viewer can't open (private, blocked) reads "The original is no longer available."
  * The original is read when the card first opens. Taps never reach the card underneath (the feed card opens its Stack).
@@ -46,12 +46,13 @@ export function RemixMark({ originalId }: { originalId: string }) {
     };
   }, [open, original, originalId]);
 
-  // Where the card goes: under the band, its right edge 8px in from the Stack card's, the arrow under the button.
+  // Where the card goes: under the band (or, in the plain look's Stack page, the creator row: data-remix-anchor), its
+  // right edge 8px in from the anchor's, the arrow under the button.
   useLayoutEffect(() => {
     if (!open) return;
     const measure = () => {
       const b = btn.current;
-      const band = b?.closest("[data-card-band]");
+      const band = b?.closest("[data-card-band], [data-remix-anchor]");
       if (!b || !band) return;
       const br = b.getBoundingClientRect();
       const bandR = band.getBoundingClientRect();
