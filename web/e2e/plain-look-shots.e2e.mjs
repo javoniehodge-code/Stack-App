@@ -757,7 +757,7 @@ if (process.env.LOOK === "plain") {
   }
 }
 // The editor's toolbar (pack 08, plan PR 14) at 320, 375 and 390px: every tool, Undo and Done whole on one row, no
-// sideways scrolling, full labels (Section, Reorder) and Undo's label. Pictures: extras/toolbar-<width>.png.
+// sideways scrolling, the original's short labels (Javonie, Dec 15: Sec, Order). Pictures: extras/toolbar-<width>.png.
 if (process.env.LOOK === "plain") {
   for (const width of [320, 375, 390]) {
     const c = await browser.newContext({ ...phone, viewport: { width, height: 760 } });
@@ -779,7 +779,7 @@ if (process.env.LOOK === "plain") {
       if (got.scrolls) barProblems.push(`toolbar ${width}: the tools scroll sideways`);
       if (got.out.length) barProblems.push(`toolbar ${width}: cut off: ${got.out.join(", ")}`);
       if (got.page) barProblems.push(`toolbar ${width}: the page scrolls sideways`);
-      for (const word of ["Section", "Reorder", "Undo"]) if (!got.text.includes(word)) barProblems.push(`toolbar ${width}: no "${word}" label`);
+      for (const word of ["Sec", "Order", "Link", "Date", "Tags"]) if (!got.text.includes(word)) barProblems.push(`toolbar ${width}: no "${word}" label`);
       // No item count after "1/2 · Build" in plain (Javonie, Dec 15).
       const stepShown = await pg.evaluate(() => document.querySelector("header")?.innerText ?? "");
       if (/Build · \d+ items?/.test(stepShown)) barProblems.push(`toolbar ${width}: the item count still shows`);
