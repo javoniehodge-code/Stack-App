@@ -235,9 +235,3 @@ p.mDesc {
 p.mDesc {
   margin-block: 0;
 }
-
-/* Plain look only (owner, Dec 14): every tag group on one grey fill, with the look's text colour. */
-:global(:root[data-look="plain"]) .mTag[data-group] {
-  background: var(--c-soft);
-  color: var(--c-text);
-}

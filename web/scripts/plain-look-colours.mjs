@@ -230,3 +230,6 @@ g = old ? g.replace(old, block) : g.replace("\n* {\n", `\n${block}\n\n* {\n`);
 writeFileSync(GLOBALS, g);
 console.log(`${names.length} party shades, ${shadows.size + pinkShadows.size} shadows in globals.css`);
 console.log(report.length ? `left as written (${report.length}):\n  ${report.join("\n  ")}` : "nothing left as written");
+
+// The share images keep the party palette until their restyle: rewrite that block too.
+await import("./plain-look-party-scope.mjs");

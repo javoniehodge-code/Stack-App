@@ -117,3 +117,7 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   plain; red tints become the soft fill; "Verified" green uses the success colour; share image tags one grey fill.
   The mapping script now keeps hand-added shades (hex values, non --c- plain names) when it rewrites globals.css.
   Party: 43 of 43 identical. Phase 2 colour mapping done.
+- PR 5 follow-up (Dec 14): the share images keep the party palette in every look until their restyle. The off-screen
+  card they are drawn from carries data-palette="party", which re-declares every :root variable at its party value
+  (block written by web/scripts/plain-look-party-scope.mjs, also run by the mapping script). The shots run now saves
+  the real PNG exports; plain-look-export-check.mjs found 2 of 2 differing in black before, identical after.
