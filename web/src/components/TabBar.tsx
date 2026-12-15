@@ -112,7 +112,7 @@ export default function TabBar() {
           }}
         >
           <span className={styles.createPill}>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="oklch(22% 0.04 300)" strokeWidth="3.2" strokeLinecap="round" aria-hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden>
               <path d="M12 5v14M5 12h14" />
             </svg>
           </span>

@@ -181,6 +181,7 @@
   height: 30px;
   border-radius: 12px;
   background: var(--p-pink-tint-92-17-100);
+  color: var(--c-on-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,4 +191,39 @@
 :global(:root[data-look="plain"]) .tabBar {
   background: var(--c-bar);
   box-shadow: var(--c-bar-shadow);
+}
+
+/* ── Plain look pieces (plan PR 6): the bottom bar. Icons only (each tab keeps its name for screen readers), the
+   current tab in text colour with no pill, and ＋ as a round button in the gradient (rule 4). ── */
+:global(:root[data-look="plain"]) .tabBar {
+  height: 64px;
+  padding: 0 8px;
+}
+:global(:root[data-look="plain"]) .tab {
+  color: var(--c-icon);
+}
+:global(:root[data-look="plain"]) .tab[data-on] {
+  background: none;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .tabLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:global(:root[data-look="plain"]) .createPill {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--c-gradient);
+}
+:global(:root[data-look="plain"]) .createPill svg {
+  width: 22px;
+  height: 22px;
+}
+:global(:root[data-look="plain"]) .badge {
+  top: 6px;
 }

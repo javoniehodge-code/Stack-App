@@ -752,3 +752,10 @@ button.tick {
   width: 112px;
   height: 112px;
 }
+
+/* Plain look piece (plan PR 6): the progress bar. A soft track with no border, 6px high. */
+:global(:root[data-look="plain"]) .bar {
+  height: 6px;
+  border: none;
+  background: var(--c-soft);
+}
