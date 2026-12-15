@@ -147,3 +147,22 @@
   justify-content: flex-start;
   padding-top: 20px;
 }
+
+/* Plain look (plan step 19): empty states and the not-found page. Title in the page's ink, the button a pink pill. */
+:global(:root[data-look="plain"]) .emptyTitle {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .emptyText {
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .emptyCta {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 20px;
+  font-size: 14px;
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}

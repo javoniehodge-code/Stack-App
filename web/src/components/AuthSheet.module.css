@@ -450,3 +450,14 @@
   font-size: 18px;
   font-weight: 800;
 }
+
+/* Plain look (plan step 19): the 🎉 as a plain emoji tile (56, a third round), no ink edge, shadow or tilt. */
+:global(:root[data-look="plain"]) .badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  font-size: 28px;
+}

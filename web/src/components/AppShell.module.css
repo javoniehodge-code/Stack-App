@@ -67,6 +67,35 @@
   z-index: 45;
 }
 
+/* Plain look (plan step 19; pack 25): a round ink pill 46 tall, 95px above the bottom edge. */
+:global(:root[data-look="plain"]) .toast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  min-height: 46px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font-size: 13.5px;
+  font-weight: 700;
+  bottom: calc(95px + var(--safe-bottom));
+  box-shadow: var(--c-bar-shadow);
+}
+:global(:root[data-look="plain"]) .toastAction {
+  justify-content: space-between;
+  gap: 16px;
+  padding-right: 8px;
+}
+:global(:root[data-look="plain"]) .toastButton {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-on-solid) 16%, transparent);
+  color: var(--c-on-solid);
+}
+
 /* A toast with a button: message on the left, button on the right. */
 .toastAction {
   display: flex;

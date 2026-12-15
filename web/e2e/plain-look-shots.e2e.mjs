@@ -1050,6 +1050,8 @@ if (process.env.LOOK === "plain") {
   }
   await vc.close();
   write(`delete from public.blocks where blocker_id = '${me}' and blocked_id = '${dee}'`);
+  // The repost notices these made (the inserts above skip the app's rules), so no one's inbox shows them.
+  write(`delete from public.notifications where stack_id in ('${hidden.join("','")}')`);
   write(`delete from public.stacks where id in ('${hidden.join("','")}')`);
 }
 // Phone check (Javonie, Dec 15), on an iPhone 15 profile with touch taps and motion on: the bucket row swipes
@@ -1251,6 +1253,89 @@ if (process.env.LOOK === "plain") {
     write(`delete from public.stacks where id in (${extra.map((id) => `'${id}'`).join(",")})`);
   }
   await page.setViewportSize({ width: phone.viewport.width, height: phone.viewport.height });
+}
+// Plan step 19 sweep (screens without a pack picture): pictures only, in extras/sweep-*.png, plus a check that each
+// opens. The visitor's ⋯ menu and Block sheet, your profile's Share sheet, a Stack's visibility sheet, toasts, a
+// missing profile and Stack, and the empty states of someone new (Following feed, inbox, Saved, Buckets, Reposts).
+if (process.env.LOOK === "plain") {
+  const shot = (pg, name) => pg.screenshot({ path: `${SHOTS}/extras/sweep-${name}.png` });
+  const step = async (name, fn) => {
+    try {
+      await fn();
+    } catch (e) {
+      barProblems.push(`sweep ${name}: ${e.message.split("\n")[0]}`);
+    }
+  };
+  await step("visitor-menu", async () => {
+    await go(page, `/${renHandle}`);
+    await page.getByRole("button", { name: "More options" }).filter({ visible: true }).first().click();
+    await page.getByRole("dialog", { name: "More options" }).waitFor();
+    await shot(page, "visitor-menu");
+    await page.getByRole("dialog", { name: "More options" }).getByRole("button", { name: /Block/ }).click();
+    await page.getByRole("alertdialog").first().waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, "block-sheet");
+    await page.keyboard.press("Escape");
+  });
+  await step("profile-share", async () => {
+    await go(page, "/profile");
+    await page.getByRole("button", { name: /^Share/ }).filter({ visible: true }).first().click();
+    await page.getByRole("dialog").first().waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, "profile-share");
+    await page.keyboard.press("Escape");
+  });
+  await step("toast", async () => {
+    await go(page, BARS_URL);
+    const save = page.getByRole("button", { name: /^Save/ }).filter({ visible: true }).first();
+    await save.click();
+    await page.getByRole("dialog").first().waitFor();
+    await shot(page, "save-sheet");
+    await page.getByRole("dialog").getByRole("button", { name: /Save Stack|Unsave Stack/ }).click();
+    const toastEl = page.getByRole("status").filter({ hasText: /Saved|Removed/ }).first();
+    await toastEl.waitFor();
+    const tr = await toastEl.evaluate((el) => ({ r: parseFloat(getComputedStyle(el).borderTopLeftRadius), h: el.getBoundingClientRect().height }));
+    if (tr.r < 20 || tr.h < 44) barProblems.push(`sweep toast: not a round pill 44+ tall ${JSON.stringify(tr)}`);
+    await shot(page, "toast");
+    // Back as it was.
+    await page.waitForTimeout(2200);
+    await save.click();
+    await page.getByRole("dialog").getByRole("button", { name: /Save Stack|Unsave Stack/ }).click();
+    await page.waitForTimeout(600);
+  });
+  await step("not-found", async () => {
+    await page.goto(look(`/nobody-here-${Date.now()}`));
+    await page.waitForTimeout(800);
+    if ((await page.evaluate(() => document.documentElement.dataset.look)) !== "plain") barProblems.push("sweep not-found: the 404 page isn't in the plain look");
+    await shot(page, "profile-not-found");
+    await page.goto(look(`/${renHandle}/no-such-stack`));
+    await page.waitForTimeout(800);
+    await shot(page, "stack-not-found");
+  });
+  const nc = await browser.newContext({ viewport: page.viewportSize(), deviceScaleFactor: 2 });
+  await nc.addInitScript(([l, sc]) => {
+    try {
+      localStorage.setItem("stack-look", l);
+      localStorage.setItem("stack-scheme", sc);
+    } catch {}
+  }, [process.env.LOOK, process.env.SCHEME || "light"]);
+  await nc.addCookies([sessionCookie(dee)]);
+  const np = await nc.newPage();
+  watch(np, "new person");
+  await step("empty-following", async () => {
+    await go(np, "/");
+    await np.getByRole("tab", { name: "Following" }).filter({ visible: true }).first().click();
+    await np.waitForTimeout(800);
+    await shot(np, "empty-following");
+  });
+  for (const [name, path] of [["empty-inbox", "/notifications"], ["empty-saved", "/profile?tab=saved"], ["empty-buckets", "/profile?tab=buckets"], ["empty-reposts", "/profile?tab=reposts"], ["empty-profile", "/profile"]]) {
+    await step(name, async () => {
+      await go(np, path);
+      await np.waitForTimeout(700);
+      await shot(np, name);
+    });
+  }
+  await nc.close();
 }
 await browser.close();
 cleanup();
