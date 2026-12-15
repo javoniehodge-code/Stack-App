@@ -3030,7 +3030,8 @@ export default function CreateScreen({
           </div>
           <span className={s.stepLabel}>
             {stepNum}/2 · {stepName}
-            {step === "build" && n > 0 ? ` · ${countLabel}` : ""}
+            {/* Plain look (pack 08/09; Javonie, Dec 15): no item count after Build. */}
+            {step === "build" && n > 0 ? <span className={s.plHide}>{` · ${countLabel}`}</span> : ""}
           </span>
         </div>
       )}

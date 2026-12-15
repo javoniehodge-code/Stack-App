@@ -768,6 +768,10 @@ if (process.env.LOOK === "plain") {
       if (got.out.length) barProblems.push(`toolbar ${width}: cut off: ${got.out.join(", ")}`);
       if (got.page) barProblems.push(`toolbar ${width}: the page scrolls sideways`);
       for (const word of ["Section", "Reorder", "Undo"]) if (!got.text.includes(word)) barProblems.push(`toolbar ${width}: no "${word}" label`);
+      // No item count after "1/2 · Build" in plain (Javonie, Dec 15).
+      const stepShown = await pg.evaluate(() => document.querySelector("header")?.innerText ?? "");
+      if (/Build · \d+ items?/.test(stepShown)) barProblems.push(`toolbar ${width}: the item count still shows`);
+      if (!(await pg.getByText("1/2 · Build").first().isVisible())) barProblems.push(`toolbar ${width}: no "1/2 · Build"`);
       await pg.screenshot({ path: `${SHOTS}/extras/toolbar-${width}.png`, clip: { x: 0, y: 0, width, height: 260 } });
     } catch (e) {
       barProblems.push(`toolbar ${width}: ${e.message.split("\n")[0]}`);
