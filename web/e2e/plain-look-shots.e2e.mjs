@@ -483,7 +483,8 @@ await capture(page, "profile-menu", async () => {
 });
 await capture(page, "12-edit-profile", async () => {
   await go(page, "/profile");
-  await tap(page, "button", "Profile menu");
+  // Plain: Edit profile is a button on the profile (pack 03), no longer in ⋯.
+  if (LOOK !== "plain") await tap(page, "button", "Profile menu");
   await page.getByRole("button", { name: "Edit profile" }).or(page.getByRole("menuitem", { name: "Edit profile" })).first().click();
   await page.getByLabel(/Display name|Name/).first().waitFor();
 });
@@ -578,6 +579,129 @@ if (process.env.LOOK === "plain") {
   if (kicker !== "Food & Drink · 7 picks · 📍 Mexico City") barProblems.push(`kicker: "${kicker}"`);
   const range = (await page.locator("[data-stack-page] [data-date-range]").first().innerText()).replace(/\s+/g, " ").trim();
   if (!/Jan 8 – 9 · 2 days$/.test(range)) barProblems.push(`date line: "${range}"`);
+}
+// Your plain profile (pack 03): the counts box (with "Show stack and follower counts" on), the Private tile opening as
+// the third pill ("🔒 Private", "Only you"), and Connect's sheet. Pictures in <SHOTS>/extras/.
+if (process.env.LOOK === "plain") {
+  write(`update public.profiles set show_follow_counts = true where id = '${me}'`);
+  try {
+    await go(page, "/profile");
+    mkdirSync(`${SHOTS}/extras`, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/extras/profile-counts.png` });
+    const stats = (await page.locator('[class*="heroStats"]').first().innerText()).replace(/\s+/g, " ").trim();
+    if (!/^\d+ Stacks? \d+ Followers? \d+ Following$/.test(stats)) barProblems.push(`profile counts: "${stats}"`);
+    await page.getByRole("button", { name: /^Private/ }).click();
+    await page.getByRole("tab", { name: "🔒 Private", selected: true }).waitFor();
+    if (!/[?&]list=private/.test(page.url())) barProblems.push(`private tile: address ${page.url()}`);
+    await page.screenshot({ path: `${SHOTS}/extras/profile-private.png` });
+    await page.getByRole("tab", { name: "Stacks" }).click();
+    await page.getByRole("tab", { name: "🔒 Private" }).waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Profile menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Profile menu" });
+    await menu.waitFor();
+    if (await menu.getByRole("button", { name: "Edit profile" }).count()) barProblems.push("plain ⋯ menu still has Edit profile");
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Connect" }).click();
+    await page.getByRole("dialog", { name: "Connect" }).waitFor();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}/extras/profile-connect.png` });
+  } catch (e) {
+    barProblems.push(`plain profile: ${e.message.split("\n")[0]}`);
+  } finally {
+    write(`update public.profiles set show_follow_counts = false where id = '${me}'`);
+  }
+}
+// The plain profile's pills with each private tile open, at 320, 375 and 390px (Javonie, Dec 15): every pill whole
+// and inside the page's margins, the hint ("N to do", "Not published", "Only you") inside the page and clear of the
+// pills (it may move below them), and no sideways scrolling. Pictures in <SHOTS>/extras/tabs-<width>-<view>.png.
+if (process.env.LOOK === "plain") {
+  const views = { buckets: "/profile?tab=buckets", saved: "/profile?tab=saved", drafts: "/profile?tab=drafts", private: "/profile?list=private" };
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const [view, path] of Object.entries(views)) {
+      try {
+        await go(page, path);
+        const tabs = page.locator('[role="tablist"][class*="plTabs"]');
+        await tabs.locator('[role="tab"][aria-selected="true"]').waitFor();
+        const m = await tabs.evaluate((el) => {
+          const wrap = el.parentElement;
+          const pills = [...el.querySelectorAll('[role="tab"]')].map((t) => ({ text: t.textContent, r: t.getBoundingClientRect(), clipped: t.scrollWidth > t.clientWidth + 0.5 }));
+          const hint = wrap.querySelector('[class*="plTabsHint"]');
+          const h = hint?.getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return {
+            pills: pills.map((p) => ({ text: p.text, left: p.r.left, right: p.r.right, top: p.r.top, bottom: p.r.bottom, clipped: p.clipped })),
+            box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+            hint: h ? { text: hint.textContent, left: h.left, right: h.right, top: h.top, bottom: h.bottom, clipped: hint.scrollWidth > hint.clientWidth + 0.5 } : null,
+            pageWidth: document.documentElement.scrollWidth,
+            vw: window.innerWidth,
+          };
+        });
+        const where = `tabs ${width}px ${view}`;
+        const n = (x) => Math.round(x * 10) / 10;
+        if (m.pageWidth > m.vw) barProblems.push(`${where}: page scrolls sideways (${m.pageWidth} > ${m.vw})`);
+        if (m.box.left < 19.5 || m.box.right > m.vw - 19.5) barProblems.push(`${where}: pills run ${n(m.box.left)}–${n(m.box.right)}, outside the 20px margins`);
+        for (const p of m.pills) {
+          if (p.clipped) barProblems.push(`${where}: "${p.text}" is clipped`);
+          if (p.left < m.box.left - 0.5 || p.right > m.box.right + 0.5) barProblems.push(`${where}: "${p.text}" sticks out of the pill bar`);
+          if (Math.abs(p.top - m.pills[0].top) > 0.5) barProblems.push(`${where}: "${p.text}" wrapped to another line`);
+        }
+        if (view !== "saved" && !m.hint) barProblems.push(`${where}: no hint`);
+        // Pills that open a menu show ▾ (Javonie, Dec 15), and so does Connect.
+        if ((view === "drafts" || view === "private") && !(await tabs.locator('[role="tab"][aria-selected="true"] svg').count())) barProblems.push(`${where}: the selected pill has no ▾`);
+        if (!(await page.getByRole("button", { name: "Connect" }).locator("svg").count())) barProblems.push(`${where}: Connect has no ▾`);
+        if (m.hint) {
+          if (m.hint.clipped || m.hint.left < 19.5 || m.hint.right > m.vw - 19.5) barProblems.push(`${where}: hint "${m.hint.text}" at ${n(m.hint.left)}–${n(m.hint.right)} is clipped or outside the margins`);
+          const overlaps = m.hint.left < m.box.right && m.hint.right > m.box.left && m.hint.top < m.box.bottom && m.hint.bottom > m.box.top;
+          if (overlaps) barProblems.push(`${where}: hint "${m.hint.text}" overlaps the pills`);
+        }
+        await page.screenshot({ path: `${SHOTS}/extras/tabs-${width}-${view}.png` });
+      } catch (e) {
+        barProblems.push(`tabs ${width}px ${view}: ${e.message.split("\n")[0]}`);
+      }
+    }
+  }
+  // Search (Javonie, Dec 15): with 7+ Stacks, a magnifier on the pills' row, inside the margins and clear of the pills;
+  // the search bar stays hidden until it's tapped, then opens focused and filters. Pictures: extras/search-<width>.png.
+  const extra = [1, 2, 3, 4, 5].map((i) => stack(me, { title: `Search test ${i}`, emoji: "☕", ago: 900 + i, sections: [{ label: null, lines: [pick(`Spot ${i}`, "")] }] }));
+  try {
+    for (const width of [320, 375, 390]) {
+      const where = `search ${width}px`;
+      try {
+        await page.setViewportSize({ width, height: 844 });
+        await go(page, "/profile");
+        const button = page.getByRole("button", { name: "Search", exact: true });
+        await button.waitFor();
+        if (await page.locator("[data-profile-search] input").isVisible()) barProblems.push(`${where}: the search bar shows before the magnifier is tapped`);
+        const m = await button.evaluate((b) => {
+          const pills = document.querySelector('[role="tablist"][class*="plTabs"]').getBoundingClientRect();
+          const r = b.getBoundingClientRect();
+          return { pills: { left: pills.left, right: pills.right, top: pills.top, bottom: pills.bottom }, b: { left: r.left, right: r.right, top: r.top, bottom: r.bottom }, page: document.documentElement.scrollWidth, vw: innerWidth };
+        });
+        if (m.b.right > m.vw - 19.5 || m.b.left < 19.5) barProblems.push(`${where}: magnifier outside the margins`);
+        if (m.b.left < m.pills.right && m.b.top < m.pills.bottom && m.b.bottom > m.pills.top) barProblems.push(`${where}: magnifier overlaps the pills`);
+        if (m.page > m.vw) barProblems.push(`${where}: page scrolls sideways`);
+        await button.click();
+        const input = page.locator("[data-profile-search] input");
+        await input.waitFor({ state: "visible" });
+        if (!(await input.evaluate((el) => el === document.activeElement))) barProblems.push(`${where}: the search bar isn't focused when it opens`);
+        await input.fill("Search test 3");
+        await page.waitForTimeout(200);
+        const tiles = await page.locator('[class*="gridCard"]:visible').count();
+        if (tiles !== 1) barProblems.push(`${where}: search shows ${tiles} tiles, expected 1`);
+        await page.screenshot({ path: `${SHOTS}/extras/search-${width}.png` });
+        await input.fill("");
+        await button.click();
+        if (await input.isVisible()) barProblems.push(`${where}: tapping the magnifier again doesn't close an empty search`);
+      } catch (e) {
+        barProblems.push(`${where}: ${e.message.split("\n")[0]}`);
+      }
+    }
+  } finally {
+    write(`delete from public.stacks where id in (${extra.map((id) => `'${id}'`).join(",")})`);
+  }
+  await page.setViewportSize({ width: phone.viewport.width, height: phone.viewport.height });
 }
 await browser.close();
 cleanup();

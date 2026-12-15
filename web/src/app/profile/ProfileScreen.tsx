@@ -26,6 +26,7 @@ import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
 import { ConnectTab, LayoutIcon, ProfileTabs, TabMenu, TabMenuDivider, TabMenuRow } from "./ProfileTabs";
 import { type Layout, useLayout } from "./useLayout";
 import p from "./Profile.module.css";
+import { PlainActions, PlainTabs, PRIVATE_LABEL, type PrivateKey, PrivateTiles, useBucketsToDo, usePlainLook } from "./PlainProfile";
 
 export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "connect";
 
@@ -103,6 +104,21 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   const [draftsLayout, setDraftsLayout] = useLayout(viewer?.id ?? "", "drafts");
   // Back from scrolling through Stacks opened here: the last one read is in view (Task 9b).
   useLastReadInView(!!viewer && !!data);
+  const plain = usePlainLook();
+  // Plain look: the magnifier beside the pills opens the search on this tab and list (Javonie, Dec 15). Another tab or
+  // list starts closed again.
+  const [searchFor, setSearchFor] = useState<string | null>(null);
+  const searchKey = `${tab}:${list}`;
+  const searchOpen = searchFor === searchKey || !!query;
+  // Focus goes to the bar once it's on screen.
+  const focusSearch = useRef(false);
+  useEffect(() => {
+    if (!focusSearch.current) return;
+    focusSearch.current = false;
+    document.querySelector<HTMLInputElement>("[data-profile-search] input")?.focus();
+  }, [searchFor]);
+  const toDo = useBucketsToDo(viewer?.id ?? "");
+  const engagementOf = useEngagementLookup();
 
   if (!viewer || !data) {
     return (
@@ -116,8 +132,74 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     );
   }
 
+  // Plain look (pack 03): Buckets, Saved, Drafts and Private are tiles; the open one is the third pill beside Stacks
+  // and Reposts.
+  const opened: PrivateKey | null = tab === "buckets" || tab === "saved" || tab === "drafts" ? tab : tab === "mine" && list === "hidden" ? "private" : null;
+  const pickPlain = (k: "mine" | "reposts" | PrivateKey) => {
+    if (k === opened || (k === "mine" && tab === "mine" && list === "public")) {
+      if (k === "mine" || k === "private") return setMenu("mine");
+      if (k === "drafts") return setMenu("drafts");
+      return;
+    }
+    setMenu(null);
+    const to = k === "mine" ? { tab: null, list: null } : k === "private" ? { tab: null, list: "private" } : { tab: k, list: null };
+    leaveModes(() => replaceParams({ ...to, q: null }));
+  };
+  const plainTabs: { key: "mine" | "reposts" | PrivateKey; label: string; menu?: boolean }[] = [
+    { key: "mine", label: "Stacks", menu: true },
+    { key: "reposts", label: "Reposts" },
+    ...(opened ? [{ key: opened, label: PRIVATE_LABEL[opened], menu: opened !== "buckets" && opened !== "saved" }] : []),
+  ];
+  const tabMenu =
+    menu === "mine" && tab === "mine" ? (
+      <TabMenu label="Stacks" onClose={() => setMenu(null)}>
+        {(close) => (
+          <>
+            {/* Plain: Public and Private are the Stacks pill and the Private tile, so the menu keeps the rest. */}
+            {!plain && (
+              <>
+                {(["public", "hidden"] as const).map((l) => (
+                  <TabMenuRow
+                    key={l}
+                    icon={l === "public" ? "🌐" : "🔒"}
+                    label={l === "public" ? "Public" : "Private & Invite Only"}
+                    count={lists[l].length}
+                    checked={list === l}
+                    // After the menu's own history step is gone, so the change replaces the page's entry.
+                    onClick={() => close(() => setList(l))}
+                  />
+                ))}
+                <TabMenuDivider />
+              </>
+            )}
+            <LayoutRow layout={stacksLayout} set={setStacksLayout} close={close} />
+            <TabMenuRow icon={<SelectIcon />} label="Select stacks" onClick={() => close(() => startSelect("mine"))} />
+          </>
+        )}
+      </TabMenu>
+    ) : menu === "drafts" && tab === "drafts" ? (
+      <TabMenu label="Drafts" onClose={() => setMenu(null)}>
+        {(close) => (
+          <>
+            <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />
+            <TabMenuRow icon={<SelectIcon />} label="Select drafts" onClick={() => close(() => startSelect("drafts"))} />
+          </>
+        )}
+      </TabMenu>
+    ) : null;
+
+  const savedCount = data.saved.filter((st) => engagementOf(st).saved).length;
+  // The lists that have a search (from SEARCH_FROM stacks, as in Party): Stacks (Public or Private) and Saved.
+  const searchable = (tab === "mine" && lists[list].length >= SEARCH_FROM) || (tab === "saved" && savedCount >= SEARCH_FROM);
+  // Tapping it again closes an empty search.
+  const openSearch = () => {
+    if (searchOpen && !query) return setSearchFor(null);
+    focusSearch.current = true;
+    setSearchFor(searchKey);
+  };
+
   return (
-    <main className={`${shell.screen} ${p.page}`}>
+    <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicCount={lists.public.length} />}>
         <span className={p.wordmark}>
@@ -126,44 +208,26 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       </ProfileBar>
       <div className={p.scroll}>
         <ProfileHero profile={viewer} stackCount={lists.public.length + lists.hidden.length} followers={data.counts.followers} following={data.counts.following} />
-        <ProfileTabs
-          tabs={TABS.map((t) => (t.key === "mine" && list === "hidden" ? { ...t, label: "🔒 Private" } : t))}
-          selected={tab}
-          onSelect={selectTab}
-          menu={
-            menu === "mine" && tab === "mine" ? (
-              <TabMenu label="Stacks" onClose={() => setMenu(null)}>
-                {(close) => (
-                  <>
-                    {(["public", "hidden"] as const).map((l) => (
-                      <TabMenuRow
-                        key={l}
-                        icon={l === "public" ? "🌐" : "🔒"}
-                        label={l === "public" ? "Public" : "Private & Invite Only"}
-                        count={lists[l].length}
-                        checked={list === l}
-                        // After the menu's own history step is gone, so the change replaces the page's entry.
-                        onClick={() => close(() => setList(l))}
-                      />
-                    ))}
-                    <TabMenuDivider />
-                    <LayoutRow layout={stacksLayout} set={setStacksLayout} close={close} />
-                    <TabMenuRow icon={<SelectIcon />} label="Select stacks" onClick={() => close(() => startSelect("mine"))} />
-                  </>
-                )}
-              </TabMenu>
-            ) : menu === "drafts" && tab === "drafts" ? (
-              <TabMenu label="Drafts" onClose={() => setMenu(null)}>
-                {(close) => (
-                  <>
-                    <LayoutRow layout={draftsLayout} set={setDraftsLayout} close={close} />
-                    <TabMenuRow icon={<SelectIcon />} label="Select drafts" onClick={() => close(() => startSelect("drafts"))} />
-                  </>
-                )}
-              </TabMenu>
-            ) : null
-          }
-        />
+        <div className={p.plOnly}>
+          <PlainActions profile={viewer} onEdit={() => setEditing("profile")} onEditLinks={() => setEditing("links")} />
+          <PrivateTiles
+            toDo={toDo}
+            saved={savedCount}
+            drafts={data.drafts.filter((d) => !removed.has(d.id)).length}
+            hidden={lists.hidden.length}
+            selected={opened}
+            onPick={pickPlain}
+          />
+          <PlainTabs tabs={plainTabs} selected={opened ?? (tab === "reposts" ? "reposts" : "mine")} onSelect={pickPlain} menu={plain ? tabMenu : null} onSearch={searchable ? openSearch : undefined} searchOpen={searchOpen} hint={opened === "buckets" ? (toDo === null ? undefined : `${toDo} to do`) : opened === "drafts" ? "Not published" : opened === "private" ? "Only you" : undefined} />
+        </div>
+        <div className={p.partyOnly}>
+          <ProfileTabs
+            tabs={TABS.map((t) => (t.key === "mine" && list === "hidden" ? { ...t, label: "🔒 Private" } : t))}
+            selected={tab}
+            onSelect={selectTab}
+            menu={plain ? null : tabMenu}
+          />
+        </div>
         <div>
           {(["mine", "saved", "reposts", "drafts"] as const).includes(tab as ProfileList) && data.failed.includes(tab as ProfileList) ? (
             <ReadFailed what={{ mine: "your stacks", saved: "your saved stacks", reposts: "your reposts", drafts: "your drafts" }[tab as ProfileList]} />
@@ -179,9 +243,9 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
                   leaveRef={leaveRef}
                 />
               )}
-              {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} />}
+              {tab === "saved" && <Saved saved={data.saved} query={query} onQuery={setQuery} plSearchClosed={!searchOpen} />}
               {/* Keyed by list: a new list starts with its own (empty) search. */}
-              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} onDeleted={(id) => setRemoved((r) => new Set(r).add(id))} leaveRef={leaveRef} selecting={selecting === "mine"} onSelectEnd={() => setSelecting(null)} />}
+              {tab === "mine" && <MyStacks key={list} stacks={lists[list]} list={list} layout={stacksLayout} query={query} onQuery={setQuery} onDeleted={(id) => setRemoved((r) => new Set(r).add(id))} leaveRef={leaveRef} selecting={selecting === "mine"} onSelectEnd={() => setSelecting(null)} plSearchClosed={!searchOpen} />}
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}
@@ -376,7 +440,7 @@ function RepostTile({ stack, onOpen }: { stack: Stack; onOpen: () => void }) {
 
 /** Your saved stacks as tiles (P4a; screenshot 21). A tile's bookmark unsaves it and it goes, with "Removed from Saved"
  * (P12; #21b). Search shows from 7 saved stacks. */
-function Saved({ saved, query: initial, onQuery }: { saved: Stack[]; query: string; onQuery: (q: string) => void }) {
+function Saved({ saved, query: initial, onQuery, plSearchClosed = false }: { saved: Stack[]; query: string; onQuery: (q: string) => void; plSearchClosed?: boolean }) {
   // Typed here, mirrored to the address (?q=).
   const [query, setQuery] = useState(initial);
   const engagementOf = useEngagementLookup();
@@ -394,6 +458,7 @@ function Saved({ saved, query: initial, onQuery }: { saved: Stack[]; query: stri
             onQuery(q);
           }}
           placeholder="Search saved stacks"
+          plClosed={plSearchClosed && !query}
         />}
       {shown.length > 0 && (
         <div className={p.tileGrid}>

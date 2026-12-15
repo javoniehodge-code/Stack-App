@@ -10,7 +10,9 @@ import { fetchMyBlocks } from "@/lib/blocks";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import EditProfileSheet from "./EditProfileSheet";
+import { ShareIcon } from "@/components/icons";
 import m from "./ProfileMenu.module.css";
+import { usePlainLook } from "./PlainProfile";
 
 /** Marks the history entry the open menu adds, so Back closes the menu before it leaves Profile. */
 const MENU = "profileMenu";
@@ -48,6 +50,8 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
   const [blocked, setBlocked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const shareButton = useRef<HTMLButtonElement>(null);
+  const plain = usePlainLook();
   const sheet = useRef<HTMLDivElement>(null);
 
   // Closes without touching history (the entry is already gone, or was never added); focus goes back to ⋯.
@@ -152,6 +156,10 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
 
   return (
     <>
+      {/* Plain look (pack 03): Share profile as its own round button beside ⋯. Hidden in Party. */}
+      <button ref={shareButton} type="button" className={m.plShare} aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
+        <ShareIcon size={18} color="currentColor" />
+      </button>
       <button
         ref={button}
         type="button"
@@ -172,7 +180,8 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
           <div ref={sheet} className={m.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Profile menu">
             <div className={m.grabber} />
             <div className={m.group}>
-              <Row icon="✏️" label="Edit profile" onClick={() => close(() => setEditing(true))} />
+              {/* Plain look: Edit profile is the button on the profile itself (Javonie, Dec 15). */}
+              {!plain && <Row icon="✏️" label="Edit profile" onClick={() => close(() => setEditing(true))} />}
               <Row
                 icon={
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

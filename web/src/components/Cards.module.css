@@ -1707,3 +1707,77 @@
 :global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending) .barCompact [data-bar-icon][data-on]:not([data-bar-icon="repost"]) path {
   fill: currentColor;
 }
+
+/* Plain look, profile grid tile (pack 03; Sizes: grid tile 20–22 corners, 5px strip, 12–14px padding, emoji tile
+   40–44, title 14–15/700/-0.02em, badge 10/800). The tile's first lines and stats give way to "N picks · Category". */
+.plTileEmoji,
+.plTileMeta {
+  display: none;
+}
+:global(:root[data-look="plain"]) .gridCard {
+  aspect-ratio: auto;
+  min-height: 130px;
+  border: 1px solid var(--c-border);
+  border-radius: 21px;
+  box-shadow: none;
+  padding: 0 14px 14px;
+}
+:global(:root[data-look="plain"]) .gridStrip {
+  height: 5px;
+  margin: 0 -14px 12px;
+  padding: 0;
+  border-bottom: 0;
+}
+:global(:root[data-look="plain"]) .gridStrip > span:first-child {
+  display: none;
+}
+:global(:root[data-look="plain"]) .gridBadges {
+  position: absolute;
+  top: 17px;
+  right: 11px;
+}
+:global(:root[data-look="plain"]) .gridBadge {
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font-size: 10px;
+}
+:global(:root[data-look="plain"]) .gridBadge[data-kind="draft"] {
+  border: 1px dashed var(--c-border);
+}
+:global(:root[data-look="plain"]) .plTileEmoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  font-size: 20px;
+  line-height: 1;
+}
+:global(:root[data-look="plain"]) .gridTitle {
+  margin: 17px 0 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .gridCard[data-pl-meta] .gridLines,
+:global(:root[data-look="plain"]) .gridCard[data-pl-meta] .gridStats {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plTileMeta {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
