@@ -182,7 +182,12 @@ export function ThemedStack({
               </p>
             )}
             <DateRange text={dates} />
-            {byline && !preview && <div className={t.plByline}>{byline}</div>}
+            {byline && !preview && (
+              // The remix card opens under this row (RemixMark), as it does under the band.
+              <div className={t.plByline} data-remix-anchor>
+                {byline}
+              </div>
+            )}
             {chips && (
               <div className={t.plChips} role="navigation" aria-label="Sections">
                 {info.map((x, i) => (

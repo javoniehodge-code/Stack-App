@@ -592,7 +592,6 @@
   box-sizing: border-box;
 }
 
-html,
 /* ── party palette (written by web/scripts/plain-look-party-scope.mjs) ── */
 [data-palette="party"] {
   color-scheme: light;
@@ -868,6 +867,7 @@ html,
 }
 /* ── end of party palette ── */
 
+html,
 body {
   margin: 0;
   height: 100%;
