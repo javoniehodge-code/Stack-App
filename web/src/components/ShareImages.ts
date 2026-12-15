@@ -647,15 +647,8 @@ function drawPlainImage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainC
       c.strokeStyle = p.text;
       if (it.kind === "repost") BAR_PATHS.repost.forEach((d) => c.stroke(new Path2D(d)));
       else {
+        // The plain bubble has no dots (pack 07).
         c.stroke(new Path2D(it.kind === "comment" ? BAR_PATHS.comment : it.kind === "like" ? BAR_PATHS.like : BAR_PATHS.save));
-        if (it.kind === "comment") {
-          c.fillStyle = p.text;
-          BAR_PATHS.commentDots.forEach((cx) => {
-            c.beginPath();
-            c.arc(cx, 10, 1.2, 0, Math.PI * 2);
-            c.fill();
-          });
-        }
       }
       c.restore();
       if (nw) {

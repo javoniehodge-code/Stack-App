@@ -20,9 +20,15 @@ export function BookmarkIcon({ size = 13, color, filled, width = 2 }: P & { fill
 /** The share arrow on action rows; opens the share sheet. */
 export function ShareIcon({ size = 16, color = "var(--muted-66)" }: P) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke={color} strokeWidth="1" strokeLinejoin="round" aria-hidden>
-      <path d="M13.5 4.5v4.2C7 9.3 3.6 13.4 3 19.5c2.4-3.4 5.6-4.9 10.5-5v4.3L21 11.6z" />
-    </svg>
+    <>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke={color} strokeWidth="1" strokeLinejoin="round" aria-hidden data-share-icon="party">
+        <path d="M13.5 4.5v4.2C7 9.3 3.6 13.4 3 19.5c2.4-3.4 5.6-4.9 10.5-5v4.3L21 11.6z" />
+      </svg>
+      {/* The plain look's share icon (pack 03, 04, 21): an arrow up out of an open box, in outline. Hidden in party. */}
+      <svg width={size + 2} height={size + 2} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-share-icon="plain">
+        <path d="M12 3.5v11M8 7.2 12 3.5l4 3.7M8.5 10.5H7A1.5 1.5 0 0 0 5.5 12v7A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5" />
+      </svg>
+    </>
   );
 }
 

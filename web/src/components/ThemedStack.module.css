@@ -512,6 +512,8 @@
 :global(:root[data-look="plain"]) .pmTag[data-group] {
   background: var(--c-soft);
   color: var(--c-text);
+  /* No outline in plain (pack 04, 05); kept transparent so the pill's size doesn't change. */
+  border-color: transparent;
 }
 
 /* Plain look: place names read bold, as in the pack's feed (01). */
@@ -555,8 +557,8 @@
   margin-bottom: 14px;
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmEdit {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   justify-content: center;
   border: none;
@@ -574,8 +576,8 @@
   margin-left: auto;
 }
 .plTopShare {
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -652,8 +654,8 @@
   text-decoration: none;
 }
 .plAvatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   flex-shrink: 0;
   display: grid;
@@ -679,8 +681,8 @@
 .plFollow {
   margin-left: auto;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -766,8 +768,8 @@
   place-items: center;
   flex-shrink: 0;
   align-self: flex-start;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   margin: -6px 0 0;
   border-radius: 50%;
   background: var(--c-soft);
