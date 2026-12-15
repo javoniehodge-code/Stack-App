@@ -99,3 +99,8 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   in black, copy pink in white; tags one grey fill (`--c-soft`, as in the pack) in every group; the time field takes
   the card fill and a light clock in black. New screen `editor-date-time` (a day and 8:30 to 10:45 PM picked).
   Party: 43 of 43 identical.
+- PR 3 (Dec 14): Cards, ThemedStack, Detail, StackReader, PickDates, RemixMark and Repost on the role names (246
+  written colours down to 22). Left as written: tag group colours (plain: one grey fill, as decided), the repost
+  note's warm fill (its text now dark ink in every look), the comment highlight, a fade and a dark accent.
+  Party: 43 of 43 identical; every value expands back to the original text (one equal-value line, the repost note).
+  Pages these files share with later PRs (feed header, sheets, profile page) still show party colours in plain.

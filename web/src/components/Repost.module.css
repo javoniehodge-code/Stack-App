@@ -6,7 +6,7 @@
 .title {
   font-size: 16px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   overflow-wrap: anywhere;
 }
 
@@ -25,9 +25,9 @@
   margin-bottom: 12px;
   padding: 12px;
   border-radius: 18px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-3);
   text-align: left;
   cursor: pointer;
 }
@@ -36,12 +36,12 @@
 }
 /* Already reposted: pink border and tint, no shadow. */
 .cardDone {
-  border-color: oklch(55% 0.22 350);
-  background: oklch(95.5% 0.05 350);
+  border-color: var(--c-pink);
+  background: var(--p-pink-tint-95_5-05-350);
   box-shadow: none;
 }
 .cardDone .cardTitle {
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 /* The author doesn't allow remixes. */
 .card[data-off] {
@@ -57,17 +57,17 @@
   align-items: center;
   justify-content: center;
   border-radius: 14px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
 }
 .tileRepost {
-  background: oklch(94% 0.04 95);
+  background: var(--p-soft-94-04-95);
 }
 .tileRemix {
-  background: oklch(95.5% 0.05 350);
+  background: var(--p-pink-tint-95_5-05-350);
 }
 .tileDone {
-  background: oklch(100% 0 0);
-  border-color: oklch(55% 0.22 350);
+  background: var(--p-card-100-0-0);
+  border-color: var(--c-pink);
 }
 
 .text {
@@ -80,7 +80,7 @@
 .cardTitle {
   font-size: 15px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .help {
   font-size: 12.5px;
