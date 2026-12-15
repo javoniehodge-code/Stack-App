@@ -1146,3 +1146,62 @@ button.tick {
   border-radius: 4px;
   background: var(--c-muted);
 }
+
+/* Bucket tools (pack 04, 05), both looks: Select's circles and pink rows; Reorder's lifted row and its dashed gap. */
+.selCircle {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid var(--c-muted);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-on-pink);
+  cursor: pointer;
+}
+.selCircle[data-on] {
+  border-color: var(--c-pink-fill);
+  background: var(--c-pink-fill);
+}
+.row[data-selected] {
+  margin: 0 -12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--c-pink) 9%, transparent);
+}
+.row[data-selected] + .row,
+.row + .row[data-selected] {
+  border-top-color: transparent;
+}
+ul[data-reorder] > .row {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.row[data-lifted] {
+  position: relative;
+  z-index: 2;
+  margin-left: -8px;
+  margin-right: -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  background: var(--c-card);
+  box-shadow: var(--c-bar-shadow);
+  transform: translateY(var(--lift, 0)) rotate(-1deg);
+  cursor: grabbing;
+}
+.dropGap {
+  list-style: none;
+  border: 1.5px dashed var(--c-border);
+  border-radius: 16px;
+}
+/* Select (picture 04): the top row takes over; the bucket's head, owner and progress step aside. */
+.page[data-selecting] :is(.head, .owner, .progress, .foot, .footLink) {
+  display: none;
+}

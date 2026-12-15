@@ -1377,6 +1377,9 @@ if (process.env.LOOK === "plain") {
     if (process.env.LOOK === "plain") {
       const info = await page.locator('[class*="plInfo"]').first().innerText();
       if (!/^🔗 Anyone with the link · /.test(info)) fail(`header says "${info}"`);
+      // Share sits beside ⋯ (Javonie, Dec 15).
+      const [sh, more] = [await page.getByRole("button", { name: "Share" }).boundingBox(), await page.getByRole("button", { name: "Edit bucket" }).first().boundingBox()];
+      if (!sh || !more || sh.x + sh.width > more.x || Math.abs(sh.y - more.y) > 2) fail(`Share isn't beside ⋯ (${JSON.stringify([sh, more])})`);
     }
     at = "The check";
     // The check: done without the sheet, then back.
@@ -1469,6 +1472,128 @@ if (process.env.LOOK === "plain") {
   } catch (e) {
     fail(`${at}: ${e.message.split("\n")[0]}`);
     await page.screenshot({ path: `${SHOTS}/extras/bucket-tools-failed.png` }).catch(() => {});
+  }
+}
+// Bucket tools PR B (pack § 3–6; pictures 01, 03, 04, 05), in every look, after PR A's checks: the bar (Reorder ·
+// Select · ＋ Add), Add with Return (three lines; an empty Return closes and saves nothing; a typed item has no From
+// card), Select (Delete 2 with Undo, Move 2, Mark done), and Reorder by dragging (saved after a reload; done items
+// stay below). Pictures: extras/bucket-bar.png, bucket-add.png, bucket-select.png, bucket-reorder.png.
+{
+  let at = "start";
+  const fail = (m) => barProblems.push(`bucket bar: ${m}`);
+  try {
+    const MX = bucket("Mexico City trip"), TK = bucket("Tokyo eats");
+    const bucketUrl = `/${meHandle}/buckets/${mxSlug}`;
+    const bar = page.locator("[data-bucket-bar]");
+    const rowOf = (h) => page.locator("[data-bucket-item]", { hasText: h }).first();
+    const todoHeads = () => page.locator('ul[class*="card"]').first().locator("[data-bucket-item] [class*='rowHead']").allInnerTexts();
+    await go(page, bucketUrl);
+    at = "bar";
+    for (const n of ["Reorder", "Select", "Add"]) if (!(await bar.getByRole("button", { name: n }).count())) fail(`no ${n} on the bar`);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-bar.png` });
+    at = "add";
+    await bar.getByRole("button", { name: "Add" }).click();
+    const line = page.getByLabel("New item");
+    await line.waitFor();
+    if (await bar.count()) fail("the bar shows while adding");
+    const noteField = page.locator("[data-bucket-add]").getByLabel("Note");
+    await line.fill("Lucha libre at Arena México");
+    await noteField.fill("Friday night, buy tickets at the door");
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-add.png` });
+    for (const h of ["Lucha libre at Arena México", "Buy mezcal to bring home", "Churros at El Moro"]) {
+      await line.fill(h);
+      // Return in the heading goes to the note; Return in the note adds it and opens the next line (Javonie, Dec 15).
+      await line.press("Enter");
+      if (!(await noteField.evaluate((el) => el === document.activeElement))) fail("Return in the heading didn't move to the note");
+      if (h.startsWith("Lucha")) await noteField.fill("Friday night, buy tickets at the door");
+      await noteField.press("Enter");
+      await rowOf(h).waitFor();
+      await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "New item");
+    }
+    await line.press("Enter");
+    await line.waitFor({ state: "detached" });
+    // Done (Javonie, Dec 15) adds a typed line and closes.
+    await bar.getByRole("button", { name: "Add" }).click();
+    await line.fill("Tacos al pastor");
+    await page.locator("[data-bucket-add]").getByRole("button", { name: "Done" }).click();
+    await line.waitFor({ state: "detached" });
+    await rowOf("Tacos al pastor").waitFor();
+    await rowOf("Tacos al pastor").locator("button[aria-haspopup=dialog]").click();
+    await page.locator("[data-bucket-item-sheet]").getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Undo" }).waitFor();
+    await page.waitForTimeout(5600);
+    await bar.waitFor();
+    const notes = sql(`select string_agg(copy->>'heading', '|' order by position) from public.bucket_items where bucket_id = '${MX}' and kind = 'note'`);
+    if (notes !== "Lucha libre at Arena México|Buy mezcal to bring home|Churros at El Moro") fail(`notes saved: ${notes}`);
+    const lucha = sql(`select copy->>'note' from public.bucket_items where bucket_id = '${MX}' and copy->>'heading' = 'Lucha libre at Arena México'`);
+    if (lucha !== "Friday night, buy tickets at the door") fail(`the Add line's note saved as "${lucha}"`);
+    if (!(await rowOf("Lucha libre").innerText()).includes("Friday night")) fail("the row doesn't show the note");
+    const firstThree = (await todoHeads()).slice(0, 3).join("|");
+    if (firstThree !== notes) fail(`To do starts ${firstThree}`);
+    await page.reload({ waitUntil: "networkidle" });
+    if ((await todoHeads()).slice(0, 3).join("|") !== notes) fail("the typed items' order changed after a reload");
+    at = "typed item sheet";
+    await rowOf("Churros at El Moro").locator("button[aria-haspopup=dialog]").click();
+    const sheet = page.locator("[data-bucket-item-sheet]");
+    await sheet.waitFor();
+    if (/From/i.test(await sheet.innerText())) fail("a typed item's sheet has a From card");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    at = "select";
+    await bar.getByRole("button", { name: "Select" }).click();
+    await page.getByText("0 selected").waitFor();
+    if (!(await bar.getByRole("button", { name: "Move to…" }).isDisabled())) fail("Move to… is on with nothing selected");
+    await rowOf("Lucha libre").locator("button[aria-haspopup=dialog]").click();
+    await rowOf("Buy mezcal").getByRole("button", { name: /^Select: / }).click();
+    await page.getByText("2 selected").waitFor();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-select.png` });
+    await bar.getByRole("button", { name: "Delete 2" }).click();
+    await page.getByText("Removed 2").waitFor();
+    if (await rowOf("Lucha libre").count()) fail("Delete 2 left a row");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await rowOf("Lucha libre").waitFor();
+    await rowOf("Buy mezcal").waitFor();
+    await bar.getByRole("button", { name: "Select" }).click();
+    await rowOf("Lucha libre").locator("button[aria-haspopup=dialog]").click();
+    await rowOf("Buy mezcal").locator("button[aria-haspopup=dialog]").click();
+    await bar.getByRole("button", { name: "Move to…" }).click();
+    const move = page.getByRole("dialog", { name: "Move to a bucket" });
+    await move.getByRole("checkbox", { name: /Tokyo eats/ }).click();
+    await page.getByText("Moved 2 to Tokyo eats").waitFor();
+    const inTk = sql(`select count(*) from public.bucket_items where bucket_id = '${TK}' and kind = 'note' and done_at is null`);
+    if (inTk !== "2") fail(`${inTk} typed items in Tokyo eats, not 2`);
+    if (await bar.getByRole("button", { name: "Reorder" }).count() !== 1) fail("Move did not leave Select");
+    await bar.getByRole("button", { name: "Select" }).click();
+    await rowOf("Churros").locator("button[aria-haspopup=dialog]").click();
+    await bar.getByRole("button", { name: "Mark done" }).click();
+    await page.waitForTimeout(600);
+    if (!sql(`select done_at from public.bucket_items where bucket_id = '${MX}' and copy->>'heading' = 'Churros at El Moro'`)) fail("Mark done did not mark it");
+    at = "reorder";
+    const before = await todoHeads();
+    if (before.length < 2) throw new Error(`only ${before.length} to do`);
+    await bar.getByRole("button", { name: "Reorder" }).click();
+    await page.getByText("Drag to reorder").waitFor();
+    const last = await rowOf(before.at(-1)).boundingBox();
+    const first = await rowOf(before[0]).boundingBox();
+    await page.mouse.move(last.x + 120, last.y + last.height / 2);
+    await page.mouse.down();
+    for (let k = 1; k <= 8; k++) await page.mouse.move(last.x + 120, last.y + last.height / 2 - ((last.y - first.y + 10) * k) / 8);
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-reorder.png` });
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    await bar.getByRole("button", { name: "Done" }).click();
+    const want = [before.at(-1), ...before.slice(0, -1)].join("|");
+    if ((await todoHeads()).join("|") !== want) fail(`after the drag: ${(await todoHeads()).join("|")}`);
+    await page.reload({ waitUntil: "networkidle" });
+    if ((await todoHeads()).join("|") !== want) fail(`after a reload: ${(await todoHeads()).join("|")}`);
+    const doneLast = sql(`select bool_and(d.position > t.m) from public.bucket_items d, (select max(position) m from public.bucket_items where bucket_id = '${MX}' and done_at is null) t where d.bucket_id = '${MX}' and d.done_at is not null`);
+    if (doneLast !== "t") fail("done items are not below to do after reordering");
+  } catch (e) {
+    fail(`${at}: ${e.message.split("\n")[0]}`);
+    await page.screenshot({ path: `${SHOTS}/extras/bucket-bar-failed.png` }).catch(() => {});
   }
 }
 await browser.close();
