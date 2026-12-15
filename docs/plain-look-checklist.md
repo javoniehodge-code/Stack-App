@@ -137,7 +137,7 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
 - PR 18b (Dec 15, plan PR 18b, pack 22): someone else's profile with your profile's centred head, a round back
   button, Share beside ⋯, a pink Follow (soft "Following" once followed) beside Connect ▾ (a sheet; no Connect tab),
   and the pills. "Followed by …" left out (no data yet). Party: 46 of 46 identical.
-- PR 18c (save to a bucket, pack 24–28): paused Dec 15 by the owner (buckets are changing); not built.
+- PR 18c (save to a bucket, pack 24–28): built Dec 15 with bucket tools PR A (several buckets per pick, round checks, keep switch, Saving pill), in both looks.
 - Step 19 (Dec 15, sweep of screens without a picture): the 404 page now takes the look (Next's error shell skips the
   head script), toasts are a round ink pill 46 tall, the sign-in 🎉 is a plain emoji tile, a Saved tile's bookmark
   is pink (it vanished in black), settings boxes have the pack's 22px corners and 1px edge, empty-state buttons are

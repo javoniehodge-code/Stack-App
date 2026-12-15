@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BD-10 races for 20261213000000_buckets.sql, with two database sessions at once, as the signed-in owner:
-#   1. The same pick added to two buckets at once (the first held for a second): both succeed, and the pick ends up as
-#      one item, in the second bucket (the second add moves it).
+#   1. The same pick added to two buckets at once (the first held for a second): both succeed, and the pick is in both
+#      (a copy each; 20261223000000_bucket_tools.sql). 1b: the same pick added to one bucket twice at once: one copy.
 #   2. Two different picks added to one bucket at once: both succeed, with different places (1 and 2).
 #   3. A bucket deleted (held) while a pick is added to it: both settle with no error left behind except the add's
 #      "no such bucket", and the deleted bucket's items are in Unsorted with different places.
@@ -44,9 +44,18 @@ X=$(bucket "Race X"); Y=$(bucket "Race Y"); Z=$(bucket "Race Z")
 sleep 0.3
 b=$(as_owner "$(add "$Y" 1)" 2>&1 | head -1 || true)
 wait
-got=$("${P[@]}" -c "select count(*) || ' in ' || string_agg(b.name, ',') from public.bucket_items i join public.buckets b on b.id = i.bucket_id where i.owner_id = '$uid' and i.pick_id = '$(pk 1)'")
+got=$("${P[@]}" -c "select count(*) || ' in ' || string_agg(b.name, ',' order by b.name) from public.bucket_items i join public.buckets b on b.id = i.bucket_id where i.owner_id = '$uid' and i.pick_id = '$(pk 1)'")
 echo "1. X: $(cat "$tmp/a"); Y: $b; pick 1: $got"
-[[ "$(cat "$tmp/a")" == ok && "$b" == '{"kept": 0, "added": 0, "moved": 1}' && "$got" == "1 in Race Y" ]] || { echo "FAIL 1"; fail=1; }
+[[ "$(cat "$tmp/a")" == ok && "$b" == '{"kept": 0, "added": 1, "moved": 0}' && "$got" == "2 in Race X,Race Y" ]] || { echo "FAIL 1"; fail=1; }
+
+# 1b. Pick 4 into X twice at once.
+( as_owner "$(add "$X" 4)" 1 >/dev/null 2>"$tmp/a.err" && echo ok || echo "failed: $(cat "$tmp/a.err")" ) > "$tmp/a" &
+sleep 0.3
+b=$(as_owner "$(add "$X" 4)" 2>&1 | head -1 || true)
+wait
+got=$("${P[@]}" -c "select count(*) from public.bucket_items where owner_id = '$uid' and bucket_id = '$X' and pick_id = '$(pk 4)'")
+echo "1b. first: $(cat "$tmp/a"); second: $b; copies: $got"
+[[ "$(cat "$tmp/a")" == ok && "$b" == '{"kept": 1, "added": 0, "moved": 0}' && "$got" == "1" ]] || { echo "FAIL 1b"; fail=1; }
 
 # 2. Picks 2 (held) and 3 into Z at once.
 ( as_owner "$(add "$Z" 2)" 1 >/dev/null 2>"$tmp/a.err" && echo ok || echo "failed: $(cat "$tmp/a.err")" ) > "$tmp/a" &

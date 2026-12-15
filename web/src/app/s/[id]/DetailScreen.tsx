@@ -286,7 +286,7 @@ export default function DetailScreen({
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
   // on your own Stack's ⋯). 💬 opens the comments sheet.
   // The cards' smaller row (Dec 12): grouped on the left, no number at 0, nothing on the right.
-  const footer = bk.selectBar ?? (
+  const footer = (
     <div className={`${cards.barCompact} ${cards.barGroup}`}>
       <StackBarButtons
       compact
@@ -296,8 +296,8 @@ export default function DetailScreen({
       // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
       onPrivateShare={onPrivateShare}
       />
-      {/* Plain look only (pack 04): Save all on the right of the bar (Save Stack or Choose picks). */}
-      <button type="button" className={t.plSaveAll} onClick={bk.openSave}>
+      {/* Plain look only (pack 04, plan PR 18c): Save all on the right of the bar, "Save all N picks" to a bucket. */}
+      <button type="button" className={t.plSaveAll} onClick={bk.openAll}>
         Save all
       </button>
     </div>
@@ -355,7 +355,7 @@ export default function DetailScreen({
         atBottom
         pickProps={bk.pickProps}
         marked={bk.marked}
-        select={bk.select}
+        bookmarkColor={bk.bookmarkColor}
         // Add to calendar (10g): the pick's event as an .ics, with the Stack's own address in it.
         calendar={(ln) =>
           ln.when &&
@@ -498,6 +498,7 @@ export default function DetailScreen({
         </div>
       )}
       {vis.sheet}
+      {bk.savingPill}
       {bk.sheets}
     </main>
   );

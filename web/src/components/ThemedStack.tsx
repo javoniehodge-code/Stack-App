@@ -52,6 +52,7 @@ export function ThemedStack({
   head,
   byline,
   onBookmark,
+  bookmarkColor,
 }: {
   emoji: string;
   color: string;
@@ -89,6 +90,8 @@ export function ThemedStack({
   byline?: React.ReactNode;
   /** Plain look only: each pick's bookmark (its bucket-list menu). */
   onBookmark?: (ln: ViewLine) => void;
+  /** Plain look: the bucket colour a saved pick's bookmark fills with (plan PR 18c). */
+  bookmarkColor?: (ln: ViewLine) => string | undefined;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   // Dates (10g): a Stack with none looks exactly as before.
@@ -274,6 +277,7 @@ export function ThemedStack({
                         type="button"
                         className={t.plBookmark}
                         data-on={marked?.(ln) || undefined}
+                        style={marked?.(ln) && bookmarkColor?.(ln) ? ({ "--bk": bookmarkColor(ln) } as React.CSSProperties) : undefined}
                         aria-label={marked?.(ln) ? `${ln.head || "Pick"}: in your bucket list` : `Add ${ln.head || "this pick"} to your bucket list`}
                         onClick={(e) => (e.stopPropagation(), onBookmark(ln))}
                       >

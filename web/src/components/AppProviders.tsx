@@ -67,7 +67,10 @@ const GOOGLE_NOTICE: Record<string, string> = {
 };
 /** A button on a toast, such as Undo. */
 export type ToastAction = { label: string; run: () => void };
-const ToastContext = createContext<(msg: string, action?: ToastAction) => void>(() => {});
+/** An emoji in a coloured circle at the start of a toast (plain look only; pack 25: "Added to {bucket}"). */
+export type ToastIcon = { emoji: string; color: string };
+/** `ms`: how long it stays (default 2 s; a bucket's Undo stays 5 s, bucket tools § 9). */
+const ToastContext = createContext<(msg: string, action?: ToastAction, icon?: ToastIcon, ms?: number) => void>(() => {});
 const BackContext = createContext<(fallback?: unknown) => void>(() => {});
 const LeaveContext = createContext<(skip: string | string[], fallback: string) => void>(() => {});
 
@@ -94,7 +97,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
   const [sheet, setSheet] = useState<Attempt | null>(null);
   const attempt = useRef<Attempt | null>(null);
   const attempts = useRef(0);
-  const [toast, setToast] = useState<{ msg: string; action?: ToastAction } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; action?: ToastAction; icon?: ToastIcon } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [resumers] = useState(() => new Map<string, Resumer>());
 
@@ -282,11 +285,11 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
     refocus(a);
   }, []);
 
-  // Every toast, with an action or not, stays 2 s (owner, Dec 13: they stayed too long).
-  const showToast = useCallback((msg: string, action?: ToastAction) => {
-    setToast({ msg, action });
+  // Every toast, with an action or not, stays 2 s (owner, Dec 13: they stayed too long); a bucket's Undo, 5 s.
+  const showToast = useCallback((msg: string, action?: ToastAction, icon?: ToastIcon, ms = 2000) => {
+    setToast({ msg, action, icon });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2000);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
   }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
@@ -312,7 +315,12 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
         <LeaveContext.Provider value={leave}>
           {children}
           {toast && (
-            <div className={`${styles.toast} ${toast.action ? styles.toastAction : ""}`} role="status">
+            <div className={`${styles.toast} ${toast.action ? styles.toastAction : ""}`} data-icon={toast.icon ? "" : undefined} role="status">
+              {toast.icon && (
+                <span className={styles.toastIcon} style={{ background: toast.icon.color }} aria-hidden>
+                  {toast.icon.emoji}
+                </span>
+              )}
               <span>{toast.msg}</span>
               {toast.action && (
                 <button

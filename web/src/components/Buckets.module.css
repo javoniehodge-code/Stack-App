@@ -345,6 +345,26 @@ button.tick {
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
+/* Tapping a row opens its item sheet (bucket tools § 1): the whole text is one button. */
+.rowOpen {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rowNote {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--p-text-2-41_5-035-300);
+  overflow-wrap: anywhere;
+}
 .chevron {
   flex-shrink: 0;
   font-size: 20px;
@@ -1041,7 +1061,7 @@ button.tick {
 /* Javonie, Dec 15: no × and no Stack tag on items in plain for now; both stay wired (remove(), item.stack_*) so a
    later navigation bar can call them. */
 :global(:root[data-look="plain"]) .row .remove,
-:global(:root[data-look="plain"]) .plTag,
+:global(:root[data-look="plain"]) .plTag:not([data-on]),
 :global(:root[data-look="plain"]) .visPill,
 :global(:root[data-look="plain"]) .linkBtn,
 :global(:root[data-look="plain"]) .rowMeta,
@@ -1097,4 +1117,32 @@ button.tick {
 }
 :global(:root[data-look="plain"]) .card[data-pl-hidden] {
   display: none;
+}
+
+/* Bucket tools (pack 01, 08): the note under the heading; with sources on, the Stack as a grey tag with its colour. */
+:global(:root[data-look="plain"]) .rowNote {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .plTag[data-on] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+:global(:root[data-look="plain"]) .plTag[data-on] .plTagSquare {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--c-muted);
 }
