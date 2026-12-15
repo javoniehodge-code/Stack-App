@@ -1729,9 +1729,18 @@ export default function CreateScreen({
         revealCaret();
       }
     };
+    // For a second after the caret moves or the view changes, the editor's place is checked on every frame, not only
+    // on visualViewport's events: Safari slides the view while the keyboard comes up and tells about it late, which
+    // left the top row and toolbar off screen for a moment before they jumped back (Javonie, Dec 15).
+    let followUntil = 0;
+    const frame = () => {
+      update();
+      if (!raf && performance.now() < followUntil) raf = requestAnimationFrame(frame);
+    };
     const schedule = (alsoReveal = false) => {
       if (alsoReveal) reveal = true;
-      if (!raf) raf = requestAnimationFrame(update);
+      followUntil = Math.max(followUntil, performance.now() + 1000);
+      if (!raf) raf = requestAnimationFrame(frame);
     };
     const onViewport = () => schedule(true);
     // Once more a moment after the caret moves: if Safari slid the view anyway (it can, without an event), the editor
