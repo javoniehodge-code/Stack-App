@@ -538,6 +538,18 @@ await capture(page, "10-finalize", async () => {
   await page.getByRole("button", { name: "Finalize" }).first().click();
   await page.getByRole("button", { name: "Publish" }).first().waitFor();
 });
+// Finalize in plain (pack 10, plan PR 15): ← Edit and Publish 54 tall, Publish in the gradient, no bar behind them.
+if (process.env.LOOK === "plain") {
+  const fin = await page.evaluate(() => {
+    const pub = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Publish");
+    const edit = pub?.closest("footer")?.querySelector("button");
+    const cs = (el) => (el ? getComputedStyle(el) : null);
+    return { pubH: pub?.getBoundingClientRect().height, editH: edit?.getBoundingClientRect().height, pubBg: cs(pub)?.backgroundImage, footBorder: cs(pub?.closest("footer"))?.borderTopWidth };
+  });
+  if (fin.pubH !== 54 || fin.editH !== 54) barProblems.push(`finalize: Edit/Publish heights ${fin.editH}/${fin.pubH}, want 54`);
+  if (!/gradient/.test(fin.pubBg || "")) barProblems.push(`finalize: Publish not in the gradient (${fin.pubBg})`);
+  if (fin.footBorder !== "0px") barProblems.push(`finalize: a rule above the bottom bar (${fin.footBorder})`);
+}
 await capture(page, "settings", () => go(page, "/settings"));
 await capture(page, "settings-account", () => go(page, "/settings/account"));
 await capture(page, "settings-blocked", () => go(page, "/settings/blocked"));
@@ -745,7 +757,7 @@ if (process.env.LOOK === "plain") {
   }
 }
 // The editor's toolbar (pack 08, plan PR 14) at 320, 375 and 390px: every tool, Undo and Done whole on one row, no
-// sideways scrolling, full labels (Section, Reorder) and Undo's label. Pictures: extras/toolbar-<width>.png.
+// sideways scrolling, the original's short labels (Javonie, Dec 15: Sec, Order). Pictures: extras/toolbar-<width>.png.
 if (process.env.LOOK === "plain") {
   for (const width of [320, 375, 390]) {
     const c = await browser.newContext({ ...phone, viewport: { width, height: 760 } });
@@ -767,7 +779,7 @@ if (process.env.LOOK === "plain") {
       if (got.scrolls) barProblems.push(`toolbar ${width}: the tools scroll sideways`);
       if (got.out.length) barProblems.push(`toolbar ${width}: cut off: ${got.out.join(", ")}`);
       if (got.page) barProblems.push(`toolbar ${width}: the page scrolls sideways`);
-      for (const word of ["Section", "Reorder", "Undo"]) if (!got.text.includes(word)) barProblems.push(`toolbar ${width}: no "${word}" label`);
+      for (const word of ["Sec", "Order", "Link", "Date", "Tags"]) if (!got.text.includes(word)) barProblems.push(`toolbar ${width}: no "${word}" label`);
       // No item count after "1/2 · Build" in plain (Javonie, Dec 15).
       const stepShown = await pg.evaluate(() => document.querySelector("header")?.innerText ?? "");
       if (/Build · \d+ items?/.test(stepShown)) barProblems.push(`toolbar ${width}: the item count still shows`);

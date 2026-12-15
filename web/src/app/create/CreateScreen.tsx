@@ -2702,11 +2702,7 @@ export default function CreateScreen({
         >
           {FORMATS[0][2]}
           {/* Short labels so Date fits (owner, Dec 13: "people will get it"). */}
-          <span className={s.toolLabel}>
-            <span className={s.plHide}>Sec</span>
-            {/* Plain look (pack 08): the full word. */}
-            <span className={s.plShow}>Section</span>
-          </span>
+          <span className={s.toolLabel}>Sec</span>
         </button>
         {/* One button for the list type (Dec 10 handoff § 3): it shows the open pick's, and opens a menu of both. */}
         <button
@@ -2731,10 +2727,7 @@ export default function CreateScreen({
             <path d="M8 4v16M4 8l4-4 4 4" />
             <path d="M16 20V4M12 16l4 4 4-4" />
           </svg>
-          <span className={s.toolLabel}>
-            <span className={s.plHide}>Order</span>
-            <span className={s.plShow}>Reorder</span>
-          </span>
+          <span className={s.toolLabel}>Order</span>
         </button>
         <span className={s.toolDivider} />
         <button
@@ -2802,8 +2795,6 @@ export default function CreateScreen({
             <path d="M9 14L4 9l5-5" />
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </svg>
-          {/* Plain look (pack 08): "Undo" under the arrow. */}
-          <span className={`${s.toolLabel} ${s.plShow}`}>Undo</span>
         </button>
         {/* Redo is under Undo's ⌄ (owner, Dec 13), to make room for Date. */}
         <button
@@ -3755,8 +3746,12 @@ export default function CreateScreen({
                 setStep("build");
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg className={s.plHide} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M14.5 5.5L8 12l6.5 6.5" />
+              </svg>
+              {/* Plain look (pack 10): "← Edit". */}
+              <svg className={s.plShow} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M19 12H5M11 6l-6 6 6 6" />
               </svg>
               Edit
             </button>
