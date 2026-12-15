@@ -40,21 +40,21 @@
   height: 40px;
   padding: 0 14px 0 10px;
   border-radius: 999px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 3px 3px 0 oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-3);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   cursor: pointer;
 }
 .pmBadge {
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
-  color: oklch(98% 0.02 95);
+  background: var(--c-solid);
+  color: var(--p-on-solid-98-02-95);
   font-size: 12px;
   font-weight: 800;
   display: inline-flex;
@@ -79,11 +79,11 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-5);
 }
 .pmWallShort {
   inset: -10px;
@@ -114,15 +114,15 @@
   font-weight: 700;
   padding: 7px 15px;
   border-radius: 999px;
-  background: oklch(55% 0.22 350);
-  color: oklch(99.5% 0.01 95);
-  border: 1px solid oklch(55% 0.22 350);
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+  border: 1px solid var(--c-pink);
 }
 .pmTitle {
   font-family: Outfit, Inter, sans-serif;
   font-size: 24px;
   font-weight: 800;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   line-height: 1.1;
   letter-spacing: -0.5px;
   margin: 0 0 8px;
@@ -131,7 +131,7 @@
 .pmDesc {
   margin: 0;
   font-size: 13.5px;
-  color: oklch(39.7% 0.035 300);
+  color: var(--p-text-2-39_7-035-300);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -141,7 +141,7 @@
   align-items: baseline;
   gap: 10px;
   padding: 18px 0 9px;
-  border-bottom: 1.5px solid oklch(19.4% 0.035 300);
+  border-bottom: 1.5px solid var(--p-border-19_4-035-300);
 }
 .pmSecHead[data-first] {
   padding-top: 0;
@@ -150,7 +150,7 @@
   width: 3px;
   height: 15px;
   border-radius: 2px;
-  background: oklch(22% 0.04 300);
+  background: var(--c-solid);
   align-self: center;
   flex-shrink: 0;
 }
@@ -163,14 +163,14 @@
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.25;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   text-wrap: balance;
 }
 .pmLine {
   display: flex;
   gap: 12px;
   padding: 13px 0 14px;
-  border-bottom: 1px solid oklch(91.2% 0.025 95);
+  border-bottom: 1px solid var(--p-divider-91_2-025-95);
 }
 .pmLine[data-last] {
   border-bottom: none;
@@ -179,7 +179,7 @@
   font-family: "IBM Plex Mono", var(--mono), monospace;
   font-size: 12px;
   line-height: 22px;
-  color: oklch(55% 0.035 300);
+  color: var(--p-muted-55-035-300);
   flex-shrink: 0;
   width: 20px;
   font-variant-numeric: tabular-nums;
@@ -196,7 +196,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: oklch(22% 0.04 300);
+  background: var(--c-solid);
 }
 .pmLineBody {
   display: flex;
@@ -208,14 +208,14 @@
 .pmHead {
   font-size: 15px;
   font-weight: 600;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   line-height: 1.55;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 .pmSub {
   font-size: 14px;
-  color: oklch(38% 0.035 300);
+  color: var(--p-text-2-38-035-300);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -233,17 +233,17 @@
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1.5px solid oklch(22% 0.04 300);
+  border: 1.5px solid var(--c-border);
   font: inherit;
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  background: oklch(94% 0.02 95);
-  color: oklch(22% 0.04 300);
+  background: var(--p-soft-94-02-95);
+  color: var(--p-text-22-04-300);
 }
-.pmTag[data-group="highlight"] { background: oklch(66% 0.24 350); color: oklch(99% 0 0); }
+.pmTag[data-group="highlight"] { background: var(--p-pink-fill-66-24-350); color: var(--p-on-pink-99-0-0); }
 .pmTag[data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
 .pmTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
 .pmTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
@@ -260,10 +260,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 0;
-  border-top: 1px solid oklch(91.2% 0.025 95);
-  color: oklch(41.5% 0.035 300);
+  border-top: 1px solid var(--p-divider-91_2-025-95);
+  color: var(--p-text-2-41_5-035-300);
   --bar-item-min: 44px;
-  --muted-66: oklch(41.5% 0.035 300);
+  --muted-66: var(--p-text-2-41_5-035-300);
 }
 .pmBarIcon {
   width: 40px;
@@ -287,7 +287,7 @@
 /* An older paragraph line: regular weight. */
 .pmPara {
   font-size: 15px;
-  color: oklch(30% 0.035 300);
+  color: var(--p-text-2-30-035-300);
   line-height: 1.55;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -296,10 +296,10 @@
 .pmMeta {
   margin-top: 18px;
   padding-top: 12px;
-  border-top: 1px solid oklch(91.2% 0.025 95);
+  border-top: 1px solid var(--p-divider-91_2-025-95);
   font-size: 12px;
   font-weight: 600;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
   overflow-wrap: anywhere;
 }
 
@@ -375,11 +375,11 @@
 }
 .pmDock .pmBar {
   height: 54px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  border-top: 1px solid oklch(91.2% 0.025 95);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  border-top: 1px solid var(--p-divider-91_2-025-95);
   border-radius: 0 0 24px 24px;
-  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-5);
 }
 /* Scrolled down ("attach" in lib/useBarHide.ts): no longer pinned; it waits at the end of the card. */
 .pmDock[data-attached] {
@@ -417,11 +417,11 @@
   right: 0;
   bottom: calc(14px + var(--safe-bottom, 0px));
   height: 24px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
   border-top: none;
   border-radius: 0 0 24px 24px;
-  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-5);
 }
 
 /* Buckets on the Stack page (Phase 4, PR 3; handoff screens 09, 11). */
@@ -438,8 +438,8 @@
   box-sizing: border-box;
   border-radius: 50%;
   background: var(--frame);
-  border: 1.5px solid oklch(22% 0.04 300);
-  color: oklch(22% 0.04 300);
+  border: 1.5px solid var(--c-border);
+  color: var(--p-text-22-04-300);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -460,7 +460,7 @@
   user-select: none;
 }
 .pmLine[data-selected] {
-  background: oklch(95% 0.05 350);
+  background: var(--p-pink-tint-95-05-350);
   margin-inline: -12px;
   padding-inline: 12px;
   border-radius: 18px;
@@ -473,16 +473,16 @@
   height: 22px;
   margin-top: 1px;
   border-radius: 50%;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
   display: grid;
   place-items: center;
   padding: 0;
-  color: oklch(100% 0 0);
+  color: var(--p-on-solid-100-0-0);
   cursor: pointer;
 }
 .pmCheck[aria-checked="true"] {
-  background: oklch(55% 0.22 350);
+  background: var(--c-pink-fill);
 }
 
 /* Scrolling from Stack to Stack (Task 9b): each Stack's wallpaper is held on screen inside its own Stack (a track as
@@ -506,4 +506,10 @@
 /* The status bar's colour comes from the reader (the Stack on screen), not from each Stack. */
 [data-page] .pmScreen[data-reader]::before {
   display: none;
+}
+
+/* Plain look only (owner, Dec 14): every tag group on one grey fill, with the look's text colour. */
+:global(:root[data-look="plain"]) .pmTag[data-group] {
+  background: var(--c-soft);
+  color: var(--c-text);
 }

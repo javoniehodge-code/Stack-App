@@ -1,9 +1,9 @@
 /* The stack page, as in the design: the Stack in its theme (ThemedStack), with the comments in a sheet.
    Pink accent and ink text, as in the create flow. */
 .page {
-  --accent: oklch(55% 0.22 350);
-  --on-accent: oklch(99% 0 0);
-  --text: oklch(19.4% 0.035 300);
+  --accent: var(--c-pink);
+  --on-accent: var(--p-on-solid-99-0-0);
+  --text: var(--p-text-19_4-035-300);
   position: relative;
 }
 
@@ -12,10 +12,10 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 2px 2px 0 oklch(22% 0.04 300);
-  color: oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--shadow-2);
+  color: var(--p-text-22-04-300);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35,7 +35,7 @@
   inset: 0;
   max-width: 440px;
   margin-inline: auto;
-  background: rgba(0, 0, 0, 0.42);
+  background: var(--p-dim-rgb-0-0-0-a042);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -49,11 +49,11 @@
   max-height: 90%;
   display: flex;
   flex-direction: column;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  box-shadow: var(--card-shadow);
 }
 
 .sheetHead {
@@ -65,7 +65,7 @@
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: oklch(86.3% 0.025 95);
+  background: var(--p-icon-86_3-025-95);
   margin: 0 auto 6px;
 }
 
@@ -74,7 +74,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: 44px;
-  border-bottom: 1px solid oklch(91.2% 0.025 95);
+  border-bottom: 1px solid var(--p-divider-91_2-025-95);
 }
 
 .sheetTitle {
@@ -113,7 +113,7 @@
 }
 
 .commentHighlight {
-  background: oklch(93% 0.05 350);
+  background: var(--p-pink-tint-93-05-350);
   box-shadow: 0 0 0 6px oklch(93% 0.05 350);
 }
 
@@ -121,7 +121,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: oklch(90.7% 0.05 350);
+  background: var(--p-pink-tint-90_7-05-350);
   color: oklch(23.1% 0.06 350);
   font-weight: 700;
   font-size: 12px;
@@ -197,7 +197,7 @@
 }
 
 .commentLikeOn {
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 
 .replyButton:hover {
@@ -225,7 +225,7 @@
 .composer {
   flex-shrink: 0;
   padding: 8px 12px;
-  border-top: 1px solid oklch(91.2% 0.025 95);
+  border-top: 1px solid var(--p-divider-91_2-025-95);
 }
 
 .replyingTo {
@@ -270,9 +270,9 @@
   field-sizing: content;
   resize: none;
   padding: 11px 16px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 22px;
-  background: oklch(99.5% 0.01 95);
+  background: var(--c-card);
   font-size: 14px;
   line-height: 1.45;
   color: var(--text);
@@ -287,8 +287,8 @@
   height: 44px;
   padding: 0 16px;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   font-size: 13.5px;
   font-weight: 700;
   flex-shrink: 0;

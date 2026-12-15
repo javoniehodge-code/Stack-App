@@ -106,7 +106,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  background: oklch(98% 0.02 95);
+  background: var(--c-page);
 }
 /* Scrolls as the page (Dec 4; AppFrame). */
 [data-page] .feedScroll {
@@ -134,7 +134,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid oklch(91.2% 0.006 80);
+  border-bottom: 1px solid var(--p-divider-91_2-006-80);
 }
 
 .feedTop .author {
@@ -246,7 +246,7 @@
 }
 
 .feedLineDivided {
-  border-bottom: 1px solid oklch(91.2% 0.006 80);
+  border-bottom: 1px solid var(--p-divider-91_2-006-80);
 }
 
 .feedLine .num {
@@ -317,7 +317,7 @@
 .feedNote {
   font-size: 13.5px;
   line-height: 1.5;
-  color: oklch(38% 0.006 80);
+  color: var(--p-text-2-38-006-80);
 }
 
 .feedPills {
@@ -373,8 +373,8 @@
   margin-top: 0;
   padding: 0 4px;
   justify-content: space-around;
-  border-top: 1px solid oklch(91.2% 0.025 95);
-  --muted-66: oklch(41.5% 0.035 300);
+  border-top: 1px solid var(--p-divider-91_2-025-95);
+  --muted-66: var(--p-text-2-41_5-035-300);
 }
 /* Explore's Trending cards are 268 px wide: the same bar, its buttons narrower so all five fit. */
 .pmTrending .barRow {
@@ -392,12 +392,12 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
   cursor: pointer;
 }
 /* Liked or saved: pink icon and count (reposted: RepostButton sets its own pink). */
 .barItem[data-on] {
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 /* The bar's icons are drawn (BarIcons.tsx, Dec 13), so no emoji or glyph sizes here. */
 .barShare {
@@ -406,7 +406,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  --muted-66: oklch(41.5% 0.035 300);
+  --muted-66: var(--p-text-2-41_5-035-300);
 }
 
 /* "…" at the end of the last line a card shows when there's more (owner, Dec 12): on the card's colour, no fade. */
@@ -416,11 +416,11 @@
   display: flex;
   align-items: flex-end;
   padding: 0 0 2px 6px;
-  background: oklch(99.5% 0.01 95);
+  background: var(--c-card);
   font-size: 15px;
   font-weight: 800;
   line-height: 1;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 
 /* The cards' smaller bottom row (owner, Dec 12): the icons about 17% smaller, grouped on the left about 14px apart (a
@@ -488,7 +488,7 @@
   padding-left: 12px;
   font-size: 13px;
   font-weight: 800;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -510,7 +510,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border-bottom: 2px solid oklch(22% 0.04 300);
+  border-bottom: var(--border-w) solid var(--c-border);
   cursor: pointer;
 }
 .bandWho {
@@ -523,8 +523,8 @@
   height: 30px;
   padding: 0 11px 0 3px;
   border-radius: 999px;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
 }
 .bandWhoLink {
   min-width: 0;
@@ -539,8 +539,8 @@
   height: 22px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   font-size: 8.5px;
   font-weight: 700;
   display: flex;
@@ -552,7 +552,7 @@
   flex: 0 1 auto;
   font-size: 13px;
   font-weight: 800;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -569,14 +569,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: oklch(100% 0 0);
-  border: 1.5px solid oklch(22% 0.04 300);
-  color: oklch(55% 0.22 350);
+  background: var(--p-card-100-0-0);
+  border: 1.5px solid var(--c-border);
+  color: var(--c-pink);
   box-shadow: 1.5px 1.5px 0 oklch(22% 0.04 300);
   cursor: pointer;
 }
 .bandFollow[data-on] {
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
   box-shadow: none;
 }
 /* A bigger target than it looks. */
@@ -593,7 +593,7 @@
   gap: 3px;
   font-size: 12px;
   font-weight: 800;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
 }
 
 /* The feed's comments sheet (handoff, Dec 4): over the feed and its bar, 58% of the screen (at least 300 px), card
@@ -604,7 +604,7 @@
   max-width: 440px;
   margin-inline: auto;
   z-index: 40;
-  background: rgba(0, 0, 0, 0.42);
+  background: var(--p-dim-rgb-0-0-0-a042);
   display: flex;
   align-items: flex-end;
 }
@@ -615,10 +615,10 @@
   margin: 0 12px calc(26px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 24px;
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  box-shadow: var(--card-shadow);
   outline: none;
   overflow: hidden;
 }
@@ -630,7 +630,7 @@
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: oklch(86% 0.01 95);
+  background: var(--p-icon-86-01-95);
   margin: 0 auto 10px;
 }
 .fcTitleRow {
@@ -639,14 +639,14 @@
   align-items: center;
   justify-content: center;
   height: 36px;
-  border-bottom: 1px solid oklch(91.2% 0.025 95);
+  border-bottom: 1px solid var(--p-divider-91_2-025-95);
   padding-bottom: 8px;
   box-sizing: content-box;
 }
 .fcTitle {
   font-size: 15px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .fcDone {
   position: absolute;
@@ -655,13 +655,13 @@
   padding: 0 4px;
   font-size: 14px;
   font-weight: 700;
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 .fcOn {
   flex-shrink: 0;
   padding: 10px 16px 2px;
   font-size: 12px;
-  color: oklch(45% 0.03 300);
+  color: var(--p-text-2-45-03-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -680,18 +680,18 @@
 .fcEmptyTitle {
   font-size: 15px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .fcEmptyText {
   margin-top: 6px;
   font-size: 13px;
-  color: oklch(45% 0.03 300);
+  color: var(--p-text-2-45-03-300);
 }
 .fcComment {
   display: flex;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid oklch(91.2% 0.025 95);
+  border-bottom: 1px solid var(--p-divider-91_2-025-95);
 }
 .fcReply {
   margin-left: 40px;
@@ -701,8 +701,8 @@
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: oklch(92% 0.05 350);
-  color: oklch(22% 0.04 300);
+  background: var(--p-pink-tint-92-05-350);
+  color: var(--p-text-22-04-300);
   font-size: 12px;
   font-weight: 800;
   display: flex;
@@ -731,18 +731,18 @@
   text-align: right;
   font-size: 12px;
   font-weight: 700;
-  color: oklch(45% 0.03 300);
+  color: var(--p-text-2-45-03-300);
 }
 .fcAuthor {
   font-size: 12.5px;
   font-weight: 700;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
 }
 .fcText {
   margin-top: 2px;
   font-size: 14px;
   line-height: 1.45;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   overflow-wrap: anywhere;
 }
 .fcReplying {
@@ -761,7 +761,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px 12px;
-  border-top: 1px solid oklch(91.2% 0.025 95);
+  border-top: 1px solid var(--p-divider-91_2-025-95);
 }
 .fcInput {
   flex: 1;
@@ -769,22 +769,22 @@
   height: 44px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 2px solid oklch(22% 0.04 300);
-  background: oklch(100% 0 0);
-  color: oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--p-card-100-0-0);
+  color: var(--p-text-22-04-300);
   font-size: 16px;
   outline: none;
 }
 .fcInput:focus-visible {
-  border-color: oklch(55% 0.22 350);
+  border-color: var(--c-pink);
 }
 /* Post: an ink pill, faded until there's something to post. */
 .fcPost {
   height: 44px;
   padding: 0 18px;
   border-radius: 999px;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   font-size: 14px;
   font-weight: 800;
   opacity: 0.4;
@@ -878,7 +878,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   padding: 14px 20px 28px;
-  background: oklch(98% 0.02 95);
+  background: var(--c-page);
   border-top: 1px solid var(--line);
 }
 
@@ -913,9 +913,9 @@
   position: relative;
   aspect-ratio: 1 / 1;
   border-radius: 20px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
   padding: 12px;
@@ -936,7 +936,7 @@
 
 /* Keyboard focus (03 #01c): a 3 px pink ring. */
 .gridCard:focus-visible {
-  outline: 3px solid oklch(55% 0.22 350);
+  outline: 3px solid var(--c-pink);
   outline-offset: 2px;
 }
 
@@ -945,7 +945,7 @@
   flex-shrink: 0;
   margin: -12px -12px 10px;
   height: 46px;
-  border-bottom: 2px solid oklch(22% 0.04 300);
+  border-bottom: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -964,11 +964,11 @@
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
-  background: oklch(100% 0 0);
-  border: 1.5px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: 1.5px solid var(--c-border);
   font-size: 10px;
   font-weight: 800;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   display: flex;
   align-items: center;
   white-space: nowrap;
@@ -982,8 +982,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -995,7 +995,7 @@
   flex-shrink: 0;
   font-size: 13.5px;
   font-weight: 600;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   line-height: 1.3;
   margin-bottom: 8px;
   display: -webkit-box;
@@ -1011,18 +1011,18 @@
   overflow: hidden;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: oklch(36% 0.035 300);
+  color: var(--p-text-2-36-035-300);
   line-height: 1.85;
 }
 .gridNum {
   font-weight: 700;
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
   font-variant-numeric: tabular-nums;
 }
 .gridEmpty {
   font-family: var(--sans);
   font-style: italic;
-  color: oklch(55% 0.03 300);
+  color: var(--p-muted-55-03-300);
 }
 
 .gridStats {
@@ -1031,16 +1031,16 @@
   gap: 10px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid oklch(91.8% 0.025 95);
+  border-top: 1px solid var(--p-divider-91_8-025-95);
   font-size: 10.5px;
-  color: oklch(41.5% 0.035 300);
+  color: var(--p-text-2-41_5-035-300);
 }
 
 .gridCount {
   flex-shrink: 0;
   white-space: nowrap;
   font-weight: 600;
-  color: oklch(36% 0.035 300);
+  color: var(--p-text-2-36-035-300);
 }
 
 /* Right of the footer: the date, @handle or "Edited …"; Private and Invite Only in pink. */
@@ -1052,7 +1052,7 @@
   text-overflow: ellipsis;
 }
 .gridMeta[data-pink] {
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 
 
@@ -1110,7 +1110,7 @@
 
 .repostNoteText {
   font-size: 13.5px;
-  color: var(--text);
+  color: var(--p-on-stack-19_4-006-80); /* on the kept warm fill: dark in every look */
   line-height: 1.45;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -1125,11 +1125,11 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
   border-radius: 26px;
   overflow: hidden;
-  box-shadow: 5px 5px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-5);
 }
 .pmFeedBand {
   flex-shrink: 0;
@@ -1155,8 +1155,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: oklch(22% 0.04 300);
-  color: oklch(99.5% 0.01 95);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   font-weight: 700;
   font-size: 11px;
   display: flex;
@@ -1168,7 +1168,7 @@
   min-width: 0;
   font-weight: 600;
   font-size: 14px;
-  color: oklch(19.4% 0.035 300);
+  color: var(--p-text-19_4-035-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1176,7 +1176,7 @@
 .pmHandle {
   min-width: 0;
   font-size: 13px;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1202,7 +1202,7 @@
   font-family: Outfit, Inter, sans-serif;
   font-size: 24px;
   font-weight: 800;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   line-height: 1.1;
   letter-spacing: -0.5px;
   margin-bottom: 8px;
@@ -1210,7 +1210,7 @@
 }
 .pmDesc {
   font-size: 13.5px;
-  color: oklch(39.7% 0.035 300);
+  color: var(--p-text-2-39_7-035-300);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -1226,9 +1226,9 @@
   flex-shrink: 0;
   scroll-snap-align: start;
   border-radius: 22px;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
-  box-shadow: 4px 4px 0 oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1242,7 +1242,7 @@
   font-family: Outfit, Inter, sans-serif;
   font-size: 19px;
   font-weight: 800;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   line-height: 1.12;
   letter-spacing: -0.3px;
   margin-bottom: 8px;
@@ -1253,16 +1253,16 @@
   display: flex;
   gap: 10px;
   padding: 6px 0;
-  border-top: 1px solid oklch(92% 0.02 95);
+  border-top: 1px solid var(--c-divider);
   font-size: 13px;
   line-height: 1.35;
-  color: oklch(18% 0.04 300);
+  color: var(--p-text-18-04-300);
 }
 .pmTrendNum {
   font-family: "IBM Plex Mono", var(--mono), monospace;
   font-size: 11px;
   line-height: 18px;
-  color: oklch(55% 0.035 300);
+  color: var(--p-muted-55-035-300);
   flex-shrink: 0;
   width: 18px;
 }
@@ -1286,7 +1286,7 @@
   margin-top: 12px;
   font-size: 12.5px;
   font-weight: 700;
-  color: oklch(47.1% 0.035 300);
+  color: var(--p-muted-47_1-035-300);
 }
 .previewCityName {
   min-width: 0;
@@ -1313,7 +1313,7 @@
   border-top: 1px solid var(--line);
 }
 .tileRow:focus-visible {
-  outline: 3px solid oklch(55% 0.22 350);
+  outline: 3px solid var(--c-pink);
   outline-offset: 2px;
   border-radius: 12px;
 }
@@ -1322,7 +1322,7 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  border: 2px solid oklch(22% 0.04 300);
+  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1341,18 +1341,18 @@
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.3;
-  color: oklch(14.8% 0.035 300);
+  color: var(--p-text-14_8-035-300);
   overflow-wrap: anywhere;
 }
 .tileRowMeta {
   font-size: 12px;
-  color: oklch(48% 0.02 300);
+  color: var(--p-muted-48-02-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tileRowMeta [data-pink] {
-  color: oklch(55% 0.22 350);
+  color: var(--c-pink);
 }
 .tileRowTag {
   flex-shrink: 0;
@@ -1382,12 +1382,12 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: oklch(100% 0 0);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
   font-size: 14px;
   font-weight: 900;
   line-height: 1;
-  color: oklch(22% 0.04 300);
+  color: var(--p-text-22-04-300);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1407,7 +1407,7 @@
   pointer-events: auto;
 }
 .tileMore:focus-visible {
-  outline: 3px solid oklch(55% 0.22 350);
+  outline: 3px solid var(--c-pink);
   outline-offset: 2px;
 }
 
@@ -1442,7 +1442,7 @@
   z-index: 3;
 }
 .gridCard[data-move="drag"] {
-  box-shadow: 8px 8px 0 oklch(22% 0.04 300);
+  box-shadow: var(--shadow-8);
 }
 @media (prefers-reduced-motion: reduce) {
   .gridCard[data-move="pin"],
@@ -1461,15 +1461,15 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: oklch(99.5% 0.01 95);
-  border: 2px solid oklch(22% 0.04 300);
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: oklch(100% 0 0);
+  color: var(--p-on-solid-100-0-0);
 }
 .tileCheck[data-on] {
-  background: oklch(55% 0.22 350);
+  background: var(--c-pink-fill);
 }
 .tileRow .tileCheck {
   position: static;
@@ -1477,7 +1477,7 @@
 }
 .gridCard[data-selected],
 .tileRow[data-selected] {
-  outline: 3px solid oklch(55% 0.22 350);
+  outline: 3px solid var(--c-pink);
   outline-offset: 3px;
 }
 .tileRow[data-selected] {

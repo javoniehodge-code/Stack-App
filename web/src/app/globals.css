@@ -194,7 +194,10 @@
 :root {
   --shadow-2: 2px 2px 0 oklch(22% 0.04 300);
   --shadow-3: 3px 3px 0 oklch(22% 0.04 300);
+  --shadow-5: 5px 5px 0 oklch(22% 0.04 300);
+  --shadow-8: 8px 8px 0 oklch(22% 0.04 300);
   --shadow-pink-3: 3px 3px 0 oklch(55% 0.22 350);
+  --p-border-19_4-035-300: oklch(19.4% 0.035 300); /* plain: --c-border */
   --p-border-30-035-300: oklch(30% 0.035 300); /* plain: --c-border */
   --p-border-80-02-300: oklch(80% 0.02 300); /* plain: --c-border */
   --p-border-80-025-95: oklch(80% 0.025 95); /* plain: --c-border */
@@ -222,6 +225,7 @@
   --p-divider-90_7-025-95: oklch(90.7% 0.025 95); /* plain: --c-divider */
   --p-divider-91-02-95: oklch(91% 0.02 95); /* plain: --c-divider */
   --p-divider-91-025-95: oklch(91% 0.025 95); /* plain: --c-divider */
+  --p-divider-91_2-006-80: oklch(91.2% 0.006 80); /* plain: --c-divider */
   --p-divider-91_2-025-95: oklch(91.2% 0.025 95); /* plain: --c-divider */
   --p-divider-91_8-025-95: oklch(91.8% 0.025 95); /* plain: --c-divider */
   --p-divider-93-025-95: oklch(93% 0.025 95); /* plain: --c-divider */
@@ -232,23 +236,34 @@
   --p-icon-80-025-95: oklch(80% 0.025 95); /* plain: --c-icon */
   --p-icon-82-02-300: oklch(82% 0.02 300); /* plain: --c-icon */
   --p-icon-85-02-300: oklch(85% 0.02 300); /* plain: --c-icon */
+  --p-icon-86-01-95: oklch(86% 0.01 95); /* plain: --c-icon */
+  --p-icon-86_3-025-95: oklch(86.3% 0.025 95); /* plain: --c-icon */
   --p-muted-45_2-035-300: oklch(45.2% 0.035 300); /* plain: --c-muted */
   --p-muted-47_1-035-300: oklch(47.1% 0.035 300); /* plain: --c-muted */
+  --p-muted-48-02-300: oklch(48% 0.02 300); /* plain: --c-muted */
   --p-muted-50-035-300: oklch(50% 0.035 300); /* plain: --c-muted */
   --p-muted-50_8-035-300: oklch(50.8% 0.035 300); /* plain: --c-muted */
+  --p-muted-55-03-300: oklch(55% 0.03 300); /* plain: --c-muted */
   --p-muted-55-035-300: oklch(55% 0.035 300); /* plain: --c-muted */
   --p-muted-58-035-300: oklch(58% 0.035 300); /* plain: --c-muted */
   --p-on-pink-100-0-0: oklch(100% 0 0); /* plain: --c-on-pink */
   --p-on-pink-99-0-0: oklch(99% 0 0); /* plain: --c-on-pink */
   --p-on-solid-100-0-0: oklch(100% 0 0); /* plain: --c-on-solid */
+  --p-on-solid-97-02-95: oklch(97% 0.02 95); /* plain: --c-on-solid */
   --p-on-solid-98-02-95: oklch(98% 0.02 95); /* plain: --c-on-solid */
+  --p-on-solid-99-0-0: oklch(99% 0 0); /* plain: --c-on-solid */
+  --p-on-stack-19_4-006-80: oklch(19.4% 0.006 80); /* plain: --c-on-stack */
   --p-on-stack-32-02-80: oklch(32% 0.02 80); /* plain: --c-on-stack */
   --p-pink-48-2-350: oklch(48% 0.2 350); /* plain: --c-pink */
+  --p-pink-55-22-350-a55: oklch(55% 0.22 350 / 0.55); /* plain: --c-pink */
   --p-pink-62-24-350: oklch(62% 0.24 350); /* plain: --c-pink */
   --p-pink-66-24-350: oklch(66% 0.24 350); /* plain: --c-pink */
   --p-pink-fill-66-24-350: oklch(66% 0.24 350); /* plain: --c-pink-fill */
+  --p-pink-tint-90_7-05-350: oklch(90.7% 0.05 350); /* plain: --c-pink-tint */
+  --p-pink-tint-92-05-350: oklch(92% 0.05 350); /* plain: --c-pink-tint */
   --p-pink-tint-92-17-100: oklch(92% 0.17 100); /* plain: --c-pink-tint */
   --p-pink-tint-92_9-05-350: oklch(92.9% 0.05 350); /* plain: --c-pink-tint */
+  --p-pink-tint-93-05-350: oklch(93% 0.05 350); /* plain: --c-pink-tint */
   --p-pink-tint-95-05-350: oklch(95% 0.05 350); /* plain: --c-pink-tint */
   --p-pink-tint-95_5-05-350: oklch(95.5% 0.05 350); /* plain: --c-pink-tint */
   --p-pink-tint-96-03-350: oklch(96% 0.03 350); /* plain: --c-pink-tint */
@@ -258,15 +273,20 @@
   --p-soft-93_5-03-95: oklch(93.5% 0.03 95); /* plain: --c-soft */
   --p-soft-94-02-95: oklch(94% 0.02 95); /* plain: --c-soft */
   --p-soft-94-025-95: oklch(94% 0.025 95); /* plain: --c-soft */
+  --p-soft-94-04-95: oklch(94% 0.04 95); /* plain: --c-soft */
   --p-soft-96-025-95: oklch(96% 0.025 95); /* plain: --c-soft */
   --p-soft-96_5-025-95: oklch(96.5% 0.025 95); /* plain: --c-soft */
   --p-soft-97-025-95: oklch(97% 0.025 95); /* plain: --c-soft */
   --p-text-14_8-035-300: oklch(14.8% 0.035 300); /* plain: --c-text */
   --p-text-17_5-035-300: oklch(17.5% 0.035 300); /* plain: --c-text */
+  --p-text-18-04-300: oklch(18% 0.04 300); /* plain: --c-text */
   --p-text-19_4-035-300: oklch(19.4% 0.035 300); /* plain: --c-text */
+  --p-text-2-30-035-300: oklch(30% 0.035 300); /* plain: --c-text-2 */
   --p-text-2-32-02-80: oklch(32% 0.02 80); /* plain: --c-text-2 */
   --p-text-2-36-035-300: oklch(36% 0.035 300); /* plain: --c-text-2 */
+  --p-text-2-38-006-80: oklch(38% 0.006 80); /* plain: --c-text-2 */
   --p-text-2-38-035-300: oklch(38% 0.035 300); /* plain: --c-text-2 */
+  --p-text-2-39_7-035-300: oklch(39.7% 0.035 300); /* plain: --c-text-2 */
   --p-text-2-41_5-035-300: oklch(41.5% 0.035 300); /* plain: --c-text-2 */
   --p-text-2-45-03-300: oklch(45% 0.03 300); /* plain: --c-text-2 */
   --p-text-22-035-300: oklch(22% 0.035 300); /* plain: --c-text */
@@ -276,7 +296,10 @@
 :root[data-look="plain"] {
   --shadow-2: none;
   --shadow-3: none;
+  --shadow-5: none;
+  --shadow-8: none;
   --shadow-pink-3: none;
+  --p-border-19_4-035-300: var(--c-border);
   --p-border-30-035-300: var(--c-border);
   --p-border-80-02-300: var(--c-border);
   --p-border-80-025-95: var(--c-border);
@@ -304,6 +327,7 @@
   --p-divider-90_7-025-95: var(--c-divider);
   --p-divider-91-02-95: var(--c-divider);
   --p-divider-91-025-95: var(--c-divider);
+  --p-divider-91_2-006-80: var(--c-divider);
   --p-divider-91_2-025-95: var(--c-divider);
   --p-divider-91_8-025-95: var(--c-divider);
   --p-divider-93-025-95: var(--c-divider);
@@ -314,23 +338,34 @@
   --p-icon-80-025-95: var(--c-icon);
   --p-icon-82-02-300: var(--c-icon);
   --p-icon-85-02-300: var(--c-icon);
+  --p-icon-86-01-95: var(--c-icon);
+  --p-icon-86_3-025-95: var(--c-icon);
   --p-muted-45_2-035-300: var(--c-muted);
   --p-muted-47_1-035-300: var(--c-muted);
+  --p-muted-48-02-300: var(--c-muted);
   --p-muted-50-035-300: var(--c-muted);
   --p-muted-50_8-035-300: var(--c-muted);
+  --p-muted-55-03-300: var(--c-muted);
   --p-muted-55-035-300: var(--c-muted);
   --p-muted-58-035-300: var(--c-muted);
   --p-on-pink-100-0-0: var(--c-on-pink);
   --p-on-pink-99-0-0: var(--c-on-pink);
   --p-on-solid-100-0-0: var(--c-on-solid);
+  --p-on-solid-97-02-95: var(--c-on-solid);
   --p-on-solid-98-02-95: var(--c-on-solid);
+  --p-on-solid-99-0-0: var(--c-on-solid);
+  --p-on-stack-19_4-006-80: var(--c-on-stack);
   --p-on-stack-32-02-80: var(--c-on-stack);
   --p-pink-48-2-350: var(--c-pink);
+  --p-pink-55-22-350-a55: var(--c-pink);
   --p-pink-62-24-350: var(--c-pink);
   --p-pink-66-24-350: var(--c-pink);
   --p-pink-fill-66-24-350: var(--c-pink-fill);
+  --p-pink-tint-90_7-05-350: var(--c-pink-tint);
+  --p-pink-tint-92-05-350: var(--c-pink-tint);
   --p-pink-tint-92-17-100: var(--c-pink-tint);
   --p-pink-tint-92_9-05-350: var(--c-pink-tint);
+  --p-pink-tint-93-05-350: var(--c-pink-tint);
   --p-pink-tint-95-05-350: var(--c-pink-tint);
   --p-pink-tint-95_5-05-350: var(--c-pink-tint);
   --p-pink-tint-96-03-350: var(--c-pink-tint);
@@ -340,15 +375,20 @@
   --p-soft-93_5-03-95: var(--c-soft);
   --p-soft-94-02-95: var(--c-soft);
   --p-soft-94-025-95: var(--c-soft);
+  --p-soft-94-04-95: var(--c-soft);
   --p-soft-96-025-95: var(--c-soft);
   --p-soft-96_5-025-95: var(--c-soft);
   --p-soft-97-025-95: var(--c-soft);
   --p-text-14_8-035-300: var(--c-text);
   --p-text-17_5-035-300: var(--c-text);
+  --p-text-18-04-300: var(--c-text);
   --p-text-19_4-035-300: var(--c-text);
+  --p-text-2-30-035-300: var(--c-text-2);
   --p-text-2-32-02-80: var(--c-text-2);
   --p-text-2-36-035-300: var(--c-text-2);
+  --p-text-2-38-006-80: var(--c-text-2);
   --p-text-2-38-035-300: var(--c-text-2);
+  --p-text-2-39_7-035-300: var(--c-text-2);
   --p-text-2-41_5-035-300: var(--c-text-2);
   --p-text-2-45-03-300: var(--c-text-2);
   --p-text-22-035-300: var(--c-text);
