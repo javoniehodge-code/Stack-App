@@ -125,3 +125,7 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
   current tab in text colour, ＋ a round gradient button), bottom sheet (30px corners, card fill, soft handle, dim),
   sheet buttons (pink primary, soft full-width Cancel), segmented switch (soft track, solid pill), progress bar (soft
   6px track). Cards, grid and emoji tiles come with their screens (PR 7 on). Party: 43 of 43 identical, exports too.
+- PR 17 (Dec 15, plan PR 17, pack 12): Edit profile as underlined rows (no boxes), the active row's line pink, a pink
+  Save pill, a pink ring and dark camera badge on the photo, the bio row growing with its text; Edit links as open
+  hairline rows with a "Links" heading and Add a link in one soft box; the photo sheet and Move and scale in the shared
+  sheet pieces. New shots: photo-menu, edit-links. Party: 45 of 45 identical.
