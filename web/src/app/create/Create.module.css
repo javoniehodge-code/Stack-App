@@ -1952,10 +1952,13 @@ button.tagChip {
   cursor: grabbing;
 }
 .buildBody[data-reorder] [data-row-id][data-dragging] {
-  margin-left: -12px;
-  margin-right: -12px;
-  padding-left: 12px;
-  padding-right: 10px;
+  margin-left: -8px;
+  margin-right: -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  background: var(--c-card);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1975,8 +1978,8 @@ button.tagChip {
   pointer-events: none;
 }
 .buildBody[data-reorder] .dropGap {
-  left: -12px;
-  right: -12px;
+  left: 14px;
+  right: 14px;
 }
 
 /* Rows can be held and dragged: no long-press menu or text selection on them. */
@@ -2428,28 +2431,53 @@ button.tagChip {
 }
 
 /* ── Reorder mode (Dec 10 handoff § 4): every pick and heading a row in a box, ↑ ↓ on the right ── */
+/* Since Dec 15 (Javonie): like a bucket in Reorder, one card with the rows divided by thin lines and grip dots on
+   the right. */
+.buildBody[data-reorder] {
+  padding: 0 14px;
+  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
+  border-radius: 22px;
+  box-shadow: var(--card-shadow);
+}
+.buildBody[data-reorder] > div:first-child {
+  display: none;
+}
+.buildBody[data-reorder] .section {
+  margin: 0;
+}
 .buildBody[data-reorder] .line,
 .buildBody[data-reorder] .sectionHead {
   align-items: center;
-  margin: 0 -12px 8px;
-  padding: 10px 10px 10px 12px;
-  border: 1.5px solid var(--p-border-88-025-95);
-  border-radius: 14px;
-  background: var(--p-card-100-0-0);
+  margin: 0;
+  min-height: 60px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--c-divider);
+  border-radius: 0;
+  background: transparent;
   cursor: grab;
   /* Press anywhere on a row and drag (Dec 15): the finger moves the row, not the page. */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.buildBody[data-reorder] .lineDivided {
-  border-bottom: 1.5px solid var(--p-border-88-025-95);
+.buildBody[data-reorder] > .section:not(.section ~ .section) > [data-row-id]:first-child {
+  border-top: 0;
 }
-.buildBody[data-reorder] .secArrows {
+.buildBody[data-reorder] .lineDivided {
+  border-bottom: 0;
+}
+.orderGrip {
+  display: flex;
   margin-left: auto;
 }
-.buildBody[data-reorder] .secArrow {
-  border-color: var(--p-border-30-035-300);
+/* "Items · N" with "Drag to reorder" on the right, above the card. */
+.orderHead {
+  margin-top: 8px;
+}
+.orderHead > h2 {
+  margin-bottom: 8px;
 }
 .buildBody[data-reorder] .sectionInput {
   cursor: default;
@@ -2458,6 +2486,7 @@ button.tagChip {
 /* Its bar, in place of Finalize: the hint, Undo and Redo (round pink outlines), Done (dark pill). */
 .reorderBar {
   gap: 10px;
+  justify-content: flex-end;
 }
 .reorderHint {
   flex: 1;

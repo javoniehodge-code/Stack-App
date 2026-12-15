@@ -1619,6 +1619,20 @@ for (const how of ["mouse", "touch"]) {
     const heads = () => ep.locator("[data-reorder] [data-row-id]").allInnerTexts().then((xs) => xs.map((x) => x.match(/Alpha|Bravo|Charlie/)?.[0]).filter(Boolean));
     const before = await heads();
     if (before.join("|") !== "Alpha|Bravo|Charlie") throw new Error(`rows before: ${before.join("|")}`);
+    // As on a bucket (Javonie, Dec 15): grip dots on every row, no arrows, "Drag to reorder" above one card.
+    const look = await ep.evaluate(() => {
+      const rows = [...document.querySelectorAll("[data-reorder] [data-row-id]")];
+      return {
+        grips: rows.filter((r) => r.querySelector('[class*="grip"] svg')).length,
+        arrows: document.querySelectorAll('[data-reorder] button[aria-label^="Move "]').length,
+        hint: [...document.querySelectorAll("span")].some((e) => e.textContent === "Drag to reorder" && e.getBoundingClientRect().width > 0),
+        oneCard: getComputedStyle(document.querySelector("[data-reorder]")).borderTopLeftRadius === "22px",
+      };
+    });
+    if (look.grips !== 3) fail(`${look.grips} of 3 rows have grip dots`);
+    if (look.arrows) fail(`${look.arrows} arrow buttons still show`);
+    if (!look.hint) fail('no "Drag to reorder"');
+    if (!look.oneCard) fail("the rows aren't in one card");
     const row = (t) => ep.locator("[data-reorder] [data-row-id]", { hasText: t }).first();
     const a = await row("Alpha").boundingBox();
     const c = await row("Charlie").boundingBox();
@@ -1653,13 +1667,15 @@ for (const how of ["mouse", "touch"]) {
         gapH: g?.height,
         rowH: lifted?.offsetHeight,
         gapAboveOthers: g && first ? g.bottom <= first.top + 1 : false,
+        gapBottom: g?.bottom,
+        firstTop: first?.top,
         scrolled: document.querySelector("[data-reorder]")?.closest("[class*=__scroll]")?.scrollTop ?? 0,
       };
     });
     if (!mid.tilt) fail("the lifted row isn't tilted");
     if (mid.dashed !== "dashed") fail(`no dashed gap (${mid.dashed})`);
     if (!mid.gapH || Math.abs(mid.gapH - mid.rowH) > 2) fail(`the gap isn't the row's size (${mid.gapH} vs ${mid.rowH})`);
-    if (!mid.gapAboveOthers) fail("the gap isn't at the top, above the other rows");
+    if (!mid.gapAboveOthers) fail(`the gap isn't at the top, above the other rows (gap bottom ${mid.gapBottom}, next row top ${mid.firstTop})`);
     await ep.screenshot({ path: `${SHOTS}/extras/editor-order${how === "touch" ? "-touch" : ""}.png` });
     if (how === "touch") await touch("touchEnd");
     else await ep.mouse.up();
