@@ -1,34 +1,69 @@
-// Compares two folders of screenshots from plain-look-shots.e2e.mjs, picture by picture, and lists the ones that differ
+// Compares two runs of plain-look-shots.e2e.mjs picture by picture and lists the ones that differ
 // (docs/plain-look-plan.md › Phase 2: "Party look must be pixel-identical"). With a third folder, it saves a picture of
-// each difference there (changed pixels in magenta over a faded copy of the first picture). Exit 1 if any differ.
+// each difference there (changed pixels in magenta over a faded copy of the first picture).
+//
+// Both folders must hold exactly the screens in plain-look-screens.mjs, each a readable, non-empty picture: a missing,
+// extra, empty or unreadable picture fails the comparison as an incomplete run, before any pixel is compared.
+// Exit 0: every picture identical. Exit 1: pictures differ. Exit 2: a folder is missing, empty or incomplete.
 //
 //   node web/e2e/plain-look-compare.mjs <before-dir> <after-dir> [diff-dir]
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { SCREENS } from "./plain-look-screens.mjs";
 
 const [A, B, OUT] = process.argv.slice(2);
 if (!A || !B) {
   console.error("usage: node web/e2e/plain-look-compare.mjs <before-dir> <after-dir> [diff-dir]");
   process.exit(2);
 }
+
+// The runs must be complete before they are compared.
+const invalid = [];
+for (const [label, dir] of [["before", A], ["after", B]]) {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    invalid.push(`${label}: ${dir} isn't a folder`);
+    continue;
+  }
+  const files = readdirSync(dir).filter((f) => f.endsWith(".png"));
+  if (!files.length) invalid.push(`${label}: ${dir} holds no pictures`);
+  for (const n of SCREENS) {
+    const f = path.join(dir, `${n}.png`);
+    if (!existsSync(f)) invalid.push(`${label}: missing ${n}.png`);
+    else if (statSync(f).size === 0) invalid.push(`${label}: ${n}.png is empty`);
+  }
+  for (const f of files) if (!SCREENS.includes(f.replace(/\.png$/, ""))) invalid.push(`${label}: unexpected ${f} (not in plain-look-screens.mjs)`);
+}
+if (invalid.length) {
+  console.log(`INCOMPLETE: ${invalid.length} problem(s)\n  ${invalid.join("\n  ")}`);
+  process.exit(2);
+}
+
 if (OUT) mkdirSync(OUT, { recursive: true });
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch();
 const page = await browser.newPage();
-const names = [...new Set([...readdirSync(A), ...readdirSync(B)])].filter((n) => n.endsWith(".png")).sort();
 let differ = 0;
-for (const n of names) {
-  if (!existsSync(path.join(A, n)) || !existsSync(path.join(B, n))) {
-    differ++;
-    console.log(`ONLY  ${n} — in ${existsSync(path.join(A, n)) ? "before" : "after"} only`);
-    continue;
-  }
+const unreadable = [];
+for (const name of SCREENS) {
+  const n = `${name}.png`;
   const url = (d) => "data:image/png;base64," + readFileSync(path.join(d, n)).toString("base64");
   const r = await page.evaluate(
     async ([a, b, wantDiff]) => {
-      const load = (src) => new Promise((ok, no) => Object.assign(new Image(), { onload() { ok(this); }, onerror: no, src }));
-      const [ia, ib] = await Promise.all([load(a), load(b)]);
+      const load = (src) => new Promise((ok, no) => Object.assign(new Image(), { onload() { ok(this); }, onerror: () => no(), src }));
+      let ia, ib;
+      try {
+        ia = await load(a);
+      } catch {
+        return { unreadable: "before" };
+      }
+      try {
+        ib = await load(b);
+      } catch {
+        return { unreadable: "after" };
+      }
+      if (!ia.width || !ia.height) return { unreadable: "before" };
+      if (!ib.width || !ib.height) return { unreadable: "after" };
       if (ia.width !== ib.width || ia.height !== ib.height) return { size: `${ia.width}×${ia.height} vs ${ib.width}×${ib.height}` };
       const px = (img) => {
         const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
@@ -56,7 +91,9 @@ for (const n of names) {
     },
     [url(A), url(B), !!OUT],
   );
-  if (r.size) {
+  if (r.unreadable) {
+    unreadable.push(`${r.unreadable}: ${n} isn't a readable picture`);
+  } else if (r.size) {
     differ++;
     console.log(`SIZE  ${n} — ${r.size}`);
   } else if (r.changed) {
@@ -66,5 +103,9 @@ for (const n of names) {
   } else console.log(`same  ${n}`);
 }
 await browser.close();
-console.log(`\n${names.length - differ} of ${names.length} identical`);
+if (unreadable.length) {
+  console.log(`\nINCOMPLETE: ${unreadable.length} problem(s)\n  ${unreadable.join("\n  ")}`);
+  process.exit(2);
+}
+console.log(`\n${SCREENS.length - differ} of ${SCREENS.length} identical`);
 process.exit(differ ? 1 : 0);

@@ -1,6 +1,7 @@
 // Plain look baseline (docs/plain-look-plan.md › Phase 0): opens every screen and sheet at phone width with seeded data
-// and saves one screenshot each, so a restyle can be checked against the app as it was. It checks nothing itself; compare
-// two runs with plain-look-compare.mjs.
+// and saves one screenshot each, so a restyle can be checked against the app as it was. Compare two runs with
+// plain-look-compare.mjs. The run fails (exit 1) unless it took every screen in plain-look-screens.mjs, and no other,
+// with no page error; a refused target exits 2.
 //
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. Sign-in is a session cookie signed with the test JWT secret (the test gateway answers /auth/v1/user
@@ -15,8 +16,9 @@
 // LOOK and SCHEME are added to every address as ?look= and ?scheme= (from PR 1 of the plan on; before it they do nothing).
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { SCREENS } from "./plain-look-screens.mjs";
 import { verifyTestDatabase } from "./test-target.mjs";
 
 const refuse = (why) => {
@@ -40,6 +42,8 @@ for (const u of [APP, API]) if (!["localhost", "127.0.0.1"].includes(new URL(u).
 verifyTestDatabase({ conn: DB, token: TOKEN, read: sql, refuse });
 console.log(`target verified: ${new URL(APP).host}, database ${sql("select current_database()")}`);
 mkdirSync(SHOTS, { recursive: true });
+// A fresh folder each run, so a picture left by an earlier run can never stand in for one this run failed to take.
+if (readdirSync(SHOTS).some((f) => f.endsWith(".png"))) refuse(`${SHOTS} already holds pictures; give an empty or new folder`);
 
 const created = [];
 const cleanup = () => {
@@ -61,6 +65,9 @@ const leftover = sql(`select coalesce(string_agg(quote_literal(id::text), ','), 
 if (leftover) write(`delete from public.stacks where author_id in (${leftover}); delete from auth.users where id in (${leftover})`);
 
 // ---- Seed: the pack's sample people and Stacks --------------------------------------------------------------------
+// The feed is ordered by feed_at (shared_at, else published_at). shared_at is set a day ahead so these Stacks always
+// sit above the fixture Stack, whose time is fixed while "now" moves; published_at, which the screens show, stays in
+// the recent past.
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const person = (tag, name, extra = "") => {
   const id = crypto.randomUUID();
@@ -75,16 +82,18 @@ const person = (tag, name, extra = "") => {
 const me = person("ari", "Ari Rivera", "Lists of places I keep going back to.");
 const renata = person("ren", "Renata Díaz", "Mexico City, mostly bars.");
 const marcus = person("mar", "Marcus Webb", "Reader. Slow walker.");
+const dee = person("dee", "Dee Park", "");
 const handle = (id) => sql(`select handle from public.profiles where id = '${id}'`);
 
 const pick = (text, note, extra = {}) => ({ id: crypto.randomUUID(), text, note, link: null, format: "num", ...extra });
 const stack = (author, s) => {
   const lines = s.sections.reduce((n, x) => n + x.lines.length, 0);
   return write(
-    `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at,
+    `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at, shared_at,
        theme_emoji, theme_color, location, forked_from_id)
      values ('${author}', ${q(s.title)}, ${q(s.description || "")}, ${q(JSON.stringify(s.sections))}, 'published',
-       '${s.visibility || "public"}', ${lines}, now() - interval '${s.ago || 60} minutes', ${q(s.emoji || "📋")},
+       '${s.visibility || "public"}', ${lines}, now() - interval '${s.ago || 60} minutes',
+       now() + interval '1 day' - interval '${s.ago || 60} minutes', ${q(s.emoji || "📋")},
        ${q(s.color || "oklch(86% 0.13 85)")}, ${q(s.location || "")}, ${s.forkOf ? `'${s.forkOf}'` : "null"})
      returning id`,
   ).split("\n")[0];
@@ -164,7 +173,10 @@ write(
 );
 // One statement each, so each gets its own time and the inbox's order is the same on every run.
 for (const [a, b] of [[me, renata], [marcus, me], [renata, me]]) write(`insert into public.follows (follower_id, followee_id) values ('${a}', '${b}')`);
-for (const [a, b] of [[renata, TOKYO], [marcus, TOKYO], [me, BARS]]) write(`insert into public.likes (user_id, stack_id) values ('${a}', '${b}')`);
+// Every public Stack gets a different number of likes (Bars 4, Tokyo 3, Books 2, the remix 1; the fixture Stack has 0),
+// because Explore's Trending is ordered by likes alone and ties would come back in any order.
+const likes = [[me, BARS], [marcus, BARS], [renata, BARS], [dee, BARS], [renata, TOKYO], [marcus, TOKYO], [dee, TOKYO], [me, BOOKS], [dee, BOOKS], [renata, REMIX]];
+for (const [a, b] of likes) write(`insert into public.likes (user_id, stack_id) values ('${a}', '${b}')`);
 write(`insert into public.saves (user_id, stack_id) values ('${me}', '${BOOKS}'), ('${renata}', '${TOKYO}')`);
 write(`insert into public.reposts (user_id, stack_id, note) values ('${marcus}', '${BARS}', 'Going in March')`);
 write(
@@ -214,6 +226,8 @@ const look = (path) => {
 const taken = [], missed = [];
 async function capture(page, name, steps) {
   try {
+    if (!SCREENS.includes(name)) throw new Error("not in plain-look-screens.mjs");
+    if (taken.includes(name)) throw new Error("taken twice");
     await steps();
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(400);
@@ -228,8 +242,12 @@ async function capture(page, name, steps) {
 const go = (page, path) => page.goto(look(path), { waitUntil: "networkidle" });
 const tap = (page, role, name, opts = {}) => page.getByRole(role, { name, ...opts }).first().click();
 
+const errors = [];
+const watch = (pg, who) => pg.on("pageerror", (e) => errors.push(`${who}: ${String(e.message).split("\n")[0]}`));
+
 // Signed out
 const out = await (await browser.newContext(phone)).newPage();
+watch(out, "signed out");
 await capture(out, "out-01-feed", () => go(out, "/"));
 await capture(out, "out-02-explore", () => go(out, "/explore"));
 await capture(out, "out-03-stack", () => go(out, `/${renHandle}/${slug(BARS)}`));
@@ -248,8 +266,7 @@ await capture(out, "out-06-sign-in-email", async () => {
 const ctx = await browser.newContext(phone);
 await ctx.addCookies([sessionCookie(me)]);
 const page = await ctx.newPage();
-const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
+watch(page, "signed in");
 const close = async () => {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
@@ -353,5 +370,15 @@ await capture(page, "settings-stacks", () => go(page, "/settings/stacks"));
 
 await browser.close();
 cleanup();
-console.log(`\n${taken.length} screenshots in ${SHOTS}${missed.length ? `; missed ${missed.length}: ${missed.join(", ")}` : ""}`);
-if (errors.length) console.log(`page errors: ${[...new Set(errors)].join(" | ")}`);
+const notTaken = SCREENS.filter((n) => !taken.includes(n));
+const problems = [
+  ...notTaken.map((n) => `missing ${n}${missed.includes(n) ? " (capture failed)" : " (never captured)"}`),
+  ...missed.filter((n) => !SCREENS.includes(n) || taken.includes(n)).map((n) => `bad capture ${n}`),
+  ...[...new Set(errors)].map((e) => `page error, ${e}`),
+];
+console.log(`\n${taken.length} of ${SCREENS.length} screenshots in ${SHOTS}`);
+if (problems.length) {
+  console.log(`FAILED: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
+  process.exit(1);
+}
+console.log("OK: every screen taken, no page errors");

@@ -24,7 +24,11 @@ Biggest files: `create/Create.module.css` 241, `components/Buckets.module.css` 1
 
 `web/e2e/plain-look-shots.e2e.mjs` takes one picture of each screen and sheet below at 390 × 844 with the same sample
 data every run; `web/e2e/plain-look-compare.mjs <before> <after> [diffs]` lists the pictures that changed. Two runs on
-the same code give identical pictures. Run it with no `LOOK` for party, `LOOK=plain` for white, `LOOK=plain SCHEME=dark`
+the same code give identical pictures. The expected names are in `web/e2e/plain-look-screens.mjs`; both scripts check
+against it, so an empty or incomplete run fails:
+- the runner needs an empty folder and exits 1 for any screen it didn't take, a page error or a seeding error;
+- the comparator exits 2 if either folder is missing a screen, holds one not in the list, or has an empty or
+  unreadable picture, and 1 if pictures differ. Run it with no `LOOK` for party, `LOOK=plain` for white, `LOOK=plain SCHEME=dark`
 for black.
 
 ## Screens and sheets (one line each)
@@ -81,3 +85,5 @@ picker, the visibility sheet, the publish toasts and errors, the public share li
 - PR 0 + PR 1 (Dec 14): baseline script and checklist; role colours for party, plain white and plain black; the look
   switch (`?look=plain`, `?scheme=dark`, hidden Settings rows). Party: 40 of 40 pictures identical to `main`.
   Links are pink in plain (owner, Dec 14).
+- Baseline hardening (Dec 14): one list of expected screens; runner and comparator fail on missing, extra, empty or
+  unreadable pictures and on page errors; feed order and Trending ties made stable. Party: 40 of 40 identical again.
