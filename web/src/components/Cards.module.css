@@ -2016,3 +2016,14 @@
   bottom: 8px;
   margin: 0;
 }
+
+/* Plain look (plan step 19): a saved tile's bookmark is filled pink, on the card colour with a faint ring, as on the
+   Stack page, so it reads in black too (its ink was fixed). */
+:global(:root[data-look="plain"]) .gridBookmark {
+  --accent: var(--c-pink);
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+}
+:global(:root[data-look="plain"]) .gridBookmark svg {
+  stroke: var(--c-pink);
+}

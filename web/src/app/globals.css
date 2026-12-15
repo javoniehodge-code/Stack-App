@@ -95,9 +95,9 @@
   --muted-60: var(--c-muted);
   --accent: var(--c-pink);
   --num: var(--c-muted);
-  /* Links in picks and descriptions are pink in the plain look (owner, Dec 14: "makes the platform really unique");
-     --c-link stays blue for the share box's address. */
-  --link: var(--c-pink);
+  /* Links in picks and descriptions are blue in the plain look (owner, Dec 15: pink clashed with the pink dates;
+     this replaces the Dec 14 pink links). */
+  --link: var(--c-link);
   --link-bg: color-mix(in srgb, var(--link) 10%, transparent);
   --link-bg-hover: color-mix(in srgb, var(--link) 18%, transparent);
   --on-accent: var(--c-on-pink);

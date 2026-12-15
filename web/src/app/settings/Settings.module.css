@@ -228,3 +228,13 @@
   line-height: 1.5;
   color: var(--muted-60);
 }
+
+/* Plain look (plan step 19): grouped boxes as in the pack (corners 22, 1px edge), so they show in white too. */
+:global(:root[data-look="plain"]) .group {
+  border-radius: 22px;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+}
+:global(:root[data-look="plain"]) .group > * + * {
+  border-top-color: var(--c-border);
+}
