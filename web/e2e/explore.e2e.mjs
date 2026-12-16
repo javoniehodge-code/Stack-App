@@ -107,7 +107,7 @@ const stack = (title, cats, extra = {}) =>
 const ramen = `Ramen ${RUN}`, hikes = `Hikes ${RUN}`, foodPhotos = `Food photos ${RUN}`, secret = `Secret supper ${RUN}`;
 const ids = [
   stack(ramen, '{"Food & Drink"}', { likes: 900000, location: `Sapporo${RUN}` }),
-  stack(hikes, '{"Sports & Outdoors","Travel & Places"}', { likes: 800000 }),
+  stack(hikes, '{"Sports","Travel"}', { likes: 800000 }),
   stack(foodPhotos, '{"Art & Design"}'), // "Food" in its title, but not in Food & Drink
   stack(secret, '{"Food & Drink"}', { visibility: "unlisted", likes: 950000 }), // unlisted: never in Explore
 ];
@@ -121,8 +121,8 @@ await page.goto(APP + "/explore");
 const chips = page.locator("[class*=chips] button");
 const chipTexts = (await chips.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
 check(
-  "1. Six category chips with their emoji (🍜 Food & Drink … 🏺 Home & Living), then More categories",
-  chipTexts.length === 7 && chipTexts[0] === "🍜 Food & Drink" && chipTexts[5] === "🏺 Home & Living" && chipTexts[6] === "More categories",
+  "1. Six category chips with their emoji (🍜 Food & Drink … 🏺 Home), then More categories",
+  chipTexts.length === 7 && chipTexts[0] === "🍜 Food & Drink" && chipTexts[5] === "🏺 Home" && chipTexts[6] === "More categories",
   chipTexts.join(" | "),
 );
 const boxes = page.locator("button[class*=category]");
@@ -151,13 +151,13 @@ check("4. The More categories chip opens all 12 and scrolls to them", (await box
 await shot(page, "explore-categories");
 
 // 5. Tapping a category box shows only the Stacks in it (2A).
-await boxes.filter({ hasText: "Sports & Outdoors" }).click();
+await boxes.filter({ hasText: "Sports" }).click();
 await page.waitForURL(/cat=/);
 await waitResults();
 const sports = await results();
 check(
-  "5. Tapping Sports & Outdoors shows its Stacks only, under its name, at /explore?cat=Sports & Outdoors",
-  pathOf(page) === "/explore?cat=Sports & Outdoors" && sports.includes(hikes) && !sports.includes(ramen) && (await page.getByRole("heading", { name: "Sports & Outdoors" }).isVisible()),
+  "5. Tapping Sports shows its Stacks only, under its name, at /explore?cat=Sports",
+  pathOf(page) === "/explore?cat=Sports" && sports.includes(hikes) && !sports.includes(ramen) && (await page.getByRole("heading", { name: "Sports" }).isVisible()),
   `${pathOf(page)} · ${sports.join(", ")}`,
 );
 
@@ -181,8 +181,8 @@ await shot(page, "explore-category");
 
 // 8. An empty category.
 await page.goto(APP + "/explore?cat=Games %26 Hobbies");
-const empty = await page.getByText("Nothing in Games & Hobbies yet").isVisible();
-check("8. An empty category says Nothing in Games & Hobbies yet", empty);
+const empty = await page.getByText("Nothing in Games yet").isVisible();
+check("8. An empty category says Nothing in Games yet", empty);
 
 // 9. Addresses: any letter case works; an unknown category shows Explore.
 await page.goto(APP + "/explore?cat=food %26 drink");
@@ -203,7 +203,7 @@ const search = async (q) => {
   return results();
 };
 const byCat = await search("outdoors");
-check("10. Searching \"outdoors\" finds a Stack by its category (Sports & Outdoors)", byCat.includes(hikes), byCat.join(", "));
+check("10. Searching \"outdoors\" finds a Stack by its category (Sports)", byCat.includes(hikes), byCat.join(", "));
 const byTitle = await search(`Ramen ${RUN}`), byCity = await search(`Sapporo${RUN}`), byName = await search("Explore A"), byHandle = await search(`@${handleA}`);
 check(
   "11. Search still matches the title, city, name and @username",
@@ -376,14 +376,14 @@ const uidB = sql(`select id from auth.users where email = '${created[1]}'`);
 {
   // EP-1: an empty category's response has no Stack rows in it (Trending's carry author_id; Recently added and the
   // category samples carry only titles), while Explore's does; Back shows Trending again.
-  const html = await (await fetch(`${APP}/explore?cat=${encodeURIComponent("Games & Hobbies")}`)).text();
+  const html = await (await fetch(`${APP}/explore?cat=${encodeURIComponent("Games")}`)).text();
   const plain = await (await fetch(`${APP}/explore`)).text();
   await page.goto(APP + "/explore");
   await trend.waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "More categories", exact: true }).click();
-  await page.getByRole("button", { name: "Games & Hobbies" }).first().click();
+  await page.getByRole("button", { name: "Games" }).first().click();
   await page.waitForURL(/cat=/, { timeout: 10000 });
-  await page.getByText(/Nothing in Games & Hobbies yet|\d+ stacks?/).first().waitFor({ timeout: 15000 });
+  await page.getByText(/Nothing in Games yet|\d+ stacks?/).first().waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Back to Explore" }).click();
   await page.waitForURL((u) => u.search === "", { timeout: 10000 });
   const back = await trend.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
@@ -598,10 +598,10 @@ const scrollOf = () => page.evaluate(() => Math.round(window.scrollY));
 const backTo = async (how) => {
   await page.getByRole("button", { name: "More categories · 6 more" }).click();
   // In the middle of the screen, clear of the floating bar (Dec 2026), so the tap doesn't scroll it further first.
-  await boxes.filter({ hasText: "Sports & Outdoors" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await boxes.filter({ hasText: "Sports" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(200);
   const before = await scrollOf();
-  await boxes.filter({ hasText: "Sports & Outdoors" }).click();
+  await boxes.filter({ hasText: "Sports" }).click();
   await page.waitForURL(/cat=/);
   await waitResults();
   if (how === "button") await page.getByRole("button", { name: "Back to Explore" }).click();

@@ -133,7 +133,7 @@ begin
   assert pg_temp.try(a, 'select public.set_stack_visibility(''d7d7d7d7-0000-4000-8000-0000000001a3'', ''public'')') is null;
   assert pg_temp.pins(a) = '1a1@1 1a2@2', 'PIN-5 Public again re-pinned';
   r := pg_temp.try(a, $q$select public.publish_stack_edit('d7d7d7d7-0000-4000-8000-0000000001a1', null, 'Edited', '',
-         (select sections from public.stacks where id = 'd7d7d7d7-0000-4000-8000-0000000001a1'), 'private', '🌮', 'oklch(86% 0.13 85)', false, '',
+         (select sections from public.stacks where id = 'd7d7d7d7-0000-4000-8000-0000000001a1'), 'private', '🍜', '#f6c45d', false, '',
          array[]::text[], gen_random_uuid(), true)$q$);
   assert r is null, 'PIN-5 editor publish: ' || r;
   assert pg_temp.pins(a) = '1a2@1', 'PIN-5 Private: ' || pg_temp.pins(a);
@@ -145,7 +145,7 @@ begin
   assert pg_temp.pins(a) = '1a5@1', 'PIN-5 deleted: ' || pg_temp.pins(a);
   -- Publishing an edit that keeps the Stack Public keeps the pin, and its first-published date.
   r := pg_temp.try(a, $q$select public.publish_stack_edit('d7d7d7d7-0000-4000-8000-0000000001a5', null, 'Renamed', '',
-         (select sections from public.stacks where id = 'd7d7d7d7-0000-4000-8000-0000000001a5'), 'public', '🌮', 'oklch(86% 0.13 85)', false, '',
+         (select sections from public.stacks where id = 'd7d7d7d7-0000-4000-8000-0000000001a5'), 'public', '🍜', '#f6c45d', false, '',
          array[]::text[], gen_random_uuid(), true)$q$);
   assert r is null, 'PIN-5 Public edit: ' || r;
   assert pg_temp.pins(a) = '1a5@1', 'PIN-5 Public edit unpinned';

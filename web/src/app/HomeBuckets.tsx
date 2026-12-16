@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type BucketTile, bucketPath, fetchBucketTiles, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
 import { createClient } from "@/lib/supabase/client";
 import h from "./HomeBuckets.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * Your buckets for Home: the tiles from the server first, then read again whenever Home opens (Back from a bucket
@@ -69,7 +70,7 @@ export function PlainBucketRow({ tiles, handle }: { tiles: BucketTile[]; handle:
             aria-label={`${t.name}: ${t.left_count} left, ${t.done_count} done`}
           >
             <span className={h.plCardEmoji} aria-hidden>
-              {t.unsorted ? UNSORTED_EMOJI : t.emoji}
+              <ThemeEmoji e={t.unsorted ? UNSORTED_EMOJI : t.emoji} />
             </span>
             <span className={h.plCardName} aria-hidden>
               {t.name}

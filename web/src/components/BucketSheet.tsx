@@ -6,6 +6,7 @@ import { oneLine, suggestColor, suggestEmoji } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import sheet from "./Sheet.module.css";
 import s from "./BucketSheet.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 export type SheetBucket = { id: string; name: string; emoji: string; color: string; left: number; done: number };
 
@@ -147,7 +148,7 @@ export default function BucketSheet({
                   onClick={() => void tap(bk)}
                 >
                   <span className={s.tile} style={{ background: bk.color }} aria-hidden>
-                    {bk.emoji}
+                    <ThemeEmoji e={bk.emoji} />
                   </span>
                   <span className={s.text}>
                     <span className={s.name}>
@@ -247,7 +248,7 @@ export function SavingPill({ bucket, count, onStop }: { bucket: { emoji: string;
   return (
     <div className={s.pill} role="status">
       <span className={s.pillIcon} style={{ background: bucket.color }} aria-hidden>
-        {bucket.emoji}
+        <ThemeEmoji e={bucket.emoji} />
       </span>
       <span className={s.pillText}>
         Saving to {bucket.name} · {count}

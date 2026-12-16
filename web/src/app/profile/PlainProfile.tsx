@@ -9,6 +9,7 @@ import type { Profile } from "@/lib/types";
 import { SearchIcon } from "@/components/icons";
 import { ConnectTab } from "./ProfileTabs";
 import p from "./Profile.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * The pieces of your profile from the plain look's pack (pack 03, plan PR 11).
@@ -92,7 +93,7 @@ export function PrivateTiles({ toDo, saved, drafts, hidden, selected, onPick }: 
         {tiles.map((t) => (
           <button key={t.key} type="button" className={p.plPrivateTile} aria-pressed={selected === t.key} onClick={() => onPick(t.key)}>
             <span className={p.plPrivateEmoji} aria-hidden>
-              {t.emoji}
+              <ThemeEmoji e={t.emoji} />
             </span>
             <span className={p.plPrivateLabel}>{t.label}</span>
             <span className={p.plPrivateSub}>{t.sub}</span>

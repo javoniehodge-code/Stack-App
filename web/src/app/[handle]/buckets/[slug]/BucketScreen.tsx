@@ -22,6 +22,7 @@ import Avatar from "@/components/Avatar";
 import { ShareIcon } from "@/components/icons";
 import LinkShareSheet from "@/components/LinkShareSheet";
 import { drawBucketImages, readFonts, readPalette } from "@/components/LinkShareImages";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
@@ -571,7 +572,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
         </div>
         <div className={b.head}>
           <span className={b.emojiTile} aria-hidden>
-            {emoji}
+            <ThemeEmoji e={emoji} />
           </span>
           <div className={b.headText}>
             <h1 className={b.name}>{bucket.name}</h1>

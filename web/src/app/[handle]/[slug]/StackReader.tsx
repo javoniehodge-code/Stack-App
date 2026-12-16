@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Stack } from "@/lib/types";
 import DetailScreen from "../../s/[id]/DetailScreen";
 import r from "./StackReader.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 // Within this many Stacks of the one shown, the next ones are read ahead.
 const READ_AHEAD = 2;
@@ -242,7 +243,7 @@ export default function StackReader({ opened, followingIds, openComposer, fromCr
     <div className={r.end}>
       <div className={r.endCard} role="status">
         <div className={r.endEmoji} aria-hidden>
-          {stackTheme(current).emoji}
+          <ThemeEmoji e={stackTheme(current).emoji} />
         </div>
         <div className={r.endText}>{seq.end}</div>
         <div className={r.endCount}>{n === 1 ? "1 Stack" : `${n} Stacks`}</div>

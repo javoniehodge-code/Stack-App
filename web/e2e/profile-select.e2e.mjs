@@ -95,7 +95,7 @@ const line = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"f
 const stacks = [...Array.from({ length: 12 }, (_, i) => [`S${i + 1}`, "public", i + 1]), ["P1", "private", 20], ["P2", "private", 21], ["IO", "unlisted", 22]];
 for (const [n, vis, days] of stacks)
   psql(
-    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_emoji, theme_color) values ('${uid}', '${n} ${RUN}', '[{"label":null,"lines":[${line(n === "S1" || n === "S12" ? "Best taco" : n + " line")}]}]', 'published', '${vis}', 1, now() - interval '${days} days', '🌮', 'oklch(86% 0.13 85)')`,
+    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_emoji, theme_color) values ('${uid}', '${n} ${RUN}', '[{"label":null,"lines":[${line(n === "S1" || n === "S12" ? "Best taco" : n + " line")}]}]', 'published', '${vis}', 1, now() - interval '${days} days', '🍜', '#f6c45d')`,
     false,
   );
 const idOf = (n) => sql(`select id from public.stacks where title = '${n} ${RUN}'`);

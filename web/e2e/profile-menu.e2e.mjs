@@ -107,7 +107,7 @@ const isOpen = () => menu().isVisible().catch(() => false);
 const line = `{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}`;
 for (const [t, v] of [["Pub one", "public"], ["Pub two", "public"], ["Link only", "unlisted"], ["Just me", "private"]])
   psql(
-    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color) values ('${uid}', '${t} ${RUN}', '[{"label":null,"lines":[${line}]}]', 'published', '${v}', 1, '🌮', 'oklch(86% 0.13 85)')`,
+    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color) values ('${uid}', '${t} ${RUN}', '[{"label":null,"lines":[${line}]}]', 'published', '${v}', 1, '🍜', '#f6c45d')`,
     false,
   );
 psql(`insert into public.blocks (blocker_id, blocked_id) values ('${uid}', '${uidB}')`, false);

@@ -106,7 +106,7 @@ const line = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"f
 const make = (title, published) =>
   psql(
     `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color, published_at)
-     values ('${uidA}', '${title}', '[{"label":null,"lines":[${["First", "Second"].map(line).join(",")}]}]', 'published', 'public', 2, '🌮', 'oklch(86% 0.13 85)', now() - interval '${published}') returning id`,
+     values ('${uidA}', '${title}', '[{"label":null,"lines":[${["First", "Second"].map(line).join(",")}]}]', 'published', 'public', 2, '🍜', '#f6c45d', now() - interval '${published}') returning id`,
     false,
   ).split("\n")[0];
 const id = { a: make(T.a, "3 days"), b: make(T.b, "10 days"), c: make(T.c, "2 days") };

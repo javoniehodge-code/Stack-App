@@ -128,8 +128,8 @@ const insert = (title, slug, desc, sections, emoji, color, ago, counts) =>
      values ('${uid}', '${q(title)}', '${slug}', '${q(desc)}', '${q(JSON.stringify(sections))}', 'published', 'public', ${sections.flatMap((s) => s.lines).length}, now() - interval '${ago}', '${emoji}', '${color}', ${counts[0]}, ${counts[1]}, ${counts[2]}, '${sections[0].lines[0].format === "bullet" ? "bulleted" : "numbered"}') returning id`,
     false,
   ).split("\n").find((l) => /^[0-9a-f-]{36}$/.test(l));
-const mexId = insert("Mexico City Bars", "mexico-city-bars", "Where I actually drink after three trips — mezcal dens, rooftop spots, and one very loud cantina.", MEX, "🍸", "oklch(86% 0.13 85)", "2 days 1 hour", [842, 310, 96]);
-const etsyId = insert("Etsy Finds Worth the Shipping Wait", "etsy-finds-worth-the-shipping-wait", "Small makers, slow shipping, zero regrets.", ETSY, "🛍️", "oklch(85% 0.1 160)", "8 days", [356, 190, 44]);
+const mexId = insert("Mexico City Bars", "mexico-city-bars", "Where I actually drink after three trips — mezcal dens, rooftop spots, and one very loud cantina.", MEX, "🍜", "#f6c45d", "2 days 1 hour", [842, 310, 96]);
+const etsyId = insert("Etsy Finds Worth the Shipping Wait", "etsy-finds-worth-the-shipping-wait", "Small makers, slow shipping, zero regrets.", ETSY, "👗", "#8fe0b8", "8 days", [356, 190, 44]);
 for (const [sid, body] of [[mexId, "Baltra Bar is no joke, bring cash."], [mexId, "Went to Limantour off this list."], [etsyId, "The paperweight is heavier than I expected."]])
   psql(`insert into public.comments (stack_id, author_id, body) values ('${sid}', '${uid}', '${q(body)}')`, false);
 
@@ -291,7 +291,7 @@ check("S-3. Etsy Finds: every pick on exactly one image, in order, whole picks o
   const twelve = Array.from({ length: 12 }, (_, k) => pick(`Pick number ${k + 1}`, "A note long enough to take a line", ["$$"]));
   psql(
     `insert into public.stacks (author_id, title, slug, sections, status, visibility, line_count, published_at, theme_emoji, theme_color)
-     values ('${uidL}', 'Long names ${RUN}', 'long-names', '${q(JSON.stringify([{ label: null, lines: twelve }]))}', 'published', 'public', 12, now(), '🍸', 'oklch(86% 0.13 85)')`,
+     values ('${uidL}', 'Long names ${RUN}', 'long-names', '${q(JSON.stringify([{ label: null, lines: twelve }]))}', 'published', 'public', 12, now(), '🍜', '#f6c45d')`,
     false,
   );
   await openShare("long-names", pl, handleL);

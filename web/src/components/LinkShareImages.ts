@@ -1,4 +1,5 @@
 "use client";
+import { fillThemeEmoji } from "@/lib/canvasEmoji";
 
 import { initials } from "@/lib/format";
 import { drawCircle } from "@/lib/photo";
@@ -195,9 +196,8 @@ export function drawProfileImage(p: Palette, f: Fonts, who: { name: string; hand
     c.fill();
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = `18px ${f.sans}`;
     c.fillStyle = p.onStack;
-    c.fillText(st.emoji, rx + 33, y + 29);
+    fillThemeEmoji(c, st.emoji, rx + 33, y + 29, 18, f.sans);
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
     c.fillStyle = p.text;
@@ -303,9 +303,8 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
     c.fill();
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = `24px ${f.sans}`;
     c.fillStyle = p.onStack;
-    c.fillText(bucket.emoji, inX + 23, cardY + 54);
+    fillThemeEmoji(c, bucket.emoji, inX + 23, cardY + 54, 24, f.sans);
     const ringX = cardX + cardW - 52,
       ringY = cardY + 53,
       ringR = 30;

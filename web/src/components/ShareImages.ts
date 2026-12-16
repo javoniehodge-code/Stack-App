@@ -1,3 +1,4 @@
+import { fillThemeEmoji } from "@/lib/canvasEmoji";
 import { initials as initialsOf } from "@/lib/format";
 /*
  * Share images (plan row 9, Dec 16; pack 06, 07, 37): the Stack's head and picks are laid out once off screen by the
@@ -403,10 +404,9 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
     c.fillStyle = set.theme.color;
     c.fill();
     c.restore();
-    c.font = `${emoji}px ${sans}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(set.theme.emoji, x + size / 2, y + size / 2 + emoji * 0.06);
+    fillThemeEmoji(c, set.theme.emoji, x + size / 2, y + size / 2 + emoji * 0.06, emoji, sans);
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
   };

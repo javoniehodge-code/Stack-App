@@ -99,7 +99,7 @@ const stack = (author, s) => {
      values ('${author}', ${q(s.title)}, ${q(s.description || "")}, ${q(JSON.stringify(s.sections))}, 'published',
        '${s.visibility || "public"}', ${lines}, now() - interval '${s.ago || 60} minutes',
        now() + interval '1 day' - interval '${s.ago || 60} minutes', ${q(s.emoji || "📋")},
-       ${q(s.color || "oklch(86% 0.13 85)")}, ${q(s.location || "")}, ${s.forkOf ? `'${s.forkOf}'` : "null"})
+       ${q(s.color || "#f6c45d")}, ${q(s.location || "")}, ${s.forkOf ? `'${s.forkOf}'` : "null"})
      returning id`,
   ).split("\n")[0];
 };
@@ -107,8 +107,8 @@ const when = (date, start) => ({ when: { date, start } });
 const BARS = stack(renata, {
   title: "Mexico City Bars",
   description: "Where I actually drink after three trips — mezcal dens, rooftop spots, and one very loud cantina.",
-  emoji: "🍸",
-  color: "oklch(86% 0.13 85)",
+  emoji: "🍜",
+  color: "#f6c45d",
   location: "Mexico City",
   ago: 30,
   sections: [
@@ -134,8 +134,8 @@ const BARS = stack(renata, {
 const BOOKS = stack(marcus, {
   title: "Books That Actually Changed How I Think",
   description: "Not the usual self-help list. These rewired how I make decisions.",
-  emoji: "📖",
-  color: "oklch(84% 0.09 260)",
+  emoji: "📚",
+  color: "#a9c7ff",
   ago: 90,
   sections: [
     { label: "Old", lines: [pick("Meditations", "Marcus Aurelius"), pick("The Art of War", "Sun Tzu")] },
@@ -149,15 +149,15 @@ const TOKYO = stack(me, {
   title: "Tokyo eats",
   description: "Ramen, sushi counters and one perfect bakery.",
   emoji: "🍜",
-  color: "oklch(84% 0.12 40)",
+  color: "#ffb199",
   location: "Tokyo",
   ago: 200,
   sections: [{ label: null, lines: [pick("Fuunji", "Tsukemen, go early"), pick("Ichiran", "Solo booths"), pick("Sushi Dai", "Queue at 5am")] }],
 });
 stack(me, {
   title: "Secret coffee spots",
-  emoji: "☕",
-  color: "oklch(85% 0.1 160)",
+  emoji: "🍜",
+  color: "#8fe0b8",
   visibility: "private",
   ago: 400,
   sections: [{ label: null, lines: [pick("Glitch", "Single origin"), pick("Onibus", "Cortado")] }],
@@ -165,8 +165,8 @@ stack(me, {
 const REMIX = stack(me, {
   title: "Mexico City Bars (my take)",
   description: "Renata's list with my own stops.",
-  emoji: "🍸",
-  color: "oklch(86% 0.13 85)",
+  emoji: "🍜",
+  color: "#f6c45d",
   location: "Mexico City",
   ago: 20,
   forkOf: BARS,
@@ -197,8 +197,8 @@ write(`insert into public.comments (stack_id, author_id, parent_id, body, create
 write(`insert into public.comment_likes (user_id, comment_id) values ('${renata}', ${bosforo}), ('${dee}', ${bosforo})`);
 write(`insert into public.comment_likes (user_id, comment_id) select '${me}', id from public.comments where stack_id = '${BARS}' and author_id = '${renata}'`);
 const asMe = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${me}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
-asMe(`select public.create_bucket('Mexico City trip', '🌮', 'oklch(86% 0.13 85)')`);
-asMe(`select public.create_bucket('Tokyo eats', '🍜', 'oklch(84% 0.12 40)')`);
+asMe(`select public.create_bucket('Mexico City trip', '🍜', '#f6c45d')`);
+asMe(`select public.create_bucket('Tokyo eats', '🍜', '#ffb199')`);
 const bucket = (name) => sql(`select id from public.buckets where owner_id = '${me}' and name = ${q(name)}`);
 const pickIds = (sid) => JSON.parse(sql(`select json_agg(l->>'id') from public.stacks s, jsonb_array_elements(s.sections) x, jsonb_array_elements(x->'lines') l where s.id = '${sid}'`));
 const add = (b, sid, ids) => asMe(`select public.add_bucket_picks('${b}', ${q(JSON.stringify(ids.map((p) => ({ stack: sid, pick: p }))))})`);
@@ -1222,7 +1222,7 @@ if (process.env.LOOK === "plain") {
   }
   // Search (Javonie, Dec 15): with 7+ Stacks, a magnifier on the pills' row, inside the margins and clear of the pills;
   // the search bar stays hidden until it's tapped, then opens focused and filters. Pictures: extras/search-<width>.png.
-  const extra = [1, 2, 3, 4, 5].map((i) => stack(me, { title: `Search test ${i}`, emoji: "☕", ago: 900 + i, sections: [{ label: null, lines: [pick(`Spot ${i}`, "")] }] }));
+  const extra = [1, 2, 3, 4, 5].map((i) => stack(me, { title: `Search test ${i}`, emoji: "🍜", ago: 900 + i, sections: [{ label: null, lines: [pick(`Spot ${i}`, "")] }] }));
   try {
     for (const width of [320, 375, 390]) {
       const where = `search ${width}px`;
@@ -1750,7 +1750,7 @@ if (process.env.LOOK === "plain") {
       }
     }
     at = "delete bucket";
-    asMe(`select public.create_bucket('Delete me', '🧪', 'oklch(85% 0.1 160)')`);
+    asMe(`select public.create_bucket('Delete me', '🧪', '#8fe0b8')`);
     const DM = bucket("Delete me");
     add(DM, BARS, pickIds(BARS).slice(0, 2));
     await go(page, `/${meHandle}/buckets/${sql(`select slug from public.buckets where id = '${DM}'`)}`);

@@ -102,7 +102,7 @@ begin
   perform public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000051', null, 'Tacos', descr,
     jsonb_build_array(jsonb_build_object('label', '', 'lines', jsonb_build_array(
       jsonb_build_object('id', '5a5a5a5a-0000-4000-8000-0000000000f1', 'text', 'Al pastor', 'link', null, 'format', 'num', 'note', note, 'mentions', nm)))),
-    vis, '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, dm);
+    vis, '🍜', '#f6c45d', false, '', '{}', null, true, dm);
 end $$;
 set local role authenticated;
 select pg_temp.edit('With @sm_bob', jsonb_build_array(pg_temp.m('description', 5, 'b', 'sm_bob')), 'Ask @sm.cara', jsonb_build_array(pg_temp.m('note', 4, 'c', 'sm.cara')));
@@ -123,7 +123,7 @@ set local role authenticated;
 select pg_temp.as_alice();
 select public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000051', null, 'Tacos', 'Back with @sm_bob!',
   (select sections from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000051'),
-  'public', '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true);
+  'public', '🍜', '#f6c45d', false, '', '{}', null, true);
 reset role;
 do $$ begin
   if jsonb_array_length((select description_mentions from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000051')) <> 1 then
@@ -206,7 +206,7 @@ begin
     jsonb_build_array(jsonb_build_object('label', '', 'lines', jsonb_build_array(
       jsonb_build_object('id', gen_random_uuid(), 'text', 'Ask @' || h, 'link', null, 'format', 'num',
         'mentions', jsonb_build_array(jsonb_build_object('in', 'text', 'at', 4, 'id', '5a5a5a5a-0000-4000-8000-0000000000' || who || '1', 'handle', h)))))),
-    vis, '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, '[]'::jsonb);
+    vis, '🍜', '#f6c45d', false, '', '{}', null, true, '[]'::jsonb);
 end $$;
 create function pg_temp.told(sid text, who text) returns int language sql as $$
   select count(*)::int from public.notifications where type = 'stack_mention' and stack_id = sid::uuid
@@ -233,10 +233,10 @@ set local role authenticated;
 select pg_temp.as_alice();
 select public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000061', null, 'Fresh', 'With @sm_bob',
   (select sections from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000061'),
-  'public', '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, jsonb_build_array(pg_temp.m('description', 5, 'b', 'sm_bob')));
+  'public', '🍜', '#f6c45d', false, '', '{}', null, true, jsonb_build_array(pg_temp.m('description', 5, 'b', 'sm_bob')));
 select public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000061', null, 'Fresh', 'With @sm_bob',
   (select sections from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000061'),
-  'public', '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, '[]'::jsonb);
+  'public', '🍜', '#f6c45d', false, '', '{}', null, true, '[]'::jsonb);
 reset role;
 do $$ begin
   if (select description_mentions from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000061') <> '[]'::jsonb then
@@ -255,7 +255,7 @@ begin
   perform set_config('role', 'authenticated', true);
   perform public.publish_stack_edit('5a5a5a5a-0000-4000-8000-000000000062', null, 'Fresh', '',
     (select sections from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000062'),
-    'unlisted', '🌮', 'oklch(86% 0.13 85)', false, '', '{}', null, true, '[]'::jsonb);
+    'unlisted', '🍜', '#f6c45d', false, '', '{}', null, true, '[]'::jsonb);
   perform set_config('role', 'postgres', true);
   select updated_at into u1 from public.stacks where id = '5a5a5a5a-0000-4000-8000-000000000062';
   if u1 <> u0 then raise exception 'FAIL SM-11: a privacy-only edit moved the Updated date'; end if;

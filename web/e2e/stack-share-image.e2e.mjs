@@ -83,8 +83,8 @@ const HOTELS = stackOf(
     pick("Manon Les Suites in Copenhagen, Denmark", "https://instagram.com/manonlessuites"),
   ],
   "✈️",
-  "oklch(85% 0.1 160)",
-  "Travel & Places",
+  "#8fe0b8",
+  "Travel",
 );
 // Pictures 08 and 09: six picks with notes (one with a date), two pages.
 const ART = stackOf(
@@ -99,7 +99,7 @@ const ART = stackOf(
     pick("Ctrl+Paint", "https://ctrlpaint.com", "", [], "Free digital painting lessons, start to finish"),
   ],
   "🎨",
-  "oklch(88% 0.12 110)",
+  "#dde07c",
   "Art & Design",
 );
 

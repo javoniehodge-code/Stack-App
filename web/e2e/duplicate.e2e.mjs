@@ -96,7 +96,7 @@ const TITLE = `Week 12 picks ${RUN}`;
 const SID = psql(
   `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at, theme_emoji, theme_color, categories, location, is_place)
    values ('${uidO}', '${TITLE}', 'What I loved this week', '[{"label":"Eat","lines":[{"id":"${pid(1)}","text":"Hanky Panky","note":"Book ahead","links":[{"url":"https://example.com/hp","name":"Site"}],"tags":["$$"],"format":"num"},{"id":"${pid(2)}","text":"Baltra Bar","link":null,"format":"num"}]},{"label":"Read","lines":[{"id":"${pid(3)}","text":"Zen and the Art","link":null,"format":"num"}]}]',
-   'published', 'unlisted', 3, now(), '🍸', 'oklch(86% 0.13 85)', '{"Food & Drink"}', 'Mexico City', true) returning id`,
+   'published', 'unlisted', 3, now(), '🍜', '#f6c45d', '{"Food & Drink"}', 'Mexico City', true) returning id`,
   false,
 ).split("\n")[0];
 const PUB = psql(
@@ -353,7 +353,7 @@ du4.original = { same: sql(`select title || '|' || line_count || '|' || sections
 const oldIds = [pid(1), pid(2), pid(3)];
 check(
   "DU-4. Publishing the copy makes a new Stack with its own address: same description, Invite Only, theme, category, city, sections and picks (note, link, tag), new pick ids, no remix link and no counts carried over, and no draft left behind; the original is unchanged and keeps its like",
-  du4.live && !!NEW && du4.copy === `What I loved this week|unlisted|🍸|oklch(86% 0.13 85)|Food & Drink|Mexico City|true|none|0|0` &&
+  du4.live && !!NEW && du4.copy === `What I loved this week|unlisted|🍜|#f6c45d|Food & Drink|Mexico City|true|none|0|0` &&
     du4.texts === "Hanky Panky:Book ahead:https://example.com/hp:$$ | Baltra Bar::: | Zen and the Art:::" && du4.labels === "Eat,Read" && du4.newIds.length === 3 && du4.newIds.every((x) => /^[0-9a-f-]{36}$/.test(x) && !oldIds.includes(x)) &&
     du4.original.same && du4.original.likes === "1" && du4.original.slugs && du4.draftsAfter === "0",
   JSON.stringify(du4),
@@ -441,8 +441,8 @@ check(
   JSON.stringify(du8),
 );
 check(
-  "DU-9. A Stack with no stored theme keeps the theme it shows (☕ on orange, from \"Coffee mornings\") in the copy's draft and once published, not the one \"(copy)\" would suggest (lime)",
-  du8.draftTheme === "☕|oklch(84% 0.12 40)" && du8.theme === "☕|oklch(84% 0.12 40)" && origRow().split("|").slice(1, 3).join("|") === "none|none",
+  "DU-9. A Stack with no stored theme keeps the theme it shows (🍜 on orange, from \"Coffee mornings\") in the copy's draft and once published, not the one \"(copy)\" would suggest (lime)",
+  du8.draftTheme === "🍜|#ffb199" && du8.theme === "🍜|#ffb199" && origRow().split("|").slice(1, 3).join("|") === "none|none",
   JSON.stringify({ draftTheme: du8.draftTheme, theme: du8.theme }),
 );
 

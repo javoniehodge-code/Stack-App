@@ -73,16 +73,16 @@ const PICKS = [
 const STACK = write(
   `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at, theme_emoji, theme_color, categories)
    values ('${author}', 'Europe Hotel Bucket List', 'Our favorite Google Map Saves', ${q(JSON.stringify([{ label: null, lines: PICKS }]))}, 'published', 'public', 5,
-     now() - interval '2 days', '✈️', 'oklch(85% 0.1 160)', array['Travel & Places']) returning id`,
+     now() - interval '2 days', '✈️', '#8fe0b8', array['Travel']) returning id`,
 ).split("\n")[0];
 const slug = sql(`select slug from public.stacks where id = '${STACK}'`);
 const PAGE = `/swipestack/${slug}`;
 const asMe = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${me}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
 const BUCKETS = [
-  ["Tokyo eats", "🍜", "oklch(84% 0.12 40)"],
-  ["Before 40", "✈️", "oklch(85% 0.1 160)"],
-  ["Hotels to try", "🏨", "oklch(84% 0.09 260)"],
-  ["Italy summer", "🇮🇹", "oklch(86% 0.13 85)"],
+  ["Tokyo eats", "🍜", "#ffb199"],
+  ["Before 40", "✈️", "#8fe0b8"],
+  ["Hotels to try", "🏨", "#a9c7ff"],
+  ["Italy summer", "🇮🇹", "#f6c45d"],
 ];
 for (const [name, emoji, color] of BUCKETS) asMe(`select public.create_bucket(${q(name)}, ${q(emoji)}, ${q(color)})`);
 const bucketId = (name) => sql(`select id from public.buckets where owner_id = '${me}' and name = ${q(name)}`);

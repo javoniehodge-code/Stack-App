@@ -75,7 +75,7 @@ const stack = (author, title, emoji, color, ago, picks, visibility = "public", c
        now() - interval '${ago} minutes', ${q(emoji)}, ${q(color)}${category ? `, array[${q(category)}]` : ""})
      returning id`,
   ).split("\n")[0];
-const BARS = stack(ren, "Mexico City Bars", "🍸", "oklch(86% 0.13 85)", 300, [
+const BARS = stack(ren, "Mexico City Bars", "🍜", "#f6c45d", 300, [
   pick("Licorería Limantour", "No menu, just tell them what you like"),
   pick("Departamento", "Rooftop, arrive before 8pm"),
   pick("Baltra Bar", "Small, dark, perfect"),
@@ -84,15 +84,15 @@ const BARS = stack(ren, "Mexico City Bars", "🍸", "oklch(86% 0.13 85)", 300, [
   pick("El Moro churros", ""),
   pick("Contramar", "Tuna tostadas, book lunch"),
 ]);
-stack(ren, "Tacos worth the line", "🌮", "oklch(84% 0.12 40)", 60, [pick("El Califa", ""), pick("Los Cocuyos", "")]);
-stack(ren, "CDMX in 4 days", "✈️", "oklch(85% 0.1 340)", 120, [pick("Zócalo", "")]);
-stack(ren, "Small museums, big rooms", "🎨", "oklch(84% 0.09 260)", 180, [pick("Anahuacalli", "")]);
-stack(ren, "Markets I go back to", "🛍️", "oklch(88% 0.12 110)", 240, [pick("La Merced", "")]);
-stack(ren, "Secret list", "✨", "oklch(85% 0.1 160)", 30, [pick("Nobody", "")], "private");
+stack(ren, "Tacos worth the line", "🍜", "#ffb199", 60, [pick("El Califa", ""), pick("Los Cocuyos", "")]);
+stack(ren, "CDMX in 4 days", "✈️", "#ff9ecb", 120, [pick("Zócalo", "")]);
+stack(ren, "Small museums, big rooms", "🎨", "#a9c7ff", 180, [pick("Anahuacalli", "")]);
+stack(ren, "Markets I go back to", "👗", "#dde07c", 240, [pick("La Merced", "")]);
+stack(ren, "Secret list", "✨", "#8fe0b8", 30, [pick("Nobody", "")], "private");
 write(`insert into public.profile_pins (owner_id, stack_id, position) values ('${ren}', '${BARS}', 1)`);
 write(`insert into public.follows (follower_id, followee_id) values ('${vis}', '${ren}')`);
 const asRen = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${ren}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
-asRen(`select public.create_bucket('Mexico City trip', '🌮', 'oklch(86% 0.13 85)')`);
+asRen(`select public.create_bucket('Mexico City trip', '🍜', '#f6c45d')`);
 const MX = sql(`select id from public.buckets where owner_id = '${ren}' and name = 'Mexico City trip'`);
 const picks = JSON.parse(sql(`select json_agg(l->>'id') from public.stacks s, jsonb_array_elements(s.sections) x, jsonb_array_elements(x->'lines') l where s.id = '${BARS}'`));
 asRen(`select public.add_bucket_picks('${MX}', ${q(JSON.stringify(picks.map((p) => ({ stack: BARS, pick: p }))))})`);
@@ -103,11 +103,11 @@ const LONG = stack(
   ren,
   "Sixteen stops",
   "✨",
-  "oklch(85% 0.1 160)",
+  "#8fe0b8",
   400,
   Array.from({ length: 16 }, (_, i) => pick(`Stop number ${i + 1}`, i % 2 ? "A note to go with it" : "")),
 );
-asRen(`select public.create_bucket('Long list', '⭐', 'oklch(85% 0.1 160)')`);
+asRen(`select public.create_bucket('Long list', '⭐', '#8fe0b8')`);
 const LB = sql(`select id from public.buckets where owner_id = '${ren}' and name = 'Long list'`);
 const longPicks = JSON.parse(sql(`select json_agg(l->>'id') from public.stacks s, jsonb_array_elements(s.sections) x, jsonb_array_elements(x->'lines') l where s.id = '${LONG}'`));
 asRen(`select public.add_bucket_picks('${LB}', ${q(JSON.stringify(longPicks.map((p) => ({ stack: LONG, pick: p }))))})`);

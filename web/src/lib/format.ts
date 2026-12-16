@@ -439,87 +439,99 @@ const TAG_RENAMES = new Map<string, string>([["must-do", "Must do"], ["groups", 
  */
 const OLD_TAGS = new Map<string, PickerTag>([["new", ["New", "🆕"]], ["walk-in", ["Walk-in", "🚶"]], ["veg options", ["Veg options", "🥗"]]]);
 
-// The Finalize step (spec, Flow 1 step 4). The database checks the same lists (migration 20261130000000_finalize).
-/** The 12 theme emoji. */
-export const THEME_EMOJIS = ["🍸", "🍜", "☕", "📖", "✈️", "🛍️", "🖥️", "🎧", "🌮", "🌴", "🎨", "✨"];
-/** The 6 theme colours. */
-export const THEME_COLORS = ["oklch(86% 0.13 85)", "oklch(84% 0.12 40)", "oklch(84% 0.09 260)", "oklch(85% 0.1 160)", "oklch(85% 0.1 340)", "oklch(88% 0.12 110)"];
+// The Finalize step (spec, Flow 1 step 4; Explore pack § 3). The database checks the same lists
+// (public.theme_emojis(), public.theme_colors(), public.stack_categories_list(); 20261229000000_categories_20).
+/** Sports' emoji: three balls, drawn as one cluster wherever a theme emoji shows (ThemeEmoji; Explore pack § 4). */
+export const SPORTS_EMOJI = "⚾🏈🏀";
+/** The 8 theme colours, in the Theme tab's order, with the names it shows. Buckets use the same 8. */
+export const THEME_COLOR_NAMES: Record<string, string> = {
+  "#f6c45d": "Sunflower",
+  "#ffb199": "Peach",
+  "#ff9ecb": "Pink",
+  "#c9b8ff": "Lilac",
+  "#a9c7ff": "Sky",
+  "#8fe0b8": "Mint",
+  "#dde07c": "Lime",
+  "#ff9d94": "Coral",
+};
+export const THEME_COLORS = Object.keys(THEME_COLOR_NAMES);
+/** The 20 platform categories in their order, with their emoji and colours (Explore pack § 1). A Stack has up to 2. */
+export const CATEGORIES: { name: string; emoji: string; color: string }[] = [
+  { name: "Art & Design", emoji: "🎨", color: "#f6c45d" },
+  { name: "Books & Writing", emoji: "📚", color: "#ffb199" },
+  { name: "Business & Careers", emoji: "💼", color: "#ff9ecb" },
+  { name: "Education", emoji: "🎓", color: "#c9b8ff" },
+  { name: "Events", emoji: "🎟️", color: "#a9c7ff" },
+  { name: "Fashion & Beauty", emoji: "👗", color: "#8fe0b8" },
+  { name: "Film, TV & Audio", emoji: "🎬", color: "#dde07c" },
+  { name: "Finance", emoji: "💰", color: "#ff9d94" },
+  { name: "Food & Drink", emoji: "🍜", color: "#f6c45d" },
+  { name: "Games", emoji: "🎮", color: "#ffb199" },
+  { name: "Health & Fitness", emoji: "💪", color: "#ff9ecb" },
+  { name: "Home", emoji: "🏡", color: "#c9b8ff" },
+  { name: "Music", emoji: "🎧", color: "#a9c7ff" },
+  { name: "News", emoji: "📰", color: "#8fe0b8" },
+  { name: "Nature", emoji: "🌿", color: "#dde07c" },
+  { name: "Family", emoji: "👨‍👩‍👧", color: "#ff9d94" },
+  { name: "Beliefs", emoji: "🕊️", color: "#f6c45d" },
+  { name: "Science & Tech", emoji: "🔬", color: "#ffb199" },
+  { name: "Sports", emoji: SPORTS_EMOJI, color: "#ff9ecb" },
+  { name: "Travel", emoji: "✈️", color: "#c9b8ff" },
+];
+/** The 20 theme emoji: the categories' emoji, in their order. */
+export const THEME_EMOJIS = CATEGORIES.map((c) => c.emoji);
+/**
+ * The theme emoji offered before the 20 (Explore pack § 3): Stacks that have one keep it and it still shows, and
+ * editing such a Stack can keep it, but a new Stack can't pick one.
+ */
+export const OLD_THEME_EMOJIS = ["🍸", "☕", "📖", "🛍️", "🖥️", "🌮", "🌴", "✨"];
 /** Theme emoji that suggest a place: "Is this about a place?" starts at Yes with one of these. */
-export const PLACE_EMOJIS = ["🍸", "🍜", "☕", "✈️", "🌮", "🌴"];
-/** The 12 platform categories, with their colours. A Stack has up to 2. */
-export const CATEGORIES: { name: string; color: string }[] = [
-  { name: "Art & Design", color: "oklch(85% 0.1 340)" },
-  { name: "Technology", color: "oklch(88% 0.12 110)" },
-  { name: "Business & Money", color: "oklch(87% 0.06 230)" },
-  { name: "Learning", color: "oklch(84% 0.09 260)" },
-  { name: "Health & Wellness", color: "oklch(88% 0.09 150)" },
-  { name: "Food & Drink", color: "oklch(84% 0.12 40)" },
-  { name: "Travel & Places", color: "oklch(85% 0.1 160)" },
-  { name: "Style & Shopping", color: "oklch(87% 0.08 20)" },
-  { name: "Home & Living", color: "oklch(86% 0.13 85)" },
-  { name: "Entertainment & Culture", color: "oklch(85% 0.1 300)" },
-  { name: "Sports & Outdoors", color: "oklch(86% 0.1 130)" },
-  { name: "Games & Hobbies", color: "oklch(88% 0.1 60)" },
-];
+export const PLACE_EMOJIS = ["✈️", "🍜"];
 export const MAX_CATEGORIES = 2;
-/** Explore's order for the 12 categories (design): the first 6 show as chips and boxes, then "More categories". */
-export const EXPLORE_CATS = [
-  "Food & Drink",
-  "Travel & Places",
-  "Art & Design",
-  "Technology",
-  "Learning",
-  "Home & Living",
-  "Style & Shopping",
-  "Entertainment & Culture",
-  "Health & Wellness",
-  "Business & Money",
-  "Sports & Outdoors",
-  "Games & Hobbies",
-];
+/** Explore's order for the categories: the list's own order. */
+export const EXPLORE_CATS = CATEGORIES.map((c) => c.name);
 export const EXPLORE_CATS_SHOWN = 6;
-const CATEGORY_EMOJI: Record<string, string> = {
-  "Food & Drink": "🍜",
-  "Travel & Places": "✈️",
-  "Art & Design": "🎨",
-  Technology: "🖥️",
-  Learning: "📖",
-  "Home & Living": "🏺",
-  "Style & Shopping": "🛍️",
-  "Entertainment & Culture": "🎤",
-  "Health & Wellness": "🧘",
-  "Business & Money": "💼",
-  "Sports & Outdoors": "⛰️",
-  "Games & Hobbies": "🎲",
+/** The 12 categories before the 20, and what each became (Explore pack § 1): old /explore?cat= links still work. */
+const OLD_CATEGORIES: Record<string, string> = {
+  technology: "Science & Tech",
+  "business & money": "Business & Careers",
+  learning: "Education",
+  "health & wellness": "Health & Fitness",
+  "travel & places": "Travel",
+  "style & shopping": "Fashion & Beauty",
+  "home & living": "Home",
+  "entertainment & culture": "Film, TV & Audio",
+  "sports & outdoors": "Sports",
+  "games & hobbies": "Games",
 };
 /** A category's emoji and colour, as in the design. */
-export const categoryStyle = (name: string) => ({
-  emoji: CATEGORY_EMOJI[name] ?? "✨",
-  color: CATEGORIES.find((c) => c.name === name)?.color ?? "oklch(99.5% 0.01 95)",
-});
-/** A category's name for a narrow box: "Entertainment" may break as "Entertain-ment" (a soft hyphen), never mid-word. */
-export const categoryLabel = (name: string) => name.replace("Entertainment", "Entertain\u00ADment");
-/** One of the 12 categories, matched in any letter case (for addresses like /explore?cat=food%20%26%20drink). */
-export const findCategory = (name: string) => CATEGORIES.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.name ?? null;
+export const categoryStyle = (name: string) => {
+  const c = CATEGORIES.find((x) => x.name === name);
+  return { emoji: c?.emoji ?? "✨", color: c?.color ?? "oklch(99.5% 0.01 95)" };
+};
+/** One of the 20 categories, matched in any letter case, or an old name mapped to its new one (for addresses like /explore?cat=food%20%26%20drink). */
+export const findCategory = (name: string) => {
+  const n = name.trim().toLowerCase();
+  return CATEGORIES.find((c) => c.name.toLowerCase() === n)?.name ?? OLD_CATEGORIES[n] ?? null;
+};
 export const MAX_CITY = 80;
 
-/** The theme emoji a title suggests (✨ when nothing matches). */
+/** The theme emoji a title suggests, from the 20 (🎨 when nothing matches). */
 export function suggestEmoji(title: string) {
   const t = title.toLowerCase();
+  // Only the 20 theme emoji (Explore pack § 3).
   const rules: [RegExp, string][] = [
-    [/bar|drink|cocktail|wine|mezcal/, "🍸"],
-    [/ramen|noodle|food|eat|restaurant|brunch/, "🍜"],
-    [/taco/, "🌮"],
-    [/coffee|caf[eé]/, "☕"],
-    [/book|read/, "📖"],
-    [/beach|island|tropical/, "🌴"],
-    [/travel|trip|city|spots|guide/, "✈️"],
-    [/etsy|shop|gift|finds/, "🛍️"],
-    [/desk|tech|setup/, "🖥️"],
-    [/podcast|music|playlist/, "🎧"],
+    [/ramen|noodle|food|eat|restaurant|brunch|taco|coffee|caf[eé]|bar|drink|cocktail|wine|mezcal/, "🍜"],
+    [/book|read|writ/, "📚"],
+    [/travel|trip|city|spots|guide|beach|island|tropical/, "✈️"],
+    [/fashion|outfit|beauty|style|etsy|shop|gift|finds/, "👗"],
+    [/desk|tech|setup|science/, "🔬"],
+    [/podcast|music|playlist|album/, "🎧"],
+    [/film|movie|tv|show/, "🎬"],
+    [/game/, "🎮"],
     [/art|design|gallery/, "🎨"],
   ];
-  return rules.find(([re]) => re.test(t))?.[1] ?? "✨";
+  return rules.find(([re]) => re.test(t))?.[1] ?? "🎨";
 }
 
 /** The theme colour a title suggests: always the same one for the same title. */

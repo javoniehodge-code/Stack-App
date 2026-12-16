@@ -96,7 +96,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const line = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"format":"num"}`;
 for (const [n, vis, days] of [["P1", "public", 6], ["P2", "public", 5], ["U1", "public", 1], ["U2", "public", 2], ["U3", "public", 3], ["U4", "public", 4], ["U5", "public", 8], ["PR", "private", 0], ["IO", "unlisted", 0]])
   psql(
-    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_emoji, theme_color) values ('${uid}', '${n} ${RUN}', '[{"label":null,"lines":[${line(n + " line")}]}]', 'published', '${vis}', 1, now() - interval '${days} days', '🌮', 'oklch(86% 0.13 85)')`,
+    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_emoji, theme_color) values ('${uid}', '${n} ${RUN}', '[{"label":null,"lines":[${line(n + " line")}]}]', 'published', '${vis}', 1, now() - interval '${days} days', '🍜', '#f6c45d')`,
     false,
   );
 const idOf = (n) => sql(`select id from public.stacks where title = '${n} ${RUN}'`);

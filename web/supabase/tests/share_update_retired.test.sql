@@ -27,7 +27,7 @@ insert into public.stacks (id, author_id, title, sections, status) values
 -- History: One was published 3 days ago, Three 2 days ago; Two was published 10 days ago and shared as an update
 -- 8 days ago, with a note (before the feature was retired; old enough for the old cooldown to allow another share).
 -- C reposted One a day and a half ago.
-update public.stacks set theme_emoji = '🌮', theme_color = 'oklch(86% 0.13 85)' where author_id = 'e9e9e9e9-0000-4000-8000-0000000000a1';
+update public.stacks set theme_emoji = '🍜', theme_color = '#f6c45d' where author_id = 'e9e9e9e9-0000-4000-8000-0000000000a1';
 update public.stacks set published_at = now() - interval '3 days' where id = 'e9e9e9e9-0000-4000-8000-000000000051';
 update public.stacks set published_at = now() - interval '10 days', shared_at = now() - interval '8 days', update_note = 'Old note'
  where id = 'e9e9e9e9-0000-4000-8000-000000000052';
@@ -92,7 +92,7 @@ select public.publish_stack_edit('e9e9e9e9-0000-4000-8000-000000000051',
 select public.publish_stack_edit('e9e9e9e9-0000-4000-8000-000000000053',
   (select edited_at from public.stacks where id = 'e9e9e9e9-0000-4000-8000-000000000053'), 'Three', '',
   (select sections from public.stacks where id = 'e9e9e9e9-0000-4000-8000-000000000053'),
-  'public', '🎨', 'oklch(86% 0.13 85)', true, 'Mexico City', array['Food & Drink'], gen_random_uuid());
+  'public', '🎨', '#f6c45d', true, 'Mexico City', array['Food & Drink'], gen_random_uuid());
 select public.apply_stack_edit('e9e9e9e9-0000-4000-8000-000000000052', 'Two, shared', '',
   '[{"label":"","lines":[{"text":"First","link":null,"format":"num"}]}]', true, 'New note');
 reset role;

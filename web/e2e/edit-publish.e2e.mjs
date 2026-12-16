@@ -155,7 +155,7 @@ const ids = [uuid(), uuid(), uuid()];
 const sections = [{ label: "Centro", lines: ["El Vilsito", "Los Cocuyos", "Taquería Orinoco"].map((text, i) => ({ id: ids[i], text, format: "num" })) }];
 psql(
   `insert into public.stacks (author_id, title, description, sections, status, visibility, theme_emoji, theme_color, location, is_place, categories)
-   values ('${uid}', 'Late-night tacos ${RUN}', 'Where I eat after the bars close.', '${JSON.stringify(sections)}'::jsonb, 'published', 'public', '🌮', 'oklch(86% 0.13 85)', 'Mexico City', true, array['Food & Drink'])`,
+   values ('${uid}', 'Late-night tacos ${RUN}', 'Where I eat after the bars close.', '${JSON.stringify(sections)}'::jsonb, 'published', 'public', '🍜', '#f6c45d', 'Mexico City', true, array['Food & Drink'])`,
   false,
 );
 const sid = sql(`select id from public.stacks where author_id = '${uid}' and title = 'Late-night tacos ${RUN}'`);
@@ -187,8 +187,8 @@ await toFinalize();
   const gone = (await page.getByText(/Save & exit|Save & share|Share update|Update note/).count()) === 0;
   await shot("v8-finalize");
   check(
-    "V8-2. Finalize shows the Stack's 🌮 Gold, 🌐 Public and Food on three tabs; the bottom bar is ‹ Edit and Publish only; no Save & exit, Save & share or update note anywhere",
-    values.join("|") === "🌮 Gold|🌐 Public|Food" && footer === "Edit,Publish" && gone,
+    "V8-2. Finalize shows the Stack's 🍜 Gold, 🌐 Public and Food on three tabs; the bottom bar is ‹ Edit and Publish only; no Save & exit, Save & share or update note anywhere",
+    values.join("|") === "🍜 Gold|🌐 Public|Food" && footer === "Edit,Publish" && gone,
     JSON.stringify({ values, footer, gone }),
   );
 }
@@ -200,7 +200,7 @@ await toFinalize();
   await openTab("privacy");
   await page.getByRole("button", { name: /^Invite Only/ }).click();
   await openTab("category");
-  await page.getByRole("button", { name: "Travel & Places", exact: true }).click();
+  await page.getByRole("button", { name: "Travel", exact: true }).click();
   await page.keyboard.press("Escape");
   await publish();
   const shown = await live();
@@ -210,10 +210,10 @@ await toFinalize();
   await page.goto(APP + `/s/${sid}`);
   const meta = clean(await page.locator("[class*=pmMeta]").innerText().catch(() => ""));
   check(
-    "V8-3. Publishing theme, privacy and category changes shows Your Stack is live on the Stack's own address; the Stack keeps its id, slug, likes, saves, pick ids, published and updated dates and profile place, has Blue, Invite Only and Food & Drink, Travel & Places, and still says Published; the edit draft is gone",
+    "V8-3. Publishing theme, privacy and category changes shows Your Stack is live on the Stack's own address; the Stack keeps its id, slug, likes, saves, pick ids, published and updated dates and profile place, has Blue, Invite Only and Food & Drink, Travel, and still says Published; the edit draft is gone",
     shown && !!start.slug && path.endsWith(`/${start.slug}`) && r.slug === start.slug && r.likes_count === 1 && r.saves_count === 1 && pickIds(r) === pickIds(start) &&
       r.published_at === start.published_at && r.updated_at === start.updated_at && r.profile_position === start.profile_position && r.shared_at === null &&
-      r.theme_color === "oklch(84% 0.09 260)" && r.visibility === "unlisted" && r.categories.join() === "Food & Drink,Travel & Places" && meta.includes("Published") && !meta.includes("Updated") &&
+      r.theme_color === "#a9c7ff" && r.visibility === "unlisted" && r.categories.join() === "Food & Drink,Travel" && meta.includes("Published") && !meta.includes("Updated") &&
       editDrafts(sid) === "0" && r.edited_at !== start.edited_at,
     JSON.stringify({ shown, path, slug: r.slug, meta, likes: r.likes_count, vis: r.visibility, cats: r.categories, updatedSame: r.updated_at === start.updated_at }),
   );
@@ -281,7 +281,7 @@ await toFinalize();
   check(
     "V8-6. The theme changed on another device after the edit began: Publish shows This stack changed on another device… with Replace with my version and Cancel and keep editing; Cancel changes nothing and keeps the edit; Replace publishes this version (the edited title, this theme)",
     text === "This stack changed on another device You edited it somewhere else after you started here. Saving now replaces that version with this one. Replace with my version Cancel and keep editing" &&
-      cancelled && shown && r.title === `Late-night tacos ${RUN}, edited` && r.theme_emoji === "🌮" && editDrafts(sid) === "0",
+      cancelled && shown && r.title === `Late-night tacos ${RUN}, edited` && r.theme_emoji === "🍜" && editDrafts(sid) === "0",
     JSON.stringify({ text, cancelled, shown, title: r.title, emoji: r.theme_emoji }),
   );
 }
@@ -421,7 +421,7 @@ await toFinalize();
   const live8 = row(sid);
   check(
     "V8-14. Picking a colour and tapping Publish at once, then a conflict and Cancel: the colour is in the edit draft, a refresh shows it on the Theme tab (Mint), and the live Stack is unchanged",
-    conflict && draft?.theme?.color === "oklch(85% 0.1 160)" && value.endsWith("Mint") && live8.theme_emoji === "✈️" && live8.theme_color !== "oklch(85% 0.1 160)",
+    conflict && draft?.theme?.color === "#8fe0b8" && value.endsWith("Mint") && live8.theme_emoji === "✈️" && live8.theme_color !== "#8fe0b8",
     JSON.stringify({ conflict, draft: draft?.theme, value, live: [live8.theme_emoji, live8.theme_color] }),
   );
 }
@@ -477,7 +477,7 @@ await toFinalize();
   const r = row(sid);
   const secs = JSON.stringify(r.sections).replace(/'/g, "''");
   const call = (title, base, vis, force = "false") =>
-    `select public.publish_stack_edit('${sid}', ${base}, '${title}', 'x', '${secs}'::jsonb, '${vis}', '🌮', 'oklch(86% 0.13 85)', true, 'Mexico City', array['Food & Drink'], gen_random_uuid(), ${force})`;
+    `select public.publish_stack_edit('${sid}', ${base}, '${title}', 'x', '${secs}'::jsonb, '${vis}', '🍜', '#f6c45d', true, 'Mexico City', array['Food & Drink'], gen_random_uuid(), ${force})`;
   const base = `'${r.edited_at}'::timestamptz`;
   const res = {
     other: firstError(asUser(uidB, call("Hijacked", base, "private"))),
