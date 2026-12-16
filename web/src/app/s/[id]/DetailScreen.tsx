@@ -289,9 +289,16 @@ export default function DetailScreen({
   const nSel = bk.selected.size;
   const footer = bk.selecting ? (
     <div className={`${cards.barCompact} ${cards.barGroup}`}>
-      <button type="button" className={t.plSaveMany} disabled={!nSel} onClick={bk.saveSelected}>
-        Save {nSel} to bucket…
-      </button>
+      {!nSel && bk.removing ? (
+        // Saved picks with their check cleared and nothing selected: take them out of their buckets (with Undo).
+        <button type="button" className={t.plSaveMany} onClick={bk.removeCleared}>
+          Remove {bk.removing} from bucket{bk.removing === 1 ? "" : "s"}
+        </button>
+      ) : (
+        <button type="button" className={t.plSaveMany} disabled={!nSel} onClick={bk.saveSelected}>
+          Save {nSel} to bucket…
+        </button>
+      )}
     </div>
   ) : (
     <div className={`${cards.barCompact} ${cards.barGroup}`}>

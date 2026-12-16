@@ -290,6 +290,46 @@ try {
   check("SP-13 Undo keeps the copy saved elsewhere, done and all", sql(`select id || ':' || (done_at is not null) from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`) === `${elsewhere}:true`);
   check("SP-13 Undo puts the moved pick back in Italy summer, done on Dec 3 as before", !inBucket(HOTELS).includes(PICKS[3].id) && sql(`select bucket_id || '|' || done_at from public.bucket_items where id = '${moved}'`) === `${ITALY}|${doneAt}`, inBucket(HOTELS));
 
+  // Clearing a saved pick's check takes it out of its bucket (mass remove, Javonie Dec 16): "Remove N from buckets",
+  // with Undo; nothing goes until the toast ends.
+  await go(p, PAGE);
+  const saved34 = () => sql(`select count(*) from public.bucket_items where owner_id = '${me}' and pick_id in ('${PICKS[3].id}', '${PICKS[4].id}')`);
+  check("SP-14 set up: picks 4 and 5 are saved", saved34() === "2", saved34());
+  await bar.getByRole("button", { name: "Select" }).click();
+  await rows.nth(3).click();
+  await rows.nth(4).click();
+  const removeBtn = p.getByRole("button", { name: "Remove 2 from buckets" });
+  check("SP-14 two cleared checks: Remove 2 from buckets", await removeBtn.isVisible());
+  await removeBtn.click();
+  check("SP-14 their bookmarks go at once", (await p.locator(`main article button[aria-label='${PICKS[3].text}: in your bucket list']`).count()) === 0);
+  check("SP-14 nothing removed before the toast ends", saved34() === "2");
+  await p.getByRole("button", { name: "Undo" }).click();
+  await p.waitForTimeout(6000);
+  check("SP-14 Undo keeps them", saved34() === "2" && (await p.locator(`main article button[aria-label='${PICKS[3].text}: in your bucket list']`).count()) === 1);
+  await bar.getByRole("button", { name: "Select" }).click();
+  await rows.nth(3).click();
+  await p.getByRole("button", { name: "Remove 1 from bucket" }).click();
+  await p.waitForTimeout(6000);
+  check("SP-14 after the toast, the cleared pick is out of its bucket", sql(`select count(*) from public.bucket_items where pick_id = '${PICKS[3].id}'`) === "0" && sql(`select count(*) from public.bucket_items where pick_id = '${PICKS[4].id}'`) === "1");
+  // Clear one and save another: both happen.
+  await bar.getByRole("button", { name: "Select" }).click();
+  await rows.nth(4).click();
+  await rows.nth(0).click();
+  await saveN.click();
+  await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
+  await sheet.getByRole("button", { name: "Save to bucket" }).click();
+  await p.getByText(/^Saved 1 to Italy summer · removed 1$/).waitFor({ timeout: 5000 });
+  await p.waitForTimeout(6000);
+  check("SP-14 save + clear: one saved, the cleared one removed", inBucket(ITALY).includes(PICKS[0].id) && sql(`select count(*) from public.bucket_items where pick_id = '${PICKS[4].id}'`) === "0");
+  // Leaving right after a removal still removes it.
+  await bar.getByRole("button", { name: "Select" }).click();
+  await rows.nth(0).click();
+  await p.getByRole("button", { name: "Remove 1 from bucket" }).click();
+  await go(p, "/");
+  await p.waitForTimeout(1500);
+  check("SP-14 leaving the page removes it at once", sql(`select count(*) from public.bucket_items where pick_id = '${PICKS[0].id}'`) === "0");
+  await go(p, PAGE);
+
   // The bar's bookmark saves the Stack straight away (Save all's sheet is gone).
   const saveBar = bar.getByRole("button", { name: "Save", exact: true });
   await saveBar.click();

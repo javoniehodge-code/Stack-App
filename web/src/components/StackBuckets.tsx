@@ -6,6 +6,7 @@ import BackOverlay from "@/components/BackOverlay";
 import type { ViewLine } from "@/components/StackView";
 import BucketSheet, { type SheetBucket } from "./BucketSheet";
 import { createClient } from "@/lib/supabase/client";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import { useBackClose } from "@/lib/useBackClose";
 import type { Stack } from "@/lib/types";
 
@@ -51,7 +52,12 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
   const [buckets, setBuckets] = useState<MyBucket[]>([]);
-  const [items, setItems] = useState<Map<string, MyItem[]>>(() => new Map());
+  const [allItems, setItems] = useState<Map<string, MyItem[]>>(() => new Map());
+  // Copies waiting out a removal's Undo (select mode's cleared checks): hidden until removed for good.
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const items = hidden.size
+    ? new Map([...allItems].map(([k, v]) => [k, v.filter((i) => !hidden.has(i.id))] as const).filter(([, v]) => v.length))
+    : allItems;
   const [counts, setCounts] = useState<Map<string, { left: number; done: number }>>(() => new Map());
   const [open, setOpen] = useState<Open>(null);
   // Select mode (§ 2): on from ?choose=picks once signed in, with nothing selected.
@@ -154,6 +160,67 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     return error ? "Couldn't remove it. Try again." : null;
   };
 
+  // The removal waiting out its Undo. The end of the toast, a new removal, or leaving the page removes them for good.
+  const pending = useRef<{ ids: string[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  // The signed-in token, kept ready: a page that's going away can't wait for the client to look it up.
+  const token = useRef<string | null>(null);
+  useEffect(() => {
+    if (!viewerId) return;
+    void createClient()
+      .auth.getSession()
+      .then(({ data }) => (token.current = data.session?.access_token ?? null));
+  }, [viewerId]);
+  const flush = useCallback(
+    (leaving?: boolean) => {
+      const p = pending.current;
+      if (!p) return;
+      pending.current = null;
+      clearTimeout(p.timer);
+      // Leaving the page: a keepalive request goes out at once and outlives the page.
+      if (leaving && token.current) {
+        void fetch(`${SUPABASE_URL}/rest/v1/rpc/remove_bucket_items`, {
+          method: "POST",
+          keepalive: true,
+          headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token.current}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_items: p.ids }),
+        }).catch(() => {});
+        return;
+      }
+      void removeItems(p.ids).then((err) => {
+        if (err) toast(err);
+        void load().then(() => setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id)))));
+      });
+    },
+    [toast, load],
+  );
+  useEffect(() => {
+    const leave = () => flush(true);
+    const hide = () => {
+      if (document.visibilityState === "hidden") flush(true);
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hide);
+      // Leaving the Stack inside the app: remove now.
+      flush();
+    };
+  }, [flush]);
+  const scheduleRemove = (itemIds: string[]) => {
+    flush();
+    if (!itemIds.length) return;
+    setHidden((h) => new Set([...h, ...itemIds]));
+    pending.current = { ids: itemIds, timer: setTimeout(() => flush(), 5200) };
+  };
+  const cancelRemove = () => {
+    const p = pending.current;
+    if (!p) return;
+    pending.current = null;
+    clearTimeout(p.timer);
+    setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id))));
+  };
+
   const startSelect = () =>
     requireAuth(
       () => {
@@ -184,6 +251,17 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
       return n;
     });
   };
+  // Saved picks whose check was cleared and not selected again: taken out of their bucket when you save or remove.
+  const removing = ids.filter((id) => cleared.has(id) && !selected.has(id) && (items.get(id)?.length ?? 0) > 0);
+  const itemsOf = (pickIds: string[]) => pickIds.flatMap((id) => (items.get(id) ?? []).map((i) => i.id));
+  /** "Remove N from bucket" (nothing selected, some checks cleared): out of their buckets, with Undo. */
+  const removeCleared = () => {
+    const n = removing.length;
+    if (!n) return;
+    scheduleRemove(itemsOf(removing));
+    endSelect();
+    toast(`Removed ${n} from your bucket${n === 1 ? "" : "s"}`, { label: "Undo", run: cancelRemove }, undefined, 5000);
+  };
   // Select all takes every pick not showing as saved.
   const selectable = ids.filter((id) => !savedShown.has(id));
   const allSelected = selectable.length > 0 && selectable.every((id) => selected.has(id));
@@ -208,6 +286,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   /** Saves `pickIds` into a bucket; then the toast ("Saved 2 to Italy summer") with Undo, which removes the copies
    *  this save made and puts the ones it moved back where they were (a pick already in the bucket stays). */
   const saveMany = async (pickIds: string[], bucketId: string) => {
+    const gone = itemsOf(removing);
     const r = await addTo(bucketId, pickIds);
     if ("err" in r) {
       void load();
@@ -217,16 +296,22 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     const bk = buckets.find((x) => x.id === bucketId);
     const n = pickIds.length;
     const undo = r.undo;
+    // The cleared ones leave their buckets too, after the toast's Undo.
+    scheduleRemove(gone);
+    const k = removing.length;
     return {
-      msg: `Saved ${n} to ${bk?.name ?? "your bucket"}`,
+      msg: `Saved ${n} to ${bk?.name ?? "your bucket"}${gone.length ? ` · removed ${k}` : ""}`,
       icon: bk ? { emoji: bk.emoji, color: bk.color } : undefined,
       undo:
-        undo && (undo.made.length || undo.back.length)
-          ? () =>
+        (undo && (undo.made.length || undo.back.length)) || gone.length
+          ? () => {
+              cancelRemove();
+              if (!undo || (!undo.made.length && !undo.back.length)) return;
               void undoSave(undo).then((err) => {
                 if (err) toast(err);
                 void load();
-              })
+              });
+            }
           : null,
     };
   };
@@ -324,6 +409,9 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     selecting,
     selected,
     savedShown,
+    /** Saved picks cleared in select mode: they leave their buckets on Save or Remove. */
+    removing: removing.length,
+    removeCleared,
     toggle,
     startSelect,
     endSelect,
