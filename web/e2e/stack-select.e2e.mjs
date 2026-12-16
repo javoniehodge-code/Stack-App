@@ -151,6 +151,12 @@ try {
   const lastBorder = await rows.last().evaluate((el) => getComputedStyle(el).borderBottomStyle);
   check("SP-1 no divider after the last pick", lastBorder === "none", lastBorder);
   await shot(p, "01-stack-page");
+  // The bar's other buttons still work beside Select.
+  await p.getByRole("button", { name: /comment/i }).first().click({ timeout: 5000 }).catch((e) => console.log(String(e.message).split("\n").slice(0, 8).join("\n")));
+  check("SP-1 the bar's 💬 opens the comments", await p.getByRole("dialog").isVisible());
+  await p.keyboard.press("Escape");
+  await p.mouse.click(200, 100);
+  await go(p, PAGE);
 
   // § 2: select mode.
   await bar.getByRole("button", { name: "Select" }).click();
