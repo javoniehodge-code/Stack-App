@@ -269,6 +269,10 @@ p.mDesc {
   line-height: 1.08;
   margin-top: 0;
 }
+/* The Stack's link page (signed out) follows the Stack page: 2px smaller since Dec 16. The share images keep 26px. */
+:global(:root[data-look="plain"]) [data-link-card] .mTitle {
+  font-size: 24px;
+}
 .measure[data-share-look="plain"] .mSec,
 :global(:root[data-look="plain"]) [data-link-card] .mSec {
   border-bottom: none;
