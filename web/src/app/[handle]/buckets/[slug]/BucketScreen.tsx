@@ -770,7 +770,7 @@ function Bucket({ page }: { page: BucketPage }) {
       )}
       {sharing && (
         <BackOverlay name="bucketShare" onClosed={() => setSharing(false)} returnTo={opener}>
-          {(close) => <LinkShareSheet title="Share bucket" path={path} fileBase={`${bucket.slug}-bucket-list`} render={renderImages} shareTitle={`${bucket.name} · ${owner.name}'s bucket list`} onClose={() => close()} />}
+          {(close) => <LinkShareSheet title="Share bucket" path={path} fileBase={`${bucket.slug}-bucket-list`} render={renderImages} onClose={() => close()} />}
         </BackOverlay>
       )}
       {editing && bucket.id && (

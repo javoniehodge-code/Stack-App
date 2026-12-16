@@ -32,7 +32,6 @@ export function ProfileShareSheet({ profile, stacks, onBlock, onClose }: { profi
       path={path}
       fileBase={`${profile.handle}-on-stack`}
       render={render}
-      shareTitle={`${profile.name} (@${profile.handle}) on Stack`}
       onClose={onClose}
       below={
         onBlock && (

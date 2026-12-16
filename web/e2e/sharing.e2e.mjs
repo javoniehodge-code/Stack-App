@@ -420,7 +420,7 @@ try {
   await sheet.getByRole("button", { name: /^Copy link/ }).click();
   const copied = await sp.evaluate(() => navigator.clipboard.readText());
   check("Copy copies the profile address", copied === `${APP}${PROFILE}`, copied);
-  check("Share link… button", await sheet.getByRole("button", { name: "Share link…" }).isVisible());
+  check("Link tab: only the address row (no Share link…), as on a Stack", (await sheet.getByRole("button", { name: "Share link…" }).count()) === 0);
   await sp.context().close();
   const sv = await context(vis);
   await go(sv, PROFILE);
