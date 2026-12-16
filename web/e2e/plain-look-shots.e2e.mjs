@@ -10,7 +10,7 @@
 // Names, handles and addresses are fixed (look.<who>@stack.test), so two runs give the same pictures; people left by an
 // interrupted run are removed first.
 //
-//   APP_URL API_URL ANON_KEY JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> [LOOK=party|plain] [SCHEME=light|dark] \
+//   APP_URL API_URL ANON_KEY JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> [SCHEME=light|dark] \
 //     node web/e2e/plain-look-shots.e2e.mjs
 //
 // LOOK and SCHEME are added to every address as ?look= and ?scheme= (from PR 1 of the plan on; before it they do nothing).
@@ -31,7 +31,9 @@ const refuse = (why) => {
 const env = (k) => process.env[k] || refuse(`set ${k}`);
 const APP = env("APP_URL"), API = env("API_URL"), DB = env("TEST_DB"), TOKEN = env("TEST_ENV_TOKEN");
 const SECRET = env("JWT_SECRET"), SHOTS = env("SHOTS");
-const LOOK = process.env.LOOK || "", SCHEME = process.env.SCHEME || "";
+// The party look is gone (plan step 21, Dec 16): every run is plain; LOOK stays "plain" for the checks below.
+process.env.LOOK = "plain";
+const LOOK = "plain", SCHEME = process.env.SCHEME || "";
 
 const psql = (q, readOnly) =>
   execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
@@ -228,7 +230,6 @@ const browser = await chromium.launch();
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce" };
 const look = (path) => {
   const u = new URL(path, APP);
-  if (LOOK) u.searchParams.set("look", LOOK);
   if (SCHEME) u.searchParams.set("scheme", SCHEME);
   return u.toString();
 };

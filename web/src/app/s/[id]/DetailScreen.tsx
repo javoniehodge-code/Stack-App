@@ -154,11 +154,7 @@ export default function DetailScreen({
   };
   // Likes on comments (Dec 14): the same ♡ as the inbox's.
   const likes = useCommentLikes(read ? read.map((c) => c.id) : null, viewer?.id ?? null);
-  const likeComment = (id: string) =>
-    requireAuth(
-      () => void likes.toggle(id).then((ok) => ok || toast("Couldn't like that comment. Try again.")),
-      "Sign in to like comments.",
-    );
+  const likeComment = (id: string) => requireAuth(() => void likes.toggle(id).then((ok) => ok || toast("Couldn't like that comment. Try again.")), "Sign in to like comments.");
   const startReply = (c: Comment) => requireAuth(() => beginReply(c), "Sign in to reply.", `comment:${stack.id}:${c.id}`);
 
   // Arriving from a notification (#comment-<id> or the inbox's Reply, #reply-<id>): see the refs above.
@@ -289,12 +285,12 @@ export default function DetailScreen({
   const footer = (
     <div className={`${cards.barCompact} ${cards.barGroup}`}>
       <StackBarButtons
-      compact
-      stack={stack}
-      comments={{ count: read ? read.length : (stack.comment_count ?? 0), onOpen: () => (sheetOpen ? setSheetOpen(false) : openSheet()), open: sheetOpen }}
-      onSave={bk.openSave}
-      // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
-      onPrivateShare={onPrivateShare}
+        compact
+        stack={stack}
+        comments={{ count: read ? read.length : (stack.comment_count ?? 0), onOpen: () => (sheetOpen ? setSheetOpen(false) : openSheet()), open: sheetOpen }}
+        onSave={bk.openSave}
+        // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
+        onPrivateShare={onPrivateShare}
       />
       {/* Plain look only (pack 04, plan PR 18c): Save all on the right of the bar, "Save all N picks" to a bucket. */}
       <button type="button" className={t.plSaveAll} onClick={bk.openAll}>
@@ -331,12 +327,7 @@ export default function DetailScreen({
             </span>
             {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's,
                 Report and Block (coming soon). */}
-            <button
-              type="button"
-              className={s.more}
-              aria-label={mine ? "Edit, visibility and delete" : "More options"}
-              onClick={() => (mine ? vis.openWithEdit(stack) : toast("Reporting and blocking are coming soon."))}
-            >
+            <button type="button" className={s.more} aria-label={mine ? "Edit, visibility and delete" : "More options"} onClick={() => (mine ? vis.openWithEdit(stack) : toast("Reporting and blocking are coming soon."))}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                 <circle cx="5" cy="12" r="2" />
                 <circle cx="12" cy="12" r="2" />
@@ -357,10 +348,7 @@ export default function DetailScreen({
         marked={bk.marked}
         bookmarkColor={bk.bookmarkColor}
         // Add to calendar (10g): the pick's event as an .ics, with the Stack's own address in it.
-        calendar={(ln) =>
-          ln.when &&
-          downloadEvent({ title: ln.head, note: ln.note, when: ln.when, url: `${window.location.origin}${stackPath(stack)}`, uid: `${ln.id ?? ln.num}.${stack.id}@stack` })
-        }
+        calendar={(ln) => ln.when && downloadEvent({ title: ln.head, note: ln.note, when: ln.when, url: `${window.location.origin}${stackPath(stack)}`, uid: `${ln.id ?? ln.num}.${stack.id}@stack` })}
         reader={!!reader}
         after={reader?.after}
         head={head}
@@ -374,14 +362,10 @@ export default function DetailScreen({
             <div className={s.sheetHead}>
               <div className={s.grabber} />
               <div className={s.sheetTitleRow}>
-                <span />
                 <span id="comments-title" className={s.sheetTitle}>
                   Comments
                 </span>
-                <button className={s.hide} onClick={() => setSheetOpen(false)}>
-                  Hide
-                </button>
-                {/* Plain (pack 18): no Hide (pull down or tap outside); the count and the Stack's name instead. */}
+                {/* Pack 18: no Hide (pull down or tap outside); the count and the Stack's name instead. */}
                 <span className={s.plSheetMeta}>
                   {read ? comments.length : (stack.comment_count ?? 0)} · {stack.title}
                 </span>
@@ -407,11 +391,16 @@ export default function DetailScreen({
                 const { comment: c, isReply } = row;
                 return (
                   <div key={c.id} id={`comment-${c.id}`} className={`${s.comment} ${isReply ? s.reply : ""}`}>
-                    <Avatar className={s.commentAvatar} name={c.author?.name ?? ""} photo={c.author?.photo} text={<CommentInitials c={c} />} style={{ "--av": suggestColor(c.author_id ?? c.author?.handle ?? "?") } as React.CSSProperties} />
+                    <Avatar
+                      className={s.commentAvatar}
+                      name={c.author?.name ?? ""}
+                      photo={c.author?.photo}
+                      text={<CommentInitials c={c} />}
+                      style={{ "--av": suggestColor(c.author_id ?? c.author?.handle ?? "?") } as React.CSSProperties}
+                    />
                     <div className={s.commentMain}>
                       <div className={s.commentTop}>
                         <div className={s.commentAuthor}>
-                          <span className={s.plHide}>@{c.author?.handle ?? "deleted"}</span>
                           <span className={s.plShow}>
                             {c.author?.name || `@${c.author?.handle ?? "deleted"}`}
                             <span className={s.plTime}> · {timeAgo(c.created_at ?? null)}</span>
@@ -484,7 +473,6 @@ export default function DetailScreen({
                   />
                 </div>
                 <button type="submit" className={s.post} disabled={!draft.trim() || posting} aria-label={posting ? "Posting…" : replyTo ? "Reply" : "Post"}>
-                  <span className={s.plHide}>{posting ? "Posting…" : replyTo ? "Reply" : "Post"}</span>
                   <span className={s.plShow}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
@@ -514,13 +502,8 @@ function sectionsOf(lines: ViewLine[]): ThemedSection[] {
   return out;
 }
 
-/** A comment's circle without a photo: the @handle's first letter in party, the name's initials in plain (pack 18). */
+/** A comment's circle without a photo: the name's initials, else the @handle's first letter (pack 18). */
 function CommentInitials({ c }: { c: Comment }) {
   const letter = (c.author?.handle ?? "?").charAt(0).toUpperCase();
-  return (
-    <>
-      <span className={s.plHide}>{letter}</span>
-      <span className={s.plShow}>{c.author?.name ? initials(c.author.name) : letter}</span>
-    </>
-  );
+  return <span className={s.plShow}>{c.author?.name ? initials(c.author.name) : letter}</span>;
 }

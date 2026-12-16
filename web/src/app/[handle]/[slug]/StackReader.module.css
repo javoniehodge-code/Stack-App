@@ -41,7 +41,7 @@
   padding: 0 16px;
   border-radius: 999px;
   border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-3);
+  box-shadow: none;
   font-size: 15px;
   font-weight: 800;
   white-space: nowrap;
@@ -50,13 +50,13 @@
 .prev {
   justify-self: start;
   background: var(--c-card);
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 
 .next {
   justify-self: end;
   background: var(--c-solid);
-  color: var(--p-on-solid-97-02-95);
+  color: var(--c-on-solid);
 }
 
 .prev:disabled,
@@ -68,7 +68,7 @@
 .count {
   font-size: 13px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -88,7 +88,7 @@
   border: var(--border-w) solid var(--c-border);
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 
 .retry {
@@ -97,7 +97,7 @@
   padding: 0 14px;
   border-radius: 999px;
   background: var(--c-solid);
-  color: var(--p-on-solid-97-02-95);
+  color: var(--c-on-solid);
   font-size: 13.5px;
   font-weight: 800;
 }
@@ -119,7 +119,7 @@
   border-radius: 24px;
   background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-5);
+  box-shadow: none;
   text-align: center;
 }
 
@@ -132,14 +132,14 @@
   font-family: Outfit, Inter, sans-serif;
   font-size: 19px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   overflow-wrap: anywhere;
 }
 
 .endCount {
   font-size: 13px;
   font-weight: 700;
-  color: var(--p-text-2-45-03-300);
+  color: var(--c-text-2);
 }
 
 .endBack {
@@ -148,25 +148,11 @@
   padding: 0 22px;
   border-radius: 999px;
   background: var(--c-solid);
-  color: var(--p-on-solid-97-02-95);
+  color: var(--c-on-solid);
   font-size: 15px;
   font-weight: 800;
 }
 
 /* The status bar's colour: the Stack on screen. */
-.statusBand {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  max-width: 440px;
-  margin-inline: auto;
-  height: var(--safe-top, 0px);
-  z-index: 10;
-  pointer-events: none;
-}
 
 /* Plain look (owner, Dec 15): nothing stays pinned at the top; each Stack's own strip scrolls away with it. */
-:global(:root[data-look="plain"]) .statusBand {
-  display: none;
-}

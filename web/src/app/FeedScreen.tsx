@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { FeedItem, Stack } from "@/lib/types";
 import type { BucketTile } from "@/lib/buckets";
 import SchemeSwitch from "@/components/SchemeSwitch";
-import HomeBuckets, { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
+import { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
 
 type Tab = "forYou" | "following";
@@ -171,9 +171,12 @@ export default function FeedScreen({
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el || !feed || feed.done) return;
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !feed.loading) load(tab, feed.page + 1);
-    }, { rootMargin: "0px 0px 100% 0px" });
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !feed.loading) load(tab, feed.page + 1);
+      },
+      { rootMargin: "0px 0px 100% 0px" },
+    );
     io.observe(el);
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -199,11 +202,7 @@ export default function FeedScreen({
           <PlainBucketRow tiles={home.tiles} handle={viewer.handle} />
         </div>
       )}
-      <div className={s.partyOnly}>
-        {viewer && <HomeBuckets tiles={home.tiles} totals={home.totals} handle={viewer.handle} reload={home.reload} />}
-      </div>
       <div className={s.stacksHead}>
-        <h2 className={s.stacksTitle}>Stacks</h2>
         <div className={s.toggle} role="tablist" aria-label="Feed">
           {(["forYou", "following"] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} className={s.toggleBtn} onClick={() => selectTab(t)}>
@@ -216,16 +215,16 @@ export default function FeedScreen({
       {empty ? (
         <div className={s.empty}>
           <div className={s.emptyTitle}>Nothing here yet</div>
-          <div className={s.emptyText}>
-            {tab === "following" ? "Follow people whose taste you trust and their stacks land here." : "No stacks have been published yet. Be the first."}
-          </div>
+          <div className={s.emptyText}>{tab === "following" ? "Follow people whose taste you trust and their stacks land here." : "No stacks have been published yet. Be the first."}</div>
           <Link href={tab === "following" ? "/explore" : "/new"} className={s.emptyCta}>
             {tab === "following" ? "Find people" : "Create a stack"}
           </Link>
         </div>
       ) : (
         <div className={cards.feedScroll}>
-          {shown.map((st) => <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />)}
+          {shown.map((st) => (
+            <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />
+          ))}
           {feed && !feed.done && (
             <div ref={sentinelRef} className={cards.feedLoading}>
               Loading…

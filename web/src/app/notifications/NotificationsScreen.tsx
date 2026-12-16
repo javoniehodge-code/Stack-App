@@ -377,8 +377,7 @@ export default function NotificationsScreen() {
                     onReplied={() => markRowRead(row)}
                   />
                 );
-              else if (n.type === "follow")
-                item = <FollowItem n={n} gone={gone.has(n.id)} followed={followed} onOpen={() => open(row)} onProfile={() => openProfile(n.actor)} />;
+              else if (n.type === "follow") item = <FollowItem n={n} gone={gone.has(n.id)} followed={followed} onOpen={() => open(row)} onProfile={() => openProfile(n.actor)} />;
               else
                 item = (
                   <StackItem
@@ -443,7 +442,7 @@ export default function NotificationsScreen() {
 function ItemAvatar({ n, second, onProfile }: { n: Notification; second?: Actor | null; onProfile?: () => void }) {
   const face = (
     <span className={s.avatarWrap} data-pair={second ? "" : undefined}>
-      {/* --av: the plain look's pastel for this person (pack 11); party doesn't use it. */}
+      {/* --av: this person's pastel (pack 11). */}
       <Avatar className={s.avatar} name={n.actor?.name ?? ""} photo={n.actor?.photo} text={n.actor ? undefined : "?"} style={{ "--av": suggestColor(n.actor?.id ?? "?") } as React.CSSProperties} />
       {/* Plain look (pack 11; Javonie, Dec 15): a grouped row shows the next person's avatar overlapping. */}
       {second && <Avatar className={`${s.avatar} ${s.plSecond}`} name={second.name} photo={second.photo} hidden style={{ "--av": suggestColor(second.id) } as React.CSSProperties} />}
@@ -552,21 +551,7 @@ function CommentItem({
 }
 
 /** Replying from the inbox: the reply goes to the comment's thread and starts with their @handle, as on the Stack. */
-function InlineReply({
-  stackId,
-  parentId,
-  handle,
-  onCancel,
-  onOpenStack,
-  onSent,
-}: {
-  stackId: string;
-  parentId: string;
-  handle: string | null;
-  onCancel: () => void;
-  onOpenStack: () => void;
-  onSent: () => void;
-}) {
+function InlineReply({ stackId, parentId, handle, onCancel, onOpenStack, onSent }: { stackId: string; parentId: string; handle: string | null; onCancel: () => void; onOpenStack: () => void; onSent: () => void }) {
   const toast = useToast();
   const [draft, setDraft] = useState(handle ? `@${handle} ` : "");
   const [posting, setPosting] = useState(false);
@@ -623,19 +608,7 @@ function InlineReply({
 }
 
 /** Likes, saves, reposts, remixes, comment likes and Stack mentions: one line, grouped within a section. */
-function StackItem({
-  row,
-  gone,
-  onOpen,
-  onProfile,
-  onPeople,
-}: {
-  row: InboxRow;
-  gone: boolean;
-  onOpen: (href?: string) => void;
-  onProfile: () => void;
-  onPeople: () => void;
-}) {
+function StackItem({ row, gone, onOpen, onProfile, onPeople }: { row: InboxRow; gone: boolean; onOpen: (href?: string) => void; onProfile: () => void; onPeople: () => void }) {
   const n = row.items[0];
   const others = new Set(row.items.map((x) => x.actor?.id ?? x.id)).size - 1;
   const second = row.items.find((x) => x.actor && x.actor.id !== n.actor?.id)?.actor ?? null;
@@ -674,7 +647,6 @@ function StackItem({
         {n.type === "stack_mention" && <span className={s.hint}>Being mentioned doesn’t mean you endorse this Stack.</span>}
         {gone && <GoneNote />}
       </span>
-      <span className={s.sideTime}>{timeAgo(n.created_at)}</span>
       <Dot on={isUnread} />
     </button>
   );
@@ -738,7 +710,6 @@ function PeopleSheet({ row, onClose, onProfile }: { row: InboxRow; onClose: () =
                     <span className={s.actor}>{x.actor!.name}</span>
                     <span className={s.personHandle}>@{x.actor!.handle}</span>
                   </span>
-                  <span className={s.sideTime}>{timeAgo(x.created_at)}</span>
                 </button>
               </li>
             ))}

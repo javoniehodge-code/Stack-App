@@ -31,25 +31,6 @@ export function BucketGrid({
   );
 }
 
-/**
- * Home's row of tiles (handoff § 3, screens 01, 02): one row of 112 px tiles that scrolls sideways (snapping, no
- * scrollbar), edge to edge, with ＋ New bucket last. Never wraps.
- */
-export function BucketRow({ tiles, handle, onNew, newRef }: { tiles: BucketTile[]; handle: string; onNew: () => void; newRef?: React.Ref<HTMLButtonElement> }) {
-  return (
-    <div className={b.homeRow} role="list" aria-label="Your buckets">
-      {tiles.map((t) => (
-        <div key={t.id ?? "unsorted"} role="listitem" className={b.homeCell}>
-          <Tile tile={t} handle={handle} />
-        </div>
-      ))}
-      <div role="listitem" className={b.homeCell}>
-        <NewBucketTile onClick={onNew} buttonRef={newRef} />
-      </div>
-    </div>
-  );
-}
-
 function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
   const counts = `${tile.left_count} left · ${tile.done_count} done`;
   // Plain look (pack 15): "4 left · 3 done", "2 left" with none done, "All 5 done"; the share done, and a bar.
@@ -73,7 +54,6 @@ function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
       </span>
       <span className={b.tileText} aria-hidden>
         <span className={b.tileName}>{tile.name}</span>
-        <span className={b.tileCounts}>{counts}</span>
         <span className={b.plTileCounts}>{plCounts}</span>
       </span>
       <span className={b.plTileBar} aria-hidden>

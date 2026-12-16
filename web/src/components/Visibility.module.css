@@ -5,13 +5,12 @@
   height: 30px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid var(--p-border-88_5-006-80);
+  border: 1px solid var(--c-border);
   font-size: 12px;
   font-weight: 600;
-  color: var(--p-text-23_1-006-80);
+  color: var(--c-text);
   flex-shrink: 0;
 }
-
 
 /* ── Sheet ── */
 .scrim {
@@ -20,7 +19,7 @@
   inset: 0;
   max-width: 440px;
   margin-inline: auto;
-  background: var(--p-dim-rgb-0-0-0-a055);
+  background: var(--c-dim);
   display: flex;
   align-items: flex-end;
   z-index: 46;
@@ -49,7 +48,7 @@
 .heading {
   font-size: 15px;
   font-weight: 700;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
   padding: 0 4px;
 }
 
@@ -57,7 +56,7 @@
 .editTitle {
   font-size: 15px;
   font-weight: 700;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
   padding: 0 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -125,15 +124,15 @@
 }
 
 .optionOn {
-  border-color: var(--p-border-60-03-60);
-  background: var(--p-soft-95_6-006-80);
+  border-color: var(--c-border);
+  background: var(--c-soft);
 }
 
 .optionIcon {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--p-soft-91_8-03-60);
+  background: var(--c-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -150,12 +149,12 @@
 .optionLabel {
   font-size: 15px;
   font-weight: 600;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
 }
 
 .optionDesc {
   font-size: 12.5px;
-  color: var(--p-text-2-43_4-006-80);
+  color: var(--c-text-2);
   margin-top: 2px;
   line-height: 1.4;
 }
@@ -164,7 +163,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: var(--border-w) solid var(--p-border-85_2-006-80);
+  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -205,5 +204,5 @@
 }
 
 .deleteArmed {
-  background: var(--p-soft-92_3-03-60);
+  background: var(--c-soft);
 }

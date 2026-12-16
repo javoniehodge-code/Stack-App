@@ -9,7 +9,7 @@
   padding: 10px 12px 12px;
   max-height: min(520px, 72vh);
   overflow-y: auto;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 .title {
   margin-bottom: 8px;
@@ -29,16 +29,16 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  border: var(--border-w) solid var(--p-border-88-02-95);
-  background: var(--p-card-100-0-0);
-  color: var(--p-text-22-04-300);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--c-card);
+  color: var(--c-text);
   font: inherit;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
 .quickPill[data-on] {
-  background: var(--p-pink-tint-92-17-100);
+  background: var(--c-pink-tint);
   border-color: var(--c-border);
 }
 .monthHead {
@@ -56,7 +56,7 @@
   height: 30px;
   border: 0;
   background: none;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   font-size: 20px;
   font-weight: 800;
   line-height: 1;
@@ -71,7 +71,7 @@
   text-align: center;
   font-size: 10.5px;
   font-weight: 800;
-  color: var(--p-muted-55-035-300);
+  color: var(--c-muted);
   padding: 2px 0;
 }
 .day {
@@ -79,7 +79,7 @@
   border: 0;
   border-radius: 9px;
   background: none;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   font: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -87,7 +87,7 @@
   font-variant-numeric: tabular-nums;
 }
 .day[data-out] {
-  color: var(--p-icon-70-02-300);
+  color: var(--c-icon);
 }
 .day[data-today] {
   color: var(--c-pink);
@@ -95,7 +95,7 @@
 }
 .day[data-on] {
   background: var(--c-solid);
-  color: var(--p-on-solid-100-0-0);
+  color: var(--c-on-solid);
   box-shadow: none;
 }
 .timeRow {
@@ -104,7 +104,7 @@
   justify-content: space-between;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1.5px solid var(--p-divider-91-02-95);
+  border-top: 1.5px solid var(--c-divider);
 }
 .timeLabel {
   font-size: 13px;
@@ -116,7 +116,7 @@
   height: 25px;
   border-radius: 999px;
   border: 0;
-  background: var(--p-icon-85-02-300);
+  background: var(--c-icon);
   cursor: pointer;
   padding: 0;
   transition: background-color 140ms ease;
@@ -128,7 +128,7 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   transition: transform 140ms ease;
 }
 .switch[aria-checked="true"] {
@@ -150,7 +150,7 @@
 .to {
   font-size: 12px;
   font-weight: 800;
-  color: var(--p-muted-55-035-300);
+  color: var(--c-muted);
 }
 /* The whole field opens the browser's time picker (§ 2.3): its picker button covers the field, invisible. */
 .timeField {
@@ -165,17 +165,22 @@
   font: inherit;
   font-size: 13.5px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   cursor: pointer;
   caret-color: transparent;
   user-select: none;
   -webkit-user-select: none;
-  background: var(--p-card-100-0-0) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23241a33%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M12%207v5l3%202%22/%3E%3C/svg%3E") no-repeat right 10px center / 16px 16px;
-  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+  background: var(--c-card)
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23241a33%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M12%207v5l3%202%22/%3E%3C/svg%3E")
+    no-repeat right 10px center / 16px 16px;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 120ms ease;
 }
 .timeField:active {
   transform: scale(0.98);
-  background-color: var(--p-pink-tint-96-03-350);
+  background-color: var(--c-pink-tint);
 }
 .timeField::-webkit-calendar-picker-indicator {
   position: absolute;
@@ -210,7 +215,7 @@
   border-radius: 50%;
   border: 0;
   background: none;
-  color: var(--p-text-2-45-03-300);
+  color: var(--c-text-2);
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
@@ -225,7 +230,7 @@
   border: 0;
   background: none;
   padding: 6px 0;
-  color: var(--p-danger-48-16-30);
+  color: var(--c-danger);
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
@@ -234,7 +239,7 @@
 .hint {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--p-muted-55-035-300);
+  color: var(--c-muted);
 }
 .done {
   height: 32px;
@@ -242,7 +247,7 @@
   border-radius: 999px;
   border: 0;
   background: var(--c-solid);
-  color: var(--p-on-solid-100-0-0);
+  color: var(--c-on-solid);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
@@ -258,7 +263,7 @@
   margin-top: 6px;
   padding: 0 4px 0 10px;
   border-radius: 999px;
-  background: var(--p-pink-tint-95_5-05-350);
+  background: var(--c-pink-tint);
   border: 1.5px solid var(--c-pink);
   color: var(--c-pink);
   font-size: 12.5px;

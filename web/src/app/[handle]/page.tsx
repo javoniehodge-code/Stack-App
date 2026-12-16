@@ -36,7 +36,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const link = preview === "link" ? "preview" : !viewerId ? "out" : undefined;
   if (profile.id === viewerId && !link) redirect("/profile");
   // Their Public buckets (bucket_tiles gives a visitor only those, and none between people who block each other).
-  // Their reposts: the plain look's Reposts pill (pack 22); party doesn't show them.
+  // Their reposts: the Reposts pill (pack 22).
   const [stacks, counts, following, buckets, reposts] = await Promise.all([
     // The link page lists only Public Stacks, also in the owner's preview.
     fetchVisitorStacks(sb, link ? null : viewerId, profile.id),

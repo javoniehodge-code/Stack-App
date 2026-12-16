@@ -42,24 +42,12 @@
   border-radius: 999px;
   background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-3);
+  box-shadow: none;
   font: inherit;
   font-size: 13px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   cursor: pointer;
-}
-.pmBadge {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--c-solid);
-  color: var(--p-on-solid-98-02-95);
-  font-size: 12px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 /* At the bottom of the screen (the Stack page), the card clears the home indicator. */
 .pmScreen[data-bottom] .pmCardWrap {
@@ -83,7 +71,7 @@
   border: var(--border-w) solid var(--c-border);
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: var(--shadow-5);
+  box-shadow: none;
 }
 .pmWallShort {
   inset: -10px;
@@ -108,21 +96,11 @@
 }
 /* On a narrow phone the name, then the handle, shorten with "…", so Follow always fits in the card (Finalize › Preview
    has no other rules for them; the Stack page adds its own). */
-.pmFollow {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 7px 15px;
-  border-radius: 999px;
-  background: var(--c-pink-fill);
-  color: var(--c-on-pink);
-  border: 1px solid var(--c-pink);
-}
 .pmTitle {
   font-family: Outfit, Inter, sans-serif;
   font-size: 24px;
   font-weight: 800;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   line-height: 1.1;
   letter-spacing: -0.5px;
   margin: 0 0 8px;
@@ -131,7 +109,7 @@
 .pmDesc {
   margin: 0;
   font-size: 13.5px;
-  color: var(--p-text-2-39_7-035-300);
+  color: var(--c-text-2);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -141,7 +119,7 @@
   align-items: baseline;
   gap: 10px;
   padding: 18px 0 9px;
-  border-bottom: 1.5px solid var(--p-border-19_4-035-300);
+  border-bottom: 1.5px solid var(--c-border);
 }
 .pmSecHead[data-first] {
   padding-top: 0;
@@ -163,14 +141,14 @@
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.25;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   text-wrap: balance;
 }
 .pmLine {
   display: flex;
   gap: 12px;
   padding: 13px 0 14px;
-  border-bottom: 1px solid var(--p-divider-91_2-025-95);
+  border-bottom: 1px solid var(--c-divider);
 }
 .pmLine[data-last] {
   border-bottom: none;
@@ -179,7 +157,7 @@
   font-family: "IBM Plex Mono", var(--mono), monospace;
   font-size: 12px;
   line-height: 22px;
-  color: var(--p-muted-55-035-300);
+  color: var(--c-muted);
   flex-shrink: 0;
   width: 20px;
   font-variant-numeric: tabular-nums;
@@ -207,15 +185,14 @@
 }
 .pmHead {
   font-size: 15px;
-  font-weight: 600;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   line-height: 1.55;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 .pmSub {
   font-size: 14px;
-  color: var(--p-text-2-38-035-300);
+  color: var(--c-text-2);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -240,15 +217,33 @@
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  background: var(--p-soft-94-02-95);
-  color: var(--p-text-22-04-300);
+  background: var(--c-soft);
+  color: var(--c-text);
 }
-.pmTag[data-group="highlight"] { background: var(--p-pink-fill-66-24-350); color: var(--p-on-pink-99-0-0); }
-.pmTag[data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
-.pmTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
-.pmTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
-.pmTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
-.pmTag[data-group="try"] { background: oklch(93% 0.06 185); color: oklch(32% 0.08 190); }
+.pmTag[data-group="highlight"] {
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}
+.pmTag[data-group="price"] {
+  background: oklch(92% 0.08 150);
+  color: oklch(30% 0.1 150);
+}
+.pmTag[data-group="good"] {
+  background: oklch(92% 0.06 240);
+  color: oklch(32% 0.12 250);
+}
+.pmTag[data-group="know"] {
+  background: oklch(93% 0.09 90);
+  color: oklch(34% 0.08 70);
+}
+.pmTag[data-group="when"] {
+  background: oklch(92% 0.06 300);
+  color: oklch(34% 0.12 300);
+}
+.pmTag[data-group="try"] {
+  background: oklch(93% 0.06 185);
+  color: oklch(32% 0.08 190);
+}
 
 /* The Stack page's bar (handoff, Dec 4): the feed card's buttons, spread across it, with Remix before Share; 44 px
    buttons here so Remix fits on a 375 px phone. */
@@ -260,34 +255,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 0;
-  border-top: 1px solid var(--p-divider-91_2-025-95);
-  color: var(--p-text-2-41_5-035-300);
+  border-top: 1px solid var(--c-divider);
+  color: var(--c-text-2);
   --bar-item-min: 44px;
-  --muted-66: var(--p-text-2-41_5-035-300);
+  --muted-66: var(--c-text-2);
 }
-.pmBarIcon {
-  width: 40px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-.pmShare {
-  height: 44px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 
 /* An older paragraph line: regular weight. */
 .pmPara {
   font-size: 15px;
-  color: var(--p-text-2-30-035-300);
+  color: var(--c-text-2);
   line-height: 1.55;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -296,10 +273,10 @@
 .pmMeta {
   margin-top: 18px;
   padding-top: 12px;
-  border-top: 1px solid var(--p-divider-91_2-025-95);
+  border-top: 1px solid var(--c-divider);
   font-size: 12px;
   font-weight: 600;
-  color: var(--p-muted-47_1-035-300);
+  color: var(--c-muted);
   overflow-wrap: anywhere;
 }
 
@@ -377,9 +354,9 @@
   height: 54px;
   background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
-  border-top: 1px solid var(--p-divider-91_2-025-95);
+  border-top: 1px solid var(--c-divider);
   border-radius: 0 0 24px 24px;
-  box-shadow: var(--shadow-5);
+  box-shadow: none;
 }
 /* Scrolled down ("attach" in lib/useBarHide.ts): no longer pinned; it waits at the end of the card. */
 .pmDock[data-attached] {
@@ -421,7 +398,7 @@
   border: var(--border-w) solid var(--c-border);
   border-top: none;
   border-radius: 0 0 24px 24px;
-  box-shadow: var(--shadow-5);
+  box-shadow: none;
 }
 
 /* Buckets on the Stack page (Phase 4, PR 3; handoff screens 09, 11). */
@@ -439,7 +416,7 @@
   border-radius: 50%;
   background: var(--frame);
   border: 1.5px solid var(--c-border);
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -460,7 +437,7 @@
   user-select: none;
 }
 .pmLine[data-selected] {
-  background: var(--p-pink-tint-95-05-350);
+  background: var(--c-pink-tint);
   margin-inline: -12px;
   padding-inline: 12px;
   border-radius: 18px;
@@ -474,11 +451,11 @@
   margin-top: 1px;
   border-radius: 50%;
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   display: grid;
   place-items: center;
   padding: 0;
-  color: var(--p-on-solid-100-0-0);
+  color: var(--c-on-solid);
   cursor: pointer;
 }
 .pmCheck[aria-checked="true"] {

@@ -196,9 +196,7 @@ export default function ExploreScreen({
   return (
     <main className={shell.screen}>
       <header className={s.header}>
-        <h1 className={s.title}>
-          Explore<span className={s.titleDot}>.</span>
-        </h1>
+        <h1 className={s.title}>Explore</h1>
         <div className={s.searchRow}>
           {(input.length > 0 || showResults) && (
             <button className={s.back} onClick={back} aria-label="Back to Explore">
@@ -261,12 +259,7 @@ export default function ExploreScreen({
         <div className={s.body}>
           <div className={s.chips}>
             {EXPLORE_CATS.slice(0, EXPLORE_CATS_SHOWN).map((name) => (
-              <button
-                key={name}
-                className={s.chip}
-                style={{ background: categoryStyle(name).color, "--cat": categoryStyle(name).color } as React.CSSProperties}
-                onClick={() => openCategory(name)}
-              >
+              <button key={name} className={s.chip} style={{ background: categoryStyle(name).color, "--cat": categoryStyle(name).color } as React.CSSProperties} onClick={() => openCategory(name)}>
                 <span aria-hidden className={s.chipEmoji}>
                   {categoryStyle(name).emoji}
                 </span>
@@ -292,9 +285,7 @@ export default function ExploreScreen({
           )}
 
           <section ref={catsRef} style={{ scrollMarginTop: 8 }}>
-            <h2 className={s.sectionTitle}>
-              Categories
-            </h2>
+            <h2 className={s.sectionTitle}>Categories</h2>
             <div className={s.grid}>
               {shownCats.map((c) => (
                 <button key={c.name} className={s.category} style={{ background: c.color }} onClick={() => openCategory(c.name)}>
@@ -316,9 +307,9 @@ export default function ExploreScreen({
             </div>
             {categories.length > EXPLORE_CATS_SHOWN && (
               <div className={s.catsMoreWrap}>
-              <button className={s.catsMore} onClick={() => setAllCats(!allCats)} aria-expanded={allCats}>
-                {allCats ? "Fewer categories" : `More categories · ${categories.length - EXPLORE_CATS_SHOWN} more`}
-              </button>
+                <button className={s.catsMore} onClick={() => setAllCats(!allCats)} aria-expanded={allCats}>
+                  {allCats ? "Fewer categories" : `More categories · ${categories.length - EXPLORE_CATS_SHOWN} more`}
+                </button>
               </div>
             )}
           </section>
@@ -329,18 +320,18 @@ export default function ExploreScreen({
                 Recently added
               </h2>
               <div className={s.recentList}>
-              {recent.map((r) => (
-                <Link key={r.id} href={r.href} className={s.recentStack}>
-                  <span className={s.recentSig} style={{ background: r.color }} aria-hidden>
-                    {r.emoji}
-                  </span>
-                  <span className={s.recentMain}>
-                    <span className={s.recentTitle}>{r.title}</span>
-                    <span className={s.recentMeta}>{r.meta}</span>
-                  </span>
-                  <span className={s.recentWhen}>{timeAgo(r.publishedAt)}</span>
-                </Link>
-              ))}
+                {recent.map((r) => (
+                  <Link key={r.id} href={r.href} className={s.recentStack}>
+                    <span className={s.recentSig} style={{ background: r.color }} aria-hidden>
+                      {r.emoji}
+                    </span>
+                    <span className={s.recentMain}>
+                      <span className={s.recentTitle}>{r.title}</span>
+                      <span className={s.recentMeta}>{r.meta}</span>
+                    </span>
+                    <span className={s.recentWhen}>{timeAgo(r.publishedAt)}</span>
+                  </Link>
+                ))}
               </div>
             </section>
           )}
@@ -366,9 +357,7 @@ export default function ExploreScreen({
               {results.length === 0 && (
                 <div className={s.noResults}>
                   <div className={s.noResultsTitle}>{urlCat ? `Nothing in ${urlCat} yet` : `No results for “${urlQuery}”`}</div>
-                  <div className={s.noResultsText}>
-                    {urlCat ? "Pick it in Finalize when you publish a Stack, and it shows up here." : "Try a different word, or browse a topic instead."}
-                  </div>
+                  <div className={s.noResultsText}>{urlCat ? "Pick it in Finalize when you publish a Stack, and it shows up here." : "Try a different word, or browse a topic instead."}</div>
                 </div>
               )}
             </>

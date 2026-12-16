@@ -1,7 +1,7 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import { plainText, stackTheme, themeHex } from "@/lib/format";
+import { plainText } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 import { fetchCurrentHandle, fetchFollowing, fetchStackByHandle } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
@@ -23,19 +23,15 @@ function find(sb: SupabaseClient, viewerId: string | null, handle: string, slug:
 // The Stack as anyone sees it, looked up once per request for the title and the theme colour (no comment threads).
 const findPublic = cache(async (handle: string, slug: string) => find(await createClient(), null, handle, slug));
 
-// The browser's theme colour (its toolbars, the status bar, the bounce past either end) is the Stack's colour
-// (Dec 4), so it reaches every edge; other screens keep the app's cream.
-export async function generateViewport({ params }: PageProps<"/[handle]/[slug]">): Promise<Viewport> {
-  const { handle, slug } = await params;
-  const stack = await findPublic(handle, slug);
-  return stack ? { themeColor: themeHex(stackTheme(stack).color) } : {};
-}
-
 export async function generateMetadata({ params }: PageProps<"/[handle]/[slug]">): Promise<Metadata> {
   const { handle, slug } = await params;
   const stack = await findPublic(handle, slug);
   if (!stack) return { title: "Stack not found" };
-  const first = stack.sections.flatMap((x) => x.lines).slice(0, 3).map((l) => plainText(l.text)).join(" · ");
+  const first = stack.sections
+    .flatMap((x) => x.lines)
+    .slice(0, 3)
+    .map((l) => plainText(l.text))
+    .join(" · ");
   return {
     title: stack.title,
     description: `${stack.line_count} lines by @${stack.author.handle}${first ? ` — ${first}` : ""}`,
@@ -71,13 +67,5 @@ export default async function StackBySlugPage({ params, searchParams }: PageProp
   // Signed out, a Stack's link shows the link page; signed in, the normal Stack page (Dec 6 sharing handoff § 5).
   // ?preview=link is the share sheet's Link tab showing the link page to whoever is sharing (signed in or not).
   if (linkPage) return <LinkPage stack={stack} preview={preview === "link"} />;
-  return (
-    <StackReader
-      opened={stack}
-      followingIds={following}
-      openComposer={comment === "1"}
-      fromCreate={from === "create"}
-      openChoose={choose === "picks"}
-    />
-  );
+  return <StackReader opened={stack} followingIds={following} openComposer={comment === "1"} fromCreate={from === "create"} openChoose={choose === "picks"} />;
 }

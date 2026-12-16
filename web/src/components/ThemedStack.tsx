@@ -6,8 +6,6 @@ import { DescriptionText, LineMarker, LinkedText, PickHead, type ViewLine } from
 import type { Mention } from "@/lib/types";
 import { stackDates, stackDays, TAG_ORDER, tagInfo } from "@/lib/format";
 import { dateRange, dayName, stampOf } from "@/lib/dates";
-import { useBarHide } from "@/lib/useBarHide";
-import { usePageColor } from "@/lib/usePageColor";
 import { OverlayHostProvider } from "./OverlayHost";
 import t from "./ThemedStack.module.css";
 
@@ -96,14 +94,11 @@ export function ThemedStack({
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   // Dates (10g): a Stack with none looks exactly as before.
   const dates = stackDates(all.map(({ ln }) => ln));
-  // The action bar follows your scroll out of the way and back (Dec 4; the setting is in useBarHide).
+  // The action bar stays on screen on every Stack (owner, Dec 15).
   const dockRef = useRef<HTMLDivElement>(null);
-  // The Stack's colour to every edge of the screen, browser toolbars included (not in Finalize's preview).
-  usePageColor(preview || reader ? null : color);
   const screenRef = useRef<HTMLDivElement>(null);
   // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
   const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
-  useBarHide(!!footer && !!atBottom && !preview && !select, dockRef, reader ? screenRef : undefined);
   // Plain look (pack 04, 23): jump chips to each section, the one you're in dark. (No small header with the title on
   // scroll: Stacks aren't long enough for it, owner Dec 15.)
   const uid = useId();
@@ -194,102 +189,102 @@ export function ThemedStack({
                   </div>
                 ) : null}
                 <div className={t.plSecCard}>
-            {sec.lines.map((ln, li) => {
-              const i = sections.slice(0, si).reduce((n, x) => n + x.lines.length, 0) + li;
-              const label = li === 0 ? sec.label : null;
-              const last = i === all.length - 1 || li === sec.lines.length - 1;
-              return (
-                <div key={i}>
-                  {label && (
-                    <div className={t.pmSecHead} data-first={i === 0 || undefined}>
-                      <span className={t.pmSecBar} />
-                      <h2 className={t.pmSecLabel}>{label}</h2>
-                    </div>
-                  )}
-                  <div
-                    className={t.pmLine}
-                    data-last={last || undefined}
-                    data-selected={(select && ln.id && select.selected.has(ln.id)) || undefined}
-                    data-selecting={(select && ln.id) || undefined}
-                    {...(select
-                      ? ln.id
-                        ? {
-                            // The whole row ticks it; its links don't open while selecting.
-                            onClickCapture: (e: React.MouseEvent) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              select.toggle(ln.id!);
-                            },
-                          }
-                        : {}
-                      : pickProps?.(ln))}
-                  >
-                    {/* The number or bullet always stays (owner, Dec 13: dates will take its place); the bucket marks
-                        are on the right. */}
-                    {dates ? (
-                      <DateGutter ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} onStamp={calendar && ln.when && !select ? () => calendar(ln) : undefined} />
-                    ) : (
-                      <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
-                    )}
-                    <div className={t.pmLineBody}>
-                      {ln.head && (
-                        <div className={ln.format === "text" ? t.pmPara : t.pmHead}>
-                          <PickHead ln={ln} />
-                        </div>
-                      )}
-                      <TimeLine ln={ln} />
-                      {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
-                      {(ln.note || !!ln.noteParts?.length) && (
-                        <div className={t.pmSub}>
-                          <LinkedText parts={ln.noteParts} text={ln.note} bold={false} />
-                        </div>
-                      )}
-                      {calendar && ln.when && !select && <AddToCalendar onAdd={() => calendar(ln)} />}
-                      {!!ln.tags?.length && (
-                        <div className={t.pmTags}>
-                          {sortTags(ln.tags).map((tag) => (
-                            <span key={tag} className={t.pmTag} data-group={tagInfo(tag).group || "own"}>
-                              {tagText(tag)}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    {select && ln.id ? (
-                      <button type="button" role="checkbox" aria-checked={select.selected.has(ln.id)} aria-label={ln.head} className={t.pmCheck}>
-                        {select.selected.has(ln.id) && (
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <path d="M5 12.5l4.5 4.5L19 7.5" />
-                          </svg>
+                  {sec.lines.map((ln, li) => {
+                    const i = sections.slice(0, si).reduce((n, x) => n + x.lines.length, 0) + li;
+                    const label = li === 0 ? sec.label : null;
+                    const last = i === all.length - 1 || li === sec.lines.length - 1;
+                    return (
+                      <div key={i}>
+                        {label && (
+                          <div className={t.pmSecHead} data-first={i === 0 || undefined}>
+                            <span className={t.pmSecBar} />
+                            <h2 className={t.pmSecLabel}>{label}</h2>
+                          </div>
                         )}
-                      </button>
-                    ) : marked?.(ln) ? (
-                      // In your bucket list (Dec 9; on the right since Dec 13): a check in the Stack's colour.
-                      <span className={t.pmBucketCheck} role="img" aria-label="In your bucket list" title="In your bucket list">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <path d="M5 12.5l4.5 4.5L19 7.5" />
-                        </svg>
-                      </span>
-                    ) : null}
-                    {/* Plain look only: the pick's bookmark (pack 04), filled once it's in your bucket list. */}
-                    {onBookmark && ln.id && !select && (
-                      <button
-                        type="button"
-                        className={t.plBookmark}
-                        data-on={marked?.(ln) || undefined}
-                        style={marked?.(ln) && bookmarkColor?.(ln) ? ({ "--bk": bookmarkColor(ln) } as React.CSSProperties) : undefined}
-                        aria-label={marked?.(ln) ? `${ln.head || "Pick"}: in your bucket list` : `Add ${ln.head || "this pick"} to your bucket list`}
-                        onClick={(e) => (e.stopPropagation(), onBookmark(ln))}
-                      >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
-                          <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                        <div
+                          className={t.pmLine}
+                          data-last={last || undefined}
+                          data-selected={(select && ln.id && select.selected.has(ln.id)) || undefined}
+                          data-selecting={(select && ln.id) || undefined}
+                          {...(select
+                            ? ln.id
+                              ? {
+                                  // The whole row ticks it; its links don't open while selecting.
+                                  onClickCapture: (e: React.MouseEvent) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    select.toggle(ln.id!);
+                                  },
+                                }
+                              : {}
+                            : pickProps?.(ln))}
+                        >
+                          {/* The number or bullet always stays (owner, Dec 13: dates will take its place); the bucket marks
+                        are on the right. */}
+                          {dates ? (
+                            <DateGutter ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} onStamp={calendar && ln.when && !select ? () => calendar(ln) : undefined} />
+                          ) : (
+                            <LineMarker ln={ln} numClass={t.pmNum} bulletClass={t.pmBullet} />
+                          )}
+                          <div className={t.pmLineBody}>
+                            {ln.head && (
+                              <div className={ln.format === "text" ? t.pmPara : t.pmHead}>
+                                <PickHead ln={ln} />
+                              </div>
+                            )}
+                            <TimeLine ln={ln} />
+                            {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
+                            {(ln.note || !!ln.noteParts?.length) && (
+                              <div className={t.pmSub}>
+                                <LinkedText parts={ln.noteParts} text={ln.note} bold={false} />
+                              </div>
+                            )}
+                            {calendar && ln.when && !select && <AddToCalendar onAdd={() => calendar(ln)} />}
+                            {!!ln.tags?.length && (
+                              <div className={t.pmTags}>
+                                {sortTags(ln.tags).map((tag) => (
+                                  <span key={tag} className={t.pmTag} data-group={tagInfo(tag).group || "own"}>
+                                    {tagText(tag)}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          {select && ln.id ? (
+                            <button type="button" role="checkbox" aria-checked={select.selected.has(ln.id)} aria-label={ln.head} className={t.pmCheck}>
+                              {select.selected.has(ln.id) && (
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                </svg>
+                              )}
+                            </button>
+                          ) : marked?.(ln) ? (
+                            // In your bucket list (Dec 9; on the right since Dec 13): a check in the Stack's colour.
+                            <span className={t.pmBucketCheck} role="img" aria-label="In your bucket list" title="In your bucket list">
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                <path d="M5 12.5l4.5 4.5L19 7.5" />
+                              </svg>
+                            </span>
+                          ) : null}
+                          {/* Plain look only: the pick's bookmark (pack 04), filled once it's in your bucket list. */}
+                          {onBookmark && ln.id && !select && (
+                            <button
+                              type="button"
+                              className={t.plBookmark}
+                              data-on={marked?.(ln) || undefined}
+                              style={marked?.(ln) && bookmarkColor?.(ln) ? ({ "--bk": bookmarkColor(ln) } as React.CSSProperties) : undefined}
+                              aria-label={marked?.(ln) ? `${ln.head || "Pick"}: in your bucket list` : `Add ${ln.head || "this pick"} to your bucket list`}
+                              onClick={(e) => (e.stopPropagation(), onBookmark(ln))}
+                            >
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
+                                <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
             ))}
@@ -315,11 +310,13 @@ export function ThemedStack({
   );
 }
 
-
 /** A section's chip and heading info (plain look): its first date as "Sat 19" and "Dec 19", else its name, and the
  *  number of picks. */
 function sectionInfo(sec: ThemedSection) {
-  const first = sec.lines.map((ln) => ln.when?.date).filter((d): d is string => !!d).sort()[0];
+  const first = sec.lines
+    .map((ln) => ln.when?.date)
+    .filter((d): d is string => !!d)
+    .sort()[0];
   const date = first ? `${dayName(first)} ${stampOf(first).day}` : "";
   return { label: sec.label || "", date, dateText: first ? dateRange([first]) : "", chip: date || sec.label || "Picks", count: sec.lines.length };
 }

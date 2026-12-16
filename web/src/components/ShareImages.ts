@@ -1,10 +1,8 @@
-import { BAR_GREY, BAR_PATHS } from "@/lib/barIcons";
 import { initials as initialsOf } from "@/lib/format";
 /*
- * Share images (Dec 6 handoff, project/party-mode/sharing-dec6): every image is the same card on the Stack's theme,
- * as if screenshotted while it scrolls. The long card is laid out once off screen by the browser (ShareCardMeasure in
- * Share.tsx, at the 329 px content width); this file reads its boxes and line boxes, works out where each image ends,
- * and paints the images on canvas, for the preview and for the 1080×1920 export alike, so the two never differ.
+ * Share images (plan row 9, Dec 16; pack 06, 07, 37): the Stack's head and picks are laid out once off screen by the
+ * browser (ShareCardMeasure in Share.tsx); this file reads their boxes and line boxes, works out which picks go on each
+ * image, and paints the images on canvas, for the preview and for the 1080×1920 export alike, so the two never differ.
  *
  * Layout units are a 405×720 page, exported ×(1080/405).
  */
@@ -17,29 +15,6 @@ export const EXPORT_H = 1920;
 /** The tagline under the last image. The name and domain are placeholders until Stack's are final. */
 export const TAGLINE = { lead: "Make your own Stack at", name: "stack", dot: ".", tld: "app" };
 
-const INK = "oklch(22% 0.04 300)";
-const CARD_BG = "oklch(99.5% 0.01 95)";
-const MUTED = "oklch(41.5% 0.035 300)";
-const HAIRLINE = "oklch(91.2% 0.025 95)";
-const PINK = "oklch(55% 0.22 350)";
-
-const CARD_X = 18;
-const CARD_Y = 32;
-const CARD_W = PAGE_W - CARD_X * 2;
-const CARD_H = 612;
-const CARD_R = 26;
-const BORDER = 2;
-const HEAD = 52;
-const FOOT = 50;
-const SIDE = 18;
-/** Stack content an image can hold: image 1 and later ones (the card less its frame, band, footer and padding). */
-const FIRST = CARD_H - 130;
-const NEXT = CARD_H - 126;
-/** Room the last image needs for the tagline. */
-const TAGLINE_ROOM = 40;
-/** A section title starting an image drops this much of its top padding (no gap under the band). */
-const TITLE_SKIP = 18;
-
 type Fonts = { sans: string; display: string };
 type TextOp = { k: "t"; t: string; x: number; y: number; h: number; font: string; color: string };
 type FillOp = { k: "f"; x: number; y: number; w: number; h: number; r: number; color: string };
@@ -48,31 +23,15 @@ type StrokeOp = { k: "s"; x: number; y: number; w: number; h: number; r: number;
 type ImageOp = { k: "i"; x: number; y: number; w: number; h: number; r: number; img: HTMLImageElement };
 type Op = TextOp | FillOp | StrokeOp | ImageOp;
 
-export type SharePage = {
-  /** Where this image's content starts and ends in the long card (px from its top). */
-  start: number;
-  end: number;
-  first: boolean;
-  last: boolean;
-  /** The card's height: 612, or on the last image as tall as its content. */
-  cardH: number;
-};
-
 export type ShareImageSet = {
-  pages: SharePage[];
-  ops: Op[];
   theme: { color: string; emoji: string };
-  picks: number;
-  ago: string;
-  counts: { comments: string; likes: string; saves: string; reposts: string };
   fonts: Fonts;
-  /** The plain look's images (plan PR 9, pack 06, 07): its colours and the author for each image's top row. Null:
-   *  party's images, exactly as before. */
-  plain?: PlainColours | null;
-  /** The plain look's pages (plan row 9, pack 06, 07, 37), from layoutPlain; `pages` then has one entry per page. */
-  plainLayout?: PlainLayout | null;
-  /** The Stack's title (the plain images' "continued" row). */
-  title?: string;
+  /** The page's colours (white or black) and the creator for the head. */
+  colours: PlainColours;
+  /** Which picks go on each image (layoutPlain). */
+  layout: PlainLayout;
+  /** The Stack's title (the "continued" row). */
+  title: string;
 };
 
 export type PlainColours = {
@@ -167,13 +126,15 @@ export function measureShareCard(root: HTMLElement): Measure {
       const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
-      const x = r.left - o.left, y = r.top - o.top;
+      const x = r.left - o.left,
+        y = r.top - o.top;
       const rad = radiusOf(cs.borderTopLeftRadius, r.width, r.height);
-      // The plain look's date line keeps its calendar icon (pack 06): an outline with a solid top band, in the line's
-      // colour. Party's images never drew the icon and still don't.
+      // The date line keeps its calendar icon (pack 06): an outline with a solid top band, in the line's colour.
       if (el instanceof SVGSVGElement && root.dataset.shareLook === "plain" && el.closest("[data-date-range]")) {
         const c = getComputedStyle(el.parentElement!).color;
-        const s = Math.min(r.width, r.height) - 2, ix = x + (r.width - s) / 2, iy = y + (r.height - s) / 2;
+        const s = Math.min(r.width, r.height) - 2,
+          ix = x + (r.width - s) / 2,
+          iy = y + (r.height - s) / 2;
         ops.push({ k: "s", x: ix, y: iy, w: s, h: s, r: 2, color: c, width: 1.5 });
         ops.push({ k: "f", x: ix, y: iy, w: s, h: s * 0.3, r: 2, color: c });
         continue;
@@ -269,34 +230,6 @@ export function measureShareCard(root: HTMLElement): Measure {
   return { total: root.offsetHeight, cands: [...cands].sort((a, b) => a - b), blocks, ops };
 }
 
-/** Splits the long card into images (handoff § 3): fill each card, end at the lowest cut that fits, and leave the last
- *  image room for the tagline. */
-export function paginate(m: Pick<Measure, "total" | "cands" | "blocks">): SharePage[] {
-  const out: { start: number; end: number; first: boolean }[] = [];
-  let start = 0;
-  let first = true;
-  for (let guard = 0; start < m.total - 1 && guard < 60; guard++) {
-    const avail = first ? FIRST : NEXT;
-    if (m.total - start <= avail - TAGLINE_ROOM) {
-      out.push({ start, end: m.total, first });
-      break;
-    }
-    let end = 0;
-    for (const c of m.cands) if (c > start + 40 && c - start <= avail && c > end) end = c;
-    if (!end) end = start + avail;
-    out.push({ start, end, first });
-    start = end;
-    first = false;
-    if (m.blocks.find((b) => Math.abs(b.top - start) < 2)?.titled) start += TITLE_SKIP;
-  }
-  if (!out.length) out.push({ start: 0, end: m.total, first: true });
-  return out.map((p, i) => {
-    const last = i === out.length - 1;
-    const pad = p.first ? 18 : 14;
-    return { ...p, last, cardH: last ? BORDER * 2 + HEAD + pad + (p.end - p.start) + 6 + FOOT : CARD_H };
-  });
-}
-
 // ---- The plain look's Stack images (plan row 9, Dec 16; pack 06, 07, 37) ------------------------------------------
 // They follow the expanded Stack page, not a card: a strip in the Stack's colour, the emoji tile with a soft glow, the
 // kicker, title, description and creator (page 1), or a small "continued" row (later pages); then the picks in the
@@ -336,9 +269,11 @@ export type PlainLayout = {
 /** Each pick's drawn extent (its top and bottom ink, section title included), from the measured long card. */
 function pickExtents(m: Measure) {
   return m.blocks.map((b) => {
-    let top = Infinity, bottom = -Infinity;
+    let top = Infinity,
+      bottom = -Infinity;
     for (const op of m.ops) {
-      const y = op.y, h = op.h;
+      const y = op.y,
+        h = op.h;
       if (y >= b.top - 0.5 && y < b.bottom - 0.5) {
         top = Math.min(top, y);
         bottom = Math.max(bottom, y + h);
@@ -467,7 +402,8 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
   } else {
     // "continued": the small tile, the title on one line, and the word under it.
     tile(P_TILE_X, P_TILE_Y, 30, 9, 16, false);
-    const tx = P_TILE_X + 30 + 10, tw = PAGE_W - tx - P_TILE_X;
+    const tx = P_TILE_X + 30 + 10,
+      tw = PAGE_W - tx - P_TILE_X;
     c.font = `700 13px ${sans}`;
     c.fillStyle = p.text;
     c.textBaseline = "middle";
@@ -484,7 +420,9 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
   }
 
   // The box: card fill and thin outline; picks with a hairline between them.
-  const bx = P_BOX_X, by = Y(pg.boxTop), bh = pg.boxH * s;
+  const bx = P_BOX_X,
+    by = Y(pg.boxTop),
+    bh = pg.boxH * s;
   roundRect(c, bx, by, P_BOX_W, bh, P_BOX_R);
   c.fillStyle = p.card;
   c.fill();
@@ -525,7 +463,8 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
     const lead = `${TAGLINE.lead} `;
     const site = `${TAGLINE.name}${TAGLINE.dot}${TAGLINE.tld}`;
     c.font = `800 13px ${sans}`;
-    const lw = c.measureText(lead).width, sw = c.measureText(site).width;
+    const lw = c.measureText(lead).width,
+      sw = c.measureText(site).width;
     const w = 16 + lw + sw + 16;
     const tx = (PAGE_W - w) / 2;
     roundRect(c, tx, fy - 19, w, 38, 19);
@@ -564,20 +503,6 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 
 /** The emoji wallpaper: the emoji repeated in rows, as the CSS wallpaper lays it out (inset −10, wrapping). */
-function wallpaper(c: CanvasRenderingContext2D, emoji: string, x: number, y: number, w: number, h: number, size: number, lineH: number, spacing: number, opacity: number) {
-  c.save();
-  c.beginPath();
-  c.rect(x, y, w, h);
-  c.clip();
-  c.globalAlpha = opacity;
-  c.font = `${size}px sans-serif`;
-  c.textBaseline = "middle";
-  const ew = c.measureText(emoji).width + spacing;
-  const cols = Math.max(1, Math.floor((w + 20) / ew));
-  for (let row = 0; -10 + row * lineH < h; row++) for (let col = 0; col < cols; col++) c.fillText(emoji, x - 10 + col * ew, y - 10 + row * lineH + lineH / 2);
-  c.restore();
-}
-
 const ascents = new Map<string, { a: number; d: number }>();
 function metrics(c: CanvasRenderingContext2D, font: string) {
   let m = ascents.get(font);
@@ -622,170 +547,9 @@ function paintOps(c: CanvasRenderingContext2D, ops: Op[], top: number, bottom: n
   }
 }
 
-function pill(c: CanvasRenderingContext2D, text: string, font: string, x: number, midY: number, h: number, padX: number, bg: string, border = 0, color = INK, alignRight = false) {
-  c.font = font;
-  const w = c.measureText(text).width + padX * 2 + border * 2;
-  const left = alignRight ? x - w : x;
-  roundRect(c, left + border / 2, midY - h / 2 + border / 2, w - border, h - border, h / 2);
-  c.fillStyle = bg;
-  c.fill();
-  if (border) {
-    c.strokeStyle = INK;
-    c.lineWidth = border;
-    c.stroke();
-  }
-  c.fillStyle = color;
-  c.textBaseline = "middle";
-  c.fillText(text, left + border + padX, midY + 0.5);
-  c.textBaseline = "alphabetic";
-  return w;
-}
-
 /** Draws image `index` into a canvas of any size with the 9:16 shape. */
 export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, index: number) {
-  if (set.plain && set.plainLayout) return drawPlainPage(canvas, set, set.plain, set.plainLayout, index);
-  const page = set.pages[index];
-  const { sans, display } = set.fonts;
-  const c = canvas.getContext("2d")!;
-  const k = canvas.width / PAGE_W;
-  c.setTransform(k, 0, 0, k, 0, 0);
-  c.fillStyle = set.theme.color;
-  c.fillRect(0, 0, PAGE_W, PAGE_H + 1);
-  wallpaper(c, set.theme.emoji, 0, 0, PAGE_W, PAGE_H, 26, 44, 20, 0.2);
-
-  // The card: offset shadow, fill, then everything inside clipped to it.
-  const x0 = CARD_X, y0 = CARD_Y, h0 = page.cardH;
-  roundRect(c, x0 + 5, y0 + 5, CARD_W, h0, CARD_R);
-  c.fillStyle = INK;
-  c.fill();
-  roundRect(c, x0, y0, CARD_W, h0, CARD_R);
-  c.fillStyle = CARD_BG;
-  c.fill();
-  c.save();
-  roundRect(c, x0 + BORDER, y0 + BORDER, CARD_W - BORDER * 2, h0 - BORDER * 2, CARD_R - BORDER);
-  c.clip();
-  const ix = x0 + BORDER, iw = CARD_W - BORDER * 2;
-
-  // Header band: theme colour, faint wallpaper, the picks pill and the time since publishing; a 2 px ink rule.
-  const bandY = y0 + BORDER;
-  c.fillStyle = set.theme.color;
-  c.fillRect(ix, bandY, iw, HEAD - 2);
-  wallpaper(c, set.theme.emoji, ix, bandY, iw, HEAD - 2, 22, 38, 18, 0.18);
-  c.fillStyle = INK;
-  c.fillRect(ix, bandY + HEAD - 2, iw, 2);
-  const bandMid = bandY + (HEAD - 2) / 2;
-  pill(c, `${set.theme.emoji} ${set.picks} ${set.picks === 1 ? "pick" : "picks"}`, `800 12px ${sans}`, ix + SIDE, bandMid, 28, 11, "oklch(100% 0 0 / 0.88)", 2);
-  if (set.ago) pill(c, set.ago, `700 12px ${sans}`, ix + iw - SIDE, bandMid, 21, 8, "oklch(100% 0 0 / 0.7)", 0, "oklch(30% 0.04 300)", true);
-
-  // Content: the long card from this image's start, clipped to its slice.
-  const pad = page.first ? 18 : 14;
-  const top = bandY + HEAD + pad;
-  const slice = page.end - page.start;
-  c.save();
-  c.beginPath();
-  c.rect(ix, top, iw, slice);
-  c.clip();
-  c.translate(ix + SIDE, top - page.start);
-  paintOps(c, set.ops, page.start, page.end);
-  c.restore();
-
-  // Footer: a hairline, then the counts on the last image (blank on the rest).
-  const footY = y0 + h0 - BORDER - FOOT;
-  c.fillStyle = HAIRLINE;
-  c.fillRect(ix, footY, iw, 1);
-  if (page.last) {
-    // The bar's drawn icons (10i), laid out like the card's bottom row: grouped on the left (12px in, 4px either side of
-    // each, 6px between), 16px icons (repost 15), each count 4px after its icon in 13px semibold grey, none at 0.
-    const items: { kind: "comment" | "like" | "save" | "repost"; n: string }[] = [
-      { kind: "comment", n: set.counts.comments },
-      { kind: "like", n: set.counts.likes },
-      { kind: "save", n: set.counts.saves },
-      { kind: "repost", n: set.counts.reposts },
-    ];
-    const mid = footY + 1 + (FOOT - 1) / 2;
-    c.textBaseline = "middle";
-    c.font = `600 13px ${sans}`;
-    let x = ix + 12;
-    items.forEach((it) => {
-      const icon = it.kind === "repost" ? 15 : 16;
-      x += 4;
-      c.save();
-      c.translate(x, mid - icon / 2);
-      c.scale(icon / 24, icon / 24);
-      c.lineWidth = 2;
-      c.lineJoin = "round";
-      c.lineCap = "round";
-      c.strokeStyle = BAR_GREY;
-      if (it.kind === "repost") {
-        BAR_PATHS.repost.forEach((d) => c.stroke(new Path2D(d)));
-      } else {
-        const path = new Path2D(it.kind === "comment" ? BAR_PATHS.comment : it.kind === "like" ? BAR_PATHS.like : BAR_PATHS.save);
-        c.fillStyle = "#fff";
-        c.fill(path);
-        c.stroke(path);
-        if (it.kind === "comment") {
-          c.fillStyle = BAR_GREY;
-          BAR_PATHS.commentDots.forEach((cx) => {
-            c.beginPath();
-            c.arc(cx, 10, 1.2, 0, Math.PI * 2);
-            c.fill();
-          });
-        }
-      }
-      c.restore();
-      x += icon;
-      if (it.n !== "0") {
-        c.fillStyle = MUTED;
-        c.fillText(it.n, x + 4, mid + 0.5);
-        x += 4 + c.measureText(it.n).width;
-      }
-      x += 4 + 6;
-    });
-    c.textBaseline = "alphabetic";
-  }
-  c.restore();
-
-  // The card's border, on top of its content.
-  roundRect(c, x0 + BORDER / 2, y0 + BORDER / 2, CARD_W - BORDER, h0 - BORDER, CARD_R - BORDER / 2);
-  c.strokeStyle = INK;
-  c.lineWidth = BORDER;
-  c.stroke();
-
-  // The tagline, 22 px under the last card.
-  if (page.last) {
-    const ty = y0 + h0 + 22;
-    const lead = `${TAGLINE.lead} `;
-    c.font = `700 15px ${sans}`;
-    const lw = c.measureText(lead).width;
-    c.font = `900 17px ${display}`;
-    const nw = c.measureText(TAGLINE.name).width, dw = c.measureText(TAGLINE.dot).width, tw2 = c.measureText(TAGLINE.tld).width;
-    const w = 2 + 18 + lw + nw + dw + tw2 + 18 + 2;
-    const tx = (PAGE_W - w) / 2;
-    roundRect(c, tx + 3, ty + 3, w, 42, 21);
-    c.fillStyle = INK;
-    c.fill();
-    roundRect(c, tx + 1, ty + 1, w - 2, 40, 20);
-    c.fillStyle = CARD_BG;
-    c.fill();
-    c.strokeStyle = INK;
-    c.lineWidth = 2;
-    c.stroke();
-    c.textBaseline = "middle";
-    let x = tx + 2 + 18;
-    c.font = `700 15px ${sans}`;
-    c.fillStyle = INK;
-    c.fillText(lead, x, ty + 21.5);
-    x += lw;
-    c.font = `900 17px ${display}`;
-    c.fillText(TAGLINE.name, x, ty + 21);
-    x += nw;
-    c.fillStyle = PINK;
-    c.fillText(TAGLINE.dot, x, ty + 21);
-    x += dw;
-    c.fillStyle = INK;
-    c.fillText(TAGLINE.tld, x, ty + 21);
-    c.textBaseline = "alphabetic";
-  }
+  drawPlainPage(canvas, set, set.colours, set.layout, index);
 }
 
 /** One image as a 1080×1920 PNG. */

@@ -12,7 +12,7 @@
 .measure,
 .text {
   font-family: var(--sans);
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
 }
 
 .mIntro {
@@ -39,7 +39,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--pm-ink);
+  background: var(--c-solid);
   color: var(--c-on-solid);
   font-weight: 700;
   font-size: 11px;
@@ -52,7 +52,7 @@
 .mName {
   font-weight: 600;
   font-size: 14px;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -60,7 +60,7 @@
 
 .mHandle {
   font-size: 13px;
-  color: var(--p-muted-47_1-035-300);
+  color: var(--c-muted);
   white-space: nowrap;
 }
 
@@ -68,7 +68,7 @@
   font-family: var(--display);
   font-size: 24px;
   font-weight: 800;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   line-height: 1.1;
   letter-spacing: -0.5px;
   margin: 14px 0 8px;
@@ -78,7 +78,7 @@
 
 .mDesc {
   font-size: 13.5px;
-  color: var(--p-text-2-39_7-035-300);
+  color: var(--c-text-2);
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -88,7 +88,7 @@
   align-items: baseline;
   gap: 10px;
   padding: 30px 0 8px;
-  border-bottom: 1.5px solid var(--p-border-19_4-035-300);
+  border-bottom: 1.5px solid var(--c-border);
 }
 
 .mSec[data-first] {
@@ -99,7 +99,7 @@
   width: 3px;
   height: 15px;
   border-radius: 2px;
-  background: var(--pm-ink);
+  background: var(--c-solid);
   align-self: center;
   flex-shrink: 0;
 }
@@ -112,7 +112,7 @@
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.25;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   text-wrap: balance;
 }
 
@@ -123,7 +123,7 @@
   /* A date's dotted line runs the row's full height (PickDates.module.css). */
   --dt-row-top: 11px;
   --dt-row-bottom: 12px;
-  border-bottom: 1px solid var(--p-divider-91_2-025-95);
+  border-bottom: 1px solid var(--c-divider);
 }
 
 .mLine[data-last] {
@@ -134,7 +134,7 @@
   font-family: var(--mono);
   font-size: 12px;
   line-height: 22px;
-  color: var(--p-muted-55-035-300);
+  color: var(--c-muted);
   flex-shrink: 0;
   width: 18px;
   font-variant-numeric: tabular-nums;
@@ -153,7 +153,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--pm-ink);
+  background: var(--c-solid);
 }
 
 .mBody {
@@ -168,7 +168,7 @@
 .mPara {
   font-size: 15px;
   line-height: 1.55;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   text-wrap: pretty;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -183,14 +183,14 @@
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.35;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
 .mSub {
   font-size: 14px;
-  color: var(--p-text-2-38-035-300);
+  color: var(--c-text-2);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -207,25 +207,42 @@
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1.5px solid var(--pm-ink);
+  border: 1.5px solid var(--c-solid);
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  background: var(--p-soft-94-02-95);
-  color: var(--pm-ink);
+  background: var(--c-soft);
+  color: var(--c-solid);
 }
 
-.mTag[data-group="highlight"] { background: var(--p-pink-fill-66-24-350); color: var(--p-on-pink-99-0-0); }
-.mTag[data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
-.mTag[data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
-.mTag[data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
-.mTag[data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
-.mTag[data-group="try"] { background: oklch(93% 0.06 185); color: oklch(32% 0.08 190); }
+.mTag[data-group="highlight"] {
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}
+.mTag[data-group="price"] {
+  background: oklch(92% 0.08 150);
+  color: oklch(30% 0.1 150);
+}
+.mTag[data-group="good"] {
+  background: oklch(92% 0.06 240);
+  color: oklch(32% 0.12 250);
+}
+.mTag[data-group="know"] {
+  background: oklch(93% 0.09 90);
+  color: oklch(34% 0.08 70);
+}
+.mTag[data-group="when"] {
+  background: oklch(92% 0.06 300);
+  color: oklch(34% 0.12 300);
+}
+.mTag[data-group="try"] {
+  background: oklch(93% 0.06 185);
+  color: oklch(32% 0.08 190);
+}
 
 /* The link page's links (owner, Dec 10): chips under the pick's note, as on the feed and the Stack page. */
-
 
 h1.mTitle,
 p.mDesc {

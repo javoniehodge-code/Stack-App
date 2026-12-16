@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import sh from "@/components/Sheet.module.css";
 import { fetchBucketTiles } from "@/lib/buckets";
-import { currentLook, LOOK_EVENT } from "@/lib/look";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { SearchIcon } from "@/components/icons";
@@ -12,22 +11,8 @@ import { ConnectTab } from "./ProfileTabs";
 import p from "./Profile.module.css";
 
 /**
- * The plain look's pieces of your profile (pack 03, plan PR 11). Each is in the page in both looks and hidden in Party
- * (the pl* classes), so Party stays exactly as it was.
+ * The pieces of your profile from the plain look's pack (pack 03, plan PR 11).
  */
-
-/** Whether the page is in the plain look now (false until mounted, and on the server). For things only one look may
- *  have open at once, such as a tab's menu. */
-export function usePlainLook() {
-  const [plain, setPlain] = useState(false);
-  useEffect(() => {
-    const read = () => setPlain(currentLook().look === "plain");
-    read();
-    window.addEventListener(LOOK_EVENT, read);
-    return () => window.removeEventListener(LOOK_EVENT, read);
-  }, []);
-  return plain;
-}
 
 /** Edit profile and Connect, side by side under the bio. Connect opens your links in a sheet. */
 export function PlainActions({ profile, onEdit, onEditLinks }: { profile: Profile; onEdit: () => void; onEditLinks: () => void }) {
@@ -73,11 +58,11 @@ export function PlainConnect({ profile, onEditLinks }: { profile: Profile; onEdi
 export type PrivateKey = "buckets" | "saved" | "drafts" | "private";
 export const PRIVATE_LABEL: Record<PrivateKey, string> = { buckets: "✅ Buckets", saved: "🔖 Saved", drafts: "📝 Drafts", private: "🔒 Private" };
 
-/** Items still to do across your buckets (null until read). Read only in the plain look: Party never shows it. */
+/** Items still to do across your buckets (null until read). */
 export function useBucketsToDo(ownerId: string) {
   const [toDo, setToDo] = useState<number | null>(null);
   useEffect(() => {
-    if (!ownerId || currentLook().look !== "plain") return;
+    if (!ownerId) return;
     let live = true;
     fetchBucketTiles(createClient(), ownerId)
       .then((tiles) => live && setToDo(tiles.reduce((n, t) => n + (t.left_count ?? 0), 0)))
@@ -90,21 +75,7 @@ export function useBucketsToDo(ownerId: string) {
 }
 
 /** "Only you see this": Buckets, Saved, Drafts and Private as four tiles. Tapping one opens it as the third pill. */
-export function PrivateTiles({
-  toDo,
-  saved,
-  drafts,
-  hidden,
-  selected,
-  onPick,
-}: {
-  toDo: number | null;
-  saved: number;
-  drafts: number;
-  hidden: number;
-  selected: PrivateKey | null;
-  onPick: (k: PrivateKey) => void;
-}) {
+export function PrivateTiles({ toDo, saved, drafts, hidden, selected, onPick }: { toDo: number | null; saved: number; drafts: number; hidden: number; selected: PrivateKey | null; onPick: (k: PrivateKey) => void }) {
   const tiles: { key: PrivateKey; emoji: string; label: string; sub: string }[] = [
     { key: "buckets", emoji: "✅", label: "Buckets", sub: toDo === null ? " " : `${toDo} to do` },
     { key: "saved", emoji: "🔖", label: "Saved", sub: String(saved) },
@@ -180,7 +151,11 @@ export function PlainTabs<K extends string>({
           <SearchIcon size={18} color="currentColor" width={2} />
         </button>
       )}
-      {hint && <span className={p.plTabsHint} data-below={onSearch ? "" : undefined}>{hint}</span>}
+      {hint && (
+        <span className={p.plTabsHint} data-below={onSearch ? "" : undefined}>
+          {hint}
+        </span>
+      )}
       {menu && <div className={p.plMenuAnchor}>{menu}</div>}
     </div>
   );

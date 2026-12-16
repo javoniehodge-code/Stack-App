@@ -208,7 +208,7 @@ One PR per line. Each PR gets only its own pictures. "Restyle" means colours, bo
 
 **20. Make plain the default.** Add Settings → Appearance: System, Light, Dark (System is the default). Run the full test set once. Owner checks on a phone in both colours.
 
-**21. One week later, remove Party.** Delete the `party` values, the `--pm-*` names, the hidden toggle and `?look=plain`.
+**21. One week later, remove Party.** Delete the `party` values, the `--pm-*` names, the hidden toggle and `?look=plain`. **Done Dec 16** (Javonie: right after the Stack share image, not a week later): the party values and the `--p-*`/`--pm-*` names are gone, `?look=party` does nothing, and the party-only pieces of the screens and the party share images are removed. `<html>` keeps `data-look="plain"` because the styles are scoped to it.
 
 ## Rules for every PR
 

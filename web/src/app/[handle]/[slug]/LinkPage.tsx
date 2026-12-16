@@ -29,7 +29,6 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
   const { requireAuth } = useAuth();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
-  const wall = Array(200).fill(theme.emoji).join("");
   // Only their count comes with the page; the comments themselves are for people signed in.
   const comments = stack.comment_count ?? stack.comments?.length ?? 0;
 
@@ -49,29 +48,18 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
   // The activity row: signed out, each part asks to sign in; signed in that way, the Stack page shows (💬: with its
   // comments open; ♡ 🔖 ↻: as it is, nothing done for you). Back from Google, the page is the Stack page and
   // `comment:{id}` opens its comments. In the share sheet's preview it does nothing.
-  const seeComments = () =>
-    !preview && requireAuth(() => router.replace(`${stackPath(stack)}?comment=1`), "Sign in or create a free account to see the comments.", `comment:${stack.id}`);
+  const seeComments = () => !preview && requireAuth(() => router.replace(`${stackPath(stack)}?comment=1`), "Sign in or create a free account to see the comments.", `comment:${stack.id}`);
   const engage = () => !preview && requireAuth(() => router.refresh(), "Sign in or create a free account to like, save and repost Stacks.");
-
 
   return (
     <main data-link-page={preview ? "preview" : "out"} className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
-      <span className={s.wall} aria-hidden>
-        {wall}
-      </span>
       {/* The top bar of every link page (Javonie, Dec 16: all link pages follow the profile's): logo and Sign in. */}
       <div className={s.topBar}>
         <LinkTop preview={preview} />
       </div>
       <article className={s.card} data-link-card>
         {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count. */}
-        <CardBand
-          emoji={theme.emoji}
-          color={theme.color}
-          count={lines.length}
-          author={stack.author}
-          href={preview ? undefined : profilePath(stack.author.handle)}
-        />
+        <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={preview ? undefined : profilePath(stack.author.handle)} />
         <div className={`${s.body} ${sc.text}`}>
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
               preview, which stays put. */}

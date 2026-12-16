@@ -3,18 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import BackOverlay from "./BackOverlay";
 import { InOverlayHost } from "./OverlayHost";
-import { useEngagement, useVisibility } from "@/lib/store";
+import { useVisibility } from "@/lib/store";
 import type { Stack } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { ShareIcon } from "./icons";
-import { drawShareImage, layoutPlain, loadAvatar, measureShareCard, PAGE_H, PAGE_W, paginate, plainColours, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
+import { drawShareImage, layoutPlain, loadAvatar, PAGE_H, PAGE_W, plainColours, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
-import { CardIntro, CardPicks } from "./ShareCard";
+import { CardPicks } from "./ShareCard";
 import { DescriptionText } from "./StackView";
 import { DateRange } from "./PickDates";
 import Avatar from "./Avatar";
-import { flatten, fmtCount, stackDates, stackDays, stackTheme, timeAgo, type FlatLine } from "@/lib/format";
+import { flatten, stackDates, stackDays, stackTheme, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 import { photoUrl } from "@/lib/photo";
 
@@ -56,7 +56,6 @@ export function ShareButton({ stack, className, size = 16, onPrivate, label }: {
 export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => void }) {
   const toast = useToast();
   const unlisted = useVisibility(stack) === "unlisted";
-  const e = useEngagement(stack);
   const [tab, setTab] = useState<"images" | "link">("images");
   const [images, setImages] = useState<ShareImageSet | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,11 +68,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   const shortUrl = url.replace(/^https?:\/\//, "");
   const theme = stackTheme(stack);
   const lines = useMemo(() => flatten(stack), [stack]);
-  const comments = stack.comments?.length ?? stack.comment_count ?? 0;
-  const { likes, saves, reposts } = e;
   const base = stack.slug || slug(stack.title) || "stack";
-  // Read once when Share opens: the images follow the look this browser is in.
-  const [plainLook] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.look === "plain");
 
   // The images are measured from the off-screen card once the page fonts it uses have loaded.
   useEffect(() => {
@@ -82,37 +77,27 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
     if (!root) return;
     (async () => {
       const fonts = resolveFonts();
-      await Promise.all([`800 24px ${fonts.display}`, `800 18px ${fonts.display}`, `900 17px ${fonts.display}`, `400 12px ${getComputedStyle(root).getPropertyValue("--mono") || "monospace"}`].map((f) => document.fonts.load(f).catch(() => [])));
       await document.fonts.ready;
-      // The author's photo (9c): drawn once it has loaded; one that fails leaves the avatar's circle.
-      if (measureRef.current) await Promise.all([...measureRef.current.querySelectorAll("img"), ...(headRef.current?.querySelectorAll("img") ?? [])].map((im) => im.decode().catch(() => {})));
-      // Plain draws the creator's avatar itself: their photo is loaded here and waited for (initials if none or it fails).
-      const avatar = plainLook ? await loadAvatar(stack.author.photo ? photoUrl(stack.author.photo) : null) : null;
-      if (!live || !measureRef.current) return;
-      // The plain look (plan row 9, pack 06, 07, 37): the look's own colours, white or black, and its own layout.
-      const plain = plainLook ? plainColours(measureRef.current, stack, theme.color, avatar) : null;
-      const plainLayout = plainLook && headRef.current ? layoutPlain(headRef.current, measureRef.current) : null;
-      const m = plainLayout ? null : measureShareCard(measureRef.current);
+      // The creator's avatar is drawn by the image itself: their photo is loaded here and waited for (initials if none
+      // or it fails).
+      const avatar = await loadAvatar(stack.author.photo ? photoUrl(stack.author.photo) : null);
+      if (!live || !measureRef.current || !headRef.current) return;
+      // Plan row 9 (pack 06, 07, 37): the page's own colours, white or black, and the picks laid out page by page.
       setImages({
-        plain,
-        plainLayout,
+        colours: plainColours(measureRef.current, stack, theme.color, avatar),
+        layout: layoutPlain(headRef.current, measureRef.current),
         title: stack.title,
-        pages: plainLayout ? plainLayout.pages.map((pg) => ({ start: 0, end: 0, first: pg.first, last: pg.last, cardH: 0 })) : paginate(m!),
-        ops: m?.ops ?? [],
         theme,
-        picks: lines.length,
-        ago: timeAgo(stack.published_at),
-        counts: { comments: fmtCount(comments), likes: fmtCount(likes), saves: fmtCount(saves), reposts: fmtCount(reposts) },
         fonts,
       });
     })();
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once per Stack and count change
-  }, [stack, likes, saves, reposts, comments]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once per Stack
+  }, [stack]);
 
-  const n = images?.pages.length ?? 1;
+  const n = images?.layout.pages.length ?? 1;
 
   /** One image's step in the row: its width and the gap. */
   const step = () => {
@@ -135,7 +120,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
 
   async function blobs() {
     if (!images) return null;
-    return Promise.all(images.pages.map((_, i) => shareImagePng(images, i)));
+    return Promise.all(images.layout.pages.map((_, i) => shareImagePng(images, i)));
   }
   const names = () => Array.from({ length: n }, (_, i) => `${base}-${i + 1}.png`);
 
@@ -187,7 +172,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
 
   return (
     <div className={ss.scrim} onClick={onClose}>
-      <ShareCardMeasure ref={measureRef} headRef={headRef} stack={stack} lines={lines} plain={plainLook} />
+      <ShareCardMeasure ref={measureRef} headRef={headRef} stack={stack} lines={lines} />
       {/* The dark space around the close button and tabs closes the sheet too. */}
       <div className={ss.top}>
         <button type="button" className={ss.close} onClick={onClose} aria-label="Close">
@@ -219,26 +204,21 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
           <>
             <div className={ss.row}>
               {/* Only an image itself keeps the sheet open: the dark space beside and between them closes it. */}
-              <div
-                ref={pagesRef}
-                className={ss.pages}
-                onClick={(ev) => ev.target !== ev.currentTarget && ev.stopPropagation()}
-                onScroll={(ev) => setAt(Math.round(ev.currentTarget.scrollLeft / step()))}
-              >
-                {images
-                  ? images.pages.map((_, i) => (
-                      <div key={i} className={ss.pageWrap} data-start={images.pages[i].start} data-end={images.pages[i].end} data-card-h={images.pages[i].cardH}>
-                        <div className={ss.page}>
-                          <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} />
-                        </div>
-                        <div className={ss.counter}>{n > 1 ? `${i + 1} / ${n}` : "1 image"}</div>
+              <div ref={pagesRef} className={ss.pages} onClick={(ev) => ev.target !== ev.currentTarget && ev.stopPropagation()} onScroll={(ev) => setAt(Math.round(ev.currentTarget.scrollLeft / step()))}>
+                {images ? (
+                  images.layout.pages.map((_, i) => (
+                    <div key={i} className={ss.pageWrap}>
+                      <div className={ss.page}>
+                        <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} />
                       </div>
-                    ))
-                  : (
-                      <div className={ss.pageWrap}>
-                        <div className={ss.page} aria-busy="true" />
-                      </div>
-                    )}
+                      <div className={ss.counter}>{n > 1 ? `${i + 1} / ${n}` : "1 image"}</div>
+                    </div>
+                  ))
+                ) : (
+                  <div className={ss.pageWrap}>
+                    <div className={ss.page} aria-busy="true" />
+                  </div>
+                )}
               </div>
               {/* Small arrows so it's clear the images swipe left and right (Dec 14). */}
               {images && at > 0 && (
@@ -313,17 +293,9 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
 
 /** The long card the images are cut from, laid out off screen at the images' content width (329 px): the author,
  *  title and description, then every pick with all its tags and no links. */
-function ShareCardMeasure({ ref, headRef, stack, lines, plain }: { ref: React.Ref<HTMLDivElement>; headRef: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[]; plain: boolean }) {
-  // Party's images keep the party palette in every look (data-palette). The plain look's (plan row 9, pack 06, 07, 37)
-  // follow the Stack page: its head (kicker, title, description, dates, creator) is measured on its own, over the
-  // picks, which are measured without the intro and drawn in a box.
-  if (!plain)
-    return (
-      <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-palette="party">
-        <CardIntro stack={stack} block dates={stackDates(lines)} days={stackDays(lines)} />
-        <CardPicks lines={lines} />
-      </div>
-    );
+function ShareCardMeasure({ ref, headRef, stack, lines }: { ref: React.Ref<HTMLDivElement>; headRef: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[] }) {
+  // The head (kicker, title, description, dates, creator) is measured on its own, over the picks, which are
+  // measured without the intro and drawn in a box (plan row 9, pack 06, 07, 37).
   const theme = stackTheme(stack);
   const city = stack.is_place ? (stack.location ?? "").trim() : "";
   const kicker = [(stack.categories ?? [])[0], `${lines.length} ${lines.length === 1 ? "pick" : "picks"}`, city && `📍 ${city}`].filter(Boolean).join(" · ");

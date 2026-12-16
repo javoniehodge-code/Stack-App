@@ -18,14 +18,8 @@
 }
 
 .exit {
-  height: 44px;
-  padding: 0 10px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--muted-72);
 }
 
 .status {
@@ -42,7 +36,7 @@
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--p-icon-80-025-95);
+  background: var(--c-icon);
 }
 
 .statusDot[data-state="saving"] {
@@ -63,18 +57,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text);
   white-space: nowrap;
 }
 
 /* For 5 s after a save: "Saved just now", quieter. */
-.saveDraft[data-saved] {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--muted-60);
-}
 
 .progress {
   display: flex;
@@ -185,8 +171,8 @@
   width: calc(100% + 28px);
   margin: 2px -14px 0;
   padding: 10px 14px;
-  border-color: var(--p-border-88-025-95);
-  background: var(--p-card-98_6-025-95);
+  border-color: var(--c-border);
+  background: var(--c-card);
 }
 
 /* The title being written (create flow v4, screenshot 01): its text sits inside the app's pink focus ring, which
@@ -202,7 +188,7 @@
 .sectionInput::placeholder,
 .lineInput::placeholder,
 .noteInput::placeholder {
-  color: var(--p-icon-62-035-300);
+  color: var(--c-icon);
 }
 /* The text cursor uses the accent color across the create screen. */
 .titleInput,
@@ -210,7 +196,6 @@
 .sectionInput,
 .lineInput,
 .noteInput,
-.placeInput,
 .sheetInput {
   caret-color: var(--warn);
 }
@@ -293,7 +278,7 @@
 }
 
 .lineDivided {
-  border-bottom: 1px solid var(--p-divider-91_2-025-95);
+  border-bottom: 1px solid var(--c-divider);
 }
 
 .num {
@@ -330,9 +315,7 @@
   gap: 3px;
 }
 
-.head,
-.para,
-.boldLine {
+.head {
   color: var(--text-bright);
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -345,30 +328,13 @@
 }
 
 .head strong,
-.para strong,
 .lineInput b,
 .lineInput strong {
   font-weight: 700;
 }
 
-.para {
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--p-text-22-035-300);
-  white-space: pre-wrap;
-}
-
-.boldLine {
-  font-size: 16.5px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-}
-
-.head[data-empty],
-.para[data-empty],
-.boldLine[data-empty] {
-  color: var(--p-muted-58-035-300);
+.head[data-empty] {
+  color: var(--c-muted);
 }
 
 .pills {
@@ -401,14 +367,7 @@
 
 .pickCard {
   position: relative;
-  padding: 12px 12px 8px;
-  border-radius: 16px;
-  background: var(--paper);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--card-shadow);
 }
-
-
 
 .lineEditRow {
   display: flex;
@@ -455,7 +414,7 @@
 
 .lineInput[data-ph]:empty::before {
   content: attr(data-ph);
-  color: var(--p-icon-62-035-300);
+  color: var(--c-icon);
   pointer-events: none;
 }
 
@@ -469,14 +428,13 @@
 .noteInput {
   font-size: 14px;
   line-height: 1.5;
-  color: var(--p-text-2-38-035-300);
+  color: var(--c-text-2);
 }
 .titleInput:focus-visible,
 .descInput:focus-visible,
 .sectionInput:focus-visible,
 .lineInput:focus-visible,
-.noteInput:focus-visible,
-.placeInput:focus-visible {
+.noteInput:focus-visible {
   outline: none;
 }
 
@@ -537,7 +495,6 @@
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  border-top: 1px solid var(--line);
   background: var(--bg);
 }
 
@@ -574,7 +531,7 @@
 }
 
 .secondary {
-  border: 1.5px solid var(--p-border-88_5-025-95);
+  border: 1.5px solid var(--c-border);
   font-size: 14.5px;
   font-weight: 600;
   color: var(--text);
@@ -591,13 +548,6 @@
 }
 
 /* ── Step 4: finalize ── */
-.finalHeading {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--text);
-  letter-spacing: -0.3px;
-  margin: 16px 0;
-}
 
 .card {
   border: 1px solid var(--line);
@@ -605,33 +555,11 @@
   padding: 16px;
 }
 
-.cardLabel {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--muted-66);
-  margin-bottom: 6px;
-}
-
-.privacyRow {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  text-align: left;
-}
-
-.privacyRow + .privacyRow {
-  border-top: 1px solid var(--p-divider-93-025-95);
-}
-
 .radio {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: var(--border-w) solid var(--p-border-80-025-95);
+  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -652,136 +580,7 @@
   background: var(--accent);
 }
 
-.privacyText {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.privacyLabel {
-  font-size: 14.5px;
-  color: var(--text);
-}
-
-.privacyDesc {
-  font-size: 12.5px;
-  color: var(--muted-66);
-  margin-top: 1px;
-}
-
-.placeTitle {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.placeField {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--p-border-88_5-025-95);
-  border-radius: 999px;
-  background: var(--paper);
-}
-
-.placeField:focus-within {
-  border-color: var(--accent);
-}
-
-.placeInput {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 14px;
-  color: var(--text);
-}
-
 /* ── Preview: the visitor view ── */
-.previewHeader {
-  padding: calc(var(--safe-top) + 10px) 20px 0;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: calc(var(--safe-top) + 54px);
-}
-
-.previewLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted-66);
-}
-
-.previewMain {
-  background: var(--p-soft-96_5-025-95);
-}
-
-.previewPage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 12px 14px;
-}
-
-.pvAuthor {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.pvAvatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.pvName {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--text);
-}
-
-.pvHandle {
-  font-size: 13px;
-  color: var(--muted-60);
-}
-
-.pvIcon {
-  width: 40px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted-66);
-  line-height: 1;
-}
-
-.pvShare {
-  height: 44px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted-66);
-}
 
 /* ── Published ── */
 .done {
@@ -831,7 +630,7 @@
 .scrim {
   position: absolute;
   inset: 0;
-  background: var(--p-dim-rgb-0-0-0-a042);
+  background: var(--c-dim);
   display: flex;
   align-items: flex-end;
   z-index: 40;
@@ -887,22 +686,6 @@
 }
 
 /* Shown on Build when a stack is over a size limit (usually one made before the limits) */
-.limitBanner {
-  margin: 0 0 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: oklch(95.1% 0.03 60);
-  border: 1px solid oklch(86.3% 0.03 60);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text);
-}
-
-.limitBanner ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  color: var(--text-2);
-}
 
 .headDoneRow {
   display: flex;
@@ -914,19 +697,15 @@
 .addItem {
   display: flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
   margin-top: 4px;
-  font-size: 14px;
   font-weight: 600;
-  color: var(--muted-66);
 }
 
 .addItemIcon {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1.5px solid var(--p-border-86-025-95);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -936,12 +715,7 @@
 .toolbar {
   display: flex;
   align-items: stretch;
-  margin: 2px 4px 6px;
   overflow: hidden;
-  border-radius: 18px;
-  border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
-  box-shadow: var(--shadow-3);
 }
 
 /* Done, at the right end after a divider: closes what's open. */
@@ -950,10 +724,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 8px;
-  border-left: 1.5px solid var(--p-divider-91-025-95);
-  font-size: 12px;
-  font-weight: 800;
   color: var(--c-pink);
 }
 
@@ -985,21 +755,12 @@
 .toolHist {
   flex: 0 0 auto;
   align-self: center;
-  width: 32px;
-  height: 32px;
   margin: 0 1px;
-  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--c-pink-fill);
-  color: var(--p-on-pink-100-0-0);
-  border: 1.5px solid var(--c-pink);
 }
 .toolHist[aria-disabled] {
-  background: transparent;
-  color: var(--c-pink);
-  opacity: 0.4;
   cursor: default;
 }
 
@@ -1018,10 +779,10 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-2);
-  color: var(--p-text-22-04-300);
+  box-shadow: none;
+  color: var(--c-text);
 }
 
 .openTools:active {
@@ -1034,7 +795,6 @@
   position: relative;
   z-index: 10;
 }
-
 
 .toolbarRow {
   flex: 1;
@@ -1050,8 +810,6 @@
   display: none;
 }
 
-
-
 .tool {
   flex: 1 1 0;
   min-width: 46px;
@@ -1062,11 +820,11 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  color: var(--p-text-22-035-300);
+  color: var(--c-text);
 }
 
 .tool:hover:not(:disabled) {
-  background: var(--p-soft-96-025-95);
+  background: var(--c-soft);
 }
 
 /* The format in use. */
@@ -1094,22 +852,16 @@
   white-space: nowrap;
 }
 
-.toolB {
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 16px;
-}
-
 .toolDivider {
   flex-shrink: 0;
   width: 1px;
   margin: 10px 1px;
-  background: var(--p-soft-91-025-95);
+  background: var(--c-soft);
 }
 
 /* ── The Add link / Edit link sheet ── */
 .scrim[data-light] {
-  background: var(--p-dim-rgb-0-0-0-a022);
+  background: var(--c-dim);
 }
 
 .lsHead {
@@ -1123,7 +875,7 @@
   height: 36px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--p-danger-48-16-30);
+  color: var(--c-danger);
 }
 
 .lsLabel {
@@ -1155,7 +907,7 @@
 }
 
 .lsInput[data-name] {
-  border-color: var(--p-border-88-025-95);
+  border-color: var(--c-border);
 }
 
 .lsInput[data-name]:focus {
@@ -1163,8 +915,8 @@
 }
 
 .lsInput[data-locked] {
-  border-color: var(--p-divider-91-025-95);
-  background: var(--p-soft-97-025-95);
+  border-color: var(--c-divider);
+  background: var(--c-soft);
   color: var(--muted-60);
 }
 
@@ -1196,7 +948,7 @@
 }
 
 .lsCancel {
-  border: 1px solid var(--p-border-88_5-025-95);
+  border: 1px solid var(--c-border);
   font-weight: 600;
   color: var(--muted-72);
 }
@@ -1231,11 +983,11 @@ button.visit {
   padding: 2px 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--p-text-2-38-035-300);
+  color: var(--c-text-2);
   caret-color: var(--warn);
 }
 .subInput::placeholder {
-  color: var(--p-icon-66-035-300);
+  color: var(--c-icon);
 }
 .subInput:focus-visible {
   outline: none;
@@ -1282,18 +1034,36 @@ button.visit {
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--p-text-2-32-02-80);
-  background: var(--p-soft-94-025-95);
+  color: var(--c-text-2);
+  background: var(--c-soft);
 }
 button.tagChip {
   cursor: pointer;
 }
-.tagChip[data-group="highlight"] { background: oklch(93% 0.07 85); color: var(--p-on-stack-32-02-80); }
-.tagChip[data-group="price"] { background: oklch(93% 0.06 150); color: var(--p-on-stack-32-02-80); }
-.tagChip[data-group="good"] { background: oklch(93% 0.05 260); color: var(--p-on-stack-32-02-80); }
-.tagChip[data-group="know"] { background: oklch(93% 0.06 40); color: var(--p-on-stack-32-02-80); }
-.tagChip[data-group="when"] { background: oklch(93% 0.06 330); color: var(--p-on-stack-32-02-80); }
-.tagChip[data-group="try"] { background: oklch(93% 0.06 185); color: var(--p-on-stack-32-02-80); }
+.tagChip[data-group="highlight"] {
+  background: oklch(93% 0.07 85);
+  color: var(--c-on-stack);
+}
+.tagChip[data-group="price"] {
+  background: oklch(93% 0.06 150);
+  color: var(--c-on-stack);
+}
+.tagChip[data-group="good"] {
+  background: oklch(93% 0.05 260);
+  color: var(--c-on-stack);
+}
+.tagChip[data-group="know"] {
+  background: oklch(93% 0.06 40);
+  color: var(--c-on-stack);
+}
+.tagChip[data-group="when"] {
+  background: oklch(93% 0.06 330);
+  color: var(--c-on-stack);
+}
+.tagChip[data-group="try"] {
+  background: oklch(93% 0.06 185);
+  color: var(--c-on-stack);
+}
 .tagChip[data-on] {
   border-color: var(--text);
 }
@@ -1310,37 +1080,6 @@ button.tagChip {
   font-size: 13px;
   color: var(--muted-66);
 }
-.tagsChosen {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 10px;
-}
-.tagsHint {
-  font-size: 12.5px;
-  color: var(--muted-66);
-}
-.tagGroup {
-  margin-top: 10px;
-}
-.tagGroupName {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted-56);
-}
-.ownTagRow {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.ownTagRow .lsInput {
-  flex: 1;
-  min-width: 0;
-}
 
 /* A field's counter: shown near its limit, red once it's over. */
 .fieldCount {
@@ -1352,10 +1091,10 @@ button.tagChip {
   font-variant-numeric: tabular-nums;
 }
 .fieldCount[data-full] {
-  color: var(--p-danger-52-19-28);
+  color: var(--c-danger);
 }
 .charCount[data-full] {
-  color: var(--p-danger-52-19-28);
+  color: var(--c-danger);
 }
 
 /* At a limit, the add control looks off and says why. */
@@ -1388,7 +1127,7 @@ button.tagChip {
   min-height: 34px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1.5px solid var(--p-border-85-025-95);
+  border: 1.5px solid var(--c-border);
   background: var(--paper);
   font: inherit;
   font-size: 13px;
@@ -1398,7 +1137,7 @@ button.tagChip {
 }
 .catChip[data-on] {
   border-color: var(--text-bright);
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 .catChip[aria-disabled] {
   opacity: 0.4;
@@ -1407,9 +1146,15 @@ button.tagChip {
 
 /* ── Finalize › Arrange, as in the design (Create Flow, Finalize) ── */
 @keyframes fzPop {
-  0% { transform: scale(0.5); }
-  60% { transform: scale(1.25); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .fzVis {
@@ -1426,13 +1171,13 @@ button.tagChip {
   cursor: pointer;
 }
 .fzVis[data-divided] {
-  border-top: 1px solid var(--p-divider-93-025-95);
+  border-top: 1px solid var(--c-divider);
 }
 .fzRadio {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: var(--border-w) solid var(--p-border-80-02-300);
+  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1458,31 +1203,21 @@ button.tagChip {
 }
 .fzVisLabel {
   font-size: 14.5px;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
 }
 .fzVisDesc {
   font-size: 12.5px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
   margin-top: 1px;
 }
 /* Design: emoji tiles ring in ink when picked, light otherwise. */
 .emojiBtn {
   height: 40px;
-  border-color: var(--p-border-90-025-95);
+  border-color: var(--c-border);
   background: var(--c-card);
 }
 
 /* Finalize's bottom bar, as in the design: a quiet Back and a dark Publish. */
-.fzFooter {
-  border-top: 1px solid var(--p-divider-91_8-025-95);
-  background: var(--c-card);
-}
-.fzBack {
-  height: 48px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--p-text-2-36-035-300);
-}
 .fzPublish {
   flex: 1;
   height: 48px;
@@ -1516,7 +1251,7 @@ button.tagChip {
 .fzWhy {
   font-size: 12px;
   font-weight: 600;
-  color: var(--p-danger-50-18-30);
+  color: var(--c-danger);
   text-align: center;
 }
 
@@ -1531,25 +1266,25 @@ button.tagChip {
 .pm {
   --bg: var(--c-page);
   --surface: var(--c-soft);
-  --sunken: var(--p-card-97_6-025-95);
-  --line: var(--p-divider-91_8-025-95);
-  --line-2: var(--p-divider-90_7-025-95);
-  --line-3: var(--p-border-89_6-025-95);
-  --line-4: var(--p-border-87_4-025-95);
-  --handle: var(--p-border-86_3-025-95);
-  --text: var(--p-text-19_4-035-300);
-  --text-2: var(--p-text-24_9-035-300);
-  --text-bright: var(--p-text-14_8-035-300);
-  --muted-72: var(--p-text-2-36-035-300);
-  --muted-66: var(--p-text-2-41_5-035-300);
-  --muted-62: var(--p-muted-45_2-035-300);
-  --muted-60: var(--p-muted-47_1-035-300);
-  --muted-56: var(--p-muted-50_8-035-300);
-  --num: var(--p-muted-55-035-300);
+  --sunken: var(--c-card);
+  --line: var(--c-divider);
+  --line-2: var(--c-divider);
+  --line-3: var(--c-border);
+  --line-4: var(--c-border);
+  --handle: var(--c-border);
+  --text: var(--c-text);
+  --text-2: var(--c-text);
+  --text-bright: var(--c-text);
+  --muted-72: var(--c-text-2);
+  --muted-66: var(--c-text-2);
+  --muted-62: var(--c-muted);
+  --muted-60: var(--c-muted);
+  --muted-56: var(--c-muted);
+  --num: var(--c-muted);
   --accent: var(--c-pink);
   --warn: var(--c-pink);
   --on-accent: var(--c-on-solid);
-  --danger: var(--p-danger-48-16-30);
+  --danger: var(--c-danger);
   background: var(--bg);
 }
 /* The design's focus ring: pink, 3px, a little outside the field. */
@@ -1559,7 +1294,7 @@ button.tagChip {
 }
 .pm input::placeholder,
 .pm textarea::placeholder {
-  color: var(--p-icon-62-02-300);
+  color: var(--c-icon);
 }
 .pm :is(input, textarea, [contenteditable]) {
   caret-color: var(--c-pink);
@@ -1567,14 +1302,13 @@ button.tagChip {
 /* Headings in Outfit, as in the design. */
 .pm .titleInput,
 .pm .sectionInput,
-.pm .finalHeading,
 .pm .sheetTitle,
 .pm .doneTitle {
   font-family: var(--display);
   font-weight: 800;
 }
 .pm .sectionInput {
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
 }
 .pm .sectionBar {
   background: var(--c-solid);
@@ -1596,32 +1330,21 @@ button.tagChip {
   padding: 0 10px;
   border-radius: 999px;
   background: oklch(96% 0.04 25);
-  border: 1.5px solid var(--p-danger-50-2-25);
+  border: 1.5px solid var(--c-danger);
   font: inherit;
   font-size: 12px;
   font-weight: 800;
-  color: var(--p-danger-45-2-25);
+  color: var(--c-danger);
   cursor: pointer;
 }
 
 /* Toolbar: the format in use in pink. */
-.pm .tool {
-  color: var(--p-text-22-035-300);
-}
-.pm .tool[data-on] {
-  color: var(--c-pink);
-  background: var(--p-pink-tint-95_5-05-350);
-  box-shadow: inset 0 0 0 1.5px var(--c-pink);
-}
 .pm .tool:disabled {
   opacity: 0.35;
 }
 /* Date (10h): pink when the open pick has a date or the panel is open; the ring only while it's open. */
 .pm .toolDate[data-on] {
   box-shadow: none;
-}
-.pm .toolDate[data-open] {
-  box-shadow: inset 0 0 0 1.5px var(--c-pink);
 }
 /* Undo's ⌄ (owner, Dec 13): Redo lives in its menu. A dot when there's something to redo. */
 .toolHistMore {
@@ -1636,9 +1359,6 @@ button.tagChip {
   align-items: center;
   justify-content: center;
   color: var(--c-pink);
-}
-.toolHistMore[aria-expanded="true"] {
-  background: var(--p-pink-tint-95_5-05-350);
 }
 .histMenu {
   position: absolute;
@@ -1656,25 +1376,9 @@ button.tagChip {
   opacity: 0.45;
 }
 /* Link's icon in the links' colour (blue; `--tool-link` in globals.css), so it stands out; its label stays ink. */
-.pm .toolLink svg {
-  color: var(--tool-link);
-}
 /* Lit while the caret is on a link (10e): tapping it edits that link. */
-.pm .toolLink[aria-pressed="true"] {
-  background: var(--link-bg);
-  box-shadow: inset 0 0 0 1.5px var(--link);
-}
 .pm .toolTags {
-  color: var(--p-pink-48-2-350);
   min-width: 40px;
-}
-.pm .toolTags[data-on] {
-  background: var(--p-pink-tint-95-05-350);
-  box-shadow: inset 0 0 0 1.5px var(--p-pink-66-24-350);
-}
-.toolEmoji {
-  font-size: 15px;
-  line-height: 16px;
 }
 .pm .toolTags .toolLabel {
   display: flex;
@@ -1686,10 +1390,10 @@ button.tagChip {
 /* The pick being edited. */
 .pm .lineInput {
   font-weight: 600;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
 }
 .pm .subInput {
-  color: var(--p-text-2-38-035-300);
+  color: var(--c-text-2);
 }
 
 /* What a pick still needs, in the counters' red. */
@@ -1697,7 +1401,7 @@ button.tagChip {
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1.45;
-  color: var(--p-danger-52-19-28);
+  color: var(--c-danger);
   margin-top: 2px;
 }
 
@@ -1706,8 +1410,8 @@ button.tagChip {
 .pm .tagOption {
   border: 1.5px solid var(--c-border);
   font-weight: 800;
-  color: var(--p-text-22-04-300);
-  background: var(--p-soft-94-02-95);
+  color: var(--c-text);
+  background: var(--c-soft);
 }
 .pm .tagChip {
   height: 24px;
@@ -1717,18 +1421,36 @@ button.tagChip {
   gap: 4px;
 }
 .pm .tagChip[data-group="highlight"],
-.pm .tagOption[data-on][data-group="highlight"] { background: var(--p-pink-fill-66-24-350); color: var(--p-on-pink-99-0-0); }
+.pm .tagOption[data-on][data-group="highlight"] {
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}
 .pm .tagChip[data-group="price"],
-.pm .tagOption[data-on][data-group="price"] { background: oklch(92% 0.08 150); color: oklch(30% 0.1 150); }
+.pm .tagOption[data-on][data-group="price"] {
+  background: oklch(92% 0.08 150);
+  color: oklch(30% 0.1 150);
+}
 .pm .tagChip[data-group="good"],
-.pm .tagOption[data-on][data-group="good"] { background: oklch(92% 0.06 240); color: oklch(32% 0.12 250); }
+.pm .tagOption[data-on][data-group="good"] {
+  background: oklch(92% 0.06 240);
+  color: oklch(32% 0.12 250);
+}
 .pm .tagChip[data-group="know"],
-.pm .tagOption[data-on][data-group="know"] { background: oklch(93% 0.09 90); color: oklch(34% 0.08 70); }
+.pm .tagOption[data-on][data-group="know"] {
+  background: oklch(93% 0.09 90);
+  color: oklch(34% 0.08 70);
+}
 .pm .tagChip[data-group="when"],
-.pm .tagOption[data-on][data-group="when"] { background: oklch(92% 0.06 300); color: oklch(34% 0.12 300); }
+.pm .tagOption[data-on][data-group="when"] {
+  background: oklch(92% 0.06 300);
+  color: oklch(34% 0.12 300);
+}
 /* The picker's fourth screen (Dec 11): mint, apart from the prices' green. */
 .pm .tagChip[data-group="try"],
-.pm .tagOption[data-on][data-group="try"] { background: oklch(93% 0.06 185); color: oklch(32% 0.08 190); }
+.pm .tagOption[data-on][data-group="try"] {
+  background: oklch(93% 0.06 185);
+  color: oklch(32% 0.08 190);
+}
 
 /* The tag picker drops down from the toolbar, over the page (Dec 10 handoff § 8; four screens since Dec 11). */
 .tagsDrop {
@@ -1752,7 +1474,7 @@ button.tagChip {
   margin-bottom: 6px;
   font-size: 12.5px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1776,7 +1498,7 @@ button.tagChip {
 }
 .tagsNone {
   font-size: 12px;
-  color: var(--p-muted-50-035-300);
+  color: var(--c-muted);
 }
 .tagsCount {
   flex-shrink: 0;
@@ -1784,28 +1506,11 @@ button.tagChip {
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--p-soft-93-03-95);
-  color: var(--p-text-22-04-300);
+  background: var(--c-soft);
+  color: var(--c-text);
 }
 .tagsCount[data-full] {
-  background: var(--p-pink-tint-92-17-100);
-}
-.pm .tagGroup {
-  margin-top: 10px;
-}
-.pm .tagGroupName {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-text-2-38-035-300);
-  margin-bottom: 5px;
-}
-.tagGroupHint {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 600;
-  color: var(--p-muted-50-035-300);
+  background: var(--c-pink-tint);
 }
 .pm .tagsPanel .tagRow {
   gap: 5px;
@@ -1815,24 +1520,16 @@ button.tagChip {
   height: 30px;
   padding: 0 10px;
   border-radius: 999px;
-  border: var(--border-w) solid var(--p-border-85-03-95);
-  background: var(--p-card-100-0-0);
+  border: var(--border-w) solid var(--c-border);
+  background: var(--c-card);
   font: inherit;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
-.pm .tagOption[data-on] {
-  border-color: var(--c-border);
-}
 .pm .tagOption[aria-disabled] {
   opacity: 0.4;
   cursor: not-allowed;
-}
-.tagsDoneRow {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 10px;
 }
 .tagsDone {
   height: 34px;
@@ -1841,7 +1538,7 @@ button.tagChip {
   border: none;
   cursor: pointer;
   background: var(--c-solid);
-  color: var(--p-on-solid-98-02-95);
+  color: var(--c-on-solid);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
@@ -1858,7 +1555,7 @@ button.tagChip {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-muted-47_1-035-300);
+  color: var(--c-muted);
   margin: 14px 2px 6px;
 }
 .pm .lsOptional {
@@ -1868,34 +1565,34 @@ button.tagChip {
 }
 .pm .lsInput {
   height: 46px;
-  border: 1.5px solid var(--p-border-88-025-95);
+  border: 1.5px solid var(--c-border);
   border-radius: 12px;
   background: var(--c-card);
   font-size: 15px;
-  color: var(--p-text-17_5-035-300);
+  color: var(--c-text);
   padding: 0 14px;
 }
 .pm .lsCancel {
   border: var(--border-w) solid var(--c-border);
-  color: var(--p-text-2-36-035-300);
+  color: var(--c-text-2);
 }
 .pm .lsSubmit {
   background: var(--c-solid);
   color: var(--c-on-solid);
 }
 .pm .lsRemove {
-  color: var(--p-danger-48-16-30);
+  color: var(--c-danger);
 }
 
 /* Secondary buttons: outlined in ink. */
 .pm .secondary {
   border: var(--border-w) solid var(--c-border);
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 
 /* "Your Stack is live". */
 .pm .doneIcon {
-  background: var(--p-pink-tint-92_9-05-350);
+  background: var(--c-pink-tint);
 }
 .pm .doneTitle {
   font-size: 22px;
@@ -1909,14 +1606,11 @@ button.tagChip {
 }
 
 /* Publish: black with a pink offset shadow (spec, design tokens: primary dark buttons). */
-.pm .fzPublish {
-  box-shadow: var(--shadow-pink-3);
-}
 
 /* The toolbar's Location once a city is set: filled ink with a light icon. */
 .tool[data-filled] {
   background: var(--c-solid);
-  color: var(--p-on-solid-98-02-95);
+  color: var(--c-on-solid);
   border-radius: 12px;
 }
 
@@ -1994,28 +1688,6 @@ button.tagChip {
 }
 
 /* A selected heading's ↑ / ↓ (screenshot 12): 32px, 2px ink outline, radius 10, 6px apart. */
-.secArrows {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
-  margin-left: 8px;
-}
-
-.secArrow {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
-  color: var(--p-text-22-04-300);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.secArrow[aria-disabled="true"] {
-  opacity: 0.3;
-}
 
 /* ── Finalize (create flow v4, V5; screenshots 14–15) ── */
 /* The top is only the step, as a pill. */
@@ -2031,30 +1703,21 @@ button.tagChip {
   height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  background: var(--p-soft-93_5-03-95);
+  background: var(--c-soft);
   font-size: 13px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 
 /* Under the card. */
 .previewCaption {
   margin: 12px 0 18px;
   text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--c-text-2);
 }
 
 /* ‹ Edit: an outlined pill beside Publish, where Build's Finalize button was. */
 .fzBack {
-  height: 48px;
-  padding: 0 18px 0 12px;
-  border: var(--border-w) solid var(--c-border);
   border-radius: 999px;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--p-text-22-04-300);
 }
 
 /* Finalize's "Not saved · Retry", just above Edit and Publish; takes no room until a save fails. */
@@ -2062,11 +1725,10 @@ button.tagChip {
   display: flex;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--c-card);
 }
 .fzSaveRow:not(:empty) {
   padding: 8px 20px 0;
-  border-top: 1px solid var(--p-divider-91_8-025-95);
+  border-top: 1px solid var(--c-divider);
 }
 
 /* ── Finalize's settings bar and panels (create flow v4, V6; visual spec, screenshots 14–22) ── */
@@ -2105,10 +1767,6 @@ button.tagChip {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: var(--border-w) solid var(--c-border);
-  border-radius: 20px;
-  background: var(--p-card-100-0-0);
-  box-shadow: var(--card-shadow);
   overflow: hidden;
   transition: border-radius 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -2123,8 +1781,6 @@ button.tagChip {
   padding: 5px 4px;
 }
 .fzBar[data-tabs="4"] .fzTabLabel {
-  font-size: 10px;
-  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
@@ -2143,8 +1799,8 @@ button.tagChip {
   padding: 0 12px;
   border-radius: 12px;
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
-  color: var(--p-danger-48-16-30);
+  background: var(--c-card);
+  color: var(--c-danger);
 }
 .fzLocInput {
   flex: 1;
@@ -2156,7 +1812,7 @@ button.tagChip {
   font: inherit;
   font-size: 15px;
   font-weight: 600;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 .fzDock[data-open] .fzBar {
   border-top-left-radius: 0;
@@ -2164,40 +1820,26 @@ button.tagChip {
 }
 .fzTab {
   min-width: 0;
-  min-height: 52px;
   padding: 7px 6px;
   border: none;
-  border-left: var(--border-w) solid var(--c-border);
   background: transparent;
   font: inherit;
-  color: var(--p-text-22-04-300);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
   cursor: pointer;
   transition: background 200ms;
 }
-.fzTab:first-child {
-  border-left: none;
-}
-.fzTab[data-on] {
-  background: var(--p-pink-tint-92-17-100);
-}
 .fzTab:focus-visible {
-  outline: 3px solid var(--accent, var(--p-pink-62-24-350));
+  outline: 3px solid var(--accent, var(--c-pink));
   outline-offset: -5px;
 }
 .fzTabLabel {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--c-text-2);
 }
 .fzCaret {
   font-size: 10px;
@@ -2209,8 +1851,6 @@ button.tagChip {
 .fzTabValue {
   max-width: 100%;
   white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 800;
 }
 .fzTabName {
   display: inline-block;
@@ -2229,11 +1869,7 @@ button.tagChip {
   right: 0;
   bottom: calc(100% - 2px);
   padding: 12px 14px 14px;
-  border: var(--border-w) solid var(--c-border);
-  border-bottom: none;
   border-radius: 20px 20px 0 0;
-  background: var(--p-card-100-0-0);
-  box-shadow: 4px 0 0 oklch(22% 0.04 300);
   clip-path: inset(100% -10px 0 -10px);
   opacity: 0;
   pointer-events: none;
@@ -2270,7 +1906,7 @@ button.tagChip {
   font-family: Outfit, Inter, sans-serif;
   font-size: 16px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 .fzDone {
   height: 30px;
@@ -2305,7 +1941,7 @@ button.tagChip {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: var(--border-w) solid var(--p-border-88-02-95);
+  border: var(--border-w) solid var(--c-border);
   cursor: pointer;
 }
 .fzColour[aria-pressed="true"] {
@@ -2316,8 +1952,8 @@ button.tagChip {
   width: 42px;
   height: 40px;
   border-radius: 11px;
-  border: var(--border-w) solid var(--p-divider-91-025-95);
-  background: var(--p-card-99-012-95);
+  border: var(--border-w) solid var(--c-divider);
+  background: var(--c-card);
   font-size: 20px;
   cursor: pointer;
 }
@@ -2344,7 +1980,7 @@ button.tagChip {
   white-space: nowrap;
   font-size: 12.5px;
   font-weight: 800;
-  background: var(--p-card-99-012-95);
+  background: var(--c-card);
 }
 .fzCats .catChip[data-on] {
   border-color: var(--c-border);
@@ -2358,7 +1994,7 @@ button.tagChip {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: var(--p-soft-22-04-300-a14);
+  background: var(--c-soft);
   opacity: 0;
   pointer-events: none;
   transition: opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -2391,7 +2027,7 @@ button.tagChip {
   border-radius: 14px;
   border: var(--border-w) solid var(--c-border);
   background: oklch(94% 0.04 15);
-  box-shadow: var(--shadow-3);
+  box-shadow: none;
   font-size: 26px;
 }
 
@@ -2423,11 +2059,11 @@ button.tagChip {
   border-radius: 11px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   text-align: left;
 }
 .listItem[aria-checked="true"] {
-  background: var(--p-pink-tint-95_5-05-350);
+  background: var(--c-pink-tint);
 }
 
 /* ── Reorder mode (Dec 10 handoff § 4): every pick and heading a row in a box, ↑ ↓ on the right ── */
@@ -2435,7 +2071,7 @@ button.tagChip {
    the right. */
 .buildBody[data-reorder] {
   padding: 0 14px;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   border-radius: 22px;
   box-shadow: var(--card-shadow);
@@ -2494,7 +2130,7 @@ button.tagChip {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--p-text-2-38-035-300);
+  color: var(--c-text-2);
 }
 .reorderHist {
   flex-shrink: 0;
@@ -2517,7 +2153,7 @@ button.tagChip {
   padding: 0 22px;
   border-radius: 999px;
   background: var(--c-solid);
-  color: var(--p-on-solid-98-02-95);
+  color: var(--c-on-solid);
   font-size: 14px;
   font-weight: 800;
 }
@@ -2535,10 +2171,6 @@ button.tagChip {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--p-danger-48-16-30);
-}
-.pickTrash:hover {
-  background: oklch(96% 0.03 30);
 }
 .pickCard .lineEditRow {
   padding-right: 26px;
@@ -2549,7 +2181,7 @@ button.tagChip {
   margin: 0 -12px;
   padding: 6px 12px 8px;
   border-radius: 16px;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   box-shadow: var(--card-shadow);
 }
@@ -2583,7 +2215,7 @@ button.tagChip {
   height: 32px;
   padding: 0 4px;
   border-radius: 999px;
-  border: 1.5px solid var(--p-border-86-025-95);
+  border: 1.5px solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2672,8 +2304,10 @@ button.tagChip {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--p-icon-82-02-300);
-  transition: width 200ms, background 200ms;
+  background: var(--c-icon);
+  transition:
+    width 200ms,
+    background 200ms;
 }
 .tagDot[data-on]::before {
   width: 16px;
@@ -2723,9 +2357,6 @@ button.tagChip {
 
 /* ── Plain look: the editor (pack 08, 09; plan PR 14; Sizes: toolbar tools 50 tall, label 9px/700 under a 16px icon;
    large buttons 50-54 tall). Party never matches these selectors. ── */
-.plShow {
-  display: none;
-}
 :global(:root[data-look="plain"]) .plHide {
   display: none;
 }

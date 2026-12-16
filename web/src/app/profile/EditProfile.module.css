@@ -1,43 +1,26 @@
 /* Edit profile sheet, from the Party Mode design (Edit profile): cream, a 2 px ink top edge, Cancel · title · Save. */
 
 .sheet.sheet {
-  background: var(--c-soft);
-  border-top: var(--border-w) solid var(--pm-ink);
-  padding: 14px 20px calc(32px + var(--safe-bottom));
   max-height: 88%;
-  color: var(--pm-ink);
-}
-
-.grabber {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--p-icon-86_3-025-95);
-  margin: 0 auto 16px;
 }
 
 .top {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  margin-bottom: 6px;
 }
 
 .cancel,
 .save {
   min-height: 36px;
-  font-size: 13.5px;
 }
 
 .cancel {
   justify-self: start;
-  color: var(--p-text-2-41_5-035-300);
 }
 
 .save {
   justify-self: end;
-  font-weight: 700;
-  color: var(--pm-pink);
 }
 
 .save:disabled {
@@ -46,17 +29,12 @@
 
 .title {
   margin: 0;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--p-text-19_4-035-300);
 }
 
 .photo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin: 18px 0 4px;
 }
 
 .avatarButton {
@@ -66,13 +44,7 @@
 
 .camera {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 28px;
-  height: 28px;
   border-radius: 50%;
-  background: var(--p-pink-tint-92-17-100);
-  border: var(--border-w) solid var(--pm-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -80,9 +52,6 @@
 }
 
 .photoAction {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pm-pink);
   height: 28px;
 }
 
@@ -99,46 +68,27 @@
   height: 84px;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--pm-ink);
-  color: var(--c-on-solid);
-  border: var(--border-w) solid var(--pm-ink);
-  box-shadow: var(--shadow-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--display);
   font-weight: 800;
-  font-size: 28px;
 }
 
 .label {
   display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-muted-47_1-035-300);
-  margin: 16px 0 6px;
 }
 
 .input {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  min-height: 46px;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: var(--c-card);
-  border: 1px solid var(--p-divider-90_7-025-95);
   outline: none;
-  font-size: 14px;
-  color: var(--p-text-19_4-035-300);
 }
 
 .input:focus,
 .handleField:focus-within {
-  border-color: var(--pm-pink);
-  box-shadow: 0 0 0 1px var(--pm-pink);
+  border-color: var(--c-pink);
 }
 
 /* The pink border is the focus mark. */
@@ -150,25 +100,19 @@
 .handleField {
   display: flex;
   align-items: center;
-  color: var(--p-muted-47_1-035-300);
 }
 
 .handleField input {
   flex: 1;
   min-width: 0;
   align-self: stretch;
-  padding: 0 0 0 1px;
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
-  color: var(--p-text-19_4-035-300);
 }
 
 .bio {
-  padding: 12px;
   resize: none;
-  line-height: 1.45;
 }
 
 .bioLabelRow {
@@ -177,40 +121,22 @@
   justify-content: space-between;
 }
 
-.bioCount {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--p-muted-47_1-035-300);
-}
-
-.bioCount[data-near] {
-  color: var(--pm-danger);
-}
-
 .error {
   margin-top: 12px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--pm-danger);
 }
 
 .signOut {
   display: block;
   width: 100%;
-  margin-top: 18px;
   padding: 13px;
   text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pm-danger);
 }
 
 /* ── Plain look (plan PR 17, pack 12): the page fill, Cancel · title · a pink Save pill, an 84px photo with a pink
    ring and a dark camera badge, and every field as an underlined row (label, value, hairline) whose line turns pink
    while you type in it. ── */
-.plShow {
-  display: none;
-}
 :global(:root[data-look="plain"]) .plShow {
   display: contents;
 }

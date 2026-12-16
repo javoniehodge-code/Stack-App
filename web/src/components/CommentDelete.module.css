@@ -10,20 +10,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--p-muted-50-03-300);
+  color: var(--c-muted);
 }
 
 .trash:hover {
-  background: var(--p-soft-95-02-95);
-  color: var(--p-text-2-30-04-300);
+  background: var(--c-soft);
+  color: var(--c-text-2);
 }
 
 .confirm {
   margin-top: 4px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--p-soft-96-03-20);
-  border: 1px solid var(--p-border-86-06-20);
+  background: var(--c-soft);
+  border: 1px solid var(--c-border);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -33,7 +33,7 @@
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--p-text-25-04-300);
+  color: var(--c-text);
 }
 
 .buttons {
@@ -52,12 +52,12 @@
 
 .go {
   background: oklch(52% 0.2 25);
-  color: var(--p-on-pink-99-0-0);
+  color: var(--c-on-pink);
 }
 
 .cancel {
-  border: 1.5px solid var(--p-border-80-02-300);
-  color: var(--p-text-2-30-04-300);
+  border: 1.5px solid var(--c-border);
+  color: var(--c-text-2);
   background: var(--c-card);
 }
 
@@ -74,7 +74,7 @@
   padding: 8px 8px 8px 16px;
   border-radius: 999px;
   background: var(--c-solid);
-  color: var(--p-on-solid-97-02-95);
+  color: var(--c-on-solid);
   font-size: 13px;
   font-weight: 700;
   box-shadow: 0 6px 18px oklch(0% 0 0 / 0.25);
@@ -84,8 +84,8 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--p-soft-97-02-95);
-  color: var(--p-text-22-04-300);
+  background: var(--c-soft);
+  color: var(--c-text);
   font-size: 13px;
   font-weight: 800;
 }
@@ -94,5 +94,5 @@
   padding: 10px 0 4px;
   font-size: 13px;
   font-style: italic;
-  color: var(--p-muted-55-02-300);
+  color: var(--c-muted);
 }

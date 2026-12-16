@@ -64,8 +64,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--p-soft-90_7-03-60);
-  color: var(--p-text-23_1-03-60);
+  background: var(--c-soft);
+  color: var(--c-text);
   font-weight: 700;
   font-size: 13px;
   display: flex;

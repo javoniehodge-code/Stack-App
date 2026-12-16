@@ -1,16 +1,10 @@
 /* Profile v2 P2/P3: the tab bar, the Connect tab and the Buckets tab (03-VISUAL-SPEC "Tab bar", "Connect card"). */
 
-.wrap {
-  position: relative;
-  padding: 14px 20px 14px;
-  border-bottom: 1px solid var(--line);
-}
-
 /* A pill bar: 2 px ink border, 3 px padding. */
 .bar {
   position: relative;
   border-radius: 999px;
-  background: var(--p-soft-93-04-95);
+  background: var(--c-soft);
   border: var(--border-w) solid var(--c-border);
   padding: 3px;
 }
@@ -39,7 +33,7 @@
   font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   background: none;
   cursor: pointer;
 }
@@ -57,34 +51,10 @@
 }
 .tab[aria-selected="true"] {
   background: var(--c-solid);
-  color: var(--pm-cream, var(--p-on-solid-98-02-95));
+  color: var(--c-page);
 }
 
 /* ‹ and ›: zones inside the bar that fade from the bar colour, with an ink chevron. */
-.edge {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 44px;
-  display: flex;
-  align-items: center;
-  color: var(--p-text-22-04-300);
-  cursor: pointer;
-}
-.edgeLeft {
-  left: 0;
-  justify-content: flex-start;
-  padding-left: 10px;
-  border-radius: 999px 0 0 999px;
-  background: linear-gradient(to left, oklch(93% 0.04 95 / 0), var(--p-soft-93-04-95) 55%);
-}
-.edgeRight {
-  right: 0;
-  justify-content: flex-end;
-  padding-right: 10px;
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(to right, oklch(93% 0.04 95 / 0), var(--p-soft-93-04-95) 55%);
-}
 
 .panel {
   padding: 16px 20px 8px;
@@ -92,7 +62,7 @@
 
 /* Connect: a white card of 60 px rows (36 px icon tile, name, handle, ↗), then Edit links. */
 .card {
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   border-radius: 20px;
   box-shadow: var(--card-shadow);
@@ -105,10 +75,10 @@
   gap: 12px;
   min-height: 60px;
   padding: 0 16px;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 .link + .link {
-  border-top: 1px solid var(--p-divider-91-006-80);
+  border-top: 1px solid var(--c-divider);
 }
 .link:focus-visible {
   outline-offset: -4px;
@@ -138,21 +108,21 @@
 }
 .handle {
   font-size: 12.5px;
-  color: var(--p-text-2-45-015-300);
+  color: var(--c-text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .out {
   font-size: 16px;
-  color: var(--p-text-2-40-015-300);
+  color: var(--c-text-2);
 }
 
 .none {
   padding: 18px 4px 4px;
   font-size: 14px;
   font-weight: 700;
-  color: var(--p-text-2-45-015-300);
+  color: var(--c-text-2);
   text-align: center;
 }
 
@@ -162,8 +132,8 @@
   margin-top: 14px;
   border-radius: 999px;
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
-  color: var(--p-text-22-04-300);
+  background: var(--c-card);
+  color: var(--c-text);
   font-size: 14.5px;
   font-weight: 800;
   text-align: center;
@@ -175,18 +145,13 @@
 /* Stacks ▾ / Drafts ▾ (03 "Menus"): a 250 px popover (wider when a label needs it), radius 20, 2 px ink border, 4px 4px 0 shadow, 6 px padding.
    Rows 14/800 with an icon, a count and a ✓; the chosen list's row is pink. */
 /* At least 250 px; wider so "Private & Invite Only" stays on one line. */
-.menuAnchor {
-  position: absolute;
-  z-index: 30;
-  min-width: 250px;
-}
 .menuScrim {
   position: fixed;
   inset: 0;
 }
 .menu {
   position: relative;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   border-radius: 20px;
   box-shadow: var(--card-shadow);
@@ -205,12 +170,12 @@
   background: none;
   font-size: 14px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   text-align: left;
   cursor: pointer;
 }
 .menuRow[data-checked] {
-  background: var(--p-pink-tint-95-04-350);
+  background: var(--c-pink-tint);
 }
 .menuRow:focus-visible {
   outline: 3px solid var(--c-pink);
@@ -227,15 +192,10 @@
   white-space: nowrap;
 }
 .menuCount {
-  color: var(--p-muted-48-02-300);
+  color: var(--c-muted);
 }
 .menuCheck {
   width: 16px;
   color: var(--c-pink);
   display: flex;
-}
-.menuDivider {
-  height: 1px;
-  margin: 6px 12px;
-  background: var(--line);
 }
