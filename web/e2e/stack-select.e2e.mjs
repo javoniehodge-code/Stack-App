@@ -330,6 +330,21 @@ try {
   check("SP-14 leaving the page removes it at once", sql(`select count(*) from public.bucket_items where pick_id = '${PICKS[0].id}'`) === "0");
   await go(p, PAGE);
 
+  // An unfinished pick moved by a save and undone stays unfinished (no done date appears).
+  asMe(`select public.add_bucket_picks('${ITALY}', ${q(JSON.stringify([{ stack: STACK, pick: PICKS[1].id }]))})`);
+  const open1 = sql(`select id from public.bucket_items where bucket_id = '${ITALY}' and pick_id = '${PICKS[1].id}'`);
+  await go(p, PAGE);
+  await bar.getByRole("button", { name: "Select" }).click();
+  await rows.nth(1).click();
+  await rows.nth(1).click();
+  await saveN.click();
+  await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
+  await sheet.getByRole("button", { name: "Save to bucket" }).click();
+  await p.getByRole("button", { name: "Undo" }).click();
+  await p.waitForTimeout(800);
+  check("SP-15 Undo puts an unfinished pick back unfinished", sql(`select bucket_id || '|' || coalesce(done_at::text, 'null') from public.bucket_items where id = '${open1}'`) === `${ITALY}|null`);
+  await go(p, PAGE);
+
   // The bar's bookmark saves the Stack straight away (Save all's sheet is gone).
   const saveBar = bar.getByRole("button", { name: "Save", exact: true });
   await saveBar.click();

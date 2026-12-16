@@ -105,6 +105,13 @@ begin
   assert (select bucket_id = trip and done_at = '2026-12-03 15:00+00' and position::text = r from public.bucket_items where id = i1), 'T1c moved back with its done date and place: '
     || (select bucket_id || ' ' || done_at from public.bucket_items where id = i1);
   assert (select count(*) from public.bucket_items where owner_id = a and pick_id = p2::uuid) = 0, 'T1c new copy removed';
+  -- 1d. An unfinished item moved and undone stays unfinished (20261228000000: least() turned null into now()).
+  update public.bucket_items set done_at = null where id = i1;
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))))::jsonb;
+  assert jsonb_array_length(j->'back') = 1 and j->'back'->0->'done_at' = 'null'::jsonb, 'T1d back: not done: ' || j;
+  perform pg_temp.val(a, format('select public.undo_bucket_save(%L, %L)', '{}', j->'back'));
+  assert (select bucket_id = trip and done_at is null from public.bucket_items where id = i1), 'T1d undo keeps it unfinished: '
+    || (select bucket_id || ' ' || coalesce(done_at::text, 'null') from public.bucket_items where id = i1);
   -- Back to the set-up the rest needs: Two, One in Trip (neither done) and, as an older save could leave it, One in
   -- Food too.
   delete from public.bucket_items where owner_id = a;
