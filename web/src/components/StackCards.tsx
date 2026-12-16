@@ -497,8 +497,7 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
                 </div>
               )}
               <DateRange text={stackDates(lines)} days={stackDays(lines)} />
-              {/* No description and no section header: the first pick sits closer to the title (Javonie, Dec 16; feed only). */}
-              <div style={{ height: !stack.description && !lines[0]?.label ? 4 : 16 }} />
+              <div style={{ height: 16 }} />
               <FeedPickRows lines={lines} />
             </div>
             {cut && <MoreDots cut={cut} />}
