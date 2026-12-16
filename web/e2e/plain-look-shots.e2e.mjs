@@ -1291,21 +1291,21 @@ if (process.env.LOOK === "plain") {
     await page.keyboard.press("Escape");
   });
   await step("toast", async () => {
+    // The toast after saving picks with Select (stack-page pack 04); Undo puts the buckets back as they were.
     await go(page, BARS_URL);
-    const save = page.getByRole("button", { name: /^Save/ }).filter({ visible: true }).first();
-    await save.click();
-    await page.getByRole("dialog").first().waitFor();
-    await shot(page, "save-sheet");
-    await page.getByRole("dialog").getByRole("button", { name: /Save Stack|Unsave Stack/ }).click();
-    const toastEl = page.getByRole("status").filter({ hasText: /Saved|Removed/ }).first();
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await page.locator("main article [data-pick]").first().click();
+    await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
+    const sheet = page.getByRole("dialog").first();
+    await sheet.getByRole("checkbox", { name: /Tokyo eats/ }).click();
+    await sheet.getByRole("button", { name: "Save to bucket" }).click();
+    const toastEl = page.getByRole("status").filter({ hasText: /Saved/ }).first();
     await toastEl.waitFor();
     const tr = await toastEl.evaluate((el) => ({ r: parseFloat(getComputedStyle(el).borderTopLeftRadius), h: el.getBoundingClientRect().height }));
     if (tr.r < 20 || tr.h < 44) barProblems.push(`sweep toast: not a round pill 44+ tall ${JSON.stringify(tr)}`);
     await shot(page, "toast");
     // Back as it was.
-    await page.waitForTimeout(2200);
-    await save.click();
-    await page.getByRole("dialog").getByRole("button", { name: /Save Stack|Unsave Stack/ }).click();
+    await toastEl.getByRole("button", { name: "Undo" }).click();
     await page.waitForTimeout(600);
   });
   // Links are blue in the plain look (Javonie, Dec 15: pink clashed with the dates), not the pink.
