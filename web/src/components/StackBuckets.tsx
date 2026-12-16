@@ -400,9 +400,10 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     if (!viewerId) return;
     const b = lastBucket;
     if (!b) return openPick(id);
-    void addTo(b.id, [id]).then((err) => {
+    // One bucket per pick: a pick in another bucket moves there.
+    void addTo(b.id, [id]).then((r) => {
       void load();
-      if (err) return toast(err);
+      if ("err" in r) return toast(r.err);
       toast(`Saved to ${b.name}`, { label: "Change", run: () => openPick(id) }, { emoji: b.emoji, color: b.color }, 5000);
     });
   };

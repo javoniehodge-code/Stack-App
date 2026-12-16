@@ -477,14 +477,23 @@ export function useSwipe(
     const scrolled = () => {
       if (cur.current && !cur.current.dragging) setSwipe(null);
     };
+    // With a mouse, pressing on selected text or a link and moving starts the browser's own drag, which cancels the
+    // swipe (pointercancel), or selects the row's text: neither on a row being pressed.
+    const noDrag = (e: Event) => {
+      if (g) e.preventDefault();
+    };
     document.addEventListener("pointerdown", down, true);
     window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerup", up);
     window.addEventListener("pointerup", clearEat);
     window.addEventListener("pointercancel", cancel);
     document.addEventListener("click", click, true);
+    document.addEventListener("dragstart", noDrag, true);
+    document.addEventListener("selectstart", noDrag, true);
     window.addEventListener("scroll", scrolled, true);
     return () => {
+      document.removeEventListener("dragstart", noDrag, true);
+      document.removeEventListener("selectstart", noDrag, true);
       document.removeEventListener("pointerdown", down, true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);

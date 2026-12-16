@@ -139,7 +139,12 @@ try {
   const tip = p.locator("[data-swipe-tip]");
   // A drag across a row by dx (mouse pointer events, as useSwipe reads them); `hold` leaves the pointer down.
   const drag = async (i, dx, hold = false) => {
-    const b = await rows.nth(i).boundingBox();
+    const vh = await p.evaluate(() => innerHeight);
+    const b0 = await rows.nth(i).boundingBox();
+    // The point pressed must be on the row, not under the bar or a tip.
+    const onRow = await rows.nth(i).evaluate((el, pt) => el.contains(document.elementFromPoint(pt.x, pt.y)), { x: b0.x + b0.width / 2, y: b0.y + 22 });
+    if (!onRow || b0.y + 22 > vh) throw new Error(`row ${i + 1} is covered or out of view where the drag starts`);
+    const b = b0;
     const y = b.y + 22, x0 = b.x + b.width / 2;
     await p.mouse.move(x0, y);
     await p.mouse.down();
@@ -196,8 +201,9 @@ try {
   await shot(p, "06-swipe-right");
   await p.mouse.up();
   await p.getByText("Saved to Italy summer").waitFor({ timeout: 5000 });
+  await p.waitForTimeout(400);
   check("SW-7 right saves the pick to Italy summer", inBucket(ITALY) === sorted([PICKS[0].id, PICKS[2].id]), inBucket(ITALY));
-  check("SW-7 the row springs back", (await shifted(2)) === 0);
+  check("SW-7 the row springs back", (await shifted(2)) === 0, await shifted(2));
   await p.getByRole("button", { name: "Change" }).click();
   check("SW-8 Change opens the pick's sheet, Italy summer ticked", (await sheet.getByRole("checkbox", { name: /Italy summer/ }).getAttribute("aria-checked")) === "true");
   await sheet.getByRole("button", { name: "Done" }).click();
@@ -206,17 +212,37 @@ try {
   await go(p, PAGE);
   check("SW-1 no tip after both", (await tip.count()) === 0);
 
-  // One row open at a time.
+  // One bucket per pick: a right swipe on a pick in another bucket moves it into the last bucket.
+  asMe(`select public.add_bucket_picks('${HOTELS}', ${q(JSON.stringify([{ stack: STACK, pick: PICKS[1].id }]))})`);
+  const copy1 = sql(`select id from public.bucket_items where pick_id = '${PICKS[1].id}'`);
+  await go(p, PAGE);
+  await drag(1, 160);
+  await p.getByText("Saved to Italy summer").waitFor({ timeout: 5000 });
+  check("SW-11 a right swipe moves a pick from another bucket", sql(`select bucket_id || '|' || id from public.bucket_items where pick_id = '${PICKS[1].id}'`) === `${ITALY}|${copy1}`);
+  await go(p, PAGE);
+
+  // One row open at a time (rows 4 and 5 in view first: a scroll closes an open row).
+  await rows.nth(4).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await p.waitForTimeout(300);
   await drag(3, -110);
+  // A touch on another row first closes the open one (that touch does nothing else, as in a bucket); the next opens it.
+  await drag(4, -110);
+  check("SW-9 a touch elsewhere closes the open row", (await shifted(3)) === 0 && (await shifted(4)) === 0, `${await shifted(3)} ${await shifted(4)}`);
   await drag(4, -110);
   check("SW-9 one row open at a time", (await shifted(3)) === 0 && (await shifted(4)) === -96, `${await shifted(3)} ${await shifted(4)}`);
   await p.mouse.click(200, 300);
   await p.waitForTimeout(300);
-  // Scrolling closes an open row.
-  await drag(4, -110);
-  await p.mouse.wheel(0, 200);
+  // Scrolling closes an open row (a short window, so the page can scroll).
+  const vp = p.viewportSize();
+  await p.setViewportSize({ width: vp.width, height: 420 });
+  await rows.nth(2).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await p.waitForTimeout(300);
+  await drag(2, -110);
+  check("SW-9 set up: a row open in a short window", (await shifted(2)) === -96, await shifted(2));
+  await p.mouse.wheel(0, 120);
   await p.waitForTimeout(400);
-  check("SW-9 scrolling closes it", (await shifted(4)) === 0);
+  check("SW-9 scrolling closes it", (await shifted(2)) === 0, await shifted(2));
+  await p.setViewportSize(vp);
 
   // Not in select mode.
   await go(p, PAGE);
