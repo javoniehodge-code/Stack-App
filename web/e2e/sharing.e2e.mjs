@@ -245,6 +245,35 @@ try {
     check(`Google sign-in from the ${what} link page's Follow: back on the app's page, followed`, followed === "1" && linkPage === 0, `follows=${followed} linkPage=${linkPage}`);
     await c.close();
   }
+  // The same with the email code: the page stays put, so the follow runs from memory, then the page turns into the
+  // app's own screen. Stack's code routes are played here (no mail server): any code signs in as Vic.
+  for (const [what, path] of [["bucket", BUCKET], ["profile", PROFILE]]) {
+    write(`delete from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
+    const c = await browser.newContext(phone);
+    const p = await c.newPage();
+    p.on("pageerror", (e) => errors.push(String(e.message).split("\n")[0]));
+    await c.route(`${APP}/auth/email-code/send`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await c.route(`${APP}/auth/email-code/verify`, async (route) => {
+      const cookie = JSON.parse(Buffer.from(sessionCookie(vis).value.slice(7), "base64url").toString());
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ access_token: cookie.access_token, refresh_token: "local" }) });
+    });
+    await go(p, path);
+    await p.locator("[data-link-page]").getByRole("button", { name: /^Follow/ }).first().click();
+    await p.getByRole("button", { name: /with email/i }).click();
+    await p.getByRole("textbox", { name: "Email address" }).fill("vic@stack.test");
+    await p.getByRole("button", { name: "Send code" }).click();
+    await p.getByRole("textbox", { name: "6-digit code" }).fill("123456");
+    let followed = "";
+    for (let i = 0; i < 40 && followed !== "1"; i++) {
+      await p.waitForTimeout(250);
+      followed = sql(`select count(*) from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
+    }
+    await p.waitForLoadState("networkidle");
+    await p.waitForTimeout(800);
+    const linkPage = await p.locator("[data-link-page]").count();
+    check(`email code sign-in from the ${what} link page's Follow: followed, then the app's page`, followed === "1" && linkPage === 0, `follows=${followed} linkPage=${linkPage}`);
+    await c.close();
+  }
   write(`delete from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
 
   // Step 20: plain for everyone with no address flags, following the phone until Settings → Appearance picks.
