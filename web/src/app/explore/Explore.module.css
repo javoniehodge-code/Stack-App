@@ -73,32 +73,6 @@
   overflow: visible;
 }
 
-.chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-/* Category chips (design): each in its colour with its emoji, then a dashed "More categories". */
-.chip {
-  flex-shrink: 0;
-  border-radius: 999px; /* on the category colour: dark in every look */
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-}
-
-.chipMore {
-  flex-shrink: 0;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: transparent;
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-
 /* Recent searches: a dropdown under the search box while it's focused (agreed Nov 28, like Google), in the design's
    recent-searches box. */
 .recentsPop {
@@ -176,101 +150,12 @@
   margin: 0;
 }
 
-.sectionTitle[data-last] {
-  padding-top: 24px;
-}
 
 /* Trending (design): 14 px apart, 16 px in from the edges. */
 .trendingRow {
   gap: 14px;
   padding: 0 16px 10px;
   scroll-padding: 0 16px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  padding: 0 16px;
-}
-
-/* Category boxes (design): the category's colour, name and emoji, and two sample titles. */
-.category {
-  border-radius: 20px;
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: none;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  min-height: 112px;
-  min-width: 0;
-  text-align: left;
-}
-
-.categoryHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.categoryEmoji {
-  flex-shrink: 0;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.categoryName {
-  min-width: 0;
-  font-family: var(--display);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.3px;
-  color: var(--c-on-stack);
-  /* "Entertainment" breaks at its soft hyphen (categoryLabel), not mid-word. */
-  overflow-wrap: break-word;
-  -webkit-hyphens: manual;
-  hyphens: manual;
-}
-
-.samples {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  margin-top: auto;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--c-on-stack);
-}
-
-.sample {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.catsMoreWrap {
-  padding: 12px 16px 0;
-}
-
-.catsMore {
-  width: 100%;
-  height: 46px;
-  border-radius: 999px;
-  border: var(--border-w) solid var(--c-border);
-  background: var(--c-card);
-  box-shadow: none;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--c-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
 }
 
 /* Recently added, as in the design: one framed list; each Stack's theme as a small square with its emoji. */
@@ -433,39 +318,6 @@
   background: var(--c-soft);
   color: var(--c-text);
 }
-:global(:root[data-look="plain"]) .chips {
-  flex-wrap: wrap;
-  overflow: visible;
-  padding: 12px 20px 0;
-}
-:global(:root[data-look="plain"]) .chip {
-  height: 34px;
-  padding: 0 12px 0 5px;
-  gap: 7px;
-  border: 1px solid var(--c-border);
-  background: var(--c-card) !important;
-  color: var(--c-text);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-:global(:root[data-look="plain"]) .chip .chipEmoji {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  background: var(--cat);
-  font-size: 13px;
-  line-height: 1;
-}
-:global(:root[data-look="plain"]) .chipMore {
-  border: 1px dashed var(--c-border);
-  color: var(--c-text-2);
-  font-weight: 700;
-}
-:global(:root[data-look="plain"]) .sectionTitle .fire {
-  display: none;
-}
 :global(:root[data-look="plain"]) .sectionTitle {
   font-family: var(--sans);
   font-size: 18px;
@@ -473,7 +325,6 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--c-text);
-  padding: 22px 20px 10px;
 }
 :global(:root[data-look="plain"]) .recentList {
   margin: 0;
@@ -509,4 +360,133 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--c-muted);
+}
+
+/* ── Explore pack § 2 (pictures 01-03): section heads with See all, the categories 2 per row, More categories /
+   Show fewer, and Recently added's rows with dividers. ── */
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 20px 12px;
+}
+.seeAll {
+  flex-shrink: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+.catGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 20px;
+}
+.catTile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 50px;
+  padding: 0 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 15px;
+  background: var(--c-card);
+  color: var(--c-text);
+  text-align: left;
+}
+.catEmoji {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 16px;
+  line-height: 1;
+}
+.catName {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+.catsMoreWrap {
+  padding: 10px 20px 3px;
+}
+/* More categories / Show fewer (03): white, the tiles' border, fully round, with a soft edge underneath; pressed, it
+   moves down onto the edge and tints slightly grey, then springs back. */
+.catsMore {
+  width: 100%;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-card);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c-text) 10%, transparent);
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+.catsMore:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 transparent;
+  background: color-mix(in srgb, var(--c-text) 5%, var(--c-card));
+}
+.moreEmojis {
+  display: flex;
+  margin-right: 2px;
+}
+.moreEmoji {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.5px solid var(--c-card);
+  font-size: 12px;
+  line-height: 1;
+}
+.moreEmoji + .moreEmoji {
+  margin-left: -3px;
+}
+:global(:root[data-look="plain"]) .recentList {
+  padding: 0 20px;
+}
+:global(:root[data-look="plain"]) .recentStack {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--c-divider);
+}
+:global(:root[data-look="plain"]) .recentStack:last-child {
+  border-bottom: none;
+}
+:global(:root[data-look="plain"]) .recentSig {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  font-size: 21px;
+}
+:global(:root[data-look="plain"]) .recentTitle {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+:global(:root[data-look="plain"]) .recentMeta {
+  font-size: 12.5px;
+}
+/* A See all list of Recently added: the results' own side padding is already there. */
+:global(:root[data-look="plain"]) .results .recentList {
+  padding: 0 8px;
 }

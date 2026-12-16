@@ -59,6 +59,7 @@ export function StackBarButtons({
   onPrivateShare,
   onSave,
   compact,
+  likesOnly,
 }: {
   stack: Stack;
   comments: { count: number; onOpen: () => void; open?: boolean };
@@ -70,6 +71,8 @@ export function StackBarButtons({
   onSave?: () => void;
   /** The cards' smaller row (owner, Dec 12): a count of 0 shows no number. */
   compact?: boolean;
+  /** Explore's Trending cards (Javonie, Dec 16): only comments and likes. */
+  likesOnly?: boolean;
 }) {
   const e = useEngagement(stack);
   const a = useStackActions();
@@ -84,12 +87,16 @@ export function StackBarButtons({
         <BarIcon kind="like" on={e.liked} size={compact ? 16 : 18} />
         {count(e.likes)}
       </button>
+      {likesOnly ? null : (
+        <>
       <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={onSave ?? (() => a.toggleSave(stack.id, e))} aria-pressed={e.saved} aria-label="Save">
         <BarIcon kind="save" on={e.saved} size={compact ? 16 : 18} />
         {count(e.saves)}
       </button>
       <RepostButton stack={stack} className={s.barItem} count={count} glyph={(_color, on) => <BarIcon kind="repost" on={on} size={compact ? 16 : 18} />} />
       <ShareButton stack={stack} className={s.barShare} size={compact ? 15 : 18} onPrivate={onPrivateShare} />
+        </>
+      )}
     </>
   );
 }
@@ -271,10 +278,13 @@ export function CardBand({
   follow,
   remix,
   open,
+  rank,
 }: {
   emoji: string;
   color: string;
   count: number;
+  /** Explore's Trending cards: the card's place in the row ("#1"; Explore pack 01). */
+  rank?: number;
   author: { name: string; handle: string; photo?: string | null };
   href?: string;
   follow?: { following: boolean; onToggle: () => void } | null;
@@ -330,6 +340,11 @@ export function CardBand({
             </svg>
           )}
         </button>
+      )}
+      {rank !== undefined && (
+        <span className={s.bandRank} aria-label={`Number ${rank} trending`}>
+          #{rank}
+        </span>
       )}
     </div>
   );
@@ -738,33 +753,32 @@ function useTightRow(row: React.RefObject<HTMLDivElement | null>) {
   }, [row]);
 }
 
-/** Explore's Trending cards: the cards' band (the creator and "{emoji} N" in one pill; owner, Dec 12), the title and the
- *  first 3 picks, then the cards' smaller row with "Show all →". Comments come as a count and load on first open. */
-export function TrendingCard({ stack }: { stack: Stack }) {
+/** Explore's Trending cards (Explore pack 01; Javonie, Dec 16): the band (the creator, "{emoji} N" and the rank), the
+ *  title close under it, the first 2 picks, then comments, likes and "All →". Comments come as a count and load on
+ *  first open. */
+export function TrendingCard({ stack, rank }: { stack: Stack; rank?: number }) {
   const open = useOpen(stack);
   const { authorHref } = useStackActions();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const comments = useCardComments(stack);
-  const barRef = useRef<HTMLDivElement>(null);
-  useTightRow(barRef);
   return (
     <div className={s.pmTrending}>
-      <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} open={open} />
+      <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} open={open} rank={rank} />
       <div {...open} className={s.pmTrendBody}>
         <div className={s.pmTrendTitle}>{stack.title}</div>
-        {lines.slice(0, 3).map((l, i) => (
+        {lines.slice(0, 2).map((l, i) => (
           <div key={i} className={s.pmTrendLine}>
             <span className={s.pmTrendNum}>{l.num}</span>
             <span className={s.pmTrendText}>{l.text}</span>
           </div>
         ))}
       </div>
-      <div ref={barRef} className={`${s.actions} ${s.barRow} ${s.barCompact} ${s.pmTrendBar}`} onClick={stop}>
+      {/* Comments, likes and the expand button only (Javonie, Dec 16), each count beside its icon. */}
+      <div className={`${s.actions} ${s.barRow} ${s.barCompact} ${s.pmTrendBar}`} onClick={stop}>
         <div className={s.barGroup}>
-          <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact />
+          <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact likesOnly />
         </div>
-        {/* No number on Trending's narrow card (owner, Dec 12): it's in the band's pill, and the row stays clear. */}
         <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`}>
           <ShowAllLabel />
         </Link>

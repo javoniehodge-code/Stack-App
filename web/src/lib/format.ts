@@ -490,7 +490,6 @@ export const PLACE_EMOJIS = ["✈️", "🍜"];
 export const MAX_CATEGORIES = 2;
 /** Explore's order for the categories: the list's own order. */
 export const EXPLORE_CATS = CATEGORIES.map((c) => c.name);
-export const EXPLORE_CATS_SHOWN = 6;
 /** The 12 categories before the 20, and what each became (Explore pack § 1): old /explore?cat= links still work. */
 const OLD_CATEGORIES: Record<string, string> = {
   technology: "Science & Tech",
