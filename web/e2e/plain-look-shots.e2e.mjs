@@ -631,7 +631,8 @@ await capture(page, "settings-stacks", () => go(page, "/settings/stacks"));
   if (first) {
     const { data, info } = await sharp(first).raw().toBuffer({ resolveWithObject: true });
     let hits = 0;
-    for (let y = 0; y < 420; y++)
+    // The plain image's creator row sits under the title (pack 06, Dec 16), so the top 760 px of 1920.
+    for (let y = 0; y < 760; y++)
       for (let x = 0; x < info.width; x++) {
         const o = (y * info.width + x) * info.channels;
         if (Math.abs(data[o] - TEST_PHOTO[0]) < 4 && Math.abs(data[o + 1] - TEST_PHOTO[1]) < 4 && Math.abs(data[o + 2] - TEST_PHOTO[2]) < 4) hits++;
