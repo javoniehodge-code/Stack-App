@@ -196,7 +196,7 @@ await toFinalize();
 // V8-3 (AC-11.3): settings only: theme, privacy and a category, then Publish.
 {
   await openTab("theme");
-  await page.getByRole("button", { name: "Theme colour 3" }).click();
+  await page.getByRole("button", { name: "Theme colour Sky" }).click();
   await openTab("privacy");
   await page.getByRole("button", { name: /^Invite Only/ }).click();
   await openTab("category");
@@ -210,7 +210,7 @@ await toFinalize();
   await page.goto(APP + `/s/${sid}`);
   const meta = clean(await page.locator("[class*=pmMeta]").innerText().catch(() => ""));
   check(
-    "V8-3. Publishing theme, privacy and category changes shows Your Stack is live on the Stack's own address; the Stack keeps its id, slug, likes, saves, pick ids, published and updated dates and profile place, has Blue, Invite Only and Food & Drink, Travel, and still says Published; the edit draft is gone",
+    "V8-3. Publishing theme, privacy and category changes shows Your Stack is live on the Stack's own address; the Stack keeps its id, slug, likes, saves, pick ids, published and updated dates and profile place, has Sky, Invite Only and Food & Drink, Travel, and still says Published; the edit draft is gone",
     shown && !!start.slug && path.endsWith(`/${start.slug}`) && r.slug === start.slug && r.likes_count === 1 && r.saves_count === 1 && pickIds(r) === pickIds(start) &&
       r.published_at === start.published_at && r.updated_at === start.updated_at && r.profile_position === start.profile_position && r.shared_at === null &&
       r.theme_color === "#a9c7ff" && r.visibility === "unlisted" && r.categories.join() === "Food & Drink,Travel" && meta.includes("Published") && !meta.includes("Updated") &&
@@ -409,7 +409,7 @@ await toFinalize();
   // Another device changes the Stack, so this Publish will be a conflict.
   psql(`update public.stacks set theme_emoji = '✈️' where id = '${sid}'`, false);
   await openTab("theme");
-  await page.getByRole("button", { name: "Theme colour 4" }).click();
+  await page.getByRole("button", { name: "Theme colour Mint" }).click();
   await page.keyboard.press("Escape");
   await publish();
   const conflict = await page.getByText("This stack changed on another device").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);

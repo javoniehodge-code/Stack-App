@@ -182,29 +182,32 @@ await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const id = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await page.getByRole("button", { name: "Finalize" }).click();
 
-// 1. The theme is suggested from the title (without a hint line since V6, Q12). Finalize has no place question: the city
-//    is set on Build (V3).
+// 1. A new Stack starts on the fixed default theme (Explore pack, Javonie Dec 16: Sunflower + 🎨, no guessing from the
+//    title). Finalize offers the 8 colours and the 20 emoji. Finalize has no place question: the city is set on Build (V3).
 await fin(page, "theme");
 await shot(page, "finalize-arrange");
 check(
-  "1. The theme is suggested from the title (🍜); Finalize has no Is this Stack about a place? and no City field (Location is on Build, V3)",
-  (await page.getByRole("button", { name: "Theme emoji 🍜" }).getAttribute("aria-pressed")) === "true" &&
+  "1. A new Stack starts on 🎨 Sunflower (not guessed from the title); 8 colours and 20 emoji are offered; no place question or City field",
+  (await page.getByRole("button", { name: "Theme emoji 🎨" }).getAttribute("aria-pressed")) === "true" &&
+    (await page.getByRole("button", { name: "Theme colour Sunflower" }).getAttribute("aria-pressed")) === "true" &&
+    (await page.locator("#fz-panel").getByRole("button", { name: /^Theme colour / }).count()) === 8 &&
+    (await page.locator("#fz-panel").getByRole("button", { name: /^Theme emoji / }).count()) === 20 &&
     !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByLabel("City").count()),
 );
 
 // 2. Picking a theme: the Theme tab shows it, and the draft keeps it through a refresh (and reopens at Finalize).
 await page.getByRole("button", { name: "Theme emoji 📚" }).click();
-await page.getByRole("button", { name: "Theme colour 3" }).click();
+await page.getByRole("button", { name: "Theme colour Sky" }).click();
 await untilDraft(id, (c) => c.theme?.emoji === "📚" && c.theme?.color === C3);
-const picked = (await tabValue(page, "theme")) === "📚 Blue";
+const picked = (await tabValue(page, "theme")) === "📚 Sky";
 await page.reload();
 await fin(page, "theme");
 check(
   "2. A picked emoji and colour show on the Theme tab (📚 Blue), save to the draft, and come back after a refresh at Finalize",
   picked &&
     (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true" &&
-    (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true" &&
+    (await page.getByRole("button", { name: "Theme colour Sky" }).getAttribute("aria-pressed")) === "true" &&
     sql(`select step from public.drafts where id = '${id}'`) === "review",
 );
 
@@ -294,7 +297,7 @@ check(
   `${pageBg} · ${wall} · ${pill8} · ${right8} · ${meta8}`,
 );
 
-// 9. Untouched choices: the suggested theme is what's published; a Stack that isn't about a place keeps no city.
+// 9. Untouched choices: the default theme (🎨 Sunflower) is what's published; a Stack that isn't about a place keeps no city.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill("Books I loved");
 await openPick(page);
@@ -309,8 +312,8 @@ await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const r9 = stackRow(id9);
 check(
-  "9. The suggested theme (📚) is published, and a Stack with no city keeps none (Dec 10: Location's own checks move to Finalize with ED-F)",
-  noAtFirst && r9?.theme_emoji === "📚" && ["#f6c45d", "#ffb199", "#a9c7ff", "#8fe0b8", "#ff9ecb", "#dde07c"].includes(r9.theme_color) && r9.is_place === false && r9.location === "" && r9.categories.join() === "Food & Drink",
+  "9. The default theme (🎨 Sunflower) is published, not one guessed from the title or category, and a Stack with no city keeps none",
+  noAtFirst && r9?.theme_emoji === "🎨" && r9.theme_color === "#f6c45d" && r9.is_place === false && r9.location === "" && r9.categories.join() === "Food & Drink",
   JSON.stringify({ ...r9, sections: undefined }),
 );
 await page.goto(APP + `/s/${id9}`);
@@ -377,7 +380,7 @@ await fin(page, "theme");
 await shot(page, "edit-finalize");
 const themeFrom =
   (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true";
+  (await page.getByRole("button", { name: "Theme colour Sky" }).getAttribute("aria-pressed")) === "true";
 await fin(page, "category");
 const startsFrom =
   themeFrom &&
@@ -461,7 +464,7 @@ const chip12 = /Oaxaca/.test(await page.locator("[data-fz-tab=location]").innerT
 await fin(page, "theme");
 const theme12 =
   (await page.getByRole("button", { name: "Theme emoji 🍜" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true";
+  (await page.getByRole("button", { name: "Theme colour Sky" }).getAttribute("aria-pressed")) === "true";
 await fin(page, "category");
 const inherited = theme12 && chip12 && (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true";
 // Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
