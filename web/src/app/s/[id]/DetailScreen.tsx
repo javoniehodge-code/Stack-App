@@ -363,7 +363,7 @@ export default function DetailScreen({
         footer={footer}
         atBottom
         marked={bk.marked}
-        select={bk.selecting ? { selected: bk.selected, toggle: bk.toggle } : undefined}
+        select={bk.selecting ? { selected: bk.selected, saved: bk.savedShown, toggle: bk.toggle } : undefined}
         bookmarkColor={bk.bookmarkColor}
         // Add to calendar (10g): the pick's event as an .ics, with the Stack's own address in it.
         calendar={(ln) => ln.when && downloadEvent({ title: ln.head, note: ln.note, when: ln.when, url: `${window.location.origin}${stackPath(stack)}`, uid: `${ln.id ?? ln.num}.${stack.id}@stack` })}

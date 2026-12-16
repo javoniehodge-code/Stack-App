@@ -75,7 +75,8 @@ export function ThemedStack({
   marked?: (ln: ViewLine) => boolean;
   /** Select mode (stack-page pack § 2): every pick gets a round check on the right, a tap anywhere on the row ticks
    *  it (pink tint), links don't open, and the head shrinks to the category line and title. */
-  select?: { selected: Set<string>; toggle: (id: string) => void };
+  /** Select mode: the picks selected, and the saved ones showing a filled check without being selected. */
+  select?: { selected: Set<string>; saved?: Set<string>; toggle: (id: string) => void };
   /** One of several Stacks on the page (Task 9b): the reader sets the page's colour, the wallpaper stays inside this
    * Stack, and the bar's "top" is this Stack's own top. */
   reader?: boolean;
@@ -254,8 +255,14 @@ export function ThemedStack({
                             )}
                           </div>
                           {select && ln.id ? (
-                            <button type="button" role="checkbox" aria-checked={select.selected.has(ln.id)} aria-label={ln.head} className={t.pmCheck}>
-                              {select.selected.has(ln.id) && (
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={select.selected.has(ln.id) || !!select.saved?.has(ln.id)}
+                              aria-label={select.saved?.has(ln.id) ? `${ln.head}: saved` : ln.head}
+                              className={t.pmCheck}
+                            >
+                              {(select.selected.has(ln.id) || select.saved?.has(ln.id)) && (
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                                 </svg>

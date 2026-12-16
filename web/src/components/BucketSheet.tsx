@@ -21,7 +21,7 @@ export function bucketCounts(b: { left: number; done: number }) {
  * Save to a bucket (pack 24–28, plan PR 18c), in both looks: your buckets, last used first, each with a round check;
  * ＋ New bucket at the bottom (a name, then Enter, makes a bucket and taps it). What a tap does is the caller's
  * (`onTap`): the first save of a pick adds it and closes; a saved pick's sheet adds it to or takes it out of the bucket
- * tapped (a pick can be in several) and stays open with Done; "Save all N picks" adds them all and closes; an open
+ * tapped (one bucket per pick: adding moves it there) and stays open with Done; "Save all N picks" adds them all and closes; an open
  * bucket's Move moves the item. The switch (first save only) keeps the bucket tapped as this Stack's save target.
  */
 export default function BucketSheet({
@@ -55,8 +55,9 @@ export default function BucketSheet({
   /** Bucket ids, most recently used first (the Stack page, stack-page pack § 3); the rest follow as given. No "Last
    *  used" label then. */
   order?: string[];
-  /** Tick several, then save (stack-page pack § 3, 03): a tap ticks or unticks, ＋ New bucket ticks the new one, and
-   *  the button ("Save to N buckets") is off until one is ticked. Returns an error message, or null. */
+  /** Tick one, then save (stack-page pack § 3, 03; one bucket per pick, Javonie Dec 16): a tap ticks that bucket (or
+   *  unticks it), ＋ New bucket ticks the new one, and the button is off until one is ticked. Returns an error message,
+   *  or null. */
   save?: { label: (n: number) => string; onSave: (ids: string[]) => Promise<string | null> };
 }) {
   const [keep, setKeep] = useState(false);
@@ -85,7 +86,7 @@ export default function BucketSheet({
   async function tap(bk: SheetBucket) {
     if (busy) return;
     if (save) {
-      setTicked((xs) => (xs.includes(bk.id) ? xs.filter((x) => x !== bk.id) : [...xs, bk.id]));
+      setTicked((xs) => (xs.includes(bk.id) ? [] : [bk.id]));
       return;
     }
     if (!onTap) return;
@@ -109,7 +110,7 @@ export default function BucketSheet({
     setBusy(null);
     if (!made) return setError("Couldn't create the bucket. Try again.");
     setNaming(null);
-    if (save) setTicked((xs) => (xs.includes(made.id) ? xs : [...xs, made.id]));
+    if (save) setTicked([made.id]);
     else await tap(made);
   }
 

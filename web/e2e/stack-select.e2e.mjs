@@ -184,10 +184,10 @@ try {
   await rows.nth(0).click();
   await rows.nth(1).click();
 
-  // § 3: the bucket sheet, two buckets.
+  // § 3: the bucket sheet, one bucket (one bucket per pick, Javonie Dec 16).
   await saveN.click();
   const sheet = p.getByRole("dialog");
-  check("SP-4 sheet: Save 2 picks / Pick one or more buckets", (await sheet.getByRole("heading", { name: "Save 2 picks" }).isVisible()) && (await sheet.getByText("Pick one or more buckets").isVisible()));
+  check("SP-4 sheet: Save 2 picks / Pick a bucket", (await sheet.getByRole("heading", { name: "Save 2 picks" }).isVisible()) && (await sheet.getByText("Pick a bucket").isVisible()));
   const names = await sheet.locator("[role=checkbox]").allInnerTexts();
   check("SP-4 every bucket listed, with New bucket", names.length === 4 && (await sheet.getByRole("button", { name: /New bucket/ }).isVisible()), names.join(" | "));
   const go2 = sheet.getByRole("button", { name: /^Save to/ });
@@ -195,15 +195,16 @@ try {
   await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
   check("SP-4 one ticked: Save to bucket", (await go2.innerText()) === "Save to bucket" && !(await go2.isDisabled()));
   await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
-  check("SP-4 two ticked: Save to 2 buckets", (await go2.innerText()) === "Save to 2 buckets");
+  check("SP-4 one bucket at a time: Hotels replaces Italy", (await sheet.getByRole("checkbox", { checked: true }).count()) === 1 && (await go2.innerText()) === "Save to bucket");
+  await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
   check("SP-4 nothing saved before Save", inBucket(ITALY) === "" && inBucket(HOTELS) === "");
   await shot(p, "03-bucket-sheet");
   await go2.click();
 
   // § 4: saved.
-  await p.getByText(/^Saved 2 to Italy summer \+ 1 more$/).waitFor({ timeout: 5000 });
+  await p.getByText(/^Saved 2 to Italy summer$/).waitFor({ timeout: 5000 });
   const two = sorted([PICKS[0].id, PICKS[1].id]);
-  check("SP-5 both picks in both buckets", inBucket(ITALY) === two && inBucket(HOTELS) === two, `${inBucket(ITALY)} / ${inBucket(HOTELS)}`);
+  check("SP-5 both picks in Italy summer only", inBucket(ITALY) === two && inBucket(HOTELS) === "", `${inBucket(ITALY)} / ${inBucket(HOTELS)}`);
   check("SP-5 select mode closes", (await bar.getByRole("button", { name: "Select" }).isVisible()) && (await p.getByRole("button", { name: "Cancel" }).count()) === 0);
   await bookmarks.nth(1).waitFor();
   check("SP-5 the two picks show a bookmark", (await bookmarks.count()) === 2);
@@ -222,11 +223,13 @@ try {
   await go(p, PAGE);
   check("SP-7 a pick saved earlier shows its bookmark on load", (await bookmarks.count()) === 1);
   await bar.getByRole("button", { name: "Select" }).click();
-  // Select opens with the picks you've already saved ticked (Javonie, Dec 16); they can be unticked.
-  check("SP-7 Select starts with the saved pick ticked", (await p.getByText("1 selected").isVisible()) && (await rows.nth(2).getByRole("checkbox").getAttribute("aria-checked")) === "true");
+  // Select shows saved picks with a filled check, not selected (Javonie, Dec 16): a tap clears it, a second selects it.
+  const check2 = rows.nth(2).getByRole("checkbox");
+  check("SP-7 a saved pick shows a filled check, not selected", (await p.getByText("0 selected").isVisible()) && (await check2.getAttribute("aria-checked")) === "true" && !(await rows.nth(2).getAttribute("data-selected")));
   await rows.nth(2).click();
-  check("SP-7 a saved pick can be unticked", await p.getByText("0 selected").isVisible());
+  check("SP-7 one tap clears its check", (await p.getByText("0 selected").isVisible()) && (await check2.getAttribute("aria-checked")) === "false");
   await rows.nth(2).click();
+  check("SP-7 a second tap selects it", (await p.getByText("1 selected").isVisible()) && (await rows.nth(2).getAttribute("data-selected")) === "true");
   await rows.nth(3).click();
   await saveN.click();
   await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
@@ -240,12 +243,13 @@ try {
   check("SP-8 the pick's sheet: titled with its name", await sheet.getByRole("heading", { name: PICKS[2].text }).isVisible());
   check("SP-8 its bucket ticked", (await sheet.getByRole("checkbox", { name: /Italy summer/ }).getAttribute("aria-checked")) === "true");
   check("SP-8 the button reads Done", await sheet.getByRole("button", { name: "Done" }).isVisible());
+  const copy2 = sql(`select id from public.bucket_items where pick_id = '${PICKS[2].id}'`);
   await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
   await p.waitForTimeout(500);
-  check("SP-8 ticking adds", inBucket(HOTELS).includes(PICKS[2].id));
+  check("SP-8 another bucket moves it there (one bucket per pick)", inBucket(HOTELS).includes(PICKS[2].id) && !inBucket(ITALY).includes(PICKS[2].id), `${inBucket(ITALY)} / ${inBucket(HOTELS)}`);
+  check("SP-8 the same copy moved", sql(`select string_agg(id::text, ',') from public.bucket_items where pick_id = '${PICKS[2].id}'`) === copy2);
+  check("SP-8 one bucket ticked", (await sheet.getByRole("checkbox", { checked: true }).count()) === 1);
   await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
-  await p.waitForTimeout(400);
-  await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
   await p.waitForTimeout(500);
   check("SP-8 unticking removes", !inBucket(HOTELS).includes(PICKS[2].id) && !inBucket(ITALY).includes(PICKS[2].id));
   await sheet.getByRole("button", { name: "Done" }).click();
@@ -268,16 +272,20 @@ try {
   asMe(`select public.add_bucket_picks('${HOTELS}', ${q(JSON.stringify([{ stack: STACK, pick: PICKS[4].id }]))})`);
   const elsewhere = sql(`select id from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`);
   asMe(`select public.set_bucket_item_done('${elsewhere}', true)`);
+  const moved = sql(`select id from public.bucket_items where bucket_id = '${ITALY}' and pick_id = '${PICKS[3].id}'`);
+  asMe(`select public.set_bucket_item_done('${moved}', true)`);
   await bar.getByRole("button", { name: "Select" }).click();
+  await rows.nth(3).click();
+  await rows.nth(3).click();
   await rows.nth(4).click();
-  check("SP-13 Select: the pick saved before the page loaded is ticked, plus the one just tapped", await p.getByText("2 selected").isVisible());
+  check("SP-13 the saved pick (cleared, then selected) and the one saved elsewhere are selected", await p.getByText("2 selected").isVisible());
   await saveN.click();
   await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
   await sheet.getByRole("button", { name: "Save to bucket" }).click();
   await p.getByRole("button", { name: "Undo" }).click();
   await p.waitForTimeout(800);
   check("SP-13 Undo keeps the copy saved elsewhere, done and all", sql(`select id || ':' || (done_at is not null) from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`) === `${elsewhere}:true`);
-  check("SP-13 Undo removes the copy this save made", !inBucket(HOTELS).includes(PICKS[3].id), inBucket(HOTELS));
+  check("SP-13 Undo puts the moved pick back in Italy summer, still done", !inBucket(HOTELS).includes(PICKS[3].id) && sql(`select bucket_id || ':' || (done_at is not null) from public.bucket_items where id = '${moved}'`) === `${ITALY}:true`, inBucket(HOTELS));
 
   // The bar's bookmark saves the Stack straight away (Save all's sheet is gone).
   const saveBar = bar.getByRole("button", { name: "Save", exact: true });
