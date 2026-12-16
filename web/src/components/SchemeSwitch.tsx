@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LOOK_EVENT, currentLook, setLook, type Scheme } from "@/lib/look";
+import { LOOK_EVENT, currentLook, setScheme as saveScheme, type Scheme } from "@/lib/look";
 import s from "./SchemeSwitch.module.css";
 
 /**
  * The plain look's light/dark switch (Javonie, Dec 15: in place of pack 01's "14" ring, "an icon that shows sun to
  * moon", the bridge between the white and black palettes). A sun in white; tapping it pulls in the moon's shadow and
- * tucks the rays away as the page turns black, and back again. Kept in this browser like ?scheme=.
+ * tucks the rays away as the page turns black, and back again. Kept in this browser, like Settings → Appearance.
  */
 export default function SchemeSwitch() {
   const [scheme, setScheme] = useState<Scheme>("light");
@@ -24,7 +24,7 @@ export default function SchemeSwitch() {
       className={s.switch}
       data-dark={dark || undefined}
       aria-label={dark ? "Switch to light" : "Switch to dark"}
-      onClick={() => setLook("plain", dark ? "light" : "dark")}
+      onClick={() => saveScheme(dark ? "light" : "dark")}
     >
       <svg className={s.icon} width="22" height="22" viewBox="0 0 24 24" aria-hidden>
         <mask id="scheme-moon">

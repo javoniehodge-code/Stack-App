@@ -26,8 +26,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Party's cream; the look script in <head> changes it for the plain look before the first paint.
-  themeColor: THEME_COLORS.party,
+  // White; the look script in <head> changes it for black (or ?look=party) before the first paint.
+  themeColor: THEME_COLORS.plain,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   }
   return (
     // data-look and data-scheme are set by the script before the first paint (lib/look.ts), so React keeps them.
-    <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`} data-look="party" data-scheme="light" suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`} data-look="plain" data-scheme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
       </head>

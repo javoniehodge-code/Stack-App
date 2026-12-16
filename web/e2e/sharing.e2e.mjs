@@ -129,7 +129,7 @@ const context = async (uid) => {
   return p;
 };
 const go = (p, path) => p.goto(look(path), { waitUntil: "networkidle" });
-const tag = `${LOOK || "party"}${SCHEME === "dark" ? "-dark" : ""}`;
+const tag = `${LOOK || "plain"}${SCHEME === "dark" ? "-dark" : ""}`;
 
 try {
   // § 4: the profile link page, signed out.
@@ -154,6 +154,15 @@ try {
   check("signed out profile: counts shown once the owner shows them", (await out.getByText(/Followers?$/).filter({ visible: true }).count()) > 0);
   write(`update public.profiles set show_follow_counts = false where id = '${ren}'`);
 
+  // A Stack's link page follows the profile's (Javonie, Dec 16): logo and Sign in, the Join free bar, no "Save these
+  // picks" and no Back.
+  await go(out, `/${renHandle}/${sql(`select slug from public.stacks where id = '${BARS}'`)}`);
+  check("signed out Stack: Sign in and the Join free bar like the profile", (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("Make your own Stacks"));
+  check("signed out Stack: no Save these picks, no Back", (await out.getByText(/Save these picks/).count()) === 0 && (await out.getByRole("button", { name: "Back" }).count()) === 0);
+  await out.screenshot({ path: `${SHOTS}/stack-link-${tag}.png` });
+  const joinBg = async () => out.locator("[data-join-bar] button").evaluate((el) => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor);
+  const stackJoin = await joinBg();
+
   // § 5: the bucket link page, signed out.
   await go(out, BUCKET);
   check("signed out bucket: Sign in and Join free", (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("bucket list"));
@@ -167,6 +176,7 @@ try {
   const bucketOg = await out.locator('meta[property="og:title"]').getAttribute("content");
   check("bucket Open Graph title", bucketOg === "Mexico City trip · Renata Díaz's bucket list", bucketOg);
   await out.screenshot({ path: `${SHOTS}/08-bucket-link-${tag}.png` });
+  check("the Join free button looks the same on Stack and bucket link pages", (await joinBg()) === stackJoin, stackJoin);
   await out.screenshot({ path: `${SHOTS}/08-bucket-link-${tag}-full.png`, fullPage: true });
   await out.locator("[data-bucket-item]").first().click();
   check("signed out bucket: an item opens its sheet with the From card", await out.locator("[data-bucket-item-sheet]").getByText("From").first().isVisible().catch(() => false));
@@ -204,6 +214,37 @@ try {
   check("signed-in visitor bucket: done items not struck through", vStruck === 0, vStruck);
   check("signed-in visitor bucket: done dates", /Done Dec 3/.test(await v.locator("main").innerText()));
   await v.context().close();
+
+  // Step 20: plain for everyone with no address flags, following the phone until Settings → Appearance picks.
+  if (!LOOK) {
+    for (const cs of ["light", "dark"]) {
+      const c = await browser.newContext({ ...phone, colorScheme: cs });
+      await c.addInitScript(() => {
+        try {
+          if (!sessionStorage.getItem("seeded")) localStorage.setItem("stack-look", "party"), sessionStorage.setItem("seeded", "1");
+        } catch {}
+      });
+      const p = await c.newPage();
+      await p.goto(APP + PROFILE, { waitUntil: "networkidle" });
+      const d = await p.evaluate(() => ({ look: document.documentElement.dataset.look, scheme: document.documentElement.dataset.scheme }));
+      check(`no flags, phone ${cs}, old party choice stored: plain ${cs}`, d.look === "plain" && d.scheme === cs, JSON.stringify(d));
+      await c.close();
+    }
+    const c = await browser.newContext({ ...phone, colorScheme: "light" });
+    await c.addCookies([sessionCookie(vis)]);
+    const p = await c.newPage();
+    await p.goto(APP + "/settings", { waitUntil: "networkidle" });
+    const sys = p.getByRole("radio", { name: "System" });
+    check("Settings → Appearance: System picked by default", (await sys.getAttribute("aria-checked")) === "true");
+    await p.getByRole("radio", { name: "Dark" }).click();
+    await p.reload({ waitUntil: "networkidle" });
+    const after = await p.evaluate(() => document.documentElement.dataset.scheme);
+    check("Settings → Appearance: Dark sticks after a reload", after === "dark" && (await p.getByRole("radio", { name: "Dark" }).getAttribute("aria-checked")) === "true", after);
+    await p.screenshot({ path: `${SHOTS}/settings-appearance-dark.png` });
+    await p.getByRole("radio", { name: "System" }).click();
+    check("Settings → Appearance: System goes back to the phone's light", (await p.evaluate(() => document.documentElement.dataset.scheme)) === "light");
+    await c.close();
+  }
 } catch (e) {
   problems.push(`stopped: ${String(e.message).split("\n")[0]}`);
   console.error(e);

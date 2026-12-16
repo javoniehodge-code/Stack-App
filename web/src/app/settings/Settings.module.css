@@ -82,6 +82,11 @@
   color: var(--p-text-2-43_4-006-80);
 }
 
+.check {
+  flex: none;
+  color: var(--c-link);
+}
+
 .logOut {
   width: 100%;
   height: 50px;

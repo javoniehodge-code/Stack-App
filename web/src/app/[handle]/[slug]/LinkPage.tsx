@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useAuth, useBack } from "@/components/AppProviders";
+import { useAuth } from "@/components/AppProviders";
+import { JoinBar, LinkTop } from "@/components/LinkChrome";
+import lc from "@/components/LinkChrome.module.css";
 import { CardIntro, CardPicks } from "@/components/ShareCard";
 import { CardBand } from "@/components/StackCards";
 import { BarIcon } from "@/components/BarIcons";
@@ -19,14 +20,13 @@ import s from "./LinkPage.module.css";
  * The Stack fully expanded on its theme: one card with the header band, the author, every pick with its tags and link
  * chips, and at its end the activity row (💬 ♡ 🔖 ↻ with their counts). Signed out, nothing more is shown (owner, Dec 8):
  * no comments, and tapping the row asks to sign in or create an account, then shows the Stack page (with its comments,
- * from 💬). Under it, "Save these picks to your bucket list" asks the
- * visitor to sign in, then opens the Stack choosing picks (owner, Dec 6); then "made with stack.". Signed in, the same
+ * from 💬). Like every link page (Javonie, Dec 16), the logo and Sign in on top and the floating "Make your own Stacks
+ * on Stack · Join free" bar (it replaced "Save these picks to your bucket list" and Back). Signed in, the same
  * link shows the normal Stack page. `preview`: the share sheet's Link tab (?preview=link), where the button does nothing.
  */
 export default function LinkPage({ stack, preview = false }: { stack: Stack; preview?: boolean }) {
   const router = useRouter();
   const { requireAuth } = useAuth();
-  const back = useBack();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const wall = Array(200).fill(theme.emoji).join("");
@@ -53,26 +53,16 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
     !preview && requireAuth(() => router.replace(`${stackPath(stack)}?comment=1`), "Sign in or create a free account to see the comments.", `comment:${stack.id}`);
   const engage = () => !preview && requireAuth(() => router.refresh(), "Sign in or create a free account to like, save and repost Stacks.");
 
-  // In the share sheet's preview (?preview=link) the button is shown but does nothing.
-  const saveToBucket = () =>
-    !preview &&
-    requireAuth(() => router.replace(`${stackPath(stack)}?choose=picks`), "Sign in or create a free account to save these picks to your bucket list.", `bucketchoose:${stack.id}`);
 
   return (
-    <main className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
+    <main data-link-page={preview ? "preview" : "out"} className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
       <span className={s.wall} aria-hidden>
         {wall}
       </span>
-      {/* Back (owner, Dec 10): to the screen they came from, or the feed when they opened the link from elsewhere; not in
-          the share sheet's preview. */}
-      {!preview && (
-        <button type="button" className={s.back} onClick={() => back()}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M14.5 5.5L8 12l6.5 6.5" />
-          </svg>
-          Back
-        </button>
-      )}
+      {/* The top bar of every link page (Javonie, Dec 16: all link pages follow the profile's): logo and Sign in. */}
+      <div className={s.topBar}>
+        <LinkTop preview={preview} />
+      </div>
       <article className={s.card} data-link-card>
         {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count. */}
         <CardBand
@@ -107,19 +97,9 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           </button>
         </div>
       </article>
-      <button type="button" className={s.cta} onClick={saveToBucket} aria-disabled={preview || undefined} tabIndex={preview ? -1 : undefined}>
-        <span className={s.ctaTitle}>🪣 Save these picks to your bucket list</span>
-        <span className={s.ctaSub}>Free on stack · check them off as you go</span>
-      </button>
-      {preview ? (
-        <div className={s.madeWith}>
-          made with stack<span className={s.dot}>.</span>
-        </div>
-      ) : (
-        <Link href="/" className={s.madeWith}>
-          made with stack<span className={s.dot}>.</span>
-        </Link>
-      )}
+      {/* The profile page's floating bar (Javonie, Dec 16), in place of "Save these picks to your bucket list". */}
+      <div className={lc.room} />
+      <JoinBar what="Stacks" preview={preview} />
     </main>
   );
 }
