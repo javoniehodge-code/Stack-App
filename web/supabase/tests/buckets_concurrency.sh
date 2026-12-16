@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BD-10 races for 20261213000000_buckets.sql, with two database sessions at once, as the signed-in owner:
-#   1. The same pick added to two buckets at once (the first held for a second): both succeed, and the pick is in both
-#      (a copy each; 20261223000000_bucket_tools.sql). 1b: the same pick added to one bucket twice at once: one copy.
+#   1. The same pick added to two buckets at once (the first held for a second): both succeed, and the pick ends in
+#      the second only (one bucket per pick, 20261226000000: the second waits, then moves the copy). 1b: the same pick added to one bucket twice at once: one copy.
 #   2. Two different picks added to one bucket at once: both succeed, with different places (1 and 2).
 #   3. A bucket deleted (held) while a pick is added to it: both settle with no error left behind except the add's
 #      "no such bucket", and the deleted bucket's items are in Unsorted with different places.
@@ -34,7 +34,7 @@ as_owner() {
   "${P[@]}" -c "begin; set local \"request.jwt.claims\" = '{\"sub\":\"$uid\",\"role\":\"authenticated\"}'; set local role authenticated; $1; select pg_sleep(${2:-0}); commit;"
 }
 bucket() { as_owner "select id from public.create_bucket('$1', '⭐', 'oklch(86% 0.13 85)')" | head -1; }
-add() { echo "select public.add_bucket_picks('$1', '[{\"stack\":\"$sid\",\"pick\":\"$(pk "$2")\"}]')"; }
+add() { echo "select public.add_bucket_picks('$1', '[{\"stack\":\"$sid\",\"pick\":\"$(pk "$2")\"}]') - 'ids' - 'back'"; }
 fail=0
 
 X=$(bucket "Race X"); Y=$(bucket "Race Y"); Z=$(bucket "Race Z")
@@ -46,7 +46,7 @@ b=$(as_owner "$(add "$Y" 1)" 2>&1 | head -1 || true)
 wait
 got=$("${P[@]}" -c "select count(*) || ' in ' || string_agg(b.name, ',' order by b.name) from public.bucket_items i join public.buckets b on b.id = i.bucket_id where i.owner_id = '$uid' and i.pick_id = '$(pk 1)'")
 echo "1. X: $(cat "$tmp/a"); Y: $b; pick 1: $got"
-[[ "$(cat "$tmp/a")" == ok && "$b" == '{"kept": 0, "added": 1, "moved": 0}' && "$got" == "2 in Race X,Race Y" ]] || { echo "FAIL 1"; fail=1; }
+[[ "$(cat "$tmp/a")" == ok && "$b" == '{"kept": 0, "added": 0, "moved": 1}' && "$got" == "1 in Race Y" ]] || { echo "FAIL 1"; fail=1; }
 
 # 1b. Pick 4 into X twice at once.
 ( as_owner "$(add "$X" 4)" 1 >/dev/null 2>"$tmp/a.err" && echo ok || echo "failed: $(cat "$tmp/a.err")" ) > "$tmp/a" &

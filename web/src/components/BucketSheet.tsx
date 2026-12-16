@@ -21,7 +21,7 @@ export function bucketCounts(b: { left: number; done: number }) {
  * Save to a bucket (pack 24–28, plan PR 18c), in both looks: your buckets, last used first, each with a round check;
  * ＋ New bucket at the bottom (a name, then Enter, makes a bucket and taps it). What a tap does is the caller's
  * (`onTap`): the first save of a pick adds it and closes; a saved pick's sheet adds it to or takes it out of the bucket
- * tapped (a pick can be in several) and stays open with Done; "Save all N picks" adds them all and closes; an open
+ * tapped (one bucket per pick: adding moves it there) and stays open with Done; "Save all N picks" adds them all and closes; an open
  * bucket's Move moves the item. The switch (first save only) keeps the bucket tapped as this Stack's save target.
  */
 export default function BucketSheet({
@@ -35,6 +35,8 @@ export default function BucketSheet({
   close,
   onCreated,
   onTap,
+  order,
+  save,
 }: {
   title: string;
   subtitle: string;
@@ -48,8 +50,15 @@ export default function BucketSheet({
   keepSwitch: boolean;
   close: (then?: () => void) => void;
   onCreated: (bk: SheetBucket) => void;
-  /** Returns an error message to show, or null. */
-  onTap: (bk: SheetBucket, keep: boolean) => Promise<string | null>;
+  /** Returns an error message to show, or null. Not used with `save` (ticks are kept in the sheet until Save). */
+  onTap?: (bk: SheetBucket, keep: boolean) => Promise<string | null>;
+  /** Bucket ids, most recently used first (the Stack page, stack-page pack § 3); the rest follow as given. No "Last
+   *  used" label then. */
+  order?: string[];
+  /** Tick one, then save (stack-page pack § 3, 03; one bucket per pick, Javonie Dec 16): a tap ticks that bucket (or
+   *  unticks it), ＋ New bucket ticks the new one, and the button is off until one is ticked. Returns an error message,
+   *  or null. */
+  save?: { label: (n: number) => string; onSave: (ids: string[]) => Promise<string | null> };
 }) {
   const [keep, setKeep] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
@@ -62,10 +71,25 @@ export default function BucketSheet({
       open.current = false;
     };
   }, []);
-  const ordered = lastId && buckets.some((b) => b.id === lastId) ? [buckets.find((b) => b.id === lastId)!, ...buckets.filter((b) => b.id !== lastId)] : buckets;
+  const [ticked, setTicked] = useState<string[]>(() => (save ? checked : []));
+  const rank = (id: string) => {
+    const i = order?.indexOf(id) ?? -1;
+    return i < 0 ? Infinity : i;
+  };
+  const ordered = order
+    ? buckets.map((b, i) => ({ b, i })).sort((x, y) => rank(x.b.id) - rank(y.b.id) || x.i - y.i).map((x) => x.b)
+    : lastId && buckets.some((b) => b.id === lastId)
+      ? [buckets.find((b) => b.id === lastId)!, ...buckets.filter((b) => b.id !== lastId)]
+      : buckets;
+  const showLast = !order;
 
   async function tap(bk: SheetBucket) {
     if (busy) return;
+    if (save) {
+      setTicked((xs) => (xs.includes(bk.id) ? [] : [bk.id]));
+      return;
+    }
+    if (!onTap) return;
     setBusy(bk.id);
     setError(null);
     const err = await onTap(bk, keep);
@@ -86,7 +110,18 @@ export default function BucketSheet({
     setBusy(null);
     if (!made) return setError("Couldn't create the bucket. Try again.");
     setNaming(null);
-    await tap(made);
+    if (save) setTicked([made.id]);
+    else await tap(made);
+  }
+
+  async function saveTicked() {
+    if (!save || busy || !ticked.length) return;
+    setBusy("save");
+    setError(null);
+    const err = await save.onSave(ordered.filter((b) => ticked.includes(b.id)).map((b) => b.id));
+    if (!open.current) return;
+    setBusy(null);
+    if (err) setError(err);
   }
 
   return (
@@ -99,7 +134,7 @@ export default function BucketSheet({
         <div className={s.subtitle}>{subtitle}</div>
         <ul className={s.list}>
           {ordered.map((bk) => {
-            const on = checked.includes(bk.id);
+            const on = (save ? ticked : checked).includes(bk.id);
             return (
               <li key={bk.id}>
                 <button
@@ -117,7 +152,7 @@ export default function BucketSheet({
                   <span className={s.text}>
                     <span className={s.name}>
                       {bk.name}
-                      {bk.id === lastId && <span className={s.last}>Last used</span>}
+                      {showLast && bk.id === lastId && <span className={s.last}>Last used</span>}
                     </span>
                     <span className={s.counts}>{bucketCounts(bk)}</span>
                   </span>
@@ -191,10 +226,16 @@ export default function BucketSheet({
             </button>
           </label>
         )}
-        {done && (
-          <button type="button" className={s.done} onClick={() => close()}>
-            Done
+        {save ? (
+          <button type="button" className={s.done} disabled={!ticked.length || !!busy} onClick={() => void saveTicked()}>
+            {save.label(ticked.length)}
           </button>
+        ) : (
+          done && (
+            <button type="button" className={s.done} onClick={() => close()}>
+              Done
+            </button>
+          )
         )}
       </div>
     </div>

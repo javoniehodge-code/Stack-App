@@ -56,7 +56,7 @@ export default function DetailScreen({
   const a = useStackActions();
   const isFollowing = useIsFollowing(stack.author.id, following);
   const lines = flatten(stack);
-  // Adding picks to your bucket list (Phase 4, PR 3): Save asks first, holding a pick opens its menu, select mode.
+  // Saving picks to your buckets (stack-page pack): Select in the bar, select mode, the bucket sheet, saved bookmarks.
   const bk = useStackBuckets(stack, lines, openChoose);
   // The comments: with the Stack (its own page), or read when the sheet first opens (a next Stack in the reader comes
   // with only their count).
@@ -234,11 +234,14 @@ export default function DetailScreen({
   // row under it, in place of the band.
   const city = stack.is_place ? (stack.location ?? "").trim() : "";
   const kicker = [(stack.categories ?? [])[0], `${lines.length} ${lines.length === 1 ? "pick" : "picks"}`, city && `📍 ${city}`].filter(Boolean).join(" · ");
+  // In select mode (stack-page pack 02) only the category line stays above the title.
   const head = (
     <>
-      <span className={t.plTile} style={{ background: color }} aria-hidden>
-        {emoji}
-      </span>
+      {!bk.selecting && (
+        <span className={t.plTile} style={{ background: color }} aria-hidden>
+          {emoji}
+        </span>
+      )}
       <div className={t.plKicker}>{kicker}</div>
     </>
   );
@@ -282,19 +285,37 @@ export default function DetailScreen({
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
   // on your own Stack's ⋯). 💬 opens the comments sheet.
   // The cards' smaller row (Dec 12): grouped on the left, no number at 0, nothing on the right.
-  const footer = (
+  // Select mode (stack-page pack 02): the bar is one button, "Save N to bucket…", off at 0.
+  const nSel = bk.selected.size;
+  const footer = bk.selecting ? (
+    <div className={`${cards.barCompact} ${cards.barGroup}`}>
+      {!nSel && bk.removing ? (
+        // Saved picks with their check cleared and nothing selected: take them out of their buckets (with Undo).
+        <button type="button" className={t.plSaveMany} onClick={bk.removeCleared}>
+          Remove {bk.removing} from bucket{bk.removing === 1 ? "" : "s"}
+        </button>
+      ) : (
+        <button type="button" className={t.plSaveMany} disabled={!nSel} onClick={bk.saveSelected}>
+          Save {nSel} to bucket…
+        </button>
+      )}
+    </div>
+  ) : (
     <div className={`${cards.barCompact} ${cards.barGroup}`}>
       <StackBarButtons
         compact
         stack={stack}
         comments={{ count: read ? read.length : (stack.comment_count ?? 0), onOpen: () => (sheetOpen ? setSheetOpen(false) : openSheet()), open: sheetOpen }}
-        onSave={bk.openSave}
         // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
         onPrivateShare={onPrivateShare}
       />
-      {/* Plain look only (pack 04, plan PR 18c): Save all on the right of the bar, "Save all N picks" to a bucket. */}
-      <button type="button" className={t.plSaveAll} onClick={bk.openAll}>
-        Save all
+      {/* Select (stack-page pack 01) where Save all was: select picks, then save them to one or more buckets. */}
+      <button type="button" className={t.plSaveAll} onClick={bk.startSelect}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8.2 12.3l2.6 2.6 5-5.2" />
+        </svg>
+        Select
       </button>
     </div>
   );
@@ -305,6 +326,9 @@ export default function DetailScreen({
         emoji={emoji}
         color={color}
         top={
+          bk.selecting ? (
+            <SelectTop n={nSel} all={bk.allSelected} onCancel={bk.endSelect} onAll={bk.selectAll} />
+          ) : (
           <>
             {fromCreate ? (
               <button onClick={() => router.replace("/profile")} className={t.pmEdit}>
@@ -335,6 +359,7 @@ export default function DetailScreen({
               </svg>
             </button>
           </>
+          )
         }
         band={band}
         title={stack.title}
@@ -344,8 +369,8 @@ export default function DetailScreen({
         meta={metaLabel(stack.is_place ? (stack.location ?? "").trim() : "", dateLabel(stack.published_at, stack.updated_at), stack.categories ?? [])}
         footer={footer}
         atBottom
-        pickProps={bk.pickProps}
         marked={bk.marked}
+        select={bk.selecting ? { selected: bk.selected, saved: bk.savedShown, toggle: bk.toggle } : undefined}
         bookmarkColor={bk.bookmarkColor}
         // Add to calendar (10g): the pick's event as an .ics, with the Stack's own address in it.
         calendar={(ln) => ln.when && downloadEvent({ title: ln.head, note: ln.note, when: ln.when, url: `${window.location.origin}${stackPath(stack)}`, uid: `${ln.id ?? ln.num}.${stack.id}@stack` })}
@@ -486,9 +511,26 @@ export default function DetailScreen({
         </div>
       )}
       {vis.sheet}
-      {bk.savingPill}
       {bk.sheets}
     </main>
+  );
+}
+
+/** Select mode's top (stack-page pack 02): Cancel · N selected · Select all (Select none once all are). Back
+ *  (browser or phone) leaves select mode too (useStackBuckets). */
+function SelectTop({ n, all, onCancel, onAll }: { n: number; all: boolean; onCancel: () => void; onAll: () => void }) {
+  return (
+    <div className={t.plSelectTop}>
+      <button type="button" className={t.plSelectCancel} onClick={onCancel}>
+        Cancel
+      </button>
+      <span className={t.plSelectCount} role="status">
+        {n} selected
+      </span>
+      <button type="button" className={t.plSelectAll} onClick={onAll}>
+        {all ? "Select none" : "Select all"}
+      </button>
+    </div>
   );
 }
 

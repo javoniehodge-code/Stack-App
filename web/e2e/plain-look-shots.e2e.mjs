@@ -422,9 +422,14 @@ await capture(page, "stack-own-more-sheet", async () => {
   await tap(page, "button", "Edit, visibility and delete");
   await page.getByRole("dialog").or(page.getByRole("menu")).first().waitFor();
 });
+// The bucket sheet for selected picks (stack-page pack 03): Select, tick the first pick, Save 1 to bucket….
 await capture(page, "bucket-choose-sheet", async () => {
   await go(page, BARS_URL);
-  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  // A saved pick shows a filled check: the first tap clears it, the next selects it.
+  await page.locator("main article [data-pick]").first().click();
+  if (await page.getByText("0 selected").isVisible()) await page.locator("main article [data-pick]").first().click();
+  await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
   await page.getByRole("dialog").waitFor();
 });
 await capture(page, "21-remixed-stack", () => go(page, `/${meHandle}/${slug(REMIX)}`));
@@ -1288,21 +1293,23 @@ if (process.env.LOOK === "plain") {
     await page.keyboard.press("Escape");
   });
   await step("toast", async () => {
+    // The toast after saving picks with Select (stack-page pack 04); Undo puts the buckets back as they were.
     await go(page, BARS_URL);
-    const save = page.getByRole("button", { name: /^Save/ }).filter({ visible: true }).first();
-    await save.click();
-    await page.getByRole("dialog").first().waitFor();
-    await shot(page, "save-sheet");
-    await page.getByRole("dialog").getByRole("button", { name: /Save Stack|Unsave Stack/ }).click();
-    const toastEl = page.getByRole("status").filter({ hasText: /Saved|Removed/ }).first();
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    // A saved pick shows a filled check: the first tap clears it, the next selects it.
+    await page.locator("main article [data-pick]").first().click();
+    if (await page.getByText("0 selected").isVisible()) await page.locator("main article [data-pick]").first().click();
+    await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
+    const sheet = page.getByRole("dialog").first();
+    await sheet.getByRole("checkbox", { name: /Tokyo eats/ }).click();
+    await sheet.getByRole("button", { name: "Save to bucket" }).click();
+    const toastEl = page.getByRole("status").filter({ hasText: /Saved/ }).first();
     await toastEl.waitFor();
     const tr = await toastEl.evaluate((el) => ({ r: parseFloat(getComputedStyle(el).borderTopLeftRadius), h: el.getBoundingClientRect().height }));
     if (tr.r < 20 || tr.h < 44) barProblems.push(`sweep toast: not a round pill 44+ tall ${JSON.stringify(tr)}`);
     await shot(page, "toast");
     // Back as it was.
-    await page.waitForTimeout(2200);
-    await save.click();
-    await page.getByRole("dialog").getByRole("button", { name: /Save Stack|Unsave Stack/ }).click();
+    await toastEl.getByRole("button", { name: "Undo" }).click();
     await page.waitForTimeout(600);
   });
   // Links are blue in the plain look (Javonie, Dec 15: pink clashed with the dates), not the pink.
@@ -1451,25 +1458,26 @@ if (process.env.LOOK === "plain") {
     if (await rowOf(h3).count()) fail("the moved item still shows");
     if (sql(`select bucket_id from public.bucket_items where id = '${third}'`) !== TK) fail("Move did not put it in Tokyo eats");
     at = "A saved pick";
-    // A saved pick into a second bucket (plain: the pick's bookmark).
+    // A saved pick into another bucket moves it there (one bucket per pick, Javonie Dec 16).
     if (process.env.LOOK === "plain") {
       await go(page, BARS_URL);
       const saved = page.getByRole("button", { name: /: in your bucket list$/ }).filter({ visible: true }).first();
       await saved.click();
-      const save = page.getByRole("dialog", { name: "Save to a bucket" });
+      // The pick's sheet is titled with its name (stack-page pack § 5).
+      const save = page.getByRole("dialog").filter({ hasText: "Pick a bucket" });
       await save.waitFor();
       await save.getByRole("checkbox", { name: /Tokyo eats/ }).click();
       await save.getByRole("checkbox", { name: /Tokyo eats/, checked: true }).waitFor();
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${SHOTS}/extras/bucket-save-multi.png` });
       const n = await save.getByRole("checkbox", { checked: true }).count();
-      if (n < 2) fail(`the save sheet ticks ${n} bucket(s), not 2`);
+      if (n !== 1) fail(`the save sheet ticks ${n} bucket(s), not 1`);
       await save.getByRole("button", { name: "Done" }).click();
-      // Tokyo eats now holds two picks from Mexico City Bars: the one moved above and the one saved here.
+      // Tokyo eats now holds two picks from Mexico City Bars: the one moved above and the one moved here.
       const inTokyo = sql(`select count(*) from public.bucket_items where bucket_id = '${TK}' and stack_id = '${BARS}'`);
       if (inTokyo !== "2") fail(`Tokyo eats has ${inTokyo} pick(s) from Mexico City Bars, not 2`);
       const multi = sql(`select count(*) from (select pick_id from public.bucket_items where owner_id = '${me}' and pick_id is not null group by pick_id having count(*) > 1) x`);
-      if (multi !== "1") fail(`${multi} pick(s) are in two buckets, not 1`);
+      if (multi !== "0") fail(`${multi} pick(s) are in two buckets, not 0`);
     }
   } catch (e) {
     fail(`${at}: ${e.message.split("\n")[0]}`);
@@ -1763,8 +1771,8 @@ if (process.env.LOOK === "plain") {
   }
 }
 // Bucket tools full set (spec "Tests"), in every look, after PR A–C's checks: a delete still waiting on Undo is removed
-// when you leave the screen (Back, or a full page load); one pick in two buckets shows in both, its bookmark is filled,
-// done in one leaves the other, and removing it from one leaves the other; a visitor with the link sees no bar, no ⋯,
+// when you leave the screen (Back, or a full page load); saving a pick into another bucket moves it (done kept), its
+// bookmark is filled, and removing it removes it; a visitor with the link sees no bar, no ⋯,
 // no swipe, and the item sheet with no actions. Picture: extras/bucket-visitor.png.
 {
   let at = "start";
@@ -1823,30 +1831,32 @@ if (process.env.LOOK === "plain") {
     } finally {
       await lc.close();
     }
-    at = "one pick in two buckets";
+    at = "one bucket per pick";
+    // Saving a pick into another bucket moves that copy there, done state and all (Javonie, Dec 16).
     const both = spare[2];
-    add(TK, BARS, [both]);
-    const inMx = idOf(MX, both), inTk = idOf(TK, both);
+    const inMx = idOf(MX, both);
     const h = headOf(inMx);
-    if (!inMx || !inTk) throw new Error("the pick isn't in both buckets");
-    await go(page, tkUrl);
-    if (!(await rowId(inTk).count())) fail("the pick doesn't show in Tokyo eats");
+    if (!inMx) throw new Error("the pick isn't in Mexico City trip");
     await go(page, mxUrl);
-    if (!(await rowId(inMx).count())) fail("the pick doesn't show in Mexico City trip");
     await rowId(inMx).getByRole("button", { name: `Done: ${h}` }).click();
     await page.waitForTimeout(600);
     if (sql(`select done_at is not null from public.bucket_items where id = '${inMx}'`) !== "t") fail("done didn't save");
-    if (sql(`select done_at is null from public.bucket_items where id = '${inTk}'`) !== "t") fail("done in one bucket marked the other copy done");
+    add(TK, BARS, [both]);
+    if (idOf(MX, both) || idOf(TK, both) !== inMx) fail("saving into Tokyo eats didn't move the same copy there");
+    if (sql(`select done_at is not null from public.bucket_items where id = '${inMx}'`) !== "t") fail("the move lost the done state");
+    await go(page, tkUrl);
+    if (!(await rowId(inMx).count())) fail("the pick doesn't show in Tokyo eats");
+    await go(page, mxUrl);
+    if (await rowId(inMx).count()) fail("the pick still shows in Mexico City trip");
     if (process.env.LOOK === "plain") {
       await go(page, BARS_URL);
       const mark = page.getByRole("button", { name: new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: in your bucket list$`) }).filter({ visible: true });
       if (!(await mark.count())) fail("the pick's bookmark isn't filled");
-      await go(page, mxUrl);
     }
+    await go(page, tkUrl);
     await deleteFromSheet(inMx);
     await page.waitForTimeout(5600);
-    if (sql(`select count(*) from public.bucket_items where id = '${inMx}'`) !== "0") fail("removing from one bucket didn't remove it there");
-    if (sql(`select count(*) from public.bucket_items where id = '${inTk}'`) !== "1") fail("removing from one bucket removed the other copy");
+    if (sql(`select count(*) from public.bucket_items where id = '${inMx}'`) !== "0") fail("removing it didn't remove it");
     at = "visitor";
     const vc = await browser.newContext(phone);
     await vc.addCookies([sessionCookie(renata)]);

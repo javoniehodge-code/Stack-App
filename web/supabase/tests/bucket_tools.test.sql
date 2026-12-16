@@ -71,16 +71,53 @@ begin
   food := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Food', '🍜', yellow));
   bs := pg_temp.val(b, format('select id from public.create_bucket(%L, %L, %L)', 'B''s', '⭐', yellow));
 
-  -- 1. A pick in two buckets: a copy each, own done state; the same bucket again is kept.
-  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1), jsonb_build_object('stack', s, 'pick', p2)))) = '{"kept": 0, "added": 2, "moved": 0}', 'T1 trip';
-  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1)))) = '{"kept": 0, "added": 1, "moved": 0}', 'T1 food';
-  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1)))) = '{"kept": 1, "added": 0, "moved": 0}', 'T1 kept';
+  -- 1. One bucket per pick (20261226000000): saving a pick that's in another bucket moves that copy (same id, done
+  -- state kept) and says where it was ("back"); the same bucket again is kept.
+  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids'' - ''back''', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1), jsonb_build_object('stack', s, 'pick', p2)))) = '{"kept": 0, "added": 2, "moved": 0}', 'T1 trip';
   i1 := (select id from public.bucket_items where owner_id = a and bucket_id = trip and pick_id = p1::uuid);
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))))::jsonb;
+  assert j - 'back' = jsonb_build_object('ids', '[]'::jsonb, 'kept', 0, 'added', 0, 'moved', 1), 'T1 moved: ' || j;
+  assert (j->'back'->0) - 'done_at' - 'position' = jsonb_build_object('id', i1, 'from', trip, 'done', false) and jsonb_array_length(j->'back') = 1, 'T1 back: ' || j;
+  assert pg_temp.list(trip) = 'Two' and pg_temp.list(food) = 'One', 'T1 one bucket: ' || pg_temp.list(trip) || ' / ' || pg_temp.list(food);
+  assert (select id from public.bucket_items where owner_id = a and pick_id = p1::uuid) = i1, 'T1 the same copy moved';
+  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids'' - ''back''', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1)))) = '{"kept": 1, "added": 0, "moved": 0}', 'T1 kept';
   perform pg_temp.val(a, format('select public.set_bucket_item_done(%L, true)', i1));
-  assert pg_temp.list(trip) = 'Two One✓' and pg_temp.list(food) = 'One', 'T1 own done: ' || pg_temp.list(trip) || ' / ' || pg_temp.list(food);
-  perform pg_temp.val(a, format('select public.remove_bucket_items(array[%L]::uuid[])', i1));
-  assert pg_temp.list(trip) = 'Two' and pg_temp.list(food) = 'One', 'T1 removed from one only';
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))))::jsonb;
+  assert (j->'back'->0) - 'done_at' - 'position' = jsonb_build_object('id', i1, 'from', food, 'done', true) and pg_temp.list(trip) = 'Two One✓' and pg_temp.list(food) = '',
+    'T1 moved back, still done: ' || j || ' ' || pg_temp.list(trip);
+  -- 1b. ids are only the copies this call made (20261225000000): p1 moves, p2 (taken out first) is new.
+  perform pg_temp.val(a, format('select public.remove_bucket_items(array[(select id from public.bucket_items where pick_id = %L)]::uuid[])', p2));
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1), jsonb_build_object('stack', s, 'pick', p2))))::jsonb;
+  assert j->'ids' = jsonb_build_array((select id from public.bucket_items where owner_id = a and pick_id = p2::uuid)), 'T1b ids: the new copy only: ' || j;
+  assert jsonb_array_length(j->'back') = 1 and (j->'back'->0->>'id')::uuid = i1, 'T1b back: the moved one: ' || j;
+  -- 1c. undo_bucket_save (20261227000000): the new copy goes; the moved one goes back to its bucket and place with
+  -- its done time exactly as it was (done on Dec 3 stays Dec 3); someone else can't undo A's save.
+  update public.bucket_items set done_at = '2026-12-03 15:00+00' where id = i1;
   perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))));
+  -- (a place other than the end, so putting it back at the end wouldn't pass)
+  update public.bucket_items set position = 0 where id = i1;
+  r := (select position::text from public.bucket_items where id = i1);
+  perform pg_temp.val(a, format('select public.remove_bucket_items(array[(select id from public.bucket_items where pick_id = %L)]::uuid[])', p2));
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1), jsonb_build_object('stack', s, 'pick', p2))))::jsonb;
+  assert (j->'back'->0->>'done_at')::timestamptz = '2026-12-03 15:00+00', 'T1c back carries done_at: ' || j;
+  assert pg_temp.val(b, format('select public.undo_bucket_save(%L, %L)', (select array_agg(x::uuid) from jsonb_array_elements_text(j->'ids') x), j->'back')) = '0', 'T1c B undoes nothing';
+  assert pg_temp.val(a, format('select public.undo_bucket_save(%L, %L)', (select array_agg(x::uuid) from jsonb_array_elements_text(j->'ids') x), j->'back')) = '2', 'T1c A undoes both';
+  assert (select bucket_id = trip and done_at = '2026-12-03 15:00+00' and position::text = r from public.bucket_items where id = i1), 'T1c moved back with its done date and place: '
+    || (select bucket_id || ' ' || done_at from public.bucket_items where id = i1);
+  assert (select count(*) from public.bucket_items where owner_id = a and pick_id = p2::uuid) = 0, 'T1c new copy removed';
+  -- 1d. An unfinished item moved and undone stays unfinished (20261228000000: least() turned null into now()).
+  update public.bucket_items set done_at = null where id = i1;
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))))::jsonb;
+  assert jsonb_array_length(j->'back') = 1 and j->'back'->0->'done_at' = 'null'::jsonb, 'T1d back: not done: ' || j;
+  perform pg_temp.val(a, format('select public.undo_bucket_save(%L, %L)', '{}', j->'back'));
+  assert (select bucket_id = trip and done_at is null from public.bucket_items where id = i1), 'T1d undo keeps it unfinished: '
+    || (select bucket_id || ' ' || coalesce(done_at::text, 'null') from public.bucket_items where id = i1);
+  -- Back to the set-up the rest needs: Two, One in Trip (neither done) and, as an older save could leave it, One in
+  -- Food too.
+  delete from public.bucket_items where owner_id = a;
+  perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p2), jsonb_build_object('stack', s, 'pick', p1))));
+  insert into public.bucket_items (owner_id, bucket_id, stack_id, pick_id, kind, copy, position)
+    select owner_id, food, stack_id, pick_id, kind, copy, 1 from public.bucket_items where owner_id = a and pick_id = p1::uuid;
 
   -- 2. Typed items: top of To do; after a given item; heading 1–200; kind note, state ok, no Stack.
   n1 := pg_temp.val(a, format('select public.add_bucket_note(%L, %L)', trip, '  Book the hotel  '));
@@ -121,7 +158,9 @@ begin
   -- A done item lands in the target's To do; a pick the target already has keeps the target's own done state.
   perform pg_temp.val(a, format('select public.set_bucket_item_done((select id from public.bucket_items where bucket_id = %L and copy->>''heading'' = ''Two''), true)', trip));
   perform pg_temp.val(a, format('select public.set_bucket_item_done((select id from public.bucket_items where bucket_id = %L and copy->>''heading'' = ''Uno''), true)', food));
-  perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))));
+  -- (p1 in Trip as well, as an older save could leave it.)
+  insert into public.bucket_items (owner_id, bucket_id, stack_id, pick_id, kind, copy, position)
+    values (a, trip, s::uuid, p1::uuid, 'pick', '{"heading": "One"}', (select max(position) + 1 from public.bucket_items where bucket_id = trip));
   assert pg_temp.list(trip) = 'Book the hotel One Two✓', 'T4b set up: ' || pg_temp.list(trip);
   j := (select jsonb_agg(id order by position) from public.bucket_items where bucket_id = trip and copy->>'heading' in ('Two', 'One'));
   assert pg_temp.val(a, format('select public.move_bucket_items(%L, %L)', (select array_agg(x::uuid) from jsonb_array_elements_text(j) x), food)) = '2', 'T4b moved';
@@ -146,8 +185,10 @@ begin
   assert pg_temp.val(b, format('select count(*) from public.bucket_tiles(%L)', a)) = '0', 'T6 not listed';
   assert (select visibility from public.buckets where id = trip) = 'private', 'T6 private';
 
-  -- 7. Deleting a bucket removes its items; Unsorted and other buckets keep their own copies.
-  perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))));
+  -- 7. Deleting a bucket removes its items; Unsorted and other buckets keep their own copies (p1 in Trip as well, as
+  -- an older save could leave it).
+  insert into public.bucket_items (owner_id, bucket_id, stack_id, pick_id, kind, copy, position)
+    values (a, trip, s::uuid, p1::uuid, 'pick', '{"heading": "One"}', (select coalesce(max(position), 0) + 1 from public.bucket_items where bucket_id = trip));
   perform pg_temp.val(a, format('select public.move_bucket_items(array[(select id from public.bucket_items where bucket_id = %L and pick_id = %L)]::uuid[], null)', food, p1));
   assert (select count(*) from public.bucket_items where owner_id = a and bucket_id is null and pick_id = p1::uuid) = 1, 'T7 one in Unsorted';
   assert pg_temp.val(a, format('select public.delete_bucket(%L)', trip))
