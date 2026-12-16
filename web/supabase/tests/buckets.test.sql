@@ -148,32 +148,32 @@ begin
   end loop;
 
   -- BD-4: adding picks: the copy is taken on the server; places in order; open Stacks and existing picks only.
-  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks(s1 || ':p1', s1 || ':p2', su || ':u1')));
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, pg_temp.picks(s1 || ':p1', s1 || ':p2', su || ':u1')));
   assert j = '{"kept": 0, "added": 3, "moved": 0}', 'BD-4 added: ' || j;
   assert pg_temp.items() = 'p1@mexico-city-trip#1 p2@mexico-city-trip#2 u1@mexico-city-trip#3', 'BD-4 places: ' || pg_temp.items();
   j := (select copy from public.bucket_items where owner_id = a and pick_id = pg_temp.pid('p1'));
   assert j = '{"link": "https://limantour.tech", "note": "No menu", "tags": ["Must-do", "$$"], "author": "Renata", "heading": "Licoreria Limantour", "stack_title": "Bucket test 5b1"}'::jsonb, 'BD-4 copy p1: ' || j;
   assert (select copy->>'link' from public.bucket_items where owner_id = a and pick_id = pg_temp.pid('p2')) = 'https://depa.mx', 'BD-4 copy p2 link';
   foreach r in array array[
-      format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks(sp || ':q1')),
-      format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks(sd || ':d1')),
-      format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks(s1 || ':zz')),
-      format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks(sc || ':c1')),
-      format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks('b0c0e700-0000-4000-8000-0000000009f9:00p1'))] loop
+      format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, pg_temp.picks(sp || ':q1')),
+      format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, pg_temp.picks(sd || ':d1')),
+      format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, pg_temp.picks(s1 || ':zz')),
+      format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, pg_temp.picks(sc || ':c1')),
+      format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, pg_temp.picks('b0c0e700-0000-4000-8000-0000000009f9:00p1'))] loop
     assert pg_temp.try(a, r) = 'P0002', 'BD-4 refused: ' || r;
   end loop;
-  assert pg_temp.try(a, format('select public.add_bucket_picks(%L, %L)', trip, '[]')) = '22023', 'BD-4 none';
-  assert pg_temp.try(a, format('select public.add_bucket_picks(%L, %L)', trip,
+  assert pg_temp.try(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, '[]')) = '22023', 'BD-4 none';
+  assert pg_temp.try(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', trip,
            (select jsonb_agg(jsonb_build_object('stack', s1, 'pick', gen_random_uuid())) from generate_series(1, 101)))) = '22023', 'BD-4 too many';
-  assert pg_temp.try(b, format('select public.add_bucket_picks(%L, %L)', trip, pg_temp.picks(s1 || ':p3'))) = 'P0002', 'BD-4 into A''s bucket';
+  assert pg_temp.try(b, format('select public.add_bucket_picks(%L, %L) - ''ids''', trip, pg_temp.picks(s1 || ':p3'))) = 'P0002', 'BD-4 into A''s bucket';
   -- A's own Private Stack's pick is fine for A.
-  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', open_, pg_temp.picks(sa || ':a1'))) = '{"kept": 0, "added": 1, "moved": 0}', 'BD-4 own private';
+  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', open_, pg_temp.picks(sa || ':a1'))) = '{"kept": 0, "added": 1, "moved": 0}', 'BD-4 own private';
   -- A pick in a second bucket is a second copy (bucket tools, Dec 15), with its own done state; nothing moves. Again
   -- in the same bucket is kept.
   assert pg_temp.try(a, format('select public.set_bucket_item_done((select id from public.bucket_items where pick_id = %L), true)', pg_temp.pid('p1'))) is null;
-  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', gigs, pg_temp.picks(s1 || ':p1', s1 || ':p3')));
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', gigs, pg_temp.picks(s1 || ':p1', s1 || ':p3')));
   assert j = '{"kept": 0, "added": 2, "moved": 0}', 'BD-4 second bucket: ' || j;
-  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', gigs, pg_temp.picks(s1 || ':p1'))) = '{"kept": 1, "added": 0, "moved": 0}', 'BD-4 kept';
+  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', gigs, pg_temp.picks(s1 || ':p1'))) = '{"kept": 1, "added": 0, "moved": 0}', 'BD-4 kept';
   assert pg_temp.items() = 'p1@mexico-city-trip#1✓ p2@mexico-city-trip#2 u1@mexico-city-trip#3 p1@mexico-city-trip-2#1 p3@mexico-city-trip-2#2 a1@open-one#1', 'BD-4 after: ' || pg_temp.items();
   assert (select count(*) from public.bucket_items where owner_id = a and pick_id = pg_temp.pid('p1')) = 2, 'BD-4 two copies';
 
@@ -221,8 +221,8 @@ begin
     page jsonb;
     slug text;
   begin
-    perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', pub, pg_temp.picks('b0c0e700-0000-4000-8000-0000000005a2:a2', 'b0c0e700-0000-4000-8000-0000000005b6:y1')));
-    perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', inv, pg_temp.picks('b0c0e700-0000-4000-8000-0000000005a2:a3', 'b0c0e700-0000-4000-8000-0000000005b6:y2')));
+    perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', pub, pg_temp.picks('b0c0e700-0000-4000-8000-0000000005a2:a2', 'b0c0e700-0000-4000-8000-0000000005b6:y1')));
+    perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', inv, pg_temp.picks('b0c0e700-0000-4000-8000-0000000005a2:a3', 'b0c0e700-0000-4000-8000-0000000005b6:y2')));
     update public.stacks set visibility = 'private' where id = 'b0c0e700-0000-4000-8000-0000000005b6';
     foreach slug in array array['anon-public', 'anon-invite'] loop
       page := pg_temp.val(null, format('select public.bucket_page(%L, %L)', 'bka', slug));
@@ -247,7 +247,7 @@ begin
   end;
 
   -- BD-7: a pick removed from its Stack; the Stack made Private; the Stack deleted.
-  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', open_, pg_temp.picks(s2 || ':x1', s2 || ':x2'))) = '{"kept": 0, "added": 2, "moved": 0}';
+  assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids''', open_, pg_temp.picks(s2 || ':x1', s2 || ':x2'))) = '{"kept": 0, "added": 2, "moved": 0}';
   update public.stacks set sections = jsonb_build_array(jsonb_build_object('label', null, 'lines', jsonb_build_array(pg_temp.pick('x1', 'Stays')))) where id = s2::uuid;
   j := pg_temp.val(a, 'select public.bucket_page(''bka'', ''open-one'')');
   assert (select string_agg(x->>'heading' || ':' || (x->>'state'), ' ' order by (x->>'position')::int) from jsonb_array_elements(j->'items') x) = 'My own secret:ok Stays:ok Goes:removed', 'BD-7 removed: ' || (j->'items')::text;

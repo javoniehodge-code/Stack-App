@@ -426,6 +426,9 @@ await capture(page, "stack-own-more-sheet", async () => {
 await capture(page, "bucket-choose-sheet", async () => {
   await go(page, BARS_URL);
   await page.getByRole("button", { name: "Select", exact: true }).click();
+  // Select starts with the saved picks ticked: clear them, then tick the first pick.
+  await page.getByRole("button", { name: "Select all" }).click();
+  await page.getByRole("button", { name: "Select none" }).click();
   await page.locator("main article [data-pick]").first().click();
   await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
   await page.getByRole("dialog").waitFor();
@@ -1294,6 +1297,9 @@ if (process.env.LOOK === "plain") {
     // The toast after saving picks with Select (stack-page pack 04); Undo puts the buckets back as they were.
     await go(page, BARS_URL);
     await page.getByRole("button", { name: "Select", exact: true }).click();
+    // Select starts with the saved picks ticked: clear them, then tick the first pick.
+    await page.getByRole("button", { name: "Select all" }).click();
+    await page.getByRole("button", { name: "Select none" }).click();
     await page.locator("main article [data-pick]").first().click();
     await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
     const sheet = page.getByRole("dialog").first();

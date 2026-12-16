@@ -222,6 +222,10 @@ try {
   await go(p, PAGE);
   check("SP-7 a pick saved earlier shows its bookmark on load", (await bookmarks.count()) === 1);
   await bar.getByRole("button", { name: "Select" }).click();
+  // Select opens with the picks you've already saved ticked (Javonie, Dec 16); they can be unticked.
+  check("SP-7 Select starts with the saved pick ticked", (await p.getByText("1 selected").isVisible()) && (await rows.nth(2).getByRole("checkbox").getAttribute("aria-checked")) === "true");
+  await rows.nth(2).click();
+  check("SP-7 a saved pick can be unticked", await p.getByText("0 selected").isVisible());
   await rows.nth(2).click();
   await rows.nth(3).click();
   await saveN.click();
@@ -257,6 +261,23 @@ try {
   await p.goBack();
   await p.waitForTimeout(300);
   check("SP-9 Back leaves select mode, stays on the page", (await bar.getByRole("button", { name: "Select" }).isVisible()) && new URL(p.url()).pathname === PAGE);
+
+  // Undo removes only the copies this save made: a copy saved from another tab or device after this page loaded
+  // (with its own done state) stays (Javonie, Dec 16; add_bucket_picks answers with the ids it made).
+  await go(p, PAGE);
+  asMe(`select public.add_bucket_picks('${HOTELS}', ${q(JSON.stringify([{ stack: STACK, pick: PICKS[4].id }]))})`);
+  const elsewhere = sql(`select id from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`);
+  asMe(`select public.set_bucket_item_done('${elsewhere}', true)`);
+  await bar.getByRole("button", { name: "Select" }).click();
+  await rows.nth(4).click();
+  check("SP-13 Select: the pick saved before the page loaded is ticked, plus the one just tapped", await p.getByText("2 selected").isVisible());
+  await saveN.click();
+  await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
+  await sheet.getByRole("button", { name: "Save to bucket" }).click();
+  await p.getByRole("button", { name: "Undo" }).click();
+  await p.waitForTimeout(800);
+  check("SP-13 Undo keeps the copy saved elsewhere, done and all", sql(`select id || ':' || (done_at is not null) from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`) === `${elsewhere}:true`);
+  check("SP-13 Undo removes the copy this save made", !inBucket(HOTELS).includes(PICKS[3].id), inBucket(HOTELS));
 
   // The bar's bookmark saves the Stack straight away (Save all's sheet is gone).
   const saveBar = bar.getByRole("button", { name: "Save", exact: true });
