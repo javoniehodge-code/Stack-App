@@ -995,3 +995,56 @@
   border-bottom-color: transparent;
   background: color-mix(in srgb, var(--c-pink) 9%, var(--c-page));
 }
+
+/* Swipe on a pick (stack-page pack § 6, 05, 06): the row slides over its action, which runs to the screen's edge. */
+.plRow {
+  position: relative;
+}
+.pmLine {
+  transition: transform 0.18s ease;
+}
+.pmLine[data-swiped] {
+  position: relative;
+  z-index: 1;
+  background: var(--c-page);
+  touch-action: pan-y;
+}
+.plSwipeBack {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.plSwipeBack[data-side="left"] {
+  right: calc(-1 * var(--pl-side, 20px));
+  background: var(--c-pink-fill);
+  color: #fff;
+  cursor: pointer;
+}
+.plSwipeBack[data-side="right"] {
+  left: calc(-1 * var(--pl-side, 20px));
+  background: var(--bk, var(--c-pink-fill));
+  color: #17131f;
+}
+.plTipDock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(96px + var(--safe-bottom, 0px));
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}

@@ -30,13 +30,17 @@ import { drawBucketImages, readFonts, readPalette } from "@/components/LinkShare
  * one tap further (Open); the owner ticks items, and edits, moves and deletes them (with Undo) from the sheet. Anyone
  * else only reads. `page` null: not there, or not theirs to see.
  */
-export default function BucketScreen({ page }: { page: BucketPage | null }) {
+// Items removed in this visit to the app: a page from the router's cache (Back) can still list them until it's read
+// again, so they stay hidden.
+const removedHere = new Set<string>();
+
+export default function BucketScreen({ page, readAt }: { page: BucketPage | null; readAt?: number }) {
   if (!page) return <NotAvailable />;
   // Keyed by the bucket only: a refresh brings new data into the same screen (an open Edit sheet stays open).
-  return <Bucket key={`${page.owner.id}:${page.bucket.id ?? "unsorted"}`} page={page} />;
+  return <Bucket key={`${page.owner.id}:${page.bucket.id ?? "unsorted"}`} page={page} readAt={readAt} />;
 }
 
-function Bucket({ page }: { page: BucketPage }) {
+function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   const back = useBack();
   const toast = useToast();
   const { bucket, owner, mine } = page;
@@ -52,6 +56,12 @@ function Bucket({ page }: { page: BucketPage }) {
   // Set once Edit has saved anything; the page is read again when the sheet closes, however it closes.
   const edited = useRef(false);
   const router = useRouter();
+  // Back to this screen (from a Stack, say) shows the router's kept copy, read before anything changed since: read it
+  // again once here. A page read just now (a fresh visit) isn't.
+  useEffect(() => {
+    if (readAt && Date.now() - readAt > 2000) router.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
   // The address with the site's own host, once in the browser.
   const host = useSyncExternalStore(
     noop,
@@ -66,7 +76,7 @@ function Bucket({ page }: { page: BucketPage }) {
   const emoji = bucket.unsorted ? UNSORTED_EMOJI : bucket.emoji;
   // Deleted items wait out their Undo hidden here, and are removed for good once it ends (bucket tools § 9).
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
-  const shown = items.filter((i) => !hidden.has(i.id));
+  const shown = items.filter((i) => !hidden.has(i.id) && !removedHere.has(i.id));
   const todo = shown.filter((i) => !i.done_at);
   const done = shown.filter((i) => i.done_at);
   const total = shown.length;
@@ -181,6 +191,7 @@ function Bucket({ page }: { page: BucketPage }) {
       if (!p) return;
       pending.current = null;
       clearTimeout(p.timer);
+      for (const id of p.ids) removedHere.add(id);
       // Leaving the page (closed, reloaded, another site): a keepalive request goes out at once and outlives the page.
       if (leaving === true && token.current) {
         void fetch(`${SUPABASE_URL}/rest/v1/rpc/remove_bucket_items`, {
@@ -195,6 +206,7 @@ function Bucket({ page }: { page: BucketPage }) {
         .rpc("remove_bucket_items", { p_items: p.ids })
         .then(({ error }) => {
           if (error) {
+            for (const id of p.ids) removedHere.delete(id);
             setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id))));
             toast("Couldn't remove it. Try again.");
             return;

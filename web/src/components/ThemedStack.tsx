@@ -51,6 +51,8 @@ export function ThemedStack({
   byline,
   onBookmark,
   bookmarkColor,
+  swipe,
+  swipeBack,
 }: {
   emoji: string;
   color: string;
@@ -92,6 +94,9 @@ export function ThemedStack({
   onBookmark?: (ln: ViewLine) => void;
   /** The bucket colour a saved pick's bookmark fills with. */
   bookmarkColor?: (ln: ViewLine) => string | undefined;
+  /** The pick being swiped (stack-page pack § 6): it slides by `dx`, and `swipeBack` shows behind it. */
+  swipe?: { id: string; dx: number; dragging: boolean } | null;
+  swipeBack?: (ln: ViewLine, dx: number) => React.ReactNode;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   // Dates (10g): a Stack with none looks exactly as before.
@@ -197,7 +202,7 @@ export function ThemedStack({
                     const label = li === 0 ? sec.label : null;
                     const last = i === all.length - 1 || li === sec.lines.length - 1;
                     return (
-                      <div key={i}>
+                      <div key={i} className={t.plRow}>
                         {label && (
                           <div className={t.pmSecHead} data-first={i === 0 || undefined}>
                             <span className={t.pmSecBar} />
@@ -207,6 +212,12 @@ export function ThemedStack({
                         <div
                           className={t.pmLine}
                           data-pick={ln.id}
+                          data-swiped={(swipe && swipe.id === ln.id) || undefined}
+                          style={
+                            swipe && swipe.id === ln.id
+                              ? { transform: `translateX(${swipe.dx}px)`, transition: swipe.dragging ? "none" : undefined }
+                              : undefined
+                          }
                           data-last={last || undefined}
                           data-selected={(select && ln.id && select.selected.has(ln.id)) || undefined}
                           data-selecting={(select && ln.id) || undefined}
@@ -285,6 +296,7 @@ export function ThemedStack({
                             </button>
                           ) : null}
                         </div>
+                        {swipe && swipe.id === ln.id && swipe.dx !== 0 && swipeBack?.(ln, swipe.dx)}
                       </div>
                     );
                   })}

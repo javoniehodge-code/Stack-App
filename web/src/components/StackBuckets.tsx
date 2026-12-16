@@ -392,6 +392,21 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     </>
   );
 
+  // Swipe (§ 6). Right: straight into the last bucket you saved to ("Saved to Italy summer · Change"); with none yet, the
+  // sheet. Left (a full swipe, or Save to… once open): the sheet for that pick.
+  const recent = viewerId ? readRecent(viewerId) : [];
+  const lastBucket = recent.map((id) => buckets.find((x) => x.id === id)).find((x) => !!x) ?? null;
+  const quickSave = (id: string) => {
+    if (!viewerId) return;
+    const b = lastBucket;
+    if (!b) return openPick(id);
+    void addTo(b.id, [id]).then((err) => {
+      void load();
+      if (err) return toast(err);
+      toast(`Saved to ${b.name}`, { label: "Change", run: () => openPick(id) }, { emoji: b.emoji, color: b.color }, 5000);
+    });
+  };
+
   /** The bucket a saved pick's bookmark shows: the one it was saved to most recently (§ 4). */
   const newestBucket = (ln: ViewLine) => {
     const list = ln.id ? (items.get(ln.id) ?? []) : [];
@@ -405,6 +420,9 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   return {
     sheets,
     openPick,
+    /** Swipe right (§ 6): the last bucket you saved to (null: none yet), and saving a pick there. */
+    lastBucket,
+    quickSave,
     /** Select mode (§ 2). */
     selecting,
     selected,

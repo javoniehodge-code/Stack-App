@@ -364,10 +364,10 @@ function CheckIcon() {
 }
 
 /** The one-time tip above the bar (§ 7, picture 06): "Swipe right to mark done · Got it". */
-export function SwipeTip({ onGotIt }: { onGotIt: () => void }) {
+export function SwipeTip({ onGotIt, text = "Swipe right to mark done" }: { onGotIt: () => void; text?: string }) {
   return (
     <div className={s.tip} role="status" data-swipe-tip="">
-      <span>Swipe right to mark done</span>
+      <span>{text}</span>
       <button type="button" className={s.tipBtn} onClick={onGotIt}>
         Got it
       </button>
@@ -385,12 +385,21 @@ export type Swipe = { id: string; dx: number; dragging: boolean };
  * marks done or not done. One row open at a time; a scroll or a tap anywhere else closes it. `root` holds the rows
  * (li[data-bucket-item]); the tap that ends a swipe doesn't open the row.
  */
-export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>, act: { done: (id: string) => void; remove: (id: string) => void }) {
+export function useSwipe(
+  on: boolean,
+  root: React.RefObject<HTMLElement | null>,
+  act: { done: (id: string) => void; remove: (id: string) => void },
+  /** The rows (and their ids), and how wide the left actions stay open: a bucket's items by default; the Stack page
+   *  passes its picks (stack-page pack § 6). */
+  rows: { selector: string; id: (el: HTMLElement) => string | undefined; open: number } = { selector: "li[data-bucket-item]", id: (el) => el.dataset.bucketItem, open: SWIPE_ACTIONS },
+) {
+  const rowsRef = useRef(rows);
   const [swipe, setSwipe] = useState<Swipe | null>(null);
   const cur = useRef<Swipe | null>(null);
   const actRef = useRef(act);
   useEffect(() => {
     actRef.current = act;
+    rowsRef.current = rows;
     cur.current = swipe;
   });
   const close = () => setSwipe(null);
@@ -407,7 +416,7 @@ export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>,
       const open = cur.current;
       // A tap on an open row's Move or Delete is theirs.
       if (open && target.closest("[data-swipe-actions]")) return;
-      const li = target.closest<HTMLElement>("li[data-bucket-item]");
+      const li = target.closest<HTMLElement>(rowsRef.current.selector);
       // Anywhere else closes the open row, and that tap does nothing more: not another row, the bar, the ⋯ menu or any
       // other control on the screen.
       if (open && !open.dragging) {
@@ -415,8 +424,9 @@ export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>,
         eatClick = true;
         return;
       }
-      if (!li || !el.contains(li)) return;
-      g = { id: li.dataset.bucketItem!, li, x: e.clientX, y: e.clientY, base: 0, width: li.getBoundingClientRect().width, started: false, pointer: e.pointerId };
+      const id = li && el.contains(li) ? rowsRef.current.id(li) : undefined;
+      if (!li || !id) return;
+      g = { id, li, x: e.clientX, y: e.clientY, base: 0, width: li.getBoundingClientRect().width, started: false, pointer: e.pointerId };
     };
     const move = (e: PointerEvent) => {
       if (!g || e.pointerId !== g.pointer) return;
@@ -448,7 +458,7 @@ export function useSwipe(on: boolean, root: React.RefObject<HTMLElement | null>,
       } else if (x < -st.width * 0.6) {
         setSwipe(null);
         actRef.current.remove(st.id);
-      } else if (x < -SWIPE_ACTIONS / 2) setSwipe({ id: st.id, dx: -SWIPE_ACTIONS, dragging: false });
+      } else if (x < -rowsRef.current.open / 2) setSwipe({ id: st.id, dx: -rowsRef.current.open, dragging: false });
       else setSwipe(null);
     };
     const cancel = () => {
