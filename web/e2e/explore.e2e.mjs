@@ -201,8 +201,8 @@ const search = async (q) => {
   await waitResults();
   return results();
 };
-const byCat = await search("outdoors");
-check("10. Searching \"outdoors\" finds a Stack by its category (Sports)", byCat.includes(hikes), byCat.join(", "));
+const byCat = await search("sports");
+check("10. Searching \"sports\" finds a Stack by its category (Sports)", byCat.includes(hikes), byCat.join(", "));
 const byTitle = await search(`Ramen ${RUN}`), byCity = await search(`Sapporo${RUN}`), byName = await search("Explore A"), byHandle = await search(`@${handleA}`);
 check(
   "11. Search still matches the title, city, name and @username",
@@ -311,10 +311,10 @@ await trend.waitFor({ timeout: 10000 });
   // Back as it was: its own counts and the one comment the next checks read.
   await withCounts(was[0], was[1], was[2], 1, "trending-back");
   check(
-    "TC-2. Its bottom row is the cards' smaller row on the left with Show all → (red arrow; no number on this narrow card, it's in the band) on the right, 52 px, with every button and Show all whole, inside the card, apart and at least 40 px tall, and each count inside its button: with every count at 0 (no numbers), with 1 comment, 1.2K likes and 96 saves, and with all four counts at 900K (counts under their icons)",
-    ok(zero) && zero.labels === "Add a comment|Like|Save|Repost|Share" && zero.texts === "💬|♡|🔖|↻|" && !zero.tight && /^Show all \d+ picks?$/.test(zero.showLabel) &&
-      ok(big) && big.texts === "💬1|♡1.2K|🔖96|↻|" && bigLabel === "Show all 1 picks" && !big.tight &&
-      ok(huge) && huge.texts === "💬900K|♡900K|🔖900K|↻900K|" && huge.labels.startsWith("900000 comments|") && huge.tight,
+    "TC-2. Its bottom row (Explore pack, Javonie Dec 16) has only 💬 and ♡, counts to the right of the icons, then Show all on the right; every button and Show all whole, inside the card and apart, each count inside its button: with every count at 0 (no numbers), with 1 comment and 1.2K likes, and with every count at 900K",
+    ok(zero) && zero.labels === "Add a comment|Like" && zero.texts === "💬|♡" && /^Show all \d+ picks?$/.test(zero.showLabel) &&
+      ok(big) && big.texts === "💬1|♡1.2K" && bigLabel === "Show all 1 picks" &&
+      ok(huge) && huge.texts === "💬900K|♡900K" && huge.labels.startsWith("900000 comments|"),
     JSON.stringify({ zero, big, huge }),
   );
   const before = page.url();

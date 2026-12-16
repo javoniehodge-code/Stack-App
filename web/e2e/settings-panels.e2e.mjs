@@ -139,8 +139,8 @@ await shot("v6-bar");
   const oldCards =
     (await page.getByText("Theme · emoji").count()) + (await page.getByText(/Optional\. Pick up to 2/).count()) + (await page.getByText("You picked this theme.").count()) + (await page.getByRole("button", { name: "Theme emoji 🍜" }).count());
   check(
-    "V6-1. Finalize has one settings bar: THEME 🍜 Gold, PRIVACY 🌐 Public, CATEGORY None, tabs at least 52px; the old theme, privacy and category cards are gone; under a short card the gap above the bar equals the gap below it",
-    values.join("|") === "🍜 Gold|🌐 Public|None" && heights.every((h) => h >= 52) && oldCards === 0 && Math.abs(above - below) <= 2 && above > 10,
+    "V6-1. Finalize has one settings bar: THEME 🍜 Sunflower, PRIVACY 🌐 Public, CATEGORY None, tabs at least 52px; the old theme, privacy and category cards are gone; under a short card the gap above the bar equals the gap below it",
+    values.join("|") === "🍜 Sunflower|🌐 Public|None" && heights.every((h) => h >= 52) && oldCards === 0 && Math.abs(above - below) <= 2 && above > 10,
     JSON.stringify({ values, heights, oldCards, above, below }),
   );
 }
@@ -160,9 +160,9 @@ await shot("v6-bar");
   const emoji = await panel().getByRole("button", { name: /^Theme emoji/ }).count();
   const scrim = await page.locator("[class*=fzScrim]").evaluate((el) => Number(getComputedStyle(el).opacity));
   check(
-    "V6-3. Tapping THEME turns the tab yellow (expanded) and opens the Theme panel (Done, 6 colours, 12 emoji) directly on the bar at its width, over a dimmed card, with the card's band still showing above it",
+    "V6-3. Tapping THEME turns the tab yellow (expanded) and opens the Theme panel (Done, 8 colours, 20 emoji) directly on the bar at its width, over a dimmed card, with the card's band still showing above it",
     (await tab("theme").getAttribute("aria-expanded")) === "true" && tabBg !== otherBg &&
-      title === "Theme" && (await panel().getByRole("button", { name: "Done" }).isVisible()) && colours === 6 && emoji === 12 &&
+      title === "Theme" && (await panel().getByRole("button", { name: "Done" }).isVisible()) && colours === 8 && emoji === 20 &&
       Math.abs(p.left - bar.left) <= 1 && Math.abs(p.right - bar.right) <= 1 && Math.abs(p.bottom - bar.top) <= 3 && scrim === 1 && band.bottom <= p.top && band.top >= 0,
     JSON.stringify({ tabBg, title, colours, emoji, p: [p.left, p.right, p.top, p.bottom], bar: [bar.left, bar.right, bar.top], band: [band.top, band.bottom], scrim }),
   );
@@ -228,8 +228,8 @@ await shot("v6-bar");
   await chip("Travel").click();
   await untilDraft(id, (c) => (c?.categories ?? []).length === 2);
   check(
-    "V6-6. CATEGORY says Optional · up to 2; Food & Drink and Travel fill with their Explore colours, the other 10 dim to 45%, a third toasts Pick up to 2 categories. Remove one first. and changes nothing; the tab reads Food +1; tapping a picked one removes it",
-    optional && /0\.84 0\.12 40|84% 0\.12 40/.test(fills[0]) && /0\.85 0\.1 160|85% 0\.1 160/.test(fills[1]) && dims.length === 10 && dims.every((o) => o === "0.45") &&
+    "V6-6. CATEGORY says Optional · up to 2; Food & Drink and Travel fill with their Explore colours, the other 18 dim to 45%, a third toasts Pick up to 2 categories. Remove one first. and changes nothing; the tab reads Food +1; tapping a picked one removes it",
+    optional && fills[0] === "rgb(246, 196, 93)" && fills[1] === "rgb(201, 184, 255)" && dims.length === 18 && dims.every((o) => o === "0.45") &&
       t.includes("Pick up to 2 categories. Remove one first.") && still === "Food & Drink,Travel" && tab2 === "Food +1" && tab1 === "Food",
     JSON.stringify({ optional, fills, dims: [...new Set(dims)], t, still, tab2, tab1 }),
   );
@@ -468,8 +468,8 @@ await shot("v6-bar");
   await shot("v6-narrow-theme");
   await page.setViewportSize({ width: 390, height: 844 });
   check(
-    "V6-14. At 320 wide the bar and its three tabs fit, Entertainment +1 and 🔗 Invite Only stay inside their tabs, and the Category and emoji rows scroll sideways",
-    fit.page && fit.bar && fit.tabs.every(Boolean) && value === "Entertainment +1" && privacy === "🔗 Invite Only" && rows && emojiRow,
+    "V6-14. At 320 wide the bar and its three tabs fit, Film, TV +1 and 🔗 Invite Only stay inside their tabs, and the Category and emoji rows scroll sideways",
+    fit.page && fit.bar && fit.tabs.every(Boolean) && value === "Film, TV +1" && privacy === "🔗 Invite Only" && rows && emojiRow,
     JSON.stringify({ fit, value, privacy, rows, emojiRow }),
   );
 }

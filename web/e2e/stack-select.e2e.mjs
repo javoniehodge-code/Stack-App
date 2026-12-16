@@ -209,7 +209,7 @@ try {
   await bookmarks.nth(1).waitFor();
   check("SP-5 the two picks show a bookmark", (await bookmarks.count()) === 2);
   const colour = await bookmarks.first().evaluate((el) => getComputedStyle(el).color);
-  check("SP-5 bookmark in Italy summer's colour", /0\.86 0\.13 85/.test(colour), colour);
+  check("SP-5 bookmark in Italy summer's colour", colour === "rgb(246, 196, 93)", colour);
   check("SP-5 toast has Undo", await p.getByRole("button", { name: "Undo" }).isVisible());
   await shot(p, "04-saved");
   await p.getByRole("button", { name: "Undo" }).click();

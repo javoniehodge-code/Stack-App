@@ -204,7 +204,7 @@ const picked = (await tabValue(page, "theme")) === "📚 Sky";
 await page.reload();
 await fin(page, "theme");
 check(
-  "2. A picked emoji and colour show on the Theme tab (📚 Blue), save to the draft, and come back after a refresh at Finalize",
+  "2. A picked emoji and colour show on the Theme tab (📚 Sky), save to the draft, and come back after a refresh at Finalize",
   picked &&
     (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true" &&
     (await page.getByRole("button", { name: "Theme colour Sky" }).getAttribute("aria-pressed")) === "true" &&
