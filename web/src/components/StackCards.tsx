@@ -497,7 +497,8 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
                 </div>
               )}
               <DateRange text={stackDates(lines)} days={stackDays(lines)} />
-              <div style={{ height: 16 }} />
+              {/* Gap above the first pick: 4px (option C, Javonie Dec 16; feed only, was 16). */}
+              <div style={{ height: 4 }} />
               <FeedPickRows lines={lines} />
             </div>
             {cut && <MoreDots cut={cut} />}
