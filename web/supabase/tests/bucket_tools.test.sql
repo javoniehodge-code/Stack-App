@@ -77,19 +77,34 @@ begin
   i1 := (select id from public.bucket_items where owner_id = a and bucket_id = trip and pick_id = p1::uuid);
   j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))))::jsonb;
   assert j - 'back' = jsonb_build_object('ids', '[]'::jsonb, 'kept', 0, 'added', 0, 'moved', 1), 'T1 moved: ' || j;
-  assert j->'back' = jsonb_build_array(jsonb_build_object('id', i1, 'from', trip, 'done', false)), 'T1 back: ' || j;
+  assert (j->'back'->0) - 'done_at' - 'position' = jsonb_build_object('id', i1, 'from', trip, 'done', false) and jsonb_array_length(j->'back') = 1, 'T1 back: ' || j;
   assert pg_temp.list(trip) = 'Two' and pg_temp.list(food) = 'One', 'T1 one bucket: ' || pg_temp.list(trip) || ' / ' || pg_temp.list(food);
   assert (select id from public.bucket_items where owner_id = a and pick_id = p1::uuid) = i1, 'T1 the same copy moved';
   assert pg_temp.val(a, format('select public.add_bucket_picks(%L, %L) - ''ids'' - ''back''', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1)))) = '{"kept": 1, "added": 0, "moved": 0}', 'T1 kept';
   perform pg_temp.val(a, format('select public.set_bucket_item_done(%L, true)', i1));
   j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))))::jsonb;
-  assert j->'back' = jsonb_build_array(jsonb_build_object('id', i1, 'from', food, 'done', true)) and pg_temp.list(trip) = 'Two One✓' and pg_temp.list(food) = '',
+  assert (j->'back'->0) - 'done_at' - 'position' = jsonb_build_object('id', i1, 'from', food, 'done', true) and pg_temp.list(trip) = 'Two One✓' and pg_temp.list(food) = '',
     'T1 moved back, still done: ' || j || ' ' || pg_temp.list(trip);
   -- 1b. ids are only the copies this call made (20261225000000): p1 moves, p2 (taken out first) is new.
   perform pg_temp.val(a, format('select public.remove_bucket_items(array[(select id from public.bucket_items where pick_id = %L)]::uuid[])', p2));
   j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1), jsonb_build_object('stack', s, 'pick', p2))))::jsonb;
   assert j->'ids' = jsonb_build_array((select id from public.bucket_items where owner_id = a and pick_id = p2::uuid)), 'T1b ids: the new copy only: ' || j;
   assert jsonb_array_length(j->'back') = 1 and (j->'back'->0->>'id')::uuid = i1, 'T1b back: the moved one: ' || j;
+  -- 1c. undo_bucket_save (20261227000000): the new copy goes; the moved one goes back to its bucket and place with
+  -- its done time exactly as it was (done on Dec 3 stays Dec 3); someone else can't undo A's save.
+  update public.bucket_items set done_at = '2026-12-03 15:00+00' where id = i1;
+  perform pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', trip, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1))));
+  -- (a place other than the end, so putting it back at the end wouldn't pass)
+  update public.bucket_items set position = 0 where id = i1;
+  r := (select position::text from public.bucket_items where id = i1);
+  perform pg_temp.val(a, format('select public.remove_bucket_items(array[(select id from public.bucket_items where pick_id = %L)]::uuid[])', p2));
+  j := pg_temp.val(a, format('select public.add_bucket_picks(%L, %L)', food, jsonb_build_array(jsonb_build_object('stack', s, 'pick', p1), jsonb_build_object('stack', s, 'pick', p2))))::jsonb;
+  assert (j->'back'->0->>'done_at')::timestamptz = '2026-12-03 15:00+00', 'T1c back carries done_at: ' || j;
+  assert pg_temp.val(b, format('select public.undo_bucket_save(%L, %L)', (select array_agg(x::uuid) from jsonb_array_elements_text(j->'ids') x), j->'back')) = '0', 'T1c B undoes nothing';
+  assert pg_temp.val(a, format('select public.undo_bucket_save(%L, %L)', (select array_agg(x::uuid) from jsonb_array_elements_text(j->'ids') x), j->'back')) = '2', 'T1c A undoes both';
+  assert (select bucket_id = trip and done_at = '2026-12-03 15:00+00' and position::text = r from public.bucket_items where id = i1), 'T1c moved back with its done date and place: '
+    || (select bucket_id || ' ' || done_at from public.bucket_items where id = i1);
+  assert (select count(*) from public.bucket_items where owner_id = a and pick_id = p2::uuid) = 0, 'T1c new copy removed';
   -- Back to the set-up the rest needs: Two, One in Trip (neither done) and, as an older save could leave it, One in
   -- Food too.
   delete from public.bucket_items where owner_id = a;

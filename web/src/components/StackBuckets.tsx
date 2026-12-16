@@ -15,7 +15,7 @@ type MyBucket = { id: string; name: string; emoji: string; color: string };
 type MyItem = { id: string; bucketId: string | null };
 type Pick = { id: string; heading: string };
 type Open = null | { kind: "many"; ids: string[] } | { kind: "pick"; pick: Pick };
-type Undo = { made: string[]; back: { id: string; from: string | null; done: boolean }[] };
+type Undo = { made: string[]; back: { id: string; from: string | null; done_at: string | null; position: number }[] };
 
 // The buckets you saved into, most recent first (this device). The old single "last bucket" key seeds it.
 const recentKey = (viewer: string) => `stack:recentBuckets:${viewer}`;
@@ -143,7 +143,8 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     if (viewerId) remember(viewerId, [bucketId]);
     const d = data as { ids?: unknown; back?: unknown; moved?: number } | null;
     const made = Array.isArray(d?.ids) ? d.ids.filter((x): x is string => typeof x === "string") : null;
-    const back = Array.isArray(d?.back) ? (d.back as Undo["back"]) : (d?.moved ?? 0) > 0 ? null : [];
+    // A moved copy can only be undone with its done time and place (20261227000000); without them, no Undo.
+    const back = Array.isArray(d?.back) && (d.back as Record<string, unknown>[]).every((b) => "done_at" in b && "position" in b) ? (d.back as Undo["back"]) : (d?.moved ?? 0) > 0 ? null : [];
     return { undo: made && back ? { made, back } : null };
   };
   const removeItems = async (itemIds: string[]) => {
@@ -229,23 +230,13 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
           : null,
     };
   };
-  /** Undo of a save: its new copies go; moved ones go back to their bucket (Move puts them in To do, so the done
-   *  ones are ticked again). */
+  /** Undo of a save, on the server (owner only): its new copies go; moved ones go back to the bucket and place they
+   *  left with their done time exactly as it was. */
   const undoSave = async ({ made, back }: Undo) => {
-    const sb = createClient();
-    const failed = () => ({ error: { message: "no answer" } });
-    if (made.length) {
-      const err = await removeItems(made);
-      if (err) return err;
-    }
-    const groups = new Map<string | null, string[]>();
-    for (const m of back) groups.set(m.from, [...(groups.get(m.from) ?? []), m.id]);
-    for (const [from, itemIds] of groups) {
-      const { error } = await sb.rpc("move_bucket_items", { p_items: itemIds, p_bucket: from }).then((x) => x, failed);
-      if (error) return "Couldn't undo it. Try again.";
-    }
-    for (const m of back.filter((x) => x.done)) await sb.rpc("set_bucket_item_done", { p_item: m.id, p_done: true }).then((x) => x, failed);
-    return null;
+    const { error } = await createClient()
+      .rpc("undo_bucket_save", { p_made: made, p_back: back })
+      .then((r) => r, () => ({ error: { message: "no answer" } }));
+    return error ? "Couldn't undo it. Try again." : null;
   };
 
   const sheets = (

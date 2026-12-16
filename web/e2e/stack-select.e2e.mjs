@@ -273,7 +273,10 @@ try {
   const elsewhere = sql(`select id from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`);
   asMe(`select public.set_bucket_item_done('${elsewhere}', true)`);
   const moved = sql(`select id from public.bucket_items where bucket_id = '${ITALY}' and pick_id = '${PICKS[3].id}'`);
+  // Done on Dec 3: Undo must put back that date, not today's (Javonie, Dec 16).
   asMe(`select public.set_bucket_item_done('${moved}', true)`);
+  write(`update public.bucket_items set done_at = '2026-12-03 15:00+00' where id = '${moved}'`);
+  const doneAt = sql(`select done_at from public.bucket_items where id = '${moved}'`);
   await bar.getByRole("button", { name: "Select" }).click();
   await rows.nth(3).click();
   await rows.nth(3).click();
@@ -285,7 +288,7 @@ try {
   await p.getByRole("button", { name: "Undo" }).click();
   await p.waitForTimeout(800);
   check("SP-13 Undo keeps the copy saved elsewhere, done and all", sql(`select id || ':' || (done_at is not null) from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`) === `${elsewhere}:true`);
-  check("SP-13 Undo puts the moved pick back in Italy summer, still done", !inBucket(HOTELS).includes(PICKS[3].id) && sql(`select bucket_id || ':' || (done_at is not null) from public.bucket_items where id = '${moved}'`) === `${ITALY}:true`, inBucket(HOTELS));
+  check("SP-13 Undo puts the moved pick back in Italy summer, done on Dec 3 as before", !inBucket(HOTELS).includes(PICKS[3].id) && sql(`select bucket_id || '|' || done_at from public.bucket_items where id = '${moved}'`) === `${ITALY}|${doneAt}`, inBucket(HOTELS));
 
   // The bar's bookmark saves the Stack straight away (Save all's sheet is gone).
   const saveBar = bar.getByRole("button", { name: "Save", exact: true });
