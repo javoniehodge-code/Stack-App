@@ -1088,7 +1088,7 @@
 }
 :global(:root[data-look="plain"]) .pmTitle {
   font-family: Inter, sans-serif;
-  font-size: 25px; /* 27 until Dec 16 (Javonie: feed, Stack page and editor titles 2px smaller) */
+  font-size: 24px; /* 27 until Dec 16 (Javonie: feed, Stack page and editor titles all 24px) */
   font-weight: 900;
   letter-spacing: -0.8px;
   color: var(--c-text);
