@@ -91,7 +91,7 @@ end $$;
 
 -- Undo of a save (Stack page toast): the copies it made are removed, and the ones it moved go back to the bucket and
 -- place they left with their done time exactly as it was. Owner only: someone else's items, or a bucket that isn't
--- yours, are skipped; so is an item that has moved again since, or whose old bucket has that pick again. Returns how
+-- yours, are skipped; so is an item whose old bucket has that pick again (saved since). Returns how
 -- many items it changed.
 create or replace function public.undo_bucket_save(p_made uuid[], p_back jsonb)
 returns int language plpgsql security definer set search_path = '' as $$
