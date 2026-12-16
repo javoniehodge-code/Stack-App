@@ -997,3 +997,13 @@ textarea::placeholder {
 :root[data-look="plain"] [data-comment-dot] {
   display: none;
 }
+
+/* A link page (a profile's or a bucket's, signed out or in the share screen's preview) has no app tab bar. */
+body:has([data-link-page]) [data-tab-bar] {
+  display: none;
+}
+
+/* The share screen's Link preview shows the page but nothing in it does anything; it still scrolls. */
+[data-link-page="preview"] :is(a, button, [role="button"]) {
+  pointer-events: none;
+}

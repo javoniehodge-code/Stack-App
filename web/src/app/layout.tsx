@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter, Outfit } from "next/font/google";
 import AppFrame from "@/components/AppFrame";
+import ActionResumers from "@/components/ActionResumers";
 import AppProviders from "@/components/AppProviders";
 import TabBar from "@/components/TabBar";
 import { LOOK_SCRIPT, THEME_COLORS } from "@/lib/look";
@@ -26,8 +27,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Party's cream; the look script in <head> changes it for the plain look before the first paint.
-  themeColor: THEME_COLORS.party,
+  // White; the look script in <head> changes it for black (or ?look=party) before the first paint.
+  themeColor: THEME_COLORS.plain,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -39,13 +40,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   }
   return (
     // data-look and data-scheme are set by the script before the first paint (lib/look.ts), so React keeps them.
-    <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`} data-look="party" data-scheme="light" suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`} data-look="plain" data-scheme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
       </head>
       <body>
         <AppFrame>
           <AppProviders initialViewer={viewer}>
+            <ActionResumers />
             {children}
             <TabBar />
           </AppProviders>

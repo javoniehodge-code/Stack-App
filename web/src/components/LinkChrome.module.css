@@ -1,0 +1,86 @@
+/* The link pages' frame (sharing pack § 4, 5; pictures 04, 08): logo + Sign in on top, the Join free bar floating at
+   the bottom. Every look: role colours only. */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 4px;
+}
+
+.logo {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--c-text);
+}
+
+.dot {
+  color: var(--c-pink);
+}
+
+.signIn {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The bar floats over the page; the page leaves room for it (.room). */
+.joinWrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.join {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  box-shadow: 0 8px 28px color-mix(in oklch, var(--c-text) 16%, transparent);
+}
+
+.joinText {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--c-text);
+}
+
+.joinButton {
+  flex: none;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-gradient);
+  color: var(--c-on-gradient);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Room under a page's last row for the floating bar. */
+.room {
+  height: calc(96px + env(safe-area-inset-bottom));
+}

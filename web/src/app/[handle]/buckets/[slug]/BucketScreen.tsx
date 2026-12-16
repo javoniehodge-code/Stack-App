@@ -15,7 +15,7 @@ import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
 import b from "@/components/Buckets.module.css";
 import { type BucketItem, type BucketPage, BUCKET_VISIBILITY, bucketPath, fetchBucketTiles, sortItems, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
-import { stackTheme } from "@/lib/format";
+import { shortDate, stackTheme } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import Avatar from "@/components/Avatar";
@@ -484,10 +484,12 @@ function Bucket({ page }: { page: BucketPage }) {
                 setSheetFor({ kind: "item", id: item.id });
               }}
             >
-              <span className={b.rowHead} data-done={isDone || undefined}>
+              {/* Struck through for the owner only; a visitor sees what was done in full, with its date (sharing pack § 5). */}
+              <span className={b.rowHead} data-done={(isDone && mine) || undefined}>
                 {item.heading}
               </span>
               {!isDone && item.note && <span className={b.rowNote}>{item.note}</span>}
+              {isDone && !mine && <span className={b.rowNote}>Done {shortDate(item.done_at)}</span>}
               {meta && <span className={b.rowMeta}>{meta}</span>}
             </button>
             {/* Sources on (§ 1, picture 08): the Stack as a tag; tapping it opens the Stack. */}

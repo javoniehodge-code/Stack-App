@@ -173,3 +173,9 @@
 :global(:root[data-look="plain"]) .dot {
   color: var(--c-pink);
 }
+
+/* The link pages' top bar (logo, Sign in) over the wallpaper, edge to edge. */
+.topBar {
+  position: relative;
+  margin: -20px -14px 10px;
+}

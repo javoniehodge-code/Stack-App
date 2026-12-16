@@ -7,14 +7,16 @@ import { setEngagement, setFollowing, type Engagement } from "./store";
 import type { Author } from "./types";
 import { profilePath } from "./links";
 
-export function useStackActions() {
-  const { viewer, requireAuth } = useAuth();
+/**
+ * Finishes a Like, Save or Follow that asked for a Google sign-in, on whatever page the visitor comes back to (the
+ * page reloads in between, so only the action's name survives, and the page can be a different screen once signed
+ * in: a bucket's link page becomes the app's bucket screen). Mounted once, in the root layout (ActionResumers).
+ */
+export function useResumeActions() {
   const toast = useToast();
   const router = useRouter();
   const sb = createClient();
-
-  // A Like, Save or Follow that asked for a Google sign-in is finished on return (the page reloads in between,
-  // so only its name survives). Turning one on twice is harmless, so the database write is simply repeated,
+  // Turning one on twice is harmless, so the database write is simply repeated,
   // and the page then shows the server's state.
   const turnOn = (kind: "likes" | "saves") => (id: string) => {
     if (!id) return;
@@ -35,6 +37,12 @@ export function useStackActions() {
         toast("Something went wrong. Try again.");
       });
   });
+}
+
+export function useStackActions() {
+  const { viewer, requireAuth } = useAuth();
+  const toast = useToast();
+  const sb = createClient();
 
   // A viewer who is signed out has nothing liked yet, so the gated action
   // always turns the like/save on once they sign in.

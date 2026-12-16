@@ -1,0 +1,55 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AppProviders";
+import s from "./LinkChrome.module.css";
+
+/**
+ * The frame of a profile's or a bucket's link page (sharing pack § 4, 5; pictures 04, 08): what someone who isn't signed
+ * in sees, and what the share screen's Link tab shows (?preview=link). The logo with Sign in at the top, and a floating
+ * "Make your own … on Stack · Join free" bar at the bottom; no app tab bar. In the preview both are shown but do
+ * nothing. Signing in from here shows the same address as the app's own page.
+ */
+export function LinkTop({ preview }: { preview: boolean }) {
+  const router = useRouter();
+  const { requireAuth } = useAuth();
+  return (
+    <header className={s.top}>
+      <span className={s.logo} aria-label="stack">
+        stack<span className={s.dot}>.</span>
+      </span>
+      <button
+        type="button"
+        className={s.signIn}
+        tabIndex={preview ? -1 : undefined}
+        aria-disabled={preview || undefined}
+        onClick={() => !preview && requireAuth(() => router.refresh(), "Sign in or create a free account.")}
+      >
+        Sign in
+      </button>
+    </header>
+  );
+}
+
+export function JoinBar({ what, preview }: { what: string; preview: boolean }) {
+  const router = useRouter();
+  const { requireAuth } = useAuth();
+  return (
+    <div className={s.joinWrap}>
+      <div className={s.join} data-join-bar>
+        <span className={s.joinText}>
+          <strong>Make your own {what}</strong> on Stack
+        </span>
+        <button
+          type="button"
+          className={s.joinButton}
+          tabIndex={preview ? -1 : undefined}
+          aria-disabled={preview || undefined}
+          onClick={() => !preview && requireAuth(() => router.refresh(), `Create a free account to make your own ${what}.`)}
+        >
+          Join free
+        </button>
+      </div>
+    </div>
+  );
+}
