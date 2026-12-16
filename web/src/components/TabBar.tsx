@@ -70,8 +70,7 @@ function useUnreadCount(path: string) {
 export default function TabBar() {
   const path = usePathname();
   const router = useRouter();
-  const { viewer, requireAuth } = useAuth();
-  // Back from a Google sign-in started by Create: go on to Create.
+  // A Google sign-in started by the old Create gate may still come back here: go on to Create.
   useResume("create", () => router.push("/new"));
   const unread = useUnreadCount(path);
   // Select mode on your profile shows its Delete bar here instead (P7).
@@ -106,17 +105,8 @@ export default function TabBar() {
       <nav className={styles.tabBar} aria-label="Main">
         {tab("/", "Home", <HomeIcon />, path === "/")}
         {tab("/explore", "Explore", <NavSearchIcon />, path === "/explore")}
-        <Link
-          href="/new"
-          className={styles.tab}
-          aria-label="Create a stack"
-          onClick={(e) => {
-            // Signed out: sign in first, then go to Create.
-            if (viewer) return;
-            e.preventDefault();
-            requireAuth(() => router.push("/new"), "Sign in or create an account to start a stack.", "create");
-          }}
-        >
+        {/* Signed out too: guests build a Stack on this device and sign in when they Publish (Dec 16). */}
+        <Link href="/new" className={styles.tab} aria-label="Create a stack">
           <span className={styles.createPill}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden>
               <path d="M12 5v14M5 12h14" />

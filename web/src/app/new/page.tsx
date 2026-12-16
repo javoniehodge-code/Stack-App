@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { blankDraft, fetchEditTarget, stackToDraft, withPickIds } from "@/lib/drafts";
+import { fetchEditTarget, stackToDraft, withPickIds } from "@/lib/drafts";
 import { MAX_TITLE, stackTheme } from "@/lib/format";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { Draft } from "@/lib/types";
 import CreateScreen from "../create/CreateScreen";
+import NewStack from "./NewStack";
 
 export const metadata: Metadata = { title: "New Stack" };
 
@@ -51,7 +52,10 @@ async function remixOf(id: string): Promise<{ draft: string } | Draft | null> {
   ]);
   if (!row || row.author_id === viewerId || row.author?.allow_remix === false) return null;
   if (mine?.length) return { draft: mine[0].id };
-  const live = stackToDraft(row, (tags ?? []).map((t) => t.tag as string));
+  const live = stackToDraft(
+    row,
+    (tags ?? []).map((t) => t.tag as string),
+  );
   const theme = live.theme ?? stackTheme({ title: live.title });
   return withPickIds({ ...live, id: null, sections: freshIds(live.sections), forkedFromId: id, visibility: "public", theme });
 }
@@ -87,5 +91,6 @@ export default async function NewPage({ searchParams }: PageProps<"/new">) {
   }
   const copy = typeof duplicate === "string" ? await duplicateOf(duplicate) : null;
   if (copy) return <CreateScreen key={`duplicate-${duplicate}`} initial={copy} start="build" copy />;
-  return <CreateScreen key="new" initial={blankDraft()} start="build" startPick={crypto.randomUUID()} />;
+  // A plain new Stack: signed out too, as a guest draft on this device (NewStack).
+  return <NewStack startPick={crypto.randomUUID()} />;
 }

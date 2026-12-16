@@ -46,6 +46,7 @@ import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
 import { cleanWhen, whenLabel, type When } from "@/lib/dates";
+import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guestDraft";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
 import { dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, MAX_LINK_WORDS } from "@/lib/linkEdits";
@@ -627,6 +628,25 @@ async function publishRpc(sb: ReturnType<typeof createClient>, fn: "publish_draf
   return sb.rpc(fn, args);
 }
 
+/** What a drafts row's `content` holds for this work (a guest draft keeps the same, on the device). */
+function draftContent(w: Work, style: Draft["style"]) {
+  return {
+    // 2: the Finalize choices below are the person's (lib/drafts.ts, DraftContent).
+    v: DRAFT_VERSION,
+    title: w.title,
+    description: w.description,
+    descriptionMentions: w.descMentions,
+    sections: sectionsArg(w),
+    tags: w.tags,
+    style,
+    visibility: w.visibility,
+    location: w.location,
+    theme: w.theme,
+    isPlace: w.isPlace,
+    categories: w.categories,
+  };
+}
+
 /** The sections as publish_draft and publish_stack_edit take them (and as drafts keep them). */
 const sectionsArg = (w: Work) =>
   w.sections.map((sec) => ({
@@ -681,6 +701,9 @@ export default function CreateScreen({
   startPick,
   fromDrafts = false,
   copy = false,
+  guestable = false,
+  guestId,
+  guestAsked = false,
 }: {
   initial: Draft;
   start: DraftStep;
@@ -693,12 +716,28 @@ export default function CreateScreen({
   /** A duplicate of one of your Stacks (Dec 5): its content isn't yours to keep until you change it, so leaving it
    *  untouched (Exit, Back, closing the page) makes no draft. */
   copy?: boolean;
+  /** A plain new Stack (guest create, Dec 16): signed out, it's a guest draft kept on this device (lib/guestDraft);
+   *  signed in with one here (guestId), it's moved into the account's Drafts. */
+  guestable?: boolean;
+  /** The guest draft this browser has, reopened. */
+  guestId?: string;
+  /** That guest draft's Publish asked them to sign in. */
+  guestAsked?: boolean;
 }) {
   const router = useRouter();
   const back = useBack();
   const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
+  // A guest draft (guest create): kept on this device until it's moved into an account (adopt). Signed in from the
+  // start with none here, it's an ordinary new Stack.
+  const [guest, setGuest] = useState(() => guestable && (!viewer || !!guestId));
+  // Whether this device kept the latest (null: nothing to keep yet).
+  const [deviceSaved, setDeviceSaved] = useState<boolean | null>(guestId ? true : null);
+  // Moving it into the account failed: the copy here stays, and Retry tries again.
+  const [adoptFailed, setAdoptFailed] = useState(false);
+  // Discard's confirmation, while it shows.
+  const [discarding, setDiscarding] = useState(false);
   // Build opens with one empty numbered pick (not open since Dec 10), below the title and description when there are no picks yet
   // (AC-1.1). It lives only on screen: an empty pick isn't content, so no draft is saved until something is typed.
   const [opening] = useState(() => {
@@ -768,7 +807,7 @@ export default function CreateScreen({
     window.history.back();
   }, []);
   useEffect(() => {
-    if (!viewer) return;
+    if (!viewer && !guest) return;
     // A draft tapped in Profile › Drafts opens Build (?from=drafts, P8). The address drops that, so a refresh reopens
     // the draft at its saved step. (An edit keeps it: it opens Build anyway, and leaving still returns to Drafts.)
     const params = new URLSearchParams(window.location.search);
@@ -795,7 +834,7 @@ export default function CreateScreen({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [viewer, guard]);
+  }, [viewer, guest, guard]);
   // Nothing is open at first (Dec 10 handoff, E-1): the empty pick shows as a row to tap, and the top row is Exit /
   // Save draft, not the toolbar.
   const [sel, setSel] = useState<Sel>(null);
@@ -888,7 +927,7 @@ export default function CreateScreen({
   // stack the same id, so a retried publish can't make a second stack either. `saved` is whether the draft row
   // exists yet; a queue keeps saves from overlapping.
   const [newId] = useState(() => crypto.randomUUID());
-  const idRef = useRef<string>(initial.id ?? newId);
+  const idRef = useRef<string>(initial.id ?? guestId ?? newId);
   const saved = useRef(!!initial.id);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const dirty = useRef(false);
@@ -924,21 +963,7 @@ export default function CreateScreen({
       // Drafts keep everything as typed, even over a limit; limits are checked when it's published.
       const row = (w: Work) => ({
         id: idRef.current,
-        content: {
-          // 2: the Finalize choices below are the person's (lib/drafts.ts, DraftContent).
-          v: DRAFT_VERSION,
-          title: w.title,
-          description: w.description,
-          descriptionMentions: w.descMentions,
-          sections: sectionsArg(w),
-          tags: w.tags,
-          style: initial.style,
-          visibility: w.visibility,
-          location: w.location,
-          theme: w.theme,
-          isPlace: w.isPlace,
-          categories: w.categories,
-        },
+        content: draftContent(w, initial.style),
         step: stepRef.current,
         edit_of: target?.stackId ?? null,
         base_version: target?.baseVersion ?? null,
@@ -1015,6 +1040,78 @@ export default function CreateScreen({
     [persist, flashSaved],
   );
 
+  // ── Guest create (Dec 16): a signed-out visitor's Stack is kept on this device (lib/guestDraft), never on the
+  // server, until they sign in; then adopt() saves it to their account as a draft under the same id, once. ──
+  const askedRef = useRef(guestAsked);
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+  /** Keeps the latest work on this device. False when it can't (storage off or full): then it's only on screen, and
+   *  leaving the page asks first. */
+  const saveOnDevice = useCallback(
+    (asked?: boolean) => {
+      if (asked) askedRef.current = true;
+      const w = workRef.current;
+      // Nothing typed yet and nothing kept: nothing to keep. A blank editor that hasn't been touched never writes either:
+      // it may be the one shown for a moment before this browser's guest draft is read (NewStack), and must not replace it.
+      if (!hasContent(w) && !readGuestDraft()) return true;
+      if (!guestId && version.current === 0) return true;
+      const v = version.current;
+      const ok = writeGuestDraft({ id: idRef.current, content: draftContent(w, initial.style), step: stepRef.current, publishAsked: askedRef.current });
+      if (ok) confirmed.current = Math.max(confirmed.current, v);
+      setDeviceSaved(ok);
+      return ok;
+    },
+    [initial.style, guestId],
+  );
+  useEffect(() => {
+    if (!guest || published) return;
+    saveOnDevice();
+  }, [guest, work, step, published, saveOnDevice]);
+  // Signed in now (from Publish, or anywhere): the guest draft moves into the account, once. It reopens on the step it
+  // was on; one that Publish asked to sign in for waits on Finalize for another tap (nothing is published by itself).
+  const adopting = useRef(false);
+  const adopt = useCallback(async () => {
+    if (adopting.current) return;
+    adopting.current = true;
+    setAdoptFailed(false);
+    // The freshest copy stays here until the account has it.
+    saveOnDevice();
+    dirty.current = false;
+    setSave("saving");
+    const err = await persist("draft");
+    adopting.current = false;
+    if (err) {
+      setAdoptFailed(true);
+      setSave("error");
+      return;
+    }
+    clearGuestDraft(idRef.current);
+    setGuest(false);
+    settle(null);
+    // Signed in from this page (the email code), the app refreshes the page's server parts as the sheet closes, and
+    // Next.js then puts back the address it knew (/new) on the guard entry, without the guard's mark. For a few seconds
+    // after the move, put the draft's address and the mark back, so a refresh reopens the draft and Back works as before.
+    const from = "/new";
+    let n = 0;
+    const fix = window.setInterval(() => {
+      if (++n > 20 || !aliveRef.current) return window.clearInterval(fix);
+      if (window.location.pathname === from && address.current !== from) window.history.replaceState({ ...window.history.state, [GUARD]: true }, "", address.current);
+    }, 150);
+    if (askedRef.current) {
+      setStep("review");
+      toast("Saved to your account. Tap Publish when you're ready.");
+    } else toast("Your draft from before you signed in is now in your Drafts.");
+  }, [persist, saveOnDevice, settle, toast]);
+  useEffect(() => {
+    if (!guest || !viewer || adoptFailed || published) return;
+    void adopt();
+  }, [guest, viewer, adoptFailed, published, adopt]);
+
   // Moving to another step is saved too (once the draft exists), so it reopens at that step. Opening a draft
   // isn't a change: nothing is written until something actually changes.
   const lastStep = useRef(step);
@@ -1022,8 +1119,8 @@ export default function CreateScreen({
     if (step === lastStep.current) return;
     lastStep.current = step;
     version.current++;
-    if (saved.current && viewer && !published) persist("draft").then(settle);
-  }, [step, viewer, published, persist, settle]);
+    if (saved.current && viewer && !guest && !published) persist("draft").then(settle);
+  }, [step, viewer, guest, published, persist, settle]);
 
   // Until the latest change is confirmed saved, leaving the page asks first (a refresh would lose it).
   useEffect(() => {
@@ -1215,12 +1312,12 @@ export default function CreateScreen({
     version.current++;
     dirty.current = true;
     if (target) setEdited(true);
-    if (viewer) setSave("saving");
+    if (viewer && !guest) setSave("saving");
   };
 
   // Autosave a moment after the last change, once there's something to keep.
   useEffect(() => {
-    if (!viewer || !dirty.current || published) return;
+    if (!viewer || guest || !dirty.current || published) return;
     const t = setTimeout(async () => {
       // Saving (or publishing) since cleared it; nothing left to autosave.
       if (!dirty.current) return;
@@ -1234,7 +1331,7 @@ export default function CreateScreen({
       settle(await persist("draft"));
     }, 1200);
     return () => clearTimeout(t);
-  }, [work, viewer, persist, published, settle]);
+  }, [work, viewer, guest, persist, published, settle]);
 
   // Focus the field that was just added or selected, with the cursor at the end.
   // A new Stack (or a draft with nothing in it yet) opens with the caret in the title.
@@ -2304,7 +2401,13 @@ export default function CreateScreen({
       dirty.current = false;
       if (saved.current) queue.current.then(() => createClient().from("drafts").delete().eq("id", idRef.current));
       // Replacing the editor's entry: Back from there goes to where the viewer was before, not into the editor.
+      if (guest) clearGuestDraft(idRef.current);
       return router.replace("/");
+    }
+    // A guest draft: keep it on this device, or discard it (the sheet; the editor stays until they choose).
+    if (guest) {
+      guard();
+      return setDiscarding(true);
     }
     requireAuth(async () => {
       const err = await flush();
@@ -2318,8 +2421,29 @@ export default function CreateScreen({
     }, "Sign in to keep this draft.");
   }
 
+  /** Guest Exit's choice: leave with the draft kept on this device, or discarded. */
+  function leaveGuest(keep: boolean) {
+    setDiscarding(false);
+    dirty.current = false;
+    if (keep) {
+      if (!saveOnDevice()) return toast("Couldn't keep it on this device. Its storage is off or full.");
+      toast("Kept on this device");
+    } else {
+      clearGuestDraft(idRef.current);
+      confirmed.current = version.current;
+      toast("Draft discarded");
+    }
+    unguard(() => router.replace("/"));
+  }
+
   function saveDraft() {
     if (!hasContent(work)) return toast("Add something first, then save it as a draft.");
+    // A guest draft is kept on this device as they go; Save draft says so (signing in comes with Publish).
+    if (guest && !viewer) {
+      if (!saveOnDevice()) return toast("Couldn't save on this device. Its storage is off or full.");
+      return flashSaved();
+    }
+    if (guest) return void adopt();
     requireAuth(async () => {
       const err = await flush();
       toast(err ? `Couldn't save: ${err}` : "Draft saved. Pick it up anytime from Profile › Drafts.");
@@ -2529,7 +2653,22 @@ export default function CreateScreen({
       setSheet(true);
       return;
     }
-    requireAuth(() => doPublish(work.title.trim()), "Sign in to publish this stack and share it with others.");
+    publishOrSignIn(work.title.trim());
+  }
+
+  /** Publish, signed in. A guest is asked to sign in first (Google or an email code); the draft then moves into their
+   *  account and waits on Finalize for another Publish tap (adopt): nothing is published by itself. */
+  function publishOrSignIn(title: string) {
+    if (!guest) return requireAuth(() => doPublish(title), "Sign in to publish this stack and share it with others.");
+    if (title !== work.title) edit((w) => ({ ...w, title }), false);
+    setSheet(false);
+    workRef.current = { ...workRef.current, title };
+    const kept = saveOnDevice(true);
+    if (viewer) return void adopt();
+    // Signing in with Google leaves this page, and the work comes back only from this device's copy. If the latest
+    // content couldn't be kept here, don't offer sign-in: stay in the editor and say why.
+    if (!kept) return toast("Couldn't save this Stack on this device, so signing in now could lose it. Its storage is off or full: free some space, then tap Publish again.", undefined, undefined, 6000);
+    requireAuth(() => {}, "Create an account or sign in to publish your stack.");
   }
 
   async function share(id: string) {
@@ -2552,6 +2691,7 @@ export default function CreateScreen({
     if (busy || publishFailed?.kind === "unknown") return guard();
     if (publishFailed) setPublishFailed(null);
     else if (conflict) setConflict(null);
+    else if (discarding) setDiscarding(false);
     else if (sheet) setSheet(false);
     else if (linkSheet) closeLinkSheet();
     else if (step === "review" && finTab) closeFin();
@@ -2560,8 +2700,8 @@ export default function CreateScreen({
     guard();
   };
 
-  // Signed-out visitors sign in first (the Create tab asks before coming here).
-  if (!viewer) {
+  // Signed out, a new Stack is a guest draft (guestable); anything else (a draft's or an edit's address) asks to sign in.
+  if (!viewer && !guest) {
     return (
       <main className={`${shell.screen} ${p.gate} ${s.pm}`}>
         <h1 className={p.gateTitle}>Sign in to start a stack</h1>
@@ -2628,7 +2768,7 @@ export default function CreateScreen({
 
   // A failed autosave: tapping it saves again (the same flush as Save draft and Exit use).
   const retryButton = (
-    <button className={s.retry} onClick={() => requireAuth(() => void flush(), "Sign in to keep this draft.")}>
+    <button className={s.retry} onClick={() => (guest && viewer ? void adopt() : requireAuth(() => void flush(), "Sign in to keep this draft."))}>
       <span aria-hidden>⚠️</span>
       Not saved · Retry
     </button>
@@ -2964,17 +3104,23 @@ export default function CreateScreen({
           <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
           {save === "over"
             ? "Too long to save"
-            : target
-              ? save === "saving" && edited
-                ? "Saving draft…"
-                : edited
-                  ? "Unsaved changes"
-                  : "No changes yet"
-              : save === "saving"
-                ? "Saving…"
-                : save === "saved"
-                  ? "Saved just now"
-                  : "New draft"}
+            : guest && save !== "saving"
+              ? deviceSaved === false
+                ? "Not saved on this device"
+                : deviceSaved
+                  ? "Saved on this device"
+                  : "New draft"
+              : target
+                ? save === "saving" && edited
+                  ? "Saving draft…"
+                  : edited
+                    ? "Unsaved changes"
+                    : "No changes yet"
+                : save === "saving"
+                  ? "Saving…"
+                  : save === "saved"
+                    ? "Saved just now"
+                    : "New draft"}
         </>
       )}
     </div>
@@ -3020,17 +3166,17 @@ export default function CreateScreen({
             <div className={s.headerEnd}>
               {save === "error" ? (
                 retryButton
-              ) : save === "over" ? (
+              ) : save === "over" || (guest && deviceSaved === false) ? (
                 <span className={s.status}>
                   <span className={s.statusDot} data-state="error" />
-                  Too long to save
+                  {save === "over" ? "Too long to save" : "Not saved on this device"}
                 </span>
               ) : (
                 <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
                   {savedFlash ? (
                     <>
                       <span className={s.statusDot} data-state="saved" aria-hidden />
-                      Saved just now
+                      {guest ? "Saved on this device" : "Saved just now"}
                     </>
                   ) : (
                     "Save draft"
@@ -3580,9 +3726,9 @@ export default function CreateScreen({
               <FeedCardPreview
                 emoji={fin.emoji}
                 color={fin.color}
-                name={viewer.name}
-                handle={viewer.handle}
-                photo={viewer.photo}
+                name={viewer?.name ?? "You"}
+                handle={viewer?.handle ?? "you"}
+                photo={viewer?.photo ?? null}
                 title={shownTitle}
                 description={work.description.trim()}
                 descriptionMentions={trimMentions(work.description, work.descMentions, "description")}
@@ -3872,17 +4018,11 @@ export default function CreateScreen({
               value={titleDraft}
               maxLength={MAX_TITLE}
               onChange={(e) => setTitleDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && titleDraft.trim() && requireAuth(() => doPublish(titleDraft.trim()), "Sign in to publish this stack and share it with others.")}
+              onKeyDown={(e) => e.key === "Enter" && titleDraft.trim() && publishOrSignIn(titleDraft.trim())}
               placeholder="e.g. Tokyo ramen worth the line"
               aria-label="Title"
             />
-            <button
-              className={s.primary}
-              style={{ marginTop: 14, width: "100%" }}
-              aria-disabled={!titleDraft.trim()}
-              disabled={busy}
-              onClick={() => titleDraft.trim() && requireAuth(() => doPublish(titleDraft.trim()), "Sign in to publish this stack and share it with others.")}
-            >
+            <button className={s.primary} style={{ marginTop: 14, width: "100%" }} aria-disabled={!titleDraft.trim()} disabled={busy} onClick={() => titleDraft.trim() && publishOrSignIn(titleDraft.trim())}>
               {busy ? "Publishing…" : "Publish"}
             </button>
             <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setSheet(false)}>
@@ -3921,6 +4061,30 @@ export default function CreateScreen({
               {busy ? "Publishing…" : "Try again"}
             </button>
             <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setPublishFailed(null)}>
+              Keep editing
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Exit from a guest draft (guest create): keep it on this device for next time, or discard it. */}
+      {discarding && (
+        <div className={s.scrim} onClick={() => setDiscarding(false)}>
+          <div className={s.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="guest-exit-title" aria-describedby="guest-exit-text">
+            <div className={s.grabber} />
+            <div id="guest-exit-title" className={s.sheetTitle}>
+              Keep this draft?
+            </div>
+            <div id="guest-exit-text" className={s.sheetText}>
+              {"It's saved on this device only. Come back to Create to carry on, and sign in when you publish to keep it in your account."}
+            </div>
+            <button className={s.primary} style={{ marginTop: 14, width: "100%" }} onClick={() => leaveGuest(true)}>
+              Keep on this device
+            </button>
+            <button className={s.secondary} style={{ marginTop: 8, width: "100%" }} onClick={() => leaveGuest(false)}>
+              Discard draft
+            </button>
+            <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setDiscarding(false)}>
               Keep editing
             </button>
           </div>
