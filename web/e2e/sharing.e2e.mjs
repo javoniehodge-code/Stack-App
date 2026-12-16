@@ -9,7 +9,7 @@
 // Exits 1 on any failed check or page error, 2 when the target is refused.
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
 
@@ -18,9 +18,14 @@ const refuse = (why) => {
   process.exit(2);
 };
 const env = (k) => process.env[k] || refuse(`set ${k}`);
-const APP = env("APP_URL"), API = env("API_URL"), DB = env("TEST_DB"), TOKEN = env("TEST_ENV_TOKEN");
-const SECRET = env("JWT_SECRET"), SHOTS = env("SHOTS");
-const LOOK = process.env.LOOK || "", SCHEME = process.env.SCHEME || "";
+const APP = env("APP_URL"),
+  API = env("API_URL"),
+  DB = env("TEST_DB"),
+  TOKEN = env("TEST_ENV_TOKEN");
+const SECRET = env("JWT_SECRET"),
+  SHOTS = env("SHOTS");
+const LOOK = process.env.LOOK || "",
+  SCHEME = process.env.SCHEME || "";
 const psql = (q, readOnly) =>
   execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
     encoding: "utf8",
@@ -82,6 +87,7 @@ const BARS = stack(ren, "Mexico City Bars", "🍸", "oklch(86% 0.13 85)", 300, [
 stack(ren, "Tacos worth the line", "🌮", "oklch(84% 0.12 40)", 60, [pick("El Califa", ""), pick("Los Cocuyos", "")]);
 stack(ren, "CDMX in 4 days", "✈️", "oklch(85% 0.1 340)", 120, [pick("Zócalo", "")]);
 stack(ren, "Small museums, big rooms", "🎨", "oklch(84% 0.09 260)", 180, [pick("Anahuacalli", "")]);
+stack(ren, "Markets I go back to", "🛍️", "oklch(88% 0.12 110)", 240, [pick("La Merced", "")]);
 stack(ren, "Secret list", "✨", "oklch(85% 0.1 160)", 30, [pick("Nobody", "")], "private");
 write(`insert into public.profile_pins (owner_id, stack_id, position) values ('${ren}', '${BARS}', 1)`);
 write(`insert into public.follows (follower_id, followee_id) values ('${vis}', '${ren}')`);
@@ -94,12 +100,14 @@ asRen(`select public.add_bucket_picks('${MX}', ${q(JSON.stringify(picks.map((p) 
 picks.slice(1, 4).forEach((p, i) => write(`update public.bucket_items set done_at = '2026-12-0${3 + i}T15:00:00Z' where bucket_id = '${MX}' and pick_id = '${p}'`));
 const renHandle = handle(ren);
 const mxSlug = sql(`select slug from public.buckets where id = '${MX}'`);
-const PROFILE = `/${renHandle}`, BUCKET = `/${renHandle}/buckets/${mxSlug}`;
+const PROFILE = `/${renHandle}`,
+  BUCKET = `/${renHandle}/buckets/${mxSlug}`;
 
 // ---- Browser ------------------------------------------------------------------------------------------------------
 const sign = (claims) => {
   const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const h = b({ alg: "HS256", typ: "JWT" }), p = b(claims);
+  const h = b({ alg: "HS256", typ: "JWT" }),
+    p = b(claims);
   return `${h}.${p}.${crypto.createHmac("sha256", SECRET).update(`${h}.${p}`).digest("base64url")}`;
 };
 const sessionCookie = (uid) => {
@@ -137,21 +145,42 @@ try {
   await go(out, PROFILE);
   check("signed out profile: Sign in at the top", await out.getByRole("button", { name: "Sign in" }).isVisible());
   check("signed out profile: Join free bar", (await out.locator("[data-join-bar]").innerText()).includes("Make your own Stacks"));
-  check("signed out profile: no tab bar", !(await out.locator("[data-tab-bar]").isVisible().catch(() => false)));
+  check(
+    "signed out profile: no tab bar",
+    !(await out
+      .locator("[data-tab-bar]")
+      .isVisible()
+      .catch(() => false)),
+  );
   check("signed out profile: no Back", (await out.getByRole("button", { name: "Back" }).count()) === 0);
-  const titles = await out.locator("main").getByText(/^(Mexico City Bars|Tacos worth the line|CDMX in 4 days|Small museums, big rooms|Secret list)$/).allInnerTexts();
-  check("signed out profile: public Stacks only, pinned first", titles[0] === "Mexico City Bars" && titles.length === 4 && !titles.includes("Secret list"), titles.join(", "));
+  const titles = await out
+    .locator("main")
+    .getByText(/^(Mexico City Bars|Tacos worth the line|CDMX in 4 days|Small museums, big rooms|Markets I go back to|Secret list)$/)
+    .allInnerTexts();
+  check("signed out profile: public Stacks only, pinned first", titles[0] === "Mexico City Bars" && titles.length === 5 && !titles.includes("Secret list"), titles.join(", "));
   check("signed out profile: counts hidden while the owner hides them", (await out.getByText(/Followers?$/).count()) === 0);
   check("signed out profile: no Reposts or Buckets pills", (await out.getByRole("tab", { name: /Reposts|Buckets/ }).count()) + (await out.getByRole("button", { name: /^(Reposts|Buckets)$/ }).count()) === 0);
   const ogTitle = await out.locator('meta[property="og:title"]').getAttribute("content");
-  check("profile Open Graph title is \"{Name} on Stack\"", ogTitle === "Renata Díaz on Stack", ogTitle);
+  check('profile Open Graph title is "{Name} on Stack"', ogTitle === "Renata Díaz on Stack", ogTitle);
   await out.screenshot({ path: `${SHOTS}/04-profile-link-${tag}.png` });
   await out.getByRole("button", { name: "Follow", exact: true }).filter({ visible: true }).first().click();
-  check("signed out profile: Follow asks to sign in", await out.getByText("Sign in to follow people").isVisible().catch(() => false));
+  check(
+    "signed out profile: Follow asks to sign in",
+    await out
+      .getByText("Sign in to follow people")
+      .isVisible()
+      .catch(() => false),
+  );
   await out.keyboard.press("Escape");
   write(`update public.profiles set show_follow_counts = true where id = '${ren}'`);
   await go(out, PROFILE);
-  check("signed out profile: counts shown once the owner shows them", (await out.getByText(/Followers?$/).filter({ visible: true }).count()) > 0);
+  check(
+    "signed out profile: counts shown once the owner shows them",
+    (await out
+      .getByText(/Followers?$/)
+      .filter({ visible: true })
+      .count()) > 0,
+  );
   write(`update public.profiles set show_follow_counts = false where id = '${ren}'`);
 
   // A Stack's link page follows the profile's (Javonie, Dec 16): logo and Sign in, the Join free bar, no "Save these
@@ -166,7 +195,13 @@ try {
   // § 5: the bucket link page, signed out.
   await go(out, BUCKET);
   check("signed out bucket: Sign in and Join free", (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("bucket list"));
-  check("signed out bucket: no tab bar", !(await out.locator("[data-tab-bar]").isVisible().catch(() => false)));
+  check(
+    "signed out bucket: no tab bar",
+    !(await out
+      .locator("[data-tab-bar]")
+      .isVisible()
+      .catch(() => false)),
+  );
   const body = await out.locator("main").innerText();
   check("signed out bucket: name, count and progress", /Mexico City trip/.test(body) && /7 items/.test(body) && /3 of 7 done/.test(body), body.slice(0, 200));
   check("signed out bucket: To do · 4 then Done · 3", /To do · 4[\s\S]*Done · 3/i.test(body), body);
@@ -179,11 +214,31 @@ try {
   check("the Join free button looks the same on Stack and bucket link pages", (await joinBg()) === stackJoin, stackJoin);
   await out.screenshot({ path: `${SHOTS}/08-bucket-link-${tag}-full.png`, fullPage: true });
   await out.locator("[data-bucket-item]").first().click();
-  check("signed out bucket: an item opens its sheet with the From card", await out.locator("[data-bucket-item-sheet]").getByText("From").first().isVisible().catch(() => false));
-  check("signed out bucket: the sheet has no owner actions", (await out.locator("[data-bucket-item-sheet]").getByRole("button", { name: /Mark done|Delete|Move/ }).count()) === 0);
+  check(
+    "signed out bucket: an item opens its sheet with the From card",
+    await out
+      .locator("[data-bucket-item-sheet]")
+      .getByText("From")
+      .first()
+      .isVisible()
+      .catch(() => false),
+  );
+  check(
+    "signed out bucket: the sheet has no owner actions",
+    (await out
+      .locator("[data-bucket-item-sheet]")
+      .getByRole("button", { name: /Mark done|Delete|Move/ })
+      .count()) === 0,
+  );
   await out.keyboard.press("Escape");
   await out.getByRole("button", { name: "Follow", exact: true }).click();
-  check("signed out bucket: Follow asks to sign in", await out.getByText("Sign in to follow people").isVisible().catch(() => false));
+  check(
+    "signed out bucket: Follow asks to sign in",
+    await out
+      .getByText("Sign in to follow people")
+      .isVisible()
+      .catch(() => false),
+  );
   await out.keyboard.press("Escape");
   await go(out, `/${renHandle}/buckets/no-such-bucket`);
   check("signed out: an unknown bucket says Not available", (await out.locator("main").innerText()).includes("Not available"));
@@ -306,6 +361,67 @@ try {
     check("Settings → Appearance: System goes back to the phone's light", (await p.evaluate(() => document.documentElement.dataset.scheme)) === "light");
     await c.close();
   }
+  // PR B (§ 1, 2): Share profile.
+  const sp = await context(ren);
+  await sp.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: APP });
+  await go(sp, "/profile");
+  // Plain has a Share button at the top; party's Share profile is in the ⋯ menu.
+  const openShare = async () => {
+    const direct = sp.getByRole("button", { name: "Share profile" }).filter({ visible: true });
+    if (await direct.count()) return direct.first().click();
+    await sp.getByRole("button", { name: "Profile menu" }).click();
+    await sp.getByText("Share profile", { exact: true }).filter({ visible: true }).first().click();
+  };
+  await openShare();
+  const sheet = sp.locator("[data-link-share]");
+  await sheet.waitFor();
+  check(
+    "Share profile: title and tabs, opens on Image",
+    (await sheet.getByRole("heading", { name: "Share profile" }).isVisible()) && (await sheet.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
+  );
+  const img = sheet.locator("[data-share-image]");
+  await img.waitFor();
+  const label = await img.getAttribute("aria-label");
+  check("profile image: the Stack count even with counts hidden", label.includes(`@${renHandle} · 5 Stacks`), label);
+  check(
+    "profile image: first four public Stacks in profile order, + 1 more",
+    /Mexico City Bars, Tacos worth the line, CDMX in 4 days, Small museums, big rooms, \+ 1 more$/.test(label) && !label.includes("Secret"),
+    label,
+  );
+  await sp.screenshot({ path: `${SHOTS}/02-profile-share-image-${tag}.png` });
+  const [dl] = await Promise.all([sp.waitForEvent("download"), sheet.getByRole("button", { name: "Save image" }).click()]);
+  const file = await dl.path();
+  const png = readFileSync(file);
+  const dims = `${png.subarray(1, 4).toString()} ${png.readUInt32BE(16)} ${png.readUInt32BE(20)}`;
+  check("Save image downloads a 1080 × 1920 PNG", dims === "PNG 1080 1920", dims);
+  writeFileSync(`${SHOTS}/01-profile-share-image-${tag}.png`, png);
+  await openShare();
+  await sheet.getByRole("tab", { name: /Link/ }).click();
+  const frame = sheet.locator("iframe");
+  check("Link tab: the signed-out page in the preview", (await frame.getAttribute("src")) === `${PROFILE}?preview=link`, await frame.getAttribute("src"));
+  await sp.frameLocator("[data-link-share] iframe").locator('[data-link-page="preview"]').waitFor();
+  await sp.waitForTimeout(400);
+  await sp.screenshot({ path: `${SHOTS}/03-profile-share-link-${tag}.png` });
+  await sheet.getByRole("button", { name: /^Copy link/ }).click();
+  const copied = await sp.evaluate(() => navigator.clipboard.readText());
+  check("Copy copies the profile address", copied === `${APP}${PROFILE}`, copied);
+  check("Share link… button", await sheet.getByRole("button", { name: "Share link…" }).isVisible());
+  await sp.context().close();
+  const sv = await context(vis);
+  await go(sv, PROFILE);
+  const svDirect = sv.getByRole("button", { name: "Share profile" }).filter({ visible: true });
+  if (await svDirect.count()) await svDirect.first().click();
+  else {
+    await sv.getByRole("button", { name: "More options" }).click();
+    await sv.getByText("Share profile", { exact: true }).filter({ visible: true }).first().click();
+  }
+  check("a visitor's Share profile keeps Block under the buttons", await sv.locator("[data-link-share]").getByRole("button", { name: "Block" }).isVisible());
+  await sv.context().close();
+  // The link preview's image (§ 4).
+  const og = await fetch(new URL(`${PROFILE}/opengraph-image`, APP));
+  const ogBuf = Buffer.from(await og.arrayBuffer());
+  check("profile Open Graph image is a 1080 × 1920 PNG", og.ok && ogBuf.readUInt32BE(16) === 1080 && ogBuf.readUInt32BE(20) === 1920, `${og.status} ${og.headers.get("content-type")}`);
+  writeFileSync(`${SHOTS}/og-profile.png`, ogBuf);
 } catch (e) {
   problems.push(`stopped: ${String(e.message).split("\n")[0]}`);
   console.error(e);

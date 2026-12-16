@@ -8,7 +8,7 @@ import BackOverlay from "@/components/BackOverlay";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { fetchMyBlocks } from "@/lib/blocks";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile } from "@/lib/types";
+import type { Profile, Stack } from "@/lib/types";
 import EditProfileSheet from "./EditProfileSheet";
 import { ShareIcon } from "@/components/icons";
 import m from "./ProfileMenu.module.css";
@@ -24,7 +24,7 @@ const MENU = "profileMenu";
  * opened before. Notifications, Help and Terms stay out until they have real destinations (decided Dec 1). Back,
  * Escape or the backdrop close it.
  */
-export default function ProfileMenu({ profile, publicCount }: { profile: Profile; publicCount: number }) {
+export default function ProfileMenu({ profile, publicStacks }: { profile: Profile; publicStacks: Stack[] }) {
   const router = useRouter();
   const toast = useToast();
   const { viewer, setViewer } = useAuth();
@@ -223,7 +223,7 @@ export default function ProfileMenu({ profile, publicCount }: { profile: Profile
       )}
       {sharing && (
         <BackOverlay name="profileShare" onClosed={() => setSharing(false)} returnTo={button}>
-          {(close) => <ProfileShareSheet profile={profile} stackCount={publicCount} onClose={() => close()} />}
+          {(close) => <ProfileShareSheet profile={profile} stacks={[...publicStacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} onClose={() => close()} />}
         </BackOverlay>
       )}
       {editing && <EditProfileSheet onClose={() => setEditing(false)} />}

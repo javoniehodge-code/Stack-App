@@ -198,7 +198,9 @@ export default function UserScreen({
       {link && <JoinBar what="Stacks" preview={link === "preview"} />}
       {sharing && (
         <BackOverlay name="visitorShare" onClosed={() => setSharing(false)} returnTo={shareFrom === "button" ? shareButton : more}>
-          {(close) => <ProfileShareSheet profile={profile} stackCount={stacks.length} onClose={() => close()} />}
+          {(close) => (
+            <ProfileShareSheet profile={profile} stacks={stacks} onBlock={() => close(() => requireAuth(() => setBlocking(true), "Sign in to block accounts.", `block:${profile.id}`))} onClose={() => close()} />
+          )}
         </BackOverlay>
       )}
       {blocking && (

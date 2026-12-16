@@ -1,0 +1,39 @@
+/* The profile and bucket share screen (sharing pack § 1) on the Stack share sheet: a title row and the tabs under it. */
+
+.head {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  padding: calc(var(--safe-top) + 10px) 14px 0;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--c-on-scrim);
+}
+
+.tabsRow {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
+}
+
+.copy {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--pm-ink);
+  color: var(--pm-cream);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.gap {
+  gap: 8px;
+}
