@@ -301,8 +301,8 @@ export function paginate(m: Pick<Measure, "total" | "cands" | "blocks">): ShareP
 // They follow the expanded Stack page, not a card: a strip in the Stack's colour, the emoji tile with a soft glow, the
 // kicker, title, description and creator (page 1), or a small "continued" row (later pages); then the picks in the
 // page's rounded box, with hairlines between them. Each page takes whole picks until the next would overflow, then
-// spreads the space between them so the box reaches the bottom (at most 26 px above and below a pick, 34 on the last
-// page). A Stack that fits on one page grows up to 25% to fill it. Page number bottom right on every page; the
+// spreads the space between them so the box reaches the bottom (at most 26 px above and below a pick); the last page
+// of several keeps the plain 16 px gaps, so its box ends under its last pick (Javonie, Dec 16). A Stack that fits on one page grows up to 25% to fill it. Page number bottom right on every page; the
 // tagline on the last only. Sizes in the 405 × 720 frame (pack pictures halved).
 const P_STRIP = 8;
 const P_TILE_X = 22;
@@ -370,7 +370,8 @@ function planPages(headH: number, extents: { top: number; bottom: number }[]): P
   for (const pg of pages) {
     const n = Math.max(1, pg.picks.length);
     const content = pg.boxH - n * P_GAP * 2;
-    const max = pg.last ? P_GAP_MAX_LAST : P_GAP_MAX;
+    // The last page of several keeps the plain gaps (Javonie, Dec 16: no empty space around short picks there).
+    const max = pg.last ? (pg.first ? P_GAP_MAX_LAST : P_GAP) : P_GAP_MAX;
     pg.gap = Math.max(P_GAP, Math.min(max, (P_BOX_BOTTOM - pg.boxTop - content) / (n * 2)));
     pg.boxH = content + n * pg.gap * 2;
   }

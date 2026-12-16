@@ -384,11 +384,13 @@ p.mDesc {
   font-size: 14.5px;
   line-height: 1.35;
   color: var(--c-text);
+  text-wrap: wrap;
 }
 .measure[data-share-look="plain"] .mHead {
   font-weight: 700;
 }
 .measure[data-share-look="plain"] .mSub {
+  text-wrap: wrap;
   font-size: 12px;
   line-height: 17.5px;
   color: var(--c-muted);
