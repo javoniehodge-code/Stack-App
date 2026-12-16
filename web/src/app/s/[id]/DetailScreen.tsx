@@ -30,6 +30,7 @@ import { useCommentLikes } from "@/lib/commentLikes";
 import { BAR_GREY, BAR_INK, BAR_PATHS, BAR_PINK } from "@/lib/barIcons";
 import s from "./Detail.module.css";
 import Avatar from "@/components/Avatar";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /** A stack as a paper card, with its actions in the card's bottom bar and comments in a sheet. */
 export default function DetailScreen({
@@ -244,7 +245,7 @@ export default function DetailScreen({
     <>
       {!bk.selecting && (
         <span className={t.plTile} style={{ background: color }} aria-hidden>
-          {emoji}
+          <ThemeEmoji e={emoji} />
         </span>
       )}
       <div className={t.plKicker}>{kicker}</div>

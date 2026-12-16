@@ -160,11 +160,11 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   const id = await openDraft(`Back fin ${RUN}`, { step: "review", from: "/profile" });
   const addr = path();
   await page.locator("[data-fz-tab=theme]").click();
-  await panel().getByRole("button", { name: "Theme emoji 📖" }).click();
+  await panel().getByRole("button", { name: "Theme emoji 📚" }).click();
   await settle();
   await back();
   const panelClosed = (await page.locator("[data-fz-tab][aria-expanded=true]").count()) === 0 && (await onFinalize());
-  const kept = (await page.locator("[data-fz-tab=theme]").innerText()).includes("📖");
+  const kept = (await page.locator("[data-fz-tab=theme]").innerText()).includes("📚");
   await shot("b-5-panel-closed");
   await back();
   const build = await onBuild();
@@ -173,7 +173,7 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   await page.waitForTimeout(1600);
   const savedEmoji = sql(`select content->>'emoji' || '|' || coalesce(content->>'themeEmoji', '') from public.drafts where id = '${id}'`);
   check(
-    "B-5. Finalize with the Theme panel open, Back: the panel closes and Finalize stays, with the choice kept (📖)",
+    "B-5. Finalize with the Theme panel open, Back: the panel closes and Finalize stays, with the choice kept (📚)",
     panelClosed && kept,
     JSON.stringify({ panelClosed, kept }),
   );
@@ -303,7 +303,7 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   const T = `Back edit ${RUN}`;
   const sid = psql(
     `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color)
-     values ('${uid}', '${T}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, '🌮', 'oklch(86% 0.13 85)') returning id`,
+     values ('${uid}', '${T}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, '🍜', '#f6c45d') returning id`,
     false,
   ).split("\n")[0];
   const editFrom = async () => {
@@ -343,7 +343,7 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   const T = `Back conflict ${RUN}`;
   const sid = psql(
     `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color)
-     values ('${uid}', '${T}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, '🌮', 'oklch(86% 0.13 85)') returning id`,
+     values ('${uid}', '${T}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, '🍜', '#f6c45d') returning id`,
     false,
   ).split("\n")[0];
   await page.goto(APP + "/profile");

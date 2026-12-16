@@ -86,9 +86,9 @@ const browser = await chromium.launch();
 const phone = { viewport: { width: 420, height: 900 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: "reduce" };
 const errors = [];
 /** A phone with no one signed in, or `uid`. Every write to drafts/stacks it sends is counted in p.writes. */
-const open = async (uid, init) => {
+const open = async (uid, init, arg) => {
   const c = await browser.newContext(phone);
-  if (init) await c.addInitScript(init);
+  if (init) await c.addInitScript(init, arg);
   if (uid) await c.addCookies([sessionCookie(uid)]);
   const p = await c.newPage();
   p.on("pageerror", (e) => errors.push(String(e.message).split("\n")[0]));
@@ -400,6 +400,46 @@ try {
   check("9a. Signed in: autosaves to the account", sql(`select count(*) from public.drafts where owner_id = '${dee}' and content->>'title' = 'Signed-in autosave'`) === "1");
   check("9b. Signed in: nothing kept on the device", (await stored(si)) === null);
   await si.context().close();
+
+  // 10. A guest draft saved before the 20 categories and 8 colours (Explore pack; Javonie, Dec 16): it never went
+  //     through the database migration, so reopening it maps its old category names and colour to the new ones, and
+  //     Finalize shows them instead of dropping them.
+  const OLD_GUEST = {
+    v: 1,
+    id: "0b0b0b0b-0000-4000-8000-0000000000aa",
+    step: "review",
+    savedAt: "2026-12-10T12:00:00Z",
+    content: {
+      title: "Old guest albums",
+      sections: [{ label: "", lines: [{ id: "0b0b0b0b-0000-4000-8000-0000000000ab", text: "Blue", format: "num" }] }],
+      categories: ["Entertainment & Culture", "Travel & Places"],
+      theme: { emoji: "🎧", color: "oklch(84% 0.09 260)" },
+    },
+  };
+  const old = await open(null, (seed) => {
+    if (!sessionStorage.getItem("seeded")) {
+      localStorage.setItem("stack-guest-draft", seed);
+      sessionStorage.setItem("seeded", "1");
+    }
+  }, JSON.stringify(OLD_GUEST));
+  await old.goto(APP + "/new", { waitUntil: "networkidle" });
+  await until(async () => (await old.locator("[data-fz-tab=category]").count()) > 0 || (await old.getByRole("button", { name: "Finalize" }).count()) > 0, 6000);
+  if (!(await old.locator("[data-fz-tab=category]").count())) await toFinalize(old);
+  const tabText = async (k) => (await old.locator(`[data-fz-tab=${k}]`).innerText()).replace(/\s+/g, " ");
+  const theme10 = await tabText("theme"),
+    cat10 = await tabText("category");
+  await old.locator("[data-fz-tab=category]").click();
+  const picked = await old.locator("#fz-panel").getByRole("button", { pressed: true }).allInnerTexts();
+  await old.keyboard.press("Escape");
+  await old.reload({ waitUntil: "networkidle" });
+  await until(async () => (await old.locator("[data-fz-tab=category]").count()) > 0, 6000);
+  const cat10b = await tabText("category").catch(() => "");
+  check(
+    "10. An old guest draft (Entertainment & Culture, Travel & Places, an old blue) reopens with Film, TV & Audio and Travel picked and Sky as its colour, and still after a reload",
+    /Sky/.test(theme10) && /Film, TV/.test(cat10) && picked.map((t) => t.trim()).join("|").includes("Film, TV & Audio") && picked.join("|").includes("Travel") && /Film, TV/.test(cat10b),
+    JSON.stringify({ theme10, cat10, picked, cat10b }),
+  );
+  await old.context().close();
 } catch (e) {
   problems.push(`stopped: ${String(e.message).split("\n")[0]}`);
   console.error(e);

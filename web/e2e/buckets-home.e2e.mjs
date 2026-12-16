@@ -96,11 +96,11 @@ const asO = (q) => psql(`begin; set local "request.jwt.claims" = '{"sub":"${uidO
 const pid = (n) => `c0c0e700-0000-4000-8000-${RUN.padStart(9, "0").slice(-9)}${String(n).padStart(3, "0")}`.replace(/[^0-9a-f-]/g, "0");
 const TITLE = `Home Bars ${RUN}`;
 const SID = psql(
-  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_emoji) values ('${uidO}', '${TITLE}', '[{"label":null,"lines":[${["Mono", "Baltra Bar", "Hanky Panky", "Fuutou", "Ichiran"].map((t, i) => `{"id":"${pid(i + 1)}","text":"${t}","link":null,"format":"num"}`).join(",")}]}]', 'published', 'public', 5, now(), '🍸') returning id`,
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_emoji) values ('${uidO}', '${TITLE}', '[{"label":null,"lines":[${["Mono", "Baltra Bar", "Hanky Panky", "Fuutou", "Ichiran"].map((t, i) => `{"id":"${pid(i + 1)}","text":"${t}","link":null,"format":"num"}`).join(",")}]}]', 'published', 'public', 5, now(), '🍜') returning id`,
   false,
 ).split("\n")[0];
-asO(`select public.create_bucket('Tokyo eats', '🍜', 'oklch(84% 0.12 40)')`);
-asO(`select public.create_bucket('Mexico City trip', '🌮', 'oklch(86% 0.13 85)')`);
+asO(`select public.create_bucket('Tokyo eats', '🍜', '#ffb199')`);
+asO(`select public.create_bucket('Mexico City trip', '🍜', '#f6c45d')`);
 const bid = (name) => sql(`select id from public.buckets where owner_id = '${uidO}' and name = '${name}'`);
 const picks = (ns) => JSON.stringify(ns.map((n) => ({ stack: SID, pick: pid(n) })));
 asO(`select public.add_bucket_picks('${bid("Mexico City trip")}', '${picks([1, 2, 3])}')`);
@@ -163,7 +163,7 @@ const hm5 = await view(pageO);
 check("HM-5. Ticking an item on a bucket page and coming Back: the card says \"1 left, 2 done\"", hm5.tiles[0]?.label === "Mexico City trip: 1 left, 2 done" && hm5.tiles[0]?.text.includes("1 left · 2 done"), JSON.stringify(hm5.tiles));
 
 // ── HM-2: a bucket made elsewhere (a Stack's bucket sheet) shows first in the row when Home opens. ──
-asO(`select public.create_bucket('2026 Concerts', '🎤', 'oklch(85% 0.1 340)')`);
+asO(`select public.create_bucket('2026 Concerts', '🎤', '#ff9ecb')`);
 await home(pageO);
 const hm2 = (await view(pageO)).tiles;
 check("HM-2. A new bucket shows first in the row, \"Empty\"", hm2[0]?.label === "2026 Concerts: 0 left, 0 done" && hm2[0]?.text.includes("Empty") && hm2.length === 3, JSON.stringify(hm2));
@@ -209,7 +209,7 @@ check(
 // buckets shows for B, and B's own bucket does. ──
 const hm9 = {};
 const uidV = sql(`select id from public.profiles where handle = '${`h${RUN}v`.slice(0, 30)}'`);
-psql(`begin; set local "request.jwt.claims" = '{"sub":"${uidV}","role":"authenticated"}'; set local role authenticated; select public.create_bucket('Bravo ${RUN}', '⭐', 'oklch(84% 0.09 260)'); commit;`, false);
+psql(`begin; set local "request.jwt.claims" = '{"sub":"${uidV}","role":"authenticated"}'; set local role authenticated; select public.create_bucket('Bravo ${RUN}', '⭐', '#a9c7ff'); commit;`, false);
 const aNames = ["Mexico City trip", "Tokyo eats", "2026 Concerts"];
 await home(pageO);
 let releaseA = () => {};

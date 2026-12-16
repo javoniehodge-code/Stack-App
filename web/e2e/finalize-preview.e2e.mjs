@@ -144,7 +144,7 @@ const fits = () =>
     return { page: document.documentElement.scrollWidth <= vw, card: c.left >= 0 && c.right <= vw, out: out.map((el) => el.className).slice(0, 3) };
   });
 
-// A Stack with 7 picks in two sections, a description, a city and a 🌮 theme.
+// A Stack with 7 picks in two sections, a description, a city and a 🍜 theme.
 const picks7 = [
   pick("Taquería Orinoco", { note: "Trompo al pastor", tags: ["Late night", "$"], links: [{ url: "https://orinoco.mx" }] }),
   pick("El Huequito"),
@@ -154,7 +154,7 @@ const picks7 = [
   pick("Taquería El Greco"),
   pick("El Califa"),
 ];
-const theme = { emoji: "🌮", color: "oklch(84% 0.09 70)" };
+const theme = { emoji: "🍜", color: "oklch(84% 0.09 70)" };
 let id = await openDraft(
   `Tacos ${RUN}`,
   [["", picks7.slice(0, 4)], ["Centro", picks7.slice(4)]],
@@ -176,7 +176,7 @@ await shot("v5-finalize");
       bg = getComputedStyle(el).backgroundColor;
       el = el.parentElement;
     }
-    return { band: getComputedStyle(band).backgroundColor, page: bg, wall: !!band.querySelector("[class*=pmWall]")?.textContent.includes("🌮") };
+    return { band: getComputedStyle(band).backgroundColor, page: bg, wall: !!band.querySelector("[class*=pmWall]")?.textContent.includes("🍜") };
   });
   const header = clean(await page.locator("header").first().innerText());
   const top = {
@@ -186,8 +186,8 @@ await shot("v5-finalize");
     previewPage: await page.getByRole("button", { name: /Preview your Stack/ }).count(),
   };
   check(
-    "V5-1. Finalize opens on the feed card: the theme band with the 🌮 wallpaper, the author's pill and 🌮 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
-    /🌮 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && !band.includes("@") && /🌮 ?7 picks/.test(band) && (await card().locator("[data-card-band] button").count()) === 0 &&
+    "V5-1. Finalize opens on the feed card: the theme band with the 🍜 wallpaper, the author's pill and 🍜 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
+    /🍜 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && !band.includes("@") && /🍜 ?7 picks/.test(band) && (await card().locator("[data-card-band] button").count()) === 0 &&
       text.includes("Preview a") && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
       (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
@@ -374,7 +374,7 @@ await shot("v5-finalize");
   await page.getByRole("button", { name: "Theme colour 3" }).click();
   await page.waitForTimeout(300);
   const b = await bg();
-  let controls = (await page.getByRole("button", { name: "Theme emoji 🌮" }).count()) > 0;
+  let controls = (await page.getByRole("button", { name: "Theme emoji 🍜" }).count()) > 0;
   await fin("privacy");
   controls &&= (await page.getByRole("button", { name: /^Invite Only/ }).count()) > 0;
   await fin("category");
@@ -402,8 +402,8 @@ await shot("v5-finalize");
     sql(`select row_to_json(x) from (select id, theme_emoji, theme_color, visibility, categories, location from public.stacks where author_id = '${uid}' and title = 'Tacos ${RUN}') x`) || "null",
   );
   check(
-    "V5-8. A refresh on Finalize reopens Finalize with the card (cut before the last picks); Publish publishes it (Your Stack is live) with the 🌮 theme, colour 3, Invite Only, Food & Drink and Mexico City",
-    back && headsAfter.length > 0 && headsAfter.length < 7 && live && row?.theme_emoji === "🌮" && row.theme_color === "oklch(84% 0.09 260)" && row.visibility === "unlisted" && row.categories?.join() === "Food & Drink" && row.location === "Mexico City",
+    "V5-8. A refresh on Finalize reopens Finalize with the card (cut before the last picks); Publish publishes it (Your Stack is live) with the 🍜 theme, colour 3, Invite Only, Food & Drink and Mexico City",
+    back && headsAfter.length > 0 && headsAfter.length < 7 && live && row?.theme_emoji === "🍜" && row.theme_color === "#a9c7ff" && row.visibility === "unlisted" && row.categories?.join() === "Food & Drink" && row.location === "Mexico City",
     JSON.stringify({ back, heads: headsAfter.length, live, row }),
   );
   globalThis.stackId = row?.id;
@@ -420,8 +420,8 @@ await shot("v5-finalize");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const build = await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   check(
-    "V5-10. Editing a published Stack, Finalize shows the same card (🌮 7 picks) with Publish (V8), and ‹ Edit returns to Build",
-    shown && /🌮 ?7/.test(band) && actions && build,
+    "V5-10. Editing a published Stack, Finalize shows the same card (🍜 7 picks) with Publish (V8), and ‹ Edit returns to Build",
+    shown && /🍜 ?7/.test(band) && actions && build,
     JSON.stringify({ shown, band, actions, build }),
   );
 }

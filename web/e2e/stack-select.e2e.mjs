@@ -74,16 +74,16 @@ const PICKS = [
 const STACK = write(
   `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at, theme_emoji, theme_color, categories)
    values ('${author}', 'Europe Hotel Bucket List', 'Our favorite Google Map Saves', ${q(JSON.stringify([{ label: null, lines: PICKS }]))}, 'published', 'public', 5,
-     now() - interval '2 days', '✈️', 'oklch(85% 0.1 160)', array['Travel & Places']) returning id`,
+     now() - interval '2 days', '✈️', '#8fe0b8', array['Travel']) returning id`,
 ).split("\n")[0];
 const slug = sql(`select slug from public.stacks where id = '${STACK}'`);
 const PAGE = `/selectstack/${slug}`;
 const asMe = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${me}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
 const BUCKETS = [
-  ["Tokyo eats", "🍜", "oklch(84% 0.12 40)"],
-  ["Before 40", "✈️", "oklch(85% 0.1 160)"],
-  ["Hotels to try", "🏨", "oklch(84% 0.09 260)"],
-  ["Italy summer", "🇮🇹", "oklch(86% 0.13 85)"],
+  ["Tokyo eats", "🍜", "#ffb199"],
+  ["Before 40", "✈️", "#8fe0b8"],
+  ["Hotels to try", "🏨", "#a9c7ff"],
+  ["Italy summer", "🇮🇹", "#f6c45d"],
 ];
 for (const [name, emoji, color] of BUCKETS) asMe(`select public.create_bucket(${q(name)}, ${q(emoji)}, ${q(color)})`);
 const bucketId = (name) => sql(`select id from public.buckets where owner_id = '${me}' and name = ${q(name)}`);
@@ -162,7 +162,7 @@ try {
   await bar.getByRole("button", { name: "Select" }).click();
   check("SP-2 the top reads Cancel · 0 selected · Select all", (await p.getByRole("button", { name: "Cancel" }).isVisible()) && (await p.getByText("0 selected").isVisible()) && (await p.getByRole("button", { name: "Select all" }).isVisible()));
   check("SP-2 back, share and ⋯ hide", (await p.getByRole("button", { name: "Back" }).count()) + (await p.getByRole("button", { name: "More options" }).count()) === 0);
-  check("SP-2 compact head: no description or creator", (await p.getByText("Our favorite Google Map Saves").count()) === 0 && (await p.getByText("Travel & Places · 5 picks", { exact: false }).isVisible()));
+  check("SP-2 compact head: no description or creator", (await p.getByText("Our favorite Google Map Saves").count()) === 0 && (await p.getByText("Travel · 5 picks", { exact: false }).isVisible()));
   const saveN = p.getByRole("button", { name: /^Save \d+ to bucket…$/ });
   check("SP-2 Save 0 to bucket… is off", (await saveN.innerText()) === "Save 0 to bucket…" && (await saveN.isDisabled()));
   // A tap on the row's link ticks the row and opens nothing.

@@ -14,6 +14,7 @@ import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
 import s from "./BucketLinkPage.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * A bucket's link page (sharing pack § 5, picture 08): what its link opens for someone signed out, and what the share
@@ -105,7 +106,7 @@ export default function BucketLinkPage({ page, preview }: { page: BucketPage; pr
           )}
         </div>
         <span className={s.tile} aria-hidden>
-          {bucket.emoji}
+          <ThemeEmoji e={bucket.emoji} />
         </span>
         <h1 className={s.name}>{bucket.name}</h1>
         <div className={s.count}>{items.length === 1 ? "1 item" : `${items.length} items`}</div>

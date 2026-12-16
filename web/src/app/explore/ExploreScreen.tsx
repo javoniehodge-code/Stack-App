@@ -7,9 +7,10 @@ import { SearchIcon } from "@/components/icons";
 import { FeedCard, TrendingCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
-import { EXPLORE_CATS, EXPLORE_CATS_SHOWN, categoryLabel, categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
+import { EXPLORE_CATS, EXPLORE_CATS_SHOWN, categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
 import type { Stack } from "@/lib/types";
 import s from "./Explore.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 type Category = { name: string; emoji: string; color: string; samples: string[] };
 type Recent = { id: string; href: string; title: string; meta: string; emoji: string; color: string; publishedAt: string | null };
@@ -261,7 +262,7 @@ export default function ExploreScreen({
             {EXPLORE_CATS.slice(0, EXPLORE_CATS_SHOWN).map((name) => (
               <button key={name} className={s.chip} style={{ background: categoryStyle(name).color, "--cat": categoryStyle(name).color } as React.CSSProperties} onClick={() => openCategory(name)}>
                 <span aria-hidden className={s.chipEmoji}>
-                  {categoryStyle(name).emoji}
+                  <ThemeEmoji e={categoryStyle(name).emoji} />
                 </span>
                 {name}
               </button>
@@ -290,9 +291,9 @@ export default function ExploreScreen({
               {shownCats.map((c) => (
                 <button key={c.name} className={s.category} style={{ background: c.color }} onClick={() => openCategory(c.name)}>
                   <span className={s.categoryHead}>
-                    <span className={s.categoryName}>{categoryLabel(c.name)}</span>
+                    <span className={s.categoryName}>{c.name}</span>
                     <span className={s.categoryEmoji} aria-hidden>
-                      {c.emoji}
+                      <ThemeEmoji e={c.emoji} />
                     </span>
                   </span>
                   <span className={s.samples}>
@@ -323,7 +324,7 @@ export default function ExploreScreen({
                 {recent.map((r) => (
                   <Link key={r.id} href={r.href} className={s.recentStack}>
                     <span className={s.recentSig} style={{ background: r.color }} aria-hidden>
-                      {r.emoji}
+                      <ThemeEmoji e={r.emoji} />
                     </span>
                     <span className={s.recentMain}>
                       <span className={s.recentTitle}>{r.title}</span>
@@ -341,7 +342,7 @@ export default function ExploreScreen({
           {urlCat && (
             <h2 className={s.catHeading}>
               <span className={s.catHeadingSig} style={{ background: categoryStyle(urlCat).color }} aria-hidden>
-                {categoryStyle(urlCat).emoji}
+                <ThemeEmoji e={categoryStyle(urlCat).emoji} />
               </span>
               {urlCat}
             </h2>

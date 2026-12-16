@@ -140,7 +140,7 @@ async function untilDraft(id, ok) {
 }
 const stackRow = (id) =>
   JSON.parse(sql(`select row_to_json(x) from (select theme_emoji, theme_color, is_place, location, categories, visibility, sections from public.stacks where id = '${id}') x`) || "null");
-const C3 = "oklch(84% 0.09 260)";
+const C3 = "#a9c7ff";
 const TODAY = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 /** The cards' band (Dec 12): the picks count inside the creator's pill. */
 const bandRight = (page) =>
@@ -187,23 +187,23 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "theme");
 await shot(page, "finalize-arrange");
 check(
-  "1. The theme is suggested from the title (🌮); Finalize has no Is this Stack about a place? and no City field (Location is on Build, V3)",
-  (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true" &&
+  "1. The theme is suggested from the title (🍜); Finalize has no Is this Stack about a place? and no City field (Location is on Build, V3)",
+  (await page.getByRole("button", { name: "Theme emoji 🍜" }).getAttribute("aria-pressed")) === "true" &&
     !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByLabel("City").count()),
 );
 
 // 2. Picking a theme: the Theme tab shows it, and the draft keeps it through a refresh (and reopens at Finalize).
-await page.getByRole("button", { name: "Theme emoji 📖" }).click();
+await page.getByRole("button", { name: "Theme emoji 📚" }).click();
 await page.getByRole("button", { name: "Theme colour 3" }).click();
-await untilDraft(id, (c) => c.theme?.emoji === "📖" && c.theme?.color === C3);
-const picked = (await tabValue(page, "theme")) === "📖 Blue";
+await untilDraft(id, (c) => c.theme?.emoji === "📚" && c.theme?.color === C3);
+const picked = (await tabValue(page, "theme")) === "📚 Blue";
 await page.reload();
 await fin(page, "theme");
 check(
-  "2. A picked emoji and colour show on the Theme tab (📖 Blue), save to the draft, and come back after a refresh at Finalize",
+  "2. A picked emoji and colour show on the Theme tab (📚 Blue), save to the draft, and come back after a refresh at Finalize",
   picked &&
-    (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true" &&
+    (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true" &&
     (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true" &&
     sql(`select step from public.drafts where id = '${id}'`) === "review",
 );
@@ -216,23 +216,23 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "theme");
 check(
   "3. The city set on Build with Location saves as a place with Mexico City, and Finalize keeps the picked theme",
-  content(id).location === "Mexico City" && content(id).isPlace === true && (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true",
+  content(id).location === "Mexico City" && content(id).isPlace === true && (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true",
 );
 
 // 4. Categories: up to 2; a third is off and says why (a toast since V6); tapping one removes it.
 await fin(page, "category");
 await page.getByRole("button", { name: "Food & Drink" }).click();
-await page.getByRole("button", { name: "Travel & Places" }).click();
-const learning = page.getByRole("button", { name: "Learning", exact: true });
+await page.getByRole("button", { name: "Travel" }).click();
+const learning = page.getByRole("button", { name: "Education", exact: true });
 await learning.click({ force: true });
 await untilDraft(id, (c) => (c.categories ?? []).length === 2);
 const full = (await learning.getAttribute("aria-disabled")) === "true" && (await page.getByText("Pick up to 2 categories. Remove one first.").isVisible());
-check("4a. Two categories save; a third is off and a toast says why", full && content(id).categories.join() === "Food & Drink,Travel & Places");
-await page.getByRole("button", { name: "Travel & Places" }).click();
+check("4a. Two categories save; a third is off and a toast says why", full && content(id).categories.join() === "Food & Drink,Travel");
+await page.getByRole("button", { name: "Travel" }).click();
 await untilDraft(id, (c) => (c.categories ?? []).length === 1);
-await page.getByRole("button", { name: "Travel & Places" }).click();
+await page.getByRole("button", { name: "Travel" }).click();
 await untilDraft(id, (c) => (c.categories ?? []).length === 2);
-check("4b. Tapping a picked category removes it, and it can be picked again", content(id).categories.join() === "Food & Drink,Travel & Places");
+check("4b. Tapping a picked category removes it, and it can be picked again", content(id).categories.join() === "Food & Drink,Travel");
 
 // 5. Order: Finalize has no Order card since V4; a pick is moved up on Build (Alt+↑ here), and Finalize keeps it.
 const noOrderCard = !(await page.getByText("Order", { exact: true }).count());
@@ -252,15 +252,15 @@ await page.getByRole("button", { name: /^Invite Only/ }).click();
 await untilDraft(id, (c) => c.visibility === "unlisted");
 check("6. Privacy saves the choice", content(id).visibility === "unlisted");
 
-// 7. The card (create flow v4, V5): Finalize shows the Stack as its feed card, with "📖 3 picks" (and no time, Dec 4)
+// 7. The card (create flow v4, V5): Finalize shows the Stack as its feed card, with "📚 3 picks" (and no time, Dec 4)
 //    in the band, the title, the 📍 city and the picks in their new order. The Preview page is gone.
 const card7 = page.locator("[data-preview-card]");
 await card7.waitFor({ timeout: 5000 }).catch(() => {});
 await shot(page, "finalize-preview");
 const band7 = (await card7.locator("[data-card-band] [class*=bandCount]").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 check(
-  "7. Finalize shows the feed card: 📖 3 picks in the band (no time), the title, 📍 Mexico City and the picks in order, and no Preview your Stack",
-  /^📖 ?3 picks$/.test(band7) &&
+  "7. Finalize shows the feed card: 📚 3 picks in the band (no time), the title, 📍 Mexico City and the picks in order, and no Preview your Stack",
+  /^📚 ?3 picks$/.test(band7) &&
     (await card7.getByText("Late-night tacos in CDMX").isVisible()) &&
     (await card7.locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
     (await card7.locator("[class*=pmHead]").allInnerTexts()).join() === "Orinoco,Los Cocuyos,El Huequito" &&
@@ -275,7 +275,7 @@ await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() 
 const r8 = stackRow(id);
 check(
   "8. The published Stack has the theme, the place and city, the categories, the visibility and the order",
-  r8?.theme_emoji === "📖" && r8.theme_color === C3 && r8.is_place === true && r8.location === "Mexico City" && r8.categories.join() === "Food & Drink,Travel & Places" && r8.visibility === "unlisted" &&
+  r8?.theme_emoji === "📚" && r8.theme_color === C3 && r8.is_place === true && r8.location === "Mexico City" && r8.categories.join() === "Food & Drink,Travel" && r8.visibility === "unlisted" &&
     r8.sections[0].lines.map((l) => l.text).join() === "Orinoco,Los Cocuyos,El Huequito",
   JSON.stringify({ ...r8, sections: undefined }),
 );
@@ -289,8 +289,8 @@ const right8 = await bandRight(page);
 const meta8 = await metaText(page);
 await shot(page, "stack-page-bottom");
 check(
-  "8b. The Stack page is in its theme: the colour with the 📖 wallpaper (hidden from screen readers), 📖 3 in the band's pill with the creator (Dec 12), and Published today · Food & Drink, Travel & Places · 📍 Mexico City after the last pick (date, category, then location: owner, Dec 10)",
-  !!pageBg && pageBg !== "rgba(0, 0, 0, 0)" && wall === "📖📖|true" && /^📖 ?3 picks$/.test(pill8) && right8 && meta8 === `Published ${TODAY} · Food & Drink, Travel & Places · 📍 Mexico City` && !(await page.getByText("stack.", { exact: true }).isVisible()),
+  "8b. The Stack page is in its theme: the colour with the 📚 wallpaper (hidden from screen readers), 📚 3 in the band's pill with the creator (Dec 12), and Published today · Food & Drink, Travel · 📍 Mexico City after the last pick (date, category, then location: owner, Dec 10)",
+  !!pageBg && pageBg !== "rgba(0, 0, 0, 0)" && wall === "📚📚|true" && /^📚 ?3 picks$/.test(pill8) && right8 && meta8 === `Published ${TODAY} · Food & Drink, Travel · 📍 Mexico City` && !(await page.getByText("stack.", { exact: true }).isVisible()),
   `${pageBg} · ${wall} · ${pill8} · ${right8} · ${meta8}`,
 );
 
@@ -309,8 +309,8 @@ await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const r9 = stackRow(id9);
 check(
-  "9. The suggested theme (📖) is published, and a Stack with no city keeps none (Dec 10: Location's own checks move to Finalize with ED-F)",
-  noAtFirst && r9?.theme_emoji === "📖" && ["oklch(86% 0.13 85)", "oklch(84% 0.12 40)", "oklch(84% 0.09 260)", "oklch(85% 0.1 160)", "oklch(85% 0.1 340)", "oklch(88% 0.12 110)"].includes(r9.theme_color) && r9.is_place === false && r9.location === "" && r9.categories.join() === "Food & Drink",
+  "9. The suggested theme (📚) is published, and a Stack with no city keeps none (Dec 10: Location's own checks move to Finalize with ED-F)",
+  noAtFirst && r9?.theme_emoji === "📚" && ["#f6c45d", "#ffb199", "#a9c7ff", "#8fe0b8", "#ff9ecb", "#dde07c"].includes(r9.theme_color) && r9.is_place === false && r9.location === "" && r9.categories.join() === "Food & Drink",
   JSON.stringify({ ...r9, sections: undefined }),
 );
 await page.goto(APP + `/s/${id9}`);
@@ -376,14 +376,14 @@ const chip11 = /Mexico City/.test(await page.locator("[data-fz-tab=location]").i
 await fin(page, "theme");
 await shot(page, "edit-finalize");
 const themeFrom =
-  (await page.getByRole("button", { name: "Theme emoji 📖" }).getAttribute("aria-pressed")) === "true" &&
+  (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true";
 await fin(page, "category");
 const startsFrom =
   themeFrom &&
   chip11 &&
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("button", { name: "Travel & Places" }).getAttribute("aria-pressed")) === "true";
+  (await page.getByRole("button", { name: "Travel" }).getAttribute("aria-pressed")) === "true";
 const actions =
   (await page.getByRole("button", { name: "Edit", exact: true }).isVisible()) &&
   (await page.getByRole("button", { name: "Publish", exact: true }).isVisible()) &&
@@ -400,9 +400,9 @@ check(
 // 11b. Changing only the Stack's settings (theme and categories on Finalize, the city on Build) saves them, and the
 //      Stack stays "Published" (no Updated date).
 await fin(page, "theme");
-await page.getByRole("button", { name: "Theme emoji 🌮" }).click();
+await page.getByRole("button", { name: "Theme emoji 🍜" }).click();
 await fin(page, "category");
-await page.getByRole("button", { name: "Travel & Places" }).click();
+await page.getByRole("button", { name: "Travel" }).click();
 await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Oaxaca");
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -415,7 +415,7 @@ const r11 = stackRow(id);
 const meta11 = await metaText(page);
 check(
   "11b. Saving only the settings: the theme, city and categories change, the edit date doesn't, and the row says Published today · Food & Drink · 📍 Oaxaca",
-  r11?.theme_emoji === "🌮" && r11.theme_color === C3 && r11.location === "Oaxaca" && r11.categories.join() === "Food & Drink" && updatedOf(id) === before11 &&
+  r11?.theme_emoji === "🍜" && r11.theme_color === C3 && r11.location === "Oaxaca" && r11.categories.join() === "Food & Drink" && updatedOf(id) === before11 &&
     meta11 === `Published ${TODAY} · Food & Drink · 📍 Oaxaca` && sql(`select count(*) from public.drafts where edit_of = '${id}'`) === "0",
   `${JSON.stringify({ ...r11, sections: undefined })} / ${meta11}`,
 );
@@ -460,7 +460,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 const chip12 = /Oaxaca/.test(await page.locator("[data-fz-tab=location]").innerText());
 await fin(page, "theme");
 const theme12 =
-  (await page.getByRole("button", { name: "Theme emoji 🌮" }).getAttribute("aria-pressed")) === "true" &&
+  (await page.getByRole("button", { name: "Theme emoji 🍜" }).getAttribute("aria-pressed")) === "true" &&
   (await page.getByRole("button", { name: "Theme colour 3" }).getAttribute("aria-pressed")) === "true";
 await fin(page, "category");
 const inherited = theme12 && chip12 && (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true";
@@ -470,8 +470,8 @@ await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() 
 await page.goto(APP + `/s/${id}`);
 const r12 = stackRow(id);
 check(
-  "12a. An old edits draft (v 1, no theme or categories) reopens with its pick edit and the Stack's 🌮 theme, place answer, city Oaxaca and Food & Drink; saving keeps them",
-  keptPick && inherited && r12?.sections[0].lines[0].text === "Orinoco (old draft)" && r12.theme_emoji === "🌮" && r12.theme_color === C3 && r12.is_place === true &&
+  "12a. An old edits draft (v 1, no theme or categories) reopens with its pick edit and the Stack's 🍜 theme, place answer, city Oaxaca and Food & Drink; saving keeps them",
+  keptPick && inherited && r12?.sections[0].lines[0].text === "Orinoco (old draft)" && r12.theme_emoji === "🍜" && r12.theme_color === C3 && r12.is_place === true &&
     r12.location === "Oaxaca" && r12.categories.join() === "Food & Drink" && editDraft() === null,
   `kept ${keptPick} / inherited ${inherited} / ${JSON.stringify({ ...r12, sections: undefined })}`,
 );
@@ -495,7 +495,7 @@ const noneAfterRefresh =
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "false" &&
   !(await page.locator("button[class*=catChip][aria-pressed=true]").count()) &&
   (await tabValue(page, "category")) === "None" &&
-  (await tabValue(page, "theme")).startsWith("🌮");
+  (await tabValue(page, "theme")).startsWith("🍜");
 // Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
@@ -504,7 +504,7 @@ await page.locator("[data-card-band]").waitFor({ timeout: 10000 }).catch(() => {
 const meta12 = await metaText(page);
 check(
   "12b. Clearing the categories in the new editor is saved to the edits draft (v 2), survives a refresh, and is published: no categories, and the row shows none",
-  saved12 && noneAfterRefresh && stackRow(id)?.categories.length === 0 && stackRow(id)?.theme_emoji === "🌮" && !meta12.includes("Food") && /^(Published|Updated) [A-Z][a-z]{2} \d{1,2} · 📍 Oaxaca$/.test(meta12),
+  saved12 && noneAfterRefresh && stackRow(id)?.categories.length === 0 && stackRow(id)?.theme_emoji === "🍜" && !meta12.includes("Food") && /^(Published|Updated) [A-Z][a-z]{2} \d{1,2} · 📍 Oaxaca$/.test(meta12),
   `saved ${saved12} / after refresh ${noneAfterRefresh} / ${meta12}`,
 );
 
@@ -670,7 +670,7 @@ for (const mode of ["Navigation API", "no Navigation API"]) {
   await pg.getByRole("link", { name: "Profile" }).click();
   await pg.waitForURL(/\/profile(\?|$)/, { timeout: 15000 }).catch(() => {});
   const trips = [];
-  for (const emoji of ["🎧", "✨", "🌴"]) trips.push(await editTrip(pg, emoji));
+  for (const emoji of ["🎧", "🌿", "✈️"]) trips.push(await editTrip(pg, emoji));
   // The Stack page's own Back, after the trips.
   await showPrivateList(pg);
   await pg.getByText("Late-night tacos in CDMX").first().click();

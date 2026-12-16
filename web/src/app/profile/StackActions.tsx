@@ -7,6 +7,7 @@ import type { Stack, Visibility } from "@/lib/types";
 import { useBackClose } from "@/lib/useBackClose";
 import { useSheetFocus } from "@/lib/useSheetFocus";
 import h from "./StackActions.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /** "📌 Pinned · Nov 24", "🔒 Private", "🔗 Invite Only" or the first-published date. */
 function metaOf(stack: Stack, pinned: boolean, visibility: Visibility) {
@@ -59,7 +60,7 @@ export function HoldSheet({
         <div className={sheet.grabber} />
         <div className={h.head}>
           <span className={h.square} style={{ background: theme.color }} aria-hidden>
-            {theme.emoji}
+            <ThemeEmoji e={theme.emoji} />
           </span>
           <div className={h.headText}>
             <div className={h.title}>{stack.title}</div>
@@ -150,7 +151,7 @@ export function DraftHoldSheet({
         <div className={sheet.grabber} />
         <div className={h.head}>
           <span className={h.square} style={{ background: theme.color }} aria-hidden>
-            {theme.emoji}
+            <ThemeEmoji e={theme.emoji} />
           </span>
           <div className={h.headText}>
             <div className={h.title}>{title}</div>

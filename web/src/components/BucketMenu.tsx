@@ -6,6 +6,7 @@ import { ShareIcon } from "@/components/icons";
 import sheet from "./Sheet.module.css";
 import bs from "./BucketSheet.module.css";
 import s from "./BucketMenu.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * The open bucket's ⋯ menu for its owner (bucket tools § 8, picture 07), in both looks: titled with the bucket's tile
@@ -83,7 +84,7 @@ export default function BucketMenu({
           <>
             <div className={s.head}>
               <span className={s.tile} style={{ background: color }} aria-hidden>
-                {emoji}
+                <ThemeEmoji e={emoji} />
               </span>
               <h2 id="bucket-menu-title" className={s.title}>
                 {name}

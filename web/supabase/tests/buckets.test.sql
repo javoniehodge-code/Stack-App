@@ -107,14 +107,14 @@ declare
   s2 text := 'b0c0e700-0000-4000-8000-0000000005b5';
   sa text := 'b0c0e700-0000-4000-8000-0000000005a1';
   sc text := 'b0c0e700-0000-4000-8000-0000000005c1';
-  yellow text := 'oklch(86% 0.13 85)';
-  pink   text := 'oklch(85% 0.1 340)';
+  yellow text := '#f6c45d';
+  pink   text := '#ff9ecb';
   trip uuid; gigs uuid; open_ uuid; other uuid;
   r text;
   j jsonb; n0 bigint;
 begin
   -- BD-1: new buckets are Private, with a slug from the name, unique per owner, never `unsorted`.
-  trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Mexico City trip', '🌮', yellow));
+  trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Mexico City trip', '🍜', yellow));
   assert pg_temp.val(a, format('select visibility || '' '' || slug from public.buckets where id = %L', trip)) = 'private mexico-city-trip', 'BD-1 default';
   gigs := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', ' Mexico City trip ', '🎤', pink, 'unlisted'));
   assert pg_temp.val(a, format('select name || ''|'' || slug from public.buckets where id = %L', gigs)) = 'Mexico City trip|mexico-city-trip-2', 'BD-1 second slug';

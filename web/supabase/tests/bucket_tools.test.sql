@@ -61,13 +61,13 @@ declare
   s  text := 'b7700000-0000-4000-8000-0000000005b1';
   p1 text := 'b7700000-0000-4000-8000-000000000001';
   p2 text := 'b7700000-0000-4000-8000-000000000002';
-  yellow text := 'oklch(86% 0.13 85)';
+  yellow text := '#f6c45d';
   trip uuid; food uuid; bs uuid;
   n1 uuid; n2 uuid; i1 uuid;
   j jsonb;
   r text;
 begin
-  trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Trip', '🌮', yellow));
+  trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Trip', '🍜', yellow));
   food := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Food', '🍜', yellow));
   bs := pg_temp.val(b, format('select id from public.create_bucket(%L, %L, %L)', 'B''s', '⭐', yellow));
 

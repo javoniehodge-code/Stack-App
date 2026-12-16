@@ -8,6 +8,7 @@ import { stackPath } from "@/lib/links";
 import { createClient } from "@/lib/supabase/client";
 import { RemixGlyph } from "./Repost";
 import m from "./RemixMark.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 type Original = { id: string; slug?: string | null; title: string; emoji: string; color: string; name: string; handle: string };
 
@@ -135,7 +136,7 @@ export function RemixMark({ originalId }: { originalId: string }) {
             ) : (
               <>
                 <span className={m.tile} style={{ background: original.color }} aria-hidden>
-                  {original.emoji}
+                  <ThemeEmoji e={original.emoji} />
                 </span>
                 <span className={m.text}>
                   <span className={m.from}>

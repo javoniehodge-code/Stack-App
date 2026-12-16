@@ -441,7 +441,7 @@ check(
   uuidLine.test(r8.cat) && uuidLine.test(r8.city) && r8.empty.includes("add at least one item") && r8.section.includes("a section has no items") && uuidLine.test(r8.ok),
   JSON.stringify(r8),
 );
-const slugs = asUser("select public.stack_slug('Late-night tacos in CDMX') || ' ' || public.stack_slug('Café São Paulo: ¡Más!') || ' ' || public.stack_slug('🌮🌮') || ' ' || public.stack_slug('  Top 10 — Ramen  ')");
+const slugs = asUser("select public.stack_slug('Late-night tacos in CDMX') || ' ' || public.stack_slug('Café São Paulo: ¡Más!') || ' ' || public.stack_slug('🍜🍜') || ' ' || public.stack_slug('  Top 10 — Ramen  ')");
 const second = asUser(
   `with d as (insert into public.drafts (id, owner_id, content) values ('00000000-0000-4000-8000-000000000001', '${uid}', '{}'::jsonb) returning id) ` +
     `select public.publish_draft((select id from d), 'Late-night tacos in CDMX', '${one}'::jsonb, null, 'numbered', null, 'public', null, null, null, false, array['Food & Drink']); ` +

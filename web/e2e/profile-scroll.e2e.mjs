@@ -93,7 +93,7 @@ const pageO = await ctxO.newPage();
 const uidO = await signUp(pageO, "o");
 const handleO = sql(`select handle from public.profiles where id = '${uidO}'`);
 const line = (t, note = "") => `{"id":"${crypto.randomUUID()}","text":"${t}","note":"${note}","link":null,"format":"num"}`;
-const PALETTE = ["oklch(86% 0.13 85)", "oklch(84% 0.12 40)", "oklch(84% 0.09 260)", "oklch(85% 0.1 160)", "oklch(85% 0.1 340)", "oklch(88% 0.12 110)"];
+const PALETTE = ["#f6c45d", "#ffb199", "#a9c7ff", "#8fe0b8", "#ff9ecb", "#dde07c"];
 const COLORS = { S1: PALETTE[0], S2: PALETTE[3], S3: PALETTE[4], S4: PALETTE[2], S5: PALETTE[1], S6: PALETTE[5], H1: PALETTE[4], H2: PALETTE[0] };
 const addStack = (owner, n, vis, days, picks = 2, color = COLORS[n] ?? PALETTE[0]) => {
   // A long Stack (more than 5 picks): longer names and notes, so it's well over two screens tall and its bar slides away.
@@ -102,7 +102,7 @@ const addStack = (owner, n, vis, days, picks = 2, color = COLORS[n] ?? PALETTE[0
     line(long ? `${n} pick ${i + 1}, a place with a longer name that wraps onto two lines` : `${n} pick ${i + 1}`, long ? "Go early, sit by the window, and order whatever the person at the counter recommends today." : ""),
   ).join(",");
   psql(
-    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_color, theme_emoji) values ('${owner}', '${n} ${RUN}', '[{"label":null,"lines":[${lines}]}]', 'published', '${vis}', ${picks}, now() - interval '${days} days', '${color}', '🌮')`,
+    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at, theme_color, theme_emoji) values ('${owner}', '${n} ${RUN}', '[{"label":null,"lines":[${lines}]}]', 'published', '${vis}', ${picks}, now() - interval '${days} days', '${color}', '🍜')`,
     false,
   );
 };

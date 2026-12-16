@@ -28,10 +28,10 @@ do $$
 declare r public.stacks;
 begin
   perform public.publish_draft(pg_temp.draft(1), 'Late-night tacos', pg_temp.picks(), null, 'numbered', '', 'public', 'CDMX',
-    '🌮', 'oklch(84% 0.12 40)', true, array['Food & Drink', 'Travel & Places']);
+    '🍜', '#ffb199', true, array['Food & Drink', 'Travel']);
   select * into r from public.stacks where id = 'f3f3f3f3-0000-4000-8000-000000000001';
-  if r.theme_emoji <> '🌮' or r.theme_color <> 'oklch(84% 0.12 40)' or not r.is_place or r.location <> 'CDMX'
-     or r.categories <> array['Food & Drink', 'Travel & Places'] then
+  if r.theme_emoji <> '🍜' or r.theme_color <> '#ffb199' or not r.is_place or r.location <> 'CDMX'
+     or r.categories <> array['Food & Drink', 'Travel'] then
     raise exception 'FAIL 1: the choices came back as % % % % %', r.theme_emoji, r.theme_color, r.is_place, r.location, r.categories;
   end if;
 end $$;
@@ -39,7 +39,7 @@ end $$;
 -- 2. Not about a place: the city isn't kept.
 do $$ begin
   perform public.publish_draft(pg_temp.draft(2), 'Books', pg_temp.picks(), null, 'numbered', '', 'public', 'Somewhere',
-    '📖', 'oklch(84% 0.09 260)', false, array['Learning']);
+    '📚', '#a9c7ff', false, array['Education']);
   if (select location || '|' || is_place from public.stacks where id = 'f3f3f3f3-0000-4000-8000-000000000002') <> '|false' then
     raise exception 'FAIL 2: a Stack that isn''t about a place kept its city';
   end if;
@@ -50,8 +50,8 @@ do $$ begin
   if not pg_temp.refused(3, '🦄', null, false, null, 'theme emoji')
      or not pg_temp.refused(4, null, 'red', false, null, 'theme colours')
      or not pg_temp.refused(5, null, null, false, array['Pets'], 'from the list')
-     or not pg_temp.refused(6, null, null, false, array['Learning', 'Technology', 'Food & Drink'], 'up to 2')
-     or not pg_temp.refused(7, null, null, false, array['Learning', 'Learning'], 'up to 2') then
+     or not pg_temp.refused(6, null, null, false, array['Education', 'Science & Tech', 'Food & Drink'], 'up to 2')
+     or not pg_temp.refused(7, null, null, false, array['Education', 'Education'], 'up to 2') then
     raise exception 'FAIL 3: an invalid choice was accepted';
   end if;
   if not exists (select 1 from public.drafts where id = 'f3f3f3f3-0000-4000-8000-000000000003') then

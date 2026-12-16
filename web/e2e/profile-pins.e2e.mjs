@@ -148,7 +148,7 @@ psql(`insert into public.stacks (author_id, title, sections, status, visibility,
 const before = sql(`select published_at from public.stacks where id = '${idOf("S1")}'`);
 psql(
   `begin; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', true); set local role authenticated;
-   select public.publish_stack_edit('${idOf("S1")}', null, 'S1 ${RUN}', 'Edited', (select sections from public.stacks where id = '${idOf("S1")}'), 'public', '🌮', 'oklch(86% 0.13 85)', false, '', array[]::text[], gen_random_uuid(), true); commit;`,
+   select public.publish_stack_edit('${idOf("S1")}', null, 'S1 ${RUN}', 'Edited', (select sections from public.stacks where id = '${idOf("S1")}'), 'public', '🍜', '#f6c45d', false, '', array[]::text[], gen_random_uuid(), true); commit;`,
   false,
 );
 await page.goto(APP + "/profile");

@@ -150,7 +150,7 @@ async function create(name, emoji, who) {
   await dlg.waitFor({ state: "detached" });
   return toast(pageO, "Bucket created");
 }
-bp12.made = [await create("Mexico City trip", "🌮", "Public"), await create("Hidden gems", "🎨", "Invite Only"), await create("Secret plans", null, null)];
+bp12.made = [await create("Mexico City trip", "🍜", "Public"), await create("Hidden gems", "🎨", "Invite Only"), await create("Secret plans", null, null)];
 await pageO.locator("a[aria-label^='Secret plans']").waitFor();
 const tiles = async (pg) =>
   pg.locator("a[aria-label$=' done']").evaluateAll((els) => els.map((el) => ({ label: el.getAttribute("aria-label"), top: Math.round(el.getBoundingClientRect().top), w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) })));
@@ -159,7 +159,7 @@ bp12.newTop = Math.round((await newTile.boundingBox()).y);
 bp12.rows = sql(`select string_agg(name || ':' || visibility || ':' || emoji || ':' || slug, ',' order by created_at) from public.buckets where owner_id = '${uidO}'`);
 bp12.colors = sql(`select string_agg(color, '|' order by created_at) from public.buckets where owner_id = '${uidO}'`).split("|");
 await shot(pageO, "bp-1-grid");
-const THEME = ["oklch(86% 0.13 85)", "oklch(84% 0.12 40)", "oklch(84% 0.09 260)"];
+const THEME = ["#f6c45d", "#ffb199", "#a9c7ff"];
 check(
   "BP-1. Profile › Buckets: no buckets shows only ＋ New bucket; after three, a 3-column grid of square tiles, newest first, each with its name and \"0 left · 0 done\", New bucket last on the next row",
   bp12.empty.tiles === 0 && bp12.empty.newTile === 1 &&
@@ -171,7 +171,7 @@ check(
   "BP-2. New bucket: \"Name your bucket\", Private chosen, 16 emoji, 6 colours, Create faded until there's a name; Back closes it with nothing created; each bucket is created as chosen (Private by default), with a slug from its name and the next colour in turn",
   bp12.fresh.placeholder === "Name your bucket" && /^🔒\nPrivate\n/.test(bp12.fresh.checked) && bp12.fresh.create && bp12.fresh.emoji === 16 && bp12.fresh.colors === 6 && bp12.fresh.color === "Yellow" &&
     bp12.enabled && bp12.afterBack.rows === "0" && bp12.afterBack.at === "/profile?tab=buckets" && bp12.made.every(Boolean) &&
-    bp12.rows === "Mexico City trip:public:🌮:mexico-city-trip,Hidden gems:unlisted:🎨:hidden-gems,Secret plans:private:✨:secret-plans" && JSON.stringify(bp12.colors) === JSON.stringify(THEME),
+    bp12.rows === "Mexico City trip:public:🍜:mexico-city-trip,Hidden gems:unlisted:🎨:hidden-gems,Secret plans:private:✨:secret-plans" && JSON.stringify(bp12.colors) === JSON.stringify(THEME),
   JSON.stringify({ fresh: bp12.fresh, enabled: bp12.enabled, afterBack: bp12.afterBack, made: bp12.made, rows: bp12.rows, colors: bp12.colors }),
 );
 
@@ -390,7 +390,7 @@ bp8.pill = await pageO.getByRole("button", { name: /· Edit bucket$/ }).innerTex
 bp8.db = sql(`select name || ':' || color || ':' || visibility || ':' || slug from public.buckets where id = '${MEX}'`);
 check(
   "BP-8. Edit bucket opens filled in (name, emoji, who can see it, Items · 5, To do then Done, the first ↑ off); ✕ says \"1 removed · saved when you tap Save\" and Back discards it; Save keeps the new name, colour, Invite Only, the order and the removal, and the address stays the same",
-  bp8.filled.name === "Mexico City trip" && /^🌐\nPublic\n/.test(bp8.filled.who) && bp8.filled.emoji === "🌮" && bp8.filled.items === "Items · 5" &&
+  bp8.filled.name === "Mexico City trip" && /^🌐\nPublic\n/.test(bp8.filled.who) && bp8.filled.emoji === "🍜" && bp8.filled.items === "Items · 5" &&
     JSON.stringify(bp8.filled.rows) === JSON.stringify(["Mezcalería Gota", "Baltra Bar", "Licorería Limantour", "Ex Spot", "Hanky Panky"]) && bp8.filled.done === 1 && bp8.filled.firstUp &&
     bp8.note === "1 removed · saved when you tap Save" && bp8.afterBack === "5" && bp8.toast && bp8.after.at === mexPath &&
     JSON.stringify(bp8.after.todo.map((t) => t.split("\n")[0])) === JSON.stringify(["Baltra Bar", "Licorería Limantour", "Ex Spot"]) && /Invite Only/.test(bp8.pill) &&

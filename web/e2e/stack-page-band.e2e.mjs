@@ -97,7 +97,7 @@ const settle = (ms = 400) => page.waitForTimeout(ms);
 const line = (t) => ({ id: crypto.randomUUID(), text: t, link: null, format: "num" });
 const sid = psql(
   `insert into public.stacks (author_id, title, sections, status, published_at, line_count, theme_emoji, theme_color, categories, visibility)
-   values ('${uidA}', 'Band ${RUN} tacos', '${JSON.stringify([{ label: null, lines: ["Orinoco", "Los Cocuyos", "El Vilsito"].map(line) }])}', 'published', now(), 3, '🌮', 'oklch(84% 0.12 40)', '{"Food & Drink"}', 'public') returning id`,
+   values ('${uidA}', 'Band ${RUN} tacos', '${JSON.stringify([{ label: null, lines: ["Orinoco", "Los Cocuyos", "El Vilsito"].map(line) }])}', 'published', now(), 3, '🍜', '#ffb199', '{"Food & Drink"}', 'public') returning id`,
   false,
 ).split("\n")[0];
 const follows = () => sql(`select count(*) from public.follows where follower_id = '${uidB}' and followee_id = '${uidA}'`) === "1";
@@ -129,8 +129,8 @@ await page.locator("[data-card-band] a").click();
 await page.waitForURL((u) => u.pathname === `/${handleA}`, { timeout: 10000 }).catch(() => {});
 const toProfile = new URL(page.url()).pathname === `/${handleA}`;
 check(
-  "SP-1. The Stack page's band is the cards' band: one pill with the avatar, the name (no @handle) and \"🌮 3\" (\"3 picks\" for screen readers); no creator row, the card starts with the title; the pill opens the creator's profile",
-  sp1.name === "Band A" && /^🌮 ?3$/.test(sp1.count) && sp1.sr === "picks" && sp1.inPill && !sp1.handle && sp1.firstInCard && sp1.titleFirst && !sp1.authorRow && toProfile,
+  "SP-1. The Stack page's band is the cards' band: one pill with the avatar, the name (no @handle) and \"🍜 3\" (\"3 picks\" for screen readers); no creator row, the card starts with the title; the pill opens the creator's profile",
+  sp1.name === "Band A" && /^🍜 ?3$/.test(sp1.count) && sp1.sr === "picks" && sp1.inPill && !sp1.handle && sp1.firstInCard && sp1.titleFirst && !sp1.authorRow && toProfile,
   JSON.stringify({ ...sp1, toProfile }),
 );
 

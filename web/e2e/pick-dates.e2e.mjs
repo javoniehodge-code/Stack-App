@@ -117,7 +117,7 @@ const sections = [
 const title = `NY weekend ${RUN}`;
 const ins = (t, secs, n) =>
   psql(
-    `insert into public.stacks (author_id, title, description, sections, status, published_at, line_count, visibility, theme_emoji, theme_color, categories) values ('${uidA}', '${t}', 'Three days, way too much walking.', '${JSON.stringify(secs).replace(/'/g, "''")}', 'published', now(), ${n}, 'public', '🌮', 'oklch(86% 0.13 85)', '{}') returning id`,
+    `insert into public.stacks (author_id, title, description, sections, status, published_at, line_count, visibility, theme_emoji, theme_color, categories) values ('${uidA}', '${t}', 'Three days, way too much walking.', '${JSON.stringify(secs).replace(/'/g, "''")}', 'published', now(), ${n}, 'public', '🍜', '#f6c45d', '{}') returning id`,
     false,
   ).split("\n")[0];
 const sid = ins(title, sections, 7);

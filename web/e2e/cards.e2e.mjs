@@ -103,7 +103,7 @@ const seven = ["Tacos El Gordo", "Contramar", "Pujol", "Rosetta", "Masala y Maiz
 const W = `Tacos ${RUN}`;
 const themedId = psql(
   `insert into public.stacks (author_id, title, sections, status, published_at, line_count, theme_emoji, theme_color, categories, visibility)
-   values ('${uidA}', '${W} in Mexico City', '[{"label":null,"lines":[${seven.map(line).join(",")}]}]', 'published', now() - interval '2 hours', 7, '🌮', 'oklch(84% 0.12 40)', '{"Food & Drink"}', 'public') returning id`,
+   values ('${uidA}', '${W} in Mexico City', '[{"label":null,"lines":[${seven.map(line).join(",")}]}]', 'published', now() - interval '2 hours', 7, '🍜', '#ffb199', '{"Food & Drink"}', 'public') returning id`,
   false,
 ).split("\n")[0];
 const plainId = psql(
@@ -164,8 +164,8 @@ const b1 = await bandEl.evaluate((b) => {
   };
 });
 check(
-  "1 (FC-1). The band: one white pill on the left (2px ink border) with the avatar, the bold name (no @handle) and \"🌮 7\" after it (\"7 picks\" for screen readers); no follow button, no time, no creator row, and the body starts with the title",
-  b1.name === "Cards A" && /^🌮 ?7$/.test(b1.count) && b1.countInPill && b1.countSr === "picks" && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) &&
+  "1 (FC-1). The band: one white pill on the left (2px ink border) with the avatar, the bold name (no @handle) and \"🍜 7\" after it (\"7 picks\" for screen readers); no follow button, no time, no creator row, and the body starts with the title",
+  b1.name === "Cards A" && /^🍜 ?7$/.test(b1.count) && b1.countInPill && b1.countSr === "picks" && b1.whoLeft <= 14 && /\|2px\|solid$/.test(b1.whoLook) &&
     /^(oklch\(1 0 0\)|rgb\(255, 255, 255\)|lab\(100 0 0\))\|/.test(b1.whoLook) && +b1.nameBold >= 700 && !b1.handle && b1.buttons === 0 && !b1.oldPill && !b1.time && !b1.authorRow && b1.firstIsTitle,
   JSON.stringify(b1),
 );
@@ -254,7 +254,7 @@ await page.goto(APP + "/");
 await card(page, `${W} in Mexico City`).waitFor();
 const old = card(page, `Books ${RUN} to read`);
 const oldBand = (await old.locator("[data-card-band] [class*=bandCount]").innerText()).replace(/\s+/g, " ");
-check("5. A Stack published before themes gets the theme its title suggests, with 2 picks", /^\S+ ?2 picks$/.test(oldBand) && !/🌮/.test(oldBand), oldBand);
+check("5. A Stack published before themes gets the theme its title suggests, with 2 picks", /^\S+ ?2 picks$/.test(oldBand) && !/🍜/.test(oldBand), oldBand);
 // FC-2: your own Stack has no follow button.
 const mineTitle = `Mine ${RUN} picks`;
 psql(
@@ -278,7 +278,7 @@ const recent = page.locator("a[class*=recentStack]").filter({ hasText: `${W} in 
 const rText = (await recent.innerText()).replace(/\s+/g, " ");
 check(
   "7. Recently added shows the theme emoji, \"Cards A · 7 picks\", and links to the readable address",
-  rText.includes("🌮") && rText.includes("Cards A · 7 picks") && (await recent.getAttribute("href")).startsWith(`/${handleA}/`),
+  rText.includes("🍜") && rText.includes("Cards A · 7 picks") && (await recent.getAttribute("href")).startsWith(`/${handleA}/`),
   rText,
 );
 await shot(page, "explore");
@@ -289,7 +289,7 @@ if (await trendT.count()) check("6b. The themed Stack's Trending band shows no c
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc = card(page, `${W} in Mexico City`);
 await sc.waitFor({ timeout: 10000 });
-check("8. A search result is a feed card with the band and the same height limit", /🌮\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band] button").count()) === 0);
+check("8. A search result is a feed card with the band and the same height limit", /🍜\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band] button").count()) === 0);
 await shot(page, "search");
 
 // 8b. Search results load their comments: C's comment shows when the discussion opens, and B can reply to it.
@@ -327,7 +327,7 @@ await page.goto(APP + `/${handleA}`);
 const tile = page.locator("[class*=gridCard]").filter({ hasText: `${W} in Mexico City` });
 await tile.waitFor({ timeout: 10000 });
 const strip = tile.locator("[class*=gridStrip]");
-check("9. A profile tile has the theme strip with the emoji", (await strip.innerText()).includes("🌮") && /oklch\((84%|0\.84) 0\.12 40\)/.test(await strip.evaluate((el) => el.style.background)));
+check("9. A profile tile has the theme strip with the emoji", (await strip.innerText()).includes("🍜") && /oklch\((84%|0\.84) 0\.12 40\)/.test(await strip.evaluate((el) => el.style.background)));
 await shot(page, "profile");
 await pageA.goto(APP + "/profile");
 const ownTile = pageA.locator("[class*=gridCard]").filter({ hasText: `Books ${RUN} to read` });

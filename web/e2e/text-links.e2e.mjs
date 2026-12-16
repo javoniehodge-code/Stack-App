@@ -113,7 +113,7 @@ const lines = [
 ];
 const title = `Run clubs ${RUN}`;
 const sid = psql(
-  `insert into public.stacks (author_id, title, sections, status, published_at, line_count, visibility, theme_emoji, theme_color, categories) values ('${uidA}', '${title}', '${JSON.stringify([{ label: null, lines }]).replace(/'/g, "''")}', 'published', now(), 8, 'public', '🌮', 'oklch(86% 0.13 85)', '{}') returning id`,
+  `insert into public.stacks (author_id, title, sections, status, published_at, line_count, visibility, theme_emoji, theme_color, categories) values ('${uidA}', '${title}', '${JSON.stringify([{ label: null, lines }]).replace(/'/g, "''")}', 'published', now(), 8, 'public', '🍜', '#f6c45d', '{}') returning id`,
   false,
 ).split("\n")[0];
 // Saving gives every line an id; a line from before picks only exists in older rows, so take its id away directly.

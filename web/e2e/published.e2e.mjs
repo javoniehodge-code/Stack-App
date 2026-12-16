@@ -151,7 +151,7 @@ const idOf = (title) => sql(`select id from public.stacks where author_id = '${u
 // An older Stack of A's, so Done can show the new one first and an edited one keeps its place.
 psql(
   `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color, published_at)
-   values ('${uid}', 'Older ${RUN}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, '🌮', 'oklch(86% 0.13 85)', now() - interval '1 day')`,
+   values ('${uid}', 'Older ${RUN}', '[{"label":null,"lines":[{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}]}]', 'published', 'public', 1, '🍜', '#f6c45d', now() - interval '1 day')`,
   false,
 );
 

@@ -115,7 +115,7 @@ const ORIG = stack(
     pick("Departamento", `,"note":"Rooftop"`),
   ],
   4,
-  { cols: ", theme_emoji, theme_color, location", vals: ", '🍸', 'oklch(86% 0.13 85)', 'Mexico City'" },
+  { cols: ", theme_emoji, theme_color, location", vals: ", '🍜', '#f6c45d', 'Mexico City'" },
 );
 const CLOSED = stack(uidC, `Closed ${RUN}`, [pick("Only Cam")], 3);
 const NOTED = stack(uidB, `Noted ${RUN}`, [pick("One")], -30);
@@ -281,7 +281,7 @@ r6.opened = where() === "/" + handleOf(ORIG);
 check(
   "R-9b / R-6. The published remix's page shows the 24px round remix button (\"Remixed. See the original\"); tapping it turns it on and drops \"Remixed from {title} · by Bea Author · @handle\" with Open just under the band, right-aligned; Escape and a tap elsewhere close it; Open goes to the original",
   r6.own === 1 && r6.look.size === "24x24" && r6.look.radius === "50%" && r6.look.label === "Remixed. See the original" && r6.look.icon &&
-    r6.text === `🍸 Remixed from ${TITLE} by Bea Author · @r${RUN}b Open` && r6.on !== null && r6.place.below && r6.place.rightIn === 8 && r6.place.width === 340 - 0 &&
+    r6.text === `🍜 Remixed from ${TITLE} by Bea Author · @r${RUN}b Open` && r6.on !== null && r6.place.below && r6.place.rightIn === 8 && r6.place.width === 340 - 0 &&
     r6.escClosed && r6.awayClosed && r6.opened,
   JSON.stringify(r6),
 );
@@ -329,7 +329,7 @@ await page.waitForURL("**/" + handleOf(ORIG), { timeout: 10000 }).catch(() => {}
 r5.opened = where() === "/" + handleOf(ORIG);
 check(
   "R-5. A remixed feed card has only the remix button on its band's right; tapping it and its card shows \"Remixed from …\" without opening the Stack; Open goes to the original",
-  r5.band.buttons.join("|") === "Remixed. See the original" && r5.band.right <= 12 && r5.text.startsWith(`🍸 Remixed from ${TITLE}`) && r5.stayed && r5.opened,
+  r5.band.buttons.join("|") === "Remixed. See the original" && r5.band.right <= 12 && r5.text.startsWith(`🍜 Remixed from ${TITLE}`) && r5.stayed && r5.opened,
   JSON.stringify(r5),
 );
 

@@ -29,6 +29,7 @@ import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
 import { stackPath } from "@/lib/links";
 import Avatar from "@/components/Avatar";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -301,7 +302,7 @@ export function CardBand({
           <span className={s.bandWhoLink}>{who}</span>
         )}
         <span className={s.bandCount}>
-          <span aria-hidden>{emoji}</span>
+          <span aria-hidden><ThemeEmoji e={emoji} /></span>
           {count}
           <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
         </span>
@@ -875,7 +876,7 @@ export function Tile({
       <div className={s.tileRow} {...shared}>
         {check}
         <span className={s.tileRowSquare} style={{ background: color }} aria-hidden>
-          {emoji}
+          <ThemeEmoji e={emoji} />
         </span>
         <span className={s.tileRowText}>
           <span className={s.tileRowTitle}>{title}</span>
@@ -898,12 +899,12 @@ export function Tile({
       {more}
       {check}
       <div className={s.gridStrip} style={{ background: color }}>
-        <span aria-hidden>{emoji}</span>
+        <span aria-hidden><ThemeEmoji e={emoji} /></span>
         {badge && <span className={s.gridBadges}>{badge}</span>}
       </div>
       {/* Plain look (pack 03): a colour strip on top, the emoji in its own square. */}
       <span className={s.plTileEmoji} style={{ background: color }} aria-hidden>
-        {emoji}
+        <ThemeEmoji e={emoji} />
       </span>
       <div className={s.gridTitle}>{title}</div>
       <div className={s.gridLines}>

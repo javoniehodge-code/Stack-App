@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleanWhen } from "./dates";
-import { lineFormat } from "./format";
+import { categories20, lineFormat, themeColor8 } from "./format";
 import { adoptLegacyDrafts } from "./legacyDrafts";
 import { readMentions } from "./mentions";
 import type { Draft, EditTarget, Section, Visibility, TextLink } from "./types";
@@ -204,9 +204,11 @@ export function recordToDraft(r: DraftRecord): Draft {
     forkedFromId: r.remixed_from,
     visibility: asVisibility(c.visibility),
     location: asString(c.location),
-    theme: typeof c.theme?.emoji === "string" && typeof c.theme?.color === "string" ? { emoji: c.theme.emoji, color: c.theme.color } : null,
+    // Choices saved before the 20 categories and 8 colours (a guest draft in this browser never went through the
+    // migration): old category names and colours read as their new ones (Explore pack § 1, 3).
+    theme: typeof c.theme?.emoji === "string" && typeof c.theme?.color === "string" ? { emoji: c.theme.emoji, color: themeColor8(c.theme.color) ?? c.theme.color } : null,
     isPlace: typeof c.isPlace === "boolean" ? c.isPlace : null,
-    categories: asArray<unknown>(c.categories).filter((t): t is string => typeof t === "string"),
+    categories: categories20(asArray<unknown>(c.categories).filter((t): t is string => typeof t === "string")),
   };
 }
 
@@ -232,7 +234,9 @@ function previewLines(c: DraftContent) {
 }
 
 const draftTheme = (c: DraftContent) =>
-  c.theme && typeof c.theme.emoji === "string" && typeof c.theme.color === "string" && c.theme.emoji && c.theme.color ? { emoji: c.theme.emoji, color: c.theme.color } : null;
+  c.theme && typeof c.theme.emoji === "string" && typeof c.theme.color === "string" && c.theme.emoji && c.theme.color
+    ? { emoji: c.theme.emoji, color: themeColor8(c.theme.color) ?? c.theme.color }
+    : null;
 
 /** Your drafts, newest edited first. `strict`: a failed read throws instead of coming back empty (see fetchAuthorStacks). */
 export async function fetchDrafts(sb: SupabaseClient, viewerId: string, strict = false): Promise<DraftSummary[]> {

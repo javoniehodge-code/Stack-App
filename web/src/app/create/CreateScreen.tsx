@@ -26,7 +26,9 @@ import {
   MAX_CITY,
   PLACE_EMOJIS,
   THEME_COLORS,
+  THEME_COLOR_NAMES,
   THEME_EMOJIS,
+  OLD_THEME_EMOJIS,
   MAX_DESCRIPTION,
   MAX_HEADING,
   MAX_ITEMS,
@@ -59,6 +61,7 @@ import b from "@/components/Buckets.module.css";
 import bt from "@/components/BucketTools.module.css";
 import { Grip } from "@/components/BucketTools";
 import { stackPath } from "@/lib/links";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 type Step = EditorStep;
 /** A pick is numbered or bulleted; there are no paragraphs or bold lines (spec, Content rules). */
@@ -249,14 +252,7 @@ const FINAL_PRIVACY: [Visibility, string, string][] = [
 /** Finalize's settings bar (create flow v4, V6): the tabs, the colour names its Theme tab shows (as in the design) and
  *  how its Privacy tab reads. */
 type FinTab = "theme" | "privacy" | "category" | "location";
-const COLOUR_NAMES: Record<string, string> = {
-  "oklch(86% 0.13 85)": "Gold",
-  "oklch(84% 0.12 40)": "Orange",
-  "oklch(84% 0.09 260)": "Blue",
-  "oklch(85% 0.1 160)": "Mint",
-  "oklch(85% 0.1 340)": "Pink",
-  "oklch(88% 0.12 110)": "Lime",
-};
+const COLOUR_NAMES = THEME_COLOR_NAMES;
 const PRIVACY_TAB: Record<Visibility, string> = { public: "🌐 Public", unlisted: "🔗 Invite Only", private: "🔒 Private" };
 const PANEL_TITLES: Record<FinTab, string> = { theme: "Theme", privacy: "Who can see this", category: "Category", location: "Location" };
 const FULL_CATEGORIES = "Pick up to 2 categories. Remove one first.";
@@ -497,7 +493,19 @@ function headingToPick(w: Work, id: string, l: Line): Work {
   return { ...merged, sections: merged.sections.map((x, j) => (j === k ? { ...x, lines: [...x.lines.slice(0, at), l, ...x.lines.slice(at)] } : x)) };
 }
 
-function fromDraft(d: Draft): Work {
+/**
+ * A draft's theme as the editor can use it: one of the 8 colours with one of the 20 emoji. A published Stack's edits
+ * (`editing`) can keep an emoji from before the 20; a new Stack's draft with one keeps its colour and starts on the
+ * first emoji instead, since a new Stack can't publish with an old one.
+ */
+function draftTheme(t: Draft["theme"], editing: boolean) {
+  if (!t || !THEME_COLORS.includes(t.color)) return null;
+  if (THEME_EMOJIS.includes(t.emoji) || (editing && OLD_THEME_EMOJIS.includes(t.emoji))) return t;
+  return { emoji: THEME_EMOJIS[0], color: t.color };
+}
+
+/** `editing`: a published Stack's edits, which can keep an emoji from before the 20 (OLD_THEME_EMOJIS). */
+function fromDraft(d: Draft, editing = false): Work {
   // Ids by position, so the server's HTML and the browser agree on them (a counter runs separately in each, and a
   // section the page knew by another id couldn't be dragged). Sections added later get uid()'s k-ids.
   const sections: Sec[] = d.sections.map((sec, i) => ({ id: `sec-${i}`, headed: i > 0 || !!sec.label.trim(), label: oneLine(sec.label), lines: sec.lines.map(toPick) }));
@@ -510,7 +518,7 @@ function fromDraft(d: Draft): Work {
     visibility: d.visibility,
     location: d.location,
     sections,
-    theme: d.theme && THEME_EMOJIS.includes(d.theme.emoji) && THEME_COLORS.includes(d.theme.color) ? d.theme : null,
+    theme: draftTheme(d.theme, editing),
     isPlace: typeof d.isPlace === "boolean" ? d.isPlace : null,
     categories: (d.categories ?? []).filter((c) => CATEGORIES.some((x) => x.name === c)).slice(0, MAX_CATEGORIES),
   };
@@ -741,7 +749,7 @@ export default function CreateScreen({
   // Build opens with one empty numbered pick (not open since Dec 10), below the title and description when there are no picks yet
   // (AC-1.1). It lives only on screen: an empty pick isn't content, so no draft is saved until something is typed.
   const [opening] = useState(() => {
-    const w = fromDraft(initial);
+    const w = fromDraft(initial, !!target);
     if (editorStep(start) !== "build" || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l)))) return { w, line: null, fresh: false };
     const l = { ...newLine("num"), ...(startPick && UUID.test(startPick) ? { id: startPick } : {}) };
     return { w: { ...w, sections: w.sections.map((x, i) => (i === 0 ? { ...x, lines: [l] } : x)) }, line: l.id, fresh: !hasContent(w) };
@@ -2812,7 +2820,11 @@ export default function CreateScreen({
     setFinTab((t) => (t === k ? null : k));
   };
   const finValue = (k: FinTab) =>
-    k === "theme" ? `${fin.emoji} ${COLOUR_NAMES[fin.color] ?? "Colour"}` : k === "privacy" ? PRIVACY_TAB[work.visibility] : k === "location" ? fin.city || "None" : work.categories[0]?.split(" & ")[0] || "None";
+    k === "theme" ? (
+      <>
+        <ThemeEmoji e={fin.emoji} /> {COLOUR_NAMES[fin.color] ?? "Colour"}
+      </>
+    ) : k === "privacy" ? PRIVACY_TAB[work.visibility] : k === "location" ? fin.city || "None" : work.categories[0]?.split(" & ")[0] || "None";
 
   // The open pick's list type (null on a section heading or a plain-text pick), and the type the list button shows.
   const listFormat: ListFormat | null = selLine && (selLine.format === "num" || selLine.format === "bullet") ? selLine.format : null;
@@ -3768,7 +3780,7 @@ export default function CreateScreen({
                             ))}
                           </div>
                           <div className={s.fzRow}>
-                            {THEME_EMOJIS.map((e) => (
+                            {(THEME_EMOJIS.includes(fin.emoji) ? THEME_EMOJIS : [fin.emoji, ...THEME_EMOJIS]).map((e) => (
                               <button
                                 key={e}
                                 className={s.fzEmoji}
@@ -3777,7 +3789,7 @@ export default function CreateScreen({
                                 aria-label={`Theme emoji ${e}`}
                                 onClick={() => pickTheme(e, fin.color)}
                               >
-                                {e}
+                                <ThemeEmoji e={e} />
                               </button>
                             ))}
                           </div>

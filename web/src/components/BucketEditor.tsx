@@ -12,11 +12,11 @@ import {
   MAX_BUCKET_NAME,
   sortItems,
 } from "@/lib/buckets";
-import { oneLine, suggestEmoji, THEME_COLORS } from "@/lib/format";
+import { oneLine, suggestEmoji, THEME_COLOR_NAMES, THEME_COLORS } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import b from "./Buckets.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
-const COLOR_NAMES = ["Yellow", "Orange", "Blue", "Green", "Pink", "Lime"];
 
 type Editing = { id: string; name: string; emoji: string; color: string | null; visibility: BucketVisibility; slug: string };
 
@@ -224,7 +224,7 @@ export default function BucketEditor({
         </h2>
         <label className={b.namePill} style={{ background: color }}>
           <span className={b.nameEmoji} aria-hidden>
-            {shownEmoji}
+            <ThemeEmoji e={shownEmoji} />
           </span>
           <input
             className={b.nameInput}
@@ -251,8 +251,8 @@ export default function BucketEditor({
           Color
         </div>
         <div className={b.colors} role="group" aria-labelledby="bucket-color">
-          {THEME_COLORS.map((c, i) => (
-            <button key={c} type="button" className={b.swatch} style={{ background: c }} aria-pressed={c === color} aria-label={COLOR_NAMES[i]} onClick={() => setColor(c)} />
+          {THEME_COLORS.map((c) => (
+            <button key={c} type="button" className={b.swatch} style={{ background: c }} aria-pressed={c === color} aria-label={THEME_COLOR_NAMES[c]} onClick={() => setColor(c)} />
           ))}
         </div>
 

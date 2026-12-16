@@ -33,6 +33,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
 import p from "../profile/Profile.module.css";
 import s from "./Notifications.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * Inbox (Dec 14 handoff): no filters, date sections (Today, Yesterday, Last 7 days, Last 30 days, Older), items on the
@@ -517,7 +518,7 @@ function CommentItem({
         <button className={s.stackTag} onClick={() => onOpen(false)} aria-label={`Open ${title}`}>
           {theme && (
             <span className={s.stackTile} style={{ background: theme.color }} aria-hidden>
-              {theme.emoji}
+              <ThemeEmoji e={theme.emoji} />
             </span>
           )}
           <span className={s.stackTagTitle}>{title}</span>

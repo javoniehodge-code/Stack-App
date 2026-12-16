@@ -148,7 +148,7 @@ const addStack = (owner, title, slug) =>
 const sidA = addStack(uidA, `Photo A ${RUN}`, `photo-a-${RUN}`);
 addStack(uidB, `Photo B ${RUN}`, `photo-b-${RUN}`);
 const asUser = (uid, q) => psql(`begin; set local "request.jwt.claims" = '{"sub":"${uid}","role":"authenticated"}'; set local role authenticated; ${q}; commit;`, false);
-asUser(uidA, `select public.create_bucket('Photo trip', '🌮', 'oklch(86% 0.13 85)', 'public')`);
+asUser(uidA, `select public.create_bucket('Photo trip', '🍜', '#f6c45d', 'public')`);
 const pathA = `/${handleA}/photo-a-${RUN}`;
 
 const settle = (pg, ms = 500) => pg.waitForTimeout(ms);

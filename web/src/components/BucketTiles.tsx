@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type BucketTile, bucketPath, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
 import b from "./Buckets.module.css";
+import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * Buckets as tiles (handoff § 4, screenshot 07): a 3-column grid of square tiles in each bucket's colour, its emoji top
@@ -47,7 +48,7 @@ function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
       data-unsorted={tile.unsorted || undefined}
     >
       <span className={b.tileEmoji} aria-hidden>
-        {tile.unsorted ? UNSORTED_EMOJI : tile.emoji}
+        <ThemeEmoji e={tile.unsorted ? UNSORTED_EMOJI : tile.emoji} />
       </span>
       <span className={b.plTileDone} aria-hidden>
         {total > 0 && done === 1 ? "✓" : `${Math.round(done * 100)}%`}
