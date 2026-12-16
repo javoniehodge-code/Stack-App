@@ -7,10 +7,13 @@ import { useEngagement, useVisibility } from "@/lib/store";
 import type { Stack } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { ShareIcon } from "./icons";
-import { drawShareImage, loadAvatar, measureShareCard, PAGE_H, PAGE_W, paginate, plainColours, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
+import { drawShareImage, layoutPlain, loadAvatar, measureShareCard, PAGE_H, PAGE_W, paginate, plainColours, resolveFonts, shareImagePng, type ShareImageSet } from "./ShareImages";
 import ss from "./ShareSheet.module.css";
 import sc from "./ShareCard.module.css";
 import { CardIntro, CardPicks } from "./ShareCard";
+import { DescriptionText } from "./StackView";
+import { DateRange } from "./PickDates";
+import Avatar from "./Avatar";
 import { flatten, fmtCount, stackDates, stackDays, stackTheme, timeAgo, type FlatLine } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 import { photoUrl } from "@/lib/photo";
@@ -61,6 +64,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   const [at, setAt] = useState(0);
   const pagesRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
   const url = stackUrl(stack);
   const shortUrl = url.replace(/^https?:\/\//, "");
   const theme = stackTheme(stack);
@@ -81,17 +85,20 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
       await Promise.all([`800 24px ${fonts.display}`, `800 18px ${fonts.display}`, `900 17px ${fonts.display}`, `400 12px ${getComputedStyle(root).getPropertyValue("--mono") || "monospace"}`].map((f) => document.fonts.load(f).catch(() => [])));
       await document.fonts.ready;
       // The author's photo (9c): drawn once it has loaded; one that fails leaves the avatar's circle.
-      if (measureRef.current) await Promise.all([...measureRef.current.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
+      if (measureRef.current) await Promise.all([...measureRef.current.querySelectorAll("img"), ...(headRef.current?.querySelectorAll("img") ?? [])].map((im) => im.decode().catch(() => {})));
       // Plain draws the creator's avatar itself: their photo is loaded here and waited for (initials if none or it fails).
       const avatar = plainLook ? await loadAvatar(stack.author.photo ? photoUrl(stack.author.photo) : null) : null;
       if (!live || !measureRef.current) return;
-      const m = measureShareCard(measureRef.current);
-      // The plain look (plan PR 9, pack 06, 07): the images take the look's own colours, white or black.
+      // The plain look (plan row 9, pack 06, 07, 37): the look's own colours, white or black, and its own layout.
       const plain = plainLook ? plainColours(measureRef.current, stack, theme.color, avatar) : null;
+      const plainLayout = plainLook && headRef.current ? layoutPlain(headRef.current, measureRef.current) : null;
+      const m = plainLayout ? null : measureShareCard(measureRef.current);
       setImages({
         plain,
-        pages: paginate(m),
-        ops: m.ops,
+        plainLayout,
+        title: stack.title,
+        pages: plainLayout ? plainLayout.pages.map((pg) => ({ start: 0, end: 0, first: pg.first, last: pg.last, cardH: 0 })) : paginate(m!),
+        ops: m?.ops ?? [],
         theme,
         picks: lines.length,
         ago: timeAgo(stack.published_at),
@@ -180,7 +187,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
 
   return (
     <div className={ss.scrim} onClick={onClose}>
-      <ShareCardMeasure ref={measureRef} stack={stack} lines={lines} plain={plainLook} />
+      <ShareCardMeasure ref={measureRef} headRef={headRef} stack={stack} lines={lines} plain={plainLook} />
       {/* The dark space around the close button and tabs closes the sheet too. */}
       <div className={ss.top}>
         <button type="button" className={ss.close} onClick={onClose} aria-label="Close">
@@ -306,14 +313,47 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
 
 /** The long card the images are cut from, laid out off screen at the images' content width (329 px): the author,
  *  title and description, then every pick with all its tags and no links. */
-function ShareCardMeasure({ ref, stack, lines, plain }: { ref: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[]; plain: boolean }) {
-  // Party's images keep the party palette in every look (data-palette); the plain look's are drawn in its own colours,
-  // the author in each image's top row instead of over the title (pack 06).
+function ShareCardMeasure({ ref, headRef, stack, lines, plain }: { ref: React.Ref<HTMLDivElement>; headRef: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[]; plain: boolean }) {
+  // Party's images keep the party palette in every look (data-palette). The plain look's (plan row 9, pack 06, 07, 37)
+  // follow the Stack page: its head (kicker, title, description, dates, creator) is measured on its own, over the
+  // picks, which are measured without the intro and drawn in a box.
+  if (!plain)
+    return (
+      <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-palette="party">
+        <CardIntro stack={stack} block dates={stackDates(lines)} days={stackDays(lines)} />
+        <CardPicks lines={lines} />
+      </div>
+    );
+  const theme = stackTheme(stack);
+  const city = stack.is_place ? (stack.location ?? "").trim() : "";
+  const kicker = [(stack.categories ?? [])[0], `${lines.length} ${lines.length === 1 ? "pick" : "picks"}`, city && `📍 ${city}`].filter(Boolean).join(" · ");
+  const ago = timeAgo(stack.published_at);
   return (
-    <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-palette={plain ? undefined : "party"} data-share-look={plain ? "plain" : undefined}>
-      <CardIntro stack={stack} block dates={stackDates(lines)} days={stackDays(lines)} noAuthor={plain} />
-      <CardPicks lines={lines} />
-    </div>
+    <>
+      <div ref={headRef} className={sc.phHead} aria-hidden data-share-measure data-share-look="plain">
+        {/* Upper case in the text itself: the image draws the characters it reads, not the CSS transform. */}
+        <div className={sc.phKicker}>{kicker.toUpperCase()}</div>
+        <div className={sc.phTitle}>{stack.title}</div>
+        {stack.description && (
+          <div className={sc.phDesc}>
+            <DescriptionText text={stack.description} mentions={stack.description_mentions} />
+          </div>
+        )}
+        {stackDates(lines) && (
+          <div className={sc.phDates}>
+            <DateRange text={stackDates(lines)} days={stackDays(lines)} />
+          </div>
+        )}
+        <div className={sc.phWho}>
+          <Avatar className={sc.phAvatar} name={stack.author.name || stack.author.handle} photo={stack.author.photo} style={{ background: theme.color }} />
+          <span className={sc.phName}>{stack.author.name || stack.author.handle}</span>
+          {ago && <span className={sc.phAgo}>· {ago}</span>}
+        </div>
+      </div>
+      <div ref={ref} className={sc.measure} aria-hidden data-share-measure data-share-look="plain">
+        <CardPicks lines={lines} />
+      </div>
+    </>
   );
 }
 

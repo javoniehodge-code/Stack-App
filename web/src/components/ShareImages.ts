@@ -69,6 +69,10 @@ export type ShareImageSet = {
   /** The plain look's images (plan PR 9, pack 06, 07): its colours and the author for each image's top row. Null:
    *  party's images, exactly as before. */
   plain?: PlainColours | null;
+  /** The plain look's pages (plan row 9, pack 06, 07, 37), from layoutPlain; `pages` then has one entry per page. */
+  plainLayout?: PlainLayout | null;
+  /** The Stack's title (the plain images' "continued" row). */
+  title?: string;
 };
 
 export type PlainColours = {
@@ -293,6 +297,248 @@ export function paginate(m: Pick<Measure, "total" | "cands" | "blocks">): ShareP
   });
 }
 
+// ---- The plain look's Stack images (plan row 9, Dec 16; pack 06, 07, 37) ------------------------------------------
+// They follow the expanded Stack page, not a card: a strip in the Stack's colour, the emoji tile with a soft glow, the
+// kicker, title, description and creator (page 1), or a small "continued" row (later pages); then the picks in the
+// page's rounded box, with hairlines between them. Each page takes whole picks until the next would overflow, then
+// spreads the space between them so the box reaches the bottom (at most 26 px above and below a pick); the last page
+// of several keeps the plain 16 px gaps, so its box ends under its last pick (Javonie, Dec 16). A Stack that fits on one page grows up to 25% to fill it. Page number bottom right on every page; the
+// tagline on the last only. Sizes in the 405 × 720 frame (pack pictures halved).
+const P_STRIP = 8;
+const P_TILE_X = 22;
+const P_TILE_Y = 32;
+const P_TILE = 54;
+const P_HEAD_X = 22;
+const P_HEAD_W = 361;
+const P_HEAD_GAP = 12;
+const P_BOX_X = 18;
+const P_BOX_W = PAGE_W - P_BOX_X * 2;
+const P_BOX_PAD = 18;
+export const P_PICKS_W = P_BOX_W - P_BOX_PAD * 2;
+const P_BOX_GAP = 15;
+const P_BOX_TOP_NEXT = 77;
+const P_BOX_BOTTOM = 650;
+const P_BOX_R = 18;
+const P_GAP = 16;
+const P_GAP_MAX = 26;
+const P_GAP_MAX_LAST = 34;
+const P_GROW = 1.25;
+
+export type PlainPage = { picks: number[]; gap: number; boxTop: number; boxH: number; first: boolean; last: boolean };
+export type PlainLayout = {
+  /** One-page Stacks grow (1 to 1.25): everything under the strip is drawn this much larger, from the tile's top. */
+  scale: number;
+  head: { ops: Op[]; h: number };
+  picks: { ops: Op[]; blocks: { top: number; bottom: number }[] };
+  pages: PlainPage[];
+};
+
+/** Each pick's drawn extent (its top and bottom ink, section title included), from the measured long card. */
+function pickExtents(m: Measure) {
+  return m.blocks.map((b) => {
+    let top = Infinity, bottom = -Infinity;
+    for (const op of m.ops) {
+      const y = op.y, h = op.h;
+      if (y >= b.top - 0.5 && y < b.bottom - 0.5) {
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + h);
+      }
+    }
+    return top === Infinity ? { top: b.top, bottom: b.bottom } : { top, bottom };
+  });
+}
+
+function planPages(headH: number, extents: { top: number; bottom: number }[]): PlainPage[] {
+  const pages: PlainPage[] = [];
+  let i = 0;
+  while (i < extents.length || !pages.length) {
+    const first = !pages.length;
+    const boxTop = first ? P_TILE_Y + P_TILE + P_HEAD_GAP + headH + P_BOX_GAP : P_BOX_TOP_NEXT;
+    const avail = P_BOX_BOTTOM - boxTop;
+    const picks: number[] = [];
+    let used = 0;
+    while (i < extents.length) {
+      const h = extents[i].bottom - extents[i].top + P_GAP * 2;
+      if (picks.length && used + h > avail) break;
+      picks.push(i++);
+      used += h;
+    }
+    pages.push({ picks, gap: P_GAP, boxTop, boxH: used, first, last: false });
+    if (!extents.length) break;
+  }
+  pages[pages.length - 1].last = true;
+  for (const pg of pages) {
+    const n = Math.max(1, pg.picks.length);
+    const content = pg.boxH - n * P_GAP * 2;
+    // The last page of several keeps the plain gaps (Javonie, Dec 16: no empty space around short picks there).
+    const max = pg.last ? (pg.first ? P_GAP_MAX_LAST : P_GAP) : P_GAP_MAX;
+    pg.gap = Math.max(P_GAP, Math.min(max, (P_BOX_BOTTOM - pg.boxTop - content) / (n * 2)));
+    pg.boxH = content + n * pg.gap * 2;
+  }
+  return pages;
+}
+
+/**
+ * Lays the plain images out from the two off-screen roots (Share.tsx): the head and the picks. A Stack that fits on one
+ * page is measured again narrower, so at up to 1.25× it fills the page with the same box width.
+ */
+export function layoutPlain(headRoot: HTMLElement, picksRoot: HTMLElement): PlainLayout {
+  const at = (scale: number) => {
+    headRoot.style.width = `${P_HEAD_W / scale}px`;
+    picksRoot.style.width = `${P_PICKS_W / scale}px`;
+    const head = measureShareCard(headRoot);
+    const picks = measureShareCard(picksRoot);
+    const extents = pickExtents(picks);
+    return { head, picks, extents, pages: planPages(head.total, extents) };
+  };
+  let r = at(1);
+  let scale = 1;
+  if (r.pages.length === 1) {
+    // The page's natural height from the tile's top, at gap 16, and how much it can grow.
+    const natural = (pg: PlainPage) => pg.boxTop + pg.boxH - pg.picks.length * (pg.gap - P_GAP) * 2 - P_TILE_Y;
+    const room = P_BOX_BOTTOM - P_TILE_Y;
+    let s = Math.min(P_GROW, room / natural(r.pages[0]));
+    for (let guard = 0; s > 1.001 && guard < 40; guard++, s -= 0.01) {
+      const t = at(s);
+      if (t.pages.length === 1 && P_TILE_Y + natural(t.pages[0]) * s <= P_BOX_BOTTOM + 0.5) {
+        r = t;
+        scale = s;
+        break;
+      }
+    }
+    if (scale === 1) r = at(1);
+    else {
+      // Grown: the page is filled by the scale; the gaps stay as measured (not spread further).
+      const pg = r.pages[0];
+      const content = pg.boxH - pg.picks.length * pg.gap * 2;
+      const fill = (P_TILE_Y + (P_BOX_BOTTOM - P_TILE_Y) / scale - pg.boxTop - content) / Math.max(1, pg.picks.length * 2);
+      pg.gap = Math.max(P_GAP, Math.min(P_GAP_MAX_LAST, fill));
+      pg.boxH = content + pg.picks.length * pg.gap * 2;
+    }
+  }
+  headRoot.style.width = "";
+  picksRoot.style.width = "";
+  return { scale, head: { ops: r.head.ops, h: r.head.total }, picks: { ops: r.picks.ops, blocks: r.extents }, pages: r.pages };
+}
+
+/** The plain image `index` (see layoutPlain). */
+function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainColours, L: PlainLayout, index: number) {
+  const pg = L.pages[index];
+  const { sans } = set.fonts;
+  const c = canvas.getContext("2d")!;
+  const k = canvas.width / PAGE_W;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.fillStyle = p.page;
+  c.fillRect(0, 0, PAGE_W, PAGE_H + 1);
+  c.fillStyle = set.theme.color;
+  c.fillRect(0, 0, PAGE_W, P_STRIP);
+
+  // Everything under the strip, grown from the tile's top on a one-page Stack (x stays: the box keeps its width).
+  const s = L.scale;
+  c.save();
+  const Y = (y: number) => P_TILE_Y + (y - P_TILE_Y) * s;
+
+  const tile = (x: number, y: number, size: number, r: number, emoji: number, glow: boolean) => {
+    c.save();
+    if (glow) {
+      c.shadowColor = set.theme.color;
+      c.shadowBlur = 22 * s;
+      c.shadowOffsetY = 8 * s;
+    }
+    roundRect(c, x, y, size, size, r);
+    c.fillStyle = set.theme.color;
+    c.fill();
+    c.restore();
+    c.font = `${emoji}px ${sans}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(set.theme.emoji, x + size / 2, y + size / 2 + emoji * 0.06);
+    c.textAlign = "left";
+    c.textBaseline = "alphabetic";
+  };
+
+  if (pg.first) {
+    tile(P_TILE_X, P_TILE_Y, P_TILE * s, 16 * s, 28 * s, true);
+    c.save();
+    c.translate(P_HEAD_X, Y(P_TILE_Y + P_TILE + P_HEAD_GAP));
+    c.scale(s, s);
+    paintOps(c, L.head.ops, -1, L.head.h + 1);
+    c.restore();
+  } else {
+    // "continued": the small tile, the title on one line, and the word under it.
+    tile(P_TILE_X, P_TILE_Y, 30, 9, 16, false);
+    const tx = P_TILE_X + 30 + 10, tw = PAGE_W - tx - P_TILE_X;
+    c.font = `700 13px ${sans}`;
+    c.fillStyle = p.text;
+    c.textBaseline = "middle";
+    let title = set.title ?? "";
+    if (c.measureText(title).width > tw) {
+      while (title.length > 1 && c.measureText(title + "…").width > tw) title = title.slice(0, -1);
+      title = title.trimEnd() + "…";
+    }
+    c.fillText(title, tx, P_TILE_Y + 9);
+    c.font = `600 10.5px ${sans}`;
+    c.fillStyle = p.muted;
+    c.fillText("continued", tx, P_TILE_Y + 23);
+    c.textBaseline = "alphabetic";
+  }
+
+  // The box: card fill and thin outline; picks with a hairline between them.
+  const bx = P_BOX_X, by = Y(pg.boxTop), bh = pg.boxH * s;
+  roundRect(c, bx, by, P_BOX_W, bh, P_BOX_R);
+  c.fillStyle = p.card;
+  c.fill();
+  let y = pg.boxTop;
+  pg.picks.forEach((i, n) => {
+    const e = L.picks.blocks[i];
+    const top = y + pg.gap;
+    c.save();
+    c.beginPath();
+    c.rect(bx, Y(y), P_BOX_W, (e.bottom - e.top + pg.gap * 2) * s);
+    c.clip();
+    c.translate(bx + P_BOX_PAD, Y(top));
+    c.scale(s, s);
+    c.translate(0, -e.top);
+    paintOps(c, L.picks.ops, e.top - 1, e.bottom + 1);
+    c.restore();
+    y = top + (e.bottom - e.top) + pg.gap;
+    if (n < pg.picks.length - 1) {
+      c.fillStyle = p.divider;
+      c.fillRect(bx + P_BOX_PAD, Y(y) - 0.5, P_BOX_W - P_BOX_PAD * 2, 1);
+    }
+  });
+  roundRect(c, bx + 0.5, by + 0.5, P_BOX_W - 1, bh - 1, P_BOX_R - 0.5);
+  c.strokeStyle = p.border;
+  c.lineWidth = 1;
+  c.stroke();
+  c.restore();
+
+  // Footer: the page number, bottom right; the tagline, centred, on the last page only.
+  const fy = 683;
+  c.textBaseline = "middle";
+  c.font = `700 11px ${sans}`;
+  c.fillStyle = p.muted;
+  c.textAlign = "right";
+  c.fillText(`${index + 1} / ${L.pages.length}`, PAGE_W - P_TILE_X, fy);
+  c.textAlign = "left";
+  if (pg.last) {
+    const lead = `${TAGLINE.lead} `;
+    const site = `${TAGLINE.name}${TAGLINE.dot}${TAGLINE.tld}`;
+    c.font = `800 13px ${sans}`;
+    const lw = c.measureText(lead).width, sw = c.measureText(site).width;
+    const w = 16 + lw + sw + 16;
+    const tx = (PAGE_W - w) / 2;
+    roundRect(c, tx, fy - 19, w, 38, 19);
+    c.fillStyle = p.text;
+    c.fill();
+    c.fillStyle = p.page;
+    c.fillText(lead, tx + 16, fy + 0.5);
+    c.fillStyle = p.pink;
+    c.fillText(site, tx + 16 + lw, fy + 0.5);
+  }
+  c.textBaseline = "alphabetic";
+}
+
 /** The page fonts as canvas can name them (next/font gives them generated family names). */
 export function resolveFonts(): Fonts {
   const probe = document.createElement("span");
@@ -397,7 +643,7 @@ function pill(c: CanvasRenderingContext2D, text: string, font: string, x: number
 
 /** Draws image `index` into a canvas of any size with the 9:16 shape. */
 export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, index: number) {
-  if (set.plain) return drawPlainImage(canvas, set, set.plain, index);
+  if (set.plain && set.plainLayout) return drawPlainPage(canvas, set, set.plain, set.plainLayout, index);
   const page = set.pages[index];
   const { sans, display } = set.fonts;
   const c = canvas.getContext("2d")!;
@@ -538,153 +784,6 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
     x += dw;
     c.fillStyle = INK;
     c.fillText(TAGLINE.tld, x, ty + 21);
-    c.textBaseline = "alphabetic";
-  }
-}
-
-/**
- * The plain look's image (plan PR 9; pack 06, 07): the page white or black with the Stack's colour as a strip along
- * the top, no pattern; a flat card with a thin outline; its top row the author (avatar in the Stack's colour) and
- * "{emoji} {picks}"; the counts as soft pills on the last image; the tagline in a light pill. Same cuts and card size
- * as party's, so a Stack splits into the same images in either look.
- */
-function drawPlainImage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainColours, index: number) {
-  const page = set.pages[index];
-  const { sans } = set.fonts;
-  const c = canvas.getContext("2d")!;
-  const k = canvas.width / PAGE_W;
-  c.setTransform(k, 0, 0, k, 0, 0);
-  c.fillStyle = p.page;
-  c.fillRect(0, 0, PAGE_W, PAGE_H + 1);
-  c.fillStyle = set.theme.color;
-  c.fillRect(0, 0, PAGE_W, 8);
-
-  const x0 = CARD_X, y0 = CARD_Y, h0 = page.cardH;
-  roundRect(c, x0, y0, CARD_W, h0, CARD_R);
-  c.fillStyle = p.card;
-  c.fill();
-  c.save();
-  roundRect(c, x0 + 1, y0 + 1, CARD_W - 2, h0 - 2, CARD_R - 1);
-  c.clip();
-  const ix = x0 + 1, iw = CARD_W - 2;
-
-  // Top row: the author's avatar (photo, else initials on the Stack's colour), name, then "{emoji} {picks}".
-  const mid = y0 + 1 + (HEAD - 2) / 2 + 4;
-  const ax = ix + SIDE, ar = 16;
-  c.save();
-  c.beginPath();
-  c.arc(ax + ar, mid, ar, 0, Math.PI * 2);
-  c.closePath();
-  c.fillStyle = p.stack;
-  c.fill();
-  if (p.author.img) {
-    c.clip();
-    const im = p.author.img;
-    const sc = Math.max((ar * 2) / im.naturalWidth, (ar * 2) / im.naturalHeight);
-    c.drawImage(im, ax + ar - (im.naturalWidth * sc) / 2, mid - (im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc);
-  } else {
-    c.fillStyle = p.onStack;
-    c.font = `800 11.5px ${sans}`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(p.author.initials, ax + ar, mid + 0.5);
-  }
-  c.restore();
-  c.textAlign = "left";
-  c.textBaseline = "middle";
-  c.font = `700 15px ${sans}`;
-  c.fillStyle = p.text;
-  let nx = ax + ar * 2 + 12;
-  const nameMax = iw - SIDE * 2 - ar * 2 - 12 - 60;
-  let name = p.author.name;
-  while (name.length > 1 && c.measureText(name).width > nameMax) name = name.slice(0, -1);
-  if (name !== p.author.name) name = name.trimEnd() + "…";
-  c.fillText(name, nx, mid + 0.5);
-  nx += c.measureText(name).width + 14;
-  c.font = `500 15px ${sans}`;
-  c.fillStyle = p.muted;
-  c.fillText(`${set.theme.emoji} ${set.picks}`, nx, mid + 0.5);
-  c.textBaseline = "alphabetic";
-
-  // Content: the long card from this image's start, clipped to its slice (as party's).
-  const pad = page.first ? 18 : 14;
-  const top = y0 + 1 + HEAD + pad;
-  c.save();
-  c.beginPath();
-  c.rect(ix, top, iw, page.end - page.start);
-  c.clip();
-  c.translate(ix + SIDE, top - page.start);
-  paintOps(c, set.ops, page.start, page.end);
-  c.restore();
-
-  // The last image: a hairline, then the counts as soft pills (none at 0, as on the cards).
-  if (page.last) {
-    const footY = y0 + h0 - 1 - FOOT;
-    c.fillStyle = p.divider;
-    c.fillRect(ix, footY, iw, 1);
-    const items: { kind: "comment" | "like" | "save" | "repost"; n: string }[] = [
-      { kind: "comment", n: set.counts.comments },
-      { kind: "like", n: set.counts.likes },
-      { kind: "save", n: set.counts.saves },
-      { kind: "repost", n: set.counts.reposts },
-    ];
-    const fm = footY + 1 + (FOOT - 1) / 2;
-    c.font = `600 13px ${sans}`;
-    let x = ix + 14;
-    items.forEach((it) => {
-      const icon = it.kind === "repost" ? 15 : 16;
-      const nw = it.n !== "0" ? 5 + c.measureText(it.n).width : 0;
-      const w = 11 + icon + nw + 11;
-      roundRect(c, x, fm - 15, w, 30, 15);
-      c.fillStyle = p.soft;
-      c.fill();
-      c.save();
-      c.translate(x + 11, fm - icon / 2);
-      c.scale(icon / 24, icon / 24);
-      c.lineWidth = 2;
-      c.lineJoin = "round";
-      c.lineCap = "round";
-      c.strokeStyle = p.text;
-      if (it.kind === "repost") BAR_PATHS.repost.forEach((d) => c.stroke(new Path2D(d)));
-      else {
-        // The plain bubble has no dots (pack 07).
-        c.stroke(new Path2D(it.kind === "comment" ? BAR_PATHS.comment : it.kind === "like" ? BAR_PATHS.like : BAR_PATHS.save));
-      }
-      c.restore();
-      if (nw) {
-        c.fillStyle = p.text;
-        c.textBaseline = "middle";
-        c.fillText(it.n, x + 11 + icon + 5, fm + 0.5);
-        c.textBaseline = "alphabetic";
-      }
-      x += w + 7;
-    });
-  }
-  c.restore();
-
-  // The card's thin outline, on top of its content.
-  roundRect(c, x0 + 0.5, y0 + 0.5, CARD_W - 1, h0 - 1, CARD_R - 0.5);
-  c.strokeStyle = p.border;
-  c.lineWidth = 1;
-  c.stroke();
-
-  // The tagline, 22 px under the last card: a light pill, "stack.app" in pink.
-  if (page.last) {
-    const ty = y0 + h0 + 22;
-    const lead = `${TAGLINE.lead} `;
-    const site = `${TAGLINE.name}${TAGLINE.dot}${TAGLINE.tld}`;
-    c.font = `800 15px ${sans}`;
-    const lw = c.measureText(lead).width, sw = c.measureText(site).width;
-    const w = 22 + lw + sw + 22;
-    const tx = (PAGE_W - w) / 2;
-    roundRect(c, tx, ty, w, 44, 22);
-    c.fillStyle = "#f3f1f7";
-    c.fill();
-    c.textBaseline = "middle";
-    c.fillStyle = "#1b1626";
-    c.fillText(lead, tx + 22, ty + 22.5);
-    c.fillStyle = "#d6237a";
-    c.fillText(site, tx + 22 + lw, ty + 22.5);
     c.textBaseline = "alphabetic";
   }
 }

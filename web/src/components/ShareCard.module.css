@@ -287,3 +287,115 @@ p.mDesc {
   color: var(--c-text);
   border: none;
 }
+
+/* The plain look's share images (plan row 9, pack 06, 07, 37): page 1's head over the picks box (kicker, title,
+   description, dates, creator), measured off screen like the picks and drawn by ShareImages.layoutPlain. Widths are
+   set there (they change when a one-page Stack grows to fill its image). Only the share images use these. */
+.phHead {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 361px;
+  pointer-events: none;
+  font-family: Inter, sans-serif;
+  color: var(--c-text);
+}
+.phKicker {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.phTitle {
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 28px;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.phDesc {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.phDesc :global(a),
+.phDesc [data-mention] {
+  color: var(--c-pink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.phDates {
+  margin-top: 6px;
+}
+.phWho {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  font-size: 14px;
+}
+.phAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--c-on-stack);
+}
+.phAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.phName {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.phAgo {
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+/* The plain images' picks (pack 06, 07, 37), like the Stack page's box: the hairlines between picks are drawn by the
+   image (ShareImages.drawPlainPage), so the rows have none; smaller notes. Off-screen measure only, not the link page. */
+.measure[data-share-look="plain"] .mLine {
+  border-bottom: none;
+  gap: 14px;
+}
+.measure[data-share-look="plain"] .mBody {
+  gap: 4px;
+}
+.measure[data-share-look="plain"] .mHead,
+.measure[data-share-look="plain"] .mPara {
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--c-text);
+  text-wrap: wrap;
+}
+.measure[data-share-look="plain"] .mHead {
+  font-weight: 700;
+}
+.measure[data-share-look="plain"] .mSub {
+  text-wrap: wrap;
+  font-size: 12px;
+  line-height: 17.5px;
+  color: var(--c-muted);
+}
+.measure[data-share-look="plain"] .mTag {
+  height: 20px;
+  font-size: 10.5px;
+}
