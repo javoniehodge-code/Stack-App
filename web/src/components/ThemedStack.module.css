@@ -1003,11 +1003,15 @@
 .pmLine {
   transition: transform 0.18s ease;
 }
+/* Set before the first touch (the browser decides a touch's handling when it starts): sideways is the swipe's,
+   up and down still scroll the page. */
+.pmLine[data-swipe-row] {
+  touch-action: pan-y;
+}
 .pmLine[data-swiped] {
   position: relative;
   z-index: 1;
   background: var(--c-page);
-  touch-action: pan-y;
 }
 .plSwipeBack {
   position: absolute;

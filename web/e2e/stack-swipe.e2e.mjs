@@ -244,6 +244,59 @@ try {
   check("SW-9 scrolling closes it", (await shifted(2)) === 0, await shifted(2));
   await p.setViewportSize(vp);
 
+  // Real touch input (CDP touch events, which go through the browser's touch-action handling, unlike the mouse drags
+  // above): the rows must say pan-y before the first touch, or a phone can take the gesture as a scroll and cancel it.
+  await go(p, PAGE);
+  const actions = await rows.evaluateAll((els) => els.map((el) => getComputedStyle(el).touchAction));
+  check("SW-12 every row is pan-y before any touch", actions.length > 0 && actions.every((a) => a === "pan-y"), actions.join(","));
+  const cdp = await p.context().newCDPSession(p);
+  await p.evaluate(() => {
+    window.__cancels = 0;
+    addEventListener("pointercancel", () => window.__cancels++, true);
+  });
+  const touchDrag = async (i, dx, dy = 0, hold = false) => {
+    const b = await rows.nth(i).boundingBox();
+    const x0 = b.x + b.width / 2, y0 = b.y + 22;
+    const onRow = await rows.nth(i).evaluate((el, pt) => el.contains(document.elementFromPoint(pt.x, pt.y)), { x: x0, y: y0 });
+    if (!onRow) throw new Error(`row ${i + 1} is covered or out of view where the touch starts`);
+    const t = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    await t("touchStart", x0, y0);
+    for (let k = 1; k <= 10; k++) {
+      await t("touchMove", x0 + (dx * k) / 10, y0 + (dy * k) / 10);
+      await p.waitForTimeout(16);
+    }
+    if (!hold) await t("touchEnd");
+    await p.waitForTimeout(300);
+    return () => t("touchEnd");
+  };
+  // Left: Save to… stays open.
+  const lift = await touchDrag(4, -120, 0, true);
+  check("SW-13 a touch swipe left follows the finger", (await shifted(4)) < -90, await shifted(4));
+  await lift();
+  await p.waitForTimeout(300);
+  check("SW-13 let go: Save to… stays open", (await shifted(4)) === -96 && (await p.getByRole("button", { name: "Save to…" }).isVisible()), await shifted(4));
+  await p.mouse.click(200, 300);
+  await p.waitForTimeout(300);
+  // Right: saves to the last bucket.
+  await touchDrag(3, 150);
+  await p.getByText("Saved to Italy summer").waitFor({ timeout: 5000 });
+  await p.waitForTimeout(400);
+  check("SW-14 a touch swipe right saves to Italy summer", inBucket(ITALY).split(",").includes(PICKS[3].id), inBucket(ITALY));
+  check("SW-14 no pointercancel during the touch swipes", (await p.evaluate(() => window.__cancels)) === 0, await p.evaluate(() => window.__cancels));
+  // Vertical drags on a row still scroll the page (short window so it can scroll); the row doesn't move.
+  const vp2 = p.viewportSize();
+  await p.setViewportSize({ width: vp2.width, height: 420 });
+  const first = 1;
+  await rows.nth(first).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await p.waitForTimeout(300);
+  const y0 = await p.evaluate(() => scrollY);
+  await touchDrag(first, 0, -180);
+  await p.waitForTimeout(400);
+  const y1 = await p.evaluate(() => scrollY);
+  check("SW-15 a vertical touch on a row scrolls the page", y1 > y0 + 50, `${y0} -> ${y1}`);
+  check("SW-15 and the row doesn't slide", (await shifted(first)) === 0, await shifted(first));
+  await p.setViewportSize(vp2);
+
   // Not in select mode.
   await go(p, PAGE);
   await p.locator("main [class*=pmBar]").getByRole("button", { name: "Select" }).click();

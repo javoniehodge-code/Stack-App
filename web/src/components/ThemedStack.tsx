@@ -213,6 +213,7 @@ export function ThemedStack({
                           className={t.pmLine}
                           data-pick={ln.id}
                           data-swiped={(swipe && swipe.id === ln.id) || undefined}
+                          data-swipe-row={(swipeBack && !select && ln.id) || undefined}
                           style={
                             swipe && swipe.id === ln.id
                               ? { transform: `translateX(${swipe.dx}px)`, transition: swipe.dragging ? "none" : undefined }
