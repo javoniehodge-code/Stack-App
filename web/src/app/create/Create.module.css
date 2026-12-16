@@ -1936,29 +1936,81 @@ button.tagChip {
   display: flex;
   gap: 10px;
 }
+/* Theme (Explore pack picture 04): small-caps labels, 8 dots of 30px with a dark ring on the chosen one, and a
+   sideways strip of 42px emoji tiles that fades out at the right edge. */
+.fzLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.fzSwipe {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fzColours {
+  gap: 10px;
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
 .fzColour {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: var(--border-w) solid var(--c-border);
+  border: 0;
+  padding: 0;
   cursor: pointer;
 }
 .fzColour[aria-pressed="true"] {
-  border: 3px solid var(--c-border);
+  box-shadow:
+    0 0 0 2px var(--c-card),
+    0 0 0 4px var(--c-text);
+}
+.fzEmojiFade {
+  position: relative;
+}
+.fzEmojiFade::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -14px;
+  width: 40px;
+  background: linear-gradient(to right, transparent, var(--c-card));
+  pointer-events: none;
+}
+.fzEmojis {
+  gap: 8px;
+  padding-top: 8px;
+  padding-right: 40px;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 14px;
 }
 .fzEmoji {
   flex-shrink: 0;
   width: 42px;
-  height: 40px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border-radius: 11px;
-  border: var(--border-w) solid var(--c-divider);
-  background: var(--c-card);
-  font-size: 20px;
+  border: 2px solid transparent;
+  background: var(--c-soft);
+  font-size: 21px;
   cursor: pointer;
+  scroll-snap-align: start;
 }
 .fzEmoji[aria-pressed="true"] {
-  border-color: var(--c-border);
+  border-color: var(--c-text);
+  background: var(--c-card);
 }
 .fzOptional {
   font-size: 12.5px;

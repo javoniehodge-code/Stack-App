@@ -172,7 +172,7 @@ await shot("v6-bar");
 {
   const pageBg = () => page.locator("[class*=fzScroll]").evaluate((el) => getComputedStyle(el.closest("[class*=fzStage]").parentElement).backgroundColor);
   const before = { band: await bandColour(), page: await pageBg() };
-  await panel().getByRole("button", { name: "Theme colour 3" }).click();
+  await panel().getByRole("button", { name: "Theme colour Sky" }).click();
   await panel().getByRole("button", { name: "Theme emoji 📚" }).click();
   const saved = await untilDraft(id, (c) => c?.theme?.color === BLUE && c.theme.emoji === "📚");
   const after = { band: await bandColour(), page: await pageBg() };
@@ -180,8 +180,8 @@ await shot("v6-bar");
   const wall = await page.locator("[data-preview-card] [class*=pmWall]").first().innerText();
   await shot("v6-theme-changed");
   check(
-    "V6-4. Colour 3 and 📚 change the card's band, wallpaper and badge (📚 2 picks) and the tab (📚 Blue) at once; the page background doesn't change; the theme autosaves",
-    before.band !== after.band && before.page === after.page && /^📚 ?2 picks$/.test(badge) && wall.includes("📚") && (await tabValue("theme")) === "📚 Blue" && saved,
+    "V6-4. Sky and 📚 change the card's band, wallpaper and badge (📚 2 picks) and the tab (📚 Sky) at once; the page background doesn't change; the theme autosaves",
+    before.band !== after.band && before.page === after.page && /^📚 ?2 picks$/.test(badge) && wall.includes("📚") && (await tabValue("theme")) === "📚 Sky" && saved,
     JSON.stringify({ before, after, badge, tab: await tabValue("theme"), saved }),
   );
 }
@@ -331,8 +331,8 @@ await shot("v6-bar");
   const old = await openDraft(`Reading list ${RUN}`, [["", tacos(2)]], { theme: { emoji: "📚", color: BLUE }, categories: [], isPlace: false }, "review");
   const oldValues = [await tabValue("theme"), await tabValue("category")];
   check(
-    "V6-10. A refresh on Finalize keeps 📚 Blue, 🔗 Invite Only and Food +1 and opens with no panel; an older draft with a picked theme and cleared categories opens with 📚 Blue and None",
-    values.join("|") === "📚 Blue|🔗 Invite Only|Food +1" && closed && oldValues.join("|") === "📚 Blue|None",
+    "V6-10. A refresh on Finalize keeps 📚 Sky, 🔗 Invite Only and Food +1 and opens with no panel; an older draft with a picked theme and cleared categories opens with 📚 Sky and None",
+    values.join("|") === "📚 Sky|🔗 Invite Only|Food +1" && closed && oldValues.join("|") === "📚 Sky|None",
     JSON.stringify({ values, closed, oldValues }),
   );
   globalThis.oldDraft = old;
@@ -343,7 +343,7 @@ await shot("v6-bar");
   await openTab("theme");
   let failed = 0;
   await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? (failed++, r.abort("internetdisconnected")) : r.fallback()), { times: 1 });
-  await panel().getByRole("button", { name: "Theme colour 4" }).click();
+  await panel().getByRole("button", { name: "Theme colour Mint" }).click();
   const retry = page.getByRole("button", { name: /Not saved · Retry/ });
   const shown = await retry.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   const where = shown && (await rect(retry)).bottom <= (await rect(page.locator("footer").last())).top + 0.5;
@@ -371,7 +371,7 @@ await shot("v6-bar");
   const live2 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   const row2 = JSON.parse(sql(`select row_to_json(x) from (select id, visibility, categories, theme_emoji, theme_color from public.stacks where author_id = '${uid}' and title = 'Late-night tacos ${RUN}') x`) || "null");
   check(
-    "V6-11. Publishing with theme, privacy and categories untouched works (Public, no categories, a suggested theme); publishing with them set saves 📚 Blue, Invite Only and Food & Drink, Travel on the Stack",
+    "V6-11. Publishing with theme, privacy and categories untouched works (Public, no categories, the default theme); publishing with them set saves 📚 Sky, Invite Only and Food & Drink, Travel on the Stack",
     live1 && row1?.visibility === "public" && (row1.categories ?? []).length === 0 && !!row1.theme_emoji &&
       live2 && row2?.visibility === "unlisted" && row2.theme_emoji === "📚" && row2.theme_color === BLUE && row2.categories.join() === "Food & Drink,Travel",
     JSON.stringify({ plain, live1, row1, live2, row2 }),
@@ -390,7 +390,7 @@ await shot("v6-bar");
   await openTab("category");
   await panel().getByRole("button", { name: "Travel", exact: true }).click();
   await openTab("theme");
-  await panel().getByRole("button", { name: "Theme colour 5" }).click();
+  await panel().getByRole("button", { name: "Theme colour Pink" }).click();
   await panel().getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
@@ -406,8 +406,8 @@ await shot("v6-bar");
   await tab("category").waitFor({ timeout: 10000 });
   const cleared = await tabValue("category");
   check(
-    "V6-12. Editing a published Stack shows THEME, PRIVACY, CATEGORY and LOCATION (Dec 10), starting from 📚 Blue, 🔗 Invite Only and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
-    tabs.join() === "theme,privacy,category,location" && start.join("|") === "📚 Blue|🔗 Invite Only|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "#ff9ecb" && row.visibility === "unlisted" && cleared === "None",
+    "V6-12. Editing a published Stack shows THEME, PRIVACY, CATEGORY and LOCATION (Dec 10), starting from 📚 Sky, 🔗 Invite Only and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
+    tabs.join() === "theme,privacy,category,location" && start.join("|") === "📚 Sky|🔗 Invite Only|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "#ff9ecb" && row.visibility === "unlisted" && cleared === "None",
     JSON.stringify({ tabs, start, row, cleared }),
   );
 }

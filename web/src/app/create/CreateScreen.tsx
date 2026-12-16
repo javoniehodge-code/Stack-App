@@ -18,8 +18,6 @@ import {
   plainText,
   tagInfo,
   textLinks,
-  suggestColor,
-  suggestEmoji,
   CATEGORIES,
   EXPLORE_CATS,
   MAX_CATEGORIES,
@@ -525,12 +523,13 @@ function fromDraft(d: Draft, editing = false): Work {
 }
 
 /**
- * The Finalize choices as they'll be published: the picked theme or the one the title suggests, whether it's about
+ * The Finalize choices as they'll be published: the picked theme or the fixed default (the first category's emoji and
+ * colour, Sunflower + 🎨: no guessing from the title or the category, Javonie Dec 16), whether it's about
  * a place (unanswered: yes when there's a city or the theme's emoji suggests a place), and the city if it is.
  */
 function finalChoices(w: Work) {
-  const emoji = w.theme?.emoji ?? suggestEmoji(w.title);
-  const color = w.theme?.color ?? suggestColor(w.title);
+  const emoji = w.theme?.emoji ?? THEME_EMOJIS[0];
+  const color = w.theme?.color ?? THEME_COLORS[0];
   const isPlace = w.isPlace ?? (!!w.location.trim() || PLACE_EMOJIS.includes(emoji));
   return { emoji, color, isPlace, city: isPlace ? oneLine(w.location).trim() : "" };
 }
@@ -765,6 +764,16 @@ export default function CreateScreen({
   const [finLast, setFinLast] = useState<FinTab>("theme");
   const finTabRefs = useRef<Partial<Record<FinTab, HTMLButtonElement | null>>>({});
   const finPanelRef = useRef<HTMLDivElement>(null);
+  // The Theme panel's emoji strip: opening it brings the chosen emoji into view (sideways only, the page stays put).
+  const emojiStripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = emojiStripRef.current;
+    if (finTab !== "theme" || !strip) return;
+    const on = strip.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!on) return;
+    const left = on.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft || left + on.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = Math.max(0, left - 14);
+  }, [finTab]);
   // Closing a panel puts the focus back on its tab, so a keyboard user carries on from where they were.
   const closeFin = useCallback(() => {
     setFinTab((k) => {
@@ -3765,33 +3774,40 @@ export default function CreateScreen({
                         </button>
                       </div>
                       {(finTab ?? finLast) === "theme" && (
+                        // Explore pack § 3 (picture 04): the 8 colours as dots, and the 20 emoji in category order in a
+                        // sideways strip. Colour and emoji are picked separately (no theme packages).
                         <>
-                          <div className={s.fzRow}>
-                            {THEME_COLORS.map((c, i) => (
+                          <div className={s.fzLabel}>Colour</div>
+                          <div className={`${s.fzRow} ${s.fzColours}`}>
+                            {THEME_COLORS.map((c) => (
                               <button
                                 key={c}
                                 className={s.fzColour}
                                 style={{ background: c }}
                                 aria-pressed={c === fin.color}
-                                aria-label={`Theme colour ${i + 1}`}
+                                aria-label={`Theme colour ${COLOUR_NAMES[c]}`}
                                 title={COLOUR_NAMES[c]}
                                 onClick={() => pickTheme(fin.emoji, c)}
                               />
                             ))}
                           </div>
-                          <div className={s.fzRow}>
-                            {(THEME_EMOJIS.includes(fin.emoji) ? THEME_EMOJIS : [fin.emoji, ...THEME_EMOJIS]).map((e) => (
-                              <button
-                                key={e}
-                                className={s.fzEmoji}
-                                style={e === fin.emoji ? { background: fin.color } : undefined}
-                                aria-pressed={e === fin.emoji}
-                                aria-label={`Theme emoji ${e}`}
-                                onClick={() => pickTheme(e, fin.color)}
-                              >
-                                <ThemeEmoji e={e} />
-                              </button>
-                            ))}
+                          <div className={s.fzLabel}>
+                            Emoji<span className={s.fzSwipe}>Swipe for more</span>
+                          </div>
+                          <div className={s.fzEmojiFade}>
+                            <div ref={emojiStripRef} className={`${s.fzRow} ${s.fzEmojis}`}>
+                              {(THEME_EMOJIS.includes(fin.emoji) ? THEME_EMOJIS : [fin.emoji, ...THEME_EMOJIS]).map((e) => (
+                                <button
+                                  key={e}
+                                  className={s.fzEmoji}
+                                  aria-pressed={e === fin.emoji}
+                                  aria-label={`Theme emoji ${e}`}
+                                  onClick={() => pickTheme(e, fin.color)}
+                                >
+                                  <ThemeEmoji e={e} />
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         </>
                       )}
