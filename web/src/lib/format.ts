@@ -504,6 +504,30 @@ const OLD_CATEGORIES: Record<string, string> = {
   "sports & outdoors": "Sports",
   "games & hobbies": "Games",
 };
+/** The 6 theme colours before the 8, and the nearest of the 8 to each (the migration's private.color_8). */
+const OLD_THEME_COLORS: Record<string, string> = {
+  "oklch(86% 0.13 85)": "#f6c45d",
+  "oklch(84% 0.12 40)": "#ffb199",
+  "oklch(84% 0.09 260)": "#a9c7ff",
+  "oklch(85% 0.1 160)": "#8fe0b8",
+  "oklch(85% 0.1 340)": "#ff9ecb",
+  "oklch(88% 0.12 110)": "#dde07c",
+};
+/** A saved theme colour as one of the 8: an old one becomes its nearest (null when it's neither). */
+export const themeColor8 = (c: string) => (THEME_COLORS.includes(c) ? c : (OLD_THEME_COLORS[c] ?? null));
+/**
+ * A draft's saved categories under the 20 (Explore pack § 1): old names renamed as the migration does, unknown ones
+ * dropped, no repeats. Drafts kept in a browser (guest drafts) never went through the migration, so the editor reads
+ * every draft through this.
+ */
+export function categories20(cats: string[]) {
+  const out: string[] = [];
+  for (const c of cats) {
+    const n = findCategory(c);
+    if (n && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
 /** A category's emoji and colour, as in the design. */
 export const categoryStyle = (name: string) => {
   const c = CATEGORIES.find((x) => x.name === name);

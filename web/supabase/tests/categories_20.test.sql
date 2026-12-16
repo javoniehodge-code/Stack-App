@@ -1,4 +1,4 @@
--- Regression tests for 20261229000000_categories_20.sql (Explore pack § 1, 3, 4). Run only on a disposable test
+-- Regression tests for 20261229000000_categories_20.sql and 20261230000000_categories_20_final.sql (Explore pack § 1, 3, 4). Run only on a disposable test
 -- database that has it applied (never on live). Everything runs in one transaction and is rolled back.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/categories_20.test.sql
 
@@ -82,6 +82,17 @@ do $$ begin
   assert private.categories_20(array['Entertainment & Culture', 'Travel & Places']) = array['Film, TV & Audio', 'Travel'], 'renamed in order';
   assert private.categories_20(array['Technology', 'Science & Tech']) = array['Science & Tech'], 'no duplicate after renaming';
   assert private.color_8('oklch(84% 0.09 260)') = '#a9c7ff' and private.color_8('#8fe0b8') = '#8fe0b8', 'colours';
+end $$;
+
+-- 7. An old category or colour written straight to a Stack or bucket (an old tab) is turned into the new one.
+insert into public.stacks (id, author_id, title, sections, status, theme_emoji, theme_color, categories, slug)
+values ('c2020202-0000-4000-8000-0000000000b2', 'c2020202-0000-4000-8000-0000000000a1', 'Old tab', pg_temp.picks(), 'published', '🎨',
+        'oklch(85% 0.1 160)', array['Games & Hobbies', 'Learning'], 'old-tab-c2');
+insert into public.buckets (owner_id, name, emoji, color, slug)
+values ('c2020202-0000-4000-8000-0000000000a1', 'Old', '✨', 'oklch(88% 0.12 110)', 'old-c2');
+do $$ begin
+  assert (select categories = array['Games', 'Education'] and theme_color = '#8fe0b8' from public.stacks where id = 'c2020202-0000-4000-8000-0000000000b2'), 'stack mapped';
+  assert (select color = '#dde07c' from public.buckets where slug = 'old-c2'), 'bucket mapped';
 end $$;
 
 select 'categories_20 tests passed';

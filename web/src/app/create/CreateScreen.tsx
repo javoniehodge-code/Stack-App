@@ -493,6 +493,17 @@ function headingToPick(w: Work, id: string, l: Line): Work {
   return { ...merged, sections: merged.sections.map((x, j) => (j === k ? { ...x, lines: [...x.lines.slice(0, at), l, ...x.lines.slice(at)] } : x)) };
 }
 
+/**
+ * A draft's theme as the editor can use it: one of the 8 colours with one of the 20 emoji. A published Stack's edits
+ * (`editing`) can keep an emoji from before the 20; a new Stack's draft with one keeps its colour and starts on the
+ * first emoji instead, since a new Stack can't publish with an old one.
+ */
+function draftTheme(t: Draft["theme"], editing: boolean) {
+  if (!t || !THEME_COLORS.includes(t.color)) return null;
+  if (THEME_EMOJIS.includes(t.emoji) || (editing && OLD_THEME_EMOJIS.includes(t.emoji))) return t;
+  return { emoji: THEME_EMOJIS[0], color: t.color };
+}
+
 /** `editing`: a published Stack's edits, which can keep an emoji from before the 20 (OLD_THEME_EMOJIS). */
 function fromDraft(d: Draft, editing = false): Work {
   // Ids by position, so the server's HTML and the browser agree on them (a counter runs separately in each, and a
@@ -507,8 +518,7 @@ function fromDraft(d: Draft, editing = false): Work {
     visibility: d.visibility,
     location: d.location,
     sections,
-    theme:
-      d.theme && (THEME_EMOJIS.includes(d.theme.emoji) || (editing && OLD_THEME_EMOJIS.includes(d.theme.emoji))) && THEME_COLORS.includes(d.theme.color) ? d.theme : null,
+    theme: draftTheme(d.theme, editing),
     isPlace: typeof d.isPlace === "boolean" ? d.isPlace : null,
     categories: (d.categories ?? []).filter((c) => CATEGORIES.some((x) => x.name === c)).slice(0, MAX_CATEGORIES),
   };

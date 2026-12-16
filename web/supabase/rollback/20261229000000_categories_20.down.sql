@@ -1,4 +1,5 @@
--- Rollback for 20261229000000_categories_20.sql. Run by hand, then mark the migration reverted:
+-- Rollback for 20261229000000_categories_20.sql (roll back 20261230000000_categories_20_final first, if applied).
+-- Run by hand, then mark the migration reverted:
 --   supabase migration repair --status reverted 20261229000000
 -- Puts back the 12 categories, 6 colours and 12 emoji. Lossy: categories with no old name (Books & Writing, Events,
 -- Finance, Music, News, Nature, Family, Beliefs) are dropped from Stacks and drafts, emoji outside the old 12 are
@@ -216,6 +217,10 @@ $$;
 revoke execute on function public.publish_stack_edit(uuid, timestamptz, text, text, jsonb, text, text, text, boolean, text, text[], uuid, boolean, jsonb) from public, anon;
 grant execute on function public.publish_stack_edit(uuid, timestamptz, text, text, jsonb, text, text, text, boolean, text, text[], uuid, boolean, jsonb) to authenticated;
 
+drop trigger if exists stacks_categories_20 on public.stacks;
+drop trigger if exists buckets_color_8 on public.buckets;
+drop function if exists private.stacks_categories_20();
+drop function if exists private.buckets_color_8();
 drop function if exists private.categories_20(text[]);
 drop function if exists private.category_20(text);
 drop function if exists private.color_8(text);
