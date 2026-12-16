@@ -12,7 +12,12 @@
   background: var(--c-soft);
   color: var(--c-text);
   cursor: pointer;
+  transition: color 0.4s ease;
   -webkit-tap-highlight-color: transparent;
+}
+/* The sun is gold (Javonie, Dec 16) on the same grey circle; the moon keeps the ink colour. */
+:global(:root[data-look="plain"]) .switch:not([data-dark]) {
+  color: #f5a800;
 }
 .icon {
   overflow: visible;

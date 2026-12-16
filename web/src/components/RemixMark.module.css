@@ -105,3 +105,11 @@
 .loading {
   color: var(--c-text-2);
 }
+
+/* Black (Javonie, Dec 16): a white button, so the pink remix icon stands out on the dark page (cards and the Stack
+   page's creator row alike); open, it keeps the pink ring. */
+:global(:root[data-scheme="dark"]) .button,
+:global(:root[data-scheme="dark"]) .button[data-on] {
+  background: #ffffff;
+  border-color: #ffffff;
+}
