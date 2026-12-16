@@ -231,12 +231,14 @@ export function measureShareCard(root: HTMLElement): Measure {
 }
 
 // ---- The plain look's Stack images (plan row 9, Dec 16; pack 06, 07, 37) ------------------------------------------
-// They follow the expanded Stack page, not a card: a strip in the Stack's colour, the emoji tile with a soft glow, the
-// kicker, title, description and creator (page 1), or a small "continued" row (later pages); then the picks in the
-// page's rounded box, with hairlines between them. Each page takes whole picks until the next would overflow, then
-// spreads the space between them so the box reaches the bottom (at most 26 px above and below a pick); the last page
-// of several keeps the plain 16 px gaps, so its box ends under its last pick (Javonie, Dec 16). A Stack that fits on one page grows up to 25% to fill it. Page number bottom right on every page; the
-// tagline on the last only. Sizes in the 405 × 720 frame (pack pictures halved).
+// They follow the Stack page (stack-page pack § 9, 07-09): a strip in the Stack's colour, the emoji tile with a soft
+// glow, the kicker, title, description and creator (page 1), or a small "continued" row (later pages); a rule under
+// that, then the picks as plain rows (no box) with hairlines between them. Each page takes whole picks until the next
+// would overflow; then, when the last page has two or more fewer picks than the one before, picks move onto it until
+// they're even (6 -> 3 + 3). The space between picks then spreads to fill the page (at most 26 px above and below a
+// pick); the last page of several keeps the plain 16 px gaps (Javonie, Dec 16). A Stack that fits on one page grows up
+// to 25% to fill it. Page number bottom right on every page; the "Make your own Stack" pill, in the Stack's colour, on
+// the last only. Sizes in the 405 × 720 frame (pack pictures halved).
 const P_STRIP = 8;
 const P_TILE_X = 22;
 const P_TILE_Y = 32;
@@ -246,13 +248,17 @@ const P_HEAD_W = 361;
 const P_HEAD_GAP = 12;
 const P_BOX_X = 18;
 const P_BOX_W = PAGE_W - P_BOX_X * 2;
-const P_BOX_PAD = 18;
-export const P_PICKS_W = P_BOX_W - P_BOX_PAD * 2;
+/** The picks' rows: from the head's left edge, as wide as the head. */
+const P_PICKS_X = P_HEAD_X;
+export const P_PICKS_W = P_HEAD_W;
+/** Dark ink on the Stack's colour (the pill), as on the pack's pictures. */
+const ON_STACK = "#17131f";
 const P_BOX_GAP = 15;
 const P_BOX_TOP_NEXT = 77;
 const P_BOX_BOTTOM = 650;
-const P_BOX_R = 18;
 const P_GAP = 16;
+/** A page holds as many picks as fit with this much above and below each (pack 07: five picks on one page). */
+const P_GAP_MIN = 12;
 const P_GAP_MAX = 26;
 const P_GAP_MAX_LAST = 34;
 const P_GROW = 1.25;
@@ -285,29 +291,42 @@ function pickExtents(m: Measure) {
 
 function planPages(headH: number, extents: { top: number; bottom: number }[]): PlainPage[] {
   const pages: PlainPage[] = [];
+  const height = (i: number) => extents[i].bottom - extents[i].top + P_GAP_MIN * 2;
+  const used = (picks: number[]) => picks.reduce((n, i) => n + height(i), 0);
   let i = 0;
   while (i < extents.length || !pages.length) {
     const first = !pages.length;
     const boxTop = first ? P_TILE_Y + P_TILE + P_HEAD_GAP + headH + P_BOX_GAP : P_BOX_TOP_NEXT;
     const avail = P_BOX_BOTTOM - boxTop;
     const picks: number[] = [];
-    let used = 0;
     while (i < extents.length) {
-      const h = extents[i].bottom - extents[i].top + P_GAP * 2;
-      if (picks.length && used + h > avail) break;
+      if (picks.length && used(picks) + height(i) > avail) break;
       picks.push(i++);
-      used += h;
     }
-    pages.push({ picks, gap: P_GAP, boxTop, boxH: used, first, last: false });
+    pages.push({ picks, gap: P_GAP, boxTop, boxH: 0, first, last: false });
     if (!extents.length) break;
   }
+  // Balance (§ 9): a last page two or more picks short of the one before takes picks from it until they're even, as
+  // long as they fit there.
+  if (pages.length > 1) {
+    const prev = pages[pages.length - 2],
+      last = pages[pages.length - 1];
+    while (prev.picks.length - last.picks.length >= 2) {
+      const moved = [prev.picks[prev.picks.length - 1], ...last.picks];
+      if (used(moved) > P_BOX_BOTTOM - last.boxTop) break;
+      prev.picks.pop();
+      last.picks = moved;
+    }
+  }
+  for (const pg of pages) pg.boxH = used(pg.picks);
   pages[pages.length - 1].last = true;
   for (const pg of pages) {
     const n = Math.max(1, pg.picks.length);
-    const content = pg.boxH - n * P_GAP * 2;
-    // The last page of several keeps the plain gaps (Javonie, Dec 16: no empty space around short picks there).
+    const content = pg.boxH - n * P_GAP_MIN * 2;
+    // The last page of several keeps the plain gaps (Javonie, Dec 16: no empty space around short picks there); a
+    // full page goes down to 12 so its picks fit.
     const max = pg.last ? (pg.first ? P_GAP_MAX_LAST : P_GAP) : P_GAP_MAX;
-    pg.gap = Math.max(P_GAP, Math.min(max, (P_BOX_BOTTOM - pg.boxTop - content) / (n * 2)));
+    pg.gap = Math.max(P_GAP_MIN, Math.min(max, (P_BOX_BOTTOM - pg.boxTop - content) / (n * 2)));
     pg.boxH = content + n * pg.gap * 2;
   }
   return pages;
@@ -419,13 +438,10 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
     c.textBaseline = "alphabetic";
   }
 
-  // The box: card fill and thin outline; picks with a hairline between them.
-  const bx = P_BOX_X,
-    by = Y(pg.boxTop),
-    bh = pg.boxH * s;
-  roundRect(c, bx, by, P_BOX_W, bh, P_BOX_R);
-  c.fillStyle = p.card;
-  c.fill();
+  // A rule under the head (the page's width less 18 a side), then the picks as plain rows with a hairline between them.
+  const bx = P_BOX_X;
+  c.fillStyle = p.divider;
+  c.fillRect(bx, Y(pg.boxTop) - 0.5, P_BOX_W, 1);
   let y = pg.boxTop;
   pg.picks.forEach((i, n) => {
     const e = L.picks.blocks[i];
@@ -434,7 +450,7 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
     c.beginPath();
     c.rect(bx, Y(y), P_BOX_W, (e.bottom - e.top + pg.gap * 2) * s);
     c.clip();
-    c.translate(bx + P_BOX_PAD, Y(top));
+    c.translate(P_PICKS_X, Y(top));
     c.scale(s, s);
     c.translate(0, -e.top);
     paintOps(c, L.picks.ops, e.top - 1, e.bottom + 1);
@@ -442,13 +458,9 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
     y = top + (e.bottom - e.top) + pg.gap;
     if (n < pg.picks.length - 1) {
       c.fillStyle = p.divider;
-      c.fillRect(bx + P_BOX_PAD, Y(y) - 0.5, P_BOX_W - P_BOX_PAD * 2, 1);
+      c.fillRect(P_PICKS_X, Y(y) - 0.5, P_PICKS_W, 1);
     }
   });
-  roundRect(c, bx + 0.5, by + 0.5, P_BOX_W - 1, bh - 1, P_BOX_R - 0.5);
-  c.strokeStyle = p.border;
-  c.lineWidth = 1;
-  c.stroke();
   c.restore();
 
   // Footer: the page number, bottom right; the tagline, centred, on the last page only.
@@ -460,20 +472,22 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
   c.fillText(`${index + 1} / ${L.pages.length}`, PAGE_W - P_TILE_X, fy);
   c.textAlign = "left";
   if (pg.last) {
+    // Filled in the Stack's colour, dark text, "stack.app" underlined (§ 9).
     const lead = `${TAGLINE.lead} `;
     const site = `${TAGLINE.name}${TAGLINE.dot}${TAGLINE.tld}`;
     c.font = `700 13px ${sans}`;
     const lw = c.measureText(lead).width,
       sw = c.measureText(site).width;
-    const w = 16 + lw + sw + 16;
+    const w = 17 + lw + 3 + sw + 17;
     const tx = (PAGE_W - w) / 2;
     roundRect(c, tx, fy - 19, w, 38, 19);
-    c.fillStyle = p.text;
+    c.fillStyle = set.theme.color;
     c.fill();
-    c.fillStyle = p.page;
-    c.fillText(lead, tx + 16, fy + 0.5);
-    c.fillStyle = p.pink;
-    c.fillText(site, tx + 16 + lw, fy + 0.5);
+    c.fillStyle = ON_STACK;
+    c.fillText(lead, tx + 17, fy + 0.5);
+    const sx = tx + 17 + lw + 3;
+    c.fillText(site, sx, fy + 0.5);
+    c.fillRect(sx, fy + 8, sw, 1.25);
   }
   c.textBaseline = "alphabetic";
 }

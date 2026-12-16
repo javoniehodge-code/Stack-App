@@ -209,7 +209,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
                   images.layout.pages.map((_, i) => (
                     <div key={i} className={ss.pageWrap}>
                       <div className={ss.page}>
-                        <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} />
+                        <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} picks={images.layout.pages[i].picks} />
                       </div>
                       <div className={ss.counter}>{n > 1 ? `${i + 1} / ${n}` : "1 image"}</div>
                     </div>
@@ -278,7 +278,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
 }
 
 /** One share image, drawn at the screen's pixel density. */
-function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: number; label: string }) {
+function ShareCanvas({ images, index, label, picks }: { images: ShareImageSet; index: number; label: string; picks: number[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -288,10 +288,11 @@ function ShareCanvas({ images, index, label }: { images: ShareImageSet; index: n
     canvas.height = Math.round((w * PAGE_H) / PAGE_W);
     drawShareImage(canvas, images, index);
   }, [images, index]);
-  return <canvas ref={ref} className={ss.canvas} role="img" aria-label={label} />;
+  // data-picks: which picks (by place in the Stack) the image holds, for the tests.
+  return <canvas ref={ref} className={ss.canvas} role="img" aria-label={label} data-picks={picks.join(",")} />;
 }
 
-/** The long card the images are cut from, laid out off screen at the images' content width (329 px): the author,
+/** The long card the images are cut from, laid out off screen at the images' content width (361 px): the author,
  *  title and description, then every pick with all its tags and no links. */
 function ShareCardMeasure({ ref, headRef, stack, lines }: { ref: React.Ref<HTMLDivElement>; headRef: React.Ref<HTMLDivElement>; stack: Stack; lines: FlatLine[] }) {
   // The head (kicker, title, description, dates, creator) is measured on its own, over the picks, which are
