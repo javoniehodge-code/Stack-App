@@ -228,3 +228,205 @@ export function drawProfileImage(p: Palette, f: Fonts, who: { name: string; hand
 }
 
 export const canvasPng = (canvas: HTMLCanvasElement) => new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
+
+export type BucketImageItem = { heading: string; note: string | null; doneAt: string | null };
+
+/**
+ * The bucket image (§ 3, picture 05): a strip in the bucket's colour; a card with the emoji tile, "{FIRST NAME}'S BUCKET
+ * LIST", the name and a done / total ring; "STILL TO DO · N" with empty checks (and notes); "DONE · N" as solid pills
+ * in the bucket's colour with a dark check, dark ink and the date done, never struck through; then "Make your own
+ * bucket list at {site}". Too long for one image, it's split into pages (to-do first, then done), each repeating the
+ * header and the section it continues, with "1 / 2" at the bottom.
+ */
+export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; emoji: string; color: string; ownerFirst: string }, items: BucketImageItem[], site: string): HTMLCanvasElement[] {
+  const todo = items.filter((i) => !i.doneAt);
+  const done = items.filter((i) => i.doneAt);
+  const cardX = 18,
+    cardW = U - 36,
+    cardY = 40;
+  const inX = cardX + 18,
+    inW = cardW - 36;
+  const HEAD = 104,
+    LABEL = 30,
+    SECTION_GAP = 14,
+    BOTTOM = 14;
+  const maxBottom = UH - 108;
+  type Entry = { kind: "todo" | "done"; item: BucketImageItem; h: number };
+  const entries: Entry[] = [...todo.map((item) => ({ kind: "todo" as const, item, h: item.note ? 52 : 40 })), ...done.map((item) => ({ kind: "done" as const, item, h: 46 }))];
+
+  // Pages: each starts with the header; a section's label comes first on a page wherever that section starts or goes on.
+  const pages: Entry[][] = [];
+  let page: Entry[] = [];
+  let y = cardY + HEAD;
+  for (const e of entries) {
+    const opensSection = !page.length || page[page.length - 1].kind !== e.kind;
+    const need = (opensSection ? LABEL + (page.length ? SECTION_GAP : 0) : 0) + e.h;
+    if (page.length && y + need + BOTTOM > maxBottom) {
+      pages.push(page);
+      page = [];
+      y = cardY + HEAD;
+      y += LABEL + e.h;
+    } else y += need;
+    page.push(e);
+  }
+  pages.push(page);
+
+  const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const total = items.length;
+  const label = [`${bucket.ownerFirst}'s bucket list`, bucket.name, `${done.length}/${total} done`];
+
+  return pages.map((list, pi) => {
+    const { canvas, c } = newCanvas();
+    c.fillStyle = p.page;
+    c.fillRect(0, 0, U, UH);
+    c.fillStyle = bucket.color;
+    c.fillRect(0, 0, U, 5);
+
+    // Card height from its content.
+    let h = HEAD;
+    list.forEach((e, i) => {
+      const opens = i === 0 || list[i - 1].kind !== e.kind;
+      h += (opens ? LABEL + (i ? SECTION_GAP : 0) : 0) + e.h;
+    });
+    if (!list.length) h += 30;
+    h += BOTTOM;
+    roundRect(c, cardX, cardY, cardW, h, 26);
+    c.fillStyle = p.card;
+    c.fill();
+    c.strokeStyle = p.border;
+    c.lineWidth = 1;
+    c.stroke();
+
+    // Header: tile, who and name, the ring.
+    roundRect(c, inX, cardY + 30, 46, 46, 12);
+    c.fillStyle = bucket.color;
+    c.fill();
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = `24px ${f.sans}`;
+    c.fillStyle = p.onStack;
+    c.fillText(bucket.emoji, inX + 23, cardY + 54);
+    const ringX = cardX + cardW - 52,
+      ringY = cardY + 53,
+      ringR = 30;
+    c.textAlign = "left";
+    c.textBaseline = "alphabetic";
+    c.fillStyle = p.muted;
+    c.font = `700 10px ${f.sans}`;
+    c.letterSpacing = "1.1px";
+    c.fillText(ellipsize(c, `${bucket.ownerFirst.toUpperCase()}'S BUCKET LIST`, ringX - ringR - inX - 64), inX + 60, cardY + 46);
+    c.letterSpacing = "0px";
+    c.fillStyle = p.text;
+    c.font = `800 21px ${f.sans}`;
+    c.fillText(ellipsize(c, bucket.name, ringX - ringR - inX - 66), inX + 60, cardY + 70);
+    c.lineWidth = 6;
+    c.lineCap = "round";
+    c.strokeStyle = p.soft;
+    c.beginPath();
+    c.arc(ringX, ringY, ringR, 0, Math.PI * 2);
+    c.stroke();
+    if (done.length) {
+      c.strokeStyle = bucket.color;
+      c.beginPath();
+      c.arc(ringX, ringY, ringR, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * done.length) / Math.max(1, total));
+      c.stroke();
+    }
+    c.textAlign = "center";
+    c.fillStyle = p.text;
+    c.font = `800 17px ${f.sans}`;
+    c.fillText(`${done.length}/${total}`, ringX, ringY + 3);
+    c.fillStyle = p.muted;
+    c.font = `700 8px ${f.sans}`;
+    c.fillText("DONE", ringX, ringY + 14);
+
+    let y = cardY + HEAD;
+    if (!list.length) {
+      c.fillStyle = p.text2;
+      c.font = `500 14px ${f.sans}`;
+      c.fillText("Nothing in this bucket yet.", U / 2, y + 18);
+    }
+    list.forEach((e, i) => {
+      const opens = i === 0 || list[i - 1].kind !== e.kind;
+      if (opens) {
+        if (i) y += SECTION_GAP;
+        c.textAlign = "left";
+        c.fillStyle = p.muted;
+        c.font = `700 10.5px ${f.sans}`;
+        c.letterSpacing = "1.1px";
+        c.fillText(e.kind === "todo" ? `STILL TO DO · ${todo.length}` : `DONE · ${done.length}`, inX, y + 18);
+        c.letterSpacing = "0px";
+        y += LABEL;
+      } else if (e.kind === "todo") {
+        c.fillStyle = p.divider;
+        c.fillRect(inX, y, inW, 1);
+      }
+      c.textAlign = "left";
+      if (e.kind === "todo") {
+        const mid = y + (e.item.note ? 18 : e.h / 2);
+        c.beginPath();
+        c.arc(inX + 10, mid, 9.5, 0, Math.PI * 2);
+        c.strokeStyle = p.muted;
+        c.lineWidth = 1.3;
+        c.stroke();
+        c.fillStyle = p.text;
+        c.font = `700 14.5px ${f.sans}`;
+        c.textBaseline = "middle";
+        c.fillText(ellipsize(c, e.item.heading, inW - 34), inX + 34, mid);
+        if (e.item.note) {
+          c.fillStyle = p.text2;
+          c.font = `500 12px ${f.sans}`;
+          c.fillText(ellipsize(c, e.item.note, inW - 34), inX + 34, mid + 18);
+        }
+        c.textBaseline = "alphabetic";
+      } else {
+        const px = cardX + 12,
+          pw = cardW - 24,
+          ph = 40;
+        roundRect(c, px, y, pw, ph, 14);
+        c.fillStyle = bucket.color;
+        c.fill();
+        const mid = y + ph / 2;
+        c.beginPath();
+        c.arc(px + 22, mid, 10, 0, Math.PI * 2);
+        c.fillStyle = p.onStack;
+        c.fill();
+        c.strokeStyle = bucket.color;
+        c.lineWidth = 2;
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        c.beginPath();
+        c.moveTo(px + 17.5, mid + 0.5);
+        c.lineTo(px + 20.8, mid + 3.8);
+        c.lineTo(px + 26.5, mid - 3);
+        c.stroke();
+        c.textBaseline = "middle";
+        c.fillStyle = p.onStack;
+        c.font = `700 12px ${f.sans}`;
+        const d = date(e.item.doneAt!);
+        const dw = c.measureText(d).width;
+        c.textAlign = "right";
+        c.fillText(d, px + pw - 16, mid);
+        c.textAlign = "left";
+        c.font = `700 14.5px ${f.sans}`;
+        c.fillText(ellipsize(c, e.item.heading, pw - 44 - dw - 28), px + 44, mid);
+        c.textBaseline = "alphabetic";
+      }
+      y += e.h;
+    });
+
+    footPill(c, p, f, Math.min(Math.max(cardY + h + 26, UH - 110), UH - 84), "Make your own bucket list at ", site);
+    // The page counter.
+    const counter = `${pi + 1} / ${pages.length}`;
+    c.font = `700 11px ${f.sans}`;
+    const cw = c.measureText(counter).width + 16;
+    roundRect(c, U - 18 - cw, UH - 36, cw, 20, 10);
+    c.fillStyle = p.soft;
+    c.fill();
+    c.fillStyle = p.text2;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(counter, U - 18 - cw / 2, UH - 26);
+    canvas.dataset.label = [...label, `page ${counter}`, ...list.map((e) => (e.kind === "done" ? `done: ${e.item.heading} (${date(e.item.doneAt!)})` : `to do: ${e.item.heading}`))].join(", ");
+    return canvas;
+  });
+}

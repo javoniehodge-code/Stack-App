@@ -23,17 +23,6 @@
   padding-top: 10px;
 }
 
-.copy {
-  flex-shrink: 0;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 12px;
-  background: var(--pm-ink);
-  color: var(--pm-cream);
-  font-size: 14px;
-  font-weight: 800;
-}
-
 .gap {
   gap: 8px;
 }

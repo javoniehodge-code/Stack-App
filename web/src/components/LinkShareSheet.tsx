@@ -13,8 +13,8 @@ import ls from "./LinkShareSheet.module.css";
  * sheet: a title ("Share profile", "Share bucket"), ✕, and 📸 Image / 🔗 Link tabs, opening on Image.
  * Image: the image(s), large (a long bucket is split into pages, "1 / 2"), then Save image and Share… (the files to the
  * system share sheet; downloads where it can't share files).
- * Link: the link page as a signed-out visitor gets it, live from `{path}?preview=link` in a browser frame; the address
- * (blue, underlined, ends in "…" when long) with Copy; then Share link…. `below`: a row under the buttons (a visitor's
+ * Link: the link page as a signed-out visitor gets it, live from `{path}?preview=link` in a browser frame; the address row
+ * alone (blue, underlined, ends in "…" when long; tapping it copies), as on a Stack's share screen. `below`: a row under the buttons (a visitor's
  * Block, on a profile).
  */
 export default function LinkShareSheet({
@@ -22,7 +22,6 @@ export default function LinkShareSheet({
   path,
   fileBase,
   render,
-  shareTitle,
   below,
   onClose,
 }: {
@@ -32,8 +31,6 @@ export default function LinkShareSheet({
   fileBase: string;
   /** Draws the images (full size); called once when the sheet opens. */
   render: () => Promise<HTMLCanvasElement[]>;
-  /** The system share sheet's title for the link. */
-  shareTitle: string;
   below?: React.ReactNode;
   onClose: () => void;
 }) {
@@ -102,16 +99,10 @@ export default function LinkShareSheet({
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      toast("Link copied");
+      toast(`Link copied · ${shortUrl}`);
     } catch {
       toast("Couldn't copy the link");
     }
-  }
-  async function shareLink() {
-    const r = await systemShare({ title: shareTitle, url });
-    if (r === "unsupported") void copy();
-    else if (r === "failed") toast("Couldn't open sharing");
-    else if (r === "shared") onClose();
   }
 
   return (
@@ -177,21 +168,17 @@ export default function LinkShareSheet({
             </button>
           </div>
         ) : (
-          <>
-            <div className={ss.urlRow}>
-              <svg className={ss.urlIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
-                <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
-              </svg>
-              <span className={ss.url}>{shortUrl}</span>
-              <button type="button" className={ls.copy} onClick={copy} aria-label={`Copy link ${shortUrl}`}>
-                Copy
-              </button>
-            </div>
-            <button type="button" className={`${ss.dark} ${ls.gap}`} onClick={shareLink}>
-              <ShareIcon size={16} color="currentColor" /> Share link…
-            </button>
-          </>
+          // Like the Stack share screen's Link tab (Javonie, Dec 16): only the address row, and tapping it copies.
+          <button type="button" className={ss.urlRow} onClick={copy} aria-label={`Copy link ${shortUrl}`}>
+            <svg className={ss.urlIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
+              <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+            </svg>
+            <span className={ss.url}>{shortUrl}</span>
+            <span className={ss.urlCopy} aria-hidden>
+              Copy
+            </span>
+          </button>
         )}
         {below}
       </div>

@@ -98,10 +98,25 @@ const picks = JSON.parse(sql(`select json_agg(l->>'id') from public.stacks s, js
 asRen(`select public.add_bucket_picks('${MX}', ${q(JSON.stringify(picks.map((p) => ({ stack: BARS, pick: p }))))})`);
 // Three done, on Dec 3, 4 and 5 (by date, so the page's dates are fixed).
 picks.slice(1, 4).forEach((p, i) => write(`update public.bucket_items set done_at = '2026-12-0${3 + i}T15:00:00Z' where bucket_id = '${MX}' and pick_id = '${p}'`));
+// A long bucket: 16 picks, half with notes, five done; its image takes more than one page.
+const LONG = stack(
+  ren,
+  "Sixteen stops",
+  "✨",
+  "oklch(85% 0.1 160)",
+  400,
+  Array.from({ length: 16 }, (_, i) => pick(`Stop number ${i + 1}`, i % 2 ? "A note to go with it" : "")),
+);
+asRen(`select public.create_bucket('Long list', '⭐', 'oklch(85% 0.1 160)')`);
+const LB = sql(`select id from public.buckets where owner_id = '${ren}' and name = 'Long list'`);
+const longPicks = JSON.parse(sql(`select json_agg(l->>'id') from public.stacks s, jsonb_array_elements(s.sections) x, jsonb_array_elements(x->'lines') l where s.id = '${LONG}'`));
+asRen(`select public.add_bucket_picks('${LB}', ${q(JSON.stringify(longPicks.map((p) => ({ stack: LONG, pick: p }))))})`);
+write(`update public.bucket_items set done_at = '2026-12-01T12:00:00Z' where bucket_id = '${LB}' and pick_id in (${longPicks.slice(11).map(q).join(",")})`);
 const renHandle = handle(ren);
 const mxSlug = sql(`select slug from public.buckets where id = '${MX}'`);
 const PROFILE = `/${renHandle}`,
   BUCKET = `/${renHandle}/buckets/${mxSlug}`;
+const LONG_URL = `/${renHandle}/buckets/${sql(`select slug from public.buckets where id = '${LB}'`)}`;
 
 // ---- Browser ------------------------------------------------------------------------------------------------------
 const sign = (claims) => {
@@ -382,10 +397,10 @@ try {
   const img = sheet.locator("[data-share-image]");
   await img.waitFor();
   const label = await img.getAttribute("aria-label");
-  check("profile image: the Stack count even with counts hidden", label.includes(`@${renHandle} · 5 Stacks`), label);
+  check("profile image: the Stack count even with counts hidden", label.includes(`@${renHandle} · 6 Stacks`), label);
   check(
-    "profile image: first four public Stacks in profile order, + 1 more",
-    /Mexico City Bars, Tacos worth the line, CDMX in 4 days, Small museums, big rooms, \+ 1 more$/.test(label) && !label.includes("Secret"),
+    "profile image: first four public Stacks in profile order, + N more",
+    /Mexico City Bars, Tacos worth the line, CDMX in 4 days, Small museums, big rooms, \+ 2 more$/.test(label) && !label.includes("Secret"),
     label,
   );
   await sp.screenshot({ path: `${SHOTS}/02-profile-share-image-${tag}.png` });
@@ -405,7 +420,7 @@ try {
   await sheet.getByRole("button", { name: /^Copy link/ }).click();
   const copied = await sp.evaluate(() => navigator.clipboard.readText());
   check("Copy copies the profile address", copied === `${APP}${PROFILE}`, copied);
-  check("Share link… button", await sheet.getByRole("button", { name: "Share link…" }).isVisible());
+  check("Link tab: only the address row (no Share link…), as on a Stack", (await sheet.getByRole("button", { name: "Share link…" }).count()) === 0);
   await sp.context().close();
   const sv = await context(vis);
   await go(sv, PROFILE);
@@ -422,6 +437,77 @@ try {
   const ogBuf = Buffer.from(await og.arrayBuffer());
   check("profile Open Graph image is a 1080 × 1920 PNG", og.ok && ogBuf.readUInt32BE(16) === 1080 && ogBuf.readUInt32BE(20) === 1920, `${og.status} ${og.headers.get("content-type")}`);
   writeFileSync(`${SHOTS}/og-profile.png`, ogBuf);
+
+  // PR C (§ 1, 3): Share bucket.
+  const sb = await context(ren);
+  await sb.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: APP });
+  await go(sb, BUCKET);
+  // From the ⋯ menu (party opens it from the who-can-see pill).
+  const fromMenu = async () => {
+    await sb
+      .getByRole("button", { name: /Bucket menu$/ })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await sb.getByRole("button", { name: "Share", exact: true }).filter({ visible: true }).last().click();
+  };
+  await fromMenu();
+  const bs = sb.locator("[data-link-share]");
+  await bs.waitFor();
+  check(
+    "Share bucket from the ⋯ menu: title, opens on Image",
+    (await bs.getByRole("heading", { name: "Share bucket" }).isVisible()) && (await bs.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
+  );
+  const bl = await bs.locator("[data-share-image]").first().getAttribute("aria-label");
+  check("bucket image: whose, name, ring", bl.includes("Renata's bucket list, Mexico City trip, 3/7 done, page 1 / 1"), bl);
+  check("bucket image: To do, then Done pills with dates", /to do: Licorería Limantour.*to do: Contramar, done: Departamento \(Dec 3\), done: Baltra Bar \(Dec 4\), done: Hanky Panky \(Dec 5\)$/.test(bl), bl);
+  await sb.screenshot({ path: `${SHOTS}/06-bucket-share-image-${tag}.png` });
+  const [bd] = await Promise.all([sb.waitForEvent("download"), bs.getByRole("button", { name: "Save image" }).click()]);
+  const bpng = readFileSync(await bd.path());
+  check("bucket Save image: a 1080 × 1920 PNG", bpng.readUInt32BE(16) === 1080 && bpng.readUInt32BE(20) === 1920);
+  writeFileSync(`${SHOTS}/05-bucket-share-image-${tag}.png`, bpng);
+  await fromMenu();
+  await bs.getByRole("tab", { name: /Link/ }).click();
+  check("bucket Link tab: the link page preview", (await bs.locator("iframe").getAttribute("src")) === `${BUCKET}?preview=link`);
+  await sb.frameLocator("[data-link-share] iframe").locator('[data-link-page="preview"]').waitFor();
+  check("bucket Link tab: no private message (buckets open by link)", (await bs.getByText(/is private/).count()) === 0);
+  await sb.waitForTimeout(400);
+  await sb.screenshot({ path: `${SHOTS}/07-bucket-share-link-${tag}.png` });
+  await bs.getByRole("button", { name: /^Copy link/ }).click();
+  check("bucket Copy copies its address", (await sb.evaluate(() => navigator.clipboard.readText())) === `${APP}${BUCKET}`);
+  await sb.keyboard.press("Escape");
+  // The long bucket splits into pages.
+  await go(sb, LONG_URL);
+  await fromMenu();
+  const pages = sb.locator("[data-link-share] [data-share-image]");
+  await pages.first().waitFor();
+  const labels = await pages.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  check(
+    "a long bucket splits into pages, To do first, header on each",
+    labels.length >= 2 && labels.every((l, i) => l.includes(`Long list, 5/16 done, page ${i + 1} / ${labels.length}`)) && labels[labels.length - 1].includes("done: Stop number 16"),
+    labels.join(" | "),
+  );
+  await sb.screenshot({ path: `${SHOTS}/06-bucket-share-pages-${tag}.png` });
+  const downloads = [];
+  sb.on("download", (d) => downloads.push(d));
+  await sb
+    .locator("[data-link-share]")
+    .getByRole("button", { name: `Save ${labels.length} images` })
+    .click();
+  await sb.waitForTimeout(1500);
+  check("a long bucket saves every page", downloads.length === labels.length, downloads.length);
+  for (const [i, d] of downloads.entries()) writeFileSync(`${SHOTS}/05-bucket-long-${i + 1}-${tag}.png`, readFileSync(await d.path()));
+  await sb.context().close();
+  // A visitor shares from the bucket's top.
+  const vb = await context(vis);
+  await go(vb, BUCKET);
+  await vb.getByRole("button", { name: "Share" }).filter({ visible: true }).first().click();
+  check("a visitor's Share opens Share bucket", await vb.locator("[data-link-share]").getByRole("heading", { name: "Share bucket" }).isVisible());
+  await vb.context().close();
+  const bog = await fetch(new URL(`${BUCKET}/opengraph-image`, APP));
+  const bogBuf = Buffer.from(await bog.arrayBuffer());
+  check("bucket Open Graph image is a 1080 × 1920 PNG", bog.ok && bogBuf.readUInt32BE(16) === 1080 && bogBuf.readUInt32BE(20) === 1920, `${bog.status}`);
+  writeFileSync(`${SHOTS}/og-bucket.png`, bogBuf);
 } catch (e) {
   problems.push(`stopped: ${String(e.message).split("\n")[0]}`);
   console.error(e);

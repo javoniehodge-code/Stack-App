@@ -111,3 +111,97 @@ export function ProfileOg({ name, handle, photo, stacks, url }: { name: string; 
     </div>
   );
 }
+
+export type OgBucketItem = { heading: string; note: string | null; done: string | null };
+
+/** The bucket image's first page (§ 3, picture 05): what fits of To do, then Done. */
+export function BucketOg({ name, emojiSrc, color, ownerFirst, items, url }: { name: string; emojiSrc: string | null; color: string; ownerFirst: string; items: OgBucketItem[]; url: string }) {
+  const hex = themeHex(color);
+  const todo = items.filter((i) => !i.done);
+  const done = items.filter((i) => i.done);
+  // Room for about 430 units of rows on the first page.
+  const todoShown: OgBucketItem[] = [];
+  const doneShown: OgBucketItem[] = [];
+  let room = 430;
+  for (const i of todo) {
+    room -= i.note ? 52 : 40;
+    if (room < 0) break;
+    todoShown.push(i);
+  }
+  if (todoShown.length) room -= 30;
+  for (const i of done) {
+    room -= 46;
+    if (room < 0) break;
+    doneShown.push(i);
+  }
+  const label = (t: string) => <div style={{ display: "flex", marginTop: px(16), marginBottom: px(6), fontSize: px(10.5), fontWeight: 700, letterSpacing: px(1.1), color: W.muted }}>{t}</div>;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", height: "100%", background: W.page, color: W.text, fontFamily: "sans-serif" }}>
+      <div style={{ display: "flex", width: "100%", height: px(5), background: hex }} />
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          width: px(354),
+          marginTop: px(35),
+          padding: `${px(28)}px ${px(16)}px ${px(16)}px`,
+          borderRadius: px(26),
+          border: `${px(1)}px solid ${W.border}`,
+          background: W.card,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", padding: `0 ${px(2)}px` }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: px(46), height: px(46), borderRadius: px(12), background: hex }}>
+            <Emoji src={emojiSrc} size={24} />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, marginLeft: px(14) }}>
+            <div style={{ display: "flex", fontSize: px(10), fontWeight: 700, letterSpacing: px(1.1), color: W.muted }}>{`${ownerFirst.toUpperCase()}'S BUCKET LIST`}</div>
+            <div style={{ display: "flex", fontSize: px(21), fontWeight: 800 }}>{name}</div>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              width: px(64),
+              height: px(64),
+              borderRadius: px(32),
+              border: `${px(6)}px solid ${done.length ? hex : "#f1f0f3"}`,
+            }}
+          >
+            <div style={{ display: "flex", fontSize: px(16), fontWeight: 800 }}>{`${done.length}/${items.length}`}</div>
+            <div style={{ display: "flex", fontSize: px(8), color: W.muted }}>DONE</div>
+          </div>
+        </div>
+        {todoShown.length > 0 && label(`STILL TO DO · ${todo.length}`)}
+        {todoShown.map((i, k) => (
+          <div key={k} style={{ display: "flex", alignItems: "center", minHeight: px(i.note ? 52 : 40), borderTop: k ? `${px(1)}px solid ${W.border}` : "none", padding: `0 ${px(2)}px` }}>
+            <div style={{ display: "flex", width: px(19), height: px(19), borderRadius: px(10), border: `${px(1.3)}px solid ${W.muted}` }} />
+            <div style={{ display: "flex", flexDirection: "column", marginLeft: px(14) }}>
+              <div style={{ display: "flex", fontSize: px(14.5), fontWeight: 700 }}>{i.heading}</div>
+              {i.note && <div style={{ display: "flex", fontSize: px(12), color: W.text2 }}>{i.note}</div>}
+            </div>
+          </div>
+        ))}
+        {doneShown.length > 0 && label(`DONE · ${done.length}`)}
+        {doneShown.map((i, k) => (
+          <div key={k} style={{ display: "flex", alignItems: "center", height: px(40), marginTop: k ? px(6) : 0, padding: `0 ${px(14)}px 0 ${px(12)}px`, borderRadius: px(14), background: hex, color: W.ink }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: px(20), height: px(20), borderRadius: px(10), background: W.ink }}>
+              <svg width={px(12)} height={px(12)} viewBox="0 0 24 24" fill="none" stroke={hex} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </div>
+            <div style={{ display: "flex", flex: 1, marginLeft: px(12), fontSize: px(14.5), fontWeight: 700 }}>{i.heading}</div>
+            <div style={{ display: "flex", fontSize: px(12), fontWeight: 700 }}>{i.done}</div>
+          </div>
+        ))}
+        {items.length === 0 && <div style={{ display: "flex", padding: px(16), fontSize: px(14), color: W.text2 }}>Nothing in this bucket yet.</div>}
+      </div>
+      <div style={{ display: "flex", flex: 1 }} />
+      <div style={{ display: "flex", marginBottom: px(70) }}>
+        <FootPill before="Make your own bucket list at" accent={url} />
+      </div>
+    </div>
+  );
+}

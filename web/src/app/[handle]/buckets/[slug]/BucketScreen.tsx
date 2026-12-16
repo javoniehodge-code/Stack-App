@@ -20,7 +20,8 @@ import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import Avatar from "@/components/Avatar";
 import { ShareIcon } from "@/components/icons";
-import { systemShare } from "@/components/Share";
+import LinkShareSheet from "@/components/LinkShareSheet";
+import { drawBucketImages, readFonts, readPalette } from "@/components/LinkShareImages";
 
 /**
  * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
@@ -48,6 +49,7 @@ function Bucket({ page }: { page: BucketPage }) {
     setItems(sortItems(page.items));
   }
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // Set once Edit has saved anything; the page is read again when the sheet closes, however it closes.
   const edited = useRef(false);
   const router = useRouter();
@@ -223,6 +225,8 @@ function Bucket({ page }: { page: BucketPage }) {
     readToken();
     setHidden((h) => new Set([...h, ...ids]));
     const mark = { ids, timer: setTimeout(() => flush(), UNDO_MS) };
+    // A ref written in an event handler; the compiler's check misreads it once share() stopped awaiting.
+    // eslint-disable-next-line react-hooks/immutability
     pending.current = mark;
     toast(
       ids.length === 1 ? "Removed" : `Removed ${ids.length}`,
@@ -399,10 +403,15 @@ function Bucket({ page }: { page: BucketPage }) {
     } catch {}
   };
 
-  // The system share sheet with the bucket's address; where there's none, the address is copied.
-  async function share() {
-    const r = await systemShare({ title: `${bucket.name} · @${owner.handle}`, url: window.location.origin + path });
-    if (r === "unsupported" || r === "failed") await copyLink();
+  // Share bucket (sharing pack § 1, 3): the share screen with the bucket image and the link page's preview.
+  function share(e?: React.MouseEvent<HTMLButtonElement>) {
+    if (e) opener.current = e.currentTarget;
+    setSharing(true);
+  }
+  async function renderImages() {
+    await document.fonts.ready;
+    const list = sortItems(shown).map((i) => ({ heading: i.heading, note: i.note ?? null, doneAt: i.done_at }));
+    return drawBucketImages(readPalette(), readFonts(), { name: bucket.name, emoji, color, ownerFirst: owner.name.trim().split(/\s+/)[0] || owner.handle }, list, window.location.host);
   }
 
   async function copyLink() {
@@ -532,7 +541,11 @@ function Bucket({ page }: { page: BucketPage }) {
               </button>
               {!mine && !bucket.unsorted && (
                 <span className={b.topRight}>
-                  <button type="button" className={b.plMore} onClick={share} aria-label="Share">
+                  <button type="button" className={b.plMore} onClick={(e) => share(e)} aria-label="Share">
+                    <ShareIcon size={18} />
+                  </button>
+                  {/* Party: the same Share as a round button (plain hides .linkBtn). */}
+                  <button type="button" className={b.linkBtn} onClick={(e) => share(e)} aria-label="Share">
                     <ShareIcon size={18} />
                   </button>
                 </span>
@@ -541,7 +554,7 @@ function Bucket({ page }: { page: BucketPage }) {
                 <span className={b.topRight}>
                   {/* Plain (Javonie, Dec 15): Share beside ⋯, as on a Stack. Party keeps its copy-link button. */}
                   {!bucket.unsorted && (
-                    <button type="button" className={b.plMore} onClick={share} aria-label="Share">
+                    <button type="button" className={b.plMore} onClick={(e) => share(e)} aria-label="Share">
                       <ShareIcon size={18} />
                     </button>
                   )}
@@ -749,10 +762,15 @@ function Bucket({ page }: { page: BucketPage }) {
               close={close}
               onEdit={() => setEditing(true)}
               onSources={(on) => void setSources(on)}
-              onShare={() => void share()}
+              onShare={() => share()}
               onDelete={deleteBucket}
             />
           )}
+        </BackOverlay>
+      )}
+      {sharing && (
+        <BackOverlay name="bucketShare" onClosed={() => setSharing(false)} returnTo={opener}>
+          {(close) => <LinkShareSheet title="Share bucket" path={path} fileBase={`${bucket.slug}-bucket-list`} render={renderImages} onClose={() => close()} />}
         </BackOverlay>
       )}
       {editing && bucket.id && (
