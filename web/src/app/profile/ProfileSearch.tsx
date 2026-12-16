@@ -24,7 +24,7 @@ export function SearchBox({
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
-  /** Plain look: hidden until the magnifier beside the pills opens it (Javonie, Dec 15). Party always shows it. */
+  /** Plain look: hidden until the magnifier beside the pills opens it (Javonie, Dec 15). */
   plClosed?: boolean;
 }) {
   return (

@@ -4,7 +4,6 @@
   z-index: 5;
   padding: calc(var(--safe-top) + 8px) 20px 12px;
   flex-shrink: 0;
-  border-bottom: var(--border-w) solid var(--c-border);
   background: var(--c-page);
 }
 
@@ -13,15 +12,6 @@
   align-items: center;
   height: 40px;
   margin: 0 0 10px;
-  font-family: Outfit, Inter, sans-serif;
-  font-weight: 900;
-  font-size: 25px;
-  letter-spacing: -0.8px;
-  color: var(--p-text-14_8-035-300);
-}
-
-.titleDot {
-  color: var(--c-pink);
 }
 
 .searchRow {
@@ -39,11 +29,7 @@
   align-items: center;
   gap: 10px;
   padding: 0 16px;
-  height: 48px;
   border-radius: 999px;
-  background: var(--p-card-100-0-0);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-3);
 }
 
 .search input {
@@ -52,15 +38,8 @@
   border: none;
   outline: none;
   background: transparent;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--p-text-18-04-300);
   -webkit-appearance: none;
   appearance: none;
-}
-
-.search input::placeholder {
-  color: var(--p-muted-50_8-035-300);
 }
 
 .search input::-webkit-search-cancel-button {
@@ -73,15 +52,11 @@
   height: 44px;
   padding: 0 14px 0 10px;
   border-radius: 999px;
-  background: var(--p-card-100-0-0);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-3);
   display: flex;
   align-items: center;
   gap: 4px;
   font-size: 13px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
 }
 
 .body {
@@ -102,24 +77,16 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 14px 20px 4px;
   scrollbar-width: none;
 }
 
 /* Category chips (design): each in its colour with its emoji, then a dashed "More categories". */
 .chip {
   flex-shrink: 0;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: var(--border-w) solid var(--c-border);
-  font-size: 12.5px;
-  font-weight: 800;
-  color: var(--c-on-stack); /* on the category colour: dark in every look */
+  border-radius: 999px; /* on the category colour: dark in every look */
   white-space: nowrap;
   display: flex;
   align-items: center;
-  gap: 6px;
 }
 
 .chipMore {
@@ -127,11 +94,8 @@
   height: 34px;
   padding: 0 13px;
   border-radius: 999px;
-  border: 2px dashed var(--c-border);
   background: transparent;
   font-size: 12.5px;
-  font-weight: 800;
-  color: var(--p-text-22-04-300);
   white-space: nowrap;
 }
 
@@ -144,7 +108,7 @@
   top: calc(100% - 6px);
   padding: 6px 14px 8px;
   border-radius: 22px;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   box-shadow: var(--card-shadow);
 }
@@ -161,7 +125,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-text-2-40-04-300);
+  color: var(--c-text-2);
 }
 
 .clearRecents {
@@ -187,7 +151,7 @@
   gap: 10px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--p-text-20-04-300);
+  color: var(--c-text);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -195,7 +159,7 @@
 }
 
 .recentIcon {
-  color: var(--p-text-2-45-04-300);
+  color: var(--c-text-2);
 }
 
 .recentRemove {
@@ -203,18 +167,13 @@
   height: 32px;
   border-radius: 999px;
   font-size: 16px;
-  color: var(--p-text-2-45-04-300);
+  color: var(--c-text-2);
   text-align: center;
 }
 
 /* Section titles (design): Outfit 20/800. */
 .sectionTitle {
   margin: 0;
-  padding: 22px 20px 10px;
-  font-family: Outfit, Inter, sans-serif;
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--p-text-18-04-300);
 }
 
 .sectionTitle[data-last] {
@@ -239,7 +198,7 @@
 .category {
   border-radius: 20px;
   border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-3);
+  box-shadow: none;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -270,7 +229,7 @@
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.3px;
-  color: var(--p-on-stack-18-04-300);
+  color: var(--c-on-stack);
   /* "Entertainment" breaks at its soft hyphen (categoryLabel), not mid-word. */
   overflow-wrap: break-word;
   -webkit-hyphens: manual;
@@ -285,7 +244,7 @@
   margin-top: auto;
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--p-on-stack-28-04-300);
+  color: var(--c-on-stack);
 }
 
 .sample {
@@ -303,11 +262,11 @@
   height: 46px;
   border-radius: 999px;
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
-  box-shadow: var(--shadow-3);
+  background: var(--c-card);
+  box-shadow: none;
   font-size: 13.5px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -315,21 +274,11 @@
 }
 
 /* Recently added, as in the design: one framed list; each Stack's theme as a small square with its emoji. */
-.recentList {
-  margin: 0 16px;
-  border-radius: 22px;
-  background: var(--p-card-100-0-0);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--card-shadow);
-  padding: 2px 14px;
-}
 
 .recentStack {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--c-divider);
 }
 
 .recentStack:last-child {
@@ -337,15 +286,10 @@
 }
 
 .recentSig {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
   flex-shrink: 0;
-  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
   line-height: 1;
 }
 
@@ -357,17 +301,12 @@
 }
 
 .recentTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--p-text-19_4-035-300);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .recentMeta {
-  font-size: 12px;
-  color: var(--p-text-2-42-04-300);
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -376,12 +315,7 @@
 
 .recentWhen {
   flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 4px 8px;
   border-radius: 999px;
-  background: var(--p-soft-93-04-95);
-  color: var(--p-text-22-04-300);
 }
 
 /* Results (design): feed cards 16 px apart on the cream paper, under the count. */
@@ -415,7 +349,7 @@
   font-family: Outfit, Inter, sans-serif;
   font-size: 20px;
   font-weight: 800;
-  color: var(--p-text-18-04-300);
+  color: var(--c-text);
 }
 
 .catHeadingSig {
@@ -434,7 +368,7 @@
   padding: 14px 6px 0;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--p-text-2-40-04-300);
+  color: var(--c-text-2);
 }
 
 /* Nothing found (design): a dashed box. */
@@ -443,20 +377,20 @@
   padding: 40px 24px;
   text-align: center;
   border-radius: 22px;
-  border: 2px dashed var(--p-border-70-04-300);
+  border: 2px dashed var(--c-border);
 }
 
 .noResultsTitle {
   font-family: Outfit, Inter, sans-serif;
   font-weight: 800;
   font-size: 18px;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
   margin-bottom: 6px;
 }
 
 .noResultsText {
   font-size: 13px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
   line-height: 1.5;
 }
 
@@ -475,9 +409,6 @@
   letter-spacing: -0.04em;
   color: var(--c-text);
   margin-bottom: 12px;
-}
-:global(:root[data-look="plain"]) .titleDot {
-  display: none;
 }
 :global(:root[data-look="plain"]) .search {
   height: 44px;

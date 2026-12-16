@@ -3,7 +3,6 @@
   z-index: 20;
   padding: calc(var(--safe-top) + 8px) 20px 8px;
   flex-shrink: 0;
-  border-bottom: var(--border-w) solid var(--c-border);
   background: var(--c-page);
 }
 
@@ -16,12 +15,7 @@
 
 .wordmark {
   margin: 0;
-  font-weight: 800;
-  font-size: 19px;
-  color: var(--text-bright);
-  letter-spacing: -0.6px;
 }
-
 
 .dot {
   color: var(--accent);
@@ -31,41 +25,26 @@
 .stacksHead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 18px 20px 0;
   background: var(--c-page);
 }
-.stacksTitle {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--p-text-15-05-300);
-}
 .toggle {
   display: flex;
-  padding: 3px;
   border-radius: 999px;
-  border: var(--border-w) solid var(--c-border);
   background: var(--c-soft);
 }
 .toggleBtn {
-  height: 32px;
-  padding: 0 14px;
   border-radius: 999px;
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 13.5px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
   white-space: nowrap;
   cursor: pointer;
 }
 .toggleBtn[aria-selected="true"] {
   background: var(--c-solid);
-  color: var(--p-on-solid-99-01-95);
 }
 
 .empty {
@@ -80,27 +59,18 @@
 }
 
 .emptyTitle {
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--text);
   margin-bottom: 6px;
 }
 
 .emptyText {
   font-size: 13px;
-  color: var(--muted-66);
   line-height: 1.5;
   margin-bottom: 18px;
 }
 
 .emptyCta {
-  display: inline-block;
-  font-size: 13px;
   font-weight: 700;
-  padding: 10px 18px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 /* Plain look piece (plan PR 6): the segmented switch. A soft track with no border; the chosen side a solid pill. */
@@ -120,15 +90,8 @@
 
 /* Plain look (pack 01; plan PR 13): no rule under the bar and the 24px wordmark; your buckets as a row of cards; then
    For you | Following on the left with no "Stacks" heading. The Party bucket section gives way. */
-.plOnly {
-  display: none;
-}
 :global(:root[data-look="plain"]) .plOnly {
   display: block;
-}
-:global(:root[data-look="plain"]) .partyOnly,
-:global(:root[data-look="plain"]) .stacksTitle {
-  display: none;
 }
 :global(:root[data-look="plain"]) .header {
   padding-top: calc(var(--safe-top) + 18px);

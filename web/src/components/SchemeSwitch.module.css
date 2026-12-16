@@ -1,7 +1,4 @@
 /* Plain look only (the feed's top right, where pack 01 draws the "14" ring): 38px round, soft fill. */
-.switch {
-  display: none;
-}
 :global(:root[data-look="plain"]) .switch {
   display: inline-flex;
   align-items: center;
@@ -23,7 +20,9 @@
 }
 .disc {
   transform-origin: 12px 12px;
-  transition: r 0.4s ease, transform 0.4s ease;
+  transition:
+    r 0.4s ease,
+    transform 0.4s ease;
 }
 .shadow {
   transform: translate(10px, -10px);
@@ -31,7 +30,9 @@
 }
 .rays {
   transform-origin: 12px 12px;
-  transition: opacity 0.3s ease, transform 0.4s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s ease;
 }
 /* Moon: a bigger disc with the shadow slid over its corner; the rays spin in and fade. */
 .switch[data-dark] .icon {

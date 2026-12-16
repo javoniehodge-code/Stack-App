@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LOOK_EVENT, currentLook, setScheme as saveScheme, type Scheme } from "@/lib/look";
+import { LOOK_EVENT, currentScheme, setScheme as saveScheme, type Scheme } from "@/lib/look";
 import s from "./SchemeSwitch.module.css";
 
 /**
@@ -12,20 +12,14 @@ import s from "./SchemeSwitch.module.css";
 export default function SchemeSwitch() {
   const [scheme, setScheme] = useState<Scheme>("light");
   useEffect(() => {
-    const sync = () => setScheme(currentLook().scheme);
+    const sync = () => setScheme(currentScheme());
     sync();
     window.addEventListener(LOOK_EVENT, sync);
     return () => window.removeEventListener(LOOK_EVENT, sync);
   }, []);
   const dark = scheme === "dark";
   return (
-    <button
-      type="button"
-      className={s.switch}
-      data-dark={dark || undefined}
-      aria-label={dark ? "Switch to light" : "Switch to dark"}
-      onClick={() => saveScheme(dark ? "light" : "dark")}
-    >
+    <button type="button" className={s.switch} data-dark={dark || undefined} aria-label={dark ? "Switch to light" : "Switch to dark"} onClick={() => saveScheme(dark ? "light" : "dark")}>
       <svg className={s.icon} width="22" height="22" viewBox="0 0 24 24" aria-hidden>
         <mask id="scheme-moon">
           <rect width="24" height="24" fill="#fff" />

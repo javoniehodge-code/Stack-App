@@ -24,15 +24,15 @@
 
 .item:hover,
 .itemActive {
-  background: var(--p-soft-92_3-03-60);
+  background: var(--c-soft);
 }
 
 .avatar {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--p-soft-90_7-03-60);
-  color: var(--p-text-23_1-03-60);
+  background: var(--c-soft);
+  color: var(--c-text);
   font-weight: 700;
   font-size: 10px;
   display: flex;

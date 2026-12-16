@@ -9,10 +9,8 @@ import { ProfileShareSheet } from "@/components/ProfileShare";
 import { fetchMyBlocks } from "@/lib/blocks";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile, Stack } from "@/lib/types";
-import EditProfileSheet from "./EditProfileSheet";
 import { ShareIcon } from "@/components/icons";
 import m from "./ProfileMenu.module.css";
-import { usePlainLook } from "./PlainProfile";
 
 /** Marks the history entry the open menu adds, so Back closes the menu before it leaves Profile. */
 const MENU = "profileMenu";
@@ -46,12 +44,10 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
     openNow.current = open;
   }, [open]);
   const [sharing, setSharing] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [blocked, setBlocked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const shareButton = useRef<HTMLButtonElement>(null);
-  const plain = usePlainLook();
   const sheet = useRef<HTMLDivElement>(null);
 
   // Closes without touching history (the entry is already gone, or was never added); focus goes back to ⋯.
@@ -94,7 +90,8 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
       if (e.key !== "Tab" || !sheet.current) return;
       const items = [...sheet.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
       if (!items.length) return;
-      const first = items[0], last = items[items.length - 1];
+      const first = items[0],
+        last = items[items.length - 1];
       const inside = sheet.current.contains(document.activeElement);
       if (e.shiftKey && (!inside || document.activeElement === first)) {
         e.preventDefault();
@@ -124,7 +121,10 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
     setSwitchError(false);
     const next = !now;
     set(next);
-    const { error } = await createClient().from("profiles").update({ [field]: next }).eq("id", profile.id);
+    const { error } = await createClient()
+      .from("profiles")
+      .update({ [field]: next })
+      .eq("id", profile.id);
     saving.current = false;
     // Logged out, another account, or gone since: not this menu's answer any more.
     if (owner.current !== profile.id) return;
@@ -156,19 +156,11 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
 
   return (
     <>
-      {/* Plain look (pack 03): Share profile as its own round button beside ⋯. Hidden in Party. */}
+      {/* Plain look (pack 03): Share profile as its own round button beside ⋯. */}
       <button ref={shareButton} type="button" className={m.plShare} aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
         <ShareIcon size={18} color="currentColor" />
       </button>
-      <button
-        ref={button}
-        type="button"
-        className={m.more}
-        aria-label="Profile menu"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      >
+      <button ref={button} type="button" className={m.more} aria-label="Profile menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <circle cx="5" cy="12" r="2" />
           <circle cx="12" cy="12" r="2" />
@@ -181,7 +173,6 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
             <div className={m.grabber} />
             <div className={m.group}>
               {/* Plain look: Edit profile is the button on the profile itself (Javonie, Dec 15). */}
-              {!plain && <Row icon="✏️" label="Edit profile" onClick={() => close(() => setEditing(true))} />}
               <Row
                 icon={
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -226,7 +217,6 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
           {(close) => <ProfileShareSheet profile={profile} stacks={[...publicStacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} onClose={() => close()} />}
         </BackOverlay>
       )}
-      {editing && <EditProfileSheet onClose={() => setEditing(false)} />}
     </>
   );
 }

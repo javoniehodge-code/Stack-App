@@ -5,7 +5,7 @@
   max-width: 440px;
   margin-inline: auto;
   z-index: 45;
-  background: var(--p-dim-rgb-0-0-0-a06);
+  background: var(--c-dim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23,7 +23,7 @@
 .title {
   font-weight: 800;
   font-size: 17px;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
   overflow-wrap: anywhere;
 }
 
@@ -47,7 +47,7 @@
   margin-top: 18px;
   border-radius: 12px;
   background: oklch(56% 0.18 27);
-  color: var(--p-on-solid-99-005-25);
+  color: var(--c-on-solid);
   font-size: 14.5px;
   font-weight: 700;
 }

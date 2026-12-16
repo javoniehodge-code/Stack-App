@@ -13,18 +13,18 @@
   font-size: 21px;
   font-weight: 800;
   line-height: 1.2;
-  color: var(--p-text-15-05-300);
+  color: var(--c-text);
   overflow-wrap: anywhere;
 }
 .subtitle {
   margin-top: 4px;
   font-size: 13.5px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
   overflow-wrap: anywhere;
 }
 .card {
   margin-top: 16px;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   border-radius: 22px;
   box-shadow: var(--card-shadow);
@@ -41,14 +41,14 @@
   background: none;
   font: inherit;
   text-align: left;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   cursor: pointer;
 }
 .row + .row {
   border-top: 1px solid var(--c-divider);
 }
 .row[data-danger] {
-  color: var(--p-danger-45-2-25);
+  color: var(--c-danger);
 }
 .rowIcon {
   flex-shrink: 0;
@@ -61,10 +61,10 @@
   font-size: 19px;
 }
 .rowIcon[data-tone="pink"] {
-  background: var(--p-pink-tint-90-07-350);
+  background: var(--c-pink-tint);
 }
 .rowIcon[data-tone="yellow"] {
-  background: var(--p-pink-tint-92-17-100);
+  background: var(--c-pink-tint);
 }
 .menuIcon {
   flex-shrink: 0;
@@ -84,20 +84,14 @@
 }
 .rowHint {
   font-size: 13px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
 }
 .cancel {
   display: block;
   width: 100%;
-  height: 48px;
-  margin-top: 12px;
   border: none;
-  background: none;
   font: inherit;
-  font-size: 15px;
   font-weight: 800;
-  color: var(--p-text-2-35-035-300);
-  text-align: center;
   cursor: pointer;
 }
 .label {
@@ -106,15 +100,14 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
 }
 .pills {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
-.pill,
-.newPill {
+.pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -125,7 +118,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,14 +126,10 @@
 }
 .pill {
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
 }
 .pill[aria-checked="true"] {
-  box-shadow: var(--shadow-3);
-}
-.newPill {
-  border: 2px dashed var(--p-border-55-04-300);
-  background: transparent;
+  box-shadow: none;
 }
 .newInput {
   height: 40px;
@@ -149,11 +138,11 @@
   padding: 0 16px;
   border-radius: 999px;
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   outline: none;
 }
 .primary {
@@ -166,12 +155,11 @@
   /* Ink with an offset shadow (owner, Dec 9), in a lighter ink so it shows against the button: it reads as a button,
      and pressing it sinks it into its shadow so a tap is felt. While adding, it stays pressed in. */
   border: var(--border-w) solid var(--c-border);
-  box-shadow: 4px 4px 0 oklch(62% 0.03 300);
   background: var(--c-solid);
   font: inherit;
   font-size: 16px;
   font-weight: 800;
-  color: var(--p-on-solid-99-01-95);
+  color: var(--c-on-solid);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -187,8 +175,8 @@
   box-shadow: 0 0 0 oklch(62% 0.03 300);
 }
 .primary:disabled:not([data-busy]) {
-  background: var(--p-icon-72-01-300);
-  border-color: var(--p-border-72-01-300);
+  background: var(--c-icon);
+  border-color: var(--c-border);
   box-shadow: none;
   cursor: default;
 }
@@ -214,11 +202,11 @@
   padding: 0 16px;
   border-radius: 999px;
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   font: inherit;
   font-size: 14px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   cursor: pointer;
 }
 .selectCount {
@@ -227,30 +215,10 @@
   text-align: center;
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
   /* Short states stay on one line; a longer one ("Couldn’t load your picks") wraps rather than run under the buttons. */
   line-height: 1.25;
   text-wrap: balance;
-}
-.selectAdd {
-  flex-shrink: 0;
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-3);
-  background: var(--p-pink-tint-92-17-100);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--p-text-22-04-300);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.selectAdd:disabled {
-  opacity: 0.45;
-  box-shadow: none;
-  cursor: default;
 }
 
 /* Plain look only: no hard offset shadow (the plain look has none). */

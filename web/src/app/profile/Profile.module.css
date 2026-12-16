@@ -32,13 +32,13 @@
   font-family: var(--display);
   font-weight: 800;
   font-size: 19px;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
   margin: 0 0 8px;
 }
 
 .gateText {
   font-size: 13px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
   line-height: 1.5;
   margin-bottom: 20px;
   max-width: 260px;
@@ -49,7 +49,7 @@
   max-width: 220px;
   padding: 13px;
   border-radius: 10px;
-  background: var(--pm-ink);
+  background: var(--c-solid);
   color: var(--c-on-solid);
   font-weight: 700;
   font-size: 14px;
@@ -76,7 +76,7 @@
   font-family: var(--display);
   font-weight: 800;
   font-size: 19px;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   letter-spacing: -0.6px;
 }
 
@@ -117,10 +117,12 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 3px solid var(--p-divider-98-02-95);
-  box-shadow: 0 0 0 2px oklch(22% 0.04 300), 4px 4px 0 2px oklch(22% 0.04 300);
+  border: 3px solid var(--c-divider);
+  box-shadow:
+    0 0 0 2px oklch(22% 0.04 300),
+    4px 4px 0 2px oklch(22% 0.04 300);
   background: var(--c-solid);
-  color: var(--p-on-solid-98-02-95);
+  color: var(--c-on-solid);
   font-family: var(--display);
   font-weight: 800;
   font-size: 24px;
@@ -136,35 +138,13 @@
 }
 
 /* A visitor's view (P9): the name, and the Follow pill on the right. */
-.heroNameRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-.heroNameRow .heroName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.visitorFollow {
-  /* Pink, as Follow is on the feed and the Stack page. */
-  --accent: var(--pm-pink);
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 7px 15px;
-  border-radius: 999px;
-  cursor: pointer;
-}
 .heroName {
   margin: 0;
   font-family: var(--display);
   font-weight: 800;
   font-size: 18px;
   line-height: 1.2;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   letter-spacing: -0.3px;
   white-space: nowrap;
   overflow: hidden;
@@ -173,7 +153,7 @@
 
 .heroHandle {
   font-size: 12.5px;
-  color: var(--p-muted-47_1-035-300);
+  color: var(--c-muted);
   margin-top: 1px;
 }
 
@@ -182,16 +162,16 @@
   gap: 12px;
   margin-top: 6px;
   font-size: 12px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
 }
 .heroStats strong {
   font-weight: 700;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
 }
 
 .heroBio {
   font-size: 13.5px;
-  color: var(--p-text-24_9-035-300);
+  color: var(--c-text);
   line-height: 1.5;
   margin-top: 12px;
   text-wrap: pretty;
@@ -220,7 +200,7 @@
   padding: 32px 20px;
   text-align: center;
   font-size: 13.5px;
-  color: var(--p-text-2-36-035-300);
+  color: var(--c-text-2);
 }
 .retry {
   margin-top: 12px;
@@ -228,10 +208,10 @@
   padding: 0 18px;
   border-radius: 999px;
   border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   font-size: 13.5px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 
 /* Show as list (P5b, P8; screenshot 04): rows across the page between 1 px dividers. */
@@ -256,7 +236,7 @@
   height: 40px;
   padding: 0 14px;
   border-radius: 999px;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
 }
 .search input {
@@ -267,7 +247,7 @@
   background: transparent;
   font-family: inherit;
   font-size: 14px;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   appearance: none;
 }
 .search input::-webkit-search-cancel-button {
@@ -294,10 +274,10 @@
   margin: 16px 20px 0;
   padding: 10px 14px;
   border-radius: 14px;
-  background: var(--p-soft-94-025-95);
+  background: var(--c-soft);
   font-size: 13px;
   line-height: 1.4;
-  color: var(--p-text-2-36-035-300);
+  color: var(--c-text-2);
 }
 .listNote + .tileGrid,
 .listNote + .rowList {
@@ -325,7 +305,7 @@
   gap: 10px;
   padding: 8px 8px 8px 16px;
   border-radius: 999px;
-  background: var(--p-pink-tint-92-17-100);
+  background: var(--c-pink-tint);
   border: var(--border-w) solid var(--c-border);
 }
 .moveText {
@@ -333,7 +313,7 @@
   min-width: 0;
   font-size: 13.5px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 .moveDone {
   flex-shrink: 0;
@@ -341,7 +321,7 @@
   padding: 0 18px;
   border-radius: 999px;
   background: var(--c-solid);
-  color: var(--p-on-solid-98-02-95);
+  color: var(--c-on-solid);
   font-size: 13.5px;
   font-weight: 800;
   cursor: pointer;
@@ -372,7 +352,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 20px;
-  background: var(--pm-cream, var(--c-page));
+  background: var(--c-page);
   border-bottom: 1px solid var(--line);
 }
 .selectCancel,
@@ -384,14 +364,14 @@
   border: var(--border-w) solid var(--c-border);
   font-size: 13.5px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   cursor: pointer;
 }
 .selectCancel {
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
 }
 .selectAll {
-  background: var(--p-pink-tint-92-17-100);
+  background: var(--c-pink-tint);
 }
 .selectAll:disabled {
   opacity: 0.5;
@@ -402,7 +382,7 @@
   text-align: center;
   font-size: 15px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
 }
 .selectBar + .searchWrap {
   padding-top: 14px;
@@ -414,7 +394,7 @@
   height: 48px;
   border-radius: 999px;
   background: oklch(55% 0.21 25);
-  color: var(--p-on-solid-100-0-0);
+  color: var(--c-on-solid);
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;
@@ -425,14 +405,8 @@
 }
 
 /* ---- Plain look, your profile (pack 03, plan PR 11; Sizes). Party never shows the pl* pieces. ---- */
-.plOnly {
-  display: none;
-}
 :global(:root[data-look="plain"]) .plOnly {
   display: block;
-}
-:global(:root[data-look="plain"]) .partyOnly {
-  display: none;
 }
 :global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .bar {
   padding-top: calc(var(--safe-top) + 12px);
@@ -750,9 +724,6 @@
   width: 21px;
   height: 21px;
 }
-:global(:root[data-look="plain"]) .visitorPage .visitorFollow {
-  display: none;
-}
 .plFollow {
   flex: 1;
   display: flex;
@@ -772,9 +743,6 @@
   color: var(--c-text);
 }
 /* The name sits under the photo, as on your own profile (the party Follow pill beside it is hidden here). */
-:global(:root[data-look="plain"]) .visitorPage .heroNameRow {
-  display: contents;
-}
 /* Their Stacks: no rule above the grid, 12px under the pills, as on your own profile. */
 :global(:root[data-look="plain"]) .visitorPage [class*="userGrid"] {
   border-top: 0;

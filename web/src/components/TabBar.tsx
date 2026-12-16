@@ -32,15 +32,7 @@ const NavProfileIcon = () =>
       <path d="M5 19.5c1.4-3.2 4-4.6 7-4.6s5.6 1.4 7 4.6" />
     </>,
   );
-const InboxIcon = () =>
-  icon(
-    <>
-      <path d="M4 13l2.5-7h11L20 13v5.5H4z" />
-      <path d="M4 13h5l1 2.5h4l1-2.5h5" />
-    </>,
-  );
-
-// Plain look (pack; Javonie, Dec 15): Inbox is a bell, with a pink dot for unread.
+// Pack (Javonie, Dec 15): Inbox is a bell, with a pink dot for unread.
 const BellIcon = () =>
   icon(
     <>
@@ -136,9 +128,6 @@ export default function TabBar() {
           "/notifications",
           "Inbox",
           <>
-            <span className={styles.partyIcon}>
-              <InboxIcon />
-            </span>
             <span className={styles.plainIcon}>
               <BellIcon />
             </span>

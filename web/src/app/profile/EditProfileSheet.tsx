@@ -27,11 +27,11 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const [crop, setCrop] = useState<{ jpeg: Blob; url: string } | null | undefined>(undefined);
   const [menu, setMenu] = useState(false);
   const toast = useToast();
-  // Plain (pack 12): the bio row grows with its text, like the other underlined rows, instead of a fixed three lines.
+  // Pack 12: the bio row grows with its text, like the other underlined rows, instead of a fixed three lines.
   const bioRef = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = bioRef.current;
-    if (!el || document.documentElement.dataset.look !== "plain") return;
+    if (!el) return;
     el.style.height = "0px";
     el.style.height = `${el.scrollHeight + 1}px`; // + the 1px underline (border-box)
   }, [bio]);
@@ -141,7 +141,6 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
               <Avatar className={e.avatar} name={name || handle} photo={crop === null ? null : viewer.photo} />
             )}
             <span className={e.camera} aria-hidden>
-              <span className={e.plHide}>📷</span>
               <span className={e.plShow}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 8h3l2-3h6l2 3h3v11H4z" />

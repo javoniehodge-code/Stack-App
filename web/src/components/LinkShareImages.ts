@@ -7,7 +7,7 @@ import { ellipsize, roundRect } from "./Share";
 /**
  * The share images for profiles and buckets (sharing pack § 2, 3; pictures 01, 05): portrait 9:16, 1080 × 1920 when
  * saved. Drawn in a 390-wide frame and scaled, in the colours of the look the page is in (its --c-* roles), so white,
- * black and party each get their own.
+ * and black each get their own.
  */
 export const IMG_W = 1080;
 export const IMG_H = 1920;

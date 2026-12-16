@@ -1,14 +1,5 @@
-
 .preview {
   padding: 0 40px 18px;
-}
-
-.cardBody {
-  padding: 22px 20px 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
 }
 
 .avatar {
@@ -27,7 +18,7 @@
 .name {
   font-weight: 800;
   font-size: 18px;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
   margin-top: 10px;
   letter-spacing: -0.2px;
   overflow-wrap: anywhere;
@@ -88,14 +79,14 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: var(--p-soft-91_2-006-80);
+  background: var(--c-soft);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .actionIconDanger {
-  background: var(--p-soft-92_3-03-60);
+  background: var(--c-soft);
 }
 
 .actionLabel {
@@ -103,12 +94,6 @@
   color: var(--text);
   text-align: center;
   line-height: 1.25;
-}
-
-.rule {
-  height: 1px;
-  background: var(--line-2);
-  margin: 16px 4px 6px;
 }
 
 .danger {

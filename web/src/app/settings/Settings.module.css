@@ -23,7 +23,7 @@
   margin: 0;
   font-weight: 700;
   font-size: 16px;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
   text-align: center;
 }
 
@@ -49,15 +49,13 @@
 }
 
 .group {
-  border-radius: 14px;
-  background: var(--surface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
 .group > * + * {
-  border-top: 1px solid var(--p-divider-91_2-006-80);
+  border-top: 1px solid var(--c-divider);
 }
 
 .row {
@@ -74,12 +72,12 @@
 .rowLabel {
   flex: 1;
   font-size: 14.5px;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
 }
 
 .rowValue {
   font-size: 13px;
-  color: var(--p-text-2-43_4-006-80);
+  color: var(--c-text-2);
 }
 
 .check {
@@ -112,7 +110,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--p-divider-92_9-006-80);
+  border-bottom: 1px solid var(--c-divider);
 }
 
 .personAvatar {
@@ -139,7 +137,7 @@
 .personName {
   font-size: 14px;
   font-weight: 600;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -147,7 +145,7 @@
 
 .personHandle {
   font-size: 12px;
-  color: var(--p-text-2-43_4-006-80);
+  color: var(--c-text-2);
 }
 
 .unblock {
@@ -168,7 +166,7 @@
 .verified {
   font-size: 12.5px;
   font-weight: 800;
-  color: var(--p-success-40-12-150);
+  color: #30a46c;
 }
 
 .methodIcon {
@@ -188,12 +186,12 @@
 
 .methodName {
   font-size: 14.5px;
-  color: var(--p-text-17_5-006-80);
+  color: var(--c-text);
 }
 
 .methodSub {
   font-size: 12px;
-  color: var(--p-text-2-43_4-006-80);
+  color: var(--c-text-2);
   margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -202,15 +200,15 @@
 .connected {
   font-size: 12.5px;
   font-weight: 800;
-  color: var(--p-success-40-12-150);
+  color: #30a46c;
 }
 
 .connect {
   height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  background: var(--pm-ink);
-  color: var(--pm-cream);
+  background: var(--c-solid);
+  color: var(--c-page);
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
@@ -224,7 +222,7 @@
   margin: 12px 4px 0;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--pm-danger-text);
+  color: var(--c-danger);
 }
 
 .note {

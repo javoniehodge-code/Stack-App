@@ -2,31 +2,19 @@
    Pink accent and ink text, as in the create flow. */
 .page {
   --accent: var(--c-pink);
-  --on-accent: var(--p-on-solid-99-0-0);
-  --text: var(--p-text-19_4-035-300);
+  --on-accent: var(--c-on-solid);
+  --text: var(--c-text);
   position: relative;
 }
 
 /* ⋯ in the top row, as in the design: a small white circle. */
 .more {
-  width: 36px;
-  height: 36px;
   border-radius: 50%;
-  background: var(--p-card-100-0-0);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-2);
-  color: var(--p-text-22-04-300);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-
-
-
-
-
-
 
 /* Comments sheet */
 .scrim {
@@ -35,61 +23,26 @@
   inset: 0;
   max-width: 440px;
   margin-inline: auto;
-  background: var(--p-dim-rgb-0-0-0-a042);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 0 12px calc(26px + var(--safe-bottom));
   z-index: 35;
 }
 
 .sheet {
-  height: 55%;
   min-height: 300px;
   max-height: 90%;
   display: flex;
   flex-direction: column;
-  background: var(--c-card);
-  border: var(--border-w) solid var(--c-border);
-  border-radius: 24px;
   overflow: hidden;
-  box-shadow: var(--card-shadow);
 }
 
 .sheetHead {
   flex-shrink: 0;
-  padding: 10px 16px 0;
-}
-
-.grabber {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--p-icon-86_3-025-95);
-  margin: 0 auto 6px;
 }
 
 .sheetTitleRow {
-  display: grid;
   grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  height: 44px;
-  border-bottom: 1px solid var(--p-divider-91_2-025-95);
-}
-
-.sheetTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.hide {
-  justify-self: end;
-  height: 44px;
-  padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
 }
 
 .commentList {
@@ -97,44 +50,20 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 16px;
 }
 
 .comment {
   display: flex;
-  gap: 12px;
-  padding: 12px 0;
   border-radius: 8px;
   transition: background 0.6s;
 }
 
-.reply {
-  margin-left: 22px;
-}
-
-.commentHighlight {
-  background: var(--p-pink-tint-93-05-350);
-  box-shadow: 0 0 0 6px oklch(93% 0.05 350);
-}
-
 .commentAvatar {
-  width: 32px;
-  height: 32px;
   border-radius: 50%;
-  background: var(--p-pink-tint-90_7-05-350);
-  color: var(--p-pink-23_1-06-350);
-  font-weight: 700;
-  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.reply .commentAvatar {
-  width: 26px;
-  height: 26px;
-  font-size: 10.5px;
 }
 
 .commentMain {
@@ -145,36 +74,20 @@
 /* The author and, on comments you can delete, the trash button (12c-1). */
 .commentTop {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
-.commentAuthor {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-2);
-  margin-bottom: 2px;
-}
-
 .commentText {
-  font-size: 14px;
-  color: var(--text);
-  line-height: 1.45;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
 .mention {
-  color: var(--accent);
   font-weight: 600;
 }
 
 .replyButton {
-  margin-top: 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--muted-60);
   padding: 2px 0;
 }
 
@@ -186,18 +99,9 @@
 
 /* A comment's ♡ and its count (Dec 14). */
 .commentLike {
-  margin-top: 4px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
   padding: 2px 0;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--muted-60);
-}
-
-.commentLikeOn {
-  color: var(--c-pink);
 }
 
 .replyButton:hover {
@@ -212,20 +116,16 @@
 .noCommentsTitle {
   font-size: 15px;
   font-weight: 700;
-  color: var(--text);
 }
 
 .noCommentsText {
   font-size: 13px;
-  color: var(--muted-66);
   margin-top: 4px;
   line-height: 1.5;
 }
 
 .composer {
   flex-shrink: 0;
-  padding: 8px 12px;
-  border-top: 1px solid var(--p-divider-91_2-025-95);
 }
 
 .replyingTo {
@@ -233,12 +133,10 @@
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: var(--muted-60);
   margin: 0 4px 6px;
 }
 
 .replyingHandle {
-  color: var(--accent);
   font-weight: 600;
 }
 
@@ -246,13 +144,11 @@
   margin-left: 4px;
   font-size: 15px;
   line-height: 1;
-  color: var(--muted-60);
   padding: 0 4px;
 }
 
 .composerRow {
   display: flex;
-  gap: 8px;
   align-items: flex-end;
 }
 
@@ -265,43 +161,26 @@
 .composerInput {
   display: block;
   width: 100%;
-  min-height: 44px;
   max-height: 120px;
   field-sizing: content;
   resize: none;
-  padding: 11px 16px;
-  border: var(--border-w) solid var(--c-border);
-  border-radius: 22px;
-  background: var(--c-card);
-  font-size: 14px;
   line-height: 1.45;
-  color: var(--text);
   outline: none;
 }
 
-.composerInput:focus {
-  border-color: var(--accent);
-}
-
 .post {
-  height: 44px;
-  padding: 0 16px;
   border-radius: 999px;
-  background: var(--c-solid);
-  color: var(--c-on-solid);
   font-size: 13.5px;
   font-weight: 700;
   flex-shrink: 0;
 }
 
 .post:disabled {
-  opacity: 0.4;
   cursor: default;
 }
 
 .composerCount {
   font-size: 10.5px;
-  color: var(--muted-56);
   margin: 4px 16px 0;
 }
 
@@ -326,11 +205,6 @@
    as a left heading, each comment with a pastel initial circle, the name, the text and Reply, its ♡ and count in a
    column on the right, hairlines under top-level comments, and the box as a soft pill beside your own circle and a
    round pink send arrow. ── */
-.plShow,
-.plComposerAvatar,
-.plSheetMeta {
-  display: none;
-}
 :global(:root[data-look="plain"]) .plShow {
   display: contents;
 }
@@ -366,10 +240,6 @@
   gap: 12px;
   height: 40px;
   border-bottom: none;
-}
-:global(:root[data-look="plain"]) .sheetTitleRow > span:first-child,
-:global(:root[data-look="plain"]) .hide {
-  display: none;
 }
 :global(:root[data-look="plain"]) .plSheetMeta {
   display: block;

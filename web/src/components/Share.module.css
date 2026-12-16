@@ -6,7 +6,7 @@
   max-width: 440px;
   margin-inline: auto;
   z-index: 40;
-  background: var(--p-dim-rgb-0-0-0-a06);
+  background: var(--c-dim);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -43,21 +43,13 @@
   flex-shrink: 0;
   scroll-snap-align: center;
   border-radius: 13px;
-  background: var(--p-soft-96_5-004-80);
+  background: var(--c-soft);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-}
-
-.pageCount {
-  margin-top: 12px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--p-icon-92-004-80);
 }
 
 .card {
   border-radius: 18px;
-  background: var(--p-card-98_4-006-80);
+  background: var(--c-card);
   border: 1px solid var(--line-2);
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
@@ -66,7 +58,7 @@
 .footer {
   padding: 12px 20px 14px;
   border-top: 1px dashed var(--line-2);
-  background: var(--p-card-99-006-80);
+  background: var(--c-card);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -86,26 +78,6 @@
   flex-shrink: 0;
 }
 
-.credit {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.curated {
-  font-size: 12px;
-  color: var(--p-text-2-30_5-006-80);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.curated strong {
-  font-weight: 700;
-  color: var(--p-text-17_5-006-80);
-}
-
 .url {
   font-family: var(--mono);
   font-size: 10.5px;
@@ -114,18 +86,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.brand {
-  font-weight: 800;
-  font-size: 13px;
-  color: var(--text-bright);
-  letter-spacing: -0.4px;
-  flex-shrink: 0;
-}
-
-.brandDot {
-  color: var(--accent);
 }
 
 .sheet {
@@ -141,36 +101,6 @@
   border-radius: 2px;
   background: var(--handle);
   margin: 0 auto 14px;
-}
-
-.copyRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line-2);
-  text-align: left;
-}
-
-.copyUrl {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: var(--text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.copyLabel {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-  flex-shrink: 0;
 }
 
 .buttons {

@@ -1,33 +1,16 @@
 /* Repost or Remix (docs/party-mode-build-plan.md › 10i, Dec 13). */
-.sheet {
-  padding: 14px 18px calc(24px + var(--safe-bottom));
-}
 
 .title {
-  font-size: 16px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
   overflow-wrap: anywhere;
-}
-
-.by {
-  margin: 2px 0 14px;
-  font-size: 12.5px;
-  color: var(--muted-62);
 }
 
 /* An option: white, 2px ink border, radius 18, a 3px ink shadow. */
 .card {
   display: flex;
   align-items: center;
-  gap: 12px;
   width: 100%;
   margin-bottom: 12px;
-  padding: 12px;
-  border-radius: 18px;
-  background: var(--p-card-100-0-0);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-3);
   text-align: left;
   cursor: pointer;
 }
@@ -36,12 +19,7 @@
 }
 /* Already reposted: pink border and tint, no shadow. */
 .cardDone {
-  border-color: var(--c-pink);
-  background: var(--p-pink-tint-95_5-05-350);
   box-shadow: none;
-}
-.cardDone .cardTitle {
-  color: var(--c-pink);
 }
 /* The author doesn't allow remixes. */
 .card[data-off] {
@@ -51,22 +29,11 @@
 
 .tile {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  border: var(--border-w) solid var(--c-border);
-}
-.tileRepost {
-  background: var(--p-soft-94-04-95);
-}
-.tileRemix {
-  background: var(--p-pink-tint-95_5-05-350);
 }
 .tileDone {
-  background: var(--p-card-100-0-0);
   border-color: var(--c-pink);
 }
 
@@ -78,14 +45,10 @@
   gap: 2px;
 }
 .cardTitle {
-  font-size: 15px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
 }
 .help {
-  font-size: 12.5px;
   line-height: 1.35;
-  color: var(--muted-62);
 }
 .end {
   flex-shrink: 0;
@@ -94,11 +57,7 @@
 .cancel {
   display: block;
   width: 100%;
-  height: 44px;
-  margin-top: 2px;
-  font-size: 14px;
   font-weight: 800;
-  color: var(--muted-62);
 }
 
 /* Plain look piece (plan PR 6): Cancel as the sheet's soft, fully round full-width button. */
@@ -115,10 +74,6 @@
 /* ── Plain look (plan PR 18, pack 19): the title with "by …" on the same line at the right, the options as open
    cards (1px rule, radius 20, no shadow), 46px icon tiles with no border (Repost soft, Remix pink tint with a pink
    icon), and grey chevrons. ── */
-.head {
-  /* Party: the title and "by …" stack as before. */
-  display: block;
-}
 :global(:root[data-look="plain"]) .sheet {
   padding: 10px 16px calc(26px + var(--safe-bottom));
 }

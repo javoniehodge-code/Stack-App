@@ -27,8 +27,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // White; the look script in <head> changes it for black (or ?look=party) before the first paint.
-  themeColor: THEME_COLORS.plain,
+  // White; the look script in <head> changes it for black before the first paint.
+  themeColor: THEME_COLORS.light,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

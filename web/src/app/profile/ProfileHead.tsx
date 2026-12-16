@@ -20,35 +20,13 @@ export function ProfileBar({ children, right }: { children: React.ReactNode; rig
 }
 
 /** Avatar beside the name, handle and counts; the bio; then the two action buttons. */
-export function ProfileHero({
-  profile,
-  stackCount,
-  followers,
-  following,
-  children,
-  nameAction,
-}: {
-  profile: Profile;
-  stackCount: number;
-  followers: number;
-  following: number;
-  children?: React.ReactNode;
-  /** Beside the name, on the right (a visitor's Follow pill, P9). */
-  nameAction?: React.ReactNode;
-}) {
+export function ProfileHero({ profile, stackCount, followers, following, children }: { profile: Profile; stackCount: number; followers: number; following: number; children?: React.ReactNode }) {
   return (
     <div className={p.hero}>
       <div className={p.heroTop}>
         <Avatar className={p.heroAvatar} name={profile.name} photo={profile.photo} alt={profile.name} />
         <div className={p.heroNames}>
-          {nameAction ? (
-            <div className={p.heroNameRow}>
-              <h1 className={p.heroName}>{profile.name}</h1>
-              {nameAction}
-            </div>
-          ) : (
-            <h1 className={p.heroName}>{profile.name}</h1>
-          )}
+          <h1 className={p.heroName}>{profile.name}</h1>
           <div className={p.heroHandle}>@{profile.handle}</div>
           {/* Stack, follower and following counts: hidden from everyone, the owner included, unless they turned on
               "Show stack and follower counts" in the ⋯ menu (P1c). */}
@@ -81,8 +59,6 @@ export function profileLinks(profile: Profile) {
     const sub = l.key === "email" ? raw.replace(/^mailto:/i, "") : /^https?:\/\//i.test(raw) ? raw.replace(/^https?:\/\/(www\.)?/i, "") : "@" + raw.replace(/^@/, "");
     items.push({ key: l.key, label: l.label, sub, href: l.href });
   }
-  for (const l of profileLinkList(profile))
-    items.push({ key: l.type, label: l.heading, sub: l.url.replace(/^(https?:\/\/(www\.)?|mailto:)/i, ""), href: toUrl(l.url) });
+  for (const l of profileLinkList(profile)) items.push({ key: l.type, label: l.heading, sub: l.url.replace(/^(https?:\/\/(www\.)?|mailto:)/i, ""), href: toUrl(l.url) });
   return items;
 }
-

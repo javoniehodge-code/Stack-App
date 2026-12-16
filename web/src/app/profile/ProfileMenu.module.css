@@ -1,20 +1,6 @@
 /* Your profile's ⋯ circle and menu (Profile v2, P1a; 03-VISUAL-SPEC "⋯ sheet", screenshot 24). */
 
 /* The same circle as More options on a Stack page. */
-.more {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--p-card-100-0-0);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--shadow-2);
-  color: var(--p-text-22-04-300);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-}
 /* The app's focus ring rounds corners to 4px; keep the circle round. */
 .more:focus-visible {
   border-radius: 50%;
@@ -27,7 +13,7 @@
   max-width: 440px;
   margin-inline: auto;
   z-index: 40;
-  background: var(--p-dim-22-04-300-a38);
+  background: var(--c-dim);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -37,7 +23,7 @@
   width: 100%;
   max-height: calc(100% - 24px);
   overflow-y: auto;
-  background: var(--pm-cream, var(--p-card-98_5-012-95));
+  background: var(--c-page);
   border-top: var(--border-w) solid var(--c-border);
   border-radius: 28px 28px 0 0;
   padding: 12px 20px calc(24px + var(--safe-bottom));
@@ -47,7 +33,7 @@
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: var(--p-icon-85-01-90);
+  background: var(--c-icon);
   margin: 0 auto 16px;
 }
 
@@ -57,11 +43,11 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--p-text-2-40-02-300);
+  color: var(--c-text-2);
 }
 
 .group {
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   border-radius: 18px;
   overflow: hidden;
@@ -75,12 +61,12 @@
   gap: 12px;
   padding: 0 14px;
   text-align: left;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   background: none;
   cursor: pointer;
 }
 .row + .row {
-  border-top: 1px solid var(--p-divider-91-006-80);
+  border-top: 1px solid var(--c-divider);
 }
 .row:focus-visible {
   outline: var(--border-w) solid var(--accent);
@@ -97,7 +83,7 @@
 
 /* A red row (a visitor's Block, P9). */
 .row[data-danger] .label {
-  color: var(--p-danger-48-2-25);
+  color: var(--c-danger);
 }
 .label {
   flex: 1;
@@ -108,12 +94,12 @@
 
 .value {
   font-size: 13px;
-  color: var(--p-muted-50-015-300);
+  color: var(--c-muted);
 }
 
 .chevron {
   font-size: 18px;
-  color: var(--p-muted-55-015-300);
+  color: var(--c-muted);
 }
 
 .logOut {
@@ -121,10 +107,9 @@
   min-height: 50px;
   margin-top: 20px;
   border-radius: 18px;
-  background: var(--p-soft-95_5-035-25);
-  border: var(--border-w) solid var(--p-danger-50-2-25);
-  box-shadow: 3px 3px 0 var(--p-danger-50-2-25);
-  color: var(--p-danger-48-2-25);
+  background: var(--c-soft);
+  border: var(--border-w) solid var(--c-danger);
+  color: var(--c-danger);
   font-size: 14.5px;
   font-weight: 800;
   text-align: center;
@@ -141,7 +126,7 @@
   width: 46px;
   height: 28px;
   border-radius: 999px;
-  background: var(--p-icon-84-008-80);
+  background: var(--c-icon);
   transition: background-color 0.15s ease;
 }
 .switch[data-on="true"] {
@@ -154,7 +139,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   box-shadow: 0 1px 2px oklch(0% 0 0 / 0.25);
   transition: transform 0.15s ease;
 }
@@ -173,7 +158,7 @@
   margin: 10px 6px 0;
   font-size: 13px;
   font-weight: 700;
-  color: var(--p-danger-48-2-25);
+  color: var(--c-danger);
 }
 
 /* Plain look only: no hard offset shadow. */
@@ -182,9 +167,6 @@
 }
 
 /* Plain look (pack 03; Sizes: round icon button 38, icon 18): Share and ⋯ as soft circles, 8px apart. */
-.plShare {
-  display: none;
-}
 :global(:root[data-look="plain"]) .plShare,
 :global(:root[data-look="plain"]) .more {
   display: flex;

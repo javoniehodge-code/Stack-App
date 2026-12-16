@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useAuth, useBack, useResume } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
 import { ProfileShareSheet } from "@/components/ProfileShare";
-import { FollowButton, GridCard } from "@/components/StackCards";
+import { GridCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
 import t from "@/components/ThemedStack.module.css";
@@ -15,7 +15,7 @@ import { useStackActions } from "@/lib/useStackActions";
 import { profilePath } from "@/lib/links";
 import { openInReader, useLastReadInView } from "@/lib/reader";
 import { ProfileBar, ProfileHero } from "@/app/profile/ProfileHead";
-import { ConnectTab, ProfileTabs } from "@/app/profile/ProfileTabs";
+import { ConnectTab } from "@/app/profile/ProfileTabs";
 import { PlainConnect, PlainTabs } from "@/app/profile/PlainProfile";
 import m from "@/app/profile/ProfileMenu.module.css";
 import { ShareIcon } from "@/components/icons";
@@ -35,7 +35,7 @@ type Tab = "stacks" | "buckets" | "reposts" | "connect";
  * Stacks (their Public Stacks, pinned first) and Connect (their links) as equal tabs, with Buckets between them when
  * they have Public buckets (Phase 4, Q-1; never Invite Only or Private ones, and no New bucket). Nothing of the
  * owner's: no ▾ menus, hold sheet, Select, search or Drafts. The plain look adds a Reposts pill (pack 22; Javonie, Dec 15):
- * their reposts of published Stacks, which are public; party has no Reposts tab.
+ * their reposts of published Stacks, which are public.
  *
  * `link`: the link page (sharing pack § 4, picture 04), for someone signed out ("out") or the share screen's Link tab
  * ("preview"): the logo and Sign in instead of Back and ⋯, the same hero, Follow and Connect, their Stacks only (no
@@ -123,15 +123,9 @@ export default function UserScreen({
         </ProfileBar>
       )}
       <div className={p.scroll}>
-        <ProfileHero
-          profile={profile}
-          stackCount={stacks.length}
-          followers={followers}
-          following={counts.following}
-          nameAction={<FollowButton className={p.visitorFollow} following={isFollowing} onClick={() => a.toggleFollow(profile, isFollowing)} />}
-        />
+        <ProfileHero profile={profile} stackCount={stacks.length} followers={followers} following={counts.following} />
         {/* Plain look (pack 22): a pink Follow (soft "Following" once followed) and Connect ▾ under the counts, then the
-            pills; Connect is a sheet there, not a tab. Party keeps the Follow pill by the name and the three tabs. */}
+            pills; Connect is a sheet there, not a tab. */}
         <div className={p.plOnly}>
           <div className={p.plActions}>
             <button type="button" className={p.plFollow} data-following={isFollowing || undefined} aria-pressed={isFollowing} onClick={() => a.toggleFollow(profile, isFollowing)}>
@@ -140,9 +134,6 @@ export default function UserScreen({
             <PlainConnect profile={profile} />
           </div>
           {!link && <PlainTabs tabs={[...tabs.filter((x) => x.key !== "connect"), { key: "reposts" as const, label: "Reposts" }]} selected={tab === "connect" ? "stacks" : tab} onSelect={setTab} />}
-        </div>
-        <div className={p.partyOnly}>
-          <ProfileTabs tabs={tabs} selected={tab === "reposts" ? "stacks" : tab} onSelect={setTab} fill />
         </div>
         {tab === "connect" ? (
           <ConnectTab profile={profile} />

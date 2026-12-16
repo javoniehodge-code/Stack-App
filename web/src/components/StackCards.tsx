@@ -75,14 +75,7 @@ export function StackBarButtons({
   const count = (n: number) => (compact && !n ? null : fmtCount(n));
   return (
     <>
-      <button
-        ref={commentButton}
-        type="button"
-        className={s.barItem}
-        onClick={comments.onOpen}
-        aria-expanded={comments.open}
-        aria-label={comments.count ? plural(comments.count, "comment") : "Add a comment"}
-      >
+      <button ref={commentButton} type="button" className={s.barItem} onClick={comments.onOpen} aria-expanded={comments.open} aria-label={comments.count ? plural(comments.count, "comment") : "Add a comment"}>
         <BarIcon kind="comment" size={compact ? 16 : 18} />
         {count(comments.count)}
       </button>
@@ -94,12 +87,7 @@ export function StackBarButtons({
         <BarIcon kind="save" on={e.saved} size={compact ? 16 : 18} />
         {count(e.saves)}
       </button>
-      <RepostButton
-        stack={stack}
-        className={s.barItem}
-        count={count}
-        glyph={(_color, on) => <BarIcon kind="repost" on={on} size={compact ? 16 : 18} />}
-      />
+      <RepostButton stack={stack} className={s.barItem} count={count} glyph={(_color, on) => <BarIcon kind="repost" on={on} size={compact ? 16 : 18} />} />
       <ShareButton stack={stack} className={s.barShare} size={compact ? 15 : 18} onPrivate={onPrivateShare} />
     </>
   );
@@ -140,48 +128,48 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
   return (
     <>
       {lines.map((l, i) => {
-              // A rule under each pick, except at the end of a section and after the last one shown.
-              const last = i === lines.length - 1 || !!lines[i + 1].label;
-              return (
-                <div key={i}>
-                  {l.label && (
-                    <div className={themed.pmSecHead} data-first={i === 0 || undefined}>
-                      <span className={themed.pmSecBar} />
-                      <div className={themed.pmSecLabel}>{l.label}</div>
-                    </div>
-                  )}
-                  <div className={themed.pmLine} data-last={last || undefined}>
-                    {dated ? <DateGutter ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} /> : <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />}
-                    <div className={themed.pmLineBody}>
-                      {l.head && (
-                        <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>
-                          <PickHead ln={l} />
-                        </div>
-                      )}
-                      <TimeLine ln={l} />
-                      {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
-                      {(l.note || l.noteParts.length > 0) && (
-                        <div className={themed.pmSub}>
-                          <LinkedText parts={l.noteParts} text={l.note} bold={false} />
-                        </div>
-                      )}
-                      {!!l.tags?.length && (
-                        <div className={themed.pmTags}>
-                          {sortTags(l.tags)
-                            .slice(0, 1)
-                            .map((tag) => (
-                            <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
-                              {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
-                              {tagInfo(tag).name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+        // A rule under each pick, except at the end of a section and after the last one shown.
+        const last = i === lines.length - 1 || !!lines[i + 1].label;
+        return (
+          <div key={i}>
+            {l.label && (
+              <div className={themed.pmSecHead} data-first={i === 0 || undefined}>
+                <span className={themed.pmSecBar} />
+                <div className={themed.pmSecLabel}>{l.label}</div>
+              </div>
+            )}
+            <div className={themed.pmLine} data-last={last || undefined}>
+              {dated ? <DateGutter ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} /> : <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />}
+              <div className={themed.pmLineBody}>
+                {l.head && (
+                  <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>
+                    <PickHead ln={l} />
                   </div>
-                </div>
-              );
-            })}
+                )}
+                <TimeLine ln={l} />
+                {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
+                {(l.note || l.noteParts.length > 0) && (
+                  <div className={themed.pmSub}>
+                    <LinkedText parts={l.noteParts} text={l.note} bold={false} />
+                  </div>
+                )}
+                {!!l.tags?.length && (
+                  <div className={themed.pmTags}>
+                    {sortTags(l.tags)
+                      .slice(0, 1)
+                      .map((tag) => (
+                        <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
+                          {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
+                          {tagInfo(tag).name}
+                        </span>
+                      ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -254,9 +242,8 @@ function MoreDots({ cut }: { cut: { top: number; line: number } }) {
 function ShowAllLabel({ count }: { count?: number }) {
   return (
     <>
-      {/* The plain look says "All {count}" (pack picture 01), and only the arrow in a tight row; party keeps "Show all". */}
+      {/* "All {count}" (pack picture 01), and only the arrow in a tight row. */}
       <span className={s.showAllWords}>
-        <span className={s.showAllLong}>Show all</span>
         <span className={s.showAllShort}>All</span>
         {count === undefined ? "" : ` ${count}`}
       </span>
@@ -497,15 +484,7 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
 
   return (
     <article className={s.pmFeedCard}>
-      <CardBand
-        emoji={theme.emoji}
-        color={theme.color}
-        count={lines.length}
-        author={stack.author}
-        href={authorHref(stack.author)}
-        remix={stack.forked_from_id}
-        open={open}
-      />
+      <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} remix={stack.forked_from_id} open={open} />
       <div className={s.pmFeedBody}>
         {note}
         <div {...open} className={s.feedOpen}>
@@ -584,8 +563,7 @@ function FeedCommentsSheet({
   usePullToClose(sheetBox, true, onDone);
   // Plain (pack 18): the ♡ and its count on each comment, as on the Stack page's sheet.
   const likes = useCommentLikes(loadState ? null : comments.map((c) => c.id), viewer?.id ?? null);
-  const like = (id: string) =>
-    requireAuth(() => void likes.toggle(id).then((ok) => ok || toast("Couldn't like that comment. Try again.")), "Sign in to like comments.");
+  const like = (id: string) => requireAuth(() => void likes.toggle(id).then((ok) => ok || toast("Couldn't like that comment. Try again.")), "Sign in to like comments.");
   // -1 until the comments are read, so the ones arriving then don't count as new.
   const count = useRef(loadState ? -1 : comments.length);
   // A new comment: scroll the list to it.
@@ -608,16 +586,12 @@ function FeedCommentsSheet({
             <span id="feed-comments-title" className={s.fcTitle}>
               Comments
             </span>
-            <button type="button" className={s.fcDone} onClick={onDone}>
-              Done
-            </button>
-            {/* Plain (pack 18): no Done (pull down or tap outside); the count and the Stack's name instead. */}
+            {/* Pack 18: no Done (pull down or tap outside); the count and the Stack's name instead. */}
             <span className={s.plFcMeta}>
               {comments.length} · {title}
             </span>
           </div>
         </div>
-        <div className={s.fcOn}>on {title}</div>
         <div ref={list} className={s.fcList}>
           {loadState === "loading" ? (
             <div className={s.fcEmpty} role="status">
@@ -645,16 +619,12 @@ function FeedCommentsSheet({
                     className={s.fcInitial}
                     name={c.author?.name ?? ""}
                     photo={c.author?.photo}
-                    text={
-                      <>
-                        <span className={s.plFcHide}>{(c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
-                        <span className={s.plFcShow}>{c.author?.name ? initials(c.author.name) : (c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>
-                      </>
-                    } style={{ "--av": suggestColor(c.author_id ?? c.author?.handle ?? "?") } as React.CSSProperties} />
+                    text={<span className={s.plFcShow}>{c.author?.name ? initials(c.author.name) : (c.author?.handle ?? "?").charAt(0).toUpperCase()}</span>}
+                    style={{ "--av": suggestColor(c.author_id ?? c.author?.handle ?? "?") } as React.CSSProperties}
+                  />
                   <div className={s.fcBody}>
                     <div className={s.fcTop}>
                       <div className={s.fcAuthor}>
-                        <span className={s.plFcHide}>@{c.author?.handle ?? "deleted"}</span>
                         <span className={s.plFcShow}>
                           {c.author?.name || `@${c.author?.handle ?? "deleted"}`}
                           <span className={s.plFcTime}> · {timeAgo(c.created_at ?? null)}</span>
@@ -725,7 +695,6 @@ function FeedCommentsSheet({
             aria-label={replyTo ? `Reply to @${replyTo.handle}` : `Comment on ${title}`}
           />
           <button type="submit" className={s.fcPost} disabled={!ready} data-ready={ready || undefined} aria-label="Post">
-            <span className={s.plFcHide}>Post</span>
             <span className={s.plFcShow}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
@@ -931,7 +900,7 @@ export function Tile({
         <span aria-hidden>{emoji}</span>
         {badge && <span className={s.gridBadges}>{badge}</span>}
       </div>
-      {/* Plain look (pack 03): a colour strip on top, the emoji in its own square. Hidden in Party. */}
+      {/* Plain look (pack 03): a colour strip on top, the emoji in its own square. */}
       <span className={s.plTileEmoji} style={{ background: color }} aria-hidden>
         {emoji}
       </span>
@@ -1047,7 +1016,7 @@ export function GridCard({
         ) : pinned ? (
           <TileBadge kind="pinned" />
         ) : mine && visibility !== "public" ? (
-          // Plain look only (pack 17): "🔒 Private" on the tile; Party shows it in the tile's foot instead.
+          // Plain look only (pack 17): "🔒 Private" on the tile.
           <TileBadge kind={visibility === "private" ? "private" : "unlisted"} />
         ) : undefined
       }

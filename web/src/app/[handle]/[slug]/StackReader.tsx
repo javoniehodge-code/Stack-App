@@ -2,14 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
-import { stackTheme, themeHex } from "@/lib/format";
+import { stackTheme } from "@/lib/format";
 import { stackPath } from "@/lib/links";
 import { PROFILE_STALE } from "@/lib/navFlags";
 import { fetchStacksByIds } from "@/lib/queries";
 import { type ReaderSequence, setLastRead, takeSequence } from "@/lib/reader";
 import { createClient } from "@/lib/supabase/client";
 import type { Stack } from "@/lib/types";
-import { usePageColor } from "@/lib/usePageColor";
 import DetailScreen from "../../s/[id]/DetailScreen";
 import r from "./StackReader.module.css";
 
@@ -29,19 +28,7 @@ const EDGE = 24;
  * at its top. Under the card, "‹ Previous · 4 of 12 · Next ›" does the same (and ← → on a keyboard).
  * The neighbours are read ahead with comment counts only. Opened any other way, or reloaded, it's the single page.
  */
-export default function StackReader({
-  opened,
-  followingIds,
-  openComposer,
-  fromCreate,
-  openChoose,
-}: {
-  opened: Stack;
-  followingIds: string[];
-  openComposer: boolean;
-  fromCreate: boolean;
-  openChoose: boolean;
-}) {
+export default function StackReader({ opened, followingIds, openComposer, fromCreate, openChoose }: { opened: Stack; followingIds: string[]; openComposer: boolean; fromCreate: boolean; openChoose: boolean }) {
   const back = useBack();
   const { viewer } = useAuth();
   const [seq, setSeq] = useState<ReaderSequence | null>(null);
@@ -147,10 +134,7 @@ export default function StackReader({
     let touch: { x: number; y: number; t: number; dx: number; dy: number } | null = null;
     const onStart = (e: TouchEvent) => {
       const p = e.touches[0];
-      touch =
-        e.touches.length > 1 || held() || p.clientX < EDGE || p.clientX > window.innerWidth - EDGE || skip(e.target)
-          ? null
-          : { x: p.clientX, y: p.clientY, t: Date.now(), dx: 0, dy: 0 };
+      touch = e.touches.length > 1 || held() || p.clientX < EDGE || p.clientX > window.innerWidth - EDGE || skip(e.target) ? null : { x: p.clientX, y: p.clientY, t: Date.now(), dx: 0, dy: 0 };
     };
     const onMove = (e: TouchEvent) => {
       if (!touch) return;
@@ -200,20 +184,6 @@ export default function StackReader({
     if (window.location.pathname !== path) window.history.replaceState(window.history.state, "", path);
     setLastRead(seq.profile, current.id);
   }, [seq, current]);
-
-  // The page's colour and the browser's theme colour are the Stack's shown.
-  const color = seq ? stackTheme(current).color : null;
-  usePageColor(color);
-  useEffect(() => {
-    if (!color) return;
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (!meta) return;
-    const before = meta.content;
-    meta.content = themeHex(color);
-    return () => {
-      meta.content = before;
-    };
-  }, [color]);
 
   // Deleted from its ⋯: it leaves the sequence and the next one is shown in its place (the one before, if it was the
   // last). The profile reloads its lists when you go back.
@@ -267,7 +237,6 @@ export default function StackReader({
     </>
   );
 
-
   // After the last Stack, right under its row: "That's everything from @renata" and Back to profile.
   const endCard = seq && i === n - 1 && (
     <div className={r.end}>
@@ -295,12 +264,23 @@ export default function StackReader({
               openComposer={current.id === opened.id && openComposer}
               fromCreate={current.id === opened.id && fromCreate}
               openChoose={current.id === opened.id && openChoose}
-              reader={seq ? { onDeleted, after: <>{steps}{endCard}</> } : undefined}
+              reader={
+                seq
+                  ? {
+                      onDeleted,
+                      after: (
+                        <>
+                          {steps}
+                          {endCard}
+                        </>
+                      ),
+                    }
+                  : undefined
+              }
             />
           </div>
         </section>,
       ]}
-      {seq && color && <div className={r.statusBand} style={{ background: color }} aria-hidden />}
     </div>
   );
 }

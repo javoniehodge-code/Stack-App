@@ -134,14 +134,28 @@ const mentionsKey = (ms: Mention[]) => JSON.stringify(ms.map((m) => [m.in, m.id]
  */
 function stepKind(a: Work, b: Work): { typing: true; key: string; empty: boolean; from: string; to: string } | { typing: false; removed: string[] } | null {
   if (a.title === b.title && a.description === b.description && a.descMentions === b.descMentions && a.sections === b.sections) return null;
-  const textOnly = mentionsKey(a.descMentions) === mentionsKey(b.descMentions) && a.sections.length === b.sections.length && a.sections.every((x, i) => {
-    const y = b.sections[i];
-    return x.id === y.id && x.headed === y.headed && x.lines.length === y.lines.length &&
-      x.lines.every((l, j) => {
-        const m = y.lines[j];
-        return l.id === m.id && l.format === m.format && JSON.stringify(l.tags) === JSON.stringify(m.tags) && linksKey(l) === linksKey(m) && mentionsKey(l.mentions) === mentionsKey(m.mentions) && JSON.stringify(l.when ?? null) === JSON.stringify(m.when ?? null);
-      });
-  });
+  const textOnly =
+    mentionsKey(a.descMentions) === mentionsKey(b.descMentions) &&
+    a.sections.length === b.sections.length &&
+    a.sections.every((x, i) => {
+      const y = b.sections[i];
+      return (
+        x.id === y.id &&
+        x.headed === y.headed &&
+        x.lines.length === y.lines.length &&
+        x.lines.every((l, j) => {
+          const m = y.lines[j];
+          return (
+            l.id === m.id &&
+            l.format === m.format &&
+            JSON.stringify(l.tags) === JSON.stringify(m.tags) &&
+            linksKey(l) === linksKey(m) &&
+            mentionsKey(l.mentions) === mentionsKey(m.mentions) &&
+            JSON.stringify(l.when ?? null) === JSON.stringify(m.when ?? null)
+          );
+        })
+      );
+    });
   if (textOnly) {
     const changed: { key: string; from: string; to: string }[] = [];
     if (a.title !== b.title) changed.push({ key: "title", from: a.title, to: b.title });
@@ -174,8 +188,7 @@ const returnInput = (e: React.ChangeEvent): "return" | "composing" | null => {
   return ne.isComposing ? "composing" : "return";
 };
 /** Backspace with the caret at the very start of an empty field. */
-const isBackspaceOnEmpty = (e: React.KeyboardEvent<HTMLTextAreaElement>) =>
-  e.key === "Backspace" && !e.nativeEvent.isComposing && e.currentTarget.value === "" && e.currentTarget.selectionStart === 0;
+const isBackspaceOnEmpty = (e: React.KeyboardEvent<HTMLTextAreaElement>) => e.key === "Backspace" && !e.nativeEvent.isComposing && e.currentTarget.value === "" && e.currentTarget.selectionStart === 0;
 type Pick = ListFormat | "section";
 type SaveState = "idle" | "saving" | "saved" | "error" | "over";
 /** The Add link / Edit link sheet for a pick: `index` is the link being edited, or null to add one. */
@@ -262,15 +275,10 @@ const linkLabel = (k: { url: string; name?: string }) => k.name?.trim() || linkD
 const linksKey = (l: Line) => JSON.stringify(l.textLinks.map((k) => [k.in, k.url, k.name ?? "", !!k.words]));
 /** An older pick's separate links → links in the text at the end of its subheading (owner, Dec 13), up to 3 in all. */
 const asTextLinks = (sub: string, links: EditLink[], kept: TextLink[]): TextLink[] =>
-  [...kept, ...links.filter((k) => !kept.some((x) => x.url === k.url)).map((k): TextLink => ({ in: "note", at: sub.length, url: k.url, ...(k.name.trim() ? { name: k.name.trim() } : {}) }))].slice(
-    0,
-    MAX_TEXT_LINKS,
-  );
+  [...kept, ...links.filter((k) => !kept.some((x) => x.url === k.url)).map((k): TextLink => ({ in: "note", at: sub.length, url: k.url, ...(k.name.trim() ? { name: k.name.trim() } : {}) }))].slice(0, MAX_TEXT_LINKS);
 /** A saved line's links: its `links`, or an older line's single `link`. */
 const savedLinks = (l: DraftLine): EditLink[] =>
-  (Array.isArray(l.links) ? l.links : l.link ? [{ url: l.link, name: l.linkName ?? "" }] : [])
-    .filter((k: PickLink) => typeof k?.url === "string" && k.url)
-    .map((k: PickLink) => ({ url: k.url, name: k.name ?? "" }));
+  (Array.isArray(l.links) ? l.links : l.link ? [{ url: l.link, name: l.linkName ?? "" }] : []).filter((k: PickLink) => typeof k?.url === "string" && k.url).map((k: PickLink) => ({ url: k.url, name: k.name ?? "" }));
 const linkIcon = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
@@ -440,7 +448,25 @@ function mergeHeading(w: Work, id: string): Work {
 function caretRect(el: HTMLTextAreaElement): { top: number; bottom: number } {
   const cs = getComputedStyle(el);
   const copy = document.createElement("div");
-  for (const p of ["boxSizing", "width", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderLeftWidth", "borderRightWidth", "fontFamily", "fontSize", "fontWeight", "letterSpacing", "lineHeight", "textTransform", "wordSpacing", "textIndent"] as const)
+  for (const p of [
+    "boxSizing",
+    "width",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "borderTopWidth",
+    "borderLeftWidth",
+    "borderRightWidth",
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "letterSpacing",
+    "lineHeight",
+    "textTransform",
+    "wordSpacing",
+    "textIndent",
+  ] as const)
     copy.style[p] = cs[p];
   copy.style.position = "absolute";
   copy.style.visibility = "hidden";
@@ -453,7 +479,8 @@ function caretRect(el: HTMLTextAreaElement): { top: number; bottom: number } {
   mark.textContent = "\u200b";
   copy.appendChild(mark);
   document.body.appendChild(copy);
-  const top = mark.offsetTop, h = mark.offsetHeight || parseFloat(cs.lineHeight) || 20;
+  const top = mark.offsetTop,
+    h = mark.offsetHeight || parseFloat(cs.lineHeight) || 20;
   copy.remove();
   const r = el.getBoundingClientRect();
   return { top: r.top + top - el.scrollTop, bottom: r.top + top - el.scrollTop + h };
@@ -550,8 +577,7 @@ function limitProblems(w: Work): string[] {
     if (l.tags.length > MAX_TAGS) out.push(`Item ${n} has ${l.tags.length} tags. Remove ${l.tags.length - MAX_TAGS} to keep ${MAX_TAGS}.`);
     l.tags.filter((x) => x.trim().length > MAX_TAG).forEach((x) => out.push(`Item ${n} tag “${x.trim().slice(0, 12)}…” is ${over(x.trim().length, MAX_TAG)} over ${MAX_TAG} characters.`));
     if (l.tags.filter((x) => PRICE_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one price. Keep one.`);
-    for (const k of longLinks(l.textLinks))
-      out.push(`Item ${n} linked words are ${dbLength(k.words!.trim()) - MAX_LINK_WORDS} over ${MAX_LINK_WORDS} characters. Shorten them or remove the link.`);
+    for (const k of longLinks(l.textLinks)) out.push(`Item ${n} linked words are ${dbLength(k.words!.trim()) - MAX_LINK_WORDS} over ${MAX_LINK_WORDS} characters. Shorten them or remove the link.`);
     const left = leftoverUrls(l);
     if (left.length)
       out.push(
@@ -611,23 +637,21 @@ const sectionsArg = (w: Work) =>
       const n = trimField(l.sub, h.links, "note");
       const ms = trimMentions(l.sub, trimMentions(l.text, l.mentions, "text"), "note");
       return {
-      id: l.id,
-      text: h.text,
-      ...(n.text ? { note: n.text } : {}),
-      // Its links are all text links now (10e); `link` stays for older readers, empty.
-      link: null,
-      format: l.format,
-      ...(l.tags.length ? { tags: l.tags } : {}),
-      ...(n.links.length ? { textLinks: n.links } : {}),
-      ...(ms.length ? { mentions: ms } : {}),
-      ...(l.when ? { when: l.when } : {}),
-      // Kept on the draft until resolved; publishing drops it.
-      ...(leftoverUrls(l).length ? { legacyUrls: leftoverUrls(l) } : {}),
+        id: l.id,
+        text: h.text,
+        ...(n.text ? { note: n.text } : {}),
+        // Its links are all text links now (10e); `link` stays for older readers, empty.
+        link: null,
+        format: l.format,
+        ...(l.tags.length ? { tags: l.tags } : {}),
+        ...(n.links.length ? { textLinks: n.links } : {}),
+        ...(ms.length ? { mentions: ms } : {}),
+        ...(l.when ? { when: l.when } : {}),
+        // Kept on the draft until resolved; publishing drops it.
+        ...(leftoverUrls(l).length ? { legacyUrls: leftoverUrls(l) } : {}),
       };
     }),
   }));
-
-
 
 /** Whether there's anything worth keeping as a draft: a title, a description, a pick, or a city set with Location (V3).
  *  Autosave, leaving the page, Exit and Save draft all go by this, so an untouched editor never makes a draft. */
@@ -887,8 +911,7 @@ export default function CreateScreen({
     if (isCopy.current && pristine.current === null) pristine.current = JSON.stringify(workRef.current);
   }, []);
   const untouchedCopy = () => isUntouchedCopy(isCopy.current, saved.current, pristine.current, workRef.current);
-  const unsaved = () =>
-    confirmed.current < version.current && (saved.current || hasContent(workRef.current)) && !isUntouchedCopy(isCopy.current, saved.current, pristine.current, workRef.current);
+  const unsaved = () => confirmed.current < version.current && (saved.current || hasContent(workRef.current)) && !isUntouchedCopy(isCopy.current, saved.current, pristine.current, workRef.current);
   // The code of the last save's or publish's error, if any: "22023" means a rule refused it (not the connection).
   const failCode = useRef<string | null>(null);
   // Which step of a publish failed: saving the draft (nothing was sent to publish), or the publish itself (it may
@@ -1311,7 +1334,8 @@ export default function CreateScreen({
     const si = w.sections.findIndex((x) => x.lines.some((l) => l.id === lineId));
     const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
     const i = secs[si].lines.findIndex((l) => l.id === lineId);
-    const before = secs[si].lines.slice(0, i), moved = secs[si].lines.slice(i);
+    const before = secs[si].lines.slice(0, i),
+      moved = secs[si].lines.slice(i);
     if (!before.length && !secs[si].headed) {
       secs[si] = { ...secs[si], headed: true, label: "" };
       return [{ ...w, sections: secs }, secs[si].id];
@@ -1440,7 +1464,6 @@ export default function CreateScreen({
     addLine(secId, l.id, l.format);
   }
 
-
   /** The caret after something above it went: the end of this pick (its subheading if it has one), or the description. */
   function caretAfterRemoval(prev: Line | undefined) {
     if (prev) goToLine(prev.id, prev.sub.trim() ? "sub" : "text");
@@ -1459,7 +1482,7 @@ export default function CreateScreen({
     // The first pick under a heading: Backspace goes to that heading, caret at the end of its text (Dec 10 handoff § 5).
     if (home.headed && home.lines[0].id === l.id) {
       if (tagFor === l.id) setTagFor(null);
-    if (dateFor === l.id) setDateFor(null);
+      if (dateFor === l.id) setDateFor(null);
       edit((w) => ({ ...w, sections: w.sections.map((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) })) }));
       focusId.current = home.id;
       setSel({ kind: "sec", id: home.id });
@@ -1535,11 +1558,13 @@ export default function CreateScreen({
   function backspaceHeading(sec: Sec) {
     const si = work.sections.findIndex((x) => x.id === sec.id);
     if (si < 0) return;
-    const prev = work.sections.slice(0, si).flatMap((x) => x.lines).at(-1);
+    const prev = work.sections
+      .slice(0, si)
+      .flatMap((x) => x.lines)
+      .at(-1);
     edit((w) => mergeHeading(w, sec.id));
     caretAfterRemoval(prev);
   }
-
 
   /**
    * Tapping the title, the description or empty space closes what's open and the toolbar (Dec 10 handoff § 1), even
@@ -1584,9 +1609,7 @@ export default function CreateScreen({
     // Below a field in the top part of what's showing (under the header), above one lower down (over the keyboard).
     const r = el.getBoundingClientRect();
     const above = r.top > (window.visualViewport?.height ?? window.innerHeight) * 0.45;
-    setMq((cur) =>
-      cur && cur.key === key && cur.start === p.start && cur.q === p.q && cur.end === end && cur.above === above ? cur : { key, start: p.start, end, q: p.q, above, h: Math.round(r.height) },
-    );
+    setMq((cur) => (cur && cur.key === key && cur.start === p.start && cur.q === p.q && cur.end === end && cur.above === above ? cur : { key, start: p.start, end, q: p.q, above, h: Math.round(r.height) }));
   }
   function chooseMention(p: Person) {
     const q = mq;
@@ -1650,7 +1673,12 @@ export default function CreateScreen({
   /** The format of the last pick before this section, for its first pick (numbered if there's none). */
   const prevFormat = (sec: Sec): ListFormat => {
     const i = work.sections.findIndex((x) => x.id === sec.id);
-    return work.sections.slice(0, i).flatMap((x) => x.lines).at(-1)?.format ?? "num";
+    return (
+      work.sections
+        .slice(0, i)
+        .flatMap((x) => x.lines)
+        .at(-1)?.format ?? "num"
+    );
   };
 
   /** Return on a heading: into its first pick, or a new one when it has none (02 › 1.2). */
@@ -1716,7 +1744,14 @@ export default function CreateScreen({
         }
       } else {
         const app = m.parentElement?.getBoundingClientRect();
-        const next = { position: "fixed", top: `${Math.round(vv.offsetTop)}px`, left: `${Math.round(app?.left ?? 0)}px`, width: `${Math.round(app?.width ?? vv.width)}px`, height: `${Math.round(vv.height)}px`, zIndex: "20" };
+        const next = {
+          position: "fixed",
+          top: `${Math.round(vv.offsetTop)}px`,
+          left: `${Math.round(app?.left ?? 0)}px`,
+          width: `${Math.round(app?.width ?? vv.width)}px`,
+          height: `${Math.round(vv.height)}px`,
+          zIndex: "20",
+        };
         const key = keys.map((k) => next[k]).join("|");
         if (key !== lastKey) {
           if (!saved) saved = Object.fromEntries(keys.map((k) => [k, m.style[k]]));
@@ -1779,7 +1814,8 @@ export default function CreateScreen({
   function focusField(el: HTMLElement) {
     const sc = scrollRef.current;
     if (sc?.contains(el)) {
-      const box = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const box = sc.getBoundingClientRect(),
+        r = el.getBoundingClientRect();
       const room = 12;
       // Its first line is enough: the caret's own reveal follows once it's focused.
       const bottom = Math.min(r.bottom, r.top + 40);
@@ -2618,12 +2654,7 @@ export default function CreateScreen({
   // Finalize's main button: Publish, for a new Stack and for an edit of a published one (V8).
   const publishButton = (
     <div className={s.fzPublishWrap}>
-      <button
-        className={s.fzPublish}
-        aria-disabled={problems.length > 0}
-        disabled={busy}
-        onClick={publish}
-      >
+      <button className={s.fzPublish} aria-disabled={problems.length > 0} disabled={busy} onClick={publish}>
         {busy ? "Publishing…" : "Publish"}
       </button>
     </div>
@@ -2631,13 +2662,7 @@ export default function CreateScreen({
   const pickTheme = (emoji: string, color: string) => edit((w) => ({ ...w, theme: { emoji, color } }));
   function toggleCategory(name: string) {
     if (!work.categories.includes(name) && work.categories.length >= MAX_CATEGORIES) return toast(FULL_CATEGORIES);
-    edit((w) =>
-      w.categories.includes(name)
-        ? { ...w, categories: w.categories.filter((c) => c !== name) }
-        : w.categories.length >= MAX_CATEGORIES
-          ? w
-          : { ...w, categories: [...w.categories, name] },
-    );
+    edit((w) => (w.categories.includes(name) ? { ...w, categories: w.categories.filter((c) => c !== name) } : w.categories.length >= MAX_CATEGORIES ? w : { ...w, categories: [...w.categories, name] }));
   }
   // Finalize's settings tabs (V6); editing a published Stack has the same three (V8).
   // Location joined as the fourth (Dec 10 handoff § 9): it's no longer on Build.
@@ -2647,14 +2672,7 @@ export default function CreateScreen({
     setFinTab((t) => (t === k ? null : k));
   };
   const finValue = (k: FinTab) =>
-    k === "theme"
-      ? `${fin.emoji} ${COLOUR_NAMES[fin.color] ?? "Colour"}`
-      : k === "privacy"
-        ? PRIVACY_TAB[work.visibility]
-        : k === "location"
-          ? fin.city || "None"
-          : work.categories[0]?.split(" & ")[0] || "None";
-
+    k === "theme" ? `${fin.emoji} ${COLOUR_NAMES[fin.color] ?? "Colour"}` : k === "privacy" ? PRIVACY_TAB[work.visibility] : k === "location" ? fin.city || "None" : work.categories[0]?.split(" & ")[0] || "None";
 
   // The open pick's list type (null on a section heading or a plain-text pick), and the type the list button shows.
   const listFormat: ListFormat | null = selLine && (selLine.format === "num" || selLine.format === "bullet") ? selLine.format : null;
@@ -2676,14 +2694,7 @@ export default function CreateScreen({
   // Undo's ⌄ menu: Redo (owner, Dec 13). Ctrl/⌘+Shift+Z and Ctrl+Y still redo.
   const histMenuEl = histMenu && showTools && (
     <div className={s.histMenu} role="menu" aria-label="History" onMouseDown={keep}>
-      <button
-        className={s.listItem}
-        aria-label="Redo"
-        aria-disabled={!histSize.redo || undefined}
-        title={histSize.redo ? "Redo" : "Nothing to redo"}
-        onMouseDown={keep}
-        onClick={() => histSize.redo && redo()}
-      >
+      <button className={s.listItem} aria-label="Redo" aria-disabled={!histSize.redo || undefined} title={histSize.redo ? "Redo" : "Nothing to redo"} onMouseDown={keep} onClick={() => histSize.redo && redo()}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M15 14l5-5-5-5" />
           <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
@@ -2768,9 +2779,6 @@ export default function CreateScreen({
             onMouseDown={keep}
             onClick={() => (tagFor === selLine.id ? setTagFor(null) : (setListMenu(false), setHistMenu(false), openTags(selLine.id)))}
           >
-            <span className={`${s.toolEmoji} ${s.plHide}`} aria-hidden>
-              🏷️
-            </span>
             {/* Plain look (pack 08): a line tag, like the other tools. */}
             <svg className={s.plShow} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
@@ -2788,14 +2796,7 @@ export default function CreateScreen({
         <span className={s.toolDivider} />
         {/* Undo and Redo (owner, Dec 10): compact, solid pink when there's a step to take, a faded outline (and
             announced as unavailable) when not. Ctrl/⌘+Z, Ctrl/⌘+Shift+Z and Ctrl+Y do the same. */}
-        <button
-          className={s.toolHist}
-          aria-label="Undo"
-          aria-disabled={!histSize.undo || undefined}
-          title={histSize.undo ? "Undo" : "Nothing to undo"}
-          onMouseDown={keep}
-          onClick={undo}
-        >
+        <button className={s.toolHist} aria-label="Undo" aria-disabled={!histSize.undo || undefined} title={histSize.undo ? "Undo" : "Nothing to undo"} onMouseDown={keep} onClick={undo}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M9 14L4 9l5-5" />
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
@@ -2880,7 +2881,8 @@ export default function CreateScreen({
       >
         {/* Whose tags these are (§ 8): the pick's name, cut after about 28 characters. */}
         <div className={s.tagsFor}>
-          🏷️ Tags for {(() => {
+          🏷️ Tags for{" "}
+          {(() => {
             const name = oneLine(l.text).trim();
             return name ? `“${name.length > 28 ? `${name.slice(0, 27).trimEnd()}…` : name}”` : "this item";
           })()}
@@ -2927,7 +2929,15 @@ export default function CreateScreen({
         <div className={s.tagDotsRow}>
           <div className={s.tagDots}>
             {TAG_SCREENS.map((sc, i) => (
-              <button key={sc.key} className={s.tagDot} data-on={i === tagPage || undefined} aria-label={`Tag screen ${i + 1} of ${TAG_SCREENS.length}`} aria-current={i === tagPage || undefined} onMouseDown={keep} onClick={() => showTagPage(i)} />
+              <button
+                key={sc.key}
+                className={s.tagDot}
+                data-on={i === tagPage || undefined}
+                aria-label={`Tag screen ${i + 1} of ${TAG_SCREENS.length}`}
+                aria-current={i === tagPage || undefined}
+                onMouseDown={keep}
+                onClick={() => showTagPage(i)}
+              />
             ))}
           </div>
           <button className={s.tagsDone} onMouseDown={keep} onClick={() => setTagFor(null)}>
@@ -2944,105 +2954,109 @@ export default function CreateScreen({
   const statusLine = (
     <div className={showTools && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
       {save === "error" ? (
-        showTools ? retryButton : "Not saved"
+        showTools ? (
+          retryButton
+        ) : (
+          "Not saved"
+        )
       ) : (
         <>
           <span className={s.statusDot} data-state={save === "over" ? "error" : save} />
           {save === "over"
             ? "Too long to save"
             : target
-                ? save === "saving" && edited
-                  ? "Saving draft…"
-                  : edited
-                    ? "Unsaved changes"
-                    : "No changes yet"
-                : save === "saving"
-                  ? "Saving…"
-                  : save === "saved"
-                    ? "Saved just now"
-                    : "New draft"}
+              ? save === "saving" && edited
+                ? "Saving draft…"
+                : edited
+                  ? "Unsaved changes"
+                  : "No changes yet"
+              : save === "saving"
+                ? "Saving…"
+                : save === "saved"
+                  ? "Saved just now"
+                  : "New draft"}
         </>
       )}
     </div>
   );
   // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
   // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
-  const header = step === "review" ? (
-    <header className={`${s.header} ${s.fzTop}`}>
-      <span className={s.stepPill}>2/2 · Finalize</span>
-    </header>
-  ) : (
-    <header className={s.header} data-tools={showTools || undefined}>
-      {showTools && listMenuEl}
-      {showTools && histMenuEl}
-      {/* The tags panel drops down from the toolbar, over the page (§ 8). */}
-      {showTools && selLine && tagFor === selLine.id && <div className={s.tagsDrop}>{tagsPanel(selLine)}</div>}
-      {/* The Date panel drops down the same way (10h). */}
-      {showTools && selLine && dateFor === selLine.id && (
-        <div className={s.tagsDrop}>
-          <DatePanel name={oneLine(selLine.text).trim()} when={selLine.when ?? null} onChange={(w) => setWhen(selLine.id, w)} onDone={() => setDateFor(null)} />
-        </div>
-      )}
-      {showTools ? toolbar : (
-      <div className={s.headerRow}>
-        <div>
-          <button className={s.exit} onClick={exit}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-            </svg>
-            Exit
-          </button>
-        </div>
-        {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
-        <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <rect x="3" y="7" width="18" height="10" rx="3" />
-            <path d="M7 12h2M11 12h2M15 12h2" />
-          </svg>
-        </button>
-        <div className={s.headerEnd}>
-          {save === "error" ? (
-            retryButton
-          ) : save === "over" ? (
-            <span className={s.status}>
-              <span className={s.statusDot} data-state="error" />
-              Too long to save
-            </span>
-          ) : (
-            <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
-              {savedFlash ? (
-                <>
-                  <span className={s.statusDot} data-state="saved" aria-hidden />
-                  Saved just now
-                </>
-              ) : (
-                "Save draft"
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-      )}
-      {statusLine}
-      {target ? (
-        <div className={s.editingLabel}>Editing a published stack</div>
-      ) : (
-        <div className={s.progress}>
-          <div className={s.segments}>
-            {[1, 2].map((i) => (
-              <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
-            ))}
+  const header =
+    step === "review" ? (
+      <header className={`${s.header} ${s.fzTop}`}>
+        <span className={s.stepPill}>2/2 · Finalize</span>
+      </header>
+    ) : (
+      <header className={s.header} data-tools={showTools || undefined}>
+        {showTools && listMenuEl}
+        {showTools && histMenuEl}
+        {/* The tags panel drops down from the toolbar, over the page (§ 8). */}
+        {showTools && selLine && tagFor === selLine.id && <div className={s.tagsDrop}>{tagsPanel(selLine)}</div>}
+        {/* The Date panel drops down the same way (10h). */}
+        {showTools && selLine && dateFor === selLine.id && (
+          <div className={s.tagsDrop}>
+            <DatePanel name={oneLine(selLine.text).trim()} when={selLine.when ?? null} onChange={(w) => setWhen(selLine.id, w)} onDone={() => setDateFor(null)} />
           </div>
-          <span className={s.stepLabel}>
-            {stepNum}/2 · {stepName}
-            {/* Plain look (pack 08/09; Javonie, Dec 15): no item count after Build. */}
-            {step === "build" && n > 0 ? <span className={s.plHide}>{` · ${countLabel}`}</span> : ""}
-          </span>
-        </div>
-      )}
-    </header>
-  );
-
+        )}
+        {showTools ? (
+          toolbar
+        ) : (
+          <div className={s.headerRow}>
+            <div>
+              <button className={s.exit} onClick={exit}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+                </svg>
+                Exit
+              </button>
+            </div>
+            {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
+            <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <rect x="3" y="7" width="18" height="10" rx="3" />
+                <path d="M7 12h2M11 12h2M15 12h2" />
+              </svg>
+            </button>
+            <div className={s.headerEnd}>
+              {save === "error" ? (
+                retryButton
+              ) : save === "over" ? (
+                <span className={s.status}>
+                  <span className={s.statusDot} data-state="error" />
+                  Too long to save
+                </span>
+              ) : (
+                <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
+                  {savedFlash ? (
+                    <>
+                      <span className={s.statusDot} data-state="saved" aria-hidden />
+                      Saved just now
+                    </>
+                  ) : (
+                    "Save draft"
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {statusLine}
+        {target ? (
+          <div className={s.editingLabel}>Editing a published stack</div>
+        ) : (
+          <div className={s.progress}>
+            <div className={s.segments}>
+              {[1, 2].map((i) => (
+                <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
+              ))}
+            </div>
+            <span className={s.stepLabel}>
+              {stepNum}/2 · {stepName}
+            </span>
+          </div>
+        )}
+      </header>
+    );
 
   const marker = (l: Line, n2: string) =>
     l.format === "num" ? (
@@ -3154,12 +3168,7 @@ export default function CreateScreen({
               </div>
             )}
             {step === "build" && (
-              <div
-                ref={bodyRef}
-                className={s.buildBody}
-                data-drag={drag ? "" : undefined}
-                data-reorder={reorder || undefined}
-              >
+              <div ref={bodyRef} className={s.buildBody} data-drag={drag ? "" : undefined} data-reorder={reorder || undefined}>
                 <div style={{ height: 4 }} />
                 {drag && <div className={s.dropGap} style={{ top: dropGapTop, height: drag.h }} data-drop-line aria-hidden />}
 
@@ -3168,20 +3177,14 @@ export default function CreateScreen({
                   return (
                     <div key={sec.id} className={s.section}>
                       {sec.headed && (
-                        <div
-                          className={s.sectionHead}
-                          data-row-id={sec.id}
-                          data-dragging={drag?.id === sec.id || undefined}
-                          style={rowStyle(sec.id)}
-                          onPointerDown={(e) => startPress(e, sec.id)}
-                        >
+                        <div className={s.sectionHead} data-row-id={sec.id} data-dragging={drag?.id === sec.id || undefined} style={rowStyle(sec.id)} onPointerDown={(e) => startPress(e, sec.id)}>
                           <div className={s.sectionBox} data-open={secSel || undefined}>
                             {secSel && (
                               // The open heading's trash (§ 6): deletes the heading only; its picks join the section above.
                               <button className={s.pickTrash} aria-label="Delete heading" title="Delete heading" onMouseDown={keep} onClick={() => trashHeading(sec)}>
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
-                              </svg>
+                                  <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+                                </svg>
                               </button>
                             )}
                             <div className={s.sectionRule}>
@@ -3278,7 +3281,21 @@ export default function CreateScreen({
                               <div className={s.lineBody}>
                                 {/* Closed, its links show as on the Stack page (10e), not tappable here: a tap opens the pick. */}
                                 <div className={s.head} data-empty={!l.text.trim() || undefined}>
-                                  {l.text.trim() ? <LinkedText parts={pickParts(l.text, l.textLinks.filter((k) => k.in === "text"))} text={l.text} bold={false} inert /> : isEmpty(l) ? "Empty line \u2014 tap to write" : "Add a heading"}
+                                  {l.text.trim() ? (
+                                    <LinkedText
+                                      parts={pickParts(
+                                        l.text,
+                                        l.textLinks.filter((k) => k.in === "text"),
+                                      )}
+                                      text={l.text}
+                                      bold={false}
+                                      inert
+                                    />
+                                  ) : isEmpty(l) ? (
+                                    "Empty line \u2014 tap to write"
+                                  ) : (
+                                    "Add a heading"
+                                  )}
                                 </div>
                                 {/* Its date, closed (10h): one pink line under the name. */}
                                 {l.when && (
@@ -3289,7 +3306,15 @@ export default function CreateScreen({
                                 )}
                                 {(l.sub.trim() || l.textLinks.some((k) => k.in === "note")) && (
                                   <div className={s.subView}>
-                                    <LinkedText parts={pickParts(l.sub, l.textLinks.filter((k) => k.in === "note"))} text={l.sub} bold={false} inert />
+                                    <LinkedText
+                                      parts={pickParts(
+                                        l.sub,
+                                        l.textLinks.filter((k) => k.in === "note"),
+                                      )}
+                                      text={l.sub}
+                                      bold={false}
+                                      inert
+                                    />
                                   </div>
                                 )}
                                 {pickNotes(l, false).map((m) => (
@@ -3396,94 +3421,93 @@ export default function CreateScreen({
                               {/* Its trash (§ 6): deletes the pick; one Undo brings it back whole. */}
                               <button className={s.pickTrash} aria-label="Delete item" title="Delete item" onMouseDown={keep} onClick={() => trashLine(l)}>
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
-                              </svg>
+                                  <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+                                </svg>
                               </button>
-                            <div className={s.lineEditRow}>
-                              {marker(l, n2)}
-                              <div className={s.lineInputs}>
-                                <textarea
-                                  autoComplete="off"
-                                  data-fid={l.id}
-                                  className={s.lineInput}
-                                  rows={1}
-                                  value={l.text}
-                                  onChange={change("text")}
-                                  onSelect={track("text")}
-                                  onFocus={track("text")}
-                                  onKeyDown={keys("text")}
-                                  onBlur={untrack("text")}
-                                  placeholder="Item (required)"
-                                  aria-label="Item heading"
-                                />
-                                {mentionList(`${l.id}:text`)}
-                                {chips("text")}
-                                <textarea
-                                  autoComplete="off"
-                                  data-fid={`${l.id}-sub`}
-                                  className={s.subInput}
-                                  rows={1}
-                                  value={l.sub}
-                                  onChange={change("sub")}
-                                  onSelect={track("sub")}
-                                  onFocus={track("sub")}
-                                  onKeyDown={keys("sub")}
-                                  onBlur={untrack("sub")}
-                                  placeholder="Add a short reason or useful context (optional)"
-                                  aria-label="Item subheading"
-                                />
-                                {mentionList(`${l.id}:sub`)}
-                                {chips("sub")}
-                                {/* A dated pick (10h): its date as a chip; tapping it opens the Date panel, ✕ removes it. */}
-                                {l.when && (
-                                  <div className={dp.chip} data-date-chip>
-                                    <button type="button" className={dp.chipLabel} onMouseDown={keep} onClick={() => openDate(l.id)}>
-                                      <CalendarIcon size={13} />
-                                      {whenLabel(l.when)}
+                              <div className={s.lineEditRow}>
+                                {marker(l, n2)}
+                                <div className={s.lineInputs}>
+                                  <textarea
+                                    autoComplete="off"
+                                    data-fid={l.id}
+                                    className={s.lineInput}
+                                    rows={1}
+                                    value={l.text}
+                                    onChange={change("text")}
+                                    onSelect={track("text")}
+                                    onFocus={track("text")}
+                                    onKeyDown={keys("text")}
+                                    onBlur={untrack("text")}
+                                    placeholder="Item (required)"
+                                    aria-label="Item heading"
+                                  />
+                                  {mentionList(`${l.id}:text`)}
+                                  {chips("text")}
+                                  <textarea
+                                    autoComplete="off"
+                                    data-fid={`${l.id}-sub`}
+                                    className={s.subInput}
+                                    rows={1}
+                                    value={l.sub}
+                                    onChange={change("sub")}
+                                    onSelect={track("sub")}
+                                    onFocus={track("sub")}
+                                    onKeyDown={keys("sub")}
+                                    onBlur={untrack("sub")}
+                                    placeholder="Add a short reason or useful context (optional)"
+                                    aria-label="Item subheading"
+                                  />
+                                  {mentionList(`${l.id}:sub`)}
+                                  {chips("sub")}
+                                  {/* A dated pick (10h): its date as a chip; tapping it opens the Date panel, ✕ removes it. */}
+                                  {l.when && (
+                                    <div className={dp.chip} data-date-chip>
+                                      <button type="button" className={dp.chipLabel} onMouseDown={keep} onClick={() => openDate(l.id)}>
+                                        <CalendarIcon size={13} />
+                                        {whenLabel(l.when)}
+                                      </button>
+                                      <button type="button" className={dp.chipX} aria-label="Remove the date" onMouseDown={keep} onClick={() => setWhen(l.id, null)}>
+                                        ✕
+                                      </button>
+                                    </div>
+                                  )}
+                                  {l.tags.length > 0 && (
+                                    // Tapping the open pick's tags opens the tag menu, keeping the caret (owner, Dec 11); only once the pick is open.
+                                    <button type="button" className={s.tagRowBtn} aria-label="Edit tags" aria-expanded={tagFor === l.id} onMouseDown={keep} onClick={() => openTags(l.id)}>
+                                      <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
                                     </button>
-                                    <button type="button" className={dp.chipX} aria-label="Remove the date" onMouseDown={keep} onClick={() => setWhen(l.id, null)}>
-                                      ✕
-                                    </button>
-                                  </div>
-                                )}
-                                {l.tags.length > 0 && (
-                                  // Tapping the open pick's tags opens the tag menu, keeping the caret (owner, Dec 11); only once the pick is open.
-                                  <button type="button" className={s.tagRowBtn} aria-label="Edit tags" aria-expanded={tagFor === l.id} onMouseDown={keep} onClick={() => openTags(l.id)}>
-                                    <TagChips tags={l.tags} className={s.tagRow} chipClass={s.tagChip} />
+                                  )}
+                                  {pickNotes(l, true).map((m) => (
+                                    <div key={m} className={s.pickNote}>
+                                      {m}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className={s.lineTools} data-list>
+                                <div className={s.toolRow}>
+                                  <button
+                                    className={s.dupBtn}
+                                    aria-disabled={fullItems || undefined}
+                                    aria-label="Duplicate item"
+                                    title={fullItems ? FULL_ITEMS : "Duplicate item"}
+                                    onMouseDown={keep}
+                                    onClick={() => duplicateLine(l)}
+                                  >
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <rect x="8" y="8" width="12" height="12" rx="2.5" />
+                                      <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+                                    </svg>
                                   </button>
-                                )}
-                                {pickNotes(l, true).map((m) => (
-                                  <div key={m} className={s.pickNote}>
-                                    {m}
-                                  </div>
-                                ))}
+                                  <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
+                                    {[hc.text, sc.text].filter(Boolean).join(" \u00b7 ")}
+                                  </span>
+                                  <button className={s.lineDone} onMouseDown={keep} onClick={() => doneLine(l)}>
+                                    Done
+                                  </button>
+                                </div>
                               </div>
                             </div>
-                            <div className={s.lineTools} data-list>
-                              <div className={s.toolRow}>
-                                <button
-                                  className={s.dupBtn}
-                                  aria-disabled={fullItems || undefined}
-                                  aria-label="Duplicate item"
-                                  title={fullItems ? FULL_ITEMS : "Duplicate item"}
-                                  onMouseDown={keep}
-                                  onClick={() => duplicateLine(l)}
-                                >
-                                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                    <rect x="8" y="8" width="12" height="12" rx="2.5" />
-                                    <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
-                                  </svg>
-                                </button>
-                                <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
-                                  {[hc.text, sc.text].filter(Boolean).join(" \u00b7 ")}
-                                </span>
-                                <button className={s.lineDone} onMouseDown={keep} onClick={() => doneLine(l)}>
-                                  Done
-                                </button>
-                              </div>
-                            </div>
-                            </div>
-
                           </div>
                         );
                       })}
@@ -3552,152 +3576,166 @@ export default function CreateScreen({
         <>
           <div className={s.fzStage}>
             <div className={`${s.scroll} ${s.fzScroll}`} style={{ paddingTop: 10 }}>
-            {/* The Stack as its feed card (V5, agreed Nov 30), with See all / Show less in place. */}
-            <FeedCardPreview
-              emoji={fin.emoji}
-              color={fin.color}
-              name={viewer.name}
-              handle={viewer.handle}
-              photo={viewer.photo}
-              title={shownTitle}
-              description={work.description.trim()}
-              descriptionMentions={trimMentions(work.description, work.descMentions, "description")}
-              city={fin.city}
-              sections={sectionsArg(prune(work, null))}
-              style={initial.style}
-            />
-            <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
+              {/* The Stack as its feed card (V5, agreed Nov 30), with See all / Show less in place. */}
+              <FeedCardPreview
+                emoji={fin.emoji}
+                color={fin.color}
+                name={viewer.name}
+                handle={viewer.handle}
+                photo={viewer.photo}
+                title={shownTitle}
+                description={work.description.trim()}
+                descriptionMentions={trimMentions(work.description, work.descMentions, "description")}
+                city={fin.city}
+                sections={sectionsArg(prune(work, null))}
+                style={initial.style}
+              />
+              <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 
-
-            {/* The settings bar (V6, screenshots 14–22): sticky at the bottom of the scroll, centred under a short card.
+              {/* The settings bar (V6, screenshots 14–22): sticky at the bottom of the scroll, centred under a short card.
                 Its panel rises out of it, sharing its border, over the dimmed card. */}
-            <div className={s.fzDock} data-open={finTab ? "" : undefined}>
-              <div className={s.fzAnchor}>
-              <div ref={finPanelRef} id="fz-panel" className={s.fzPanel} role="region" aria-labelledby="fz-panel-title" aria-hidden={!finTab || undefined} inert={!finTab}>
-                <div key={finTab ?? finLast} className={s.fzPanelInner}>
-                  <div className={s.fzPanelHead}>
-                    <span id="fz-panel-title" className={s.fzPanelTitle}>
-                      {PANEL_TITLES[finTab ?? finLast]}
-                    </span>
-                    <button data-done className={s.fzDone} onClick={closeFin}>
-                      Done
-                    </button>
-                  </div>
-                  {(finTab ?? finLast) === "theme" && (
-                    <>
-                      <div className={s.fzRow}>
-                        {THEME_COLORS.map((c, i) => (
-                          <button key={c} className={s.fzColour} style={{ background: c }} aria-pressed={c === fin.color} aria-label={`Theme colour ${i + 1}`} title={COLOUR_NAMES[c]} onClick={() => pickTheme(fin.emoji, c)} />
-                        ))}
-                      </div>
-                      <div className={s.fzRow}>
-                        {THEME_EMOJIS.map((e) => (
-                          <button key={e} className={s.fzEmoji} style={e === fin.emoji ? { background: fin.color } : undefined} aria-pressed={e === fin.emoji} aria-label={`Theme emoji ${e}`} onClick={() => pickTheme(e, fin.color)}>
-                            {e}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {(finTab ?? finLast) === "location" && (
-                    // One optional city or neighbourhood (Dec 10 handoff § 9); typing it makes the Stack a place.
-                    <>
-                      <div className={s.fzLocNote}>Optional · where this Stack is about, like a city or neighbourhood</div>
-                      <label className={s.fzLocField}>
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-                          <circle cx="12" cy="10" r="2.4" />
-                        </svg>
-                        <input
-                          autoComplete="off"
-                          className={s.fzLocInput}
-                          value={work.location}
-                          maxLength={MAX_CITY}
-                          onChange={(e) => {
-                            const v = oneLine(e.target.value);
-                            edit((w) => ({ ...w, location: v, isPlace: v.trim() ? true : w.isPlace }));
-                          }}
-                          onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && closeFin()}
-                          placeholder="e.g. Mexico City"
-                          aria-label="City"
-                        />
-                      </label>
-                    </>
-                  )}
-                  {(finTab ?? finLast) === "privacy" &&
-                    FINAL_PRIVACY.map(([key, label, desc], i) => {
-                      const on = work.visibility === key;
-                      return (
-                        <button key={key} className={s.fzVis} data-divided={i > 0 || undefined} onClick={() => edit((w) => ({ ...w, visibility: key }))} aria-pressed={on}>
-                          <span className={s.fzRadio} data-on={on || undefined}>
-                            <span />
-                          </span>
-                          <span className={s.fzVisText}>
-                            <span className={s.fzVisLabel} style={{ fontWeight: on ? 700 : 600 }}>
-                              {label}
-                            </span>
-                            <span className={s.fzVisDesc}>{desc}</span>
-                          </span>
+              <div className={s.fzDock} data-open={finTab ? "" : undefined}>
+                <div className={s.fzAnchor}>
+                  <div ref={finPanelRef} id="fz-panel" className={s.fzPanel} role="region" aria-labelledby="fz-panel-title" aria-hidden={!finTab || undefined} inert={!finTab}>
+                    <div key={finTab ?? finLast} className={s.fzPanelInner}>
+                      <div className={s.fzPanelHead}>
+                        <span id="fz-panel-title" className={s.fzPanelTitle}>
+                          {PANEL_TITLES[finTab ?? finLast]}
+                        </span>
+                        <button data-done className={s.fzDone} onClick={closeFin}>
+                          Done
                         </button>
-                      );
-                    })}
-                  {(finTab ?? finLast) === "category" && (
-                    <>
-                      <div className={s.fzOptional}>Optional · up to 2</div>
-                      <div className={s.fzCats}>
-                        {EXPLORE_CATS.map((name) => CATEGORIES.find((x) => x.name === name)!).map((c) => {
-                          const on = work.categories.includes(c.name);
-                          const dim = !on && work.categories.length >= MAX_CATEGORIES;
+                      </div>
+                      {(finTab ?? finLast) === "theme" && (
+                        <>
+                          <div className={s.fzRow}>
+                            {THEME_COLORS.map((c, i) => (
+                              <button
+                                key={c}
+                                className={s.fzColour}
+                                style={{ background: c }}
+                                aria-pressed={c === fin.color}
+                                aria-label={`Theme colour ${i + 1}`}
+                                title={COLOUR_NAMES[c]}
+                                onClick={() => pickTheme(fin.emoji, c)}
+                              />
+                            ))}
+                          </div>
+                          <div className={s.fzRow}>
+                            {THEME_EMOJIS.map((e) => (
+                              <button
+                                key={e}
+                                className={s.fzEmoji}
+                                style={e === fin.emoji ? { background: fin.color } : undefined}
+                                aria-pressed={e === fin.emoji}
+                                aria-label={`Theme emoji ${e}`}
+                                onClick={() => pickTheme(e, fin.color)}
+                              >
+                                {e}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                      {(finTab ?? finLast) === "location" && (
+                        // One optional city or neighbourhood (Dec 10 handoff § 9); typing it makes the Stack a place.
+                        <>
+                          <div className={s.fzLocNote}>Optional · where this Stack is about, like a city or neighbourhood</div>
+                          <label className={s.fzLocField}>
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                              <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+                              <circle cx="12" cy="10" r="2.4" />
+                            </svg>
+                            <input
+                              autoComplete="off"
+                              className={s.fzLocInput}
+                              value={work.location}
+                              maxLength={MAX_CITY}
+                              onChange={(e) => {
+                                const v = oneLine(e.target.value);
+                                edit((w) => ({ ...w, location: v, isPlace: v.trim() ? true : w.isPlace }));
+                              }}
+                              onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && closeFin()}
+                              placeholder="e.g. Mexico City"
+                              aria-label="City"
+                            />
+                          </label>
+                        </>
+                      )}
+                      {(finTab ?? finLast) === "privacy" &&
+                        FINAL_PRIVACY.map(([key, label, desc], i) => {
+                          const on = work.visibility === key;
                           return (
-                            <button
-                              key={c.name}
-                              className={s.catChip}
-                              data-on={on || undefined}
-                              data-dim={dim || undefined}
-                              style={on ? { background: c.color } : undefined}
-                              aria-pressed={on}
-                              aria-disabled={dim || undefined}
-                              onClick={() => toggleCategory(c.name)}
-                            >
-                              {c.name}
+                            <button key={key} className={s.fzVis} data-divided={i > 0 || undefined} onClick={() => edit((w) => ({ ...w, visibility: key }))} aria-pressed={on}>
+                              <span className={s.fzRadio} data-on={on || undefined}>
+                                <span />
+                              </span>
+                              <span className={s.fzVisText}>
+                                <span className={s.fzVisLabel} style={{ fontWeight: on ? 700 : 600 }}>
+                                  {label}
+                                </span>
+                                <span className={s.fzVisDesc}>{desc}</span>
+                              </span>
                             </button>
                           );
                         })}
-                      </div>
-                    </>
-                  )}
+                      {(finTab ?? finLast) === "category" && (
+                        <>
+                          <div className={s.fzOptional}>Optional · up to 2</div>
+                          <div className={s.fzCats}>
+                            {EXPLORE_CATS.map((name) => CATEGORIES.find((x) => x.name === name)!).map((c) => {
+                              const on = work.categories.includes(c.name);
+                              const dim = !on && work.categories.length >= MAX_CATEGORIES;
+                              return (
+                                <button
+                                  key={c.name}
+                                  className={s.catChip}
+                                  data-on={on || undefined}
+                                  data-dim={dim || undefined}
+                                  style={on ? { background: c.color } : undefined}
+                                  aria-pressed={on}
+                                  aria-disabled={dim || undefined}
+                                  onClick={() => toggleCategory(c.name)}
+                                >
+                                  {c.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className={s.fzBar} role="group" aria-label="Stack settings" data-tabs={finTabs.length}>
+                    {finTabs.map((k) => (
+                      <button
+                        key={k}
+                        ref={(el) => {
+                          finTabRefs.current[k] = el;
+                        }}
+                        className={s.fzTab}
+                        data-fz-tab={k}
+                        data-on={finTab === k || undefined}
+                        aria-expanded={finTab === k}
+                        aria-controls="fz-panel"
+                        onClick={() => toggleFin(k)}
+                      >
+                        <span className={s.fzTabLabel}>
+                          {k === "theme" ? "Theme" : k === "privacy" ? "Privacy" : k === "category" ? "Category" : "Location"}
+                          <span className={s.fzCaret} aria-hidden>
+                            ▴
+                          </span>
+                        </span>
+                        {/* "Entertainment +1": a long name shortens, its "+1" stays. */}
+                        <span className={s.fzTabValue}>
+                          <span className={s.fzTabName}>{finValue(k)}</span>
+                          {k === "category" && work.categories.length > 1 && " +1"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div className={s.fzBar} role="group" aria-label="Stack settings" data-tabs={finTabs.length}>
-                {finTabs.map((k) => (
-                  <button
-                    key={k}
-                    ref={(el) => {
-                      finTabRefs.current[k] = el;
-                    }}
-                    className={s.fzTab}
-                    data-fz-tab={k}
-                    data-on={finTab === k || undefined}
-                    aria-expanded={finTab === k}
-                    aria-controls="fz-panel"
-                    onClick={() => toggleFin(k)}
-                  >
-                    <span className={s.fzTabLabel}>
-                      {k === "theme" ? "Theme" : k === "privacy" ? "Privacy" : k === "category" ? "Category" : "Location"}
-                      <span className={s.fzCaret} aria-hidden>
-                        ▴
-                      </span>
-                    </span>
-                    {/* "Entertainment +1": a long name shortens, its "+1" stays. */}
-                    <span className={s.fzTabValue}>
-                      <span className={s.fzTabName}>{finValue(k)}</span>
-                      {k === "category" && work.categories.length > 1 && " +1"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              </div>
-            </div>
             </div>
             <div className={s.fzScrim} data-open={finTab ? "" : undefined} onClick={closeFin} aria-hidden />
           </div>
@@ -3713,9 +3751,6 @@ export default function CreateScreen({
                 setStep("build");
               }}
             >
-              <svg className={s.plHide} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M14.5 5.5L8 12l6.5 6.5" />
-              </svg>
               {/* Plain look (pack 10): "← Edit". */}
               <svg className={s.plShow} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M19 12H5M11 6l-6 6 6 6" />
@@ -3769,43 +3804,42 @@ export default function CreateScreen({
             />
             {!linkSheet.words && (
               <>
-            <label className={s.lsLabel} htmlFor="ls-name">
-              Name <span className={s.lsOptional}>(optional)</span>
-            </label>
-            <input
-              autoComplete="off"
-              id="ls-name"
-              data-fid="ls-name"
-              className={s.lsInput}
-              data-name
-              value={linkSheet.name}
-              maxLength={MAX_LINK_NAME}
-              onChange={(e) => {
-                const v = e.target.value.slice(0, MAX_LINK_NAME);
-                setLinkSheet((ls) => ls && { ...ls, name: v });
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  submitLinkSheet();
-                }
-                if (e.key === "Escape") closeLinkSheet();
-              }}
-              placeholder={(() => {
-                const v = linkSheet.url.trim();
-                if (!v) return "e.g. Reservation page";
-                const base = linkDomain(/^https?:/i.test(v) ? v : `https://${v}`).split(".")[0];
-                return `e.g. ${base.charAt(0).toUpperCase()}${base.slice(1)} menu`;
-              })()}
-            />
+                <label className={s.lsLabel} htmlFor="ls-name">
+                  Name <span className={s.lsOptional}>(optional)</span>
+                </label>
+                <input
+                  autoComplete="off"
+                  id="ls-name"
+                  data-fid="ls-name"
+                  className={s.lsInput}
+                  data-name
+                  value={linkSheet.name}
+                  maxLength={MAX_LINK_NAME}
+                  onChange={(e) => {
+                    const v = e.target.value.slice(0, MAX_LINK_NAME);
+                    setLinkSheet((ls) => ls && { ...ls, name: v });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      submitLinkSheet();
+                    }
+                    if (e.key === "Escape") closeLinkSheet();
+                  }}
+                  placeholder={(() => {
+                    const v = linkSheet.url.trim();
+                    if (!v) return "e.g. Reservation page";
+                    const base = linkDomain(/^https?:/i.test(v) ? v : `https://${v}`).split(".")[0];
+                    return `e.g. ${base.charAt(0).toUpperCase()}${base.slice(1)} menu`;
+                  })()}
+                />
               </>
             )}
             {/* What the pick will show (10e): the linked words, or the link in the text on its name or domain. */}
             <div className={s.lsPreview} data-link-preview>
               <span>Shows as</span>
               <span className={linkSheet.words ? "word-link" : "inline-link"}>
-                {linkSheet.words ??
-                  (linkSheet.name.trim() || (linkSheet.url.trim() ? linkDomain(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com"))}
+                {linkSheet.words ?? (linkSheet.name.trim() || (linkSheet.url.trim() ? linkDomain(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com"))}
                 <span className="link-arrow" aria-hidden>
                   ↗
                 </span>
@@ -3842,7 +3876,13 @@ export default function CreateScreen({
               placeholder="e.g. Tokyo ramen worth the line"
               aria-label="Title"
             />
-            <button className={s.primary} style={{ marginTop: 14, width: "100%" }} aria-disabled={!titleDraft.trim()} disabled={busy} onClick={() => titleDraft.trim() && requireAuth(() => doPublish(titleDraft.trim()), "Sign in to publish this stack and share it with others.")}>
+            <button
+              className={s.primary}
+              style={{ marginTop: 14, width: "100%" }}
+              aria-disabled={!titleDraft.trim()}
+              disabled={busy}
+              onClick={() => titleDraft.trim() && requireAuth(() => doPublish(titleDraft.trim()), "Sign in to publish this stack and share it with others.")}
+            >
               {busy ? "Publishing…" : "Publish"}
             </button>
             <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setSheet(false)}>
@@ -3871,7 +3911,13 @@ export default function CreateScreen({
                   ? "Couldn't save your changes. Your edits are safe here."
                   : "Your stack is safe as a draft. Check your connection and try again."}
             </div>
-            <button data-fid="retry" className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => requireAuth(() => doPublish(publishFailed.title), "Sign in to publish this stack and share it with others.")}>
+            <button
+              data-fid="retry"
+              className={s.primary}
+              style={{ marginTop: 14, width: "100%" }}
+              disabled={busy}
+              onClick={() => requireAuth(() => doPublish(publishFailed.title), "Sign in to publish this stack and share it with others.")}
+            >
               {busy ? "Publishing…" : "Try again"}
             </button>
             <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setPublishFailed(null)}>
@@ -3915,7 +3961,13 @@ export default function CreateScreen({
             <div id="conflict-text" className={s.sheetText}>
               You edited it somewhere else after you started here. Saving now replaces that version with this one.
             </div>
-            <button data-fid="retry" className={s.primary} style={{ marginTop: 14, width: "100%" }} disabled={busy} onClick={() => requireAuth(() => doPublish(conflict, true), "Sign in to publish this stack and share it with others.")}>
+            <button
+              data-fid="retry"
+              className={s.primary}
+              style={{ marginTop: 14, width: "100%" }}
+              disabled={busy}
+              onClick={() => requireAuth(() => doPublish(conflict, true), "Sign in to publish this stack and share it with others.")}
+            >
               {busy ? "Publishing…" : "Replace with my version"}
             </button>
             <button className={s.quiet} style={{ width: "100%", marginTop: 4 }} onClick={() => setConflict(null)}>

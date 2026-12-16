@@ -1,8 +1,7 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { bucketPath, fetchBucketPage, tileColor } from "@/lib/buckets";
-import { themeHex } from "@/lib/format";
+import { bucketPath, fetchBucketPage } from "@/lib/buckets";
 import { fetchCurrentHandle } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import BucketLinkPage from "./BucketLinkPage";
@@ -21,12 +20,6 @@ const find = cache(async (handle: string, slug: string) => {
     return null;
   }
 });
-
-export async function generateViewport({ params }: PageProps<"/[handle]/buckets/[slug]">): Promise<Viewport> {
-  const { handle, slug } = await params;
-  const page = await find(handle, slug);
-  return page ? { themeColor: themeHex(tileColor(page.bucket)) } : {};
-}
 
 export async function generateMetadata({ params }: PageProps<"/[handle]/buckets/[slug]">): Promise<Metadata> {
   const { handle, slug } = await params;

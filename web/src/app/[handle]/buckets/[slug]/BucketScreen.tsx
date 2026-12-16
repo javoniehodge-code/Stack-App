@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useAuth, useBack, useToast } from "@/components/AppProviders";
+import { useBack, useToast } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
 import BucketItemSheet from "@/components/BucketItemSheet";
@@ -39,7 +39,6 @@ export default function BucketScreen({ page }: { page: BucketPage | null }) {
 function Bucket({ page }: { page: BucketPage }) {
   const back = useBack();
   const toast = useToast();
-  const { viewer } = useAuth();
   const { bucket, owner, mine } = page;
   const [items, setItems] = useState(() => sortItems(page.items));
   // Newer data from the server (a refresh after Edit): its items replace the ones shown.
@@ -53,7 +52,6 @@ function Bucket({ page }: { page: BucketPage }) {
   // Set once Edit has saved anything; the page is read again when the sheet closes, however it closes.
   const edited = useRef(false);
   const router = useRouter();
-  const editBtn = useRef<HTMLButtonElement>(null);
   // The address with the site's own host, once in the browser.
   const host = useSyncExternalStore(
     noop,
@@ -414,20 +412,8 @@ function Bucket({ page }: { page: BucketPage }) {
     return drawBucketImages(readPalette(), readFonts(), { name: bucket.name, emoji, color, ownerFirst: owner.name.trim().split(/\s+/)[0] || owner.handle }, list, window.location.host);
   }
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.origin + path);
-      toast("Link copied");
-    } catch {
-      toast("Couldn't copy the link");
-    }
-  }
-
   const row = (item: BucketItem) => {
-    const author = item.stack_path && viewer && item.stack_path.startsWith(`/${viewer.handle.toLowerCase()}/`) ? "You" : item.author;
     const status = item.state === "unavailable" ? "Stack no longer available" : item.state === "removed" ? "No longer in this Stack" : null;
-    // Party: "from {Stack} · {who}" under the pick, only with sources on.
-    const meta = sources ? [item.stack_title && `from ${item.stack_title}`, item.stack_title && author, status].filter(Boolean).join(" · ") : "";
     const isDone = !!item.done_at;
     const theme = item.stack_id ? stackThemes[item.stack_id] : undefined;
     const tag = sources && !isDone && item.kind !== "note" && item.stack_title;
@@ -499,7 +485,6 @@ function Bucket({ page }: { page: BucketPage }) {
               </span>
               {!isDone && item.note && <span className={b.rowNote}>{item.note}</span>}
               {isDone && !mine && <span className={b.rowNote}>Done {shortDate(item.done_at)}</span>}
-              {meta && <span className={b.rowMeta}>{meta}</span>}
             </button>
             {/* Sources on (§ 1, picture 08): the Stack as a tag; tapping it opens the Stack. */}
             {tag &&
@@ -525,9 +510,6 @@ function Bucket({ page }: { page: BucketPage }) {
   return (
     <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined}>
       <header className={b.band} style={{ background: color }}>
-        <div className={b.wall} aria-hidden>
-          {Array(60).fill(emoji).join("")}
-        </div>
         <div className={b.top}>
           {mode === "select" ? (
             <SelectTop count={picked.length} all={allPicked} onCancel={endSelect} onAll={() => setSelected(allPicked ? new Set() : new Set(visible.map((i) => i.id)))} />
@@ -537,22 +519,17 @@ function Bucket({ page }: { page: BucketPage }) {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M14.5 5.5L8 12l6.5 6.5" />
                 </svg>
-                <span className={b.plBackText}>Back</span>
               </button>
               {!mine && !bucket.unsorted && (
                 <span className={b.topRight}>
                   <button type="button" className={b.plMore} onClick={(e) => share(e)} aria-label="Share">
                     <ShareIcon size={18} />
                   </button>
-                  {/* Party: the same Share as a round button (plain hides .linkBtn). */}
-                  <button type="button" className={b.linkBtn} onClick={(e) => share(e)} aria-label="Share">
-                    <ShareIcon size={18} />
-                  </button>
                 </span>
               )}
               {mine && (
                 <span className={b.topRight}>
-                  {/* Plain (Javonie, Dec 15): Share beside ⋯, as on a Stack. Party keeps its copy-link button. */}
+                  {/* Share beside ⋯, as on a Stack (Javonie, Dec 15). */}
                   {!bucket.unsorted && (
                     <button type="button" className={b.plMore} onClick={(e) => share(e)} aria-label="Share">
                       <ShareIcon size={18} />
@@ -575,24 +552,6 @@ function Bucket({ page }: { page: BucketPage }) {
                       <circle cx="19" cy="12" r="2" />
                     </svg>
                   </button>
-                  {!bucket.unsorted && (
-                    <button
-                      ref={editBtn}
-                      type="button"
-                      className={b.visPill}
-                      onClick={(e) => {
-                        // Party opens the same menu as plain's ⋯ (§ 8).
-                        opener.current = e.currentTarget;
-                        setMenu(true);
-                      }}
-                      aria-label={`${vis.label} · Bucket menu`}
-                    >
-                      <span aria-hidden>{vis.icon}</span> {vis.label} <span className={b.visEdit}>· Edit</span>
-                    </button>
-                  )}
-                  <button type="button" className={b.linkBtn} onClick={copyLink} aria-label="Copy link">
-                    <LinkIcon />
-                  </button>
                 </span>
               )}
             </>
@@ -603,7 +562,6 @@ function Bucket({ page }: { page: BucketPage }) {
             {emoji}
           </span>
           <div className={b.headText}>
-            <div className={b.kicker}>✅ Bucket list</div>
             <h1 className={b.name}>{bucket.name}</h1>
             {/* Plain look (pack 13): who sees it and what's in it, under the title. */}
             <div className={b.plInfo}>
@@ -625,9 +583,6 @@ function Bucket({ page }: { page: BucketPage }) {
           <div className={b.progress}>
             <span className={b.bar} role="progressbar" aria-label="Done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
               <span className={b.barFill} style={{ width: `${(done.length / total) * 100}%` }} />
-            </span>
-            <span className={b.progressText}>
-              {todo.length} to do · {done.length} done
             </span>
             <span className={b.plProgressText}>
               {done.length} of {total} done
@@ -839,15 +794,6 @@ function Check() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
-  );
-}
-
-function LinkIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1" />
-      <path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1-1" />
     </svg>
   );
 }

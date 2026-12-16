@@ -8,12 +8,12 @@
   font-size: 24px;
   font-weight: 800;
   line-height: 1.15;
-  color: var(--p-text-15-05-300);
+  color: var(--c-text);
 }
 .counts {
   margin-top: 2px;
   font-size: 13.5px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
 }
 .progress {
   display: flex;
@@ -23,10 +23,7 @@
 }
 .bar {
   flex: 1;
-  height: 10px;
   border-radius: 999px;
-  border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
   overflow: hidden;
 }
 .fill {
@@ -34,12 +31,6 @@
   height: 100%;
   background: oklch(80% 0.2 145);
   transition: width 200ms ease;
-}
-.ratio {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--p-text-22-04-300);
-  white-space: nowrap;
 }
 /* No buckets yet (owner, Dec 6): the small ＋ New bucket square (Home's 112 px tile), with how it works beside it. */
 .empty {
@@ -49,32 +40,15 @@
   gap: 14px;
 }
 
-.emptyCell {
-  flex: 0 0 112px;
-  width: 112px;
-  display: flex;
-}
-
-.emptyCell > button {
-  width: 100%;
-}
-
 .emptyText {
   flex: 1;
   min-width: 0;
   margin: 0;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--p-text-2-35-035-300);
+  color: var(--c-text-2);
 }
 /* The save button's bookmark in the hint (10i), in line with the words. */
-.inlineIcon {
-  display: inline-block;
-  vertical-align: -2px;
-}
-.inlineIcon > svg {
-  display: inline-block !important;
-}
 
 /* Plain look piece (plan PR 6): the progress bar. A soft track with no border, 6px high. */
 :global(:root[data-look="plain"]) .bar {

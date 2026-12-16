@@ -32,22 +32,6 @@
   flex-shrink: 0;
 }
 
-.authorName {
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.authorHandle {
-  font-size: 11px;
-  color: var(--muted-56);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .title {
   font-weight: 400;
   font-size: 14px;
@@ -114,255 +98,17 @@
   overflow: visible;
 }
 
-.feedCard {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--paper);
-  border: 1px solid var(--line-2);
-  border-radius: 24px;
-  overflow: hidden;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 8px 24px rgba(0, 0, 0, 0.05);
-}
-
 /* Author on the left, "2d · 6 lines" on the right */
-.feedTop {
-  height: 48px;
-  padding: 0 18px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-bottom: 1px solid var(--p-divider-91_2-006-80);
-}
-
-.feedTop .author {
-  flex: 1;
-  min-width: 0;
-  gap: 10px;
-  margin-bottom: 0;
-  align-self: center;
-}
-
-.feedTop .avatar {
-  width: 28px;
-  height: 28px;
-  font-size: 10px;
-}
-
-.feedTop .authorName {
-  font-size: 13.5px;
-}
-
-.feedTop .authorHandle {
-  font-size: 12.5px;
-}
-
-.feedMeta {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--muted-60);
-  white-space: nowrap;
-}
-
-.feedBody {
-  padding: 16px 18px 14px;
-}
-
-.feedBody .repostNote {
-  margin-bottom: 14px;
-}
 
 .feedOpen {
   cursor: pointer;
 }
 
-.feedCard .title {
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.025em;
-  color: var(--text-bright);
-  margin-bottom: 8px;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-.feedDescription {
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--muted-72);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-
 /* Title, description and lines, cut off at a fixed height */
-.feedClip {
-  position: relative;
-  max-height: 392px;
-  overflow: hidden;
-}
-
-.feedLines {
-  margin-top: 10px;
-  color: var(--muted-72);
-}
 
 /* Section name: a short orange bar, the name in sentence case, a dark rule underneath */
-.feedLabel {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  color: var(--text-bright);
-  padding: 14px 0 8px;
-  border-bottom: 1.5px solid var(--text);
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-.feedLabel::before {
-  content: "";
-  width: 3px;
-  height: 13px;
-  border-radius: 2px;
-  background: var(--accent);
-  align-self: center;
-  flex-shrink: 0;
-}
-
-.feedLabelFirst {
-  padding-top: 0;
-}
-
-.feedLine {
-  display: flex;
-  gap: 12px;
-  padding: 12px 0 13px;
-}
-
-.feedLineDivided {
-  border-bottom: 1px solid var(--p-divider-91_2-006-80);
-}
-
-.feedLine .num {
-  flex-shrink: 0;
-  width: 20px;
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 21px;
-  color: var(--num);
-  font-variant-numeric: tabular-nums;
-}
 
 /* Bold head, the note in gray, then the link as a blue pill */
-.feedLineText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-
-.feedHead {
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--text-bright);
-  white-space: pre-wrap;
-}
-
-.feedHead strong,
-.feedPara strong {
-  font-weight: 700;
-}
-
-.feedBullet {
-  flex-shrink: 0;
-  width: 20px;
-  height: 21px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.feedBullet span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.feedPara {
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--text-bright);
-  white-space: pre-wrap;
-}
-
-.feedBoldLine {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-  color: var(--text-bright);
-}
-
-.feedNote {
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--p-text-2-38-006-80);
-}
-
-.feedPills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 6px;
-}
-
-.feedLink {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  min-height: 24px;
-  margin-top: 5px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: var(--link-bg);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--link);
-  text-decoration: none;
-}
-
-.feedLink:hover {
-  background: var(--link-bg-hover);
-}
-
-.feedLink span {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.feedFade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 64px;
-  background: linear-gradient(to bottom, oklch(99.6% 0.002 80 / 0), var(--paper) 90%);
-  pointer-events: none;
-}
 
 /* The action bar (handoff, Dec 4): 💬 · ♡ · 🔖 · ↻ · Share, evenly spaced, 52 px, a hairline on top. Counts 13 px at
    600; each button at least 44 px tall and 56 px wide (Share 44). Shared with the Stack page's bar (StackBarButtons). */
@@ -373,8 +119,8 @@
   margin-top: 0;
   padding: 0 4px;
   justify-content: space-around;
-  border-top: 1px solid var(--p-divider-91_2-025-95);
-  --muted-66: var(--p-text-2-41_5-035-300);
+  border-top: 1px solid var(--c-divider);
+  --muted-66: var(--c-text-2);
 }
 /* Explore's Trending cards are 268 px wide: the same bar, its buttons narrower so all five fit. */
 .pmTrending .barRow {
@@ -392,7 +138,7 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
   cursor: pointer;
 }
 /* Liked or saved: pink icon and count (reposted: RepostButton sets its own pink). */
@@ -406,7 +152,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  --muted-66: var(--p-text-2-41_5-035-300);
+  --muted-66: var(--c-text-2);
 }
 
 /* "…" at the end of the last line a card shows when there's more (owner, Dec 12): on the card's colour, no fade. */
@@ -420,7 +166,7 @@
   font-size: 15px;
   font-weight: 800;
   line-height: 1;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
 }
 
 /* The cards' smaller bottom row (owner, Dec 12): the icons about 17% smaller, grouped on the left about 14px apart (a
@@ -442,25 +188,11 @@
   flex-shrink: 0;
 }
 /* Explore's Trending cards are 268 px wide: the row is a little tighter there. */
-.pmTrending .barRow.barCompact {
-  gap: 6px;
-  padding: 0 10px 0 8px;
-}
-.pmTrending .barGroup {
-  gap: 0;
-}
 .pmTrending .barCompact .barItem,
 .pmTrending .barCompact .barShare {
-  padding: 0 2px;
   font-size: 12px;
 }
-.pmTrending .showAll {
-  padding-left: 0;
-}
 /* Counts too wide to sit beside their icons (useTightRow): each count goes under its icon, in small type. */
-.pmTrending .barRow[data-tight] .barGroup {
-  gap: 2px;
-}
 .pmTrending .barRow[data-tight] .barItem {
   flex-direction: column;
   justify-content: center;
@@ -479,9 +211,6 @@
   padding: 0 4px;
 }
 /* Party says "Show all"; the plain look's shorter "All" (below) is hidden here. */
-.showAllShort {
-  display: none;
-}
 .showAll {
   flex-shrink: 0;
   display: inline-flex;
@@ -492,7 +221,7 @@
   padding-left: 12px;
   font-size: 13px;
   font-weight: 800;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -529,7 +258,7 @@
   height: 30px;
   padding: 0 11px 0 3px;
   border-radius: 999px;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
 }
 .bandWhoLink {
@@ -558,7 +287,7 @@
   flex: 0 1 auto;
   font-size: 13px;
   font-weight: 800;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -575,14 +304,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: 1.5px solid var(--c-border);
   color: var(--c-pink);
   box-shadow: 1.5px 1.5px 0 oklch(22% 0.04 300);
   cursor: pointer;
 }
 .bandFollow[data-on] {
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
   box-shadow: none;
 }
 /* A bigger target than it looks. */
@@ -599,7 +328,7 @@
   gap: 3px;
   font-size: 12px;
   font-weight: 800;
-  color: var(--p-text-19_4-035-300);
+  color: var(--c-text);
 }
 
 /* The feed's comments sheet (handoff, Dec 4): over the feed and its bar, 58% of the screen (at least 300 px), card
@@ -610,74 +339,36 @@
   max-width: 440px;
   margin-inline: auto;
   z-index: 40;
-  background: var(--p-dim-rgb-0-0-0-a042);
   display: flex;
   align-items: flex-end;
 }
 .fcSheet {
   position: relative;
-  width: calc(100% - 24px);
-  height: max(300px, 58dvh);
-  margin: 0 12px calc(26px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
-  background: var(--c-card);
-  border: var(--border-w) solid var(--c-border);
-  border-radius: 24px;
-  box-shadow: var(--card-shadow);
   outline: none;
   overflow: hidden;
 }
 .fcHead {
   flex-shrink: 0;
-  padding: 10px 16px 0;
 }
 .fcGrabber {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--p-icon-86-01-95);
   margin: 0 auto 10px;
 }
 .fcTitleRow {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  height: 36px;
-  border-bottom: 1px solid var(--p-divider-91_2-025-95);
-  padding-bottom: 8px;
   box-sizing: content-box;
 }
 .fcTitle {
-  font-size: 15px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
-}
-.fcDone {
-  position: absolute;
-  right: 0;
-  height: 44px;
-  padding: 0 4px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--c-pink);
-}
-.fcOn {
-  flex-shrink: 0;
-  padding: 10px 16px 2px;
-  font-size: 12px;
-  color: var(--p-text-2-45-03-300);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .fcList {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 16px;
 }
 .fcEmpty {
   padding: 36px 8px;
@@ -686,39 +377,27 @@
 .fcEmptyTitle {
   font-size: 15px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
 }
 .fcEmptyText {
   margin-top: 6px;
   font-size: 13px;
-  color: var(--p-text-2-45-03-300);
 }
 .fcComment {
   display: flex;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--p-divider-91_2-025-95);
+  border-bottom: 1px solid var(--c-divider);
 }
 .fcReply {
   margin-left: 40px;
 }
 .fcInitial {
-  width: 32px;
-  height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--p-pink-tint-92-05-350);
-  color: var(--p-text-22-04-300);
   font-size: 12px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-.fcReply .fcInitial {
-  width: 26px;
-  height: 26px;
-  font-size: 10px;
 }
 .fcBody {
   flex: 1;
@@ -727,7 +406,6 @@
 /* The author and, on comments you can delete, the trash button (12c-1). */
 .fcTop {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
@@ -737,18 +415,11 @@
   text-align: right;
   font-size: 12px;
   font-weight: 700;
-  color: var(--p-text-2-45-03-300);
 }
 .fcAuthor {
-  font-size: 12.5px;
   font-weight: 700;
-  color: var(--p-text-22-04-300);
 }
 .fcText {
-  margin-top: 2px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--p-text-22-04-300);
   overflow-wrap: anywhere;
 }
 .fcReplying {
@@ -758,45 +429,25 @@
   gap: 4px;
   padding: 8px 16px 0;
   font-size: 12px;
-  color: var(--muted-60);
 }
 .fcForm {
   position: relative;
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px 12px;
-  border-top: 1px solid var(--p-divider-91_2-025-95);
 }
 .fcInput {
   flex: 1;
   min-width: 0;
-  height: 44px;
-  padding: 0 16px;
   border-radius: 999px;
-  border: var(--border-w) solid var(--c-border);
-  background: var(--p-card-100-0-0);
-  color: var(--p-text-22-04-300);
   font-size: 16px;
   outline: none;
 }
-.fcInput:focus-visible {
-  border-color: var(--c-pink);
-}
 /* Post: an ink pill, faded until there's something to post. */
 .fcPost {
-  height: 44px;
-  padding: 0 18px;
   border-radius: 999px;
-  background: var(--c-solid);
-  color: var(--c-on-solid);
   font-size: 14px;
   font-weight: 800;
-  opacity: 0.4;
-}
-.fcPost[data-ready] {
-  opacity: 1;
 }
 
 .mention {
@@ -860,16 +511,6 @@
   font-size: 9.5px;
 }
 
-.trending .authorName {
-  overflow: visible;
-}
-
-.trending .authorHandle {
-  flex-shrink: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .trending .title {
   margin-bottom: 10px;
 }
@@ -888,14 +529,6 @@
   border-top: 1px solid var(--line);
 }
 
-
-
-
-
-
-
-
-
 .followSmall {
   font-size: 12px;
   font-weight: 700;
@@ -905,26 +538,13 @@
   border: 1px solid;
 }
 
-
-
-
-
-
-
-
-
 /* ── Own profile: two-column grid of compact cards ── */
 .gridCard {
-  --accent: var(--pm-pink);
+  --accent: var(--c-pink);
   position: relative;
-  aspect-ratio: 1 / 1;
-  border-radius: 20px;
   background: var(--c-card);
-  border: var(--border-w) solid var(--c-border);
-  box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
-  padding: 12px;
   cursor: pointer;
   overflow: hidden;
 }
@@ -932,9 +552,6 @@
 /* Narrow phones (under 360 px): a square is too small for the title, 3 lines and the footer, so the tile grows to fit
    them instead (tiles in a row still match heights). */
 @media (max-width: 359px) {
-  .gridCard {
-    aspect-ratio: auto;
-  }
   .gridCard .gridLines {
     flex: none;
   }
@@ -949,13 +566,9 @@
 /* The tile's top strip in the Stack's theme, with its emoji (design). */
 .gridStrip {
   flex-shrink: 0;
-  margin: -12px -12px 10px;
-  height: 46px;
-  border-bottom: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px 0 12px;
   font-size: 22px;
   line-height: 1;
 }
@@ -967,43 +580,25 @@
   gap: 4px;
 }
 .gridBadge {
-  height: 20px;
-  padding: 0 7px;
   border-radius: 999px;
-  background: var(--p-card-100-0-0);
-  border: 1.5px solid var(--c-border);
-  font-size: 10px;
   font-weight: 800;
-  color: var(--p-text-22-04-300);
   display: flex;
   align-items: center;
   white-space: nowrap;
 }
-.gridBadge[data-kind="draft"] {
-  border-style: dashed;
-}
 .gridBookmark {
   /* The bookmark is filled ink (BookmarkIcon fills with --accent, pink on tiles). */
-  --accent: oklch(22% 0.04 300);
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--p-card-100-0-0);
-  border: var(--border-w) solid var(--c-border);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
 
-
 .gridTitle {
   flex-shrink: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--p-text-14_8-035-300);
-  line-height: 1.3;
-  margin-bottom: 8px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1017,7 +612,7 @@
   overflow: hidden;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: var(--p-text-2-36-035-300);
+  color: var(--c-text-2);
   line-height: 1.85;
 }
 .gridNum {
@@ -1028,7 +623,7 @@
 .gridEmpty {
   font-family: var(--sans);
   font-style: italic;
-  color: var(--p-muted-55-03-300);
+  color: var(--c-muted);
 }
 
 .gridStats {
@@ -1037,16 +632,16 @@
   gap: 10px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--p-divider-91_8-025-95);
+  border-top: 1px solid var(--c-divider);
   font-size: 10.5px;
-  color: var(--p-text-2-41_5-035-300);
+  color: var(--c-text-2);
 }
 
 .gridCount {
   flex-shrink: 0;
   white-space: nowrap;
   font-weight: 600;
-  color: var(--p-text-2-36-035-300);
+  color: var(--c-text-2);
 }
 
 /* Right of the footer: the date, @handle or "Edited …"; Private and Invite Only in pink. */
@@ -1060,9 +655,6 @@
 .gridMeta[data-pink] {
   color: var(--c-pink);
 }
-
-
-
 
 /* ── Shared ── */
 .empty {
@@ -1116,7 +708,7 @@
 
 .repostNoteText {
   font-size: 13.5px;
-  color: var(--p-on-stack-19_4-006-80); /* on the kept warm fill: dark in every look */
+  color: var(--c-on-stack); /* on the kept warm fill: dark in every look */
   line-height: 1.45;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -1127,72 +719,17 @@
    theme band, the author with Follow, a big title, and the first picks in the Stack page's style. ── */
 .pmFeedCard {
   /* The design's pink for Follow, likes, saves and comments, as on the Stack page. */
-  --accent: var(--pm-pink);
+  --accent: var(--c-pink);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
-  border-radius: 26px;
   overflow: hidden;
-  box-shadow: var(--shadow-5);
-}
-.pmFeedBand {
-  flex-shrink: 0;
-  cursor: pointer;
+  box-shadow: none;
 }
 .pmFeedBody {
   padding: 18px 18px 0;
-}
-.pmAuthorRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.pmAuthorLink {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.pmAvatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--c-solid);
-  color: var(--c-on-solid);
-  font-weight: 700;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.pmName {
-  min-width: 0;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--p-text-19_4-035-300);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pmHandle {
-  min-width: 0;
-  font-size: 13px;
-  color: var(--p-muted-47_1-035-300);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pmFollow {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 7px 15px;
-  border-radius: 999px;
 }
 .pmClip {
   position: relative;
@@ -1205,29 +742,20 @@
   max-height: 337px;
 }
 .pmTitle {
-  font-family: Outfit, Inter, sans-serif;
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--p-text-14_8-035-300);
   line-height: 1.1;
-  letter-spacing: -0.5px;
   margin-bottom: 8px;
   text-wrap: balance;
 }
 .pmDesc {
-  font-size: 13.5px;
-  color: var(--p-text-2-39_7-035-300);
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
-
-
 /* ── Explore's Trending card in Party Mode (design): small theme band, author, title, 3 picks, Like · Save · Share ── */
 .pmTrending {
   /* The design's pink for Follow, likes, saves and comments, as on the Stack page. */
-  --accent: var(--pm-pink);
+  --accent: var(--c-pink);
   width: 268px;
   flex-shrink: 0;
   scroll-snap-align: start;
@@ -1248,7 +776,7 @@
   font-family: Outfit, Inter, sans-serif;
   font-size: 19px;
   font-weight: 800;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   line-height: 1.12;
   letter-spacing: -0.3px;
   margin-bottom: 8px;
@@ -1262,13 +790,13 @@
   border-top: 1px solid var(--c-divider);
   font-size: 13px;
   line-height: 1.35;
-  color: var(--p-text-18-04-300);
+  color: var(--c-text);
 }
 .pmTrendNum {
   font-family: "IBM Plex Mono", var(--mono), monospace;
   font-size: 11px;
   line-height: 18px;
-  color: var(--p-muted-55-035-300);
+  color: var(--c-muted);
   flex-shrink: 0;
   width: 18px;
 }
@@ -1292,7 +820,7 @@
   margin-top: 12px;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--p-muted-47_1-035-300);
+  color: var(--c-muted);
 }
 .previewCityName {
   min-width: 0;
@@ -1347,12 +875,12 @@
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--p-text-14_8-035-300);
+  color: var(--c-text);
   overflow-wrap: anywhere;
 }
 .tileRowMeta {
   font-size: 12px;
-  color: var(--p-muted-48-02-300);
+  color: var(--c-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1388,12 +916,12 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--p-card-100-0-0);
+  background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   font-size: 14px;
   font-weight: 900;
   line-height: 1;
-  color: var(--p-text-22-04-300);
+  color: var(--c-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1448,7 +976,7 @@
   z-index: 3;
 }
 .gridCard[data-move="drag"] {
-  box-shadow: var(--shadow-8);
+  box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .gridCard[data-move="pin"],
@@ -1472,7 +1000,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--p-on-solid-100-0-0);
+  color: var(--c-on-solid);
 }
 .tileCheck[data-on] {
   background: var(--c-pink-fill);
@@ -1610,9 +1138,6 @@
    When the counts don't fit beside their icons (useTightRow sets data-tight), each count goes under its icon in a
    taller pill and Show all keeps only its arrow, so the whole row stays inside the card. Trending's 268 px card gets
    smaller pills and gaps throughout. */
-:global(:root[data-look="plain"]) .showAllLong {
-  display: none;
-}
 :global(:root[data-look="plain"]) .showAllShort {
   display: inline;
 }
@@ -1710,10 +1235,6 @@
 
 /* Plain look, profile grid tile (pack 03; Sizes: grid tile 20–22 corners, 5px strip, 12–14px padding, emoji tile
    40–44, title 14–15/700/-0.02em, badge 10/800). The tile's first lines and stats give way to "N picks · Category". */
-.plTileEmoji,
-.plTileMeta {
-  display: none;
-}
 :global(:root[data-look="plain"]) .gridCard {
   aspect-ratio: auto;
   min-height: 130px;
@@ -1780,11 +1301,6 @@
 }
 /* Plain look: drafts (pack 16) have a dashed outline, a solid DRAFT badge and a pink "Continue editing →"; private
    and Invite Only tiles carry their badge (pack 17), which Party leaves out (it says so in the tile's foot). */
-.gridBadge[data-kind="private"],
-.gridBadge[data-kind="unlisted"],
-.plTileAction {
-  display: none;
-}
 :global(:root[data-look="plain"]) .gridBadge[data-kind="private"],
 :global(:root[data-look="plain"]) .gridBadge[data-kind="unlisted"] {
   display: flex;
@@ -1813,16 +1329,8 @@
    with 30px top corners, "Comments" as a left heading (Done stays on the right), pastel initial circles, the name,
    text and Reply, hairlines under top-level comments, and a soft pill box beside your own circle with a round pink
    send arrow. ── */
-.plFcShow,
-.plFcAvatar,
-.plFcMeta {
-  display: none;
-}
 :global(:root[data-look="plain"]) .plFcShow {
   display: contents;
-}
-:global(:root[data-look="plain"]) .plFcHide {
-  display: none;
 }
 :global(:root[data-look="plain"]) .fcScrim {
   background: var(--c-dim);
@@ -1854,10 +1362,6 @@
   height: 40px;
   padding-bottom: 0;
   border-bottom: none;
-}
-:global(:root[data-look="plain"]) .fcDone,
-:global(:root[data-look="plain"]) .fcOn {
-  display: none;
 }
 :global(:root[data-look="plain"]) .plFcMeta {
   display: block;

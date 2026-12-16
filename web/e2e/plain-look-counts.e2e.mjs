@@ -23,12 +23,11 @@ try {
   ({ chromium } = require("/opt/node22/lib/node_modules/playwright"));
 }
 
-// LOOKS=party,white,black to choose; party is left out by default: its rows still overflow at the widest counts
-// (the restyle only changes the plain look).
-const ALL_LOOKS = { party: "look=party&scheme=light", white: "look=plain&scheme=light", black: "look=plain&scheme=dark" };
+// LOOKS=white,black to choose (both by default).
+const ALL_LOOKS = { white: "scheme=light", black: "scheme=dark" };
 const LOOKS = (process.env.LOOKS || "white,black").split(",").map((k) => [k, ALL_LOOKS[k]]);
 if (LOOKS.some(([, q]) => !q)) {
-  console.error("LOOKS takes party, white and black");
+  console.error("LOOKS takes white and black");
   process.exit(2);
 }
 const WIDTHS = [320, 375, 390];

@@ -3,7 +3,7 @@
 // only the people it creates (share.<who>@stack.test) and their data, and removes them at the end (KEEP=1 keeps them,
 // for looking at the pages by hand).
 //
-//   APP_URL API_URL ANON_KEY JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> [LOOK=party|plain] [SCHEME=light|dark] \
+//   APP_URL API_URL ANON_KEY JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> [SCHEME=light|dark] \
 //     node web/e2e/sharing.e2e.mjs
 //
 // Exits 1 on any failed check or page error, 2 when the target is refused.
@@ -201,7 +201,10 @@ try {
   // A Stack's link page follows the profile's (Javonie, Dec 16): logo and Sign in, the Join free bar, no "Save these
   // picks" and no Back.
   await go(out, `/${renHandle}/${sql(`select slug from public.stacks where id = '${BARS}'`)}`);
-  check("signed out Stack: Sign in and the Join free bar like the profile", (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("Make your own Stacks"));
+  check(
+    "signed out Stack: Sign in and the Join free bar like the profile",
+    (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("Make your own Stacks"),
+  );
   check("signed out Stack: no Save these picks, no Back", (await out.getByText(/Save these picks/).count()) === 0 && (await out.getByRole("button", { name: "Back" }).count()) === 0);
   await out.screenshot({ path: `${SHOTS}/stack-link-${tag}.png` });
   const joinBg = async () => out.locator("[data-join-bar] button").evaluate((el) => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor);
@@ -289,7 +292,10 @@ try {
   // (BucketScreen / the visitor profile), and the follow still completes. Google and Auth's callback are played here:
   // the authorize request is answered with the callback's redirect (?signin=google) after giving the context Vic's
   // session cookie, as the real callback would.
-  for (const [what, path] of [["bucket", BUCKET], ["profile", PROFILE]]) {
+  for (const [what, path] of [
+    ["bucket", BUCKET],
+    ["profile", PROFILE],
+  ]) {
     write(`delete from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
     const c = await browser.newContext(phone);
     const p = await c.newPage();
@@ -302,7 +308,11 @@ try {
       await route.fulfill({ status: 302, headers: { location: back.href } });
     });
     await go(p, path);
-    await p.locator("[data-link-page]").getByRole("button", { name: /^Follow/ }).first().click();
+    await p
+      .locator("[data-link-page]")
+      .getByRole("button", { name: /^Follow/ })
+      .first()
+      .click();
     await p.getByRole("button", { name: /Continue with Google/ }).click();
     await p.waitForURL((u) => !u.searchParams.has("signin") && u.pathname === path, { timeout: 15000 });
     await p.waitForLoadState("networkidle");
@@ -317,7 +327,10 @@ try {
   }
   // The same with the email code: the page stays put, so the follow runs from memory, then the page turns into the
   // app's own screen. Stack's code routes are played here (no mail server): any code signs in as Vic.
-  for (const [what, path] of [["bucket", BUCKET], ["profile", PROFILE]]) {
+  for (const [what, path] of [
+    ["bucket", BUCKET],
+    ["profile", PROFILE],
+  ]) {
     write(`delete from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
     const c = await browser.newContext(phone);
     const p = await c.newPage();
@@ -328,7 +341,11 @@ try {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ access_token: cookie.access_token, refresh_token: "local" }) });
     });
     await go(p, path);
-    await p.locator("[data-link-page]").getByRole("button", { name: /^Follow/ }).first().click();
+    await p
+      .locator("[data-link-page]")
+      .getByRole("button", { name: /^Follow/ })
+      .first()
+      .click();
     await p.getByRole("button", { name: /with email/i }).click();
     await p.getByRole("textbox", { name: "Email address" }).fill("vic@stack.test");
     await p.getByRole("button", { name: "Send code" }).click();
@@ -352,13 +369,22 @@ try {
       const c = await browser.newContext({ ...phone, colorScheme: cs });
       await c.addInitScript(() => {
         try {
-          if (!sessionStorage.getItem("seeded")) localStorage.setItem("stack-look", "party"), sessionStorage.setItem("seeded", "1");
+          if (!sessionStorage.getItem("seeded")) (localStorage.setItem("stack-look", "party"), sessionStorage.setItem("seeded", "1"));
         } catch {}
       });
       const p = await c.newPage();
       await p.goto(APP + PROFILE, { waitUntil: "networkidle" });
       const d = await p.evaluate(() => ({ look: document.documentElement.dataset.look, scheme: document.documentElement.dataset.scheme }));
       check(`no flags, phone ${cs}, old party choice stored: plain ${cs}`, d.look === "plain" && d.scheme === cs, JSON.stringify(d));
+      await c.close();
+    }
+    // Step 21: the party look is gone; an old ?look=party address shows plain.
+    {
+      const c = await browser.newContext({ ...phone, colorScheme: "light" });
+      const p = await c.newPage();
+      await p.goto(APP + PROFILE + "?look=party", { waitUntil: "networkidle" });
+      const d = await p.evaluate(() => document.documentElement.dataset.look);
+      check("?look=party shows plain", d === "plain", d);
       await c.close();
     }
     const c = await browser.newContext({ ...phone, colorScheme: "light" });
