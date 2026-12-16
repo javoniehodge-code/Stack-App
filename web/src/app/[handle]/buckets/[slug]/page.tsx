@@ -12,6 +12,9 @@ import BucketScreen from "./BucketScreen";
 const clean = (h: string) => decodeURIComponent(h).replace(/^@/, "").toLowerCase();
 const cleanSlug = (s: string) => decodeURIComponent(s).toLowerCase();
 
+// When the server read the page (per request; this page is never cached as a whole).
+const readTime = () => Date.now();
+
 // Once per request, as the viewer: the page, its title and its colour.
 const find = cache(async (handle: string, slug: string) => {
   try {
@@ -46,5 +49,6 @@ export default async function BucketPage({ params, searchParams }: PageProps<"/[
   }
   // The link page (sharing pack § 5): signed out, or the share screen's Link tab (?preview=link). Never Unsorted.
   if (page && !page.bucket.unsorted && (preview === "link" || !(await getViewerId(await createClient())))) return <BucketLinkPage page={page} preview={preview === "link"} />;
-  return <BucketScreen page={page} />;
+  // When it was read: a copy the browser keeps for Back (the router's cache) is read again on arrival.
+  return <BucketScreen page={page} readAt={readTime()} />;
 }

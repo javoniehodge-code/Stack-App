@@ -345,6 +345,37 @@ try {
   check("SP-15 Undo puts an unfinished pick back unfinished", sql(`select bucket_id || '|' || coalesce(done_at::text, 'null') from public.bucket_items where id = '${open1}'`) === `${ITALY}|null`);
   await go(p, PAGE);
 
+  // A bucket: delete an item, open another through to its Stack, come Back: the deleted one stays gone (the router's
+  // kept copy of the bucket page is read again; Javonie, Dec 16).
+  asMe(`select public.add_bucket_picks('${ITALY}', ${q(JSON.stringify([PICKS[2], PICKS[3]].map((x) => ({ stack: STACK, pick: x.id }))))})`);
+  const bkUrl = `/selectme/buckets/${sql(`select slug from public.buckets where id = '${ITALY}'`)}`;
+  const bkSheet = p.locator("[data-bucket-item-sheet]");
+  const itemRow = (text) => p.locator("[data-bucket-item]").filter({ hasText: text });
+  await go(p, bkUrl);
+  await itemRow(PICKS[2].text).locator("button[aria-haspopup=dialog]").click();
+  await bkSheet.getByRole("button", { name: "Delete" }).click();
+  await p.getByRole("button", { name: "Undo" }).waitFor();
+  await itemRow(PICKS[3].text).locator("button[aria-haspopup=dialog]").click();
+  await bkSheet.getByRole("link", { name: "Open" }).click();
+  await p.waitForURL((u) => u.pathname === PAGE, { timeout: 10000 });
+  await p.waitForTimeout(800);
+  await p.goBack();
+  await p.waitForURL((u) => u.pathname === bkUrl);
+  await p.waitForTimeout(1500);
+  check("SP-16 deleted, opened another, Back: the deleted item stays gone", (await itemRow(PICKS[2].text).count()) === 0 && (await itemRow(PICKS[3].text).count()) === 1);
+  check("SP-16 and it's gone on the server", sql(`select count(*) from public.bucket_items where pick_id = '${PICKS[2].id}'`) === "0");
+  // A save on the Stack page shows when you come Back to the bucket (it's read again).
+  await itemRow(PICKS[3].text).locator("button[aria-haspopup=dialog]").click();
+  await bkSheet.getByRole("link", { name: "Open" }).click();
+  await p.waitForURL((u) => u.pathname === PAGE, { timeout: 10000 });
+  asMe(`select public.add_bucket_picks('${ITALY}', ${q(JSON.stringify([{ stack: STACK, pick: PICKS[2].id }]))})`);
+  await p.waitForTimeout(2500);
+  await p.goBack();
+  await p.waitForURL((u) => u.pathname === bkUrl);
+  await itemRow(PICKS[2].text).waitFor({ timeout: 5000 }).catch(() => {});
+  check("SP-16 Back after a save elsewhere shows the new item", (await itemRow(PICKS[2].text).count()) === 1);
+  await go(p, PAGE);
+
   // The bar's bookmark saves the Stack straight away (Save all's sheet is gone).
   const saveBar = bar.getByRole("button", { name: "Save", exact: true });
   await saveBar.click();
