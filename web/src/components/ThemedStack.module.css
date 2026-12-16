@@ -871,7 +871,7 @@
   margin-bottom: 6px;
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTitle {
-  font-size: 26px;
+  font-size: 24px; /* 26 until Dec 16 (2px smaller, Javonie) */
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.035em;
