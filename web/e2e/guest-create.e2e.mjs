@@ -216,6 +216,31 @@ try {
   check("3b. Storage full: leaving the page asks first", asked);
   await full.context().close();
 
+  // 3c. Storage full, then Publish (where Google would leave the page and lose the work): no sign-in is offered; the
+  //     editor stays with its work and says why. Earlier work kept on this device isn't touched either.
+  const fp = await open(null);
+  await build(fp, "Older kept copy", "Old pick");
+  const older = await stored(fp);
+  await fp.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === "stack-guest-draft") throw new DOMException("full", "QuotaExceededError");
+      return set.call(this, k, v);
+    };
+  });
+  await fp.getByLabel("Title").fill("Newer, not kept");
+  await toFinalize(fp);
+  await readyToPublish(fp);
+  let wentToGoogle = false;
+  await fp.context().route(`${API}/auth/v1/authorize**`, (r) => ((wentToGoogle = true), r.abort()));
+  await publishTap(fp);
+  const why = fp.getByText(/Couldn't save this Stack on this device/);
+  await why.waitFor({ timeout: 4000 }).catch(() => {});
+  const google = await fp.getByRole("button", { name: /Continue with Google/ }).count();
+  check("3c. Storage full → Publish: says why, no sign-in sheet (so no Google redirect)", (await why.isVisible()) && google === 0 && !wentToGoogle, `google buttons ${google}`);
+  check("3d. The editor keeps the newer work on screen; the older device copy is unchanged", (await fp.getByText("2/2 · Finalize").isVisible()) && JSON.stringify(await stored(fp)) === JSON.stringify(older));
+  await fp.context().close();
+
   // 4. Publish asks to sign in; email code as an existing account: the draft moves in once (same id, Ana's own draft
   //    untouched), back on Finalize, nothing published until Publish is tapped again.
   const e = await open(null);

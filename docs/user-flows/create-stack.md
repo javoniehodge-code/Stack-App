@@ -22,8 +22,8 @@ There are no standalone paragraphs or rich-text blocks. Typed or pasted line bre
 - Signed-out visitors build a whole Stack in the same editor, with the same limits, Finalize and preview. It looks exactly like the signed-in editor. Nothing is sent to the server, and no one else can see it.
 - One guest draft per browser, kept only on this device (localStorage) and saved as they type. A refresh, or **Create** on a later visit, reopens it. **Save draft** shows **Saved on this device**. When the browser can't keep it (storage off or full), the error spot shows **Not saved on this device** and leaving the page asks first.
 - **Exit** with content asks **Keep this draft?**: **Keep on this device**, **Discard draft** or **Keep editing**. Discard is the only way to start a fresh one. There is no expiry.
-- **Publish** asks: "Create an account or sign in to publish your stack." It uses the usual Google and email-code sign-in, including new accounts.
+- **Publish** asks: "Create an account or sign in to publish your stack." It first saves the latest content on this device. If that fails, it offers no sign-in: Google would leave the page and lose the work. The editor stays open and explains the storage problem. It uses the usual Google and email-code sign-in, including new accounts.
 - After sign-in, the draft is saved to the account once, under its own id, so retries and reloads can't make a second draft and no other draft is touched. The copy on this device is removed only after that save succeeds. The editor returns to Finalize at the draft's address and says "Saved to your account. Tap Publish when you're ready." Nothing publishes until Publish is tapped again.
 - If the save fails, the device copy stays and **Not saved · Retry** saves it again.
 - Signed in with a guest draft still on this device, **Create** moves it to Drafts and opens it ("Your draft from before you signed in is now in your Drafts.").
-- Status (Dec 16): built; `web/e2e/guest-create.e2e.mjs` passes (36 checks).
+- Status (Dec 16): built; `web/e2e/guest-create.e2e.mjs` passes (38 checks).

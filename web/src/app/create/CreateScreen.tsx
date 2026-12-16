@@ -2663,8 +2663,11 @@ export default function CreateScreen({
     if (title !== work.title) edit((w) => ({ ...w, title }), false);
     setSheet(false);
     workRef.current = { ...workRef.current, title };
-    saveOnDevice(true);
+    const kept = saveOnDevice(true);
     if (viewer) return void adopt();
+    // Signing in with Google leaves this page, and the work comes back only from this device's copy. If the latest
+    // content couldn't be kept here, don't offer sign-in: stay in the editor and say why.
+    if (!kept) return toast("Couldn't save this Stack on this device, so signing in now could lose it. Its storage is off or full: free some space, then tap Publish again.", undefined, undefined, 6000);
     requireAuth(() => {}, "Create an account or sign in to publish your stack.");
   }
 
