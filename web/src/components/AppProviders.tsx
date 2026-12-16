@@ -30,7 +30,10 @@ type Attempt = { id: number; message: string; action: (() => void) | null; resum
  * directly rather than through requireAuth.
  */
 type Resumer = { run: (rest: string, state: unknown) => void; stash?: () => unknown };
-const ResumeContext = createContext<Map<string, Resumer> | null>(null);
+// Several components can register the same key (a page's own and the app-wide one): the newest wins, and when it
+// goes the one before it is back in place.
+type Resumers = Map<string, Resumer[]>;
+const ResumeContext = createContext<Resumers | null>(null);
 
 /** Registers how to finish the action named `key` (see Resumer). Null registers nothing. */
 export function useResume(key: string | null, run: Resumer["run"], stash?: Resumer["stash"]) {
@@ -42,18 +45,20 @@ export function useResume(key: string | null, run: Resumer["run"], stash?: Resum
   useEffect(() => {
     if (!map || !key) return;
     const r: Resumer = { run: (rest, state) => latest.current.run(rest, state), stash: () => latest.current.stash?.() };
-    map.set(key, r);
+    map.set(key, [...(map.get(key) ?? []), r]);
     return () => {
-      if (map.get(key) === r) map.delete(key);
+      const left = (map.get(key) ?? []).filter((x) => x !== r);
+      if (left.length) map.set(key, left);
+      else map.delete(key);
     };
   }, [map, key]);
 }
 
 /** The registered resumer whose key is the longest `:`-separated prefix of `name`, and the rest of the name. */
-function findResumer(map: Map<string, Resumer>, name: string): [Resumer, string] | null {
+function findResumer(map: Resumers, name: string): [Resumer, string] | null {
   const parts = name.split(":");
   for (let i = parts.length; i > 0; i--) {
-    const r = map.get(parts.slice(0, i).join(":"));
+    const r = map.get(parts.slice(0, i).join(":"))?.at(-1);
     if (r) return [r, parts.slice(i).join(":")];
   }
   return null;
@@ -99,7 +104,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
   const attempts = useRef(0);
   const [toast, setToast] = useState<{ msg: string; action?: ToastAction; icon?: ToastIcon } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [resumers] = useState(() => new Map<string, Resumer>());
+  const [resumers] = useState<Resumers>(() => new Map());
 
   // Profile photo saves whose outcome isn't known (9c): settled once you're signed in (on load and after signing in),
   // and the profile re-read when one had gone through.

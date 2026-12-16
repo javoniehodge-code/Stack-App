@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter, Outfit } from "next/font/google";
 import AppFrame from "@/components/AppFrame";
+import ActionResumers from "@/components/ActionResumers";
 import AppProviders from "@/components/AppProviders";
 import TabBar from "@/components/TabBar";
 import { LOOK_SCRIPT, THEME_COLORS } from "@/lib/look";
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AppFrame>
           <AppProviders initialViewer={viewer}>
+            <ActionResumers />
             {children}
             <TabBar />
           </AppProviders>

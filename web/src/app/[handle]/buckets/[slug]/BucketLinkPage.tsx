@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useAuth, useResume } from "@/components/AppProviders";
+import { useAuth } from "@/components/AppProviders";
 import Avatar from "@/components/Avatar";
 import BackOverlay from "@/components/BackOverlay";
 import BucketItemSheet from "@/components/BucketItemSheet";
@@ -32,8 +32,8 @@ export default function BucketLinkPage({ page, preview }: { page: BucketPage; pr
   const done = items.filter((i) => i.done_at);
   const color = tileColor(bucket);
   const isFollowing = useIsFollowing(owner.id, false);
-  // Back from a Google sign-in started by Follow: follow them (the page is then the app's own).
-  useResume(`follow:${owner.id}`, () => a.toggleFollow(owner, false));
+  // Back from a Google sign-in started by Follow, the page is the app's bucket screen: ActionResumers (in the layout)
+  // finishes the follow there.
   const opener = useRef<HTMLElement | null>(null);
   const [sheetItem, setSheetItem] = useState<BucketItem | null>(null);
 

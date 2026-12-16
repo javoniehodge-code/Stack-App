@@ -77,10 +77,7 @@ export default function UserScreen({
   const [blocking, setBlocking] = useState(false);
   // Back from a Google sign-in started by Block: the block confirmation opens.
   useResume(`block:${profile.id}`, () => setBlocking(true));
-  // Back from a Google sign-in started by Follow (here or on the link page): follow them.
-  useResume(`follow:${profile.id}`, () => {
-    if (!isFollowing) a.toggleFollow(profile, false);
-  });
+  // Back from a Google sign-in started by Follow: ActionResumers (in the layout) finishes it.
   const { requireAuth } = useAuth();
   const isFollowing = useIsFollowing(profile.id, following);
   const followers = counts.followers - (following ? 1 : 0) + (isFollowing ? 1 : 0);

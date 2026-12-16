@@ -215,6 +215,38 @@ try {
   check("signed-in visitor bucket: done dates", /Done Dec 3/.test(await v.locator("main").innerText()));
   await v.context().close();
 
+  // Follow from a link page, signed out, through Continue with Google: on return the page is the app's own screen
+  // (BucketScreen / the visitor profile), and the follow still completes. Google and Auth's callback are played here:
+  // the authorize request is answered with the callback's redirect (?signin=google) after giving the context Vic's
+  // session cookie, as the real callback would.
+  for (const [what, path] of [["bucket", BUCKET], ["profile", PROFILE]]) {
+    write(`delete from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
+    const c = await browser.newContext(phone);
+    const p = await c.newPage();
+    p.on("pageerror", (e) => errors.push(String(e.message).split("\n")[0]));
+    await c.route(`${API}/auth/v1/authorize**`, async (route) => {
+      const to = new URL(route.request().url()).searchParams.get("redirect_to");
+      const back = new URL(new URL(to).searchParams.get("next"), APP);
+      back.searchParams.set("signin", "google");
+      await c.addCookies([sessionCookie(vis)]);
+      await route.fulfill({ status: 302, headers: { location: back.href } });
+    });
+    await go(p, path);
+    await p.locator("[data-link-page]").getByRole("button", { name: /^Follow/ }).first().click();
+    await p.getByRole("button", { name: /Continue with Google/ }).click();
+    await p.waitForURL((u) => !u.searchParams.has("signin") && u.pathname === path, { timeout: 15000 });
+    await p.waitForLoadState("networkidle");
+    let followed = "";
+    for (let i = 0; i < 20 && followed !== "1"; i++) {
+      await p.waitForTimeout(250);
+      followed = sql(`select count(*) from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
+    }
+    const linkPage = await p.locator("[data-link-page]").count();
+    check(`Google sign-in from the ${what} link page's Follow: back on the app's page, followed`, followed === "1" && linkPage === 0, `follows=${followed} linkPage=${linkPage}`);
+    await c.close();
+  }
+  write(`delete from public.follows where follower_id = '${vis}' and followee_id = '${ren}'`);
+
   // Step 20: plain for everyone with no address flags, following the phone until Settings → Appearance picks.
   if (!LOOK) {
     for (const cs of ["light", "dark"]) {
