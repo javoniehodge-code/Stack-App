@@ -238,7 +238,7 @@ export function measureShareCard(root: HTMLElement): Measure {
 // they're even (6 -> 3 + 3). The space between picks then spreads to fill the page (at most 26 px above and below a
 // pick); the last page of several keeps the plain 16 px gaps (Javonie, Dec 16). A Stack that fits on one page grows up
 // to 25% to fill it. Page number bottom right on every page; the "Make your own Stack" pill, in the Stack's colour, on
-// the last only. Sizes in the 405 × 720 frame (pack pictures halved).
+// the last only, right under its last pick. Sizes in the 405 × 720 frame (pack pictures halved).
 const P_STRIP = 8;
 const P_TILE_X = 22;
 const P_TILE_Y = 32;
@@ -463,7 +463,7 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
   });
   c.restore();
 
-  // Footer: the page number, bottom right; the tagline, centred, on the last page only.
+  // Footer: the page number, bottom right; the tagline, centred, on the last page only (under its last pick).
   const fy = 683;
   c.textBaseline = "middle";
   c.font = `700 11px ${sans}`;
@@ -480,14 +480,16 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
       sw = c.measureText(site).width;
     const w = 17 + lw + 3 + sw + 17;
     const tx = (PAGE_W - w) / 2;
-    roundRect(c, tx, fy - 19, w, 38, 19);
+    // Right under the last pick (Javonie, Dec 16), 8 px below its gap; never lower than the footer line.
+    const py = Math.min(fy, Y(pg.boxTop + pg.boxH) + 8 + 19);
+    roundRect(c, tx, py - 19, w, 38, 19);
     c.fillStyle = set.theme.color;
     c.fill();
     c.fillStyle = ON_STACK;
-    c.fillText(lead, tx + 17, fy + 0.5);
+    c.fillText(lead, tx + 17, py + 0.5);
     const sx = tx + 17 + lw + 3;
-    c.fillText(site, sx, fy + 0.5);
-    c.fillRect(sx, fy + 8, sw, 1.25);
+    c.fillText(site, sx, py + 0.5);
+    c.fillRect(sx, py + 8, sw, 1.25);
   }
   c.textBaseline = "alphabetic";
 }

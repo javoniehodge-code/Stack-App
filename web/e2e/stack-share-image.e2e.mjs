@@ -166,10 +166,11 @@ async function exportsOf(st, name) {
   return { picks, paths, dates };
 }
 
-/** Pixels of a saved PNG, read in the page: `at(x, y)` in the 405 × 720 frame gives [r, g, b]. */
-async function pixels(path) {
+/** A saved PNG read in the page (405 × 720 frame): its size, page colour, the pill's top (in the Stack's colour `rgb`) and
+ *  the column where the old box's edge was. */
+async function pixels(path, rgb) {
   const b64 = readFileSync(path).toString("base64");
-  return p.evaluate(async (src) => {
+  return p.evaluate(async ({ src, rgb }) => {
     const im = new Image();
     im.src = src;
     await im.decode();
@@ -187,11 +188,14 @@ async function pixels(path) {
     // The page colour (top left under the strip), the pill's centre, the column where the old box's edge was (x 18.5,
     // y 300-640), and the size.
     const page = px(5, 20);
-    const pill = px(140, 683);
+    // The pill: the first row (from y 100) where both x 120 and x 285 are in the Stack's colour; its top y.
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 10);
+    let pill = null;
+    for (let y = 100; y < 715 && !pill; y += 1) if (near(px(120, y), rgb) && near(px(285, y), rgb)) pill = { y };
     const column = [];
     for (let y = 300; y < 640; y += 2) column.push(px(18.5, y));
     return { w: im.width, h: im.height, page, pill, column };
-  }, `data:image/png;base64,${b64}`);
+  }, { src: `data:image/png;base64,${b64}`, rgb });
 }
 const same = (a, b, tol = 6) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
 // The Stack's colour as the browser paints it.
@@ -208,9 +212,9 @@ try {
   const one = await exportsOf(HOTELS, "07-one-page");
   check("SI-1 five picks fit on one image", one.picks.length === 1 && one.picks[0] === "0,1,2,3,4", one.picks.join(" | "));
   const green = await rgbOf(HOTELS.color);
-  const o = await pixels(one.paths[0]);
+  const o = await pixels(one.paths[0], green);
   check("SI-2 a real 1080×1920 PNG", o.w === 1080 && o.h === 1920, `${o.w}x${o.h}`);
-  check("SI-3 the one page has the pill in the Stack's colour", same(o.pill, green, 10), `${o.pill} vs ${green}`);
+  check("SI-3 the one page has the pill in the Stack's colour", !!o.pill, JSON.stringify(o.pill));
   check("SI-4 no box around the picks (no fill or edge where it was)", o.column.every((c) => same(c, o.page, 3)), o.column.find((c) => !same(c, o.page, 3)));
 
   // Pictures 08 and 09: 6 picks -> 3 + 3.
@@ -218,9 +222,11 @@ try {
   check("SI-5 dates stay (the measured card has the pick's date)", two.dates >= 1, two.dates);
   check("SI-6 six picks split 3 + 3", two.picks.join(" | ") === "0,1,2 | 3,4,5", two.picks.join(" | "));
   const yellow = await rgbOf(ART.color);
-  const [a, b] = await Promise.all(two.paths.map(pixels));
-  check("SI-7 page 1 has no pill", same(a.pill, a.page, 3), `${a.pill} vs page ${a.page}`);
-  check("SI-7 the last page has the pill in the Stack's colour", same(b.pill, yellow, 10), `${b.pill} vs ${yellow}`);
+  const [a, b] = await Promise.all(two.paths.map((x) => pixels(x, yellow)));
+  check("SI-7 page 1 has no pill", !a.pill, JSON.stringify(a.pill));
+  check("SI-7 the last page has the pill in the Stack's colour", !!b.pill, `${JSON.stringify(b.pill)} vs ${yellow}`);
+  // Under the last pick (Javonie, Dec 16): three picks at tight gaps end well above the footer line (683).
+  check("SI-8 the pill sits under the last pick, not at the bottom", b.pill && b.pill.y < 560, JSON.stringify(b.pill));
   check("SI-4 no box on either page", [a, b].every((x) => x.column.every((c) => same(c, x.page, 3))));
 } finally {
   check("no page errors", errors.length === 0, errors.join(" | "));
