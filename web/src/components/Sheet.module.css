@@ -21,7 +21,7 @@
 }
 
 .title {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 18px;
   color: var(--text);
   margin-bottom: 8px;
@@ -156,7 +156,7 @@ textarea.input {
   padding: 15px;
   background: var(--c-pink-fill);
   color: var(--c-on-pink);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 15px;
 }
 :global(:root[data-look="plain"]) .secondary {
@@ -165,6 +165,6 @@ textarea.input {
   margin-top: 6px;
   background: var(--c-soft);
   color: var(--c-text);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 15px;
 }

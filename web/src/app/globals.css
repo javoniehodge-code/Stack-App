@@ -103,9 +103,9 @@
   --danger: var(--c-danger);
   --warn: var(--c-danger);
 
-  --sans: var(--font-inter), Inter, -apple-system, sans-serif;
+  --sans: var(--font-dm-sans), "DM Sans", -apple-system, sans-serif;
   --mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
-  --display: var(--font-outfit), Outfit, var(--sans);
+  --display: var(--sans);
 
   /* Device safe areas. The design's top paddings include a ~44px status bar. */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -214,7 +214,7 @@ textarea::placeholder {
   margin-left: 2px;
   color: var(--link);
   font-size: 0.85em;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 /* An @mention in a Stack (lib/mentions.ts): the person's @username, bold, in the accent colour like comment mentions (owner, Dec 14), linked to their profile (no ↗: it stays in

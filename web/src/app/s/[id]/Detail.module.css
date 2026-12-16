@@ -260,7 +260,7 @@
 }
 :global(:root[data-look="plain"]) .sheetTitle {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .commentList {
@@ -288,7 +288,7 @@
   background: var(--av, var(--c-soft));
   color: var(--c-on-stack);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 :global(:root[data-look="plain"]) .reply .commentAvatar {
   width: 26px;
@@ -376,7 +376,7 @@
   background: var(--av, var(--c-soft));
   color: var(--c-on-stack);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 :global(:root[data-look="plain"]) .composerInput {
   min-height: 46px;

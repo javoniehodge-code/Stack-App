@@ -164,7 +164,7 @@
   padding: 0 0 2px 6px;
   background: var(--c-card);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--c-text-2);
 }
@@ -220,7 +220,7 @@
   /* A wider target than the words: the words and the arrow open the Stack. */
   padding-left: 12px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   text-decoration: none;
   white-space: nowrap;
@@ -286,7 +286,7 @@
   min-width: 0;
   flex: 0 1 auto;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
@@ -327,7 +327,7 @@
   align-items: center;
   gap: 3px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 
@@ -362,7 +362,7 @@
   box-sizing: content-box;
 }
 .fcTitle {
-  font-weight: 800;
+  font-weight: 700;
 }
 .fcList {
   flex: 1;
@@ -376,7 +376,7 @@
 }
 .fcEmptyTitle {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .fcEmptyText {
   margin-top: 6px;
@@ -394,7 +394,7 @@
   flex-shrink: 0;
   border-radius: 50%;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -447,7 +447,7 @@
 .fcPost {
   border-radius: 999px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .mention {
@@ -581,7 +581,7 @@
 }
 .gridBadge {
   border-radius: 999px;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   white-space: nowrap;
@@ -773,9 +773,9 @@
   flex: 1;
 }
 .pmTrendTitle {
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   line-height: 1.12;
   letter-spacing: -0.3px;
@@ -919,7 +919,7 @@
   background: var(--c-card);
   border: var(--border-w) solid var(--c-border);
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   color: var(--c-text);
   display: flex;
@@ -1020,7 +1020,7 @@
 
 /* ── Plain look, the feed card (plan PR 7, picture 01): a white or dark card with a 1px border and radius 28, the
    Stack's colour only as a 5px strip on top. The creator row sits on the card: the avatar in the Stack's colour, the
-   name, the picks count, and a soft round follow button. A heavy Inter title; the bottom row's buttons are soft pills
+   name, the picks count, and a soft round follow button. A heavy title; the bottom row's buttons are soft pills
    and "Show all" a solid one. Feed, Trending and Finalize's preview share it. ── */
 :global(:root[data-look="plain"]) .pmFeedCard {
   border-radius: var(--card-radius);
@@ -1059,7 +1059,7 @@
   background: var(--band);
   color: var(--c-on-stack);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 :global(:root[data-look="plain"]) :is(.pmFeedCard, .pmTrending, [data-link-card]) .bandName {
   font-size: 15px;
@@ -1087,10 +1087,10 @@
   padding-top: 4px;
 }
 :global(:root[data-look="plain"]) .pmTitle {
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 24px; /* 27 until Dec 16 (Javonie: feed, Stack page and editor titles all 24px) */
-  font-weight: 900;
-  letter-spacing: -0.8px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .pmDesc {
@@ -1477,7 +1477,7 @@
   background: var(--av, var(--c-soft));
   color: var(--c-on-stack);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 :global(:root[data-look="plain"]) .fcInput {
   height: 46px;

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Inter, Outfit } from "next/font/google";
+import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import AppFrame from "@/components/AppFrame";
 import ActionResumers from "@/components/ActionResumers";
 import AppProviders from "@/components/AppProviders";
@@ -10,12 +10,11 @@ import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-inter" });
-// Only Inter (the body text) is preloaded. The mono (pick numbers) and display fonts load when the page's CSS uses
-// them, so on a slow connection they don't compete with the stylesheet for the first paint (about 0.1 s sooner at
-// slow 4G); their size-matched fallbacks keep the layout still while they arrive (no layout shift measured).
+// DM Sans is the one face for body text and titles (--sans and --display in globals.css), and it is preloaded. The mono
+// (pick numbers) loads when the page's CSS uses it, so on a slow connection it doesn't compete with the stylesheet for
+// the first paint; its size-matched fallback keeps the layout still while it arrives.
+const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-dm-sans" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-mono", preload: false });
-const outfit = Outfit({ subsets: ["latin"], weight: ["600", "700", "800", "900"], variable: "--font-outfit", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Stack", template: "%s · Stack" },
@@ -40,7 +39,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   }
   return (
     // data-look and data-scheme are set by the script before the first paint (lib/look.ts), so React keeps them.
-    <html lang="en" className={`${inter.variable} ${plexMono.variable} ${outfit.variable}`} data-look="plain" data-scheme="light" suppressHydrationWarning>
+    <html lang="en" className={`${dmSans.variable} ${plexMono.variable}`} data-look="plain" data-scheme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
       </head>

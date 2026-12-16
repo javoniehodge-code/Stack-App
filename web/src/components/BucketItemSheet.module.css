@@ -3,7 +3,7 @@
 .heading {
   margin: 4px 0 0;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -48,7 +48,7 @@
 }
 .fromLabel {
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--c-muted);
@@ -129,7 +129,7 @@
 }
 .headingInput {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .noteInput {
   font-size: 15px;

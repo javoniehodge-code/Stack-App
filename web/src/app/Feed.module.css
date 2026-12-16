@@ -39,7 +39,7 @@
   border: none;
   background: transparent;
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -101,9 +101,9 @@
 :global(:root[data-look="plain"]) .wordmark {
   font-family: var(--sans);
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .stacksHead {
@@ -114,7 +114,7 @@
 /* Plain look (plan step 19): empty states and the not-found page. Title in the page's ink, the button a pink pill. */
 :global(:root[data-look="plain"]) .emptyTitle {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .emptyText {

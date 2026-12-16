@@ -67,7 +67,7 @@
 .mTitle {
   font-family: var(--display);
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   line-height: 1.1;
   letter-spacing: -0.5px;
@@ -109,7 +109,7 @@
   flex: 1;
   min-width: 0;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.25;
   color: var(--c-text);
@@ -209,7 +209,7 @@
   border-radius: 999px;
   border: 1.5px solid var(--c-solid);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -254,7 +254,7 @@ p.mDesc {
 }
 
 /* ── Plain look's share images (plan PR 9; pack 06, 07): measured in the look's own colours (Share.tsx drops the
-   party palette there). A heavy Inter title, section titles as big headings with their first date on the right, no
+   party palette there). A heavy title, section titles as big headings with their first date on the right, no
    bar or rule. The off-screen card the images are cut from ([data-share-look]) and, in plain, the link page and the share
    sheet's Link preview ([data-link-card], owner Dec 15: the Share screen matches the images). ── */
 .mSecDate {
@@ -262,10 +262,10 @@ p.mDesc {
 }
 .measure[data-share-look="plain"] .mTitle,
 :global(:root[data-look="plain"]) [data-link-card] .mTitle {
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 26px;
-  font-weight: 900;
-  letter-spacing: -0.8px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.08;
   margin-top: 0;
 }
@@ -288,9 +288,9 @@ p.mDesc {
 }
 .measure[data-share-look="plain"] .mSecLabel,
 :global(:root[data-look="plain"]) [data-link-card] .mSecLabel {
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.5px;
   color: var(--c-text);
 }
@@ -318,12 +318,12 @@ p.mDesc {
   top: 0;
   width: 361px;
   pointer-events: none;
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   color: var(--c-text);
 }
 .phKicker {
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -333,9 +333,9 @@ p.mDesc {
 .phTitle {
   margin-top: 8px;
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 28px;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .phDesc {
@@ -372,7 +372,7 @@ p.mDesc {
   overflow: hidden;
   flex-shrink: 0;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-on-stack);
 }
 .phAvatar img {

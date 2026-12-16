@@ -14,7 +14,7 @@
 .title {
   margin-bottom: 8px;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -34,7 +34,7 @@
   color: var(--c-text);
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .quickPill[data-on] {
@@ -49,7 +49,7 @@
 }
 .monthTitle {
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .monthStep {
   width: 30px;
@@ -58,7 +58,7 @@
   background: none;
   color: var(--c-text);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
 }
@@ -70,7 +70,7 @@
 .weekday {
   text-align: center;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-muted);
   padding: 2px 0;
 }
@@ -108,7 +108,7 @@
 }
 .timeLabel {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .switch {
   position: relative;
@@ -149,7 +149,7 @@
 }
 .to {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-muted);
 }
 /* The whole field opens the browser's time picker (§ 2.3): its picker button covers the field, invisible. */
@@ -164,7 +164,7 @@
   padding: 0 32px 0 10px;
   font: inherit;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   cursor: pointer;
   caret-color: transparent;
@@ -202,7 +202,7 @@
   color: var(--c-pink);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   padding: 6px 4px;
 }
@@ -217,7 +217,7 @@
   background: none;
   color: var(--c-text-2);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .foot {
@@ -233,7 +233,7 @@
   color: var(--c-danger);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .hint {
@@ -250,7 +250,7 @@
   color: var(--c-on-solid);
   font: inherit;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -267,7 +267,7 @@
   border: 1.5px solid var(--c-pink);
   color: var(--c-pink);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   max-width: 100%;
 }
 .chipLabel {
@@ -292,7 +292,7 @@
   background: none;
   color: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .closedLine {
@@ -301,7 +301,7 @@
   gap: 5px;
   color: var(--c-pink);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* Plain black (owner, Dec 14): the field takes the dark card fill and its clock turns light with the text. */

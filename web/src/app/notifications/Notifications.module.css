@@ -69,7 +69,7 @@
   background: var(--c-danger);
   color: #fff;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* A name, avatar or "2 others" inside a row: opens something else. */
@@ -101,7 +101,7 @@ button.item:active,
 
 .avatar {
   border-radius: 50%;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -330,7 +330,7 @@ button.item:active,
   height: 30px;
   padding: 0 12px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-muted);
 }
 
@@ -342,7 +342,7 @@ button.item:active,
   background: var(--c-pink);
   color: var(--c-on-pink);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .inlineSend:disabled {
@@ -369,7 +369,7 @@ button.item:active,
   padding: 0 18px 8px;
   font-family: var(--display);
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--c-text);
 }
@@ -403,7 +403,7 @@ button.item:active,
   border-radius: 50%;
   background: var(--c-pink-tint);
   color: var(--c-pink);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 12px;
   display: flex;
   align-items: center;
@@ -443,7 +443,7 @@ button.item:active,
 .followBack {
   flex-shrink: 0;
   border-radius: 999px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .status {
@@ -460,7 +460,7 @@ button.item:active,
 
 .stateTitle {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 16px;
   color: var(--c-solid);
   margin-bottom: 6px;
@@ -510,8 +510,8 @@ button.item:active,
 :global(:root[data-look="plain"]) .title {
   font-family: var(--sans);
   font-size: 34px;
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .markAll {

@@ -35,12 +35,12 @@
   font-weight: 600;
 }
 .title {
-  font-weight: 800;
+  font-weight: 700;
 }
 .save {
   justify-self: end;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .save:disabled {
   opacity: 0.5;
@@ -123,7 +123,7 @@
   padding: 0 30px 0 8px;
   border-radius: 14px;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .typePill:focus-within {
   outline: var(--border-w) solid var(--c-pink);
@@ -173,7 +173,7 @@
   border-radius: 999px;
   opacity: 0.6;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 .addButton[data-ready] {
@@ -222,7 +222,7 @@
 :global(:root[data-look="plain"]) .label {
   margin: 0 0 4px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
   color: var(--c-text);
@@ -247,7 +247,7 @@
 :global(:root[data-look="plain"]) .name,
 :global(:root[data-look="plain"]) .nameInput {
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .at,
