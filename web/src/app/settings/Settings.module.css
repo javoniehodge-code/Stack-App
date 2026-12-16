@@ -165,7 +165,7 @@
 /* Account and sign-in */
 .verified {
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: #30a46c;
 }
 
@@ -199,7 +199,7 @@
 
 .connected {
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: #30a46c;
 }
 
@@ -210,7 +210,7 @@
   background: var(--c-solid);
   color: var(--c-page);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 

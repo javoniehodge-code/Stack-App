@@ -45,7 +45,7 @@
   box-shadow: none;
   font: inherit;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   cursor: pointer;
 }
@@ -97,9 +97,9 @@
 /* On a narrow phone the name, then the handle, shorten with "…", so Follow always fits in the card (Finalize › Preview
    has no other rules for them; the Stack page adds its own). */
 .pmTitle {
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   line-height: 1.1;
   letter-spacing: -0.5px;
@@ -134,11 +134,11 @@
 }
 .pmSecLabel {
   margin: 0;
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   flex: 1;
   min-width: 0;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.25;
   color: var(--c-text);
@@ -213,7 +213,7 @@
   border: 1.5px solid var(--c-border);
   font: inherit;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -596,7 +596,7 @@
 }
 .plKicker {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--c-muted);
@@ -604,10 +604,10 @@
   overflow-wrap: anywhere;
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTitle {
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 30px;
-  font-weight: 900;
-  letter-spacing: -1px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.08;
   color: var(--c-text);
   margin-bottom: 8px;
@@ -641,7 +641,7 @@
   background: var(--stack);
   color: var(--c-on-stack);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .plName {
   font-size: 15px;
@@ -712,9 +712,9 @@
 .plSecLabel {
   margin: 0;
   min-width: 0;
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 23px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.6px;
   line-height: 1.15;
   color: var(--c-text);
@@ -801,7 +801,7 @@
   color: var(--c-on-gradient);
   font: inherit;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .plRemix {
@@ -872,9 +872,9 @@
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTitle {
   font-size: 24px; /* 26 until Dec 16 (2px smaller, Javonie) */
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmDesc {
   font-size: 14px;
@@ -910,7 +910,7 @@
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSecLabel {
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }

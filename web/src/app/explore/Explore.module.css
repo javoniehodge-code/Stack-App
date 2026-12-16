@@ -56,7 +56,7 @@
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .body {
@@ -122,7 +122,7 @@
 
 .recentsLabel {
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--c-text-2);
@@ -131,7 +131,7 @@
 .clearRecents {
   height: 32px;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-pink);
 }
 
@@ -171,7 +171,7 @@
   text-align: center;
 }
 
-/* Section titles (design): Outfit 20/800. */
+/* Section titles (design): 20/800. */
 .sectionTitle {
   margin: 0;
 }
@@ -224,9 +224,9 @@
 
 .categoryName {
   min-width: 0;
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.3px;
   color: var(--c-on-stack);
@@ -265,7 +265,7 @@
   background: var(--c-card);
   box-shadow: none;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   display: flex;
   align-items: center;
@@ -346,9 +346,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 
@@ -381,8 +381,8 @@
 }
 
 .noResultsTitle {
-  font-family: Outfit, Inter, sans-serif;
-  font-weight: 800;
+  font-family: var(--display);
+  font-weight: 700;
   font-size: 18px;
   color: var(--c-text);
   margin-bottom: 6px;
@@ -402,11 +402,11 @@
   padding-bottom: 6px;
 }
 :global(:root[data-look="plain"]) .title {
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   color: var(--c-text);
   margin-bottom: 12px;
 }
@@ -467,9 +467,9 @@
   display: none;
 }
 :global(:root[data-look="plain"]) .sectionTitle {
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--c-text);

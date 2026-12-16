@@ -1,7 +1,7 @@
 /* Repost or Remix (docs/party-mode-build-plan.md › 10i, Dec 13). */
 
 .title {
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
@@ -45,7 +45,7 @@
   gap: 2px;
 }
 .cardTitle {
-  font-weight: 800;
+  font-weight: 700;
 }
 .help {
   line-height: 1.35;
@@ -57,7 +57,7 @@
 .cancel {
   display: block;
   width: 100%;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* Plain look piece (plan PR 6): Cancel as the sheet's soft, fully round full-width button. */

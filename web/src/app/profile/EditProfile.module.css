@@ -71,7 +71,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .label {
@@ -167,7 +167,7 @@
 }
 :global(:root[data-look="plain"]) .title {
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .save {
@@ -177,7 +177,7 @@
   background: var(--c-pink-fill);
   color: var(--c-on-pink);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
 }
 :global(:root[data-look="plain"]) .photo {
   gap: 6px;
@@ -202,12 +202,12 @@
 }
 :global(:root[data-look="plain"]) .photoAction {
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-pink);
 }
 :global(:root[data-look="plain"]) .label {
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--c-muted);
   margin: 16px 0 6px;
@@ -252,7 +252,7 @@
 :global(:root[data-look="plain"]) .bioCount {
   font-family: var(--sans);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--c-muted);
 }

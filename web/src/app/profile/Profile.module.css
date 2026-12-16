@@ -30,7 +30,7 @@
 
 .gateTitle {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 19px;
   color: var(--c-text);
   margin: 0 0 8px;
@@ -74,10 +74,10 @@
 
 .wordmark {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 19px;
   color: var(--c-text);
-  letter-spacing: -0.6px;
+  letter-spacing: -0.02em;
 }
 
 .wordmarkDot {
@@ -124,7 +124,7 @@
   background: var(--c-solid);
   color: var(--c-on-solid);
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 24px;
   display: flex;
   align-items: center;
@@ -141,7 +141,7 @@
 .heroName {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 18px;
   line-height: 1.2;
   color: var(--c-text);
@@ -210,7 +210,7 @@
   border: var(--border-w) solid var(--c-border);
   background: var(--c-card);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 
@@ -312,7 +312,7 @@
   flex: 1;
   min-width: 0;
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 .moveDone {
@@ -323,7 +323,7 @@
   background: var(--c-solid);
   color: var(--c-on-solid);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .moveDone:disabled {
@@ -363,7 +363,7 @@
   border-radius: 999px;
   border: var(--border-w) solid var(--c-border);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   cursor: pointer;
 }
@@ -381,7 +381,7 @@
   min-width: 0;
   text-align: center;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 .selectBar + .searchWrap {
@@ -396,7 +396,7 @@
   background: oklch(55% 0.21 25);
   color: var(--c-on-solid);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .deleteBar:disabled {
@@ -415,8 +415,8 @@
 :global(:root[data-look="plain"]) .ownPage .wordmark {
   font-family: var(--sans);
   font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
   color: var(--c-text);
 }
@@ -451,7 +451,7 @@
   margin-top: 13px;
   font-family: inherit;
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.03em;
   color: var(--c-text);
@@ -490,7 +490,7 @@
   display: block;
   margin-bottom: 1px;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--c-text);
 }
@@ -527,7 +527,7 @@
 .plSheetTitle {
   padding: 2px 20px 4px;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--c-text);
@@ -545,7 +545,7 @@
   justify-content: space-between;
   padding: 2px 4px 8px;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;

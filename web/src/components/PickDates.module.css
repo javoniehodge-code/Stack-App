@@ -40,12 +40,12 @@ button.stamp:active {
   background: var(--c-pink-fill);
   color: var(--c-on-pink);
   font-size: 8.5px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 .stampDay {
   display: block;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -64,7 +64,7 @@ button.stamp:active {
 .time {
   color: var(--c-pink);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.4;
 }
 
@@ -76,7 +76,7 @@ button.stamp:active {
   margin-top: 8px;
   color: var(--c-pink);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 .range svg {
@@ -93,7 +93,7 @@ button.stamp:active {
   color: var(--c-pink);
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .addCal:active {
@@ -106,7 +106,7 @@ button.stamp:active {
 }
 
 /* Plain look (pack 04, 05, 06): a slightly bigger stamp, its month on a solid pink band (owner, Dec 15: solid, not the
-   pack's gradient) and a bigger Inter day. */
+   pack's gradient) and a bigger day. */
 :global(:root[data-look="plain"]) .gutter {
   width: 40px;
 }
@@ -121,7 +121,7 @@ button.stamp:active {
   letter-spacing: 0.08em;
 }
 :global(:root[data-look="plain"]) .stampDay {
-  font-family: Inter, sans-serif;
+  font-family: var(--sans);
   font-size: 16px;
   line-height: 27px;
 }

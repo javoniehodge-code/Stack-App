@@ -43,7 +43,7 @@
   border: var(--border-w) solid var(--c-border);
   box-shadow: none;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -67,7 +67,7 @@
 
 .count {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -99,7 +99,7 @@
   background: var(--c-solid);
   color: var(--c-on-solid);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* After the last Stack. */
@@ -129,9 +129,9 @@
 }
 
 .endText {
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   overflow-wrap: anywhere;
 }
@@ -150,7 +150,7 @@
   background: var(--c-solid);
   color: var(--c-on-solid);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* The status bar's colour: the Stack on screen. */

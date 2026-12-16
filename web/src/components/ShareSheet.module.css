@@ -49,7 +49,7 @@
   padding: 0 14px;
   border-radius: 999px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-solid);
   display: inline-flex;
   align-items: center;
@@ -214,7 +214,7 @@
   height: 34px;
   padding: 0 10px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-pink);
 }
 
@@ -240,7 +240,7 @@
   border-radius: 999px;
   border: var(--border-w) solid var(--c-solid);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .outline {

@@ -462,7 +462,7 @@ function drawPlainPage(canvas: HTMLCanvasElement, set: ShareImageSet, p: PlainCo
   if (pg.last) {
     const lead = `${TAGLINE.lead} `;
     const site = `${TAGLINE.name}${TAGLINE.dot}${TAGLINE.tld}`;
-    c.font = `800 13px ${sans}`;
+    c.font = `700 13px ${sans}`;
     const lw = c.measureText(lead).width,
       sw = c.measureText(site).width;
     const w = 16 + lw + sw + 16;

@@ -143,7 +143,7 @@ export function drawProfileImage(p: Palette, f: Fonts, who: { name: string; hand
     c.fillStyle = p.pinkTint;
     c.fill();
     c.fillStyle = p.text;
-    c.font = `800 21px ${f.sans}`;
+    c.font = `700 21px ${f.sans}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(initials(who.name), cx, cy + 1);
@@ -153,7 +153,7 @@ export function drawProfileImage(p: Palette, f: Fonts, who: { name: string; hand
   c.textAlign = "center";
   c.textBaseline = "alphabetic";
   c.fillStyle = p.text;
-  c.font = `800 22px ${f.sans}`;
+  c.font = `700 22px ${f.sans}`;
   c.fillText(ellipsize(c, who.name, cardW - 40), cx, y + 18);
   y += 24;
   c.fillStyle = p.text2;
@@ -317,7 +317,7 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
     c.fillText(ellipsize(c, `${bucket.ownerFirst.toUpperCase()}'S BUCKET LIST`, ringX - ringR - inX - 64), inX + 60, cardY + 46);
     c.letterSpacing = "0px";
     c.fillStyle = p.text;
-    c.font = `800 21px ${f.sans}`;
+    c.font = `700 21px ${f.sans}`;
     c.fillText(ellipsize(c, bucket.name, ringX - ringR - inX - 66), inX + 60, cardY + 70);
     c.lineWidth = 6;
     c.lineCap = "round";
@@ -333,7 +333,7 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
     }
     c.textAlign = "center";
     c.fillStyle = p.text;
-    c.font = `800 17px ${f.sans}`;
+    c.font = `700 17px ${f.sans}`;
     c.fillText(`${done.length}/${total}`, ringX, ringY + 3);
     c.fillStyle = p.muted;
     c.font = `700 8px ${f.sans}`;

@@ -188,7 +188,7 @@
   letter-spacing: 0.01em;
 }
 .tab[data-on] .tabLabel {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* Unread in the Inbox: pink, ringed in ink, capped at 9+. */
@@ -197,7 +197,7 @@
   box-sizing: border-box;
   border-radius: 999px;
   color: var(--c-on-pink);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   display: flex;
   align-items: center;

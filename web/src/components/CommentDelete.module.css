@@ -47,7 +47,7 @@
   padding: 0 14px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .go {
@@ -87,7 +87,7 @@
   background: var(--c-soft);
   color: var(--c-text);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .deleted {

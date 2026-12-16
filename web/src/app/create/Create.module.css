@@ -605,7 +605,7 @@
 .doneTitle {
   margin: 0;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   letter-spacing: -0.3px;
 }
@@ -653,7 +653,7 @@
 
 .sheetTitle {
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
 }
 
@@ -1299,13 +1299,13 @@ button.tagChip {
 .pm :is(input, textarea, [contenteditable]) {
   caret-color: var(--c-pink);
 }
-/* Headings in Outfit, as in the design. */
+/* Headings in the display face, as in the design. */
 .pm .titleInput,
 .pm .sectionInput,
 .pm .sheetTitle,
 .pm .doneTitle {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 700;
 }
 .pm .sectionInput {
   color: var(--c-text);
@@ -1333,7 +1333,7 @@ button.tagChip {
   border: 1.5px solid var(--c-danger);
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-danger);
   cursor: pointer;
 }
@@ -1409,7 +1409,7 @@ button.tagChip {
 .pm .tagChip,
 .pm .tagOption {
   border: 1.5px solid var(--c-border);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   background: var(--c-soft);
 }
@@ -1473,7 +1473,7 @@ button.tagChip {
 .tagsFor {
   margin-bottom: 6px;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
   white-space: nowrap;
   overflow: hidden;
@@ -1503,7 +1503,7 @@ button.tagChip {
 .tagsCount {
   flex-shrink: 0;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--c-soft);
@@ -1524,7 +1524,7 @@ button.tagChip {
   background: var(--c-card);
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .pm .tagOption[aria-disabled] {
@@ -1541,7 +1541,7 @@ button.tagChip {
   color: var(--c-on-solid);
   font: inherit;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* The link sheet. */
@@ -1705,7 +1705,7 @@ button.tagChip {
   border-radius: 999px;
   background: var(--c-soft);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 
@@ -1903,9 +1903,9 @@ button.tagChip {
   margin-bottom: 6px;
 }
 .fzPanelTitle {
-  font-family: Outfit, Inter, sans-serif;
+  font-family: var(--display);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 .fzDone {
@@ -1917,7 +1917,7 @@ button.tagChip {
   color: var(--c-on-solid);
   font: inherit;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 /* Rows that scroll sideways, with no scrollbar. */
@@ -1979,7 +1979,7 @@ button.tagChip {
   padding: 0 13px;
   white-space: nowrap;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   background: var(--c-card);
 }
 .fzCats .catChip[data-on] {
@@ -2155,7 +2155,7 @@ button.tagChip {
   background: var(--c-solid);
   color: var(--c-on-solid);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ── Sections like picks (Dec 10 handoff § 6, § 7) ── */
@@ -2234,7 +2234,7 @@ button.tagChip {
 .tagCellName {
   min-width: 0;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -2257,7 +2257,7 @@ button.tagChip {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   border-radius: 999px;
   border: 1.5px solid oklch(80% 0.08 150);
@@ -2419,7 +2419,7 @@ button.tagChip {
   padding: 0 10px;
   border-left: 1px solid var(--c-border);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
 }
 /* The open pick: a card with an ink edge in white, a light edge in black, no shadow. */
 :global(:root[data-look="plain"]) .pickCard {
@@ -2446,7 +2446,7 @@ button.tagChip {
 }
 :global(:root[data-look="plain"]) .saveDraft {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .saveDraft[data-saved] {
@@ -2472,7 +2472,7 @@ button.tagChip {
   height: 54px;
   gap: 6px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* ── Plain look: Finalize (pack 10; plan PR 15). Party never matches these selectors. ── */
@@ -2528,7 +2528,7 @@ button.tagChip {
   border: 0;
   background: var(--c-soft);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .pm .fzPublish {
@@ -2536,7 +2536,7 @@ button.tagChip {
   background: var(--c-gradient);
   color: var(--c-on-gradient);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: none;
 }
 :global(:root[data-look="plain"]) .fzPanel {

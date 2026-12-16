@@ -20,7 +20,7 @@
 }
 
 .title {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .list {
@@ -105,7 +105,7 @@
 .cropTitle {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* On the narrowest phones the title keeps clear of Use photo. */
@@ -125,7 +125,7 @@
   padding: 0 14px;
   border-radius: 999px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -235,7 +235,7 @@
   background: var(--c-soft);
   text-align: center;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--c-text);
 }
 /* Move and scale stays a dark screen in both colours (it frames a photo); plain gives it the sans title, a pink
