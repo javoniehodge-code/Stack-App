@@ -137,8 +137,9 @@ body {
   padding-inline: var(--safe-left) var(--safe-right);
 }
 
-/* While a sheet or dialog is open, the page behind it stays still (browsers without :has() let it scroll). */
-html:has([aria-modal="true"]) {
+/* While a sheet or dialog is open, the page behind it stays still. Set by useModalScrollLock, not :has(): Safari could
+   keep a :has() rule on <html> applied after the sheet had closed, and the page then wouldn't scroll (Dec 16). */
+html[data-modal-open] {
   overflow: hidden;
 }
 

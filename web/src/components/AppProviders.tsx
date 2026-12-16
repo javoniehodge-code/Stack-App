@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { settlePhotoSaves } from "@/lib/photo";
 import { fetchProfile } from "@/lib/queries";
 import { resetStore } from "@/lib/store";
+import { useModalScrollLock } from "@/lib/useModalScrollLock";
 import type { Profile } from "@/lib/types";
 import AuthSheet from "./AuthSheet";
 import styles from "./AppShell.module.css";
@@ -105,6 +106,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
   const [toast, setToast] = useState<{ msg: string; action?: ToastAction; icon?: ToastIcon } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [resumers] = useState<Resumers>(() => new Map());
+  useModalScrollLock();
 
   // Profile photo saves whose outcome isn't known (9c): settled once you're signed in (on load and after signing in),
   // and the profile re-read when one had gone through.
