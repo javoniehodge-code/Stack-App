@@ -1,54 +1,61 @@
 "use client";
 
-import { BarIcon } from "./BarIcons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useResume, useToast } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
 import type { ViewLine } from "@/components/StackView";
-import { useHold } from "@/app/profile/useHold";
-import BucketSheet, { SavingPill, type SheetBucket } from "./BucketSheet";
-import { useEngagement } from "@/lib/store";
+import BucketSheet, { type SheetBucket } from "./BucketSheet";
 import { createClient } from "@/lib/supabase/client";
+import { useBackClose } from "@/lib/useBackClose";
 import type { Stack } from "@/lib/types";
-import { useStackActions } from "@/lib/useStackActions";
-import sheet from "./Sheet.module.css";
-import b from "./StackBuckets.module.css";
 
 type MyBucket = { id: string; name: string; emoji: string; color: string };
-/** One of your copies of a pick from this Stack, and its bucket (null: Unsorted). A pick can be in several buckets. */
+/** One of your copies of a pick from this Stack, and its bucket (null: Unsorted). A pick can be in several buckets;
+ *  newest first. */
 type MyItem = { id: string; bucketId: string | null };
 type Pick = { id: string; heading: string };
-type Open = null | { kind: "save" } | { kind: "bucket"; pick: Pick } | { kind: "all" };
+type Open = null | { kind: "many"; ids: string[] } | { kind: "pick"; pick: Pick };
 
+// The buckets you saved into, most recent first (this device). The old single "last bucket" key seeds it.
+const recentKey = (viewer: string) => `stack:recentBuckets:${viewer}`;
 const lastKey = (viewer: string) => `stack:lastBucket:${viewer}`;
-const readLast = (viewer: string) => {
+export function readRecent(viewer: string): string[] {
   try {
-    return localStorage.getItem(lastKey(viewer));
+    const raw = localStorage.getItem(recentKey(viewer));
+    const list = raw ? (JSON.parse(raw) as unknown) : null;
+    if (Array.isArray(list)) return list.filter((x): x is string => typeof x === "string");
+    const last = localStorage.getItem(lastKey(viewer));
+    return last ? [last] : [];
   } catch {
-    return null;
+    return [];
   }
-};
+}
+function remember(viewer: string, ids: string[]) {
+  try {
+    const list = [...ids, ...readRecent(viewer).filter((x) => !ids.includes(x))].slice(0, 50);
+    localStorage.setItem(recentKey(viewer), JSON.stringify(list));
+    if (ids[0]) localStorage.setItem(lastKey(viewer), ids[0]);
+  } catch {}
+}
 
 /**
- * Saving picks to your buckets from a Stack page (plan PR 18c, pack 24–28; bucket tools § 11: a pick can be in several
- * buckets), in both looks. A pick's bookmark (plain) or a press and hold (party) opens "Save to a bucket" straight away:
- * a first save adds the pick to the bucket tapped and closes, with "Added to {bucket}"; a saved pick's sheet ticks every
- * bucket it's in, and a tap adds it to or takes it out of that bucket. "Save all N picks" (Save all, or Save's second
- * row) adds every pick to the bucket tapped. "Use it for the rest of this Stack" makes the bucket tapped this Stack's
- * save target until Stop or leaving the Stack. Signed out, each of these asks you to sign in first, then carries on.
+ * Saving picks to your buckets from a Stack page (docs/packs/stack-page/stack-page-spec.md), in every look. No save
+ * button on a pick: Select (in the bar) starts select mode, where a tap anywhere on a row ticks it; "Save N to
+ * bucket…" opens the bucket sheet, where several buckets can be ticked, and Save adds every selected pick to every
+ * ticked bucket (§ 2–4), with Undo. A saved pick shows a bookmark in its newest bucket's colour; tapping it opens the
+ * same sheet for that pick with its buckets ticked, where a tap adds or removes it straight away (§ 5). Signed out,
+ * Select asks you to sign in first, then starts select mode (also ?choose=picks, from the link page, § 7).
  */
 export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = false) {
   const { viewer, requireAuth } = useAuth();
   const toast = useToast();
   const [buckets, setBuckets] = useState<MyBucket[]>([]);
   const [items, setItems] = useState<Map<string, MyItem[]>>(() => new Map());
-  // Whose saved picks `items` holds, once read.
-  const [itemsFor, setItemsFor] = useState<string | null>(null);
   const [counts, setCounts] = useState<Map<string, { left: number; done: number }>>(() => new Map());
-  // Opened as ?choose=picks (the link page's "Save these picks to your bucket list", once signed in): Save all.
-  const [open, setOpen] = useState<Open>(() => (openChoose && viewer ? { kind: "all" } : null));
-  // The save target (pack 28): this Stack only; dropped on Stop, on leaving and when the Stack changes.
-  const [target, setTarget] = useState<{ stack: string; bucket: string } | null>(null);
+  const [open, setOpen] = useState<Open>(null);
+  // Select mode (§ 2): on from ?choose=picks once signed in, with nothing selected.
+  const [selecting, setSelecting] = useState(() => openChoose && !!viewer);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const viewerId = viewer?.id ?? null;
   // The account signed in now, for answers that arrive after a change of account.
   const viewerNow = useRef(viewerId);
@@ -56,9 +63,10 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     viewerNow.current = viewerId;
   }, [viewerId]);
 
-  // Your buckets (with their counts) and which of this Stack's picks are in them; read again after every change.
-  const load = useCallback(async () => {
-    if (!viewerId) return;
+  // Your buckets (with their counts) and which of this Stack's picks are in them; read again after every change. It
+  // answers with the picks' copies as read (null if it couldn't), so a save can tell which copies it made (Undo).
+  const load = useCallback(async (): Promise<Map<string, MyItem[]> | null> => {
+    if (!viewerId) return null;
     const sb = createClient();
     const failed = { data: null, error: { message: "no answer" } };
     const [bk, it, tiles] = await Promise.all([
@@ -67,48 +75,49 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
       sb.rpc("bucket_tiles", { p_owner: viewerId }).then((r) => r, () => failed),
     ]);
     // An answer for an account that's no longer signed in is dropped.
-    if (viewerNow.current !== viewerId) return;
+    if (viewerNow.current !== viewerId) return null;
     if (!bk.error) setBuckets((bk.data ?? []) as MyBucket[]);
     if (!tiles.error)
       setCounts(new Map(((tiles.data ?? []) as { id: string; left_count: number; done_count: number }[]).map((t) => [t.id, { left: t.left_count, done: t.done_count }])));
-    if (!it.error) {
-      const m = new Map<string, MyItem[]>();
-      for (const r of (it.data ?? []) as { id: string; pick_id: string | null; bucket_id: string | null }[]) {
-        if (!r.pick_id) continue;
-        m.set(r.pick_id, [...(m.get(r.pick_id) ?? []), { id: r.id, bucketId: r.bucket_id ?? null }]);
-      }
-      setItems(m);
-      setItemsFor(viewerId);
+    if (it.error) return null;
+    const m = new Map<string, MyItem[]>();
+    for (const r of (it.data ?? []) as { id: string; pick_id: string | null; bucket_id: string | null }[]) {
+      if (!r.pick_id) continue;
+      m.set(r.pick_id, [...(m.get(r.pick_id) ?? []), { id: r.id, bucketId: r.bucket_id ?? null }]);
     }
+    setItems(m);
+    return m;
   }, [viewerId, stack.id]);
-  // Another account (or signed out): nothing of the last one's buckets or items.
+  // Another account (or signed out): nothing of the last one's buckets or items, and no select mode.
   const [shownFor, setShownFor] = useState(viewerId);
   if (shownFor !== viewerId) {
     setShownFor(viewerId);
     setBuckets([]);
     setItems(new Map());
-    setItemsFor(null);
     setCounts(new Map());
-    setTarget(null);
+    setSelected(new Set());
+    if (!viewerId) setSelecting(false);
   }
-  const itemsLoaded = !!viewerId && itemsFor === viewerId;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads once signed in (load does nothing signed out)
     void load();
   }, [load]);
 
-  const pickOf = useCallback((id: string): Pick | null => {
-    const ln = picks.find((l) => l.id === id);
-    return ln ? { id, heading: ln.head } : null;
-  }, [picks]);
+  const pickOf = useCallback(
+    (id: string): Pick | null => {
+      const ln = picks.find((l) => l.id === id);
+      return ln ? { id, heading: ln.head } : null;
+    },
+    [picks],
+  );
+  const ids = picks.map((l) => l.id).filter((id): id is string => !!id);
 
-  // Back from a Google sign-in started here: the sheet that asked opens.
-  useResume(`bucketsave:${stack.id}`, () => setOpen({ kind: "save" }));
-  useResume(`bucketall:${stack.id}`, () => setOpen({ kind: "all" }));
-  useResume(`bucketchoose:${stack.id}`, () => setOpen({ kind: "all" }));
+  // Back from a Google sign-in started here: select mode, or the sheet for the pick that asked.
+  useResume(`bucketselect:${stack.id}`, () => setSelecting(true));
+  useResume(`bucketchoose:${stack.id}`, () => setSelecting(true));
   useResume(`bucketpick:${stack.id}`, (id) => {
     const p = id ? pickOf(id) : null;
-    if (p) setOpen({ kind: "bucket", pick: p });
+    if (p) setOpen({ kind: "pick", pick: p });
   });
   // ?choose=picks is used once: it leaves the address, so a reload or Back doesn't open it again.
   useEffect(() => {
@@ -119,127 +128,153 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, [openChoose]);
 
-  const targetBucket = target && target.stack === stack.id ? (buckets.find((x) => x.id === target.bucket) ?? null) : null;
   const sheetBuckets = (): SheetBucket[] => buckets.map((x) => ({ ...x, left: counts.get(x.id)?.left ?? 0, done: counts.get(x.id)?.done ?? 0 }));
-  const remember = (id: string) => {
-    if (!viewerId) return;
-    try {
-      localStorage.setItem(lastKey(viewerId), id);
-    } catch {}
-  };
   /** Adds these picks to a bucket (a copy each; a pick it has is kept); an error message, or null. */
-  const addTo = async (bucketId: string, ids: string[]) => {
+  const addTo = async (bucketId: string, pickIds: string[]) => {
     const { error } = await createClient()
-      .rpc("add_bucket_picks", { p_bucket: bucketId, p_picks: ids.map((id) => ({ stack: stack.id, pick: id })) })
+      .rpc("add_bucket_picks", { p_bucket: bucketId, p_picks: pickIds.map((id) => ({ stack: stack.id, pick: id })) })
       .then((r) => r, () => ({ error: { code: "", message: "no answer" } }));
-    if (error) return error.code === "P0002" ? "That pick isn't available any more." : "Couldn't add it. Try again.";
-    remember(bucketId);
+    if (error) return error.code === "P0002" ? "That pick isn't available any more." : "Couldn't save it. Try again.";
+    if (viewerId) remember(viewerId, [bucketId]);
     return null;
   };
-  const removeItem = async (itemId: string) => {
+  const removeItems = async (itemIds: string[]) => {
     const { error } = await createClient()
-      .rpc("remove_bucket_items", { p_items: [itemId] })
+      .rpc("remove_bucket_items", { p_items: itemIds })
       .then((r) => r, () => ({ error: { message: "no answer" } }));
     return error ? "Couldn't remove it. Try again." : null;
   };
 
-  /** A pick's bookmark (plain) or a hold (party): with a save target on, a pick not in it yet goes straight there;
-   *  otherwise the bucket sheet opens. */
-  const openBucket = (id: string) => {
+  const startSelect = () => requireAuth(() => setSelecting(true), "Sign in to save picks to your bucket list.", `bucketselect:${stack.id}`);
+  // Back (browser or phone) leaves select mode; every other way out steps back over its history entry first.
+  const leaveSelect = useBackClose(
+    "stackSelect",
+    useCallback(() => {
+      setSelecting(false);
+      setSelected(new Set());
+    }, []),
+    selecting,
+  );
+  const endSelect = () => leaveSelect();
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const allSelected = ids.length > 0 && ids.every((id) => selected.has(id));
+  const selectAll = () => setSelected(allSelected ? new Set() : new Set(ids));
+  /** "Save N to bucket…": the bucket sheet for the selected picks. */
+  const saveSelected = () => {
+    const list = ids.filter((id) => selected.has(id));
+    if (list.length) setOpen({ kind: "many", ids: list });
+  };
+
+  /** A saved pick's bookmark (§ 5; swipe left too, PR B): the sheet for that pick. */
+  const openPick = (id: string) => {
     const p = pickOf(id);
     if (!p) return;
-    requireAuth(
-      () => {
-        const mine = items.get(id) ?? [];
-        if (targetBucket && itemsLoaded && !mine.length) {
-          void addTo(targetBucket.id, [id]).then((err) => {
-            if (err) toast(err);
-            void load();
-          });
-          return;
-        }
-        setOpen({ kind: "bucket", pick: p });
-      },
-      "Sign in to add picks to your bucket list.",
-      `bucketpick:${stack.id}:${id}`,
-    );
+    requireAuth(() => setOpen({ kind: "pick", pick: p }), "Sign in to save picks to your bucket list.", `bucketpick:${stack.id}:${id}`);
   };
-  const { bind, swallowed } = useHold(openBucket, { throughLinks: true });
-  const openAll = () => requireAuth(() => setOpen({ kind: "all" }), "Sign in to add picks to your bucket list.", `bucketall:${stack.id}`);
-  const openSave = () => requireAuth(() => setOpen({ kind: "save" }), "Sign in to save stacks.", `bucketsave:${stack.id}`);
   const onCreated = (bk: SheetBucket) => {
     if (viewerNow.current !== viewerId) return;
     setBuckets((xs) => (xs.some((x) => x.id === bk.id) ? xs : [{ id: bk.id, name: bk.name, emoji: bk.emoji, color: bk.color }, ...xs]));
   };
 
+  /** Saves `pickIds` into every bucket in `bucketIds`; then the toast ("Saved 2 to Italy summer + 1 more") with Undo,
+   *  which removes the copies this save made (a pick already in a bucket stays). An error message, or null. */
+  const saveMany = async (pickIds: string[], bucketIds: string[]) => {
+    const before = items;
+    const had = new Set([...before.entries()].flatMap(([pick, xs]) => xs.map((i) => `${pick}:${i.bucketId}`)));
+    // The first bucket (the toast's) is saved last, so it's the newest and the bookmarks take its colour.
+    for (const b of [...bucketIds].reverse()) {
+      const err = await addTo(b, pickIds);
+      if (err) {
+        void load();
+        return err;
+      }
+    }
+    if (viewerId) remember(viewerId, bucketIds);
+    const after = await load();
+    const made = after
+      ? [...after.entries()].flatMap(([pick, xs]) => (pickIds.includes(pick) ? xs.filter((i) => i.bucketId && bucketIds.includes(i.bucketId) && !had.has(`${pick}:${i.bucketId}`)).map((i) => i.id) : []))
+      : [];
+    const first = buckets.find((x) => x.id === bucketIds[0]);
+    const n = pickIds.length;
+    const more = bucketIds.length - 1;
+    const msg = `Saved ${n === 1 ? "1" : n} to ${first?.name ?? "your bucket"}${more ? ` + ${more} more` : ""}`;
+    return {
+      msg,
+      icon: first ? { emoji: first.emoji, color: first.color } : undefined,
+      undo: made.length
+        ? () =>
+            void removeItems(made).then((err) => {
+              if (err) toast(err);
+              void load();
+            })
+        : null,
+    };
+  };
+
   const sheets = (
     <>
-      {open?.kind === "save" && (
-        <BackOverlay name="bucketSave" onClosed={() => setOpen(null)}>
-          {(close) => <SaveSheet stack={stack} close={close} onChoose={() => close(() => setOpen({ kind: "all" }))} />}
-        </BackOverlay>
-      )}
-      {open?.kind === "bucket" && viewerId && (
-        <BackOverlay name="bucketSheet" onClosed={() => setOpen(null)}>
+      {open?.kind === "many" && viewerId && (
+        <BackOverlay name="bucketMany" onClosed={() => setOpen(null)}>
           {(close) => {
-            const pick = open.pick;
-            const mine = items.get(pick.id) ?? [];
-            const inBuckets = mine.map((i) => i.bucketId).filter((x): x is string => !!x);
+            const n = open.ids.length;
             return (
               <BucketSheet
-                title="Save to a bucket"
-                subtitle={mine.length ? `${pick.heading} · in ${mine.length === 1 ? "1 bucket" : `${mine.length} buckets`}` : pick.heading}
+                title={`Save ${n === 1 ? "1 pick" : `${n} picks`}`}
+                subtitle="Pick one or more buckets"
                 buckets={sheetBuckets()}
-                lastId={readLast(viewerId)}
-                checked={inBuckets}
-                done={mine.length > 0}
-                keepSwitch={mine.length === 0}
+                lastId={null}
+                order={readRecent(viewerId)}
+                checked={[]}
+                done={false}
+                keepSwitch={false}
                 close={close}
                 onCreated={onCreated}
-                onTap={async (bk, keep) => {
-                  // A saved pick: a ticked bucket takes it out of that bucket only; another adds it there too.
-                  if (mine.length) {
-                    const there = mine.find((i) => i.bucketId === bk.id);
-                    const err = there ? await removeItem(there.id) : await addTo(bk.id, [pick.id]);
-                    await load();
-                    return err;
-                  }
-                  // A first save: added, the sheet closes, and the toast says where.
-                  const err = await addTo(bk.id, [pick.id]);
-                  if (err) return err;
-                  void load();
-                  if (keep) setTarget({ stack: stack.id, bucket: bk.id });
-                  close(() => toast(`Added to ${bk.name}`, undefined, { emoji: bk.emoji, color: bk.color }));
-                  return null;
+                save={{
+                  label: (k) => (k > 1 ? `Save to ${k} buckets` : "Save to bucket"),
+                  onSave: async (bucketIds) => {
+                    const r = await saveMany(open.ids, bucketIds);
+                    if (typeof r === "string") return r;
+                    close(() => {
+                      endSelect();
+                      toast(r.msg, r.undo ? { label: "Undo", run: r.undo } : undefined, r.icon, 5000);
+                    });
+                    return null;
+                  },
                 }}
               />
             );
           }}
         </BackOverlay>
       )}
-      {open?.kind === "all" && viewerId && (
-        <BackOverlay name="bucketAll" onClosed={() => setOpen(null)}>
+      {open?.kind === "pick" && viewerId && (
+        <BackOverlay name="bucketPick" onClosed={() => setOpen(null)}>
           {(close) => {
-            const ids = picks.map((l) => l.id).filter((id): id is string => !!id);
-            const n = ids.length === 1 ? "1 pick" : `${ids.length} picks`;
+            const pick = open.pick;
+            const mine = items.get(pick.id) ?? [];
             return (
               <BucketSheet
-                title={`Save all ${n}`}
-                subtitle={stack.title}
+                title={pick.heading || "Save to a bucket"}
+                subtitle="Pick one or more buckets"
                 buckets={sheetBuckets()}
-                lastId={readLast(viewerId)}
-                checked={[]}
-                done={false}
+                lastId={null}
+                order={readRecent(viewerId)}
+                checked={mine.map((i) => i.bucketId).filter((x): x is string => !!x)}
+                done
                 keepSwitch={false}
                 close={close}
                 onCreated={onCreated}
+                // Ticking adds the pick to that bucket, unticking takes it out (of that bucket only).
                 onTap={async (bk) => {
-                  if (!ids.length) return "This Stack has no picks to save.";
-                  const err = await addTo(bk.id, ids);
-                  if (err) return err;
-                  void load();
-                  close(() => toast(`Added ${n} to ${bk.name}`, undefined, { emoji: bk.emoji, color: bk.color }));
-                  return null;
+                  const there = mine.find((i) => i.bucketId === bk.id);
+                  const err = there ? await removeItems([there.id]) : await addTo(bk.id, [pick.id]);
+                  await load();
+                  return err;
                 }}
               />
             );
@@ -249,89 +284,31 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     </>
   );
 
-  const savingPill = targetBucket ? (
-    <SavingPill
-      bucket={targetBucket}
-      count={[...items.values()].filter((xs) => xs.some((i) => i.bucketId === targetBucket.id)).length}
-      onStop={() => setTarget(null)}
-    />
-  ) : null;
+  /** The bucket a saved pick's bookmark shows: the one it was saved to most recently (§ 4). */
+  const newestBucket = (ln: ViewLine) => {
+    const list = ln.id ? (items.get(ln.id) ?? []) : [];
+    for (const i of list) {
+      const b = i.bucketId ? buckets.find((x) => x.id === i.bucketId) : undefined;
+      if (b) return b;
+    }
+    return undefined;
+  };
 
   return {
-    openSave,
-    /** A pick's bookmark (plain): the bucket sheet. */
-    openPick: openBucket,
-    /** Save all: "Save all N picks". */
-    openAll,
     sheets,
-    savingPill,
+    openPick,
+    /** Select mode (§ 2). */
+    selecting,
+    selected,
+    toggle,
+    startSelect,
+    endSelect,
+    selectAll,
+    allSelected,
+    saveSelected,
+    /** A pick in one of your buckets (its bookmark shows). */
     marked: (ln: ViewLine) => !!ln.id && (items.get(ln.id)?.length ?? 0) > 0,
-    /** The colour a saved pick's bookmark fills with: the bucket it was last added to (plain). */
-    bookmarkColor: (ln: ViewLine) => {
-      const first = ln.id ? items.get(ln.id)?.[0] : undefined;
-      return first?.bucketId ? buckets.find((x) => x.id === first.bucketId)?.color : undefined;
-    },
-    pickProps: (ln: ViewLine): React.HTMLAttributes<HTMLDivElement> | undefined =>
-      ln.id
-        ? ({
-            ...bind(ln.id),
-            // A hold's release isn't a tap on the pick's link.
-            onClickCapture: (e: React.MouseEvent) => {
-              if (!swallowed()) return;
-              e.preventDefault();
-              e.stopPropagation();
-            },
-            "data-holdable": true,
-          } as React.HTMLAttributes<HTMLDivElement>)
-        : undefined,
+    /** The colour a saved pick's bookmark fills with: the bucket it was last added to. */
+    bookmarkColor: (ln: ViewLine) => newestBucket(ln)?.color,
   };
-}
-
-/** Save on the Stack page (screen 10): Save Stack (or Unsave Stack), and every pick into a bucket. */
-function SaveSheet({ stack, close, onChoose }: { stack: Stack; close: (then?: () => void) => void; onChoose: () => void }) {
-  const e = useEngagement(stack);
-  const a = useStackActions();
-  const toast = useToast();
-  return (
-    <div className={sheet.scrim} onClick={() => close()}>
-      <div className={b.sheet} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="save-ask-title">
-        <div className={sheet.grabber} />
-        <h2 id="save-ask-title" className={b.title}>
-          {e.saved ? "Saved" : "Save"}
-        </h2>
-        <div className={b.card}>
-          <button
-            type="button"
-            className={b.row}
-            onClick={() =>
-              close(() => {
-                a.toggleSave(stack.id, e);
-                toast(e.saved ? "Removed from Saved" : "Saved");
-              })
-            }
-          >
-            <span className={b.rowIcon} data-tone="pink" aria-hidden>
-              <BarIcon kind="save" on={e.saved} size={20} />
-            </span>
-            <span className={b.rowText}>
-              <span className={b.rowLabel}>{e.saved ? "Unsave Stack" : "Save Stack"}</span>
-              <span className={b.rowHint}>{e.saved ? "Remove it from your Saved tab" : "Keep the whole Stack in your Saved tab"}</span>
-            </span>
-          </button>
-          <button type="button" className={b.row} onClick={onChoose}>
-            <span className={b.rowIcon} data-tone="yellow" aria-hidden>
-              🪣
-            </span>
-            <span className={b.rowText}>
-              <span className={b.rowLabel}>Save all picks to a bucket</span>
-              <span className={b.rowHint}>Every pick in this Stack, into one bucket</span>
-            </span>
-          </button>
-        </div>
-        <button type="button" className={b.cancel} onClick={() => close()}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
 }

@@ -99,7 +99,8 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1.5px solid var(--c-border);
+  /* Unticked: a grey ring that reads on the sheet (stack-page pack 03). */
+  border: 2px solid var(--c-muted);
   color: var(--c-on-stack);
 }
 .newTile {
@@ -197,6 +198,10 @@
 }
 .switch[aria-checked="true"] .knob {
   transform: translateX(18px);
+}
+.done:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .done {
   display: block;

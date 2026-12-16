@@ -71,9 +71,10 @@ export function ThemedStack({
   preview?: boolean;
   /** Extra handlers for a pick's row (the Stack page: press and hold for its menu, Phase 4). */
   pickProps?: (ln: ViewLine) => React.HTMLAttributes<HTMLDivElement> | undefined;
-  /** Picks in your bucket list: a check in the Stack's colour in place of the number (Stack page only). */
+  /** Picks in your bucket list: a bookmark on the right (Stack page only). */
   marked?: (ln: ViewLine) => boolean;
-  /** Select mode: every pick gets a round checkbox, tapping it ticks it (pink), and the bar stays put. */
+  /** Select mode (stack-page pack § 2): every pick gets a round check on the right, a tap anywhere on the row ticks
+   *  it (pink tint), links don't open, and the head shrinks to the category line and title. */
   select?: { selected: Set<string>; toggle: (id: string) => void };
   /** One of several Stacks on the page (Task 9b): the reader sets the page's colour, the wallpaper stays inside this
    * Stack, and the bar's "top" is this Stack's own top. */
@@ -86,9 +87,9 @@ export function ThemedStack({
   head?: React.ReactNode;
   /** Plain look only: under the title, the creator with follow. */
   byline?: React.ReactNode;
-  /** Plain look only: each pick's bookmark (its bucket-list menu). */
+  /** A saved pick's bookmark: its buckets (every look). */
   onBookmark?: (ln: ViewLine) => void;
-  /** Plain look: the bucket colour a saved pick's bookmark fills with (plan PR 18c). */
+  /** The bucket colour a saved pick's bookmark fills with. */
   bookmarkColor?: (ln: ViewLine) => string | undefined;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
@@ -105,7 +106,7 @@ export function ThemedStack({
   const secId = (i: number) => `sec${uid.replace(/:/g, "")}-${i}`;
   const [scrolled, setScrolled] = useState<{ at: number }>({ at: 0 });
   const info = sections.map((sec) => sectionInfo(sec));
-  const chips = !preview && sections.length > 1;
+  const chips = !preview && !select && sections.length > 1;
   useEffect(() => {
     if (preview) return;
     let raf = 0;
@@ -144,6 +145,7 @@ export function ThemedStack({
       data-bottom={atBottom || undefined}
       data-reader={reader || undefined}
       data-stack-page={!preview || undefined}
+      data-selecting={select ? true : undefined}
     >
       {/* In the reader the wallpaper stays put on screen only while this Stack is there (sticky in a track as tall as
           the Stack), not behind the others. */}
@@ -158,13 +160,13 @@ export function ThemedStack({
           <div className={t.pmBody}>
             {head && !preview && <div className={t.plHead}>{head}</div>}
             <h1 className={t.pmTitle}>{title}</h1>
-            {description && (
+            {description && !select && (
               <p className={t.pmDesc}>
                 <DescriptionText text={description} mentions={descriptionMentions} />
               </p>
             )}
-            <DateRange text={dates} days={stackDays(all.map(({ ln }) => ln))} />
-            {byline && !preview && (
+            {!select && <DateRange text={dates} days={stackDays(all.map(({ ln }) => ln))} />}
+            {byline && !preview && !select && (
               // The remix card opens under this row (RemixMark), as it does under the band.
               <div className={t.plByline} data-remix-anchor>
                 {byline}
@@ -179,7 +181,7 @@ export function ThemedStack({
                 ))}
               </div>
             )}
-            <div style={{ height: 22 }} />
+            <div style={{ height: select ? 14 : 22 }} />
             {sections.map((sec, si) => (
               <section key={sec.key} id={secId(si)} className={t.plSection}>
                 {!preview && (sec.label || info[si].dateText) ? (
@@ -203,6 +205,7 @@ export function ThemedStack({
                         )}
                         <div
                           className={t.pmLine}
+                          data-pick={ln.id}
                           data-last={last || undefined}
                           data-selected={(select && ln.id && select.selected.has(ln.id)) || undefined}
                           data-selecting={(select && ln.id) || undefined}
@@ -253,34 +256,27 @@ export function ThemedStack({
                           {select && ln.id ? (
                             <button type="button" role="checkbox" aria-checked={select.selected.has(ln.id)} aria-label={ln.head} className={t.pmCheck}>
                               {select.selected.has(ln.id) && (
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                                 </svg>
                               )}
                             </button>
-                          ) : marked?.(ln) ? (
-                            // In your bucket list (Dec 9; on the right since Dec 13): a check in the Stack's colour.
-                            <span className={t.pmBucketCheck} role="img" aria-label="In your bucket list" title="In your bucket list">
-                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                <path d="M5 12.5l4.5 4.5L19 7.5" />
-                              </svg>
-                            </span>
-                          ) : null}
-                          {/* Plain look only: the pick's bookmark (pack 04), filled once it's in your bucket list. */}
-                          {onBookmark && ln.id && !select && (
+                          ) : onBookmark && ln.id && marked?.(ln) ? (
+                            // A saved pick (stack-page pack § 4, 5): a bookmark filled in its newest bucket's colour; a tap
+                            // opens its buckets. Unsaved picks have nothing here.
                             <button
                               type="button"
                               className={t.plBookmark}
-                              data-on={marked?.(ln) || undefined}
-                              style={marked?.(ln) && bookmarkColor?.(ln) ? ({ "--bk": bookmarkColor(ln) } as React.CSSProperties) : undefined}
-                              aria-label={marked?.(ln) ? `${ln.head || "Pick"}: in your bucket list` : `Add ${ln.head || "this pick"} to your bucket list`}
+                              data-on
+                              style={bookmarkColor?.(ln) ? ({ "--bk": bookmarkColor(ln) } as React.CSSProperties) : undefined}
+                              aria-label={`${ln.head || "Pick"}: in your bucket list`}
                               onClick={(e) => (e.stopPropagation(), onBookmark(ln))}
                             >
-                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
-                                <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" />
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                                <path d="M5 2.5h14v19l-7-4.8-7 4.8z" />
                               </svg>
                             </button>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     );

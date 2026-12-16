@@ -422,9 +422,12 @@ await capture(page, "stack-own-more-sheet", async () => {
   await tap(page, "button", "Edit, visibility and delete");
   await page.getByRole("dialog").or(page.getByRole("menu")).first().waitFor();
 });
+// The bucket sheet for selected picks (stack-page pack 03): Select, tick the first pick, Save 1 to bucket….
 await capture(page, "bucket-choose-sheet", async () => {
   await go(page, BARS_URL);
-  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.locator("main article [data-pick]").first().click();
+  await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
   await page.getByRole("dialog").waitFor();
 });
 await capture(page, "21-remixed-stack", () => go(page, `/${meHandle}/${slug(REMIX)}`));
@@ -1456,7 +1459,8 @@ if (process.env.LOOK === "plain") {
       await go(page, BARS_URL);
       const saved = page.getByRole("button", { name: /: in your bucket list$/ }).filter({ visible: true }).first();
       await saved.click();
-      const save = page.getByRole("dialog", { name: "Save to a bucket" });
+      // The pick's sheet is titled with its name (stack-page pack § 5).
+      const save = page.getByRole("dialog").filter({ hasText: "Pick one or more buckets" });
       await save.waitFor();
       await save.getByRole("checkbox", { name: /Tokyo eats/ }).click();
       await save.getByRole("checkbox", { name: /Tokyo eats/, checked: true }).waitFor();
