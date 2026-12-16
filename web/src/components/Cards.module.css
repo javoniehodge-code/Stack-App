@@ -1531,3 +1531,37 @@
 :global(:root[data-look="plain"]) .gridBookmark svg {
   stroke: var(--c-pink);
 }
+
+/* ── Explore's Trending card (Explore pack 01; Javonie, Dec 16): today's card with the title closer under the
+   creator, 2 picks, the rank on the right of the band, and a bottom row of comments, likes and "All →" as on every
+   card. The card itself is a rounded square, not a tall rectangle (Javonie, Dec 16): 240 px each way, the title in 2
+   lines at most. ── */
+.bandRank {
+  margin-left: auto;
+  align-self: flex-start;
+  padding-top: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) .pmTrending .cardBand {
+  height: 60px;
+}
+:global(:root[data-look="plain"]) .pmTrending .pmTrendBody {
+  padding-top: 0;
+}
+:global(:root[data-look="plain"]) .pmTrending {
+  width: 240px;
+  height: 240px;
+}
+:global(:root[data-look="plain"]) .pmTrending .pmTrendBody {
+  min-height: 0;
+  overflow: hidden;
+}
+:global(:root[data-look="plain"]) .pmTrending .pmTrendTitle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 18px;
+}

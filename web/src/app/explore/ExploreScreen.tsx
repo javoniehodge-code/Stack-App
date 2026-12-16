@@ -7,13 +7,39 @@ import { SearchIcon } from "@/components/icons";
 import { FeedCard, TrendingCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
-import { EXPLORE_CATS, EXPLORE_CATS_SHOWN, categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
+import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
+import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
 import type { Stack } from "@/lib/types";
 import s from "./Explore.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
-type Category = { name: string; emoji: string; color: string; samples: string[] };
-type Recent = { id: string; href: string; title: string; meta: string; emoji: string; color: string; publishedAt: string | null };
+type Category = { name: string; emoji: string; color: string };
+
+const LIST_TITLES: Record<ExploreList, string> = { trending: "Trending", recent: "Recently added" };
+/** More categories' three small squares (pack 01, 03): from the hidden ones. */
+const MORE_PREVIEW = ["Music", "Nature", "Travel"];
+/** Categories shown before More categories (pack 01). */
+const CATS_SHOWN = 10;
+
+/** Recently added (pack 01): rows with the theme tile, title, "creator · category" and how long ago; dividers between. */
+function RecentList({ recent }: { recent: Recent[] }) {
+  return (
+    <div className={s.recentList}>
+      {recent.map((r) => (
+        <Link key={r.id} href={r.href} className={s.recentStack}>
+          <span className={s.recentSig} style={{ background: r.color }} aria-hidden>
+            <ThemeEmoji e={r.emoji} />
+          </span>
+          <span className={s.recentMain}>
+            <span className={s.recentTitle}>{r.title}</span>
+            <span className={s.recentMeta}>{r.meta}</span>
+          </span>
+          <span className={s.recentWhen}>{timeAgo(r.publishedAt)}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 const RECENTS_KEY = "stack.recentSearches";
 
@@ -60,7 +86,7 @@ function subscribeRecents(l: () => void) {
 }
 
 // Kept between visits to Explore in this tab, so Back lands where you left off: how far Explore was scrolled and
-// whether all 12 categories were open (`returning`: a search or category was opened from Explore), and whether the
+// whether all 20 categories were open (`returning`: a search or category was opened from Explore), and whether the
 // search or category on screen was opened from Explore (Back then goes back in the history to it).
 const visit = { savedScroll: 0, savedAllCats: false, returning: false, openedFromExplore: false };
 /** Leaving Explore for a search or category opened from it. */
@@ -83,6 +109,7 @@ function rememberAllCats(v: boolean) {
 export default function ExploreScreen({
   query,
   category,
+  list,
   trending,
   categories,
   recent,
@@ -92,6 +119,8 @@ export default function ExploreScreen({
   query: string;
   /** The category open (tapped in Explore), or null. */
   category: string | null;
+  /** A See all list open (Trending or Recently added), or null. */
+  list: ExploreList | null;
   /** Null while search or category results are shown (not read then); Explore keeps showing the last ones it had. */
   trending: Stack[] | null;
   categories: Category[];
@@ -104,7 +133,8 @@ export default function ExploreScreen({
   // What's open comes from the address, which changes the moment you tap; its Stacks follow when they load.
   const urlQuery = (params.get("q") ?? "").trim().slice(0, 100);
   const urlCat = urlQuery ? null : findCategory(params.get("cat") ?? "");
-  const showResults = urlQuery !== "" || urlCat !== null;
+  const urlList = urlQuery || urlCat ? null : exploreList(params.get("list"));
+  const showResults = urlQuery !== "" || urlCat !== null || urlList !== null;
   const [input, setInput] = useState(urlQuery);
   const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   if (urlQuery !== prevUrlQuery) {
@@ -180,14 +210,8 @@ export default function ExploreScreen({
     else router.replace("/explore");
   }
 
-  /** The dashed "More categories" chip: opens the full grid and scrolls to it. */
-  function moreCategories() {
-    setAllCats(true);
-    requestAnimationFrame(() => catsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }
-
-  const resultsReady = showResults && results !== null && !pending && (urlCat ? category === urlCat : query === urlQuery);
-  const shownCats = allCats ? categories : categories.slice(0, EXPLORE_CATS_SHOWN);
+  const resultsReady = showResults && results !== null && !pending && (urlList ? list === urlList : urlCat ? category === urlCat : query === urlQuery);
+  const shownCats = allCats ? categories : categories.slice(0, CATS_SHOWN);
   // Recent searches drop down under the search box while you're in it (like Google): all of them, or as you type,
   // the ones containing what you've typed.
   const typed = input.trim().toLowerCase();
@@ -225,7 +249,7 @@ export default function ExploreScreen({
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               onKeyDown={(e) => e.key === "Escape" && inputRef.current?.blur()}
-              placeholder="Search bars, books, gear, people…"
+              placeholder="Search Stacks, people, places"
               aria-label="Search stacks"
             />
           </form>
@@ -258,58 +282,59 @@ export default function ExploreScreen({
 
       {!showResults ? (
         <div className={s.body}>
-          <div className={s.chips}>
-            {EXPLORE_CATS.slice(0, EXPLORE_CATS_SHOWN).map((name) => (
-              <button key={name} className={s.chip} style={{ background: categoryStyle(name).color, "--cat": categoryStyle(name).color } as React.CSSProperties} onClick={() => openCategory(name)}>
-                <span aria-hidden className={s.chipEmoji}>
-                  <ThemeEmoji e={categoryStyle(name).emoji} />
-                </span>
-                {name}
-              </button>
-            ))}
-            <button className={s.chipMore} onClick={moreCategories}>
-              More categories
-            </button>
-          </div>
-
           {shownTrending.length > 0 && (
             <section>
-              <h2 className={s.sectionTitle}>
-                <span className={s.fire}>🔥 </span>Trending this week
-              </h2>
+              <div className={s.sectionHead}>
+                <h2 className={s.sectionTitle}>Trending</h2>
+                <button type="button" className={s.seeAll} onClick={() => go("/explore?list=trending")}>
+                  See all
+                </button>
+              </div>
               <div className={`${cards.trendingRow} ${s.trendingRow}`}>
-                {shownTrending.map((st) => (
-                  <TrendingCard key={st.id} stack={st} />
+                {shownTrending.map((st, i) => (
+                  <TrendingCard key={st.id} stack={st} rank={i + 1} />
                 ))}
               </div>
             </section>
           )}
 
+          {/* Categories (Explore pack § 2, 01-03): 2 per row, the first 10, then More categories for all 20. */}
           <section ref={catsRef} style={{ scrollMarginTop: 8 }}>
-            <h2 className={s.sectionTitle}>Categories</h2>
-            <div className={s.grid}>
+            <div className={s.sectionHead}>
+              <h2 className={s.sectionTitle}>Categories</h2>
+            </div>
+            <div className={s.catGrid}>
               {shownCats.map((c) => (
-                <button key={c.name} className={s.category} style={{ background: c.color }} onClick={() => openCategory(c.name)}>
-                  <span className={s.categoryHead}>
-                    <span className={s.categoryName}>{c.name}</span>
-                    <span className={s.categoryEmoji} aria-hidden>
-                      <ThemeEmoji e={c.emoji} />
-                    </span>
+                <button key={c.name} type="button" className={s.catTile} onClick={() => openCategory(c.name)}>
+                  <span className={s.catEmoji} style={{ background: c.color }} aria-hidden>
+                    <ThemeEmoji e={c.emoji} />
                   </span>
-                  <span className={s.samples}>
-                    {c.samples.map((t, i) => (
-                      <span key={i} className={s.sample}>
-                        {t}
-                      </span>
-                    ))}
-                  </span>
+                  <span className={s.catName}>{c.name}</span>
                 </button>
               ))}
             </div>
-            {categories.length > EXPLORE_CATS_SHOWN && (
+            {categories.length > CATS_SHOWN && (
               <div className={s.catsMoreWrap}>
-                <button className={s.catsMore} onClick={() => setAllCats(!allCats)} aria-expanded={allCats}>
-                  {allCats ? "Fewer categories" : `More categories · ${categories.length - EXPLORE_CATS_SHOWN} more`}
+                <button type="button" className={s.catsMore} onClick={() => setAllCats(!allCats)} aria-expanded={allCats}>
+                  {allCats ? (
+                    <>
+                      Show fewer
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M6 15l6-6 6 6" />
+                      </svg>
+                    </>
+                  ) : (
+                    <>
+                      <span className={s.moreEmojis} aria-hidden>
+                        {MORE_PREVIEW.map((name) => (
+                          <span key={name} className={s.moreEmoji} style={{ background: categoryStyle(name).color }}>
+                            <ThemeEmoji e={categoryStyle(name).emoji} />
+                          </span>
+                        ))}
+                      </span>
+                      More categories · {categories.length - CATS_SHOWN} more
+                    </>
+                  )}
                 </button>
               </div>
             )}
@@ -317,28 +342,19 @@ export default function ExploreScreen({
 
           {recent.length > 0 && (
             <section>
-              <h2 className={s.sectionTitle} data-last>
-                Recently added
-              </h2>
-              <div className={s.recentList}>
-                {recent.map((r) => (
-                  <Link key={r.id} href={r.href} className={s.recentStack}>
-                    <span className={s.recentSig} style={{ background: r.color }} aria-hidden>
-                      <ThemeEmoji e={r.emoji} />
-                    </span>
-                    <span className={s.recentMain}>
-                      <span className={s.recentTitle}>{r.title}</span>
-                      <span className={s.recentMeta}>{r.meta}</span>
-                    </span>
-                    <span className={s.recentWhen}>{timeAgo(r.publishedAt)}</span>
-                  </Link>
-                ))}
+              <div className={s.sectionHead}>
+                <h2 className={s.sectionTitle}>Recently added</h2>
+                <button type="button" className={s.seeAll} onClick={() => go("/explore?list=recent")}>
+                  See all
+                </button>
               </div>
+              <RecentList recent={recent} />
             </section>
           )}
         </div>
       ) : (
         <div className={s.results}>
+          {urlList && <h2 className={s.catHeading}>{LIST_TITLES[urlList]}</h2>}
           {urlCat && (
             <h2 className={s.catHeading}>
               <span className={s.catHeadingSig} style={{ background: categoryStyle(urlCat).color }} aria-hidden>
@@ -348,17 +364,19 @@ export default function ExploreScreen({
             </h2>
           )}
           {!resultsReady ? (
-            <div className={s.resultCount}>{urlCat ? "Loading…" : "Searching…"}</div>
+            <div className={s.resultCount}>{urlCat || urlList ? "Loading…" : "Searching…"}</div>
           ) : (
             <>
-              <div className={s.resultCount}>{plural(results.length, "stack")}</div>
-              {results.map((st) => (
-                <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} />
-              ))}
+              {!urlList && <div className={s.resultCount}>{plural(results.length, "stack")}</div>}
+              {urlList === "recent" ? (
+                <RecentList recent={results.map(recentRow)} />
+              ) : (
+                results.map((st) => <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} />)
+              )}
               {results.length === 0 && (
                 <div className={s.noResults}>
-                  <div className={s.noResultsTitle}>{urlCat ? `Nothing in ${urlCat} yet` : `No results for “${urlQuery}”`}</div>
-                  <div className={s.noResultsText}>{urlCat ? "Pick it in Finalize when you publish a Stack, and it shows up here." : "Try a different word, or browse a topic instead."}</div>
+                  <div className={s.noResultsTitle}>{urlList ? "Nothing here yet" : urlCat ? `Nothing in ${urlCat} yet` : `No results for “${urlQuery}”`}</div>
+                  <div className={s.noResultsText}>{urlList ? "Public Stacks show up here once they're published." : urlCat ? "Pick it in Finalize when you publish a Stack, and it shows up here." : "Try a different word, or browse a topic instead."}</div>
                 </div>
               )}
             </>

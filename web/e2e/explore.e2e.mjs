@@ -1,5 +1,5 @@
-// End-to-end checks for categories in Explore and search (agreed Nov 27, part 2): the 12 categories with their emoji and
-// colour, 6 shown then "More categories"; tapping one shows only the Stacks in it (choice 2A); search also matches a
+// End-to-end checks for categories in Explore and search (agreed Nov 27, part 2; Explore pack Dec 16): the 20 categories
+// with their emoji and colour, 10 shown then "More categories"; tapping one shows only the Stacks in it (choice 2A); search also matches a
 // category's name and still matches the title, city, name and username; a Back button instead of Cancel. Runs only
 // against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the other
 // runners (test-target.mjs). It writes only to the accounts it creates (explore.<run>.*@stack.test) and their
@@ -116,38 +116,37 @@ const waitResults = async () => {
   await page.getByText(/^\d+ stacks?$/).waitFor({ timeout: 15000 });
 };
 
-// 1–2. Explore: 6 chips with emoji and colour, then a dashed More categories; 6 boxes, with sample titles.
+// 1–4. Explore (Explore pack § 2, 01-03): no chips row; the first 10 categories 2 per row, each with its emoji in its
+// colour; More categories · 10 more shows all 20 in place and becomes Show fewer.
 await page.goto(APP + "/explore");
-const chips = page.locator("[class*=chips] button");
-const chipTexts = (await chips.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+const chips = page.locator("button[class*=catTile]");
+const boxes = chips;
+await boxes.first().waitFor();
+const firstTexts = (await boxes.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+const firstBg = await boxes.first().locator("[class*=catEmoji]").evaluate((el) => getComputedStyle(el).backgroundColor);
 check(
-  "1. Six category chips with their emoji (🍜 Food & Drink … 🏺 Home), then More categories",
-  chipTexts.length === 7 && chipTexts[0] === "🍜 Food & Drink" && chipTexts[5] === "🏺 Home" && chipTexts[6] === "More categories",
-  chipTexts.join(" | "),
+  "1. No chips row; Categories shows the first 10 in order (Art & Design … Games), Art & Design's emoji on Sunflower",
+  (await page.locator("[class*=chips]").count()) === 0 && firstTexts.length === 10 && firstTexts[0].endsWith("Art & Design") && firstTexts[9].endsWith("Games") && firstBg === "rgb(246, 196, 93)",
+  `${firstTexts.join(" | ")} · ${firstBg}`,
 );
-const boxes = page.locator("button[class*=category]");
-const foodBox = (await boxes.first().innerText()).replace(/\s+/g, " ");
-const foodBg = await boxes.first().evaluate((el) => el.style.background);
-check(
-  "2. Six category boxes; Food & Drink in its colour, with its most-liked public Stack and not the unlisted one",
-  (await boxes.count()) === 6 && foodBox.includes(ramen) && !foodBox.includes(secret) && /0\.84 0\.12 40|84% 0\.12 40/.test(foodBg),
-  `${await boxes.count()} boxes · ${foodBox} · ${foodBg}`,
-);
+const twoPerRow = await boxes.evaluateAll((els) => els.slice(0, 2).map((el) => Math.round(el.getBoundingClientRect().top)));
+check("2. Two categories per row", twoPerRow[0] === twoPerRow[1], twoPerRow.join(","));
 await shot(page, "explore-top");
 
-// 3. More categories · 6 more, then Fewer categories.
-const more = page.getByRole("button", { name: "More categories · 6 more" });
+// 3. More categories · 10 more, then Show fewer.
+const more = page.getByRole("button", { name: /More categories · 10 more/ });
 await more.click();
-const twelve = await boxes.count();
-const fewer = await page.getByRole("button", { name: "Fewer categories" }).isVisible();
-await page.getByRole("button", { name: "Fewer categories" }).click();
-check("3. More categories · 6 more shows all 12; Fewer categories goes back to 6", twelve === 12 && fewer && (await boxes.count()) === 6, `${twelve} then ${await boxes.count()}`);
+const twenty = await boxes.count();
+const fewer = await page.getByRole("button", { name: /Show fewer/ }).isVisible();
+await page.getByRole("button", { name: /Show fewer/ }).click();
+check("3. More categories · 10 more shows all 20; Show fewer goes back to 10", twenty === 20 && fewer && (await boxes.count()) === 10, `${twenty} then ${await boxes.count()}`);
 
-// 4. The dashed chip opens the full grid and scrolls to it.
-await page.locator("[class*=chipMore]").click();
-await page.waitForTimeout(800);
-const gridTop = await page.getByRole("heading", { name: "Categories" }).evaluate((el) => el.getBoundingClientRect().top);
-check("4. The More categories chip opens all 12 and scrolls to them", (await boxes.count()) === 12 && gridTop >= 0 && gridTop < 300, `top ${Math.round(gridTop)}`);
+// 4. Trending and Recently added have See all; the headings are plain.
+await more.click();
+check(
+  "4. Trending and Recently added each have See all; the Trending heading is plain (no 🔥)",
+  (await page.getByRole("button", { name: "See all" }).count()) === 2 && (await page.getByRole("heading", { name: "Trending", exact: true }).isVisible()),
+);
 await shot(page, "explore-categories");
 
 // 5. Tapping a category box shows only the Stacks in it (2A).
@@ -165,15 +164,15 @@ check(
 const cancel = await page.getByRole("button", { name: "Cancel" }).count();
 await page.getByRole("button", { name: "Back to Explore" }).click();
 await page.waitForURL((u) => u.pathname === "/explore" && !u.search);
-check("6. Back (not Cancel) clears the category and returns to Explore", cancel === 0 && (await chips.count()) === 7 && (await page.getByRole("button", { name: "Back to Explore" }).count()) === 0);
+check("6. Back (not Cancel) clears the category and returns to Explore", cancel === 0 && (await chips.count()) >= 10 && (await page.getByRole("button", { name: "Back to Explore" }).count()) === 0);
 
 // 7. A chip: Food & Drink shows Ramen, not "Food photos" (Food in its title only) and not the unlisted one.
-await chips.first().click();
+await chips.filter({ hasText: "Food & Drink" }).click();
 await page.waitForURL(/cat=/);
 await waitResults();
 const food = await results();
 check(
-  "7. The Food & Drink chip shows only Stacks in Food & Drink: not one with Food in its title, nor an unlisted one",
+  "7. The Food & Drink tile shows only Stacks in Food & Drink: not one with Food in its title, nor an unlisted one",
   food.includes(ramen) && !food.includes(foodPhotos) && !food.includes(secret),
   food.join(", "),
 );
@@ -189,7 +188,7 @@ await page.goto(APP + "/explore?cat=food %26 drink");
 await waitResults();
 const lower = (await results()).includes(ramen) && (await page.getByRole("heading", { name: "Food & Drink" }).isVisible());
 await page.goto(APP + "/explore?cat=Books");
-const unknown = (await chips.count()) === 7;
+const unknown = (await chips.count()) >= 10;
 check("9. /explore?cat=food & drink opens Food & Drink; an unknown category shows Explore", lower && unknown);
 
 // 10–11. Search: a category's name, and still the title, city, name and username.
@@ -233,6 +232,7 @@ await trend.waitFor({ timeout: 10000 });
       sr: count.querySelector(".sr-only")?.textContent.trim(),
       inPill: who.contains(count),
       buttons: b.querySelectorAll("button").length,
+      rank: b.querySelector("[class*=bandRank]")?.textContent.trim(),
       category: b.textContent.includes("Food"),
       titleFirst: !!body.firstElementChild?.className.includes("pmTrendTitle"),
       lines: body.querySelectorAll("[class*=pmTrendLine]").length,
@@ -240,8 +240,8 @@ await trend.waitFor({ timeout: 10000 });
     };
   });
   check(
-    "TC-1. A Trending card's band is the cards' band: one pill with Explore A and \"{emoji} 1\" (1 pick for screen readers), no follow button, no category; the body starts with the title, then its picks (up to 3), no + N more lines",
-    band.name === "Explore A" && /^\S+ ?1$/u.test(band.count) && band.sr === "pick" && band.inPill && band.buttons === 0 && !band.category && band.titleFirst && band.lines === 1 && !band.more,
+    "TC-1. A Trending card's band is the cards' band: one pill with Explore A and \"{emoji} 1\" (1 pick for screen readers), no follow button, no category; the rank (#N) on the right; the body starts with the title, then its picks (up to 2), no + N more lines",
+    band.name === "Explore A" && /^\S+ ?1$/u.test(band.count) && band.sr === "pick" && band.inPill && band.buttons === 0 && /^#\d$/.test(band.rank ?? "") && !band.category && band.titleFirst && band.lines === 1 && !band.more,
     JSON.stringify(band),
   );
   // The row's real bounds on one card (by default the Ramen Stack's).
@@ -255,13 +255,13 @@ await trend.waitFor({ timeout: 10000 });
       b.appendChild(probe);
       const red = getComputedStyle(probe).color;
       probe.remove();
-      // The real bounds: the five buttons and Show all, left to right.
+      // The real bounds: comments, likes and All →, left to right (Javonie, Dec 16: only those).
       const els = [...b.querySelectorAll("[class*=barGroup] button"), show];
       const rs = els.map((x) => x.getBoundingClientRect());
       const range = document.createRange();
       const ic = (el) => { const c = el.cloneNode(true); c.querySelectorAll("svg[data-bar-icon]").forEach((s) => s.replaceWith({ comment: "💬", like: "♡", save: "🔖", repost: "↻" }[s.dataset.barIcon])); return c.textContent; };
       // Every count's text inside its own button (not clipped or spilling).
-      const countsInside = els.slice(0, 5).every((btn) => {
+      const countsInside = els.slice(0, 2).every((btn) => {
         const r = btn.getBoundingClientRect();
         return [...btn.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).every((n) => {
           range.selectNodeContents(n);
@@ -270,8 +270,8 @@ await trend.waitFor({ timeout: 10000 });
         });
       });
       return {
-        labels: els.slice(0, 5).map((x) => x.getAttribute("aria-label")).join("|"),
-        texts: els.slice(0, 5).map((x) => ic(x).replace(/\s+/g, "")).join("|"),
+        labels: els.slice(0, 2).map((x) => x.getAttribute("aria-label")).join("|"),
+        texts: els.slice(0, 2).map((x) => ic(x).replace(/\s+/g, "")).join("|"),
         show: show.textContent.trim(),
         showLabel: show.getAttribute("aria-label"),
         tight: b.hasAttribute("data-tight"),
@@ -284,7 +284,7 @@ await trend.waitFor({ timeout: 10000 });
         height: Math.round(b.getBoundingClientRect().height),
       };
     });
-  const ok = (x) => !x.overlap && x.inCard && !x.clipped && x.countsInside && x.tall && x.height === 52 && x.show === "Show all" && x.arrowRed;
+  const ok = (x) => !x.overlap && x.inCard && !x.clipped && x.countsInside && !x.tight && x.show === "All";
   /** The Ramen Stack's counts for one look at the row; `comments` real comment rows (triggers off, test database only). */
   const withCounts = async (likes, saves, reposts, comments, name) => {
     psql(`update public.stacks set likes_count = ${likes}, saves_count = ${saves}, reposts_count = ${reposts} where id = '${ids[0]}'`, false);
@@ -358,17 +358,10 @@ await trend.waitFor({ timeout: 10000 });
   await trend.getByRole("button", { name: "Like", exact: true }).click();
   await page.waitForTimeout(800);
   out.liked = (await trend.getByRole("button", { name: "Like", exact: true }).getAttribute("aria-pressed")) === "true";
-  await trend.getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForTimeout(800);
-  out.saved = (await trend.getByRole("button", { name: "Save", exact: true }).getAttribute("aria-pressed")) === "true";
-  out.noChooser = !(await page.getByRole("dialog").isVisible().catch(() => false));
+  out.onlyTwo = (await trend.getByRole("button", { name: "Save", exact: true }).count()) === 0 && (await trend.getByRole("button", { name: "Repost", exact: true }).count()) === 0;
   const viewer = sql(`select id from auth.users where email = '${created[1]}'`);
-  out.rows = sql(`select (select count(*) from public.likes where stack_id = '${ids[0]}' and user_id = '${viewer}') || ',' || (select count(*) from public.saves where stack_id = '${ids[0]}' and user_id = '${viewer}')`) === "1,1";
-  await trend.getByRole("button", { name: "Repost", exact: true }).click();
-  out.repostSheet = await page.getByRole("dialog", { name: "Repost or remix" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  await page.goBack();
-  await page.getByRole("dialog", { name: "Repost or remix" }).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-  check("TR-4. Like and Save on a Trending card work as on the feed (Save at once, no chooser); Repost opens the repost sheet", Object.values(out).every(Boolean), JSON.stringify(out));
+  out.rows = sql(`select count(*) from public.likes where stack_id = '${ids[0]}' and user_id = '${viewer}'`) === "1";
+  check("TR-4. Like on a Trending card works as on the feed; there is no Save or Repost on it (comments, likes and All → only)", Object.values(out).every(Boolean), JSON.stringify(out));
 }
 
 // EP-1 to EP-4 (Dec 6): Explore reads less. Comments come as a count; a card reads them on its first 💬.
@@ -380,7 +373,7 @@ const uidB = sql(`select id from auth.users where email = '${created[1]}'`);
   const plain = await (await fetch(`${APP}/explore`)).text();
   await page.goto(APP + "/explore");
   await trend.waitFor({ timeout: 10000 });
-  await page.getByRole("button", { name: "More categories", exact: true }).click();
+  await page.getByRole("button", { name: /More categories/ }).click();
   await page.getByRole("button", { name: "Games" }).first().click();
   await page.waitForURL(/cat=/, { timeout: 10000 });
   await page.getByText(/Nothing in Games yet|\d+ stacks?/).first().waitFor({ timeout: 15000 });
@@ -560,14 +553,14 @@ const slow = async (route) => {
   await route.continue().catch(() => {});
 };
 await page.route(/\/explore\?cat=/, slow);
-await chips.first().click(); // Food & Drink
+await chips.filter({ hasText: "Food & Drink" }).click();
 await page.getByText("Loading…").waitFor({ timeout: 2000 }).catch(() => {});
 const loadingShown = await page.getByText("Loading…").isVisible();
 await page.getByRole("button", { name: "Back to Explore" }).click();
 await page.waitForTimeout(5000); // the delayed category request has finished by now
 await page.unroute(/\/explore\?cat=/, slow);
 const after = pathOf(page);
-const exploreOpen = (await chips.count()) === 7 && (await page.getByRole("heading", { name: "Categories" }).isVisible());
+const exploreOpen = (await chips.count()) >= 10 && (await page.getByRole("heading", { name: "Categories" }).isVisible());
 const categoryShown = await page.getByRole("heading", { name: "Food & Drink" }).isVisible().catch(() => false);
 check(
   "15. Back while a category is loading (request delayed 3 s) returns to Explore, and Explore stays open after the request finishes",
@@ -581,22 +574,22 @@ await page.getByRole("link", { name: "Explore", exact: true }).click();
 await page.waitForURL((u) => u.pathname === "/explore");
 await chips.first().waitFor();
 await page.route(/\/explore\?cat=/, slow);
-await chips.first().click();
+await chips.filter({ hasText: "Food & Drink" }).click();
 await page.waitForTimeout(400);
 await page.goBack();
 await page.waitForTimeout(5000);
 await page.unroute(/\/explore\?cat=/, slow);
 const gesture = pathOf(page);
-const gestureExplore = (await chips.count()) === 7 && !(await page.getByRole("heading", { name: "Food & Drink" }).isVisible().catch(() => false));
+const gestureExplore = (await chips.count()) >= 10 && !(await page.getByRole("heading", { name: "Food & Drink" }).isVisible().catch(() => false));
 check("16. The back gesture while a category is loading returns to Explore (not the Feed), and Explore stays open", gesture === "/explore" && gestureExplore, `${gesture} · Explore open ${gestureExplore}`);
 
-// 17. Back lands where you were: scrolled down to all 12 categories, open one, come back (button, then gesture).
+// 17. Back lands where you were: scrolled down to all 20 categories, open one, come back (button, then gesture).
 await page.goto(APP + "/explore");
 await chips.first().waitFor();
 // Explore scrolls as the page (Dec 4).
 const scrollOf = () => page.evaluate(() => Math.round(window.scrollY));
 const backTo = async (how) => {
-  await page.getByRole("button", { name: "More categories · 6 more" }).click();
+  await page.getByRole("button", { name: /More categories · 10 more/ }).click();
   // In the middle of the screen, clear of the floating bar (Dec 2026), so the tap doesn't scroll it further first.
   await boxes.filter({ hasText: "Sports" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(200);
@@ -610,20 +603,20 @@ const backTo = async (how) => {
   await boxes.first().waitFor();
   await page.waitForTimeout(300);
   const r = { before, after: await scrollOf(), boxes: await boxes.count() };
-  if (await page.getByRole("button", { name: "Fewer categories" }).isVisible().catch(() => false)) await page.getByRole("button", { name: "Fewer categories" }).click();
+  if (await page.getByRole("button", { name: /Show fewer/ }).isVisible().catch(() => false)) await page.getByRole("button", { name: /Show fewer/ }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   return r;
 };
 const viaButton = await backTo("button");
 const viaGesture = await backTo("gesture");
-const same = (r) => r.before > 200 && Math.abs(r.after - r.before) <= 2 && r.boxes === 12;
+const same = (r) => r.before > 200 && Math.abs(r.after - r.before) <= 2 && r.boxes === 20;
 check(
-  "17. Back returns to the same place on Explore, with all 12 categories still open (Back button, and the back gesture)",
+  "17. Back returns to the same place on Explore, with all 20 categories still open (Back button, and the back gesture)",
   same(viaButton) && same(viaGesture),
   `button ${JSON.stringify(viaButton)} · gesture ${JSON.stringify(viaGesture)}`,
 );
 
-// 18. "More categories · 6 more" and "Fewer categories" are centred.
+// 18. "More categories · 10 more" (with its three emoji squares) and "Show fewer" are centred.
 const centred = async (name) =>
   page.getByRole("button", { name }).evaluate((el) => {
     const r = document.createRange();
@@ -631,11 +624,11 @@ const centred = async (name) =>
     const t = r.getBoundingClientRect(), b = el.getBoundingClientRect();
     return Math.round(Math.abs(t.left + t.width / 2 - (b.left + b.width / 2)));
   });
-const offMore = await centred("More categories · 6 more");
-await page.getByRole("button", { name: "More categories · 6 more" }).click();
-const offFewer = await centred("Fewer categories");
-await page.getByRole("button", { name: "Fewer categories" }).click();
-check("18. More categories · 6 more and Fewer categories are centred", offMore <= 2 && offFewer <= 2, `off by ${offMore} and ${offFewer} px`);
+const offMore = await centred("More categories · 10 more");
+await page.getByRole("button", { name: /More categories · 10 more/ }).click();
+const offFewer = await centred("Show fewer");
+await page.getByRole("button", { name: /Show fewer/ }).click();
+check("18. More categories · 10 more and Show fewer are centred", offMore <= 2 && offFewer <= 2, `off by ${offMore} and ${offFewer} px`);
 
 // 19. Recent searches drop down under the search box while it's focused (not on the page).
 await page.goto(APP + "/explore");
@@ -683,7 +676,7 @@ await page.waitForURL(/Ramen/);
 await waitResults();
 await page.getByRole("button", { name: "Back to Explore" }).click();
 await page.waitForTimeout(800);
-check("21. After two searches in a row, Back returns to Explore", pathOf(page) === "/explore" && (await chips.count()) === 7, pathOf(page));
+check("21. After two searches in a row, Back returns to Explore", pathOf(page) === "/explore" && (await chips.count()) >= 10, pathOf(page));
 
 // 22. Explore's look matches the design's values (agreed Nov 28: section titles and spacing were off).
 await page.goto(APP + "/explore");

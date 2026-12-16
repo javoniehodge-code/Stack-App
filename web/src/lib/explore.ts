@@ -1,0 +1,24 @@
+import { plural, stackTheme } from "./format";
+import { stackPath } from "./links";
+import type { Stack } from "./types";
+
+/** Explore's See all lists (Explore pack § 2): /explore?list=trending or ?list=recent. */
+export type ExploreList = "trending" | "recent";
+export const exploreList = (v: unknown): ExploreList | null => (v === "trending" || v === "recent" ? v : null);
+/** How many Stacks a See all list shows. */
+export const SEE_ALL_LIMIT = 30;
+
+export type Recent = { id: string; href: string; title: string; meta: string; emoji: string; color: string; publishedAt: string | null };
+
+/** A Stack as a Recently added row (pack 01): its theme, title, "creator · category" and how long ago. */
+export function recentRow(st: Stack): Recent {
+  const cat = st.categories?.[0];
+  return {
+    id: st.id,
+    href: stackPath(st),
+    title: st.title,
+    meta: `${st.author.name} · ${cat ?? plural(st.line_count, "pick")}`,
+    ...stackTheme(st),
+    publishedAt: st.published_at,
+  };
+}
