@@ -9,6 +9,7 @@ import { CardIntro, CardPicks } from "@/components/ShareCard";
 import { CardBand } from "@/components/StackCards";
 import { BarIcon } from "@/components/BarIcons";
 import { ShareButton } from "@/components/Share";
+import { ShareIcon } from "@/components/icons";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
 import { flatten, fmtCount, plural, stackDates, stackDays, stackTheme } from "@/lib/format";
@@ -62,13 +63,22 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         <LinkTop
           preview={preview}
           start={
-            <button type="button" className={lc.round} onClick={() => back()} aria-label="Back" tabIndex={preview ? -1 : undefined}>
+            <button type="button" className={lc.round} onClick={() => !preview && back()} aria-label="Back" tabIndex={preview ? -1 : undefined} aria-disabled={preview || undefined}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M14.5 5.5L8 12l6.5 6.5" />
               </svg>
             </button>
           }
-          before={<ShareButton stack={stack} className={lc.round} size={17} />}
+          before={
+            // In the share sheet's Link preview, Share is drawn only: it can't open a sheet inside the sheet.
+            preview ? (
+              <span className={lc.round} aria-hidden data-preview-share>
+                <ShareIcon size={17} />
+              </span>
+            ) : (
+              <ShareButton stack={stack} className={lc.round} size={17} />
+            )
+          }
         />
       </div>
       <article className={s.card} data-link-card>
