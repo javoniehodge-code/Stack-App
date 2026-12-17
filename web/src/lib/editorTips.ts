@@ -1,7 +1,7 @@
 "use client";
 
 // Editor tips (editor tips pack, Dec 17): one-line hints under the item being edited. On by default. The editor's
-// Tips button, the ✕ on a hint and Settings › Editor tips all change the same setting: profiles.editor_tips for a
+// Tips button and the ✕ on a hint change the same setting (it lives only in the editor; Javonie, Dec 17): profiles.editor_tips for a
 // signed-in person (it follows them across devices), mirrored on the device so it's there before the profile answers
 // (and kept only on the device for someone not signed in, or before the editor_tips migration is applied).
 // Retired hints (ones the person has done) are kept per person on the device, and cleared when tips are turned on.
@@ -61,7 +61,7 @@ function setLocal(uid: string | null, on: boolean) {
   changed();
 }
 
-// One profile read per person per page load (the editor and Settings both ask).
+// One profile read per person per page load.
 const fetched = new Set<string>();
 
 /**

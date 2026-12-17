@@ -4,7 +4,7 @@
 // While the caret is in a header, an item's name or its note, that spot's Enter hint shows and stays; otherwise (no
 // field has the caret, or after a 2-second pause in typing once that spot's hint is retired) the general tips show one
 // at a time, 3 seconds each, in order, looping. Doing what a hint says retires it (CreateScreen calls retireTip); when
-// every hint is retired the line goes. The ✕ turns tips off, like the toolbar's Tips button and Settings.
+// every hint is retired the line goes. The ✕ turns tips off, like the toolbar's Tips button.
 
 import { useEffect, useRef, useState } from "react";
 import { countDraftsShown, GENERAL_TIPS, type TipId, useRetiredTips } from "@/lib/editorTips";
@@ -48,15 +48,9 @@ const GENERAL: Record<string, React.ReactNode> = {
       Select words, then <Chip label="Link">{linkIcon}</Chip> to make a link
     </>
   ),
-  // Shorter on small phones (320 wide), so it stays one line.
   rename: (
     <>
-      <span className={h.long}>
-        Tap <Chip label="Link">{linkIcon}</Chip> with nothing selected to rename a link
-      </span>
-      <span className={h.short}>
-        Nothing selected? <Chip label="Link">{linkIcon}</Chip> renames a link
-      </span>
+      Tap <Chip label="Link">{linkIcon}</Chip> to rename a link
     </>
   ),
   date: (

@@ -7,7 +7,6 @@ import { useAuth } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { Chevron } from "@/components/ProfileShare";
 import { fetchMyBlocks } from "@/lib/blocks";
-import { useEditorTips } from "@/lib/editorTips";
 import { LOOK_EVENT, schemePref, setScheme, type SchemePref } from "@/lib/look";
 import { createClient } from "@/lib/supabase/client";
 import EditProfileSheet from "../profile/EditProfileSheet";
@@ -34,8 +33,6 @@ export default function SettingsScreen() {
   const [reviewer, setReviewer] = useState(false);
   // Settings → Appearance (plain-look plan step 20): System (follows the phone, the default), Light or Dark.
   const pref = useSyncExternalStore(subscribeLook, schemePref, () => "system" as SchemePref);
-  // Settings → Editor tips (editor tips pack, Dec 17): the same setting as the editor's Tips button and a hint's ✕.
-  const [tips, setTips] = useEditorTips(viewer?.id ?? null);
 
   useEffect(() => {
     if (!viewer) return;
@@ -66,18 +63,6 @@ export default function SettingsScreen() {
     <main className={shell.screen}>
       <SettingsHeader title="Settings and privacy" />
       <div className={s.scroll}>
-        <div className={s.section}>Editor</div>
-        <div className={s.group}>
-          <button type="button" role="switch" aria-checked={tips} className={s.row} onClick={() => setTips(!tips)}>
-            <span className={s.rowText}>
-              <span className={s.rowLabel}>Editor tips</span>
-              <span className={s.rowSub}>Little hints under the item you&apos;re editing</span>
-            </span>
-            <span className={s.switch} data-on={tips} aria-hidden>
-              <span className={s.knob} />
-            </span>
-          </button>
-        </div>
         <div className={s.section}>Account</div>
         <div className={s.group}>
           <button className={s.row} onClick={() => setEditing(true)}>
