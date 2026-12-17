@@ -4,13 +4,13 @@ import { useRef, useState } from "react";
 import { useBackClose } from "@/lib/useBackClose";
 import { useSheetFocus } from "@/lib/useSheetFocus";
 import m from "@/app/profile/ProfileMenu.module.css";
+import { ReportFlag } from "@/components/MoreSheet";
 
 /**
- * Someone else's profile: the ⋯ circle and its menu (P9; the owner's visitor view, Dec 3): Share profile and Block.
- * Report waits for its own step (there is no report flow yet). Each row closes the menu first, then acts. Back, Escape
- * and the backdrop close it.
+ * Someone else's profile: the ⋯ circle and its menu (P9; the owner's visitor view, Dec 3): Share profile, Report
+ * (reports MVP, Dec 17) and Block. Each row closes the menu first, then acts. Back, Escape and the backdrop close it.
  */
-export default function VisitorMenu({ onShare, onBlock, buttonRef }: { onShare: () => void; onBlock: () => void; buttonRef?: React.RefObject<HTMLButtonElement | null> }) {
+export default function VisitorMenu({ onShare, onReport, onBlock, buttonRef }: { onShare: () => void; onReport: () => void; onBlock: () => void; buttonRef?: React.RefObject<HTMLButtonElement | null> }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -21,12 +21,12 @@ export default function VisitorMenu({ onShare, onBlock, buttonRef }: { onShare: 
           <circle cx="19" cy="12" r="2" />
         </svg>
       </button>
-      {open && <Menu onClose={() => setOpen(false)} onShare={onShare} onBlock={onBlock} />}
+      {open && <Menu onClose={() => setOpen(false)} onShare={onShare} onReport={onReport} onBlock={onBlock} />}
     </>
   );
 }
 
-function Menu({ onClose, onShare, onBlock }: { onClose: () => void; onShare: () => void; onBlock: () => void }) {
+function Menu({ onClose, onShare, onReport, onBlock }: { onClose: () => void; onShare: () => void; onReport: () => void; onBlock: () => void }) {
   const close = useBackClose("visitorMenu", onClose);
   const box = useRef<HTMLDivElement>(null);
   const keys = useSheetFocus(box, () => close());
@@ -46,6 +46,12 @@ function Menu({ onClose, onShare, onBlock }: { onClose: () => void; onShare: () 
             <span className={m.chevron} aria-hidden>
               ›
             </span>
+          </button>
+          <button type="button" className={m.row} onClick={() => close(onReport)}>
+            <span className={m.icon} aria-hidden>
+              <ReportFlag />
+            </span>
+            <span className={m.label}>Report</span>
           </button>
           <button type="button" className={m.row} data-danger onClick={() => close(onBlock)}>
             <span className={m.icon} aria-hidden>

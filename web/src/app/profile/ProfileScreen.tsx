@@ -21,6 +21,7 @@ import { useHold } from "./useHold";
 import { createClient } from "@/lib/supabase/client";
 import BucketsTab from "./BucketsTab";
 import ProfileMenu from "./ProfileMenu";
+import { HiddenNote, useOwnAccountHidden } from "@/components/ReportSheet";
 import { ProfileBar, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
 import { ConnectTab, LayoutIcon, TabMenu, TabMenuRow } from "./ProfileTabs";
@@ -47,6 +48,7 @@ type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftS
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
   const router = useRouter();
+  const accountHidden = useOwnAccountHidden(viewer?.id);
   // Changes kept as a draft elsewhere (P8; an edit left from a Stack page): the lists here may be the browser's earlier
   // copy (Back), so they reload once.
   useEffect(() => {
@@ -180,6 +182,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
           stack<span className={p.wordmarkDot}>.</span>
         </span>
       </ProfileBar>
+      {accountHidden && <HiddenNote what="account" />}
       <div className={p.scroll}>
         <ProfileHero profile={viewer} stackCount={lists.public.length + lists.hidden.length} followers={data.counts.followers} following={data.counts.following} />
         <div className={p.plOnly}>

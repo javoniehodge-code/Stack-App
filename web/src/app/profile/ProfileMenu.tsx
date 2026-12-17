@@ -45,6 +45,17 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
   }, [open]);
   const [sharing, setSharing] = useState(false);
   const [blocked, setBlocked] = useState<number | null>(null);
+  // Reviewers only (reports MVP): Reports inbox in this menu. The inbox checks again on the server and in the database.
+  const [reviewer, setReviewer] = useState(false);
+  useEffect(() => {
+    let live = true;
+    createClient()
+      .rpc("am_moderator")
+      .then(({ data }) => live && setReviewer(data === true));
+    return () => {
+      live = false;
+    };
+  }, [profile.id]);
   const [busy, setBusy] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const shareButton = useRef<HTMLButtonElement>(null);
@@ -201,6 +212,14 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
               </button>
               <Row icon="🚫" label="Blocked accounts" value={blocked ? String(blocked) : undefined} onClick={() => close(() => router.push("/settings/blocked"))} />
             </div>
+            {reviewer && (
+              <>
+                <div className={m.groupLabel}>Moderation</div>
+                <div className={m.group}>
+                  <Row icon="🚩" label="Reports inbox" onClick={() => close(() => router.push("/admin/reports"))} />
+                </div>
+              </>
+            )}
             {switchError && (
               <div className={m.error} role="alert">
                 {"Couldn't save. Try again."}
