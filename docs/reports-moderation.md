@@ -2,7 +2,7 @@
 
 ## What people see
 - **Report** is in the ⋯ menu on someone else's Stack page and profile, and beside **Reply** on others' comments
-  (feed comments sheet and the Stack page). Signed out, it asks to sign in first.
+  (feed comments sheet and the Stack page). Signed out, there is no Report anywhere.
 - Reasons: Spam or scam, Harassment, Inappropriate content, Impersonation, Dangerous content, Other; an optional
   explanation up to 500 characters. After Send: "Thanks for letting us know", nothing about what happens next.
 - A repeat report of the same thing (while its case is open, or within a day) shows the same thank-you and saves
