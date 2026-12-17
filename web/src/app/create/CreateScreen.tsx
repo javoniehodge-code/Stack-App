@@ -1274,6 +1274,7 @@ export default function CreateScreen({
     restore(snap);
   }
   function redo() {
+    retire("redo");
     const h = hist.current;
     const snap = nextStep(h.future);
     if (!snap) return histChanged();
@@ -1487,6 +1488,7 @@ export default function CreateScreen({
     const newSection = type === "section";
     if (newSection && headedCount(w) >= MAX_SECTIONS) return toast(FULL_SECTIONS);
     if (newSection) retire("sec");
+    else retire("list");
     const line = selLine;
     if (line) {
       // With the caret at the very start of a named pick, the new heading goes above it, the pick and the rest of its
@@ -2311,7 +2313,6 @@ export default function CreateScreen({
     const key = fieldKey(ls.field);
     mapLine(ls.lineId, (x) => {
       if (ls.index !== null) return { ...x, textLinks: x.textLinks.map((k, i) => (i !== ls.index ? k : k.words ? { ...k, url } : { in: k.in, at: k.at, url, ...(name ? { name } : {}) })) };
-      if (ls.words) retire("link");
       const add: TextLink = ls.words ? { in: key, at: ls.at, words: ls.words, url } : { in: key, at: ls.at, url, ...(name ? { name } : {}) };
       return { ...x, textLinks: [...x.textLinks, add].slice(0, MAX_TEXT_LINKS) };
     });
@@ -2999,28 +3000,31 @@ export default function CreateScreen({
         </button>
         {/* No Location here since Dec 10 (owner): it's Finalize's fourth tab (handoff § 9, ED-F). */}
         <span className={s.toolDivider} />
-        {/* Undo and Redo (owner, Dec 10): compact, solid pink when there's a step to take, a faded outline (and
-            announced as unavailable) when not. Ctrl/⌘+Z, Ctrl/⌘+Shift+Z and Ctrl+Y do the same. */}
-        <button className={s.toolHist} aria-label="Undo" aria-disabled={!histSize.undo || undefined} title={histSize.undo ? "Undo" : "Nothing to undo"} onMouseDown={keep} onClick={undo}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M9 14L4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-          </svg>
-        </button>
-        {/* Redo is under Undo's ⌄ (owner, Dec 13), to make room for Date. */}
-        <button
-          className={s.toolHistMore}
-          aria-label="More: Redo"
-          aria-haspopup="menu"
-          aria-expanded={histMenu}
-          data-redo={histSize.redo ? "" : undefined}
-          onMouseDown={keep}
-          onClick={() => (setListMenu(false), setHistMenu((o) => !o))}
-        >
-          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d={histMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
-          </svg>
-        </button>
+        {/* Undo (owner, Dec 10), a plain tool like the others since Dec 17 (Javonie: no pink box), greyed when there's
+            nothing to undo. Redo is in its ⌄ menu, the ⌄ beside the label like List's (to save space). Ctrl/⌘+Z,
+            Ctrl/⌘+Shift+Z and Ctrl+Y still work. */}
+        <div className={s.undoWrap}>
+          <button className={`${s.tool} ${s.toolUndo}`} aria-label="Undo" aria-disabled={!histSize.undo || undefined} title={histSize.undo ? "Undo" : "Nothing to undo"} onMouseDown={keep} onClick={undo}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 14L4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+            </svg>
+            <span className={s.toolLabel}>Undo</span>
+          </button>
+          <button
+            className={s.toolHistMore}
+            aria-label="More: Redo"
+            aria-haspopup="menu"
+            aria-expanded={histMenu}
+            data-redo={histSize.redo ? "" : undefined}
+            onMouseDown={keep}
+            onClick={() => (setListMenu(false), setHistMenu((o) => !o))}
+          >
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={histMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
+            </svg>
+          </button>
+        </div>
       </div>
       <button className={s.toolDone} onMouseDown={keep} onClick={closeTools} aria-label="Done editing" title="Done">
         Done
@@ -3222,7 +3226,7 @@ export default function CreateScreen({
               </button>
             </div>
             {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
-            <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
+            <button className={s.openTools} onClick={() => (retire("open"), setToolsOpen(true))} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect x="3" y="7" width="18" height="10" rx="3" />
                 <path d="M7 12h2M11 12h2M15 12h2" />

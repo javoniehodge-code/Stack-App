@@ -10,8 +10,8 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 /** Every hint, by id. Context hints are the Enter ones; the rest are the general tips, in the order they rotate. */
-export type TipId = "ctx-sec" | "ctx-name" | "ctx-note" | "sec" | "link" | "rename" | "date" | "copy" | "order" | "tags" | "drafts" | "off";
-export const GENERAL_TIPS: TipId[] = ["sec", "link", "rename", "date", "copy", "order", "tags", "drafts", "off"];
+export type TipId = "ctx-sec" | "ctx-name" | "ctx-note" | "sec" | "list" | "rename" | "date" | "copy" | "order" | "tags" | "redo" | "open" | "drafts" | "off";
+export const GENERAL_TIPS: TipId[] = ["sec", "list", "rename", "date", "copy", "order", "tags", "redo", "open", "drafts", "off"];
 /** Tips nobody "does": each retires after it has been shown SHOWS times. */
 export const SHOWN_TIPS: TipId[] = ["drafts", "off"];
 /** "Drafts save on their own" retires after it has been shown this many times. */
