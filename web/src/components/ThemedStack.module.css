@@ -1041,14 +1041,3 @@
   background: var(--bk, var(--c-pink-fill));
   color: #17131f;
 }
-.plTipDock {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(96px + var(--safe-bottom, 0px));
-  z-index: 30;
-  display: flex;
-  justify-content: center;
-  padding: 0 16px;
-  pointer-events: none;
-}

@@ -1,6 +1,6 @@
 // Swipe on the Stack page (docs/packs/stack-page/stack-page-spec.md § 6, PR B): left shows Save to… (a tap or a full
 // swipe opens the pick's bucket sheet), right saves to the last bucket you saved to ("Saved to … · Change"), or opens
-// the sheet when there's none; one row open at a time; nothing in select mode; the two one-time tips. Same environment
+// the sheet when there's none; one row open at a time; nothing in select mode; no swipe tips (removed Dec 17). Same environment
 // and seed as stack-select.e2e.mjs; it writes only the people it creates (swipe.<who>@stack.test).
 //
 //   APP_URL API_URL ANON_KEY JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> [SCHEME=light|dark] \
@@ -154,8 +154,8 @@ try {
   };
   const shifted = (i) => rows.nth(i).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
 
-  // The first tip.
-  check("SW-1 first visit: Swipe left to pick buckets", (await tip.innerText()).startsWith("Swipe left to pick buckets"));
+  // No swipe reminders (removed Dec 17).
+  check("SW-1 no swipe tip on a first visit", (await tip.count()) === 0);
   // Swiped left, held: Save to… behind the row (picture 05).
   await drag(2, -110, true);
   check("SW-2 a left swipe shows Save to…", await p.getByRole("button", { name: "Save to…" }).isVisible());
@@ -187,12 +187,10 @@ try {
   await sheet.getByRole("button", { name: "Done" }).click();
   await p.waitForTimeout(300);
   check("SW-6 saved from the sheet", inBucket(ITALY) === PICKS[0].id);
-  await tip.getByRole("button", { name: "Got it" }).click();
-  check("SW-1 Got it hides the tip", (await tip.count()) === 0);
 
-  // A later visit: the second tip; swipe right saves to Italy summer.
+  // A later visit: still no tip; swipe right saves to Italy summer.
   await go(p, PAGE);
-  check("SW-1 a later visit: Swipe right saves to your last bucket", (await tip.innerText()).startsWith("Swipe right saves to your last bucket"));
+  check("SW-1 no swipe tip on a later visit", (await tip.count()) === 0);
   await drag(2, 110, true);
   const back = p.locator("main article [data-side=right]");
   check("SW-7 the right action names the last bucket", (await back.innerText()).includes("Italy summer"));
@@ -208,9 +206,6 @@ try {
   check("SW-8 Change opens the pick's sheet, Italy summer ticked", (await sheet.getByRole("checkbox", { name: /Italy summer/ }).getAttribute("aria-checked")) === "true");
   await sheet.getByRole("button", { name: "Done" }).click();
   await p.waitForTimeout(300);
-  await tip.getByRole("button", { name: "Got it" }).click();
-  await go(p, PAGE);
-  check("SW-1 no tip after both", (await tip.count()) === 0);
 
   // One bucket per pick: a right swipe on a pick in another bucket moves it into the last bucket.
   asMe(`select public.add_bucket_picks('${HOTELS}', ${q(JSON.stringify([{ stack: STACK, pick: PICKS[1].id }]))})`);

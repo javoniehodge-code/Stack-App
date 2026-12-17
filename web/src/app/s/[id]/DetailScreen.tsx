@@ -11,7 +11,7 @@ import { MentionList, useMentions } from "@/components/Mentions";
 import { CardBand, StackBarButtons } from "@/components/StackCards";
 import cards from "@/components/Cards.module.css";
 import { useStackBuckets } from "@/components/StackBuckets";
-import { SwipeTip, useSwipe } from "@/components/BucketTools";
+import { useSwipe } from "@/components/BucketTools";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
@@ -63,7 +63,6 @@ export default function DetailScreen({
   // Swipe on a pick (stack-page pack § 6), outside select mode: right saves to your last bucket, left opens Save to….
   const mainRef = useRef<HTMLElement>(null);
   const { swipe, close: closeSwipe } = useSwipe(!bk.selecting, mainRef, { done: bk.quickSave, remove: bk.openPick }, SWIPE_ROWS);
-  const tips = useSwipeTips(viewer?.id ?? null);
   // The comments: with the Stack (its own page), or read when the sheet first opens (a next Stack in the reader comes
   // with only their count).
   const [read, setRead] = useState<Comment[] | null>(stack.comments ?? null);
@@ -411,11 +410,6 @@ export default function DetailScreen({
           )
         }
       />
-      {tips.text && !bk.selecting && (
-        <div className={t.plTipDock}>
-          <SwipeTip text={tips.text} onGotIt={tips.gotIt} />
-        </div>
-      )}
 
       {sheetOpen && (
         <div className={s.scrim} onClick={() => setSheetOpen(false)}>
@@ -563,34 +557,6 @@ function BookmarkGlyph({ filled = false }: { filled?: boolean }) {
 
 /** The Stack page's picks for useSwipe: rows marked data-pick; Save to… stays open 96px wide. */
 const SWIPE_ROWS = { selector: "[data-pick]", id: (el: HTMLElement) => el.dataset.pick, open: 96 };
-
-/**
- * The one-time swipe tips (stack-page pack § 6, 05, 06), per person on this device: "Swipe left to pick buckets" the
- * first time a Stack opens, then on a later visit "Swipe right saves to your last bucket". Got it moves on; the second
- * never shows on the same visit as the first.
- */
-function useSwipeTips(viewerId: string | null) {
-  const key = viewerId ? `stack:swipeTips:${viewerId}` : null;
-  const [stage, setStage] = useState<number | null>(null);
-  useEffect(() => {
-    if (!key) return;
-    let n = 0;
-    try {
-      n = Number(localStorage.getItem(key) ?? "0") || 0;
-    } catch {}
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once per visit, after the page is on screen
-    setStage(n);
-  }, [key]);
-  const text = !key || stage === null ? null : stage === 0 ? "Swipe left to pick buckets" : stage === 1 ? "Swipe right saves to your last bucket" : null;
-  const gotIt = () => {
-    if (!key || stage === null) return;
-    try {
-      localStorage.setItem(key, String(stage + 1));
-    } catch {}
-    setStage(3);
-  };
-  return { text, gotIt };
-}
 
 /** Select mode's top (stack-page pack 02): Cancel · N selected · Select all (Select none once all are). Back
  *  (browser or phone) leaves select mode too (useStackBuckets). */

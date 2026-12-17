@@ -1606,7 +1606,7 @@ if (process.env.LOOK === "plain") {
     await page.screenshot({ path: `${SHOTS}/extras/bucket-bar-failed.png` }).catch(() => {});
   }
 }
-// Bucket tools PR C (pack § 7–8; pictures 06, 07, 08), in every look: the one-time swipe tip (Got it, remembered); swipe
+// Bucket tools PR C (pack § 7–8; pictures 06, 07, 08), in every look: no swipe tip (removed Dec 17); swipe
 // right marks done; swipe left shows Move and Delete (a tap elsewhere closes it; Delete has Undo; a full swipe deletes);
 // the ⋯ menu (party: the visibility pill) with Edit bucket, the sources switch (off by default, shows the Stack under
 // each pick, saved per bucket and after a reload), Share and Delete bucket, which asks first and then removes the bucket
@@ -1638,15 +1638,7 @@ if (process.env.LOOK === "plain") {
     };
     await go(page, bucketUrl);
     at = "tip";
-    const tip = page.locator("[data-swipe-tip]");
-    if (!(await tip.isVisible())) fail("no swipe tip on a first visit");
-    else {
-      if (!(await tip.getByText("Swipe right to mark done").count())) fail("the tip's words");
-      await tip.getByRole("button", { name: "Got it" }).click();
-      if (await tip.count()) fail("Got it didn't hide the tip");
-      await page.reload({ waitUntil: "networkidle" });
-      if (await page.locator("[data-swipe-tip]").count()) fail("the tip came back after Got it");
-    }
+    if (await page.locator("[data-swipe-tip]").count()) fail("a swipe tip shows (removed Dec 17)");
     at = "swipe right";
     const before = await todoHeads();
     if (before.length < 2) throw new Error(`only ${before.length} to do`);

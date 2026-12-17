@@ -9,7 +9,7 @@ import BucketEditor from "@/components/BucketEditor";
 import BucketItemSheet from "@/components/BucketItemSheet";
 import BucketSheet, { type SheetBucket } from "@/components/BucketSheet";
 import BucketMenu from "@/components/BucketMenu";
-import { AddLine, type BarMode, BucketBar, Grip, SelectTop, SwipeBack, SwipeTip, useReorder, useSwipe } from "@/components/BucketTools";
+import { AddLine, type BarMode, BucketBar, Grip, SelectTop, SwipeBack, useReorder, useSwipe } from "@/components/BucketTools";
 import bt from "@/components/BucketTools.module.css";
 import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
@@ -399,20 +399,6 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
     },
     remove: (id) => remove([id]),
   });
-  // The one-time tip (§ 7): until "Got it", kept on this device.
-  const [tipSeen, setTipSeen] = useState(true);
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device
-      setTipSeen(localStorage.getItem(SWIPE_TIP) === "1");
-    } catch {}
-  }, []);
-  const gotIt = () => {
-    setTipSeen(true);
-    try {
-      localStorage.setItem(SWIPE_TIP, "1");
-    } catch {}
-  };
 
   // Share bucket (sharing pack § 1, 3): the share screen with the bucket image and the link page's preview.
   function share(e?: React.MouseEvent<HTMLButtonElement>) {
@@ -669,7 +655,6 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
           onMove={() => void openMove(picked.map((i) => i.id))}
           onDone={() => void markSelected()}
           onFinish={() => setMode("normal")}
-          tip={mode === "normal" && !tipSeen && total > 0 ? <SwipeTip onGotIt={gotIt} /> : undefined}
         />
       )}
       {sheetFor?.kind === "item" && sheetItem && (
@@ -774,7 +759,6 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
 
 const noop = () => () => {};
 const DONE_HIDDEN = "stack-bucket-done-hidden";
-const SWIPE_TIP = "stack-bucket-swipe-tip";
 /** How long a delete can be undone (bucket tools § 9). */
 const UNDO_MS = 5000;
 
