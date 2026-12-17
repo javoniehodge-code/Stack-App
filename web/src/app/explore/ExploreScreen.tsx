@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { SearchIcon } from "@/components/icons";
 import { FeedCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
 import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
 import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
+import { matchedPick, queryWords } from "@/lib/searchMatch";
 import type { Stack } from "@/lib/types";
 import s from "./Explore.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
@@ -205,6 +206,8 @@ export default function ExploreScreen({
 
   const resultsReady = showResults && results !== null && !pending && (urlList ? list === urlList : urlCat ? category === urlCat : query === urlQuery);
   const shownCats = allCats ? categories : categories.slice(0, CATS_SHOWN);
+  // A search's words, once, for the matched pick under each result's title (search results only, not a category or list).
+  const searchWords = useMemo(() => (urlQuery && !urlCat && !urlList ? queryWords(urlQuery) : null), [urlQuery, urlCat, urlList]);
   // Recent searches drop down under the search box while you're in it (like Google): all of them, or as you type,
   // the ones containing what you've typed.
   const typed = input.trim().toLowerCase();
@@ -348,7 +351,9 @@ export default function ExploreScreen({
               {urlList === "recent" ? (
                 <RecentList recent={results.map(recentRow)} />
               ) : (
-                results.map((st) => <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} />)
+                results.map((st) => (
+                  <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} match={searchWords ? matchedPick(st, searchWords) : null} />
+                ))
               )}
               {results.length === 0 && (
                 <div className={s.noResults}>

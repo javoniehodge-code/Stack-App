@@ -187,8 +187,8 @@ await toFinalize();
   const gone = (await page.getByText(/Save & exit|Save & share|Share update|Update note/).count()) === 0;
   await shot("v8-finalize");
   check(
-    "V8-2. Finalize shows the Stack's 🍜 Gold, 🌐 Public and Food on three tabs; the bottom bar is ‹ Edit and Publish only; no Save & exit, Save & share or update note anywhere",
-    values.join("|") === "🍜 Gold|🌐 Public|Food" && footer === "Edit,Publish" && gone,
+    "V8-2. Finalize shows the Stack's 🍜 Sunflower, 🌐 Public and Food on three tabs; the bottom bar is ‹ Edit and Publish only; no Save & exit, Save & share or update note anywhere",
+    values.join("|") === "🍜 Sunflower|🌐 Public|Food" && footer === "Edit,Publish" && gone,
     JSON.stringify({ values, footer, gone }),
   );
 }

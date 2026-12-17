@@ -441,8 +441,8 @@ check(
   JSON.stringify(du8),
 );
 check(
-  "DU-9. A Stack with no stored theme keeps the theme it shows (🍜 on orange, from \"Coffee mornings\") in the copy's draft and once published, not the one \"(copy)\" would suggest (lime)",
-  du8.draftTheme === "🍜|#ffb199" && du8.theme === "🍜|#ffb199" && origRow().split("|").slice(1, 3).join("|") === "none|none",
+  "DU-9. A Stack with no stored theme keeps the theme it shows (🍜 on lilac, from \"Coffee mornings\") in the copy's draft and once published, not the one \"(copy)\" would suggest (lime)",
+  du8.draftTheme === "🍜|#c9b8ff" && du8.theme === "🍜|#c9b8ff" && origRow().split("|").slice(1, 3).join("|") === "none|none",
   JSON.stringify({ draftTheme: du8.draftTheme, theme: du8.theme }),
 );
 

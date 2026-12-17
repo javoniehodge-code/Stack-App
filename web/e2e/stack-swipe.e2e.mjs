@@ -195,7 +195,7 @@ try {
   const back = p.locator("main article [data-side=right]");
   check("SW-7 the right action names the last bucket", (await back.innerText()).includes("Italy summer"));
   const bg = await back.evaluate((el) => getComputedStyle(el).backgroundColor);
-  check("SW-7 in its colour", /0\.86 0\.13 85/.test(bg), bg);
+  check("SW-7 in its colour", bg === "rgb(246, 196, 93)", bg);
   await shot(p, "06-swipe-right");
   await p.mouse.up();
   await p.getByText("Saved to Italy summer").waitFor({ timeout: 5000 });

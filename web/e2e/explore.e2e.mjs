@@ -205,8 +205,8 @@ const search = async (q) => {
   await waitResults();
   return results();
 };
-const byCat = await search("outdoors");
-check("10. Searching \"outdoors\" finds a Stack by its category (Sports)", byCat.includes(hikes), byCat.join(", "));
+const byCat = await search("sports");
+check("10. Searching \"sports\" finds a Stack by its category (Sports)", byCat.includes(hikes), byCat.join(", "));
 const byTitle = await search(`Ramen ${RUN}`), byCity = await search(`Sapporo${RUN}`), byName = await search("Explore A"), byHandle = await search(`@${handleA}`);
 check(
   "11. Search still matches the title, city, name and @username",

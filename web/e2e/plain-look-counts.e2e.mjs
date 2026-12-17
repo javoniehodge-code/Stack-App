@@ -58,7 +58,9 @@ try {
             const c = card.getBoundingClientRect();
             const boxes = items.map((el) => ({ el, r: el.getBoundingClientRect(), label: el.getAttribute("aria-label") || el.textContent.trim() }));
             const problems = [];
-            if (boxes.length !== 6) problems.push(`expected 6 controls, found ${boxes.length}`);
+            // Explore's Trending cards have only comments and likes, then Show all (Javonie, Dec 16); the rest have all five.
+            const want = holder.dataset.kind === "trending" ? 3 : 6;
+            if (boxes.length !== want) problems.push(`expected ${want} controls, found ${boxes.length}`);
             for (const { el, r, label } of boxes) {
               const s = getComputedStyle(el);
               if (r.width < 1 || r.height < 1 || s.visibility === "hidden" || s.display === "none") problems.push(`${label}: not shown`);

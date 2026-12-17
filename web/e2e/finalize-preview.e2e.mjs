@@ -154,7 +154,7 @@ const picks7 = [
   pick("Taquería El Greco"),
   pick("El Califa"),
 ];
-const theme = { emoji: "🍜", color: "oklch(84% 0.09 70)" };
+const theme = { emoji: "🍜", color: "#ffb199" };
 let id = await openDraft(
   `Tacos ${RUN}`,
   [["", picks7.slice(0, 4)], ["Centro", picks7.slice(4)]],
@@ -331,7 +331,7 @@ await shot("v5-finalize");
   let failed = 0;
   await fin("theme");
   await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? (failed++, r.abort("internetdisconnected")) : r.fallback()), { times: 1 });
-  await page.getByRole("button", { name: "Theme colour Peach" }).click();
+  await page.getByRole("button", { name: "Theme colour Mint" }).click();
   const retry = page.getByRole("button", { name: /Not saved · Retry/ });
   const shown = await retry.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   const notSaved = (content(id)?.theme?.color ?? null) === before;
@@ -348,14 +348,14 @@ await shot("v5-finalize");
   const gone = await retry.waitFor({ state: "detached", timeout: 10000 }).then(() => true).catch(() => false);
   const stillFinalize = (await card().count()) === 1 && page.url().includes(`/drafts/${id}`);
   page.off("request", onReq);
-  const pressedColour = async () => page.getByRole("button", { name: "Theme colour Peach" }).getAttribute("aria-pressed");
+  const pressedColour = async () => page.getByRole("button", { name: "Theme colour Mint" }).getAttribute("aria-pressed");
   const bandBefore = await card().locator("[data-card-band]").evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.reload();
   await card().waitFor({ timeout: 10000 });
   await fin("theme");
   const afterReload = (await pressedColour()) === "true" && (await card().locator("[data-card-band]").evaluate((el) => getComputedStyle(el).backgroundColor)) === bandBefore;
   check(
-    "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows just above Edit and Publish (the top stays 2/2 · Finalize) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has colour 2 on the card",
+    "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows just above Edit and Publish (the top stays 2/2 · Finalize) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has Mint on the card",
     failed === 1 && shown && notSaved && where.above && where.inView && header === "2/2 · Finalize" && savedNow && gone && stillFinalize && writes.length === 0 && afterReload,
     JSON.stringify({ before, failed, shown, notSaved, where, header, savedNow, gone, stillFinalize, writes, afterReload }),
   );

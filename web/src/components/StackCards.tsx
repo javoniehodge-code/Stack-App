@@ -9,6 +9,7 @@ import { DeletedLine, useCommentDelete } from "./CommentDelete";
 import { CommentReportButton, HiddenNote, useReport } from "./ReportSheet";
 import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackDates, stackDays, stackTheme, suggestColor, tagInfo, timeAgo } from "@/lib/format";
 import { useCommentLikes } from "@/lib/commentLikes";
+import type { PickMatch } from "@/lib/searchMatch";
 import { BAR_PATHS } from "@/lib/barIcons";
 import { usePullToClose } from "@/lib/usePullToClose";
 import { DateGutter, DateRange, TimeLine } from "./PickDates";
@@ -103,10 +104,10 @@ export function StackBarButtons({
 }
 
 /** A feed card, with "X reposted" and their note when it's in the Following feed because of a repost. */
-export function FeedCard({ stack, following = false }: { stack: FeedItem; following?: boolean }) {
+export function FeedCard({ stack, following = false, match = null }: { stack: FeedItem; following?: boolean; match?: PickMatch | null }) {
   const { authorHref } = useStackActions();
   const rp = stack.repost;
-  if (!rp) return <FeedCardBody stack={stack} following={following} />;
+  if (!rp) return <FeedCardBody stack={stack} following={following} match={match} />;
   return (
     <div className={s.feedItem}>
       <Link href={authorHref(rp.by)} className={s.feedRepostLabel}>
@@ -116,6 +117,7 @@ export function FeedCard({ stack, following = false }: { stack: FeedItem; follow
       <FeedCardBody
         stack={stack}
         following={following}
+        match={match}
         note={
           rp.note && (
             <div className={s.repostNote}>
@@ -499,7 +501,7 @@ function useCardComments(stack: Stack) {
 }
 
 // (`following` is still passed by the feeds; the card has no follow button since Dec 12.)
-function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; following?: boolean }) {
+function FeedCardBody({ stack, note, match = null }: { stack: Stack; note?: React.ReactNode; following?: boolean; match?: PickMatch | null }) {
   const open = useOpen(stack);
   const { authorHref } = useStackActions();
   const theme = stackTheme(stack);
@@ -519,6 +521,14 @@ function FeedCardBody({ stack, note }: { stack: Stack; note?: React.ReactNode; f
           <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
             <div ref={contentRef}>
               <div className={s.pmTitle}>{stack.title}</div>
+              {/* Explore search only: the pick that matched, right under the title (lib/searchMatch.ts). */}
+              {match && (
+                <div className={s.searchMatch} data-search-match={match.index}>
+                  <span className={s.searchMatchNum} aria-label={`Pick ${match.index + 1}:`}>{String(match.index + 1).padStart(2, "0")}</span>
+                  <span className={s.searchMatchHead}>{match.heading}</span>
+                  {match.context && <span className={s.searchMatchContext}> · {match.context}</span>}
+                </div>
+              )}
               {stack.description && (
                 <div className={s.pmDesc}>
                   <DescriptionText text={stack.description} mentions={stack.description_mentions} />
