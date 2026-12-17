@@ -4,7 +4,8 @@
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/search_relevance.test.sql
 --
 -- The audit cases (Dec 17) use copies of the real production Stacks they were observed on. Assertions only look at the
--- Stacks this file makes (pg_temp.top), so other rows in the test database can't change the outcome.
+-- Stacks this file makes (pg_temp.top). Use a database without many other public Stacks: search returns only the top
+-- 50, so thousands of other Stacks that start a word with "co" would crowd this file's ones out of that check.
 
 begin;
 
