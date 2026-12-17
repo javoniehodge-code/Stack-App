@@ -152,11 +152,20 @@ async function waitForResendWindow(email) {
 async function enterEmail(page, email, inbox = email) {
   await waitForResendWindow(inbox);
   await page.getByRole("button", { name: "Continue with email" }).click();
+  // The code path: Create account and Forgot password both send one (a known address gets its code either way).
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByLabel("Email address").fill(email);
   const sentAfter = Date.now() - 1000;
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByRole("heading", { name: "Check your email" }).waitFor();
   return sentAfter;
+}
+
+const PASSWORD = "test-password-1";
+/** After a code: the password step every code sign-in ends with. */
+async function setPassword(page, password = PASSWORD) {
+  await page.getByLabel("New password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
 /** Messages Mailpit received for `email` after `after` (ms). */
@@ -250,6 +259,7 @@ const providersOf = (email) =>
   const sentAfter = await enterEmail(page, EXISTING);
   const { code } = await latestCode(EXISTING, sentAfter);
   await page.getByLabel("6-digit code").fill(code);
+  await setPassword(page);
   await page.getByText("Checking your code…").waitFor();
   await page.keyboard.press("Escape"); // close the first sheet while its code is still being checked
   await page.getByRole("dialog").waitFor({ state: "detached" });
@@ -265,6 +275,7 @@ const providersOf = (email) =>
   const sentAfter2 = await enterEmail(page, EXISTING);
   const { code: code2 } = await latestCode(EXISTING, sentAfter2);
   await page.getByLabel("6-digit code").fill(code2);
+  await setPassword(page);
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await card.getByRole("button", { name: "Save", exact: true, pressed: true }).waitFor();
   check(
@@ -292,6 +303,7 @@ const providersOf = (email) =>
   const sentAfter = await enterEmail(page, email);
   const { code } = await latestCode(email, sentAfter);
   await page.getByLabel("6-digit code").fill(code);
+  await setPassword(page);
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   const uid = sql(`select id from auth.users where email = '${email}'`);
   await page.getByLabel("Display name").fill("Slow Tester");
@@ -330,6 +342,7 @@ const providersOf = (email) =>
   const sentAfter = await enterEmail(page, email);
   const { code } = await latestCode(email, sentAfter);
   await page.getByLabel("6-digit code").fill(code);
+  await setPassword(page);
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   const uid = sql(`select id from auth.users where email = '${email}'`);
   await page.getByLabel("Display name").fill("Retry Tester");
@@ -374,6 +387,7 @@ const providersOf = (email) =>
   check("1d. A wrong code shows an inline error and stays on the step", (await page.locator("#auth-code-error").innerText()).includes("isn’t right"));
   await page.screenshot({ path: "/tmp/claude-0/testenv/shot-2-wrong-code-phone.png" });
   await page.getByLabel("6-digit code").fill(code);
+  await setPassword(page);
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await card.getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor();
   const likes = sql(`select count(*) from public.likes where stack_id = '${stackId}' and user_id = '${userId}'`);
@@ -422,6 +436,7 @@ const providersOf = (email) =>
   const sentAfter = await enterEmail(page, email);
   const { code } = await latestCode(email, sentAfter);
   await page.getByLabel("6-digit code").fill(code);
+  await setPassword(page);
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   const uid = sql(`select id from auth.users where email = '${email}'`);
   check("3a. After the code, a new account sees “Make it yours”", !!uid);
@@ -458,6 +473,7 @@ const providersOf = (email) =>
   const sentAfter = await enterEmail(page, email);
   const { code } = await latestCode(email, sentAfter);
   await page.getByLabel("6-digit code").fill(code);
+  await setPassword(page);
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   const uid = sql(`select id from auth.users where email = '${email}'`);
   await page.keyboard.press("Escape");
@@ -470,6 +486,7 @@ const providersOf = (email) =>
   const sentAfter2 = await enterEmail(page, email);
   const { code: code2 } = await latestCode(email, sentAfter2);
   await page.getByLabel("6-digit code").fill(code2);
+  await setPassword(page);
   await page.getByRole("heading", { name: "Make it yours" }).waitFor({ timeout: 10000 }).catch(() => {});
   check("4c. Signing in again with a new code returns to “Make it yours”", await page.getByRole("heading", { name: "Make it yours" }).isVisible());
   await ctx.close();
@@ -488,6 +505,7 @@ const providersOf = (email) =>
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   let after = await enterEmail(page, saved);
   await page.getByLabel("6-digit code").fill((await latestCode(saved, after)).code);
+  await setPassword(page);
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   await page.getByLabel("Display name").fill("Gmail Tester");
   await page.getByLabel("Username").fill(handle);
@@ -510,6 +528,7 @@ const providersOf = (email) =>
     const { code } = await latestCode(saved, after);
     const strayed = typed.toLowerCase() === saved ? 0 : await mailCount(typed.toLowerCase(), after);
     await page.getByLabel("6-digit code").fill(code);
+    await setPassword(page);
     const signedIn = await page.getByRole("dialog").waitFor({ state: "detached", timeout: 10000 }).then(() => true, () => false);
     const sameProfile = signedIn && (await page.getByText("@" + handle).first().waitFor({ timeout: 10000 }).then(() => true, () => false));
     check(
@@ -520,6 +539,32 @@ const providersOf = (email) =>
     await logout(page);
   }
 
+  // Password sign-in (Dec 17): the password set after the last code opens the same account, through any Gmail alias;
+  // a wrong password shows an inline error and doesn't sign in or send mail.
+  {
+    await page.goto(APP + "/profile");
+    await page.getByRole("button", { name: "Sign in / Create account" }).click();
+    await page.getByRole("button", { name: "Continue with email" }).click();
+    await page.getByLabel("Email address").fill(`g${RUN}tester+pw@gmail.com`);
+    await page.getByLabel("Password", { exact: true }).fill("not-the-password");
+    const mailBefore = Date.now() - 1000;
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.locator("#auth-password-error").waitFor();
+    check(
+      "7p-1. A wrong password shows an inline error, stays on the step, sends no mail",
+      (await page.locator("#auth-password-error").innerText()).includes("don’t match") && (await page.getByRole("dialog").count()) === 1 && (await mailCount(saved, mailBefore)) === 0,
+    );
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    const signedIn = await page.getByRole("dialog").waitFor({ state: "detached", timeout: 10000 }).then(() => true, () => false);
+    const sameProfile = signedIn && (await page.getByText("@" + handle).first().waitFor({ timeout: 10000 }).then(() => true, () => false));
+    check("7p-2. The right password through a Gmail alias opens the same account and profile", sameProfile && accountsForInbox(key) === "1");
+    await logout(page);
+    const unknown = await postJson("/auth/password/sign-in", { email: `nobody.${RUN}@stack.test`, password: PASSWORD });
+    const wrong = await postJson("/auth/password/sign-in", { email: saved, password: "not-the-password" });
+    check("7p-3. No account and a wrong password get the same answer", unknown.status === 400 && wrong.status === 400 && unknown.body === wrong.body, `${unknown.status} ${unknown.body} / ${wrong.status} ${wrong.body}`);
+  }
+
   // Work addresses: dots matter, so w.first.last and wfirstlast are different people.
   const work = track(`w.${RUN}.tester@company.test`);
   const workAlias = track(`w${RUN}tester@company.test`);
@@ -527,6 +572,7 @@ const providersOf = (email) =>
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   after = await enterEmail(page, work);
   await page.getByLabel("6-digit code").fill((await latestCode(work, after)).code);
+  await setPassword(page);
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   await page.getByLabel("Display name").fill("Work Tester");
   await page.getByLabel("Username").fill(`w${RUN}`);
@@ -538,6 +584,7 @@ const providersOf = (email) =>
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   after = await enterEmail(page, workAlias);
   await page.getByLabel("6-digit code").fill((await latestCode(workAlias, after)).code);
+  await setPassword(page);
   const setup = await page.getByRole("heading", { name: "Make it yours" }).waitFor({ timeout: 10000 }).then(() => true, () => false);
   check(
     "7f. A dotted work address stays distinct: the undotted one gets its own code and a new-account setup",
@@ -659,6 +706,7 @@ const providersOf = (email) =>
     check("8c-4. The sheet still has the original action's message", await page.getByText("Sign in to like stacks").isVisible());
     const after = await enterEmail(page, variant, s7Saved);
     await page.getByLabel("6-digit code").fill((await latestCode(s7Saved, after)).code);
+    await setPassword(page);
     await page.getByRole("dialog").waitFor({ state: "detached" });
     await card(page).getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor({ timeout: 10000 }).catch(() => {});
     check("8c-5. Continuing with email signs in to that account and finishes the Like once", likesBy(s7Saved) === "1" && likesOn() === total0 + 1, `likes ${total0} → ${likesOn()}`);

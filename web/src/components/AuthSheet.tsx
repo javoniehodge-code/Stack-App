@@ -12,12 +12,18 @@ import { useToast } from "./AppProviders";
 import { GoogleIcon } from "./icons";
 import s from "./AuthSheet.module.css";
 
-type Step = "start" | "email" | "code" | "profile";
+// start: Google or email. email: email and password. codeEmail: the address for a code (a new account, or a
+// forgotten password). code: the 6-digit code. password: choose a password. profile: name and username.
+type Step = "start" | "email" | "codeEmail" | "code" | "password" | "profile";
+/** Why a code is being sent: to create an account, or to set a new password for one. */
+type CodeFor = "new" | "reset";
 type HandleState = { state: "idle" | "bad" | "checking" | "ok"; msg: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RESEND_AFTER_MS = 30_000;
 const MAX_TRIES = 5;
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX = 72;
 const NAME_MAX = 40;
 /** What can take focus, for keeping Tab inside a sheet (also the profile menu's). */
 export const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -36,9 +42,10 @@ const attemptClient = () =>
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `stack-attempt-${crypto.randomUUID()}` },
   });
 
-// One screen for signing in and creating an account (spec Flow 10): Continue with Google, or email and a 6-digit
-// code; for a new account, then a display name and username. Google leaves the page (see AppProviders), so the
-// sheet only starts it; on return the app reopens the sheet where needed, with `notice` if it didn't work.
+// One screen for signing in and creating an account (spec Flow 10): Continue with Google, or email and a password.
+// A new account, or a forgotten password, proves the email with a 6-digit code first and then chooses a password; a
+// new account then picks a display name and username. Google leaves the page (see AppProviders), so the sheet only
+// starts it; on return the app reopens the sheet where needed, with `notice` if it didn't work.
 //
 // Every sheet belongs to one sign-in attempt. `isCurrent` says whether that attempt is still the open one;
 // `onSignedIn` completes it (runs its pending action once) and returns false if it was already cancelled or
@@ -70,6 +77,10 @@ export default function AuthSheet({
   const [step, setStep] = useState<Step>("start");
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [codeFor, setCodeFor] = useState<CodeFor>("new");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [tries, setTries] = useState(0);
@@ -80,7 +91,7 @@ export default function AuthSheet({
   // Server answer for a username: whether it's free (null while unknown, for example after a network error).
   const [avail, setAvail] = useState<{ handle: string; free: boolean | null } | null>(null);
   const [verifiedEmail, setVerifiedEmail] = useState("");
-  const [busy, setBusy] = useState<null | "google" | "sending" | "checking" | "creating">(null);
+  const [busy, setBusy] = useState<null | "google" | "signing" | "sending" | "checking" | "saving" | "creating">(null);
   const [startError, setStartError] = useState(notice);
   // While Create account is saving, the sheet stays open: closing it then would leave the outcome unclear.
   const committing = useRef(false);
@@ -200,6 +211,85 @@ export default function AuthSheet({
   }, [step, now, resendAt]);
   const resendLeft = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
+  /** After a sign-in or a new password: completes the attempt, or asks for a name and username if there's no profile yet. */
+  async function finish(db: SupabaseClient, session: Session | null, userId: string, userEmail: string) {
+    const profile = await fetchProfile(db, "id", userId);
+    if (!isCurrent()) return revoke();
+    if (profile) return await complete(profile, session);
+    setVerifiedEmail(userEmail);
+    setStep("profile");
+  }
+
+  async function signIn() {
+    if (busy) return;
+    const addr = email.trim();
+    if (!EMAIL_RE.test(addr)) return setEmailError(addr ? "That email doesn’t look right." : "Enter your email.");
+    if (!password) return setPasswordError("Enter your password.");
+    setBusy("signing");
+    setEmailError("");
+    setPasswordError("");
+    try {
+      // Stack's server signs in, so Gmail aliases reach the account that owns the inbox.
+      const res = await postJson("/auth/password/sign-in", { email: addr, password });
+      const tokens = res.ok ? ((await res.json()) as { access_token: string; refresh_token: string }) : null;
+      const { data, error } = tokens ? await client.auth.setSession(tokens) : { data: { user: null, session: null }, error: null };
+      if (!isCurrent()) return revoke();
+      if (!res.ok || error || !data.user) {
+        setPasswordError(
+          res.status === 400
+            ? "That email and password don’t match. Try again, or tap Forgot password."
+            : res.status === 429
+              ? "Too many tries for now. Wait a few minutes, then try again."
+              : "Couldn’t sign in. Check your connection and try again.",
+        );
+        return;
+      }
+      await finish(client, data.session, data.user.id, addr);
+    } catch {
+      if (isCurrent()) setPasswordError("Couldn’t sign in. Check your connection and try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Opens the code path: Create account (`new`) or Forgot password (`reset`), keeping any address already typed. */
+  const startCode = (why: CodeFor) => {
+    setCodeFor(why);
+    setEmailError("");
+    setPasswordError("");
+    setStep("codeEmail");
+  };
+
+  async function savePassword() {
+    if (busy) return;
+    if (password.length < PASSWORD_MIN) return setPasswordError(`Use at least ${PASSWORD_MIN} characters.`);
+    if (password.length > PASSWORD_MAX) return setPasswordError(`Use at most ${PASSWORD_MAX} characters.`);
+    setBusy("saving");
+    setPasswordError("");
+    try {
+      const db = owner.current;
+      const { data, error } = await db.auth.updateUser({ password });
+      if (!isCurrent()) return revoke();
+      // Choosing the password the account already has is fine: it's set either way.
+      if (error && error.code !== "same_password") {
+        setPasswordError(
+          error.code === "weak_password"
+            ? "That password is too easy to guess. Try a longer one."
+            : "Couldn’t save your password. Check your connection and try again.",
+        );
+        return;
+      }
+      const user = data.user ?? (await db.auth.getUser()).data.user;
+      if (!user) return setPasswordError("Couldn’t save your password. Check your connection and try again.");
+      const { data: sess } = await db.auth.getSession();
+      await finish(db, sess.session, user.id, email.trim());
+    } catch {
+      if (isCurrent()) setPasswordError("Couldn’t save your password. Check your connection and try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function sendCode(isResend = false) {
     const addr = email.trim();
     if (!EMAIL_RE.test(addr)) return setEmailError(addr ? "That email doesn’t look right." : "Enter your email.");
@@ -257,11 +347,11 @@ export default function AuthSheet({
         else setCodeError("That code isn’t right or has expired. Check the email and try again, or send a new code.");
         return;
       }
-      const profile = await fetchProfile(client, "id", data.user.id);
-      if (!isCurrent()) return revoke();
-      if (profile) return await complete(profile, data.session);
-      setVerifiedEmail(email.trim());
-      setStep("profile");
+      // The email is proven: next, a password (the code path always ends by setting one).
+      setPassword("");
+      setPasswordError("");
+      setShowPassword(false);
+      setStep("password");
     } catch {
       if (isCurrent()) setCodeError("Couldn’t check the code. Check your connection and try again.");
     } finally {
@@ -332,9 +422,10 @@ export default function AuthSheet({
   }
 
   const back = () => {
-    setStep(step === "code" ? "email" : "start");
+    setStep(step === "code" ? "codeEmail" : step === "codeEmail" ? "email" : "start");
     setCode("");
     setCodeError("");
+    setPasswordError("");
   };
   const backButton = (
     <button type="button" className={s.back} onClick={back} aria-label="Back">
@@ -395,15 +486,94 @@ export default function AuthSheet({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              signIn();
+            }}
+            noValidate
+          >
+            {backButton}
+            <h2 id="auth-title" className={s.title}>
+              Sign in with email
+            </h2>
+            <input
+              className={`${s.field} ${emailError ? s.fieldBad : ""}`}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              placeholder="you@example.com"
+              aria-label="Email address"
+              aria-invalid={!!emailError}
+              aria-describedby={emailError ? "auth-email-error" : undefined}
+              value={email}
+              maxLength={120}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setEmailError("");
+              }}
+              autoFocus
+            />
+            {emailError && (
+              <div id="auth-email-error" role="alert" className={s.error}>
+                {emailError}
+              </div>
+            )}
+            <span className={`${s.field} ${s.passwordField} ${passwordError ? s.fieldBad : ""}`} style={{ marginTop: 12 }}>
+              <input
+                className={s.passwordInput}
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Password"
+                aria-label="Password"
+                aria-invalid={!!passwordError}
+                aria-describedby={passwordError ? "auth-password-error" : undefined}
+                value={password}
+                maxLength={PASSWORD_MAX}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setPasswordError("");
+                }}
+              />
+              <button type="button" className={s.show} onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}>
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
+            {passwordError && (
+              <div id="auth-password-error" role="alert" className={s.error}>
+                {passwordError}
+              </div>
+            )}
+            <button type="submit" className={s.primary} style={{ marginTop: 18 }} disabled={busy === "signing"} aria-disabled={!email.trim() || !password}>
+              {busy === "signing" ? "Signing in…" : "Sign in"}
+            </button>
+            <div className={s.row}>
+              <button type="button" className={s.link} onClick={() => startCode("reset")}>
+                Forgot password?
+              </button>
+              <button type="button" className={s.link} onClick={() => startCode("new")}>
+                Create account
+              </button>
+            </div>
+            <p className={s.fine} style={{ textAlign: "left" }}>
+              Signed in with a code before? Tap Forgot password to set one.
+            </p>
+          </form>
+        ) : step === "codeEmail" ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
               sendCode();
             }}
             noValidate
           >
             {backButton}
             <h2 id="auth-title" className={s.title}>
-              What’s your email?
+              {codeFor === "new" ? "Create your account" : "Reset your password"}
             </h2>
-            <p className={s.text}>We’ll send you a 6-digit code. No password needed.</p>
+            <p className={s.text}>
+              {codeFor === "new"
+                ? "We’ll email you a 6-digit code to confirm it’s you. Then you’ll choose a password."
+                : "We’ll email you a 6-digit code. Then you’ll choose a new password."}
+            </p>
             <input
               className={`${s.field} ${emailError ? s.fieldBad : ""}`}
               type="email"
@@ -429,6 +599,51 @@ export default function AuthSheet({
             )}
             <button type="submit" className={s.primary} style={{ marginTop: 18 }} disabled={busy === "sending"} aria-disabled={!email.trim()}>
               {busy === "sending" ? "Sending…" : "Send code"}
+            </button>
+          </form>
+        ) : step === "password" ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              savePassword();
+            }}
+            noValidate
+          >
+            <div className={s.verified}>✓ {email.trim()} verified</div>
+            <h2 id="auth-title" className={s.title}>
+              {codeFor === "new" ? "Create a password" : "Choose a new password"}
+            </h2>
+            <p className={s.text}>Use at least {PASSWORD_MIN} characters. You’ll sign in with your email and this password.</p>
+            {/* For password managers: the account this password belongs to. */}
+            <input type="email" autoComplete="username" value={email.trim()} readOnly hidden />
+            <span className={`${s.field} ${s.passwordField} ${passwordError ? s.fieldBad : ""}`}>
+              <input
+                className={s.passwordInput}
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="New password"
+                aria-label="New password"
+                aria-invalid={!!passwordError}
+                aria-describedby={passwordError ? "auth-password-error" : undefined}
+                value={password}
+                maxLength={PASSWORD_MAX}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setPasswordError("");
+                }}
+                autoFocus
+              />
+              <button type="button" className={s.show} onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}>
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
+            {passwordError && (
+              <div id="auth-password-error" role="alert" className={s.error}>
+                {passwordError}
+              </div>
+            )}
+            <button type="submit" className={s.primary} style={{ marginTop: 18 }} disabled={busy === "saving"} aria-disabled={password.length < PASSWORD_MIN}>
+              {busy === "saving" ? "Saving…" : "Continue"}
             </button>
           </form>
         ) : step === "code" ? (

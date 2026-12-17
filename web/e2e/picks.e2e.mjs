@@ -98,10 +98,13 @@ async function signUp(page, tag = "a") {
   await page.goto(APP + "/profile");
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByLabel("Email address").fill(email);
   const after = Date.now() - 1000;
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   await page.getByLabel("Display name").fill(tag === "a" ? "Picks Tester" : "Picks Visitor");
   await page.getByLabel("Username").fill(`p${RUN}${tag === "a" ? "" : tag}`.slice(0, 30));

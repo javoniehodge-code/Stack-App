@@ -208,7 +208,8 @@
 }
 
 .field:focus,
-.handleField:focus-within {
+.handleField:focus-within,
+.passwordField:focus-within {
   outline: 3px solid var(--c-pink);
   outline-offset: 1px;
 }
@@ -453,4 +454,38 @@
   box-shadow: none;
   transform: none;
   font-size: 28px;
+}
+
+/* Password: the field holds the input and a Show / Hide button. */
+.passwordField {
+  padding: 0 6px 0 16px;
+  gap: 6px;
+}
+
+.passwordInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 16px;
+  color: var(--c-solid);
+}
+
+/* The field around it shows the pink ring. */
+.passwordInput:focus-visible {
+  outline: none;
+}
+
+.show {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-text-2);
 }

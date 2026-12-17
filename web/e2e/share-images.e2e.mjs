@@ -68,10 +68,13 @@ async function signUp(page, tag, name) {
   await page.goto(APP + "/profile");
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByLabel("Email address").fill(email);
   const after = Date.now() - 1000;
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   await page.getByLabel("Display name").fill(name);
   await page.getByLabel("Username").fill(`s${RUN}${tag}`.slice(0, 30));
@@ -272,10 +275,13 @@ check("S-3. Etsy Finds: every pick on exactly one image, in order, whole picks o
   await pl.goto(APP + "/profile");
   await pl.getByRole("button", { name: "Sign in / Create account" }).click();
   await pl.getByRole("button", { name: "Continue with email" }).click();
+  await pl.getByRole("button", { name: "Create account", exact: true }).click();
   await pl.getByLabel("Email address").fill(emailL);
   const after = Date.now() - 1000;
   await pl.getByRole("button", { name: "Send code" }).click();
   await pl.getByLabel("6-digit code").fill(await latestCode(emailL, after));
+  await pl.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await pl.getByRole("button", { name: "Continue", exact: true }).click();
   await pl.getByRole("heading", { name: "Make it yours" }).waitFor();
   await pl.getByLabel("Display name").fill(LONG);
   const longHandle = `long.username_${RUN}`.padEnd(30, "x").slice(0, 30);

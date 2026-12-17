@@ -27,8 +27,9 @@ site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/auth/confirm"]
 enable_signup = true
 
-# Sign-in is by a 6-digit email code (no passwords). One template covers new and returning
-# accounts; both must show the code ({{ .Token }}).
+# Email sign-in is by email and password (Dec 17). A new account, or a forgotten password, first proves the
+# address with a 6-digit email code, then sets a password. One template covers new and returning accounts; both
+# must show the code ({{ .Token }}).
 [auth.email]
 enable_signup = true
 enable_confirmations = true
