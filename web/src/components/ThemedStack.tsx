@@ -107,10 +107,16 @@ export function ThemedStack({
   // Sheets opened from the bar (Share, Repost) are drawn here, outside the moving dock (OverlayHost).
   const [overlays, setOverlays] = useState<HTMLDivElement | null>(null);
   // Plain look (pack 04, 23): jump chips to each section, the one you're in dark. (No small header with the title on
-  // scroll: Stacks aren't long enough for it, owner Dec 15.)
+  // scroll: Stacks aren't long enough for it, owner Dec 15.) The chips stay at the top of the screen while the Stack
+  // scrolls, and slide sideways to keep the dark one in view (Javonie, Dec 17: they scrolled away, so the change of
+  // colour was never seen).
   const uid = useId();
   const secId = (i: number) => `sec${uid.replace(/:/g, "")}-${i}`;
-  const [scrolled, setScrolled] = useState<{ at: number }>({ at: 0 });
+  const [scrolled, setScrolled] = useState<{ at: number; stuck: boolean }>({ at: 0, stuck: false });
+  const chipsRef = useRef<HTMLDivElement>(null);
+  // A tapped chip stays dark while the page glides to its section (and after, at the bottom of the page, where a
+  // short last section can't reach the top), until the next scroll of the person's own.
+  const tapped = useRef<{ i: number; until: number } | null>(null);
   const info = sections.map((sec) => sectionInfo(sec));
   const chips = !preview && !select && sections.length > 1;
   useEffect(() => {
@@ -118,25 +124,61 @@ export function ThemedStack({
     let raf = 0;
     const measure = () => {
       raf = 0;
+      const bar = chipsRef.current;
+      const barRect = bar?.getBoundingClientRect();
+      const safeTop = bar ? parseFloat(getComputedStyle(bar).top) || 0 : 0;
+      const stuck = !!barRect && barRect.top <= safeTop + 0.5 && document.getElementById(secId(0))!.getBoundingClientRect().top < barRect.bottom + 1;
+      // The section you're reading: the last one whose heading has come up past the chips (or past 40% of the
+      // screen before they stick); at the very bottom of the page, the last section.
+      const line = Math.max(barRect ? barRect.bottom + 24 : 0, window.innerHeight * 0.4);
       let at = 0;
       sections.forEach((_, i) => {
         const el = document.getElementById(secId(i));
-        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) at = i;
+        if (el && el.getBoundingClientRect().top < line) at = i;
       });
-      setScrolled((s) => (s.at === at ? s : { at }));
+      const end = document.documentElement.scrollHeight - window.innerHeight;
+      if (end > 0 && window.scrollY >= end - 2) at = sections.length - 1;
+      const tap = tapped.current;
+      if (tap) {
+        if (Date.now() < tap.until) at = tap.i;
+        else tapped.current = null;
+      }
+      setScrolled((s) => (s.at === at && s.stuck === stuck ? s : { at, stuck }));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure);
     };
+    // A finger or wheel on the page is the person scrolling: a tapped chip no longer holds.
+    const onUser = () => {
+      if (tapped.current) tapped.current.until = 0;
+    };
     measure();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("touchstart", onUser, { passive: true });
+    window.addEventListener("wheel", onUser, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("touchstart", onUser);
+      window.removeEventListener("wheel", onUser);
       if (raf) cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- secId is stable for this Stack
   }, [preview, sections.length]);
-  const jump = (i: number) => document.getElementById(secId(i))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // The dark chip slides into view in the row (centred where the row can scroll that far), without moving the page.
+  useEffect(() => {
+    const bar = chipsRef.current;
+    const chip = bar?.children[scrolled.at] as HTMLElement | undefined;
+    if (!bar || !chip) return;
+    const left = chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }, [scrolled.at, chips]);
+  const jump = (i: number) => {
+    tapped.current = { i, until: Number.MAX_SAFE_INTEGER };
+    setScrolled((s) => ({ ...s, at: i }));
+    document.getElementById(secId(i))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const wall = (
     <div className={t.pmWallLong} aria-hidden>
       {Array(240).fill(emoji).join("")}
@@ -179,7 +221,7 @@ export function ThemedStack({
               </div>
             )}
             {chips && (
-              <div className={t.plChips} role="navigation" aria-label="Sections">
+              <div ref={chipsRef} className={t.plChips} role="navigation" aria-label="Sections" data-stuck={scrolled.stuck || undefined}>
                 {info.map((x, i) => (
                   <button key={i} type="button" className={t.plChip} aria-current={scrolled.at === i || undefined} onClick={() => jump(i)}>
                     {x.chip} · {x.count}
@@ -187,7 +229,7 @@ export function ThemedStack({
                 ))}
               </div>
             )}
-            <div style={{ height: select ? 14 : 22 }} />
+            <div style={{ height: select ? 14 : chips ? 16 : 22 }} />
             {sections.map((sec, si) => (
               <section key={sec.key} id={secId(si)} className={t.plSection}>
                 {!preview && (sec.label || info[si].dateText) ? (
