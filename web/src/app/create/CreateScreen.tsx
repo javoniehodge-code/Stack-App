@@ -60,6 +60,8 @@ import bt from "@/components/BucketTools.module.css";
 import { Grip } from "@/components/BucketTools";
 import { stackPath } from "@/lib/links";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
+import { retireTip, type TipId, useEditorTips } from "@/lib/editorTips";
+import EditorHint, { type ContextHint } from "./EditorHint";
 
 type Step = EditorStep;
 /** A pick is numbered or bulleted; there are no paragraphs or bold lines (spec, Content rules). */
@@ -735,7 +737,16 @@ export default function CreateScreen({
   const back = useBack();
   const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
+  // Editor tips (editor tips pack, Dec 17): the hint line under what's being edited, and the toolbar's Tips button.
+  const tipsUid = viewer?.id ?? null;
+  const [tipsOn, setTipsOn] = useEditorTips(tipsUid);
+  /** Someone did what a hint says: that hint stops showing for them. */
+  const retire = (id: TipId) => retireTip(tipsUid, id);
   const toast = useToast();
+  const switchTips = (on: boolean) => {
+    setTipsOn(on);
+    toast(on ? "Tips on" : "Tips off");
+  };
   // A guest draft (guest create): kept on this device until it's moved into an account (adopt). Signed in from the
   // start with none here, it's an ordinary new Stack.
   const [guest, setGuest] = useState(() => guestable && (!viewer || !!guestId));
@@ -1475,6 +1486,7 @@ export default function CreateScreen({
     const w = work;
     const newSection = type === "section";
     if (newSection && headedCount(w) >= MAX_SECTIONS) return toast(FULL_SECTIONS);
+    if (newSection) retire("sec");
     const line = selLine;
     if (line) {
       // With the caret at the very start of a named pick, the new heading goes above it, the pick and the rest of its
@@ -1571,6 +1583,7 @@ export default function CreateScreen({
    */
   function enterLine(secId: string, l: Line, field: "text" | "sub") {
     if (isEmpty(l)) return closeSel();
+    retire(field === "text" ? "ctx-name" : "ctx-note");
     if (field === "text") return void caretTo(`${l.id}-sub`);
     const lines = work.sections.find((x) => x.id === secId)?.lines ?? [];
     const next = lines[lines.findIndex((x) => x.id === l.id) + 1];
@@ -1647,6 +1660,7 @@ export default function CreateScreen({
       mentions: l.mentions.map((m) => ({ ...m })),
       ...(l.when ? { when: { ...l.when } } : {}),
     };
+    retire("copy");
     focusId.current = copy.id;
     edit((w) => ({
       ...w,
@@ -1797,6 +1811,7 @@ export default function CreateScreen({
 
   /** Return on a heading: into its first pick, or a new one when it has none (02 › 1.2). */
   function enterSec(sec: Sec) {
+    retire("ctx-sec");
     const first = sec.lines[0];
     if (first) return goToLine(first.id);
     addLine(sec.id, null, prevFormat(sec), true);
@@ -1807,6 +1822,7 @@ export default function CreateScreen({
    * the stack's first line can also move up above the first heading.
    */
   function moveLine(id: string, dir: -1 | 1) {
+    retire("order");
     focusId.current = id;
     edit((w) => {
       const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
@@ -2081,7 +2097,10 @@ export default function CreateScreen({
     swallowClick.current = true;
     setTimeout(() => (swallowClick.current = false), 400);
     if (!d) return;
-    if (drop && d.to !== d.from) edit((w) => reorderRows(w, d.id, d.to));
+    if (drop && d.to !== d.from) {
+      retire("order");
+      edit((w) => reorderRows(w, d.id, d.to));
+    }
   }
 
   // Window-wide pointer and touch handlers, so the drag keeps going outside the row. They call the latest render's
@@ -2199,6 +2218,7 @@ export default function CreateScreen({
    */
   /** The toolbar's Reorder: closes what's open and switches the form to Reorder mode (Dec 10 handoff § 4). */
   function startReorder() {
+    retire("order");
     (document.activeElement as HTMLElement | null)?.blur?.();
     setListMenu(false);
     select(null);
@@ -2257,6 +2277,7 @@ export default function CreateScreen({
     const text = l[field];
     let start = c ? Math.min(c.start, text.length) : text.length;
     let end = c ? Math.min(c.end, text.length) : start;
+    if (start === end) retire("rename");
     const i = linkAt(l.textLinks, fieldKey(field), start, end);
     if (i >= 0) return openLinkSheet(l.id, i);
     if (l.textLinks.length >= MAX_TEXT_LINKS) return toast(FULL_LINKS);
@@ -2290,6 +2311,7 @@ export default function CreateScreen({
     const key = fieldKey(ls.field);
     mapLine(ls.lineId, (x) => {
       if (ls.index !== null) return { ...x, textLinks: x.textLinks.map((k, i) => (i !== ls.index ? k : k.words ? { ...k, url } : { in: k.in, at: k.at, url, ...(name ? { name } : {}) })) };
+      if (ls.words) retire("link");
       const add: TextLink = ls.words ? { in: key, at: ls.at, words: ls.words, url } : { in: key, at: ls.at, url, ...(name ? { name } : {}) };
       return { ...x, textLinks: [...x.textLinks, add].slice(0, MAX_TEXT_LINKS) };
     });
@@ -2320,6 +2342,7 @@ export default function CreateScreen({
 
   /** A pick's date changed in the Date panel or its chip (null: removed). One Undo step each. */
   function setWhen(lineId: string, w: When | null) {
+    if (w) retire("date");
     mapLine(lineId, (x) => {
       const { when: _old, ...rest } = x;
       void _old;
@@ -2340,6 +2363,7 @@ export default function CreateScreen({
     if (has) return mapLine(l.id, (x) => ({ ...x, tags: x.tags.filter((y) => y !== has) }));
     const price = PRICE_TAGS.includes(t) ? l.tags.find((x) => PRICE_TAGS.includes(x)) : undefined;
     if (!price && l.tags.length >= MAX_TAGS) return;
+    retire("tags");
     // Kept in picker order (owner, Dec 11): the feed shows the first.
     mapLine(l.id, (x) => ({ ...x, tags: sortTags(price ? x.tags.map((y) => (y === price ? t : y)) : [...x.tags, t]) }));
   }
@@ -2865,6 +2889,9 @@ export default function CreateScreen({
     </div>
   );
   // At the top, in place of Exit / Save draft, while a pick or heading is open or it's been opened (Dec 10 handoff § 1).
+  /** The hint line under what's open (editor tips pack): only with tips on, and not while reordering. */
+  const hint = (contexts: Record<string, ContextHint | null>) =>
+    tipsOn && !reorder ? <EditorHint uid={tipsUid} contexts={contexts} onOff={() => switchTips(false)} /> : null;
   const toolbar = (
     <div className={s.toolbar} onMouseDown={keep}>
       <div className={s.toolbarRow} role="toolbar" aria-label="Format">
@@ -2953,6 +2980,23 @@ export default function CreateScreen({
             </span>
           </button>
         )}
+        {/* Tips (editor tips pack, Dec 17): turns the hint line on and off. A pink lightbulb when on, grey when off;
+            never a shaded box. */}
+        <button
+          className={`${s.tool} ${s.toolTips}`}
+          data-tips={tipsOn ? "on" : "off"}
+          aria-pressed={tipsOn}
+          aria-label="Tips"
+          title={tipsOn ? "Turn off tips" : "Turn on tips"}
+          onMouseDown={keep}
+          onClick={() => switchTips(!tipsOn)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M9 18h6M10 21.5h4" />
+            <path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8V16h6v-.1c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5z" />
+          </svg>
+          <span className={s.toolLabel}>Tips</span>
+        </button>
         {/* No Location here since Dec 10 (owner): it's Finalize's fourth tab (handoff § 9, ED-F). */}
         <span className={s.toolDivider} />
         {/* Undo and Redo (owner, Dec 10): compact, solid pink when there's a step to take, a faded outline (and
@@ -3416,6 +3460,7 @@ export default function CreateScreen({
                           </div>
                         </div>
                       )}
+                      {sec.headed && secSel && hint({ [sec.id]: { id: "ctx-sec", does: sec.lines.length ? "go to the first item" : "add the first item" } })}
 
                       {sec.lines.map((l) => {
                         if (l.format === "num") num++;
@@ -3675,6 +3720,12 @@ export default function CreateScreen({
                                 </div>
                               </div>
                             </div>
+                            {hint({
+                              // Enter from a named item goes to its note (an empty one closes instead: no hint there);
+                              // from the note, to the next item, or a new one after the section's last.
+                              [l.id]: l.text.trim() ? { id: "ctx-name", does: "add a note" } : null,
+                              [`${l.id}-sub`]: { id: "ctx-note", does: sec.lines.at(-1)?.id === l.id ? "start a new item" : "go to the next item" },
+                            })}
                           </div>
                         );
                       })}
