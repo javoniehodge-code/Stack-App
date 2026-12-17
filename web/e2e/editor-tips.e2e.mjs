@@ -66,12 +66,21 @@ await p.locator("[role=toolbar] button[aria-label=Reorder]").click();
 await p.waitForTimeout(300);
 ok((await retired()).includes("order"), "Order retires order");
 await p.locator("button[aria-label='Done reordering']").click();
+// The turn-off tip (Javonie, Dec 17), on one line at 320.
+await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,link,rename,date,copy,order,tags,drafts"));
+await p.setViewportSize({ width: 320, height: 700 });
+await p.getByRole("button", { name: /Add item/ }).click();
+await p.waitForTimeout(300);
+const offTip = await p.locator("[data-editor-hint] span").first().evaluate((s) => ({ t: s.innerText.replace(/\s+/g, " "), one: s.scrollWidth <= s.clientWidth + 1 }));
+ok(offTip.t.includes("from the menu to turn off tips") && offTip.one && (await p.locator("[data-editor-hint] [aria-label=Tips]").count()) === 1, "turn-off tip: Select [Tips] from the menu to turn off tips, one line at 320");
+await p.setViewportSize({ width: 375, height: 760 });
+await p.locator("button[aria-label='Done editing']").click();
 // Only "Drafts save on their own" left: it retires after three showings, then the line goes; Tips stays on.
-await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,link,rename,date,copy,order,tags"));
+await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,link,rename,date,copy,order,tags,off"));
 await p.getByRole("button", { name: /Add item/ }).click();
 await p.waitForTimeout(300);
 ok((await hint()) === "Drafts save on their own", "general tips show when the caret isn't in a hint's spot");
-await p.waitForTimeout(10000);
+await p.waitForTimeout(22000);
 ok((await retired()).includes("drafts") && (await p.locator("[data-editor-hint]").count()) === 0, "Drafts tip retires after 3 showings; no line once all are retired");
 ok((await p.locator("button[aria-label=Tips]").getAttribute("data-tips")) === "on", "Tips stays on");
 await p.locator("button[aria-label=Tips]").click();

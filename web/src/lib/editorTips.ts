@@ -10,16 +10,18 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 /** Every hint, by id. Context hints are the Enter ones; the rest are the general tips, in the order they rotate. */
-export type TipId = "ctx-sec" | "ctx-name" | "ctx-note" | "sec" | "link" | "rename" | "date" | "copy" | "order" | "tags" | "drafts";
-export const GENERAL_TIPS: TipId[] = ["sec", "link", "rename", "date", "copy", "order", "tags", "drafts"];
+export type TipId = "ctx-sec" | "ctx-name" | "ctx-note" | "sec" | "link" | "rename" | "date" | "copy" | "order" | "tags" | "drafts" | "off";
+export const GENERAL_TIPS: TipId[] = ["sec", "link", "rename", "date", "copy", "order", "tags", "drafts", "off"];
+/** Tips nobody "does": each retires after it has been shown SHOWS times. */
+export const SHOWN_TIPS: TipId[] = ["drafts", "off"];
 /** "Drafts save on their own" retires after it has been shown this many times. */
-export const DRAFTS_SHOWS = 3;
+export const SHOWS = 3;
 
 const EVENT = "stack-editor-tips";
 const who = (uid: string | null) => uid ?? "guest";
 const onKey = (uid: string | null) => `stack-editor-tips:on:${who(uid)}`;
 const retiredKey = (uid: string | null) => `stack-editor-tips:retired:${who(uid)}`;
-const shownKey = (uid: string | null) => `stack-editor-tips:drafts-shown:${who(uid)}`;
+const shownKey = (uid: string | null, id: TipId) => `stack-editor-tips:${id}-shown:${who(uid)}`;
 
 function read(key: string) {
   try {
@@ -56,13 +58,16 @@ function setLocal(uid: string | null, on: boolean) {
   // Turning tips back on starts them from the beginning: every retired hint comes back.
   if (on) {
     write(retiredKey(uid), null);
-    write(shownKey(uid), null);
+    for (const id of SHOWN_TIPS) write(shownKey(uid, id), null);
   }
   changed();
 }
 
 // One profile read per person per page load.
 const fetched = new Set<string>();
+// How many times each person has changed the setting on this page (Tips button, ✕). A profile answer that arrives
+// after a change was asked before it, so it's stale and never overrides the choice (PR 219 review).
+const changes = new Map<string, number>();
 
 /**
  * Tips on or off for this person, and a setter that changes it everywhere (device, profile, every screen showing it).
@@ -74,6 +79,7 @@ export function useEditorTips(uid: string | null): [boolean, (on: boolean) => vo
   useEffect(() => {
     if (!uid || fetched.has(uid)) return;
     fetched.add(uid);
+    const asked = changes.get(uid) ?? 0;
     createClient()
       .from("profiles")
       .select("editor_tips")
@@ -82,6 +88,8 @@ export function useEditorTips(uid: string | null): [boolean, (on: boolean) => vo
       .then(({ data, error }) => {
         // Before the migration (no column), or offline: the device's copy stands.
         if (error || !data || typeof (data as { editor_tips?: unknown }).editor_tips !== "boolean") return;
+        // Changed while the read was on its way: the person's choice stands (and is already being saved).
+        if ((changes.get(uid) ?? 0) !== asked) return;
         const v = (data as { editor_tips: boolean }).editor_tips;
         if (v !== tipsOnHere(uid)) setLocal(uid, v);
       });
@@ -89,6 +97,7 @@ export function useEditorTips(uid: string | null): [boolean, (on: boolean) => vo
 
   const set = useCallback(
     (v: boolean) => {
+      if (uid) changes.set(uid, (changes.get(uid) ?? 0) + 1);
       setLocal(uid, v);
       if (uid)
         createClient()
@@ -118,9 +127,9 @@ export function retireTip(uid: string | null, id: TipId) {
   changed();
 }
 
-/** Counts one showing of "Drafts save on their own"; it retires after DRAFTS_SHOWS. */
-export function countDraftsShown(uid: string | null) {
-  const n = (Number(read(shownKey(uid))) || 0) + 1;
-  write(shownKey(uid), String(n));
-  if (n >= DRAFTS_SHOWS) retireTip(uid, "drafts");
+/** Counts one showing of a tip in SHOWN_TIPS ("Drafts save on their own", the turn-off tip); it retires after SHOWS. */
+export function countShown(uid: string | null, id: TipId) {
+  const n = (Number(read(shownKey(uid, id))) || 0) + 1;
+  write(shownKey(uid, id), String(n));
+  if (n >= SHOWS) retireTip(uid, id);
 }
