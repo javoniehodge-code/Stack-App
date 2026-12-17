@@ -27,7 +27,10 @@ select private.add_moderator('their_handle', 'why / who approved');  -- grant
 select private.remove_moderator('their_handle');                      -- revoke
 select p.handle, m.added_at, m.note from private.moderators m join public.profiles p on p.id = m.user_id;  -- list
 ```
-The person needs a Stack account first; access follows the account, so it ends if they delete it.
+Or by sign-in email (Gmail dots/+tags ignored): `select private.add_moderator_by_email('name@example.com', 'note');`
+and `select private.remove_moderator_by_email('name@example.com');`.
+Access is stored by account id, so it survives handle and email changes; it ends if the account is deleted.
+The person needs a Stack account first.
 
 ## Tests
 - `web/supabase/tests/reports_moderation.test.sql` (database: permissions, duplicates, rate limit, hide/restore,
