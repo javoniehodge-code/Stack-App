@@ -8,6 +8,7 @@ import lc from "@/components/LinkChrome.module.css";
 import { CardIntro, CardPicks } from "@/components/ShareCard";
 import { CardBand } from "@/components/StackCards";
 import { BarIcon } from "@/components/BarIcons";
+import { ShareButton } from "@/components/Share";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
 import { flatten, fmtCount, plural, stackDates, stackDays, stackTheme } from "@/lib/format";
@@ -53,9 +54,10 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
 
   return (
     <main data-link-page={preview ? "preview" : "out"} className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
-      {/* The top bar of every link page (Javonie, Dec 16: all link pages follow the profile's): logo and Sign in. */}
+      {/* The top bar of every link page (Javonie, Dec 16: all link pages follow the profile's): logo and Sign in, with
+          Share to its left (Javonie, Dec 17: the feed has it signed out, so the expanded Stack does too). */}
       <div className={s.topBar}>
-        <LinkTop preview={preview} />
+        <LinkTop preview={preview} before={<ShareButton stack={stack} className={lc.round} size={17} />} />
       </div>
       <article className={s.card} data-link-card>
         {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count. */}
