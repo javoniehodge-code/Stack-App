@@ -673,7 +673,7 @@ function FeedCommentsSheet({
                         <button type="button" className={s.replyButton} onClick={() => onReply(c)}>
                           Reply
                         </button>
-                        {onReport && c.author_id !== viewer?.id && <CommentReportButton className={s.replyButton} onClick={() => onReport(c)} />}
+                        {onReport && viewer && c.author_id !== viewer.id && <CommentReportButton className={s.replyButton} onClick={() => onReport(c)} />}
                         <span className={s.plFcShow}>
                           <button
                             type="button"

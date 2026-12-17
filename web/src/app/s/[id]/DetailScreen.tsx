@@ -480,7 +480,7 @@ export default function DetailScreen({
                             <button className={s.replyButton} onClick={() => startReply(c)}>
                               Reply
                             </button>
-                            {c.author_id !== viewer?.id && <CommentReportButton className={s.replyButton} onClick={() => report.open({ type: "comment", id: c.id })} />}
+                            {viewer && c.author_id !== viewer.id && <CommentReportButton className={s.replyButton} onClick={() => report.open({ type: "comment", id: c.id })} />}
                             <button
                               className={`${s.commentLike} ${likes.get(c.id).liked ? s.commentLikeOn : ""}`}
                               onClick={() => likeComment(c.id)}

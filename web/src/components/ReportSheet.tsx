@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAuth, useResume } from "@/components/AppProviders";
+import { useAuth } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
-import { REPORT_DETAILS_MAX, REPORT_REASONS, submitReport, type ReportReason, type ReportTarget, type ReportType } from "@/lib/reports";
+import { REPORT_DETAILS_MAX, REPORT_REASONS, submitReport, type ReportReason, type ReportTarget } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/client";
 import m from "@/app/profile/ProfileMenu.module.css";
 import r from "./ReportSheet.module.css";
@@ -11,41 +11,20 @@ import r from "./ReportSheet.module.css";
 const TITLES = { stack: "Report this Stack", comment: "Report this comment", profile: "Report this profile" } as const;
 
 /**
- * Reporting (reports MVP, Dec 17). `open(target)` asks to sign in first when signed out; `sheet` goes anywhere in the
+ * Reporting (reports MVP, Dec 17). `open(target)` works only signed in (signed out, no Report is shown); `sheet` goes anywhere in the
  * page. The sheet: a reason (required), a short explanation (optional), Send; then a thank-you that says nothing about
  * what happens next or who else reported it. The person reported is never told who reported them.
  */
-// The target a signed-out Report asked about, for the sheet's title after a Google sign-in. Several components on a
-// page use useReport and only the newest one's resumer is asked to stash, so it's kept here rather than per hook.
-let asked: ReportTarget | null = null;
-const TYPES: ReportType[] = ["stack", "comment", "profile"];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function useReport() {
-  const { requireAuth, viewer } = useAuth();
+  const { viewer } = useAuth();
   const [target, setTarget] = useState<ReportTarget | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  // Signed out, nothing can be reported (Javonie, Dec 17): no Report is shown, and this does nothing.
   const open = (t: ReportTarget) => {
+    if (!viewer) return;
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    asked = t;
-    // Resumable as report:<type>:<id>: a Google sign-in leaves the page, and on return the sheet opens again here.
-    requireAuth(() => setTarget(t), "Sign in to report.", `report:${t.type}:${t.id}`);
+    setTarget(t);
   };
-  // Back from a Google sign-in started by Report: the report sheet opens on the same Stack, comment or profile.
-  useResume(
-    "report",
-    (rest, state) => {
-      const i = rest.indexOf(":");
-      const type = rest.slice(0, i) as ReportType;
-      const id = rest.slice(i + 1);
-      // Signed in as the profile being reported: nothing to report.
-      if (!TYPES.includes(type) || !UUID.test(id) || (type === "profile" && id === viewer?.id)) return;
-      const name = (state as { name?: unknown } | null)?.name;
-      opener.current = null;
-      setTarget({ type, id, ...(typeof name === "string" ? { name: name.slice(0, 200) } : {}) });
-    },
-    () => (asked?.name ? { name: asked.name } : null),
-  );
   const sheet = target && (
     <BackOverlay name="report" onClosed={() => setTarget(null)} returnTo={opener}>
       {(close) => <ReportSheet target={target} onClose={() => close()} />}
