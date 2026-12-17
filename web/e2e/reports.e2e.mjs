@@ -1,4 +1,4 @@
-// Reports and the moderation inbox (reports MVP, Dec 17): Report from a Stack's ⋯, a comment and a profile's ⋯; the
+// Reports and the moderation inbox (reports MVP, Dec 17): Report from a Stack's ⋯, a comment and a profile's ⋯ (also signed out, through Google and back); the
 // thank-you (a repeat says the same and saves nothing); ordinary accounts and signed out get Not found at /admin/reports;
 // a reviewer's inbox, a case (reports grouped, reporter shown, status, reviewer, note), Hide with a reason, the Stack gone
 // for others (page, link preview title, profile, search) but still there for its author, Restore. Same test environment
@@ -67,6 +67,7 @@ const person = (tag, name) => {
 const author = person("author", "Ana Author");
 const reporter = person("reporter", "Rae Reporter");
 const reviewer = person("reviewer", "Rev Reviewer");
+const googler = person("googler", "Gus Googler");
 write(`select private.add_moderator('reportsreviewer')`);
 const PICKS = [1, 2, 3].map((i) => ({ id: crypto.randomUUID(), text: `Quokka pick ${i}`, note: "", links: [], format: "num" }));
 const STACK = write(
@@ -165,6 +166,64 @@ try {
   await sheet(b).getByRole("button", { name: "Send report" }).click();
   await sheet(b).getByText("Thanks for letting us know").waitFor();
   check("RP-3 the profile is reported", sql(`select count(*) from private.reports where reporter_id = '${reporter}' and target_type = 'profile' and target_id = '${author}'`) === "1");
+
+  // RP-9: signed out, Report → Continue with Google → back on the same page signed in, the report sheet opens on the
+  // same comment, and sends. Google and Auth's callback are played here: the authorize request is
+  // answered with the callback's redirect (?signin=google) after giving the context Gus's session cookie.
+  // Signed out, a Stack's and a profile's link pages have no ⋯ and the Stack page's comments ask to sign in first, so
+  // the way in is a comment's Report in the feed.
+  for (const [what, path, start, type, id] of [
+    ["feed comment", "/", async (p) => (await p.locator("article", { hasText: "Quokka spots" }).getByRole("button", { name: /comment/i }).first().click(), await p.getByText("Buy followers at my site").waitFor(), await p.getByRole("button", { name: "Report", exact: true }).click()), "comment", COMMENT],
+  ]) {
+    const g = await context(null);
+    const c = g.context();
+    await c.route(`${API}/auth/v1/authorize**`, async (route) => {
+      const to = new URL(route.request().url()).searchParams.get("redirect_to");
+      const back = new URL(new URL(to).searchParams.get("next"), APP);
+      back.searchParams.set("signin", "google");
+      await c.addCookies([sessionCookie(googler)]);
+      await route.fulfill({ status: 302, headers: { location: back.href } });
+    });
+    await go(g, path);
+    await start(g);
+    await g.getByText("Sign in to report.").waitFor();
+    check(`RP-9 ${what}: signed out, no report sheet before signing in`, (await sheet(g).count()) === 0);
+    await g.getByRole("button", { name: /Continue with Google/ }).click();
+    await g.waitForURL((u) => !u.searchParams.has("signin") && u.pathname === path, { timeout: 15000 });
+    await sheet(g).waitFor({ timeout: 10000 }).catch(() => {});
+    check(`RP-9 ${what}: back from Google, the report sheet is open`, (await sheet(g).getAttribute("data-report-sheet").catch(() => null)) === type);
+    await sheet(g).getByRole("radio", { name: "Other" }).click();
+    await sheet(g).getByRole("button", { name: "Send report" }).click();
+    await sheet(g).getByText("Thanks for letting us know").waitFor();
+    check(`RP-9 ${what}: the report is saved for the right target`, sql(`select count(*) from private.reports where reporter_id = '${googler}' and target_type = '${type}' and target_id = '${id}'`) === "1");
+    write(`delete from private.reports where reporter_id = '${googler}'`);
+    await c.close();
+  }
+
+  // The same return for a Stack's and a profile's Report (reached signed in once a session has lapsed): the saved
+  // action (as Continue with Google leaves it) and ?signin=google open the sheet on that Stack or profile.
+  for (const [what, path, type, id, name] of [
+    ["Stack", PAGE, "stack", STACK, "Quokka spots"],
+    ["profile", "/reportsauthor", "profile", author, "@reportsauthor"],
+  ]) {
+    const g = await context(googler);
+    await go(g, path);
+    await g.evaluate(({ path, type, id, name }) => sessionStorage.setItem("stack-pending-sign-in", JSON.stringify({ path, message: "Sign in to report.", resume: `report:${type}:${id}`, state: { name }, at: Date.now() })), { path, type, id, name });
+    await go(g, `${path}?signin=google`);
+    await sheet(g).waitFor({ timeout: 10000 }).catch(() => {});
+    check(`RP-9 ${what}: back from Google, the report sheet is open on it`, (await sheet(g).getAttribute("data-report-sheet").catch(() => null)) === type && (await sheet(g).innerText()).includes(name));
+    await g.context().close();
+  }
+  // A saved action for a made-up target opens nothing.
+  {
+    const g = await context(googler);
+    await go(g, PAGE);
+    await g.evaluate((path) => sessionStorage.setItem("stack-pending-sign-in", JSON.stringify({ path, message: "Sign in to report.", resume: "report:user:not-an-id", state: null, at: Date.now() })), PAGE);
+    await go(g, `${PAGE}?signin=google`);
+    await g.waitForTimeout(800);
+    check("RP-9 a made-up target opens no report sheet", (await sheet(g).count()) === 0);
+    await g.context().close();
+  }
 
   // RP-4: ordinary accounts and signed out: no inbox page, no inbox data, no actions, no settings link.
   const own = await context(author);
