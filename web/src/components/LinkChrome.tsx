@@ -9,16 +9,20 @@ import s from "./LinkChrome.module.css";
  * in sees, and what the share screen's Link tab shows (?preview=link). The logo with Sign in at the top, and a floating
  * "Make your own … on Stack · Join free" bar at the bottom; no app tab bar. In the preview both are shown but do
  * nothing. Signing in from here shows the same address as the app's own page. `before`: a button left of Sign in (the
- * Stack link page's Share, Javonie Dec 17).
+ * Stack link page's Share, Javonie Dec 17). `start`: a button left of the logo (the Stack link page's Back, Javonie
+ * Dec 17).
  */
-export function LinkTop({ preview, before }: { preview: boolean; before?: React.ReactNode }) {
+export function LinkTop({ preview, before, start }: { preview: boolean; before?: React.ReactNode; start?: React.ReactNode }) {
   const router = useRouter();
   const { requireAuth } = useAuth();
   return (
     <header className={s.top}>
-      <span className={s.logo} aria-label="stack">
-        stack<span className={s.dot}>.</span>
-      </span>
+      <div className={s.topLeft}>
+        {start}
+        <span className={s.logo} aria-label="stack">
+          stack<span className={s.dot}>.</span>
+        </span>
+      </div>
       <div className={s.topRight}>
         {before}
         <button

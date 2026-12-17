@@ -19,13 +19,14 @@
   color: var(--c-pink);
 }
 
+.topLeft,
 .topRight {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-/* A round button beside Sign in (the Stack link page's Share), the same height and fill. */
+/* A round button beside Sign in (the Stack link page's Share) or the logo (its Back), the same height and fill. */
 .round {
   display: flex;
   align-items: center;
