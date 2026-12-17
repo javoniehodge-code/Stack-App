@@ -118,11 +118,13 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 18px 0 9px;
+  /* The heading sits close to its line (4px under it; 9 until Javonie, Dec 17: it floated high above the line). */
+  padding: 18px 0 4px;
   border-bottom: 1.5px solid var(--c-border);
 }
+/* The first heading: a little room under the description (Dec 17; 0 before). */
 .pmSecHead[data-first] {
-  padding-top: 0;
+  padding-top: 6px;
 }
 .pmSecBar {
   width: 3px;
