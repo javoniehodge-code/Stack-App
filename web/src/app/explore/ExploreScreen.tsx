@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { SearchIcon } from "@/components/icons";
-import { FeedCard, TrendingCard } from "@/components/StackCards";
+import { FeedCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
-import cards from "@/components/Cards.module.css";
 import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
 import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
 import type { Stack } from "@/lib/types";
@@ -15,7 +14,7 @@ import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 type Category = { name: string; emoji: string; color: string };
 
-const LIST_TITLES: Record<ExploreList, string> = { trending: "Trending", recent: "Recently added" };
+const LIST_TITLES: Record<ExploreList, string> = { recent: "Recently added" };
 /** More categories' three small squares (pack 01, 03): from the hidden ones. */
 const MORE_PREVIEW = ["Music", "Nature", "Travel"];
 /** Categories shown before More categories (pack 01). */
@@ -110,7 +109,6 @@ export default function ExploreScreen({
   query,
   category,
   list,
-  trending,
   categories,
   recent,
   results,
@@ -119,10 +117,8 @@ export default function ExploreScreen({
   query: string;
   /** The category open (tapped in Explore), or null. */
   category: string | null;
-  /** A See all list open (Trending or Recently added), or null. */
+  /** A See all list open (Recently added), or null. */
   list: ExploreList | null;
-  /** Null while search or category results are shown (not read then); Explore keeps showing the last ones it had. */
-  trending: Stack[] | null;
   categories: Category[];
   recent: Recent[];
   results: Stack[] | null;
@@ -142,9 +138,6 @@ export default function ExploreScreen({
     setInput(urlQuery);
   }
   const recents = useSyncExternalStore(subscribeRecents, readRecents, () => NONE);
-  // Trending as last read: a search or category doesn't read it, and Back to Explore shows these again.
-  const [shownTrending, setShownTrending] = useState<Stack[]>(trending ?? []);
-  if (trending && trending !== shownTrending) setShownTrending(trending);
   const [pending, startTransition] = useTransition();
   const [allCats, setAllCatsState] = useState(() => visit.returning && visit.savedAllCats);
   const setAllCats = (v: boolean) => {
@@ -282,22 +275,6 @@ export default function ExploreScreen({
 
       {!showResults ? (
         <div className={s.body}>
-          {shownTrending.length > 0 && (
-            <section>
-              <div className={s.sectionHead}>
-                <h2 className={s.sectionTitle}>Trending</h2>
-                <button type="button" className={s.seeAll} onClick={() => go("/explore?list=trending")}>
-                  See all
-                </button>
-              </div>
-              <div className={`${cards.trendingRow} ${s.trendingRow}`}>
-                {shownTrending.map((st, i) => (
-                  <TrendingCard key={st.id} stack={st} rank={i + 1} />
-                ))}
-              </div>
-            </section>
-          )}
-
           {/* Categories (Explore pack § 2, 01-03): 2 per row, the first 10, then More categories for all 20. */}
           <section ref={catsRef} style={{ scrollMarginTop: 8 }}>
             <div className={s.sectionHead}>

@@ -141,12 +141,16 @@ const fewer = await page.getByRole("button", { name: /Show fewer/ }).isVisible()
 await page.getByRole("button", { name: /Show fewer/ }).click();
 check("3. More categories · 10 more shows all 20; Show fewer goes back to 10", twenty === 20 && fewer && (await boxes.count()) === 10, `${twenty} then ${await boxes.count()}`);
 
-// 4. Trending and Recently added have See all; the headings are plain.
+// 4. Only Recently added has See all; there is no Trending on Explore (Javonie, Dec 17), and an old Trending list
+// address shows Explore.
 await more.click();
-check(
-  "4. Trending and Recently added each have See all; the Trending heading is plain (no 🔥)",
-  (await page.getByRole("button", { name: "See all" }).count()) === 2 && (await page.getByRole("heading", { name: "Trending", exact: true }).isVisible()),
-);
+const seeAllOnce = (await page.getByRole("button", { name: "See all" }).count()) === 1;
+const noTrending = (await page.getByRole("heading", { name: /Trending/ }).count()) === 0 && (await page.locator("[class*=pmTrending]").count()) === 0;
+await page.goto(APP + "/explore?list=trending");
+const oldList = (await chips.count()) >= 10 && (await page.getByRole("heading", { name: /Trending/ }).count()) === 0;
+await page.goto(APP + "/explore");
+await more.click();
+check("4. Only Recently added has See all; no Trending section or cards on Explore; /explore?list=trending shows Explore", seeAllOnce && noTrending && oldList, JSON.stringify({ seeAllOnce, noTrending, oldList }));
 await shot(page, "explore-categories");
 
 // 5. Tapping a category box shows only the Stacks in it (2A).
@@ -213,294 +217,9 @@ const backOnSearch = await page.getByRole("button", { name: "Back to Explore" })
 await shot(page, "search-back");
 check("12. A search shows Back too", backOnSearch);
 
-// TR-1 to TR-4 (owner, Dec 6; replaces 13): a Trending card has the feed card's band and bar.
+// Trending was removed from Explore (Javonie, Dec 17), with its checks (TR, TC, EP). One comment on the Ramen Stack for
+// the search checks below.
 psql(`insert into public.comments (stack_id, author_id, body) values ('${ids[0]}', '${uidA}', 'Go early ${RUN}')`, false);
-await page.goto(APP + "/explore");
-const trend = page.locator("[class*=pmTrending]").filter({ hasText: ramen });
-await trend.waitFor({ timeout: 10000 });
-{
-  // TC-1 (Dec 12): the cards' band (one pill: the creator and "{emoji} N"), no follow, no creator row, the title first,
-  // the first 3 picks and no "+ N more lines".
-  const band = await trend.evaluate((c) => {
-    const b = c.querySelector("[data-card-band]"), who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]");
-    const q = count.cloneNode(true);
-    q.querySelectorAll(".sr-only").forEach((x) => x.remove());
-    const body = c.querySelector("[class*=pmTrendBody]");
-    return {
-      name: who.querySelector("[class*=bandName]").textContent.trim(),
-      count: q.textContent.trim(),
-      sr: count.querySelector(".sr-only")?.textContent.trim(),
-      inPill: who.contains(count),
-      buttons: b.querySelectorAll("button").length,
-      rank: b.querySelector("[class*=bandRank]")?.textContent.trim(),
-      category: b.textContent.includes("Food"),
-      titleFirst: !!body.firstElementChild?.className.includes("pmTrendTitle"),
-      lines: body.querySelectorAll("[class*=pmTrendLine]").length,
-      more: /more lines/.test(c.textContent),
-    };
-  });
-  check(
-    "TC-1. A Trending card's band is the cards' band: one pill with Explore A and \"{emoji} 1\" (1 pick for screen readers), no follow button, no category; the rank (#N) on the right; the body starts with the title, then its picks (up to 2), no + N more lines",
-    band.name === "Explore A" && /^\S+ ?1$/u.test(band.count) && band.sr === "pick" && band.inPill && band.buttons === 0 && /^#\d$/.test(band.rank ?? "") && !band.category && band.titleFirst && band.lines === 1 && !band.more,
-    JSON.stringify(band),
-  );
-  // The row's real bounds on one card (by default the Ramen Stack's).
-  const barLook = (row = trend.locator("[class*=barRow]")) =>
-    row.evaluate((b) => {
-      const card = b.closest("[class*=pmTrending]").getBoundingClientRect();
-      const show = b.querySelector("[class*=showAll]");
-      const svg = show.querySelector("svg");
-      const probe = document.createElement("span");
-      probe.style.color = "var(--danger)";
-      b.appendChild(probe);
-      const red = getComputedStyle(probe).color;
-      probe.remove();
-      // The real bounds: comments, likes and All →, left to right (Javonie, Dec 16: only those).
-      const els = [...b.querySelectorAll("[class*=barGroup] button"), show];
-      const rs = els.map((x) => x.getBoundingClientRect());
-      const range = document.createRange();
-      const ic = (el) => { const c = el.cloneNode(true); c.querySelectorAll("svg[data-bar-icon]").forEach((s) => s.replaceWith({ comment: "💬", like: "♡", save: "🔖", repost: "↻" }[s.dataset.barIcon])); return c.textContent; };
-      // Every count's text inside its own button (not clipped or spilling).
-      const countsInside = els.slice(0, 2).every((btn) => {
-        const r = btn.getBoundingClientRect();
-        return [...btn.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).every((n) => {
-          range.selectNodeContents(n);
-          const t = range.getBoundingClientRect();
-          return t.left >= r.left - 0.5 && t.right <= r.right + 0.5 && t.top >= r.top - 0.5 && t.bottom <= r.bottom + 0.5;
-        });
-      });
-      return {
-        labels: els.slice(0, 2).map((x) => x.getAttribute("aria-label")).join("|"),
-        texts: els.slice(0, 2).map((x) => ic(x).replace(/\s+/g, "")).join("|"),
-        show: show.textContent.trim(),
-        showLabel: show.getAttribute("aria-label"),
-        tight: b.hasAttribute("data-tight"),
-        overlap: rs.slice(1).some((r, i) => r.left < rs[i].right - 0.5),
-        inCard: rs.every((r) => r.left >= card.left + 2 && r.right <= card.right - 2 && r.width > 0),
-        clipped: els.some((x) => x.scrollWidth > x.clientWidth + 1) || b.scrollWidth > b.clientWidth + 1,
-        countsInside,
-        tall: rs.every((r) => r.height >= 40),
-        arrowRed: getComputedStyle(svg).color === red,
-        height: Math.round(b.getBoundingClientRect().height),
-      };
-    });
-  const ok = (x) => !x.overlap && x.inCard && !x.clipped && x.countsInside && !x.tight && x.show === "All";
-  /** The Ramen Stack's counts for one look at the row; `comments` real comment rows (triggers off, test database only). */
-  const withCounts = async (likes, saves, reposts, comments, name) => {
-    psql(`update public.stacks set likes_count = ${likes}, saves_count = ${saves}, reposts_count = ${reposts} where id = '${ids[0]}'`, false);
-    psql(`set session_replication_role = replica; delete from public.comments where stack_id = '${ids[0]}';${comments ? ` insert into public.comments (stack_id, author_id, body) select '${ids[0]}', '${uidA}', 'Go early ${RUN}' from generate_series(1, ${comments});` : ""} set session_replication_role = origin;`, false);
-    await page.reload();
-    await trend.waitFor({ timeout: 20000 });
-    await trend.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(400);
-    const look = await barLook();
-    await shot(page, name);
-    return look;
-  };
-  const was = sql(`select likes_count || ',' || saves_count || ',' || reposts_count from public.stacks where id = '${ids[0]}'`).split(",");
-  // Every count at 0: a Stack at 0 isn't trending, so this is a Trending card that has no comments, likes, saves or
-  // reposts (the test accounts' own Stacks fill Trending's last places).
-  await page.reload();
-  await trend.waitFor({ timeout: 20000 });
-  const zeroRow = page.locator("[class*=pmTrending]").filter({ hasNot: page.locator("[class*=barGroup] button", { hasText: /\d/ }) }).first().locator("[class*=barRow]");
-  await zeroRow.scrollIntoViewIfNeeded();
-  const zero = await barLook(zeroRow);
-  const big = await withCounts(1200, 96, 0, 1, "trending-big");
-  const bigLabel = big.showLabel;
-  const huge = await withCounts(900000, 900000, 900000, 900000, "trending-900k");
-  // Back as it was: its own counts and the one comment the next checks read.
-  await withCounts(was[0], was[1], was[2], 1, "trending-back");
-  check(
-    "TC-2. Its bottom row is the cards' smaller row on the left with Show all → (red arrow; no number on this narrow card, it's in the band) on the right, 52 px, with every button and Show all whole, inside the card, apart and at least 40 px tall, and each count inside its button: with every count at 0 (no numbers), with 1 comment, 1.2K likes and 96 saves, and with all four counts at 900K (counts under their icons)",
-    ok(zero) && zero.labels === "Add a comment|Like|Save|Repost|Share" && zero.texts === "💬|♡|🔖|↻|" && !zero.tight && /^Show all \d+ picks?$/.test(zero.showLabel) &&
-      ok(big) && big.texts === "💬1|♡1.2K|🔖96|↻|" && bigLabel === "Show all 1 picks" && !big.tight &&
-      ok(huge) && huge.texts === "💬900K|♡900K|🔖900K|↻900K|" && huge.labels.startsWith("900000 comments|") && huge.tight,
-    JSON.stringify({ zero, big, huge }),
-  );
-  const before = page.url();
-  await trend.getByRole("link", { name: /^Show all 1 picks/ }).click();
-  await page.waitForURL((u) => u.href !== before, { timeout: 10000 }).catch(() => {});
-  const opened = new URL(page.url()).pathname !== "/explore";
-  check("TC-2b. Show all on a Trending card opens the Stack page", opened, page.url());
-  await page.goto(APP + "/explore");
-  await trend.waitFor({ timeout: 10000 });
-}
-{
-  const out = {};
-  const sheet = page.getByRole("dialog", { name: "Comments" });
-  await trend.getByRole("button", { name: "1 comment", exact: true }).click();
-  out.open = await sheet.waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  // The comments are read when the sheet first opens (EP-3).
-  out.existing = await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-  await sheet.getByLabel(`Comment on ${ramen}`).fill(`Trending reply ${RUN}`);
-  await page.keyboard.press("Enter");
-  out.posted = await sheet.getByText(`Trending reply ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-  out.saved = sql(`select count(*) from public.comments where stack_id = '${ids[0]}' and body = 'Trending reply ${RUN}'`) === "1";
-  await sheet.getByRole("button", { name: "Done" }).click();
-  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-  out.doneClosed = !(await sheet.isVisible());
-  out.count = await trend.getByRole("button", { name: "2 comments", exact: true }).isVisible();
-  await trend.getByRole("button", { name: "2 comments", exact: true }).click();
-  await sheet.waitFor({ timeout: 5000 }).catch(() => {});
-  await page.goBack();
-  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-  await page.waitForTimeout(400);
-  out.backClosed = !(await sheet.isVisible()) && pathOf(page) === "/explore";
-  await shot(page, "tr-3");
-  check(
-    "TR-3. 💬 opens the comments sheet over Explore with the Stack's comments; a comment posts and the count goes up; Done closes it, and Back closes it and stays on Explore",
-    Object.values(out).every(Boolean),
-    JSON.stringify(out),
-  );
-}
-{
-  const out = {};
-  await trend.getByRole("button", { name: "Like", exact: true }).click();
-  await page.waitForTimeout(800);
-  out.liked = (await trend.getByRole("button", { name: "Like", exact: true }).getAttribute("aria-pressed")) === "true";
-  out.onlyTwo = (await trend.getByRole("button", { name: "Save", exact: true }).count()) === 0 && (await trend.getByRole("button", { name: "Repost", exact: true }).count()) === 0;
-  const viewer = sql(`select id from auth.users where email = '${created[1]}'`);
-  out.rows = sql(`select count(*) from public.likes where stack_id = '${ids[0]}' and user_id = '${viewer}'`) === "1";
-  check("TR-4. Like on a Trending card works as on the feed; there is no Save or Repost on it (comments, likes and All → only)", Object.values(out).every(Boolean), JSON.stringify(out));
-}
-
-// EP-1 to EP-4 (Dec 6): Explore reads less. Comments come as a count; a card reads them on its first 💬.
-const uidB = sql(`select id from auth.users where email = '${created[1]}'`);
-{
-  // EP-1: an empty category's response has no Stack rows in it (Trending's carry author_id; Recently added and the
-  // category samples carry only titles), while Explore's does; Back shows Trending again.
-  const html = await (await fetch(`${APP}/explore?cat=${encodeURIComponent("Games")}`)).text();
-  const plain = await (await fetch(`${APP}/explore`)).text();
-  await page.goto(APP + "/explore");
-  await trend.waitFor({ timeout: 10000 });
-  await page.getByRole("button", { name: /More categories/ }).click();
-  await page.getByRole("button", { name: "Games" }).first().click();
-  await page.waitForURL(/cat=/, { timeout: 10000 });
-  await page.getByText(/Nothing in Games yet|\d+ stacks?/).first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: "Back to Explore" }).click();
-  await page.waitForURL((u) => u.search === "", { timeout: 10000 });
-  const back = await trend.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-  check(
-    "EP-1. A category's response holds no Trending Stack (Explore's does), and Back to Explore shows Trending again",
-    !html.includes("author_id") && plain.includes("author_id") && back,
-    JSON.stringify({ inCategory: html.includes("author_id"), inExplore: plain.includes("author_id"), back }),
-  );
-}
-{
-  // EP-2: two comments by someone B blocked aren't counted for B; signed out, all are.
-  const x = sql(`select id from public.profiles where id not in ('${uidA}', '${uidB}') order by created_at limit 1`);
-  psql(`insert into public.comments (stack_id, author_id, body) values ('${ids[0]}', '${x}', 'Blocked one ${RUN}'), ('${ids[0]}', '${x}', 'Blocked two ${RUN}')`, false);
-  psql(`insert into public.blocks (blocker_id, blocked_id) values ('${uidB}', '${x}')`, false);
-  await page.goto(APP + "/explore");
-  await trend.waitFor({ timeout: 10000 });
-  const forB = await trend.locator("[class*=barRow] button").first().getAttribute("aria-label");
-  const guestCtx = await browser.newContext(phone);
-  const guest = await guestCtx.newPage();
-  await guest.goto(APP + "/explore");
-  const gTrend = guest.locator("[class*=pmTrending]").filter({ hasText: ramen });
-  await gTrend.waitFor({ timeout: 10000 });
-  const forGuest = await gTrend.locator("[class*=barRow] button").first().getAttribute("aria-label");
-  check("EP-2. Trending's 💬 counts what the viewer may see: 2 for B (who blocked the author of 2 more), 4 signed out", forB === "2 comments" && forGuest === "4 comments", JSON.stringify({ forB, forGuest }));
-
-  // EP-4: signed out, 💬 shows the comments, and Post asks to sign in.
-  const gSheet = guest.getByRole("dialog", { name: "Comments" });
-  await gTrend.getByRole("button", { name: "4 comments", exact: true }).click();
-  await gSheet.waitFor({ timeout: 5000 });
-  const gShown = await gSheet.getByText(`Blocked two ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-  await gSheet.getByLabel(`Comment on ${ramen}`).fill(`Guest note ${RUN}`);
-  await guest.keyboard.press("Enter");
-  const signIn = await guest.getByRole("button", { name: "Continue with email" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  check("EP-4. Signed out, 💬 shows the comments and Post asks to sign in", gShown && signIn, JSON.stringify({ gShown, signIn }));
-  await guestCtx.close();
-}
-{
-  // EP-3: no comment reads at page load; the first 💬 reads once; closing and opening again reads nothing more; a
-  // reply posts under its comment.
-  const reads = [];
-  const onReq = (r) => /\/rest\/v1\/comments\?/.test(r.url()) && r.method() === "GET" && reads.push(r.url());
-  page.on("request", onReq);
-  await page.goto(APP + "/explore");
-  await trend.waitFor({ timeout: 10000 });
-  await page.waitForTimeout(800);
-  const atLoad = reads.length;
-  const sheet = page.getByRole("dialog", { name: "Comments" });
-  await trend.getByRole("button", { name: "2 comments", exact: true }).click();
-  await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 });
-  const blockedHidden = !(await sheet.getByText(`Blocked one ${RUN}`).isVisible());
-  const afterOpen = reads.length;
-  await sheet.getByRole("button", { name: "Done" }).click();
-  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-  await trend.getByRole("button", { name: "2 comments", exact: true }).click();
-  await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 });
-  const afterReopen = reads.length;
-  await sheet.getByRole("button", { name: "Reply", exact: true }).first().click();
-  await sheet.getByLabel(`Reply to @${handleA}`).fill(`Thanks ${RUN}`);
-  await page.keyboard.press("Enter");
-  const replied = await sheet.getByText(`Thanks ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-  const parent = sql(`select c.parent_id is not null from public.comments c where c.stack_id = '${ids[0]}' and c.body like '%Thanks ${RUN}'`);
-  await sheet.getByRole("button", { name: "Done" }).click();
-  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-  const count = await trend.getByRole("button", { name: "3 comments", exact: true }).isVisible();
-  page.off("request", onReq);
-  check(
-    "EP-3. No comment reads at page load; the first 💬 reads once (blocked author's hidden); reopening reads nothing more; a reply posts under its comment and the count goes up",
-    atLoad === 0 && afterOpen === 1 && afterReopen === 1 && blockedHidden && replied && parent === "t" && count,
-    JSON.stringify({ atLoad, afterOpen, afterReopen, blockedHidden, replied, parent, count }),
-  );
-  psql(`delete from public.blocks where blocker_id = '${uidB}'`, false);
-}
-{
-  // EP-6: a thread longer than the API's row limit (1,000, as on Supabase): the count is exact, every comment comes,
-  // and a post adds one.
-  const hikesTrend = page.locator("[class*=pmTrending]").filter({ hasText: hikes });
-  psql(`insert into public.comments (stack_id, author_id, body, created_at) select '${ids[1]}', '${uidA}', 'Many ' || g || ' ${RUN}', now() - ((2000 - g) || ' seconds')::interval from generate_series(1, 1003) g`, false);
-  const capped = (await (await fetch(`${API}/rest/v1/comments?select=id&stack_id=eq.${ids[1]}`, { headers: { apikey: process.env.ANON_KEY } })).json()).length;
-  await page.goto(APP + "/explore");
-  await hikesTrend.waitFor({ timeout: 10000 });
-  const before = await hikesTrend.locator("[class*=barRow] button").first().getAttribute("aria-label");
-  const sheet = page.getByRole("dialog", { name: "Comments" });
-  await hikesTrend.getByRole("button", { name: "1003 comments", exact: true }).click();
-  await sheet.getByText(`Many 1 ${RUN}`, { exact: true }).waitFor({ timeout: 15000 });
-  const last = await sheet.getByText(`Many 1003 ${RUN}`, { exact: true }).waitFor({ state: "attached", timeout: 15000 }).then(() => true).catch(() => false);
-  const shown = await sheet.locator("[class*=fcComment]").count();
-  await sheet.getByLabel(`Comment on ${hikes}`).fill(`After many ${RUN}`);
-  await page.keyboard.press("Enter");
-  const posted = await sheet.getByText(`After many ${RUN}`).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-  await sheet.getByRole("button", { name: "Done" }).click();
-  await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-  const after = await hikesTrend.locator("[class*=barRow] button").first().getAttribute("aria-label");
-  check(
-    "EP-6. With 1,003 comments and the API's 1,000-row limit on: the card says 1003 comments, the sheet shows all 1,003 (first and last), and a post makes it 1004",
-    capped === 1000 && before === "1003 comments" && last && shown === 1003 && posted && after === "1004 comments",
-    JSON.stringify({ capped, before, last, shown, posted, after }),
-  );
-}
-{
-  // EP-7: back from Google to reply, the first read of the thread fails; after Try again the reply is still to that
-  // comment, and posting attaches it there.
-  const parentId = sql(`select id from public.comments where stack_id = '${ids[0]}' and body = 'Go early ${RUN}'`);
-  let failed = 0;
-  await page.route(`**/rest/v1/comments?**stack_id=eq.${ids[0]}**`, (r) => (r.request().method() === "GET" && failed++ === 0 ? r.fulfill({ status: 500, body: "{}" }) : r.continue()));
-  await page.goto(APP + "/explore");
-  await trend.waitFor({ timeout: 10000 });
-  await page.evaluate(({ id, cid }) => sessionStorage.setItem("stack-pending-sign-in", JSON.stringify({ path: "/explore", message: "Sign in to reply.", resume: `comment:${id}:${cid}`, state: { draft: "" }, at: Date.now() })), { id: ids[0], cid: parentId });
-  await page.goto(APP + "/explore?signin=google");
-  const sheet = page.getByRole("dialog", { name: "Comments" });
-  const out = {};
-  out.failedShown = await sheet.getByText("Couldn't load comments").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-  await sheet.getByRole("button", { name: "Try again" }).click();
-  await sheet.getByText(`Go early ${RUN}`).waitFor({ timeout: 8000 }).catch(() => {});
-  out.replying = await sheet.getByLabel(`Reply to @${handleA}`).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  if (out.replying) {
-    await sheet.getByLabel(`Reply to @${handleA}`).fill(`Resumed reply ${RUN}`);
-    await page.keyboard.press("Enter");
-    await sheet.getByText(`Resumed reply ${RUN}`).waitFor({ timeout: 8000 }).catch(() => {});
-  }
-  out.parent = sql(`select coalesce(parent_id::text, 'none') from public.comments where body = 'Resumed reply ${RUN}'`) === parentId;
-  out.reads = failed;
-  await page.unroute(`**/rest/v1/comments?**stack_id=eq.${ids[0]}**`);
-  check("EP-7. Back from Google to reply, a failed first read keeps the reply: after Try again it's \"Reply to @…\" and the post is a reply to that comment", out.failedShown && out.replying && out.parent, JSON.stringify(out));
-}
 {
   // ER-1 to ER-3 (Dec 6): search and category results come with comment counts; a card reads its thread on first 💬.
   const visible = sql(`select count(*) from public.comments where stack_id = '${ids[0]}'`);
@@ -691,20 +410,18 @@ const look = await page.evaluate(() => {
   const header = cs(document.querySelector("header[class*=header]"));
   const body = cs(document.querySelector("[class*=body]"));
   const [left, right] = [...document.querySelectorAll("button[class*=category]")].slice(0, 2).map((b) => b.getBoundingClientRect());
-  const row = cs(document.querySelector("[class*=trendingRow]"));
   return {
     h2,
     title: { size: title.fontSize, weight: title.fontWeight, text: document.querySelector("h1").textContent },
     headerLine: header.borderBottomWidth,
     paper: body.backgroundColor,
     gridSides: [Math.round(left.left), Math.round(innerWidth - right.right)],
-    trendingGap: row.columnGap,
   };
 });
-const titlesOk = look.h2.length === 3 && look.h2.every((h) => h.size === "20px" && h.weight === "800" && /Outfit/.test(h.family)) && look.h2[0].text === "🔥 Trending this week";
+const titlesOk = look.h2.length === 2 && look.h2.every((h) => h.size === "20px" && h.weight === "800" && /Outfit/.test(h.family));
 check(
-  "22. Explore matches the design: \"Explore.\" 25/900, section titles Outfit 20/800, 2 px header line, cream paper, grid 16 px from the edges, Trending 14 px apart",
-  titlesOk && look.title.size === "25px" && look.title.weight === "900" && look.title.text === "Explore." && look.headerLine === "2px" && /0\.98 0\.02 95|98% 0\.02 95|lab\(97\.8/.test(look.paper) && look.gridSides.join() === "16,16" && look.trendingGap === "14px",
+  "22. Explore matches the design: \"Explore.\" 25/900, section titles Outfit 20/800, 2 px header line, cream paper, grid 16 px from the edges",
+  titlesOk && look.title.size === "25px" && look.title.weight === "900" && look.title.text === "Explore." && look.headerLine === "2px" && /0\.98 0\.02 95|98% 0\.02 95|lab\(97\.8/.test(look.paper) && look.gridSides.join() === "16,16",
   JSON.stringify({ ...look, h2: look.h2.map((h) => `${h.text} ${h.size}/${h.weight} ${h.family} ${h.padding}`) }),
 );
 
