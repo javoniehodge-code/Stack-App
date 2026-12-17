@@ -31,6 +31,12 @@ const copyIcon = (
   </svg>
 );
 
+const menuIcon = (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3" y="7" width="18" height="10" rx="3" />
+    <path d="M7 12h2M11 12h2M15 12h2" />
+  </svg>
+);
 const bulbIcon = (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M9 18h6M10 21.5h4" />
@@ -51,9 +57,9 @@ const GENERAL: Record<string, React.ReactNode> = {
       Tap <Chip>Sec</Chip> to add a section
     </>
   ),
-  link: (
+  list: (
     <>
-      Select words, then <Chip label="Link">{linkIcon}</Chip> to make a link
+      Tap <Chip>List</Chip> to select numbers or bullets
     </>
   ),
   rename: (
@@ -82,7 +88,19 @@ const GENERAL: Record<string, React.ReactNode> = {
   ),
   tags: (
     <>
-      Tap <Chip>Tags</Chip> to label an item
+      Tap <Chip>Tags</Chip> to add fun phrases
+    </>
+  ),
+  // Javonie, Dec 17: where Redo is (the ⌄ beside Undo).
+  redo: (
+    <>
+      Tap <Chip>Undo ⌄</Chip> to find Redo
+    </>
+  ),
+  // Javonie, Dec 17: the top row's closed-menu button opens the toolbar with nothing open.
+  open: (
+    <>
+      Tap <Chip label="Show toolbar">{menuIcon}</Chip> to open the menu
     </>
   ),
   drafts: <>Drafts save on their own</>,

@@ -2449,20 +2449,35 @@ button.tagChip {
 :global(:root[data-look="plain"]) .toolbar .toolDivider {
   background: var(--c-border);
 }
-/* Undo: compact, as in the original toolbar (Javonie, Dec 15: the labelled tile squeezed the row); solid pink with a
-   step to take, faded without one. */
-:global(:root[data-look="plain"]) .toolHist {
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 11px;
-  background: var(--c-pink-fill);
-  color: white;
+/* Undo (Javonie, Dec 17): a plain tool like the others, no pink box; its ⌄ (Redo's menu) sits beside the label,
+   like List's, as its own small button over the tool's bottom-right corner. */
+.undoWrap {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
 }
-:global(:root[data-look="plain"]) .toolHist[aria-disabled] {
-  background: var(--c-pink-tint);
+.undoWrap .toolUndo {
+  flex: 1 0 auto;
+}
+.undoWrap .toolUndo .toolLabel {
+  padding-right: 11px;
+}
+:global(:root[data-look="plain"]) .undoWrap .toolHistMore {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  width: 16px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) .undoWrap .toolHistMore[aria-expanded="true"] {
+  background: none;
+}
+:global(:root[data-look="plain"]) .undoWrap .toolHistMore[data-redo] {
   color: var(--c-pink);
-  opacity: 0.6;
 }
 :global(:root[data-look="plain"]) .toolHistMore[aria-expanded="true"] {
   background: var(--c-pink-tint);

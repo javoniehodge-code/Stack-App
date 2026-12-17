@@ -44,6 +44,17 @@ await p.waitForTimeout(300);
 ok((await retired()).includes("rename"), "Link with nothing selected retires rename");
 await p.keyboard.press("Escape");
 await p.waitForTimeout(300);
+// List ⌄ → Bulleted retires "Tap List to select numbers or bullets".
+await p.locator("[role=toolbar] button[aria-label^='List type']").click();
+await p.locator("[role=menu][aria-label='List type'] [role=menuitemradio]").nth(1).click();
+await p.waitForTimeout(300);
+ok((await retired()).includes("list"), "choosing bullets from List retires list");
+// Undo, then Redo from Undo's ⌄ menu, retires "Tap Undo ⌄ to find Redo".
+await p.locator("[role=toolbar] button[aria-label=Undo]").click();
+await p.locator("button[aria-label='More: Redo']").click();
+await p.getByRole("button", { name: "Redo", exact: true }).click();
+await p.waitForTimeout(300);
+ok((await retired()).includes("redo"), "Redo from Undo's ⌄ retires redo");
 await p.getByRole("button", { name: "Duplicate item" }).click();
 await p.waitForTimeout(300);
 ok((await retired()).includes("copy"), "Duplicate retires copy");
@@ -66,8 +77,12 @@ await p.locator("[role=toolbar] button[aria-label=Reorder]").click();
 await p.waitForTimeout(300);
 ok((await retired()).includes("order"), "Order retires order");
 await p.locator("button[aria-label='Done reordering']").click();
+await p.waitForTimeout(300);
+await p.locator("button[aria-label='Show toolbar']").click();
+await p.waitForTimeout(300);
+ok((await retired()).includes("open"), "the top row's menu button retires open");
 // The turn-off tip (Javonie, Dec 17), on one line at 320.
-await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,link,rename,date,copy,order,tags,drafts"));
+await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,list,rename,date,copy,order,tags,redo,open,drafts"));
 await p.setViewportSize({ width: 320, height: 700 });
 await p.getByRole("button", { name: /Add item/ }).click();
 await p.waitForTimeout(300);
@@ -76,7 +91,7 @@ ok(offTip.t.includes("from the menu to turn off tips") && offTip.one && (await p
 await p.setViewportSize({ width: 375, height: 760 });
 await p.locator("button[aria-label='Done editing']").click();
 // Only "Drafts save on their own" left: it retires after three showings, then the line goes; Tips stays on.
-await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,link,rename,date,copy,order,tags,off"));
+await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,list,rename,date,copy,order,tags,redo,open,off"));
 await p.getByRole("button", { name: /Add item/ }).click();
 await p.waitForTimeout(300);
 ok((await hint()) === "Drafts save on their own", "general tips show when the caret isn't in a hint's spot");
