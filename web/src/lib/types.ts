@@ -69,6 +69,8 @@ export type Comment = {
   /** Who wrote it (for deleting: their own, or any on your Stack). */
   author_id?: string;
   author: { handle: string; name?: string; photo?: string | null } | null;
+  /** Set when a reviewer hid it after a report (only its author still reads it). */
+  hidden_at?: string | null;
 };
 
 /** Who can see a stack: everyone, people with the link, or only the author. */
@@ -85,6 +87,8 @@ export type StackRow = {
   style: "numbered" | "bulleted";
   status: "draft" | "published";
   forked_from_id: string | null;
+  /** Set when a reviewer hid it after a report (only its author still reads it). */
+  hidden_at?: string | null;
   line_count: number;
   likes_count: number;
   saves_count: number;

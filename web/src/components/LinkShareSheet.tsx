@@ -14,15 +14,13 @@ import ls from "./LinkShareSheet.module.css";
  * Image: the image(s), large (a long bucket is split into pages, "1 / 2"), then Save image and Share… (the files to the
  * system share sheet; downloads where it can't share files).
  * Link: the link page as a signed-out visitor gets it, live from `{path}?preview=link` in a browser frame; the address row
- * alone (blue, underlined, ends in "…" when long; tapping it copies), as on a Stack's share screen. `below`: a row under the buttons (a visitor's
- * Block, on a profile).
+ * alone (blue, underlined, ends in "…" when long; tapping it copies), as on a Stack's share screen.
  */
 export default function LinkShareSheet({
   title,
   path,
   fileBase,
   render,
-  below,
   onClose,
 }: {
   title: string;
@@ -31,7 +29,6 @@ export default function LinkShareSheet({
   fileBase: string;
   /** Draws the images (full size); called once when the sheet opens. */
   render: () => Promise<HTMLCanvasElement[]>;
-  below?: React.ReactNode;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -180,7 +177,6 @@ export default function LinkShareSheet({
             </span>
           </button>
         )}
-        {below}
       </div>
     </div>
   );

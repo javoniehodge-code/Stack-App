@@ -187,33 +187,6 @@
   color: var(--c-muted);
 }
 
-/* The one-time swipe tip above the bar (§ 7, picture 06): a dark pill, "Got it" in pink. */
-.tip {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto 12px;
-  padding: 12px 18px;
-  border-radius: 999px;
-  background: var(--c-solid);
-  color: var(--c-on-solid);
-  font-size: 14.5px;
-  font-weight: 650;
-  box-shadow: var(--c-bar-shadow);
-  pointer-events: auto;
-}
-.tipBtn {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--c-pink);
-  font: inherit;
-  font-weight: 750;
-  cursor: pointer;
-}
-
 /* Swipe (§ 7): the row slides; behind it, Move (grey) and Delete (red) on the right, or a check on the left. */
 .swipeActions,
 .swipeDone {

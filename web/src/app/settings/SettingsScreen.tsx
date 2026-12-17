@@ -29,12 +29,17 @@ export default function SettingsScreen() {
   const { viewer, requireAuth } = useAuth();
   const [editing, setEditing] = useState(false);
   const [blocked, setBlocked] = useState<number | null>(null);
+  // Reviewers only (reports MVP): a link to the reports inbox. The inbox itself checks again on the server.
+  const [reviewer, setReviewer] = useState(false);
   // Settings → Appearance (plain-look plan step 20): System (follows the phone, the default), Light or Dark.
   const pref = useSyncExternalStore(subscribeLook, schemePref, () => "system" as SchemePref);
 
   useEffect(() => {
     if (!viewer) return;
     fetchMyBlocks(createClient()).then((list) => setBlocked(list.length));
+    createClient()
+      .rpc("am_moderator")
+      .then(({ data }) => setReviewer(data === true));
   }, [viewer]);
 
   if (!viewer) {
@@ -77,6 +82,17 @@ export default function SettingsScreen() {
             <Chevron />
           </Link>
         </div>
+        {reviewer && (
+          <>
+            <div className={s.section}>Moderation</div>
+            <div className={s.group}>
+              <Link href="/admin/reports" className={s.row}>
+                <span className={s.rowLabel}>Reports inbox</span>
+                <Chevron />
+              </Link>
+            </div>
+          </>
+        )}
         <div className={s.section} id="appearance">
           Appearance
         </div>

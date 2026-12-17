@@ -118,11 +118,13 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 18px 0 9px;
+  /* The heading sits close to its line (4px under it; 9 until Javonie, Dec 17: it floated high above the line). */
+  padding: 18px 0 4px;
   border-bottom: 1.5px solid var(--c-border);
 }
+/* The first heading: a little room under the description (Dec 17; 0 before). */
 .pmSecHead[data-first] {
-  padding-top: 0;
+  padding-top: 6px;
 }
 .pmSecBar {
   width: 3px;
@@ -649,10 +651,22 @@
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChips {
   display: flex;
   gap: 8px;
-  margin: 18px -20px 0;
-  padding: 0 20px 2px;
+  margin: 10px -20px 0;
+  padding: 8px 20px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* Held at the top of the screen (under the status bar) while the Stack scrolls (Javonie, Dec 17), on the page's
+     colour; a hairline under it once it's holding. Sideways it scrolls on its own (pan-x for the row, pan-y so a
+     drag up or down still moves the page). */
+  position: sticky;
+  top: var(--safe-top, 0px);
+  z-index: 3;
+  background: var(--c-page);
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChips[data-stuck] {
+  box-shadow: 0 1px 0 var(--c-border), 0 calc(-1 * var(--safe-top, 0px)) 0 var(--c-page);
 }
 .plChips::-webkit-scrollbar {
   display: none;
@@ -677,7 +691,8 @@
   color: var(--c-on-solid);
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSection {
-  scroll-margin-top: calc(84px + var(--safe-top, 0px));
+  /* Clear of the held chips (48px) with room above the heading. */
+  scroll-margin-top: calc(64px + var(--safe-top, 0px));
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plSection + .plSection {
   margin-top: 26px;
@@ -1040,15 +1055,4 @@
   left: calc(-1 * var(--pl-side, 20px));
   background: var(--bk, var(--c-pink-fill));
   color: #17131f;
-}
-.plTipDock {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(96px + var(--safe-bottom, 0px));
-  z-index: 30;
-  display: flex;
-  justify-content: center;
-  padding: 0 16px;
-  pointer-events: none;
 }

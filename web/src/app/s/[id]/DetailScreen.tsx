@@ -11,7 +11,7 @@ import { MentionList, useMentions } from "@/components/Mentions";
 import { CardBand, StackBarButtons } from "@/components/StackCards";
 import cards from "@/components/Cards.module.css";
 import { useStackBuckets } from "@/components/StackBuckets";
-import { SwipeTip, useSwipe } from "@/components/BucketTools";
+import { useSwipe } from "@/components/BucketTools";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
@@ -31,6 +31,9 @@ import { BAR_GREY, BAR_INK, BAR_PATHS, BAR_PINK } from "@/lib/barIcons";
 import s from "./Detail.module.css";
 import Avatar from "@/components/Avatar";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
+import BackOverlay from "@/components/BackOverlay";
+import MoreSheet, { ReportFlag } from "@/components/MoreSheet";
+import { CommentReportButton, HiddenNote, useReport } from "@/components/ReportSheet";
 
 /** A stack as a paper card, with its actions in the card's bottom bar and comments in a sheet. */
 export default function DetailScreen({
@@ -63,7 +66,6 @@ export default function DetailScreen({
   // Swipe on a pick (stack-page pack § 6), outside select mode: right saves to your last bucket, left opens Save to….
   const mainRef = useRef<HTMLElement>(null);
   const { swipe, close: closeSwipe } = useSwipe(!bk.selecting, mainRef, { done: bk.quickSave, remove: bk.openPick }, SWIPE_ROWS);
-  const tips = useSwipeTips(viewer?.id ?? null);
   // The comments: with the Stack (its own page), or read when the sheet first opens (a next Stack in the reader comes
   // with only their count).
   const [read, setRead] = useState<Comment[] | null>(stack.comments ?? null);
@@ -84,6 +86,10 @@ export default function DetailScreen({
   const [posting, setPosting] = useState(false);
   const mentions = useMentions(draft, setDraft);
   const mine = viewer?.id === stack.author.id;
+  // Someone else's Stack: ⋯ opens a menu with Report (reports MVP, Dec 17); comments get Report beside Reply.
+  const report = useReport();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const vis = useVisibilityEditor((id) => {
     if (reader) return reader.onDeleted(id);
@@ -328,6 +334,7 @@ export default function DetailScreen({
 
   return (
     <main ref={mainRef} className={`${shell.screen} ${s.page}`}>
+      {mine && stack.hidden_at && <HiddenNote what="Stack" />}
       <ThemedStack
         emoji={emoji}
         color={color}
@@ -355,9 +362,8 @@ export default function DetailScreen({
             <span className={t.plTopRight}>
               <ShareButton stack={stack} className={t.plTopShare} size={17} onPrivate={onPrivateShare} />
             </span>
-            {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's,
-                Report and Block (coming soon). */}
-            <button type="button" className={s.more} aria-label={mine ? "Edit, visibility and delete" : "More options"} onClick={() => (mine ? vis.openWithEdit(stack) : toast("Reporting and blocking are coming soon."))}>
+            {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's, Report. */}
+            <button ref={moreButton} type="button" className={s.more} aria-label={mine ? "Edit, visibility and delete" : "More options"} aria-haspopup="dialog" onClick={() => (mine ? vis.openWithEdit(stack) : setMoreOpen(true))}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                 <circle cx="5" cy="12" r="2" />
                 <circle cx="12" cy="12" r="2" />
@@ -411,11 +417,6 @@ export default function DetailScreen({
           )
         }
       />
-      {tips.text && !bk.selecting && (
-        <div className={t.plTipDock}>
-          <SwipeTip text={tips.text} onGotIt={tips.gotIt} />
-        </div>
-      )}
 
       {sheetOpen && (
         <div className={s.scrim} onClick={() => setSheetOpen(false)}>
@@ -474,10 +475,12 @@ export default function DetailScreen({
                           <div className={s.commentText}>
                             <CommentBody text={c.body} linkClass={s.mention} />
                           </div>
+                          {c.hidden_at && <HiddenNote what="comment" />}
                           <div className={s.commentActions}>
                             <button className={s.replyButton} onClick={() => startReply(c)}>
                               Reply
                             </button>
+                            {viewer && c.author_id !== viewer.id && <CommentReportButton className={s.replyButton} onClick={() => report.open({ type: "comment", id: c.id })} />}
                             <button
                               className={`${s.commentLike} ${likes.get(c.id).liked ? s.commentLikeOn : ""}`}
                               onClick={() => likeComment(c.id)}
@@ -548,6 +551,12 @@ export default function DetailScreen({
       )}
       {vis.sheet}
       {bk.sheets}
+      {moreOpen && (
+        <BackOverlay name="stackMore" onClosed={() => setMoreOpen(false)} returnTo={moreButton}>
+          {(close) => <MoreSheet label="More options" close={close} rows={[{ label: "Report Stack", icon: <ReportFlag />, act: () => report.open({ type: "stack", id: stack.id, name: stack.title }) }]} />}
+        </BackOverlay>
+      )}
+      {report.sheet}
     </main>
   );
 }
@@ -563,34 +572,6 @@ function BookmarkGlyph({ filled = false }: { filled?: boolean }) {
 
 /** The Stack page's picks for useSwipe: rows marked data-pick; Save to… stays open 96px wide. */
 const SWIPE_ROWS = { selector: "[data-pick]", id: (el: HTMLElement) => el.dataset.pick, open: 96 };
-
-/**
- * The one-time swipe tips (stack-page pack § 6, 05, 06), per person on this device: "Swipe left to pick buckets" the
- * first time a Stack opens, then on a later visit "Swipe right saves to your last bucket". Got it moves on; the second
- * never shows on the same visit as the first.
- */
-function useSwipeTips(viewerId: string | null) {
-  const key = viewerId ? `stack:swipeTips:${viewerId}` : null;
-  const [stage, setStage] = useState<number | null>(null);
-  useEffect(() => {
-    if (!key) return;
-    let n = 0;
-    try {
-      n = Number(localStorage.getItem(key) ?? "0") || 0;
-    } catch {}
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once per visit, after the page is on screen
-    setStage(n);
-  }, [key]);
-  const text = !key || stage === null ? null : stage === 0 ? "Swipe left to pick buckets" : stage === 1 ? "Swipe right saves to your last bucket" : null;
-  const gotIt = () => {
-    if (!key || stage === null) return;
-    try {
-      localStorage.setItem(key, String(stage + 1));
-    } catch {}
-    setStage(3);
-  };
-  return { text, gotIt };
-}
 
 /** Select mode's top (stack-page pack 02): Cancel · N selected · Select all (Select none once all are). Back
  *  (browser or phone) leaves select mode too (useStackBuckets). */

@@ -1,15 +1,6 @@
-/* The share card's content (sharing-dec6 design canvas, "Share as images (Dec 6)" and "Link page (Dec 6)"): the author,
-   title and description, then the picks with all their tags. The share images measure it off screen (.measure, at the
-   images' content width: 405 − 2 × 22 = 361 px, the picks' rows; stack-page pack § 9); the link page shows it in its card. */
-.measure {
-  position: fixed;
-  left: -10000px;
-  top: 0;
-  width: 361px;
-  pointer-events: none;
-}
-
-.measure,
+/* The share card's content (sharing-dec6 design canvas, "Link page (Dec 6)"): the author, title and description, then
+   the picks with all their tags, in the link page's card. (The share images have their own layout since Dec 17:
+   ShareImageMeasure.) */
 .text {
   font-family: var(--sans);
   color: var(--c-text);
@@ -253,14 +244,11 @@ p.mDesc {
   margin-block: 0;
 }
 
-/* ── Plain look's share images (plan PR 9; pack 06, 07): measured in the look's own colours (Share.tsx drops the
-   party palette there). A heavy title, section titles as big headings with their first date on the right, no
-   bar or rule. The off-screen card the images are cut from ([data-share-look]) and, in plain, the link page and the share
-   sheet's Link preview ([data-link-card], owner Dec 15: the Share screen matches the images). ── */
+/* ── The link page and the share sheet's Link preview ([data-link-card]): a heavy title, section titles as big headings
+   with their first date on the right, no bar or rule. ── */
 .mSecDate {
   display: none;
 }
-.measure[data-share-look="plain"] .mTitle,
 :global(:root[data-look="plain"]) [data-link-card] .mTitle {
   font-family: var(--sans);
   font-size: 26px;
@@ -269,24 +257,20 @@ p.mDesc {
   line-height: 1.08;
   margin-top: 0;
 }
-/* The Stack's link page (signed out) follows the Stack page: 2px smaller since Dec 16. The share images keep 26px. */
+/* The Stack's link page (signed out) follows the Stack page: 2px smaller since Dec 16. */
 :global(:root[data-look="plain"]) [data-link-card] .mTitle {
   font-size: 24px;
 }
-.measure[data-share-look="plain"] .mSec,
 :global(:root[data-look="plain"]) [data-link-card] .mSec {
   border-bottom: none;
   padding: 24px 0 6px;
 }
-.measure[data-share-look="plain"] .mSec[data-first],
 :global(:root[data-look="plain"]) [data-link-card] .mSec[data-first] {
   padding-top: 6px;
 }
-.measure[data-share-look="plain"] .mSecBar,
 :global(:root[data-look="plain"]) [data-link-card] .mSecBar {
   display: none;
 }
-.measure[data-share-look="plain"] .mSecLabel,
 :global(:root[data-look="plain"]) [data-link-card] .mSecLabel {
   font-family: var(--sans);
   font-size: 22px;
@@ -294,7 +278,6 @@ p.mDesc {
   letter-spacing: -0.5px;
   color: var(--c-text);
 }
-.measure[data-share-look="plain"] .mSecDate,
 :global(:root[data-look="plain"]) [data-link-card] .mSecDate {
   display: block;
   flex-shrink: 0;
@@ -302,122 +285,8 @@ p.mDesc {
   font-weight: 700;
   color: var(--c-muted);
 }
-.measure[data-share-look="plain"] .mTag[data-group],
 :global(:root[data-look="plain"]) [data-link-card] .mTag[data-group] {
   background: var(--c-soft);
   color: var(--c-text);
   border: none;
-}
-
-/* The plain look's share images (plan row 9, pack 06, 07, 37): page 1's head over the picks box (kicker, title,
-   description, dates, creator), measured off screen like the picks and drawn by ShareImages.layoutPlain. Widths are
-   set there (they change when a one-page Stack grows to fill its image). Only the share images use these. */
-.phHead {
-  position: fixed;
-  left: -10000px;
-  top: 0;
-  width: 361px;
-  pointer-events: none;
-  font-family: var(--sans);
-  color: var(--c-text);
-}
-.phKicker {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-  overflow-wrap: anywhere;
-}
-.phTitle {
-  margin-top: 8px;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 28px;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.phDesc {
-  margin-top: 8px;
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: var(--c-muted);
-  overflow-wrap: anywhere;
-}
-.phDesc :global(a),
-.phDesc [data-mention] {
-  color: var(--c-pink);
-  font-weight: 700;
-  text-decoration: none;
-}
-.phDates {
-  margin-top: 6px;
-}
-.phWho {
-  margin-top: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  font-size: 14px;
-}
-.phAvatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--c-on-stack);
-}
-.phAvatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.phName {
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.phAgo {
-  color: var(--c-muted);
-  white-space: nowrap;
-}
-/* The plain images' picks (stack-page pack § 9), plain rows like the Stack page: the hairlines between picks are drawn by the
-   image (ShareImages.drawPlainPage), so the rows have none; smaller notes. Off-screen measure only, not the link page. */
-.measure[data-share-look="plain"] .mLine {
-  border-bottom: none;
-  gap: 14px;
-}
-.measure[data-share-look="plain"] .mBody {
-  gap: 4px;
-}
-.measure[data-share-look="plain"] .mHead,
-.measure[data-share-look="plain"] .mPara {
-  font-size: 14.5px;
-  line-height: 1.35;
-  color: var(--c-text);
-  text-wrap: wrap;
-}
-/* As on the Stack page's rows (stack-page pack 01, 08). */
-.measure[data-share-look="plain"] .mHead {
-  font-weight: 650;
-}
-.measure[data-share-look="plain"] .mSub {
-  text-wrap: wrap;
-  font-size: 13px;
-  line-height: 17.5px;
-  color: var(--c-muted);
-}
-.measure[data-share-look="plain"] .mTag {
-  height: 20px;
-  font-size: 10.5px;
 }

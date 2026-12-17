@@ -456,7 +456,8 @@ try {
     await sv.getByRole("button", { name: "More options" }).click();
     await sv.getByText("Share profile", { exact: true }).filter({ visible: true }).first().click();
   }
-  check("a visitor's Share profile keeps Block under the buttons", await sv.locator("[data-link-share]").getByRole("button", { name: "Block" }).isVisible());
+  await sv.locator("[data-link-share]").waitFor();
+  check("a visitor's Share profile has no Block (it's in the ⋯ menu, Dec 17)", !(await sv.locator("[data-link-share]").getByRole("button", { name: "Block" }).count()));
   await sv.context().close();
   // The link preview's image (§ 4).
   const og = await fetch(new URL(`${PROFILE}/opengraph-image`, APP));

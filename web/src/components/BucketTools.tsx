@@ -22,7 +22,6 @@ export function BucketBar({
   onMove,
   onDone,
   onFinish,
-  tip,
 }: {
   mode: BarMode;
   /** How many are selected (Select). */
@@ -36,12 +35,9 @@ export function BucketBar({
   onMove: () => void;
   onDone: () => void;
   onFinish: () => void;
-  /** Shown just above the bar (the one-time swipe tip, § 7). */
-  tip?: React.ReactNode;
 }) {
   return (
     <div className={s.dock} data-bucket-bar={mode}>
-      {tip}
       <div className={s.bar}>
         {mode === "normal" && (
           <>
@@ -360,18 +356,6 @@ function CheckIcon() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
-  );
-}
-
-/** The one-time tip above the bar (§ 7, picture 06): "Swipe right to mark done · Got it". */
-export function SwipeTip({ onGotIt, text = "Swipe right to mark done" }: { onGotIt: () => void; text?: string }) {
-  return (
-    <div className={s.tip} role="status" data-swipe-tip="">
-      <span>{text}</span>
-      <button type="button" className={s.tipBtn} onClick={onGotIt}>
-        Got it
-      </button>
-    </div>
   );
 }
 
