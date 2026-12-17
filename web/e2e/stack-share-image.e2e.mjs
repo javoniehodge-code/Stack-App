@@ -1,6 +1,7 @@
-// The Stack page's share image (docs/packs/stack-page/stack-page-spec.md § 9, PR C; pictures 07-09): the picks are
-// plain rows (no box), pages are balanced (6 picks -> 3 + 3), and only the last page has the "Make your own Stack" pill
-// in the Stack's colour. Dates stay. Same environment as stack-swipe.e2e.mjs; it writes only the people it creates
+// The Stack page's share image, opened from a real Stack (docs/packs/share-image/share-image-spec.md, Dec 17; it
+// replaced the stack-page pack § 9): no box, page 1 filled before page 2, and only the last page has the "Make your own
+// Stack" pill in the Stack's colour, right under its last pick. Dates stay. (e2e/share-image-pack.e2e.mjs checks the
+// pack's pictures themselves.) Same environment as stack-swipe.e2e.mjs; it writes only the people it creates
 // (shareimg.<who>@stack.test). Keeps the exported images in SHOTS.
 //
 //   APP_URL API_URL ANON_KEY JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> [SCHEME=light|dark] \
@@ -63,10 +64,13 @@ const person = (tag, name) => {
 const author = person("stack", "Stack");
 const me = person("me", "Sam Reader");
 const pick = (text, link, linkName = "", tags = [], note = "", when = null) => ({ id: crypto.randomUUID(), text, note, links: [{ url: link, name: linkName }], format: "num", tags, ...(when ? { when } : {}) });
+/** `picks`: the picks, or the sections ({ label, lines }). */
 const stackOf = (title, desc, picks, emoji, color, cat) => {
+  const sections = picks[0]?.lines ? picks : [{ label: null, lines: picks }];
+  const n = sections.reduce((k, x) => k + x.lines.length, 0);
   const id = write(
     `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at, theme_emoji, theme_color, categories)
-     values ('${author}', ${q(title)}, ${q(desc)}, ${q(JSON.stringify([{ label: null, lines: picks }]))}, 'published', 'public', ${picks.length},
+     values ('${author}', ${q(title)}, ${q(desc)}, ${q(JSON.stringify(sections))}, 'published', 'public', ${n},
        now() - interval '2 days', ${q(emoji)}, ${q(color)}, array[${q(cat)}]) returning id`,
   ).split("\n")[0];
   return { id, path: `/shareimgstack/${sql(`select slug from public.stacks where id = '${id}'`)}`, color };
@@ -86,17 +90,27 @@ const HOTELS = stackOf(
   "#8fe0b8",
   "Travel",
 );
-// Pictures 08 and 09: six picks with notes (one with a date), two pages.
+// Share image pack 02 and 03: six picks with notes in two sections (one with a date), two pages.
 const ART = stackOf(
   "6 Resources I Recommend to Any Aspiring Artist",
-  "*****@artistoffduty***",
+  "The courses and channels that actually moved my drawing forward, free and paid.",
   [
-    pick("Schoolism", "https://schoolism.com", "", ["Must do"], "Online art courses covering a wide range of disciplines taught by industry insiders"),
-    pick("Concept Design Academy", "https://conceptdesignacad.com", "", [], "Specialized hands on classes"),
-    pick("FZD Design Cinema", "https://youtube.com/fzd", "FZD Youtube Channel", ["Beginner", "Eye-opening"], "In depth art lessons on YouTube"),
-    pick("Line of Action", "https://line-of-action.com", "", ["Beginner"], "Free timed figure drawing sessions"),
-    pick("Proko", "https://proko.com", "", ["Must do"], "Anatomy and figure drawing, clear and practical", { date: "2027-06-12", start: "15:00" }),
-    pick("Ctrl+Paint", "https://ctrlpaint.com", "", [], "Free digital painting lessons, start to finish"),
+    {
+      label: "Courses",
+      lines: [
+        pick("Schoolism", "https://schoolism.com", "", ["Must do"], "Online art courses across disciplines, taught by industry insiders."),
+        pick("Concept Design Academy", "https://conceptdesignacad.com", "", [], "Specialized, hands-on classes. Pricey but focused."),
+        pick("Proko", "https://proko.com", "", ["Must do"], "Anatomy and figure drawing, clear and practical.", { date: "2027-06-12", start: "15:00" }),
+      ],
+    },
+    {
+      label: "Free practice",
+      lines: [
+        pick("FZD Design Cinema", "https://youtube.com/fzd", "FZD YouTube channel", ["Beginner", "Eye-opening"], "In-depth art lessons on YouTube."),
+        pick("Line of Action", "https://line-of-action.com", "", ["Beginner"], "Free timed figure drawing sessions."),
+        pick("Ctrl+Paint", "https://ctrlpaint.com", "", [], "Free digital painting lessons, start to finish."),
+      ],
+    },
   ],
   "🎨",
   "#dde07c",
@@ -142,7 +156,8 @@ async function exportsOf(st, name) {
   await canvases.first().waitFor({ timeout: 10000 });
   await p.waitForTimeout(500);
   const picks = await canvases.evaluateAll((els) => els.map((el) => el.dataset.picks));
-  const dates = await p.locator("[data-share-look] [data-date-range]").count();
+  // The dated pick's time line and the creator row's date range, in the measured layout.
+  const dates = await p.locator("[data-share-measure]").evaluateAll((els) => els.map((e) => e.textContent).join(" "));
   const save = p.getByRole("button", { name: /^Save (\d+ images|image)$/ });
   const files = [];
   const got = new Promise((done) => {
@@ -217,16 +232,17 @@ try {
   check("SI-3 the one page has the pill in the Stack's colour", !!o.pill, JSON.stringify(o.pill));
   check("SI-4 no box around the picks (no fill or edge where it was)", o.column.every((c) => same(c, o.page, 3)), o.column.find((c) => !same(c, o.page, 3)));
 
-  // Pictures 08 and 09: 6 picks -> 3 + 3.
+  // Share image pack 02 and 03 (Dec 17): page 1 is filled first; the last pick moves to page 2 when the message
+  // wouldn't fit under it.
   const two = await exportsOf(ART, "08-09-two-pages");
-  check("SI-5 dates stay (the measured card has the pick's date)", two.dates >= 1, two.dates);
-  check("SI-6 six picks split 3 + 3", two.picks.join(" | ") === "0,1,2 | 3,4,5", two.picks.join(" | "));
+  check("SI-5 dates stay (the pick's time and the Stack's date after the creator)", /Sat · 3:00 PM/.test(two.dates) && /· Jun 12/.test(two.dates), two.dates.slice(0, 300));
+  check("SI-6 page 1 filled first, the last pick on page 2", two.picks.join(" | ") === "0,1,2,3,4 | 5", two.picks.join(" | "));
   const yellow = await rgbOf(ART.color);
   const [a, b] = await Promise.all(two.paths.map((x) => pixels(x, yellow)));
   check("SI-7 page 1 has no pill", !a.pill, JSON.stringify(a.pill));
   check("SI-7 the last page has the pill in the Stack's colour", !!b.pill, `${JSON.stringify(b.pill)} vs ${yellow}`);
-  // Under the last pick (Javonie, Dec 16): three picks at tight gaps end well above the footer line (683).
-  check("SI-8 the pill sits under the last pick, not at the bottom", b.pill && b.pill.y < 560, JSON.stringify(b.pill));
+  // Under the last pick (not pinned to the bottom): one pick on page 2 ends well above the footer.
+  check("SI-8 the pill sits under the last pick, not at the bottom", b.pill && b.pill.y < 300, JSON.stringify(b.pill));
   check("SI-4 no box on either page", [a, b].every((x) => x.column.every((c) => same(c, x.page, 3))));
 } finally {
   check("no page errors", errors.length === 0, errors.join(" | "));

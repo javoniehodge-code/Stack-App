@@ -230,17 +230,6 @@ textarea::placeholder {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* On the share images (drawn on canvas from the card's boxes, which has no text-decoration), the underline is the link's
-   bottom border instead. */
-[data-share-measure] .word-link,
-[data-share-measure] .inline-link {
-  text-decoration: none;
-  border-bottom: 1.5px solid var(--link);
-}
-[data-share-measure] .word-link {
-  border-bottom-color: color-mix(in oklch, var(--link) 70%, transparent);
-}
-
 /* A link page (a profile's or a bucket's, signed out or in the share screen's preview) has no app tab bar. */
 body:has([data-link-page]) [data-tab-bar] {
   display: none;
