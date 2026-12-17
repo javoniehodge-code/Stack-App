@@ -185,17 +185,24 @@
   line-height: 1.36;
   color: var(--si-secondary);
 }
-/* Links: link colour, 600, underlined (drawn by the image, ShareImages.captureOps), then " ↗". A link never breaks
-   across lines: it moves to the next line whole. */
+/* Links: link colour, 600, underlined (drawn by the image under each line of the link, ShareImages.captureOps), then
+   " ↗". A link that fits on a line never breaks: it moves to the next line whole. One wider than the column (a long
+   linked heading or phrase) can't, so ShareImages.layoutShare marks it data-wrap and it flows with the words around
+   it like ordinary text, breaking where it must; none of its text is cut off. */
 .root :global(.inline-link),
 .root :global(.word-link) {
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
   color: var(--si-link);
   font-weight: 600;
   text-decoration: none;
   border: none;
-  white-space: nowrap;
-  overflow-wrap: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.root :global(.inline-link)[data-wrap],
+.root :global(.word-link)[data-wrap] {
+  display: inline;
 }
 .root :global(.link-arrow) {
   display: inline;

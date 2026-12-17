@@ -24,6 +24,8 @@ const check = (name, ok, got = "") => {
   if (!ok) problems.push(name);
 };
 
+// longlinks: links wider than the column (an 80-character linked heading, a long linked phrase in a note, a link name
+// with no spaces) wrap inside it, in the measured layout and in the saved image.
 // Which picks (by place in the Stack, from 0) each page holds: the pack's pictures for nfl, art and europe; the page
 // rules for the others (worked out by hand from the spec's sizes, and checked against the drawn images).
 const EXPECT = {
@@ -32,6 +34,7 @@ const EXPECT = {
   europe: ["0,1,2,3,4"],
   long: null,
   mixed: null,
+  longlinks: null,
 };
 
 const browser = await chromium.launch();
@@ -52,6 +55,24 @@ try {
       const all = pages.join(",").split(",").map(Number);
       check(`${scheme} ${key}: every pick once, in order`, all.every((v, i) => v === i), all.join(","));
       if (key === "long") check(`${scheme} long: 15 picks on more than one page`, all.length === 15 && pages.length > 1, pages.join(" | "));
+      if (key === "longlinks") {
+        // Links wider than the column wrap inside it (Javonie, Dec 17): every line of every link, and every character
+        // of the picks, stays inside the 365-wide column.
+        const out = await page.locator("[data-share-measure]").last().evaluate((root) => {
+          const o = root.getBoundingClientRect();
+          const bad = [];
+          for (const a of root.querySelectorAll(".inline-link, .word-link"))
+            for (const r of a.getClientRects()) if (r.right > o.right + 0.5 || r.left < o.left - 0.5) bad.push(`${a.textContent.slice(0, 30)}… ${Math.round(r.left - o.left)}-${Math.round(r.right - o.left)}`);
+          const range = document.createRange();
+          const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let t = tw.nextNode(); t; t = tw.nextNode()) {
+            range.selectNodeContents(t);
+            for (const r of range.getClientRects()) if (r.width && r.right > o.right + 0.5) bad.push(`text "${t.textContent.slice(0, 30)}" ends at ${Math.round(r.right - o.left)}`);
+          }
+          return bad;
+        });
+        check(`${scheme} longlinks: every link and character inside the column`, !out.length, out.join("; "));
+      }
       // Save: one download per page, 1080×1920.
       const saveBtn = page.getByRole("button", { name: /^Save/ });
       const downloads = [];
@@ -65,6 +86,30 @@ try {
         const png = readFileSync(file);
         const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
         check(`${scheme} ${key} ${i + 1}: 1080×1920`, w === 1080 && h === 1920, `${w}×${h}`);
+        if (key === "longlinks") {
+          // Nothing drawn in the right margin (x 386-404 of 405) from under the head to the footer: no text runs off.
+          const ink = await page.evaluate(async (src) => {
+            const im = new Image();
+            im.src = src;
+            await im.decode();
+            const c = document.createElement("canvas");
+            c.width = im.width;
+            c.height = im.height;
+            const x = c.getContext("2d");
+            x.drawImage(im, 0, 0);
+            const k = im.width / 405;
+            const d = x.getImageData(0, 0, im.width, im.height).data;
+            const px = (X, Y) => {
+              const i = (Math.round(Y * k) * im.width + Math.round(X * k)) * 4;
+              return [d[i], d[i + 1], d[i + 2]];
+            };
+            const page = px(5, 20);
+            const hits = [];
+            for (let Y = 170; Y < 660; Y += 0.5) for (let X = 386.5; X < 404; X += 0.5) if (px(X, Y).some((v, j) => Math.abs(v - page[j]) > 24)) hits.push(`${X},${Y}`);
+            return hits;
+          }, `data:image/png;base64,${png.toString("base64")}`);
+          check(`${scheme} longlinks ${i + 1}: nothing drawn past the column's right edge`, !ink.length, ink.slice(0, 8).join(" "));
+        }
       }
       check(`${scheme} ${key}: no page errors`, !errors.length, errors.join("; "));
       await ctx.close();

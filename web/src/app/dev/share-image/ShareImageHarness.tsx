@@ -47,6 +47,11 @@ function stack(key: string, o: { title: string; description: string; emoji: stri
   } as unknown as Stack;
 }
 
+/** 80 characters (the longest heading a pick can have). */
+const LONG_HEADING = "The Complete Illustrated Guide to Every Single Bakery in the Old Town District 1";
+const LONG_PHRASE = "this extremely long linked phrase that keeps going well past the edge of the column";
+const LONG_NOTE = `Read ${LONG_PHRASE} before you go.`;
+
 const at = (date: string, start: string) => ({ when: { date, start } });
 
 export const STACKS: Record<string, () => Stack> = {
@@ -161,6 +166,28 @@ export const STACKS: Record<string, () => Stack> = {
             pick("Avenida Café", { note: "Quiet garden and very good cortados.", tags: ["Outdoors", "$$"] }),
             pick("Tierra Garat", { note: "The chocolate drinks are as good as the coffee.", tags: ["$$"] }),
             pick("Cafetería Gabi's", { note: "Old-school diner coffee, a neighbourhood institution.", url: "https://instagram.com/gabis", tags: ["$"] }),
+          ],
+        },
+      ],
+    }),
+  // Links wider than the column (Javonie, Dec 17): an 80-character heading linked in full, a long linked phrase in a
+  // note, and a pick link whose name has no spaces.
+  longlinks: () =>
+    stack("longlinks", {
+      title: "Links That Are Longer Than the Image Is Wide",
+      description: "Every link here is wider than the content column.",
+      emoji: "🔗",
+      color: "#a9c7ff",
+      category: "Tech",
+      author: "Ana Lopes",
+      ago: 1,
+      sections: [
+        {
+          label: null,
+          lines: [
+            pick(LONG_HEADING, { textLinks: [{ in: "text", at: 0, words: LONG_HEADING, url: "https://example.com/a-very-long-article-name" }], note: "The whole name above is one link." }),
+            pick("A short name", { note: LONG_NOTE, textLinks: [{ in: "note", at: LONG_NOTE.indexOf(LONG_PHRASE), words: LONG_PHRASE, url: "https://example.com/phrase" }], tags: ["Must do"] }),
+            pick("An unbroken link name", { url: "https://example.com/x", name: "Averyveryverylonglinknamewithnospacesatallthatcannotfitononeline" }),
           ],
         },
       ],

@@ -195,12 +195,26 @@ export function captureOps(root: HTMLElement): Op[] {
         continue;
       }
       if (el.classList.contains("inline-link") || el.classList.contains("word-link")) {
-        // Under the link's text and arrow, 2 below the baseline, 1 thick (one rect per line it sits on; links don't break).
+        // Under the link's text and arrow, just below the baseline, 1 thick: one line under each line the link's
+        // text sits on (a link wider than the column wraps), from the line's first character to its last.
         const m = metrics(ctx2d(), `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`);
-        for (const lr of el.getClientRects()) {
-          const base = lr.top - o.top + (lr.height * m.a) / (m.a + m.d || 1);
-          ops.push({ k: "f", x: lr.left - o.left, y: base + 1.5, w: lr.width, h: 1, r: 0, color: cs.color });
+        const rows = new Map<number, { l: number; r: number; base: number }>();
+        const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = tw.nextNode(); t; t = tw.nextNode()) {
+          if (!t.textContent?.trim()) continue;
+          range.selectNodeContents(t);
+          for (const lr of range.getClientRects()) {
+            if (!lr.width) continue;
+            const base = lr.top - o.top + (lr.height * m.a) / (m.a + m.d || 1);
+            const key = Math.round(base * 2);
+            const row = rows.get(key);
+            if (row) {
+              row.l = Math.min(row.l, lr.left - o.left);
+              row.r = Math.max(row.r, lr.right - o.left);
+            } else rows.set(key, { l: lr.left - o.left, r: lr.right - o.left, base });
+          }
         }
+        for (const row of rows.values()) ops.push({ k: "f", x: row.l, y: row.base + 1.5, w: row.r - row.l, h: 1, r: 0, color: cs.color });
       }
       if (!transparent(cs.backgroundColor)) ops.push({ k: "f", x, y, w: r.width, h: r.height, r: rad, color: cs.backgroundColor });
       const bw = parseFloat(cs.borderTopWidth) || 0;
@@ -314,6 +328,12 @@ export function planPages(headH: number, pieces: PickPieces[]): SharePage[] {
 /** Lays the images out from the two off-screen roots (ShareImageMeasure): the head and the picks. `sections`: for each
  *  pick, the index of the pick that starts its section (-1 when it has none). */
 export function layoutShare(headRoot: HTMLElement, picksRoot: HTMLElement, sections: number[]): ShareLayout {
+  // A link wider than the column (laid out as a box at most the column's width, it took more than one line) flows
+  // with the words around it instead of standing on lines of its own (ShareImageMeasure.module.css, data-wrap).
+  for (const a of picksRoot.querySelectorAll<HTMLElement>(".inline-link, .word-link")) {
+    const line = parseFloat(getComputedStyle(a).lineHeight) || a.getBoundingClientRect().height;
+    if (a.getBoundingClientRect().height > line * 1.5) a.dataset.wrap = "";
+  }
   const head = { ops: captureOps(headRoot), h: headRoot.offsetHeight };
   const pieces = readPieces(picksRoot, sections);
   return { head, picks: { ops: captureOps(picksRoot), pieces }, pages: planPages(head.h, pieces) };
