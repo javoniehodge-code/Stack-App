@@ -28,10 +28,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
     const res = await recentQuery(SEE_ALL_LIMIT);
     return withViewerState(sb, viewerId, (res.data ?? []) as unknown as StackRow[]);
   };
-  // Search, category and list results replace Explore's own sections, so Recently added is only read for Explore itself.
-  const showResults = !!query || !!category || !!list;
+  // Recently added is read on every Explore address, results included. Opening a search, category or See all refreshes
+  // the page in place, and the phone's back gesture shows that same refreshed page for /explore again: leaving
+  // Recently added out of results made it disappear from Explore after Back (Dec 17).
   const [recentRes, results, following] = await Promise.all([
-    showResults ? Promise.resolve(null) : recentQuery(4),
+    recentQuery(4),
     query ? searchStacks(sb, viewerId, query) : category ? fetchCategoryStacks(sb, viewerId, category) : list ? listStacks() : Promise.resolve(null),
     query || category ? fetchFollowing(sb, viewerId) : Promise.resolve([] as string[]),
   ]);
