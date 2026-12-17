@@ -3,7 +3,7 @@
 // The editor's hint line (editor tips pack, Dec 17): one quiet line under the item or section header being edited.
 // While the caret is in a header, an item's name or its note, that spot's Enter hint shows and stays; otherwise (no
 // field has the caret, or after a 2-second pause in typing once that spot's hint is retired) the general tips show one
-// at a time, 7 seconds each, in order, looping. Doing what a hint says retires it (CreateScreen calls retireTip); when
+// at a time, 5 seconds each, in order, looping. Doing what a hint says retires it (CreateScreen calls retireTip); when
 // every hint is retired the line goes. The ✕ turns tips off, like the toolbar's Tips button.
 
 import { useEffect, useRef, useState } from "react";
@@ -14,8 +14,8 @@ import h from "./EditorHint.module.css";
 /** An Enter hint for one field: which hint, and what Enter does there ("add a note"). */
 export type ContextHint = { id: TipId; does: string };
 
-// 7 seconds each (Javonie, Dec 17: the pack's 3 s was too fast).
-const ROTATE_MS = 7000;
+// 5 seconds each (Javonie, Dec 17: the pack's 3 s was too fast, 7 s too slow).
+const ROTATE_MS = 5000;
 const PAUSE_MS = 2000;
 
 const linkIcon = (
@@ -141,7 +141,7 @@ export default function EditorHint({ uid, contexts, onOff }: { uid: string | nul
   const showGeneral = !ctxLive && !typing && general.length > 0;
   const tip = showGeneral ? general[turn % general.length] : null;
 
-  // Rotates every 7 seconds while general tips show.
+  // Rotates every 5 seconds while general tips show.
   useEffect(() => {
     if (!showGeneral) return;
     const t = setInterval(() => {

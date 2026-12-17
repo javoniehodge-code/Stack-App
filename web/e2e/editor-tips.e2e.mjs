@@ -80,7 +80,7 @@ await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "
 await p.getByRole("button", { name: /Add item/ }).click();
 await p.waitForTimeout(300);
 ok((await hint()) === "Drafts save on their own", "general tips show when the caret isn't in a hint's spot");
-await p.waitForTimeout(22000);
+await p.waitForTimeout(16000);
 ok((await retired()).includes("drafts") && (await p.locator("[data-editor-hint]").count()) === 0, "Drafts tip retires after 3 showings; no line once all are retired");
 ok((await p.locator("button[aria-label=Tips]").getAttribute("data-tips")) === "on", "Tips stays on");
 await p.locator("button[aria-label=Tips]").click();
