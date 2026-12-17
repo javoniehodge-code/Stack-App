@@ -746,6 +746,31 @@
   margin-bottom: 8px;
   text-wrap: balance;
 }
+/* Explore search: the pick that matched, under the title (lib/searchMatch.ts); two lines at most. */
+.searchMatch {
+  margin: -2px 0 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--c-divider);
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--c-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.searchMatchNum {
+  margin-right: 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--c-muted);
+}
+.searchMatchHead {
+  font-weight: 600;
+  color: var(--c-text);
+}
 .pmDesc {
   line-height: 1.5;
   text-wrap: pretty;
