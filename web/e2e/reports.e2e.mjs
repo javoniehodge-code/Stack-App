@@ -195,12 +195,21 @@ try {
   check("RP-4 nothing changed", sql(`select k.status || ',' || (s.hidden_at is null) from private.report_cases k join public.stacks s on s.id = k.target_id where k.id = '${caseId}'`) === "new,true");
   await go(b, "/settings");
   check("RP-4 no Reports inbox in an ordinary account's Settings", (await b.getByText("Reports inbox").count()) === 0);
+  await go(b, "/profile");
+  await b.getByRole("button", { name: "Profile menu" }).click();
+  await b.waitForTimeout(500);
+  check("RP-4 no Reports inbox in an ordinary account's profile ⋯", (await b.getByText("Reports inbox").count()) === 0);
 
   // RP-5: the reviewer: Settings link, the inbox (three cases), one case with its report and reporter.
   const m = await context(reviewer);
   await go(m, "/settings");
   await m.getByText("Reports inbox").waitFor({ timeout: 5000 }).catch(() => {});
   check("RP-5 a reviewer's Settings links to the inbox", await m.getByRole("link", { name: "Reports inbox" }).isVisible());
+  await go(m, "/profile");
+  await m.getByRole("button", { name: "Profile menu" }).click();
+  await m.getByRole("button", { name: "Reports inbox" }).click();
+  await m.waitForURL(/\/admin\/reports$/);
+  check("RP-5 your profile's ⋯ opens the inbox", new URL(m.url()).pathname === "/admin/reports");
   await go(m, "/admin/reports");
   check("RP-5 the inbox lists the Stack, comment and profile", (await m.getByText("Quokka spots").count()) === 1 && (await m.getByText("Buy followers at my site", { exact: false }).count()) === 1 && (await m.getByText("@reportsauthor", { exact: false }).count()) >= 1);
   await shot(m, "03-inbox");
