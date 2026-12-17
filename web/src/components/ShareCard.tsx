@@ -69,7 +69,7 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
               <div className={sc.mSec} data-nocut data-first={i === 0 || undefined}>
                 <span className={sc.mSecBar} />
                 <span className={sc.mSecLabel}>{l.label}</span>
-                {/* Plain look's images only: the section's first date on the right ("Dec 19", pack 06). */}
+                {/* The section's first date on the right ("Dec 19", pack 06). */}
                 {sectionDate(lines, i) && <span className={sc.mSecDate}>{sectionDate(lines, i)}</span>}
               </div>
             )}
