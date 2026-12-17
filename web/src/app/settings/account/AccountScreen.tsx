@@ -4,30 +4,28 @@ import type { UserIdentity } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
-import type { OAuthProvider } from "@/components/AppProviders";
-import { AppleIcon, GoogleIcon } from "@/components/icons";
+import { GoogleIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import p from "../../profile/Profile.module.css";
 import SettingsHeader from "../SettingsHeader";
 import s from "../Settings.module.css";
 
-const NAME: Record<OAuthProvider, string> = { google: "Google", apple: "Apple" };
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 72;
 
-// What /auth/callback reports after Connect Google or Apple (?google=<result> or ?apple=<result>).
-const connectResult = (name: string): Record<string, string> => ({
-  connected: `${name} connected · same account, same profile`,
+// What /auth/callback reports after Connect Google (?google=<result>).
+const CONNECT_RESULT: Record<string, string> = {
+  connected: "Google connected · same account, same profile",
   cancelled: "",
-  taken: `That ${name} account already signs in to a different Stack account.`,
-  failed: `Couldn’t connect ${name}. Try again.`,
-});
+  taken: "That Google account already signs in to a different Stack account.",
+  failed: "Couldn’t connect Google. Try again.",
+};
 
 /**
- * Account and sign-in (spec: Settings, D-8): the account email and the ways to sign in. Connect Google (or Apple)
- * links that account to this one while signed in, so Continue with Google (or Apple) opens it even when the
- * provider reports the address differently (for example a Gmail address without its dots, or Apple's Hide My Email
- * address). Linking needs both proofs: this account's session and a sign-in on the provider's own page. Password
+ * Account and sign-in (spec: Settings, D-8): the account email and the ways to sign in. Connect Google links a
+ * Google account to this account while signed in, so Continue with Google opens it even when Google reports the
+ * address differently (for example a Gmail address without its dots). Linking needs both proofs: this account's
+ * session and a sign-in on Google's own page. Password
  * sets or changes the password used with the account email.
  */
 export default function AccountScreen() {
@@ -35,8 +33,7 @@ export default function AccountScreen() {
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [google, setGoogle] = useState<UserIdentity | null | undefined>(undefined);
-  const [apple, setApple] = useState<UserIdentity | null | undefined>(undefined);
-  const [busy, setBusy] = useState<OAuthProvider | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // Password: closed, or open with what's typed.
   const [editingPassword, setEditingPassword] = useState(false);
@@ -51,20 +48,17 @@ export default function AccountScreen() {
     sb.auth.getUser().then(({ data }) => {
       setEmail(data.user?.email ?? "");
       setGoogle(data.user?.identities?.find((i) => i.provider === "google") ?? null);
-      setApple(data.user?.identities?.find((i) => i.provider === "apple") ?? null);
     });
   }, [viewer]);
 
-  // Back from Google or Apple: say how connecting went, then drop the result from the address.
+  // Back from Google: say how connecting went, then drop the result from the address.
   useEffect(() => {
     const url = new URL(window.location.href);
-    const provider = (["google", "apple"] as const).find((p) => url.searchParams.has(p));
-    if (!provider) return;
-    const result = url.searchParams.get(provider) ?? "failed";
-    url.searchParams.delete(provider);
+    const result = url.searchParams.get("google");
+    if (!result) return;
+    url.searchParams.delete("google");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    const msgs = connectResult(NAME[provider]);
-    const msg = msgs[result] ?? msgs.failed;
+    const msg = CONNECT_RESULT[result] ?? CONNECT_RESULT.failed;
     // Errors stay up longer (a toast with a button does), so there's time to read them.
     if (result === "connected") toast(msg);
     else if (msg) toast(msg, { label: "OK", run: () => {} });
@@ -81,19 +75,18 @@ export default function AccountScreen() {
     );
   }
 
-  async function connect(provider: OAuthProvider) {
+  async function connectGoogle() {
     if (busy) return;
-    setBusy(provider);
+    setBusy(true);
     setError("");
-    const tag = provider === "apple" ? "&provider=apple" : "";
     const { error } = await createClient().auth.linkIdentity({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback?mode=link&next=${encodeURIComponent("/settings/account")}${tag}` },
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback?mode=link&next=${encodeURIComponent("/settings/account")}` },
     });
-    // On success the browser is on its way to the provider.
+    // On success the browser is on its way to Google.
     if (error) {
-      setBusy(null);
-      setError(`Couldn’t reach ${NAME[provider]}. Check your connection and try again.`);
+      setBusy(false);
+      setError("Couldn’t reach Google. Check your connection and try again.");
     }
   }
 
@@ -127,26 +120,7 @@ export default function AccountScreen() {
     toast("Password saved");
   }
 
-  const identityEmail = (i: UserIdentity | null | undefined) => (typeof i?.identity_data?.email === "string" ? i.identity_data.email : "");
-
-  const providerRow = (provider: OAuthProvider, identity: UserIdentity | null | undefined, icon: React.ReactNode) => (
-    <div className={s.row}>
-      <span className={s.methodIcon} aria-hidden="true">
-        {icon}
-      </span>
-      <span className={s.method}>
-        <span className={s.methodName}>{NAME[provider]}</span>
-        <span className={s.methodSub}>{identity ? identityEmail(identity) || "Connected" : `Sign in with your ${NAME[provider]} account`}</span>
-      </span>
-      {identity === undefined ? null : identity ? (
-        <span className={s.connected}>Connected</span>
-      ) : (
-        <button type="button" className={s.connect} onClick={() => connect(provider)} disabled={!!busy}>
-          {busy === provider ? "Connecting…" : "Connect"}
-        </button>
-      )}
-    </div>
-  );
+  const googleEmail = typeof google?.identity_data?.email === "string" ? google.identity_data.email : "";
 
   return (
     <main className={shell.screen}>
@@ -161,8 +135,22 @@ export default function AccountScreen() {
         </div>
         <div className={s.section}>Ways to sign in</div>
         <div className={s.group}>
-          {providerRow("apple", apple, <AppleIcon />)}
-          {providerRow("google", google, <GoogleIcon />)}
+          <div className={s.row}>
+            <span className={s.methodIcon} aria-hidden="true">
+              <GoogleIcon />
+            </span>
+            <span className={s.method}>
+              <span className={s.methodName}>Google</span>
+              <span className={s.methodSub}>{google ? googleEmail || "Connected" : "Sign in with your Google account"}</span>
+            </span>
+            {google === undefined ? null : google ? (
+              <span className={s.connected}>Connected</span>
+            ) : (
+              <button type="button" className={s.connect} onClick={connectGoogle} disabled={busy}>
+                {busy ? "Connecting…" : "Connect"}
+              </button>
+            )}
+          </div>
           <div className={s.row}>
             <span className={s.methodIcon} aria-hidden="true">
               🔑
@@ -227,7 +215,7 @@ export default function AccountScreen() {
             {error}
           </div>
         )}
-        <p className={s.note}>Every way here opens this same account. Signing in with any of them never creates a second profile.</p>
+        <p className={s.note}>Both open this same account. Signing in with either never creates a second profile.</p>
       </div>
     </main>
   );

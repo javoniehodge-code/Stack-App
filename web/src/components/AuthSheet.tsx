@@ -8,11 +8,11 @@ import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import type { Profile } from "@/lib/types";
-import { useToast, type OAuthProvider } from "./AppProviders";
-import { AppleIcon, GoogleIcon } from "./icons";
+import { useToast } from "./AppProviders";
+import { GoogleIcon } from "./icons";
 import s from "./AuthSheet.module.css";
 
-// start: Apple, Google or email. email: email and password. codeEmail: the address for a code (a new account, or a
+// start: Google or email. email: email and password. codeEmail: the address for a code (a new account, or a
 // forgotten password). code: the 6-digit code. password: choose a password. profile: name and username.
 type Step = "start" | "email" | "codeEmail" | "code" | "password" | "profile";
 /** Why a code is being sent: to create an account, or to set a new password for one. */
@@ -42,11 +42,10 @@ const attemptClient = () =>
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `stack-attempt-${crypto.randomUUID()}` },
   });
 
-// One screen for signing in and creating an account (spec Flow 10): Continue with Apple or Google, or email and a
-// password. A new account, or a forgotten password, proves the email with a 6-digit code first and then chooses a
-// password; a new account then picks a display name and username. Apple and Google leave the page (see
-// AppProviders), so the sheet only starts them; on return the app reopens the sheet where needed, with `notice` if
-// it didn't work.
+// One screen for signing in and creating an account (spec Flow 10): Continue with Google, or email and a password.
+// A new account, or a forgotten password, proves the email with a 6-digit code first and then chooses a password; a
+// new account then picks a display name and username. Google leaves the page (see AppProviders), so the sheet only
+// starts it; on return the app reopens the sheet where needed, with `notice` if it didn't work.
 //
 // Every sheet belongs to one sign-in attempt. `isCurrent` says whether that attempt is still the open one;
 // `onSignedIn` completes it (runs its pending action once) and returns false if it was already cancelled or
@@ -54,15 +53,15 @@ const attemptClient = () =>
 export default function AuthSheet({
   message,
   notice = "",
-  onOAuth,
+  onGoogle,
   isCurrent,
   onCancel,
   onSignedIn,
 }: {
   message: string;
   notice?: string;
-  /** Leaves for Google or Apple; resolves with an error message if that wasn't possible. */
-  onOAuth: (provider: OAuthProvider) => Promise<string | null>;
+  /** Leaves for Google; resolves with an error message if that wasn't possible. */
+  onGoogle: () => Promise<string | null>;
   isCurrent: () => boolean;
   onCancel: () => void;
   onSignedIn: (p: Profile) => boolean;
@@ -92,7 +91,7 @@ export default function AuthSheet({
   // Server answer for a username: whether it's free (null while unknown, for example after a network error).
   const [avail, setAvail] = useState<{ handle: string; free: boolean | null } | null>(null);
   const [verifiedEmail, setVerifiedEmail] = useState("");
-  const [busy, setBusy] = useState<null | OAuthProvider | "signing" | "sending" | "checking" | "saving" | "creating">(null);
+  const [busy, setBusy] = useState<null | "google" | "signing" | "sending" | "checking" | "saving" | "creating">(null);
   const [startError, setStartError] = useState(notice);
   // While Create account is saving, the sheet stays open: closing it then would leave the outcome unclear.
   const committing = useRef(false);
@@ -187,16 +186,16 @@ export default function AuthSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onCancel]);
 
-  // While checking a code or connecting to Google or Apple there's nothing to focus, so the sheet itself holds focus.
+  // While checking a code or connecting to Google there's nothing to focus, so the sheet itself holds focus.
   useEffect(() => {
-    if (busy === "checking" || busy === "google" || busy === "apple") dialog.current?.focus();
+    if (busy === "checking" || busy === "google") dialog.current?.focus();
   }, [busy]);
 
-  async function oauth(provider: OAuthProvider) {
+  async function google() {
     if (busy) return;
-    setBusy(provider);
+    setBusy("google");
     setStartError("");
-    const err = await onOAuth(provider);
+    const err = await onGoogle();
     // On success the browser is already on its way to Google; the sheet stays as it is until then.
     if (err) {
       setStartError(err);
@@ -443,13 +442,13 @@ export default function AuthSheet({
       <div ref={dialog} tabIndex={-1} className={s.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-busy={busy === "creating"}>
         <div className={s.grabber} aria-hidden="true" />
 
-        {busy === "checking" || busy === "google" || busy === "apple" ? (
+        {busy === "checking" || busy === "google" ? (
           <div className={s.busy} role="status">
             <span aria-hidden="true" className={s.bounce}>
-              {busy === "checking" ? "✉️" : "🔐"}
+              {busy === "google" ? "🔐" : "✉️"}
             </span>
             <div className={s.busyLabel} id="auth-title">
-              {busy === "google" ? "Connecting to Google…" : busy === "apple" ? "Connecting to Apple…" : "Checking your code…"}
+              {busy === "google" ? "Connecting to Google…" : "Checking your code…"}
             </div>
           </div>
         ) : step === "start" ? (
@@ -469,15 +468,11 @@ export default function AuthSheet({
               </div>
             )}
             <div className={s.choices}>
-              <button type="button" className={s.primary} onClick={() => oauth("apple")} autoFocus>
-                <AppleIcon />
-                <span>Continue with Apple</span>
-              </button>
-              <button type="button" className={s.google} onClick={() => oauth("google")}>
+              <button type="button" className={s.google} onClick={google} autoFocus>
                 <GoogleIcon />
                 <span>Continue with Google</span>
               </button>
-              <button type="button" className={s.google} onClick={() => setStep("email")}>
+              <button type="button" className={s.primary} onClick={() => setStep("email")}>
                 <span aria-hidden="true">✉️</span>
                 <span>Continue with email</span>
               </button>
