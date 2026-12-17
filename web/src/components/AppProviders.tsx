@@ -65,12 +65,25 @@ function findResumer(map: Resumers, name: string): [Resumer, string] | null {
   return null;
 }
 
-// What the sign-in sheet says when it reopens after Google.
-const GOOGLE_NOTICE: Record<string, string> = {
-  cancelled: "",
-  existing: "This Gmail inbox already has a Stack account. Continue with email to sign in to it. To use Google next time, connect it in Settings › Account and sign-in.",
-  failed: "Couldn’t sign in with Google. Try again, or continue with email.",
+/** The ways in that leave the page for the provider's own sign-in screen. */
+export type OAuthProvider = "google" | "apple";
+const PROVIDER_NAME: Record<OAuthProvider, string> = { google: "Google", apple: "Apple" };
+
+// What the sign-in sheet says when it reopens after Google or Apple (the callback's ?signin=<result>).
+const OAUTH_NOTICE: Record<OAuthProvider, Record<string, string>> = {
+  google: {
+    cancelled: "",
+    existing: "This Gmail inbox already has a Stack account. Continue with email to sign in to it. To use Google next time, connect it in Settings › Account and sign-in.",
+    failed: "Couldn’t sign in with Google. Try again, or continue with email.",
+  },
+  apple: {
+    cancelled: "",
+    existing: "This email already has a Stack account. Continue with email to sign in to it. To use Apple next time, connect it in Settings › Account and sign-in.",
+    failed: "Couldn’t sign in with Apple. Try again, or continue with email.",
+  },
 };
+/** Where the visitor went, saved with the pending sign-in so the notice on return names the right provider. */
+const OAUTH_KEY = "stack-oauth-provider";
 /** A button on a toast, such as Undo. */
 export type ToastAction = { label: string; run: () => void };
 /** An emoji in a coloured circle at the start of a toast (plain look only; pack 25: "Added to {bucket}"). */
@@ -238,20 +251,24 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
   );
 
   /**
-   * Continue with Google for attempt `a`: saves what's needed to finish its action on return, then leaves for
-   * Google. Resolves with an error message if Google couldn't be reached (the page stays).
+   * Continue with Google or Apple for attempt `a`: saves what's needed to finish its action on return, then leaves
+   * for the provider. Resolves with an error message if the provider couldn't be reached (the page stays).
    */
-  const startGoogle = async (a: Attempt): Promise<string | null> => {
+  const startOAuth = async (a: Attempt, provider: OAuthProvider): Promise<string | null> => {
     const path = window.location.pathname + window.location.search;
     const found = a.resume ? findResumer(resumers, a.resume) : null;
     savePending({ path, message: a.message, resume: a.resume, state: found?.[0].stash?.() ?? null });
+    try {
+      sessionStorage.setItem(OAUTH_KEY, provider);
+    } catch {}
+    const tag = provider === "apple" ? "&provider=apple" : "";
     const { error } = await createClient().auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(path)}` },
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(path)}${tag}` },
     });
     if (!error) return null;
     clearPending();
-    return "Couldn’t reach Google. Check your connection and try again.";
+    return `Couldn’t reach ${PROVIDER_NAME[provider]}. Check your connection and try again.`;
   };
 
   const runResume = (p: PendingSignIn) => {
@@ -259,21 +276,26 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
     found?.[0].run(found[1], p.state);
   };
 
-  // Back from Google (the callback adds ?signin=<result>): finish the saved action, or reopen the sheet. Any other
+  // Back from Google or Apple (the callback adds ?signin=<result>): finish the saved action, or reopen the sheet. Any other
   // page load drops a saved action, since the visitor left the sign-in. Runs after the page's own effects, so the
   // page's resumers are registered by then.
   useEffect(() => {
     const pending = takePending();
     const url = new URL(window.location.href);
     const result = url.searchParams.get("signin");
+    let went: string | null = null;
+    try {
+      went = sessionStorage.getItem(OAUTH_KEY);
+      sessionStorage.removeItem(OAUTH_KEY);
+    } catch {}
     if (!result) return;
     url.searchParams.delete("signin");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     const resume = pending?.resume ? () => runResume(pending) : null;
     // Signed in to an account with a profile: the page already shows it signed in.
-    if (result === "google" && initialViewer) return resume?.();
+    if ((result === "google" || result === "apple") && initialViewer) return resume?.();
     // Signed in without a profile yet: the sheet continues at choosing a name. Otherwise it starts over.
-    openAttempt(pending?.message ?? "Sign in or create an account.", resume, pending?.resume ?? null, GOOGLE_NOTICE[result] ?? "");
+    openAttempt(pending?.message ?? "Sign in or create an account.", resume, pending?.resume ?? null, OAUTH_NOTICE[went === "apple" ? "apple" : "google"][result] ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -349,7 +371,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
               key={sheet.id}
               message={sheet.message}
               notice={sheet.notice}
-              onGoogle={() => startGoogle(sheet)}
+              onOAuth={(provider) => startOAuth(sheet, provider)}
               isCurrent={() => attempt.current?.id === sheet.id}
               onCancel={() => cancelAttempt(sheet.id)}
               onSignedIn={(p) => completeAttempt(sheet.id, p)}

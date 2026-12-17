@@ -66,10 +66,13 @@ async function signUp(page, tag) {
   await page.goto(APP + "/profile");
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByLabel("Email address").fill(email);
   const after = Date.now() - 1000;
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   await page.getByLabel("Display name").fill(`Visit ${tag.toUpperCase()}`);
   await page.getByLabel("Username").fill(`v${RUN}${tag}`.slice(0, 30));
@@ -295,10 +298,13 @@ vp3.asked = await pageS.getByRole("button", { name: "Continue with email" }).isV
   const email = `visit.${RUN}.s@stack.test`;
   created.push(email);
   await pageS.getByRole("button", { name: "Continue with email" }).click();
+  await pageS.getByRole("button", { name: "Create account", exact: true }).click();
   await pageS.getByLabel("Email address").fill(email);
   const after = Date.now() - 1000;
   await pageS.getByRole("button", { name: "Send code" }).click();
   await pageS.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await pageS.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await pageS.getByRole("button", { name: "Continue", exact: true }).click();
   await pageS.getByRole("heading", { name: "Make it yours" }).waitFor();
   await pageS.getByLabel("Display name").fill("Visit S");
   await pageS.getByLabel("Username").fill(`v${RUN}s`.slice(0, 30));

@@ -68,10 +68,13 @@ async function signUp(page, tag, name) {
   await page.goto(APP + "/profile");
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByLabel("Email address").fill(email);
   const after = Date.now() - 1000;
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("heading", { name: "Make it yours" }).waitFor();
   await page.getByLabel("Display name").fill(name);
   await page.getByLabel("Username").fill(`h${RUN}${tag}`.slice(0, 30));
@@ -259,11 +262,14 @@ try {
   // B signs in on this same page (Save on a card asks first).
   await pageO.locator("article").first().getByRole("button", { name: "Save", exact: true }).click();
   await pageO.getByRole("button", { name: "Continue with email" }).click();
+  await pageO.getByRole("button", { name: "Create account", exact: true }).click();
   const emailV = `home.${RUN}.v@stack.test`;
   await pageO.getByLabel("Email address").fill(emailV);
   const after = Date.now() - 1000;
   await pageO.getByRole("button", { name: "Send code" }).click();
   await pageO.getByLabel("6-digit code").fill(await latestCode(emailV, after));
+  await pageO.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await pageO.getByRole("button", { name: "Continue", exact: true }).click();
   await row(pageO).locator(`a[aria-label^="Bravo ${RUN}"]`).waitFor({ timeout: 10000 }).catch(() => {});
   // A's held answer arrives now, late.
   const late = pageO.waitForResponse((r) => r.url().includes("/rest/v1/rpc/bucket_tiles") && JSON.parse(r.request().postData() || "{}").p_owner === uidO, { timeout: 10000 }).catch(() => null);
