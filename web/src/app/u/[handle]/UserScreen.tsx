@@ -26,6 +26,7 @@ import { JoinBar, LinkTop } from "@/components/LinkChrome";
 import lc from "@/components/LinkChrome.module.css";
 import BlockSheet from "./BlockSheet";
 import VisitorMenu from "./VisitorMenu";
+import { useReport } from "@/components/ReportSheet";
 
 type Tab = "stacks" | "buckets" | "reposts" | "connect";
 
@@ -79,6 +80,7 @@ export default function UserScreen({
   useResume(`block:${profile.id}`, () => setBlocking(true));
   // Back from a Google sign-in started by Follow: ActionResumers (in the layout) finishes it.
   const { requireAuth } = useAuth();
+  const report = useReport();
   const isFollowing = useIsFollowing(profile.id, following);
   const followers = counts.followers - (following ? 1 : 0) + (isFollowing ? 1 : 0);
 
@@ -109,6 +111,7 @@ export default function UserScreen({
                   setShareFrom("menu");
                   setSharing(true);
                 }}
+                onReport={() => report.open({ type: "profile", id: profile.id, name: `@${profile.handle}` })}
                 onBlock={() => requireAuth(() => setBlocking(true), "Sign in to block accounts.", `block:${profile.id}`)}
               />
             </>
@@ -194,6 +197,7 @@ export default function UserScreen({
           )}
         </BackOverlay>
       )}
+      {report.sheet}
       {blocking && (
         <BackOverlay name="visitorBlock" onClosed={() => setBlocking(false)} returnTo={more}>
           {(close) => <BlockSheet profile={profile} onClose={() => close()} onBlocked={(goHome) => close(goHome)} />}

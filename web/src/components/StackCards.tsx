@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
+import { CommentReportButton, HiddenNote, useReport } from "./ReportSheet";
 import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackDates, stackDays, stackTheme, suggestColor, tagInfo, timeAgo } from "@/lib/format";
 import { useCommentLikes } from "@/lib/commentLikes";
 import { BAR_PATHS } from "@/lib/barIcons";
@@ -377,6 +378,7 @@ function useCardComments(stack: Stack) {
   const [replyTo, setReplyTo] = useState<{ id: string; handle: string } | null>(null);
   const [posting, setPosting] = useState(false);
   // Your own comments, and every comment on your own Stack, can be deleted, with Undo (12c-1); the count follows.
+  const report = useReport();
   const del = useCommentDelete(
     stack.author.id,
     (f) => setComments((c) => (c ? f(c) : c)),
@@ -479,11 +481,21 @@ function useCardComments(stack: Stack) {
           }}
           onDone={() => close()}
           del={del}
+          onReport={(c) => report.open({ type: "comment", id: c.id })}
         />
       )}
     </BackOverlay>
   );
-  return { bar, commentButton, sheet: sheetEl };
+  return {
+    bar,
+    commentButton,
+    sheet: (
+      <>
+        {sheetEl}
+        {report.sheet}
+      </>
+    ),
+  };
 }
 
 // (`following` is still passed by the feeds; the card has no follow button since Dec 12.)
@@ -553,6 +565,7 @@ function FeedCommentsSheet({
   onPost,
   onDone,
   del,
+  onReport,
 }: {
   title: string;
   /** Still reading the comments, or couldn't (Try again calls onRetry). */
@@ -569,6 +582,8 @@ function FeedCommentsSheet({
   onDone: () => void;
   /** Deleting comments (12c-1): the trash button, the inline confirm and the Undo bar. */
   del?: Pick<ReturnType<typeof useCommentDelete>, "trash" | "confirm" | "undoBar">;
+  /** Report a comment (others' comments only; reports MVP, Dec 17). */
+  onReport?: (c: Comment) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -654,9 +669,11 @@ function FeedCommentsSheet({
                         <div className={s.fcText}>
                           <CommentBody text={c.body} linkClass={s.mention} />
                         </div>
+                        {c.hidden_at && <HiddenNote what="comment" />}
                         <button type="button" className={s.replyButton} onClick={() => onReply(c)}>
                           Reply
                         </button>
+                        {onReport && c.author_id !== viewer?.id && <CommentReportButton className={s.replyButton} onClick={() => onReport(c)} />}
                         <span className={s.plFcShow}>
                           <button
                             type="button"

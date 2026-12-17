@@ -31,6 +31,9 @@ import { BAR_GREY, BAR_INK, BAR_PATHS, BAR_PINK } from "@/lib/barIcons";
 import s from "./Detail.module.css";
 import Avatar from "@/components/Avatar";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
+import BackOverlay from "@/components/BackOverlay";
+import MoreSheet, { ReportFlag } from "@/components/MoreSheet";
+import { CommentReportButton, HiddenNote, useReport } from "@/components/ReportSheet";
 
 /** A stack as a paper card, with its actions in the card's bottom bar and comments in a sheet. */
 export default function DetailScreen({
@@ -83,6 +86,10 @@ export default function DetailScreen({
   const [posting, setPosting] = useState(false);
   const mentions = useMentions(draft, setDraft);
   const mine = viewer?.id === stack.author.id;
+  // Someone else's Stack: ⋯ opens a menu with Report (reports MVP, Dec 17); comments get Report beside Reply.
+  const report = useReport();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const vis = useVisibilityEditor((id) => {
     if (reader) return reader.onDeleted(id);
@@ -327,6 +334,7 @@ export default function DetailScreen({
 
   return (
     <main ref={mainRef} className={`${shell.screen} ${s.page}`}>
+      {mine && stack.hidden_at && <HiddenNote what="Stack" />}
       <ThemedStack
         emoji={emoji}
         color={color}
@@ -354,9 +362,8 @@ export default function DetailScreen({
             <span className={t.plTopRight}>
               <ShareButton stack={stack} className={t.plTopShare} size={17} onPrivate={onPrivateShare} />
             </span>
-            {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's,
-                Report and Block (coming soon). */}
-            <button type="button" className={s.more} aria-label={mine ? "Edit, visibility and delete" : "More options"} onClick={() => (mine ? vis.openWithEdit(stack) : toast("Reporting and blocking are coming soon."))}>
+            {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's, Report. */}
+            <button ref={moreButton} type="button" className={s.more} aria-label={mine ? "Edit, visibility and delete" : "More options"} aria-haspopup="dialog" onClick={() => (mine ? vis.openWithEdit(stack) : setMoreOpen(true))}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                 <circle cx="5" cy="12" r="2" />
                 <circle cx="12" cy="12" r="2" />
@@ -468,10 +475,12 @@ export default function DetailScreen({
                           <div className={s.commentText}>
                             <CommentBody text={c.body} linkClass={s.mention} />
                           </div>
+                          {c.hidden_at && <HiddenNote what="comment" />}
                           <div className={s.commentActions}>
                             <button className={s.replyButton} onClick={() => startReply(c)}>
                               Reply
                             </button>
+                            {c.author_id !== viewer?.id && <CommentReportButton className={s.replyButton} onClick={() => report.open({ type: "comment", id: c.id })} />}
                             <button
                               className={`${s.commentLike} ${likes.get(c.id).liked ? s.commentLikeOn : ""}`}
                               onClick={() => likeComment(c.id)}
@@ -542,6 +551,12 @@ export default function DetailScreen({
       )}
       {vis.sheet}
       {bk.sheets}
+      {moreOpen && (
+        <BackOverlay name="stackMore" onClosed={() => setMoreOpen(false)} returnTo={moreButton}>
+          {(close) => <MoreSheet label="More options" close={close} rows={[{ label: "Report Stack", icon: <ReportFlag />, act: () => report.open({ type: "stack", id: stack.id, name: stack.title }) }]} />}
+        </BackOverlay>
+      )}
+      {report.sheet}
     </main>
   );
 }
