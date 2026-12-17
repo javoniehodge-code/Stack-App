@@ -151,13 +151,6 @@
 }
 
 
-/* Trending (design): 14 px apart, 16 px in from the edges. */
-.trendingRow {
-  gap: 14px;
-  padding: 0 16px 10px;
-  scroll-padding: 0 16px;
-}
-
 /* Recently added, as in the design: one framed list; each Stack's theme as a small square with its emoji. */
 
 .recentStack {

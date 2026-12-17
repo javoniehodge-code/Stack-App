@@ -2,9 +2,10 @@ import { plural, stackTheme } from "./format";
 import { stackPath } from "./links";
 import type { Stack } from "./types";
 
-/** Explore's See all lists (Explore pack § 2): /explore?list=trending or ?list=recent. */
-export type ExploreList = "trending" | "recent";
-export const exploreList = (v: unknown): ExploreList | null => (v === "trending" || v === "recent" ? v : null);
+/** Explore's See all list (Explore pack § 2): /explore?list=recent. Trending was removed from Explore (Javonie, Dec 17),
+ *  so an old ?list=trending address shows Explore. */
+export type ExploreList = "recent";
+export const exploreList = (v: unknown): ExploreList | null => (v === "recent" ? v : null);
 /** How many Stacks a See all list shows. */
 export const SEE_ALL_LIMIT = 30;
 
