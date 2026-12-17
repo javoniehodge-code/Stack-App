@@ -64,12 +64,7 @@ const GENERAL: Record<string, React.ReactNode> = {
   ),
   copy: (
     <>
-      <span className={h.long}>
-        Tap <Chip label="Duplicate">{copyIcon}</Chip> to copy an item with its date and tags
-      </span>
-      <span className={h.short}>
-        Tap <Chip label="Duplicate">{copyIcon}</Chip> to copy an item, date and tags
-      </span>
+      Tap <Chip label="Duplicate">{copyIcon}</Chip> to duplicate an item
     </>
   ),
   order: (

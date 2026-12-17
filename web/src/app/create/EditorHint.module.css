@@ -69,15 +69,3 @@
   }
 }
 
-/* Small phones get shorter wording for the longest tips. */
-.short {
-  display: none;
-}
-@media (max-width: 350px) {
-  .long {
-    display: none;
-  }
-  .short {
-    display: inline;
-  }
-}
