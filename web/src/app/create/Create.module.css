@@ -2468,10 +2468,26 @@ button.tagChip {
   background: var(--c-pink-tint);
 }
 :global(:root[data-look="plain"]) .toolDone {
-  padding: 0 10px;
+  padding: 0 8px;
   border-left: 1px solid var(--c-border);
-  font-size: 14px;
+  /* Smaller to make room for Tips (editor tips pack, Dec 17). */
+  font-size: 11.5px;
   font-weight: 700;
+}
+/* Tips (editor tips pack): a pink lightbulb with the label in ink when on; both light grey when off; no shaded box. */
+:global(:root[data-look="plain"]) .pm .toolTips {
+  color: var(--c-text);
+  background: none;
+  box-shadow: none;
+}
+:global(:root[data-look="plain"]) .pm .toolTips[data-tips="on"] svg {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .pm .toolTips[data-tips="off"] {
+  color: #b9b3c4;
+}
+:global(:root[data-look="plain"][data-scheme="dark"]) .pm .toolTips[data-tips="off"] {
+  color: #5f586d;
 }
 /* The open pick: a card with an ink edge in white, a light edge in black, no shadow. */
 :global(:root[data-look="plain"]) .pickCard {
@@ -2600,7 +2616,14 @@ button.tagChip {
     margin: 2px 4px 6px;
   }
   :global(:root[data-look="plain"]) .toolDone {
-    padding: 0 6px;
-    font-size: 12px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  /* With Tips added (editor tips pack, Dec 17): a little narrower, so all nine still fit at 320. */
+  :global(:root[data-look="plain"]) .toolbar .tool {
+    min-width: 27px;
+  }
+  :global(:root[data-look="plain"]) .pm .toolTags {
+    min-width: 36px;
   }
 }
