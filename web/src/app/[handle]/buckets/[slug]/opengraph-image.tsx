@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 // blank picture (their page says Not available).
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "Bucket list on Stack";
+export const alt = "Bucket list on Tundra";
 
 export default async function Image({ params }: { params: Promise<{ handle: string; slug: string }> }) {
   const { handle, slug } = await params;

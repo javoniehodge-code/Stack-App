@@ -176,7 +176,7 @@ try {
   check("signed out profile: counts hidden while the owner hides them", (await out.getByText(/Followers?$/).count()) === 0);
   check("signed out profile: no Reposts or Buckets pills", (await out.getByRole("tab", { name: /Reposts|Buckets/ }).count()) + (await out.getByRole("button", { name: /^(Reposts|Buckets)$/ }).count()) === 0);
   const ogTitle = await out.locator('meta[property="og:title"]').getAttribute("content");
-  check('profile Open Graph title is "{Name} on Stack"', ogTitle === "Renata Díaz on Stack", ogTitle);
+  check('profile Open Graph title is "{Name} on Tundra"', ogTitle === "Renata Díaz on Tundra", ogTitle);
   await out.screenshot({ path: `${SHOTS}/04-profile-link-${tag}.png` });
   await out.getByRole("button", { name: "Follow", exact: true }).filter({ visible: true }).first().click();
   check(

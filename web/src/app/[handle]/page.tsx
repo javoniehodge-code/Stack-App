@@ -14,9 +14,9 @@ export async function generateMetadata({ params }: PageProps<"/[handle]">): Prom
   const { handle } = await params;
   const profile = await fetchProfileByHandle(await createClient(), clean(handle));
   if (!profile) return { title: "Profile not found" };
-  // Link previews in messages and social apps (sharing pack § 4): "{Name} on Stack".
+  // Link previews in messages and social apps (sharing pack § 4): "{Name} on Tundra".
   const description = profile.bio || `Stacks by @${profile.handle}`;
-  return { title: `${profile.name} (@${profile.handle})`, description, openGraph: { title: `${profile.name} on Stack`, description, type: "profile" } };
+  return { title: `${profile.name} (@${profile.handle})`, description, openGraph: { title: `${profile.name} on Tundra`, description, type: "profile" } };
 }
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/[handle]">) {

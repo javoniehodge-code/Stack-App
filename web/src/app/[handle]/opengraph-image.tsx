@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 // A profile's link preview (sharing pack § 4): its share image, with their Public Stacks only.
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "Profile on Stack";
+export const alt = "Profile on Tundra";
 
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
