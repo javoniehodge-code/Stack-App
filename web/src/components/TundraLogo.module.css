@@ -10,11 +10,11 @@
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-/* The mountain sits a touch above the baseline, as in the picture, about the word's height and a bit. */
+/* The mountain sits a touch above the baseline, as in the picture, sitting on the baseline (70% of the first size, Javonie Dec 18). */
 .mark {
-  width: 1.38em;
-  height: 1.15em;
+  width: 0.97em;
+  height: 0.81em;
   flex-shrink: 0;
-  margin-top: -0.36em;
+  margin-top: -0.05em;
   overflow: visible;
 }
