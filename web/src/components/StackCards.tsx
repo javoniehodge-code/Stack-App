@@ -133,39 +133,14 @@ export function FeedCard({ stack, following = false, match = null }: { stack: Fe
 
 /** A feed card's picks, in the Stack page's style: section headings, numbers or bullets, heading, subheading, links and
  *  the pick's first tag (handoff, Dec 4: no "___ says"). Shared by the feed card and Finalize's preview of it. */
-function FeedPickRows({ lines, compact = false }: { lines: FlatLine[]; compact?: boolean }) {
+function FeedPickRows({ lines }: { lines: FlatLine[] }) {
   // Dates (10g): a Stack with none looks exactly as before.
   const dated = !!stackDates(lines);
-  // The feed's squarer card (Javonie, Dec 18; feed-card-sizes picture): its first two picks only, each its name and one
-  // line under it (the time on a dated pick, else the note), with no section headings or tags.
-  const shown = compact ? lines.slice(0, 2) : lines;
   return (
     <>
-      {shown.map((l, i) => {
+      {lines.map((l, i) => {
         // A rule under each pick, except at the end of a section and after the last one shown.
-        const last = i === shown.length - 1 || (!compact && !!shown[i + 1].label);
-        if (compact)
-          return (
-            <div key={i} className={themed.pmLine} data-feed-pick data-last={last || undefined}>
-              {dated ? <DateGutter ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} /> : <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />}
-              <div className={themed.pmLineBody}>
-                {l.head && (
-                  <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>
-                    <PickHead ln={l} />
-                  </div>
-                )}
-                {l.dateMark?.time ? (
-                  <TimeLine ln={l} />
-                ) : (
-                  (l.note || l.noteParts.length > 0) && (
-                    <div className={themed.pmSub}>
-                      <LinkedText parts={l.noteParts} text={l.note} bold={false} />
-                    </div>
-                  )
-                )}
-              </div>
-            </div>
-          );
+        const last = i === lines.length - 1 || !!lines[i + 1].label;
         return (
           <div key={i}>
             {l.label && (
@@ -210,6 +185,13 @@ function FeedPickRows({ lines, compact = false }: { lines: FlatLine[]; compact?:
   );
 }
 
+/** How tall a feed card's content (title, description, picks) may be (owner: 515 px from Dec 4, 280 px from Dec 10;
+ *  334 px from Dec 12, when the creator row moved into a smaller band: the 54 px saved (a 52 px band and a 48 px creator
+ *  row became a 46 px band) go to the content, so the card is as tall as before). 195 px from Dec 18 (Javonie's squarer
+ *  card: 388 × 314 with a one-line title; 14 top + 195 content + 51 band + 54 actions), plus 27 per extra title line. */
+export const FEED_CAP = 195;
+/** The feed title's one line (24 px type on 27 px lines); each line past it adds 27 to the cap. */
+const FEED_TITLE_LINE = 27;
 /** Finalize's preview card keeps the earlier limit (owner, Dec 10: only the feed cards change). */
 const PREVIEW_CAP = 515;
 
@@ -527,21 +509,36 @@ function FeedCardBody({ stack, note, match = null }: { stack: Stack; note?: Reac
   const { authorHref } = useStackActions();
   const theme = stackTheme(stack);
   const lines = flatten(stack);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // The squarer card (Javonie, Dec 18): the same content, cut lower. A title past one line moves the cut down by the
+  // extra lines, so a two-line title makes the card 27 px taller (feed-card-sizes picture).
+  const titleRef = useRef<HTMLDivElement>(null);
+  const [titleExtra, setTitleExtra] = useState(0);
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    const measure = () => setTitleExtra(Math.max(0, Math.round(el.getBoundingClientRect().height - FEED_TITLE_LINE)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const cut = useLineCap(contentRef, FEED_CAP + titleExtra);
   const comments = useCardComments(stack);
   const barRef = useRef<HTMLDivElement>(null);
   useTightRow(barRef);
 
-  // The squarer card (Javonie, Dec 18): fixed parts instead of a height cap (title 2 lines at most, description 2, the
-  // first two picks), so a card is 314 px tall with a one-line title on a 388 px wide card.
   return (
     <article className={s.pmFeedCard} data-feed-card>
       <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} remix={stack.forked_from_id} open={open} />
       <div className={s.pmFeedBody}>
         {note}
         <div {...open} className={s.feedOpen}>
-          <div className={s.feedSquare}>
-            <div>
-              <div className={s.pmTitle}>{stack.title}</div>
+          <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
+            <div ref={contentRef}>
+              <div ref={titleRef} className={s.pmTitle}>
+                {stack.title}
+              </div>
               {/* Explore search only: the pick that matched, right under the title (lib/searchMatch.ts). */}
               {match && (
                 <div className={s.searchMatch} data-search-match={match.index}>
@@ -555,8 +552,12 @@ function FeedCardBody({ stack, note, match = null }: { stack: Stack; note?: Reac
                   <DescriptionText text={stack.description} mentions={stack.description_mentions} />
                 </div>
               )}
-              <FeedPickRows lines={lines} compact />
+              <DateRange text={stackDates(lines)} days={stackDays(lines)} />
+              {/* Gap above the first pick: 4px (option C, Javonie Dec 16; feed only, was 16). */}
+              <div style={{ height: 4 }} />
+              <FeedPickRows lines={lines} />
             </div>
+            {cut && <MoreDots cut={cut} />}
           </div>
         </div>
       </div>

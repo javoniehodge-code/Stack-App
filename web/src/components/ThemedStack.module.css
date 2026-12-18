@@ -1056,30 +1056,3 @@
   background: var(--bk, var(--c-pink-fill));
   color: #17131f;
 }
-
-/* The feed's squarer card (Javonie, Dec 18): each pick 57.5 px, its name on one line and one line under it. */
-.pmLine[data-feed-pick] {
-  padding: 8px 0 7.5px;
-  gap: 14px;
-}
-.pmLine[data-feed-pick] .pmLineBody {
-  gap: 0;
-}
-.pmLine[data-feed-pick] :is(.pmHead, .pmPara) {
-  font-size: 15.5px;
-  line-height: 22px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pmLine[data-feed-pick] .pmSub,
-.pmLine[data-feed-pick] [data-pick-time] {
-  font-size: 13.5px;
-  line-height: 19.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pmLine[data-feed-pick] .pmNum {
-  font-size: 12.5px;
-}
