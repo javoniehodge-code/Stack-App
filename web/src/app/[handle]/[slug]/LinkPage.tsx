@@ -111,7 +111,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
       </article>
       {/* The profile page's floating bar (Javonie, Dec 16), in place of "Save these picks to your bucket list". */}
       <div className={lc.room} />
-      <JoinBar what="Stacks" preview={preview} />
+      <JoinBar what="lists" preview={preview} />
     </main>
   );
 }

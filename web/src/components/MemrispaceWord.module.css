@@ -1,0 +1,19 @@
+/* Memrispace logo pack § 2: 800 for "memri", 500 purple for "space", −0.03em, no gap between them. */
+.word {
+  display: inline-block;
+  font-family: var(--sans);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--c-text);
+}
+
+.space {
+  font-weight: 500;
+  color: #7b6fa0;
+}
+
+:global(:root[data-scheme="dark"]) .space {
+  color: #b3a6d9;
+}

@@ -20,7 +20,7 @@ export default function SchemeSwitch() {
   const dark = scheme === "dark";
   return (
     <button type="button" className={s.switch} data-dark={dark || undefined} aria-label={dark ? "Switch to light" : "Switch to dark"} onClick={() => saveScheme(dark ? "light" : "dark")}>
-      <svg className={s.icon} width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+      <svg className={s.icon} width="20" height="20" viewBox="0 0 24 24" aria-hidden>
         <mask id="scheme-moon">
           <rect width="24" height="24" fill="#fff" />
           <circle className={s.shadow} cx="18" cy="6" r="7.5" fill="#000" />

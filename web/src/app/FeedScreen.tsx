@@ -12,6 +12,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { FeedItem, Stack } from "@/lib/types";
 import type { BucketTile } from "@/lib/buckets";
 import SchemeSwitch from "@/components/SchemeSwitch";
+import MemrispaceWord from "@/components/MemrispaceWord";
+import MemrispaceIcon from "@/components/MemrispaceIcon";
 import { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
 
@@ -189,8 +191,10 @@ export default function FeedScreen({
     <main className={shell.screen}>
       <header className={s.header}>
         <div className={s.bar}>
+          {/* Memrispace logo pack § 3: the word, then the photo icon on its right. The only place the icon shows. */}
           <h1 className={s.wordmark}>
-            stack<span className={s.dot}>.</span>
+            <MemrispaceWord />
+            <MemrispaceIcon className={s.mark} />
           </h1>
           <SchemeSwitch />
         </div>

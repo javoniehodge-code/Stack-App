@@ -72,16 +72,9 @@
   height: 44px;
 }
 
+/* Memrispace logo pack § 4: the word alone, its weights and colours from MemrispaceWord, at this bar's size. */
 .wordmark {
-  font-family: var(--display);
-  font-weight: 700;
   font-size: 19px;
-  color: var(--c-text);
-  letter-spacing: -0.02em;
-}
-
-.wordmarkDot {
-  color: var(--c-pink);
 }
 
 .scroll {
@@ -413,12 +406,7 @@
   border-bottom: 0;
 }
 :global(:root[data-look="plain"]) .ownPage .wordmark {
-  font-family: var(--sans);
   font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  color: var(--c-text);
 }
 /* Centred: the 84px photo in a 3px pink ring, name, handle, bio, then the counts box. */
 :global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .hero {

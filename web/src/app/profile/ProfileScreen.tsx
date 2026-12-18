@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { PROFILE_STALE } from "@/lib/navFlags";
 import { openInReader, useLastReadInView } from "@/lib/reader";
+import MemrispaceWord from "@/components/MemrispaceWord";
 import shell from "@/components/AppShell.module.css";
 import cards from "@/components/Cards.module.css";
 import { plural, stackTheme, timeAgo } from "@/lib/format";
@@ -178,9 +179,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} />}>
-        <span className={p.wordmark}>
-          stack<span className={p.wordmarkDot}>.</span>
-        </span>
+        <MemrispaceWord className={p.wordmark} />
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}
       <div className={p.scroll}>

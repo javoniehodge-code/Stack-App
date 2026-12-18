@@ -8,15 +8,9 @@
   padding: 14px 18px 4px;
 }
 
+/* Memrispace logo pack § 4 (picture 03): the word alone, weights and colours from MemrispaceWord. */
 .logo {
   font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--c-text);
-}
-
-.dot {
-  color: var(--c-pink);
 }
 
 .topLeft,
