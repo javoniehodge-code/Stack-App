@@ -144,7 +144,7 @@ const b1 = await bandEl.evaluate((b) => {
   const who = b.querySelector("[class*=bandWho]"), count = b.querySelector("[class*=bandCount]");
   const cs = getComputedStyle(who);
   const card = b.closest("article");
-  const body = card.querySelector("[class*=pmClip]");
+  const body = card.querySelector("[class*=feedSquare]");
   const visible = (el) => {
     const q = el.cloneNode(true);
     q.querySelectorAll(".sr-only").forEach((x) => x.remove());
@@ -174,22 +174,17 @@ check(
 );
 const bandBg = await bandEl.evaluate((el) => el.style.background);
 check("2. The band is in the chosen theme colour", /oklch\((84%|0\.84) 0\.12 40\)/.test(bandBg), bandBg);
-// FC-3: over the limit, "…" at the end of the last line shown (no fade, no See all); under it, all 7 and no "…".
-const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 334);
-const cut3 = await fc.evaluate((a) => {
-  const clip = a.querySelector("[class*=pmClip]").getBoundingClientRect();
-  const dots = a.querySelector("[class*=moreDots]");
-  return {
-    picks: [...a.querySelectorAll("[class*=pmNum]")].filter((n) => n.getBoundingClientRect().bottom <= clip.bottom).length,
-    dots: dots ? dots.textContent.trim() : null,
-    dotsBg: dots ? getComputedStyle(dots).backgroundImage : null,
-    seeAll: /See all/.test(a.innerText),
-  };
-});
+// FC-3 (squarer card, Javonie Dec 18): the first two picks only, each its name and one line, no "…" and no See all.
+const cut3 = await fc.evaluate((a) => ({
+  picks: a.querySelectorAll("[data-feed-pick]").length,
+  dots: !!a.querySelector("[class*=moreDots]"),
+  seeAll: /See all/.test(a.innerText),
+  height: Math.round(a.getBoundingClientRect().height),
+}));
 check(
-  "3 (FC-3). Over the 334px limit (280 until Dec 12: the creator row's space goes to the content) the card shows the picks that fit and \"…\" at the end of the last line shown (no fade, no See all); under it, all 7 and no \"…\"",
-  !cut3.seeAll && (tall ? cut3.picks > 0 && cut3.picks < 7 && cut3.dots === "…" && cut3.dotsBg === "none" : cut3.picks === 7 && cut3.dots === null),
-  JSON.stringify({ tall, ...cut3 }),
+  "3 (FC-3). The squarer card: its first 2 of 7 picks, no \"…\" and no See all",
+  cut3.picks === 2 && !cut3.dots && !cut3.seeAll,
+  JSON.stringify(cut3),
 );
 await shot(page, "feed-card");
 // FC-4: the bottom row with every count at 0 (C's repost from 0 is taken back first).
@@ -286,7 +281,7 @@ await shot(page, "explore");
 await page.goto(APP + `/explore?q=${encodeURIComponent(W)}`);
 const sc = card(page, `${W} in Mexico City`);
 await sc.waitFor({ timeout: 10000 });
-check("8. A search result is a feed card with the band and the same height limit", /🍜\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[class*=moreDots]").count() > 0) === tall && (await sc.locator("[data-card-band] button").count()) === 0);
+check("8. A search result is a feed card with the band and the same two picks", /🍜\s*7/.test(await sc.locator("[data-card-band]").innerText()) && (await sc.locator("[data-feed-pick]").count()) === 2 && (await sc.locator("[data-card-band] button").count()) === 0);
 await shot(page, "search");
 
 // 8b. Search results load their comments: C's comment shows when the discussion opens, and B can reply to it.

@@ -1590,3 +1590,88 @@
   overflow: hidden;
   font-size: 18px;
 }
+
+/* ── The feed's squarer card (Javonie, Dec 18; picture "feed card sizes"). 388 px wide on a 420 px screen (16 px each
+   side, 16 between cards) and 314 px tall with a one-line title: 5 strip · 46 author row (14 + 32 avatar) · 45 title
+   (24/700, 14 top, 4 bottom) · 39 description (13.5, two lines at most) · 123 two picks (8 top + 2 × 57.5) · 54 actions
+   (10 top, 30 pills, 14 bottom). A second title line adds 27. Radius 28, 1 px border, sides 18 (actions 14). The feed
+   and Explore's results use it; Finalize's preview keeps its own card. ── */
+.feedSquare {
+  position: relative;
+  overflow: hidden;
+}
+:global(:root[data-look="plain"]) .feedScroll {
+  padding-left: 16px;
+  padding-right: 16px;
+  gap: 16px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] {
+  border-radius: 28px;
+  border-width: 1px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .cardBand {
+  height: 51px;
+  padding: 19px 18px 0;
+  align-items: center;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .bandAvatar {
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .pmFeedBody {
+  padding: 14px 18px 0;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .pmTitle {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 27px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .pmDesc {
+  font-size: 13.5px;
+  line-height: 19.5px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .feedSquare {
+  padding-top: 8px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .barRow,
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .barRow.barCompact {
+  height: auto;
+  min-height: 54px;
+  padding: 10px 14px 14px;
+  align-items: center;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .barCompact .barItem,
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .showAll {
+  height: 30px;
+  font-size: 13.5px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .barCompact .barItem {
+  min-width: 30px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .barCompact .barShare {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .showAll {
+  padding: 0 12px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .barRow[data-tight] .barItem {
+  height: 38px;
+}
+:global(:root[data-look="plain"]) .pmFeedCard[data-feed-card] .barRow[data-tight] .showAll {
+  width: 30px;
+  padding: 0;
+}

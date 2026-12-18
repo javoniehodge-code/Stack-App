@@ -1,5 +1,6 @@
 "use client";
 
+import { TundraLogo } from "@/components/TundraLogo";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AppProviders";
@@ -190,7 +191,7 @@ export default function FeedScreen({
       <header className={s.header}>
         <div className={s.bar}>
           <h1 className={s.wordmark}>
-            stack<span className={s.dot}>.</span>
+            <TundraLogo />
           </h1>
           <SchemeSwitch />
         </div>

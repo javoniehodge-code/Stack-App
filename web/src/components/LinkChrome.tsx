@@ -1,5 +1,6 @@
 "use client";
 
+import { TundraLogo } from "./TundraLogo";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AppProviders";
 import s from "./LinkChrome.module.css";
@@ -19,9 +20,7 @@ export function LinkTop({ preview, before, start }: { preview: boolean; before?:
     <header className={s.top}>
       <div className={s.topLeft}>
         {start}
-        <span className={s.logo} aria-label="stack">
-          stack<span className={s.dot}>.</span>
-        </span>
+        <TundraLogo className={s.logo} />
       </div>
       <div className={s.topRight}>
         {before}

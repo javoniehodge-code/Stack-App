@@ -1,5 +1,6 @@
 "use client";
 
+import { TundraLogo } from "@/components/TundraLogo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
@@ -178,9 +179,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} />}>
-        <span className={p.wordmark}>
-          stack<span className={p.wordmarkDot}>.</span>
-        </span>
+        <TundraLogo className={p.wordmark} />
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}
       <div className={p.scroll}>
