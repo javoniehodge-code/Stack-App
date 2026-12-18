@@ -159,7 +159,7 @@ try {
   const out = await context(null);
   await go(out, PROFILE);
   check("signed out profile: Sign in at the top", await out.getByRole("button", { name: "Sign in" }).isVisible());
-  check("signed out profile: Join free bar", (await out.locator("[data-join-bar]").innerText()).includes("Make your own Stacks"));
+  check("signed out profile: Join free bar", (await out.locator("[data-join-bar]").innerText()).includes("Make your own Stacks on Rainydaze"));
   check(
     "signed out profile: no tab bar",
     !(await out
@@ -203,7 +203,7 @@ try {
   await go(out, `/${renHandle}/${sql(`select slug from public.stacks where id = '${BARS}'`)}`);
   check(
     "signed out Stack: Sign in and the Join free bar like the profile",
-    (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("Make your own Stacks"),
+    (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("Make your own lists on Rainydaze"),
   );
   check("signed out Stack: no Save these picks, no Back", (await out.getByText(/Save these picks/).count()) === 0 && (await out.getByRole("button", { name: "Back" }).count()) === 0);
   await out.screenshot({ path: `${SHOTS}/stack-link-${tag}.png` });

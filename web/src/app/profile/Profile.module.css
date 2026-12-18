@@ -72,16 +72,13 @@
   height: 44px;
 }
 
+/* Rainydaze logo pack § 3: the name alone, Home's weight and colour at this bar's size. */
 .wordmark {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 19px;
   color: var(--c-text);
-  letter-spacing: -0.02em;
-}
-
-.wordmarkDot {
-  color: var(--c-pink);
+  letter-spacing: -0.03em;
 }
 
 .scroll {

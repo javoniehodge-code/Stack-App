@@ -7,7 +7,7 @@ import s from "./LinkChrome.module.css";
 /**
  * The frame of a profile's or a bucket's link page (sharing pack § 4, 5; pictures 04, 08): what someone who isn't signed
  * in sees, and what the share screen's Link tab shows (?preview=link). The logo with Sign in at the top, and a floating
- * "Make your own … on Stack · Join free" bar at the bottom; no app tab bar. In the preview both are shown but do
+ * "Make your own … on Rainydaze · Join free" bar at the bottom; no app tab bar. In the preview both are shown but do
  * nothing. Signing in from here shows the same address as the app's own page. `before`: a button left of Sign in (the
  * Stack link page's Share, Javonie Dec 17). `start`: a button left of the logo (the Stack link page's Back, Javonie
  * Dec 17).
@@ -19,9 +19,7 @@ export function LinkTop({ preview, before, start }: { preview: boolean; before?:
     <header className={s.top}>
       <div className={s.topLeft}>
         {start}
-        <span className={s.logo} aria-label="stack">
-          stack<span className={s.dot}>.</span>
-        </span>
+        <span className={s.logo}>Rainydaze</span>
       </div>
       <div className={s.topRight}>
         {before}
@@ -46,7 +44,7 @@ export function JoinBar({ what, preview }: { what: string; preview: boolean }) {
     <div className={s.joinWrap}>
       <div className={s.join} data-join-bar>
         <span className={s.joinText}>
-          <strong>Make your own {what}</strong> on Stack
+          <strong>Make your own {what}</strong> on Rainydaze
         </span>
         <button
           type="button"

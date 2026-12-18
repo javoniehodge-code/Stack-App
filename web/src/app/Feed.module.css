@@ -15,10 +15,16 @@
 
 .wordmark {
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 
-.dot {
-  color: var(--accent);
+/* Rainydaze logo pack § 2: the 40px cloud, an 8px gap, the name, centred with each other. */
+.mark {
+  flex-shrink: 0;
+  display: block;
 }
 
 /* "Stacks" with the For you | Following toggle (replaces the For you ▾ menu). */
@@ -101,9 +107,9 @@
 :global(:root[data-look="plain"]) .wordmark {
   font-family: var(--sans);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .stacksHead {
