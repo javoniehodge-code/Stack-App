@@ -187,11 +187,8 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
 
 /** How tall a feed card's content (title, description, picks) may be (owner: 515 px from Dec 4, 280 px from Dec 10;
  *  334 px from Dec 12, when the creator row moved into a smaller band: the 54 px saved (a 52 px band and a 48 px creator
- *  row became a 46 px band) go to the content, so the card is as tall as before). 195 px from Dec 18 (Javonie's squarer
- *  card: 388 × 314 with a one-line title; 14 top + 195 content + 51 band + 54 actions), plus 27 per extra title line. */
-export const FEED_CAP = 195;
-/** The feed title's one line (24 px type on 27 px lines); each line past it adds 27 to the cap. */
-const FEED_TITLE_LINE = 27;
+ *  row became a 46 px band) go to the content, so the card is as tall as before). */
+export const FEED_CAP = 334;
 /** Finalize's preview card keeps the earlier limit (owner, Dec 10: only the feed cards change). */
 const PREVIEW_CAP = 515;
 
@@ -510,35 +507,20 @@ function FeedCardBody({ stack, note, match = null }: { stack: Stack; note?: Reac
   const theme = stackTheme(stack);
   const lines = flatten(stack);
   const contentRef = useRef<HTMLDivElement>(null);
-  // The squarer card (Javonie, Dec 18): the same content, cut lower. A title past one line moves the cut down by the
-  // extra lines, so a two-line title makes the card 27 px taller (feed-card-sizes picture).
-  const titleRef = useRef<HTMLDivElement>(null);
-  const [titleExtra, setTitleExtra] = useState(0);
-  useLayoutEffect(() => {
-    const el = titleRef.current;
-    if (!el) return;
-    const measure = () => setTitleExtra(Math.max(0, Math.round(el.getBoundingClientRect().height - FEED_TITLE_LINE)));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const cut = useLineCap(contentRef, FEED_CAP + titleExtra);
+  const cut = useLineCap(contentRef, FEED_CAP);
   const comments = useCardComments(stack);
   const barRef = useRef<HTMLDivElement>(null);
   useTightRow(barRef);
 
   return (
-    <article className={s.pmFeedCard} data-feed-card>
+    <article className={s.pmFeedCard}>
       <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} remix={stack.forked_from_id} open={open} />
       <div className={s.pmFeedBody}>
         {note}
         <div {...open} className={s.feedOpen}>
           <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
             <div ref={contentRef}>
-              <div ref={titleRef} className={s.pmTitle}>
-                {stack.title}
-              </div>
+              <div className={s.pmTitle}>{stack.title}</div>
               {/* Explore search only: the pick that matched, right under the title (lib/searchMatch.ts). */}
               {match && (
                 <div className={s.searchMatch} data-search-match={match.index}>
@@ -559,6 +541,7 @@ function FeedCardBody({ stack, note, match = null }: { stack: Stack; note?: Reac
             </div>
             {cut && <MoreDots cut={cut} />}
           </div>
+          <div style={{ height: 14 }} />
         </div>
       </div>
       <div ref={barRef} className={`${s.actions} ${s.barRow} ${s.barCompact}`} onClick={stop}>

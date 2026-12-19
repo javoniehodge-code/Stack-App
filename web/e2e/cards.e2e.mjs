@@ -175,12 +175,7 @@ check(
 const bandBg = await bandEl.evaluate((el) => el.style.background);
 check("2. The band is in the chosen theme colour", /oklch\((84%|0\.84) 0\.12 40\)/.test(bandBg), bandBg);
 // FC-3: over the limit, "…" at the end of the last line shown (no fade, no See all); under it, all 7 and no "…".
-// The cap is 195 px plus 27 per title line past the first (squarer card, Dec 18).
-const tall = await fc.evaluate((a) => {
-  const body = a.querySelector("[class*=pmClip]").firstElementChild;
-  const extra = Math.max(0, body.querySelector("[class*=pmTitle]").getBoundingClientRect().height - 27);
-  return body.getBoundingClientRect().height > 195 + extra;
-});
+const tall = await fc.evaluate((a) => a.querySelector("[class*=pmClip]").firstElementChild.getBoundingClientRect().height > 334);
 const cut3 = await fc.evaluate((a) => {
   const clip = a.querySelector("[class*=pmClip]").getBoundingClientRect();
   const dots = a.querySelector("[class*=moreDots]");
@@ -192,7 +187,7 @@ const cut3 = await fc.evaluate((a) => {
   };
 });
 check(
-  "3 (FC-3). Over the 195px limit (squarer card, Dec 18; 334 before) the card shows the picks that fit and \"…\" at the end of the last line shown (no fade, no See all); under it, all 7 and no \"…\"",
+  "3 (FC-3). Over the 334px limit (280 until Dec 12: the creator row's space goes to the content) the card shows the picks that fit and \"…\" at the end of the last line shown (no fade, no See all); under it, all 7 and no \"…\"",
   !cut3.seeAll && (tall ? cut3.picks > 0 && cut3.picks < 7 && cut3.dots === "…" && cut3.dotsBg === "none" : cut3.picks === 7 && cut3.dots === null),
   JSON.stringify({ tall, ...cut3 }),
 );
