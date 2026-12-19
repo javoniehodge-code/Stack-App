@@ -643,7 +643,15 @@ const providersOf = (email) =>
     await page.screenshot({ path: "/tmp/claude-0/testenv/shot-5-google-start-phone.png" });
     await playGoogle(page, gmail);
     await page.getByRole("button", { name: "Continue with Google" }).click();
+    // Google alone doesn't sign in (Javonie, Dec 19): an account made with Google first chooses a Tundra password.
+    await page.getByRole("heading", { name: "Create a Tundra password" }).waitFor({ timeout: 15000 });
+    check("8a-0a. Back from Google: the sheet asks for a new Tundra password, naming the Google address, with no session cookie yet", (await page.getByText(`✓ Google: ${gmail}`).isVisible()) && (await authCookies(ctx)).length === 0, (await authCookies(ctx)).join(", "));
+    await page.getByLabel("New password", { exact: true }).fill("short");
+    await page.getByLabel("New password", { exact: true }).press("Enter");
+    check("8a-0b. A password under 8 characters is refused", (await page.locator("#auth-password-error").innerText().catch(() => "")) === "Use at least 8 characters.");
+    await setPassword(page);
     await page.getByRole("heading", { name: "Make it yours" }).waitFor();
+    check("8a-0c. The chosen password is saved on the Google account", sql(`select coalesce(encrypted_password, '') <> '' from auth.users where email = '${gmail}'`) === "t");
     check("8a-1. Back from Google on the same page, without the result left in the address", new URL(page.url()).pathname === "/" && !page.url().includes("signin="), page.url());
     check("8a-2. A new Google account continues at choosing a name, with its address shown as verified", await page.getByText(`✓ ${gmail} verified`).isVisible());
     check("8a-3. The Like waits for the profile", likesBy(gmail) === "0");
@@ -670,9 +678,18 @@ const providersOf = (email) =>
     await page.getByRole("dialog").waitFor();
     await playGoogle(page, s3Email);
     await page.getByRole("button", { name: "Continue with Google" }).click();
+    // An account with a password: Google is followed by that password (Javonie, Dec 19).
+    await page.getByRole("heading", { name: "Enter your Tundra password" }).waitFor({ timeout: 15000 });
+    check("8b-0a. Back from Google: the sheet asks for the Tundra password, not signed in yet, nothing saved", (await authCookies(ctx)).length === 0 && sql(`select count(*) from public.saves where stack_id = '${stackId}' and user_id = '${uid}'`) === "0");
+    await page.getByLabel("Password", { exact: true }).fill("not-the-password");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByText("That password isn’t right").waitFor({ timeout: 10000 }).catch(() => {});
+    check("8b-0b. A wrong password is refused and doesn't sign in", (await page.getByText("That password isn’t right. Try again, or tap Forgot password.").isVisible()) && (await authCookies(ctx)).length === 0);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await card(page).getByRole("button", { name: "Save", exact: true, pressed: true }).waitFor({ timeout: 15000 }).catch(() => {});
     const saves = sql(`select count(*) from public.saves where stack_id = '${stackId}' and user_id = '${uid}'`);
-    check("8b-1. Returning account: no sheet, signed straight in, and the Save ran once", !(await page.getByRole("dialog").isVisible()) && saves === "1", `saves ${saves}`);
+    check("8b-1. Returning account: with its password it signs in, the sheet closes, and the Save ran once", !(await page.getByRole("dialog").isVisible()) && saves === "1", `saves ${saves}`);
     check("8b-2. Same account: one user for the address, now with both email and Google", sql(`select count(*) from auth.users where email = '${s3Email}'`) === "1" && providersOf(s3Email) === "email,google" && sql(`select id from auth.users where email = '${s3Email}'`) === uid, providersOf(s3Email));
     // Create from the tab bar, after logging out: Google brings the returning account to Create.
     await logout(page);
@@ -680,6 +697,8 @@ const providersOf = (email) =>
     await page.getByRole("dialog").waitFor();
     await playGoogle(page, s3Email);
     await page.getByRole("button", { name: "Continue with Google" }).click();
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.waitForURL(/\/new$/, { timeout: 15000 }).catch(() => {});
     check("8b-3. Create, via Google: the editor opens after sign-in", new URL(page.url()).pathname === "/new", page.url());
     await ctx.close();
@@ -735,8 +754,10 @@ const providersOf = (email) =>
     await page.getByRole("button", { name: "Sign in / Create account" }).click();
     await playGoogle(page, variant);
     await page.getByRole("button", { name: "Continue with Google" }).click();
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.getByText(`@g${RUN}`).first().waitFor({ timeout: 15000 }).catch(() => {});
-    check("8g-5. Continue with Google now opens this account: straight to its profile, no setup, no new account", (await page.getByText(`@g${RUN}`).first().isVisible()) && !(await page.getByRole("dialog").isVisible()) && sql(`select count(*) from auth.users where email = '${variant}'`) === "0");
+    check("8g-5. Continue with Google (then its password) now opens this account: its profile, no setup, no new account", (await page.getByText(`@g${RUN}`).first().isVisible()) && !(await page.getByRole("dialog").isVisible()) && sql(`select count(*) from auth.users where email = '${variant}'`) === "0");
     await ctx.close();
   }
 
@@ -794,6 +815,8 @@ const providersOf = (email) =>
     await page.getByRole("dialog").waitFor();
     await playGoogle(page, gmail);
     await page.getByRole("button", { name: "Continue with Google" }).click();
+    await page.getByRole("heading", { name: "Create a Tundra password" }).waitFor({ timeout: 15000 });
+    await setPassword(page);
     await page.getByRole("heading", { name: "Make it yours" }).waitFor();
     await page.getByLabel("Display name").fill("Comment Tester");
     await page.getByLabel("Username").fill(`gc${RUN}`);

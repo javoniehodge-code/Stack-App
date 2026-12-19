@@ -22,7 +22,8 @@ type AuthCtx = {
   requireAuth: (action: (() => void) | null, message: string, resume?: string) => void;
 };
 const AuthContext = createContext<AuthCtx | null>(null);
-type Attempt = { id: number; message: string; action: (() => void) | null; resume: string | null; notice: string; opener: HTMLElement | null };
+// googleStep: back from Google, the sheet opens at the Tundra password step (lib/googleStep.ts).
+type Attempt = { id: number; message: string; action: (() => void) | null; resume: string | null; notice: string; opener: HTMLElement | null; googleStep?: boolean };
 
 /**
  * Finishes a named action after a sign-in that left the page. `rest` is what follows the registered key in the
@@ -219,9 +220,9 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
   }, []);
 
   /** Opens the sign-in sheet for a new attempt, replacing any open one. */
-  const openAttempt = useCallback((message: string, action: (() => void) | null, resume: string | null, notice = "") => {
+  const openAttempt = useCallback((message: string, action: (() => void) | null, resume: string | null, notice = "", googleStep = false) => {
     const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-    const a: Attempt = { id: ++attempts.current, message, action, resume, notice, opener };
+    const a: Attempt = { id: ++attempts.current, message, action, resume, notice, opener, googleStep };
     attempt.current = a;
     setSheet(a);
   }, []);
@@ -272,8 +273,9 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
     const resume = pending?.resume ? () => runResume(pending) : null;
     // Signed in to an account with a profile: the page already shows it signed in.
     if (result === "google" && initialViewer) return resume?.();
-    // Signed in without a profile yet: the sheet continues at choosing a name. Otherwise it starts over.
-    openAttempt(pending?.message ?? "Sign in or create an account.", resume, pending?.resume ?? null, GOOGLE_NOTICE[result] ?? "");
+    // Google said yes: the sheet asks for the Tundra password (or, for an account made with Google, has one chosen)
+    // before signing in. Otherwise it starts over, with what went wrong.
+    openAttempt(pending?.message ?? "Sign in or create an account.", resume, pending?.resume ?? null, GOOGLE_NOTICE[result] ?? "", result === "google");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -349,6 +351,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
               key={sheet.id}
               message={sheet.message}
               notice={sheet.notice}
+              googleStep={sheet.googleStep}
               onGoogle={() => startGoogle(sheet)}
               isCurrent={() => attempt.current?.id === sheet.id}
               onCancel={() => cancelAttempt(sheet.id)}

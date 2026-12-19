@@ -14,7 +14,8 @@ import s from "./AuthSheet.module.css";
 
 // start: Google or email. email: email and password. codeEmail: the address for a code (a new account, or a
 // forgotten password). code: the 6-digit code. password: choose a password. profile: name and username.
-type Step = "start" | "email" | "codeEmail" | "code" | "password" | "profile";
+// google: back from Google, the Tundra password (or, for an account made with Google, choosing one) before signing in.
+type Step = "start" | "email" | "codeEmail" | "code" | "password" | "profile" | "google";
 /** Why a code is being sent: to create an account, or to set a new password for one. */
 type CodeFor = "new" | "reset";
 type HandleState = { state: "idle" | "bad" | "checking" | "ok"; msg: string };
@@ -53,6 +54,7 @@ const attemptClient = () =>
 export default function AuthSheet({
   message,
   notice = "",
+  googleStep = false,
   onGoogle,
   isCurrent,
   onCancel,
@@ -60,6 +62,8 @@ export default function AuthSheet({
 }: {
   message: string;
   notice?: string;
+  /** Back from Google: open at the password step (lib/googleStep.ts). */
+  googleStep?: boolean;
   /** Leaves for Google; resolves with an error message if that wasn't possible. */
   onGoogle: () => Promise<string | null>;
   isCurrent: () => boolean;
@@ -74,7 +78,11 @@ export default function AuthSheet({
   const owner = useRef<SupabaseClient>(client);
   const adopted = useRef(false);
   const dialog = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<Step>("start");
+  const [step, setStep] = useState<Step>(googleStep ? "google" : "start");
+  // The password step after Google: which kind (null while it's being read) and the Google account's address.
+  const [gMode, setGMode] = useState<null | "password" | "new">(null);
+  const [gEmail, setGEmail] = useState("");
+  const gOpen = useRef(googleStep);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [password, setPassword] = useState("");
@@ -102,12 +110,21 @@ export default function AuthSheet({
   // Not in the editor (/new, /create, /drafts/{id}): it has its own Back rules (create flow v4), which a step back
   // from here would set off. Only those exact routes: a profile such as /newyork or /createlists is not the editor.
   const [ownBack] = useState(() => !isEditorPath(window.location.pathname));
+  /** Drops the Google password step on the server (its sealed cookie, and any session it kept). */
+  const cancelGoogle = () => {
+    if (!gOpen.current) return;
+    gOpen.current = false;
+    fetch("/auth/google/cancel", { method: "POST", keepalive: true }).catch(() => {});
+  };
+
   const backClose = useBackClose("authSheet", () => {
     if (leaving.current) return;
     if (committing.current) {
       window.history.pushState({ ...window.history.state, authSheet: true }, "");
       return;
     }
+    // Closed at the Google password step: drop it on the server too (left alone, it expires in 10 minutes).
+    cancelGoogle();
     onCancel();
   }, ownBack);
   const close = () => {
@@ -140,6 +157,79 @@ export default function AuthSheet({
 
   // Closing the sheet (or replacing it) without finishing never leaves a session behind.
   useEffect(() => () => revoke(), []);
+
+  // Back from Google: what the password step is for (kept on the server, see lib/googleStep.ts).
+  useEffect(() => {
+    if (!googleStep) return;
+    let live = true;
+    fetch("/auth/google/step", { cache: "no-store" })
+      .then(async (r) => {
+        if (!live) return;
+        if (!r.ok) throw new Error(String(r.status));
+        const d = (await r.json()) as { mode: "password" | "new"; email: string };
+        setGEmail(d.email);
+        setGMode(d.mode);
+      })
+      .catch(() => {
+        if (!live) return;
+        gOpen.current = false;
+        setStartError("That Google sign-in timed out. Try again.");
+        setStep("start");
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function finishGoogle() {
+    if (busy || !gMode) return;
+    if (gMode === "new" && password.length < PASSWORD_MIN) return setPasswordError(`Use at least ${PASSWORD_MIN} characters.`);
+    if (!password) return setPasswordError("Enter your password.");
+    setBusy("signing");
+    setPasswordError("");
+    try {
+      const res = await fetch("/auth/google/finish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
+      const body = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; error?: string };
+      if (!isCurrent()) return;
+      if (res.status === 410) {
+        gOpen.current = false;
+        setPassword("");
+        setStartError("That Google sign-in timed out. Try again.");
+        setStep("start");
+        return;
+      }
+      if (res.status === 409) {
+        setPassword("");
+        setGMode("password");
+        setPasswordError("This account already has a password. Enter it to continue.");
+        return;
+      }
+      if (!res.ok || !body.access_token || !body.refresh_token) {
+        setPasswordError(
+          res.status === 429
+            ? "Too many tries for now. Wait a few minutes, then try again."
+            : res.status === 400 && body.error === "weak_password"
+              ? "That password is too easy to guess. Try a longer one."
+              : res.status === 400 && gMode === "password"
+                ? "That password isn’t right. Try again, or tap Forgot password."
+                : res.status === 400
+                  ? `Use ${PASSWORD_MIN}–${PASSWORD_MAX} characters.`
+                  : "Couldn’t sign in. Check your connection and try again.",
+        );
+        return;
+      }
+      gOpen.current = false;
+      const { data, error } = await client.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
+      if (!isCurrent()) return revoke();
+      if (error || !data.user) return setPasswordError("Couldn’t sign in. Check your connection and try again.");
+      await finish(client, data.session, data.user.id, gEmail);
+    } catch {
+      if (isCurrent()) setPasswordError("Couldn’t sign in. Check your connection and try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   // The app has a session for an account that never finished setting up a profile: continue at that step.
   // (Sign-ins from this sheet don't leave one behind, but older sessions might.)
@@ -422,6 +512,7 @@ export default function AuthSheet({
   }
 
   const back = () => {
+    if (step === "google") cancelGoogle();
     setStep(step === "code" ? "codeEmail" : step === "codeEmail" ? "email" : "start");
     setCode("");
     setCodeError("");
@@ -442,13 +533,13 @@ export default function AuthSheet({
       <div ref={dialog} tabIndex={-1} className={s.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-busy={busy === "creating"}>
         <div className={s.grabber} aria-hidden="true" />
 
-        {busy === "checking" || busy === "google" ? (
+        {busy === "checking" || busy === "google" || (step === "google" && !gMode) ? (
           <div className={s.busy} role="status">
             <span aria-hidden="true" className={s.bounce}>
-              {busy === "google" ? "🔐" : "✉️"}
+              {busy === "checking" ? "✉️" : "🔐"}
             </span>
             <div className={s.busyLabel} id="auth-title">
-              {busy === "google" ? "Connecting to Google…" : "Checking your code…"}
+              {busy === "checking" ? "Checking your code…" : "Connecting to Google…"}
             </div>
           </div>
         ) : step === "start" ? (
@@ -482,6 +573,71 @@ export default function AuthSheet({
               Not now
             </button>
           </>
+        ) : step === "google" ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              finishGoogle();
+            }}
+            noValidate
+          >
+            {backButton}
+            <div className={s.verified}>✓ Google: {gEmail}</div>
+            <h2 id="auth-title" className={s.title}>
+              {gMode === "new" ? "Create a Tundra password" : "Enter your Tundra password"}
+            </h2>
+            <p className={s.text}>
+              {gMode === "new"
+                ? `You’ll type it after Google each time you sign in, so no one else using this device can get in with your Google account alone. Use at least ${PASSWORD_MIN} characters.`
+                : "Tundra asks for it after Google too, so no one else using this device can get in with your Google account alone."}
+            </p>
+            {/* For password managers: the account this password belongs to. */}
+            <input type="email" autoComplete="username" value={gEmail} readOnly hidden />
+            <span className={`${s.field} ${s.passwordField} ${passwordError ? s.fieldBad : ""}`}>
+              <input
+                className={s.passwordInput}
+                type={showPassword ? "text" : "password"}
+                autoComplete={gMode === "new" ? "new-password" : "current-password"}
+                placeholder={gMode === "new" ? "New password" : "Password"}
+                aria-label={gMode === "new" ? "New password" : "Password"}
+                aria-invalid={!!passwordError}
+                aria-describedby={passwordError ? "auth-password-error" : undefined}
+                value={password}
+                maxLength={PASSWORD_MAX}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setPasswordError("");
+                }}
+                autoFocus
+              />
+              <button type="button" className={s.show} onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}>
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
+            {passwordError && (
+              <div id="auth-password-error" role="alert" className={s.error}>
+                {passwordError}
+              </div>
+            )}
+            <button type="submit" className={s.primary} style={{ marginTop: 18 }} disabled={busy === "signing"} aria-disabled={gMode === "new" ? password.length < PASSWORD_MIN : !password}>
+              {busy === "signing" ? "Signing in…" : "Continue"}
+            </button>
+            {gMode === "password" && (
+              <div className={s.row}>
+                <button
+                  type="button"
+                  className={s.link}
+                  onClick={() => {
+                    cancelGoogle();
+                    setEmail(gEmail);
+                    startCode("reset");
+                  }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
+          </form>
         ) : step === "email" ? (
           <form
             onSubmit={(e) => {
