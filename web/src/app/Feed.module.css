@@ -17,6 +17,14 @@
   margin: 0;
 }
 
+/* The wordmark with the little hiker right beside it (Javonie, Dec 19). His boots sit on the word's baseline. */
+.brand {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
 .dot {
   color: var(--accent);
 }

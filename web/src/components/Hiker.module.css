@@ -1,0 +1,101 @@
+/* The hiker beside the wordmark on Home. One 3.6s run on mount: pop up (0-0.3s), wave (0.5-2s), sit cross-legged
+   (2.1-2.8s), then still for good. Pivots are in the SVG's own units (viewBox 4 2 40 54). */
+.hiker {
+  display: block;
+  width: 31px;
+  height: 42px;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.hiker * {
+  transform-box: view-box;
+  animation-duration: 3.6s;
+  animation-fill-mode: both;
+  animation-timing-function: ease-in-out;
+}
+
+.fig {
+  animation-name: fig;
+}
+@keyframes fig {
+  0% { opacity: 0; transform: translateY(6px); }
+  8% { opacity: 1; transform: translateY(-1px); }
+  12% { transform: translateY(0); }
+  58% { transform: translateY(0); }
+  76% { transform: translateY(11.6px); }
+  80% { transform: translateY(10.8px); }
+  85%, 100% { opacity: 1; transform: translateY(11.6px); }
+}
+
+.arm {
+  transform-origin: 29.4px 21px;
+  animation-name: arm;
+}
+@keyframes arm {
+  0%, 12% { transform: rotate(0deg); }
+  20%, 50% { transform: rotate(-155deg); }
+  60%, 100% { transform: rotate(0deg); }
+}
+
+.forearm {
+  transform-origin: 30.3px 26.6px;
+  animation-name: forearm;
+}
+@keyframes forearm {
+  0%, 20% { transform: rotate(0deg); }
+  25% { transform: rotate(-30deg); }
+  31% { transform: rotate(22deg); }
+  37% { transform: rotate(-30deg); }
+  43% { transform: rotate(22deg); }
+  50%, 100% { transform: rotate(0deg); }
+}
+
+.head {
+  transform-origin: 24px 18px;
+  animation-name: head;
+}
+@keyframes head {
+  0%, 20% { transform: rotate(0deg); }
+  28% { transform: rotate(-7deg); }
+  44% { transform: rotate(-7deg); }
+  54%, 100% { transform: rotate(0deg); }
+}
+
+.legL {
+  transform-origin: 21px 33px;
+  animation-name: legL;
+}
+.legR {
+  transform-origin: 27px 33px;
+  animation-name: legR;
+}
+.shinL {
+  transform-origin: 21px 42px;
+  animation-name: shinL;
+}
+.shinR {
+  transform-origin: 27px 42px;
+  animation-name: shinR;
+}
+@keyframes legL {
+  0%, 58% { transform: rotate(0deg); }
+  76%, 100% { transform: rotate(72deg); }
+}
+@keyframes legR {
+  0%, 58% { transform: rotate(0deg); }
+  76%, 100% { transform: rotate(-72deg); }
+}
+@keyframes shinL {
+  0%, 58% { transform: rotate(0deg); }
+  76%, 100% { transform: rotate(-150deg); }
+}
+@keyframes shinR {
+  0%, 58% { transform: rotate(0deg); }
+  76%, 100% { transform: rotate(150deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hiker * {
+    animation-duration: 1ms;
+  }
+}
