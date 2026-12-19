@@ -459,7 +459,7 @@ export default function AuthSheet({
               </span>
             </div>
             <h2 id="auth-title" className={`${s.title} ${s.center}`}>
-              Sign in or join stack
+              Sign in or join Tundra
             </h2>
             <p className={`${s.text} ${s.center}`}>{message}</p>
             {startError && (

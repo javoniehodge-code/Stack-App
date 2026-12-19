@@ -29,7 +29,7 @@ export function ProfileShareSheet({ profile, stacks, onClose }: { profile: Profi
     <LinkShareSheet
       title="Share profile"
       path={path}
-      fileBase={`${profile.handle}-on-stack`}
+      fileBase={`${profile.handle}-on-tundra`}
       render={render}
       onClose={onClose}
     />
