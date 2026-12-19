@@ -18,7 +18,7 @@ import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * A bucket's link page (sharing pack § 5, picture 08): what its link opens for someone signed out, and what the share
- * screen's Link tab shows (`preview`). Logo and Sign in on top; the owner (photo, name, "· Bucket list", Follow, which
+ * screen's Link tab shows (`preview`). Logo and Sign in on top; the owner (photo, name, "· List", Follow, which
  * asks to sign in and then follows); the emoji tile, the name, the item count and the progress bar; To do with empty
  * checks, then Done with filled checks in the bucket's colour and the date each was done, never struck through (the
  * point is what they actually did). Tapping an item opens its sheet with only the From card. The floating Join free
@@ -91,7 +91,7 @@ export default function BucketLinkPage({ page, preview }: { page: BucketPage; pr
             <Avatar className={s.ownerPhoto} name={owner.name} photo={owner.photo ?? null} alt="" />
             <span className={s.ownerName}>{owner.name}</span>
           </a>
-          <span className={s.ownerKind}>· Bucket list</span>
+          <span className={s.ownerKind}>· List</span>
           {viewer?.id !== owner.id && (
             <button
               type="button"
@@ -120,7 +120,7 @@ export default function BucketLinkPage({ page, preview }: { page: BucketPage; pr
             </span>
           </div>
         )}
-        {items.length === 0 && <p className={s.empty}>Nothing in this bucket yet.</p>}
+        {items.length === 0 && <p className={s.empty}>Nothing in this list yet.</p>}
         {todo.length > 0 && (
           <section>
             <h2 className={s.section}>To do · {todo.length}</h2>
@@ -135,7 +135,7 @@ export default function BucketLinkPage({ page, preview }: { page: BucketPage; pr
         )}
         <div className={lc.room} />
       </div>
-      <JoinBar what="bucket list" preview={preview} />
+      <JoinBar what="list" preview={preview} />
       {sheetItem && (
         <BackOverlay name="bucketItem" onClosed={() => setSheetItem(null)} returnTo={opener}>
           {(close) => (

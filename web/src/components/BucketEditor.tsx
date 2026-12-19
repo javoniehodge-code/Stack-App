@@ -23,7 +23,7 @@ type Editing = { id: string; name: string; emoji: string; color: string | null; 
 /**
  * New bucket / Edit bucket (handoff § 6, screenshots 06, 08): the name in a pill in the bucket's colour with its emoji,
  * 16 emoji, 6 colours, and who can see it (Private by default). Editing adds the items (↑ ↓ within To do or Done, ✕),
- * the link when it isn't Private, and Delete bucket (tap twice). Nothing is saved until Create bucket or Save; Back or
+ * the link when it isn't Private, and Delete list (tap twice). Nothing is saved until Create list or Save; Back or
  * the backdrop discards what hasn't been saved. Saving is a few separate changes (removals, then the order, then the
  * bucket itself); if one fails, the sheet stays open with the error and everything still pending, and Save again sends
  * only what the server doesn't have yet. `onSaved` is told whenever one of them went through, so the page can read the
@@ -115,9 +115,9 @@ export default function BucketEditor({
       // Closed while it was on its way: show the new tile if it was made, nothing else.
       if (!open.current) return void (!error && onCreated?.());
       setBusy(false);
-      if (error) return setError("Couldn't create the bucket. Try again.");
+      if (error) return setError("Couldn't create the list. Try again.");
       close(() => {
-        toast("Bucket created");
+        toast("List created");
         onCreated?.();
       });
       return;
@@ -172,8 +172,8 @@ export default function BucketEditor({
     setBusy(true);
     const { error } = await createClient().rpc("delete_bucket", { p_id: bucket.id });
     const gone = () => {
-      toast("Bucket deleted");
-      router.replace("/profile?tab=buckets");
+      toast("List deleted");
+      router.replace("/profile?tab=lists");
     };
     // Closed while it was on its way: the bucket is gone all the same. Leave its page only if that's still where you
     // are (without touching history); a page you've opened since stays as it is.
@@ -183,7 +183,7 @@ export default function BucketEditor({
       return;
     }
     setBusy(false);
-    if (error) return setError("Couldn't delete the bucket. Try again.");
+    if (error) return setError("Couldn't delete the list. Try again.");
     close(gone);
   }
 
@@ -220,7 +220,7 @@ export default function BucketEditor({
       <form className={`${sheet.sheet} ${b.sheet}`} onClick={(e) => e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="bucket-sheet-title">
         <div className={sheet.grabber} />
         <h2 id="bucket-sheet-title" className={b.sheetTitle}>
-          {editing ? "Edit bucket" : "New bucket"}
+          {editing ? "Edit list" : "New list"}
         </h2>
         <label className={b.namePill} style={{ background: color }}>
           <span className={b.nameEmoji} aria-hidden>
@@ -230,8 +230,8 @@ export default function BucketEditor({
             className={b.nameInput}
             value={name}
             maxLength={MAX_BUCKET_NAME}
-            placeholder="Name your bucket"
-            aria-label="Bucket name"
+            placeholder="Name your list"
+            aria-label="List name"
             onChange={(e) => setName(oneLine(e.target.value))}
           />
         </label>
@@ -273,7 +273,7 @@ export default function BucketEditor({
                 )}
               </div>
             ) : (
-              <div className={b.editEmpty}>Nothing in this bucket.</div>
+              <div className={b.editEmpty}>Nothing in this list.</div>
             )}
             {removed.length > 0 && (
               <div className={b.removedNote} role="status">
@@ -297,11 +297,11 @@ export default function BucketEditor({
           </div>
         )}
         <button type="submit" className={b.primary} disabled={!trimmed || busy}>
-          {busy ? (editing ? "Saving…" : "Creating…") : editing ? "Save" : "Create bucket"}
+          {busy ? (editing ? "Saving…" : "Creating…") : editing ? "Save" : "Create list"}
         </button>
         {editing && (
           <button type="button" className={b.deleteBtn} onClick={remove} disabled={busy}>
-            {confirmDelete ? "Tap again to delete" : "Delete bucket"}
+            {confirmDelete ? "Tap again to delete" : "Delete list"}
           </button>
         )}
       </form>

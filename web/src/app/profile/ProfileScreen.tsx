@@ -35,7 +35,7 @@ export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "
  * Stacks ▾ and Drafts ▾ have menus (P5b, P8). */
 const TABS: { key: ProfileTab; label: string; menu?: boolean }[] = [
   { key: "mine", label: "Stacks", menu: true },
-  { key: "buckets", label: "Buckets" },
+  { key: "buckets", label: "Lists" },
   { key: "saved", label: "Saved" },
   { key: "reposts", label: "Reposts" },
   { key: "drafts", label: "Drafts", menu: true },
@@ -67,7 +67,9 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   // from a Stack opened here, comes back to them. Changes replace the current history entry instead of adding one, so
   // they never add steps to Back.
   const params = useSearchParams();
-  const param = params.get("tab");
+  // Lists (once Buckets, Dec 19) is ?tab=lists in the address; the old ?tab=buckets still opens it.
+  const raw = params.get("tab");
+  const param = raw === "lists" ? "buckets" : raw;
   const tab = TABS.some((t) => t.key === param) ? (param as ProfileTab) : "mine";
   const list: StackList = params.get("list") === "private" ? "hidden" : "public";
   const query = params.get("q") ?? "";
@@ -134,7 +136,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       return;
     }
     setMenu(null);
-    const to = k === "mine" ? { tab: null, list: null } : k === "private" ? { tab: null, list: "private" } : { tab: k, list: null };
+    const to = k === "mine" ? { tab: null, list: null } : k === "private" ? { tab: null, list: "private" } : { tab: k === "buckets" ? "lists" : k, list: null };
     leaveModes(() => replaceParams({ ...to, q: null }));
   };
   const plainTabs: { key: "mine" | "reposts" | PrivateKey; label: string; menu?: boolean }[] = [
@@ -179,7 +181,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} />}>
         <span className={p.wordmark}>
-          stack<span className={p.wordmarkDot}>.</span>
+          tundra<span className={p.wordmarkDot}>.</span>
         </span>
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}

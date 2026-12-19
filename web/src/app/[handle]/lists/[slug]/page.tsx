@@ -7,7 +7,7 @@ import { createClient, getViewerId } from "@/lib/supabase/server";
 import BucketLinkPage from "./BucketLinkPage";
 import BucketScreen from "./BucketScreen";
 
-// A bucket's page, /{username}/buckets/{slug} (Phase 4, PR 2). Unsorted (/…/buckets/unsorted) is its owner's only.
+// A bucket's page, /{username}/lists/{slug} (Phase 4, PR 2). Unsorted (/…/lists/unsorted) is its owner's only.
 // What the viewer may see is decided by bucket_page in the database; null shows "Not available".
 const clean = (h: string) => decodeURIComponent(h).replace(/^@/, "").toLowerCase();
 const cleanSlug = (s: string) => decodeURIComponent(s).toLowerCase();
@@ -24,21 +24,21 @@ const find = cache(async (handle: string, slug: string) => {
   }
 });
 
-export async function generateMetadata({ params }: PageProps<"/[handle]/buckets/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[handle]/lists/[slug]">): Promise<Metadata> {
   const { handle, slug } = await params;
   const page = await find(handle, slug);
   if (!page) return { title: "Not available", robots: { index: false } };
   return {
     title: `${page.bucket.name} · @${page.owner.handle}`,
-    description: `A bucket list by @${page.owner.handle}`,
+    description: `A list by @${page.owner.handle}`,
     // Link previews in messages and social apps (sharing pack § 5).
-    openGraph: { title: `${page.bucket.name} · ${page.owner.name}'s bucket list`, description: `A bucket list by @${page.owner.handle}` },
+    openGraph: { title: `${page.bucket.name} · ${page.owner.name}'s list`, description: `A list by @${page.owner.handle}` },
     // Only Public buckets are for search engines.
     ...(page.bucket.visibility !== "public" ? { robots: { index: false } } : {}),
   };
 }
 
-export default async function BucketPage({ params, searchParams }: PageProps<"/[handle]/buckets/[slug]">) {
+export default async function BucketPage({ params, searchParams }: PageProps<"/[handle]/lists/[slug]">) {
   const { handle, slug } = await params;
   const { preview } = await searchParams;
   const page = await find(handle, slug);

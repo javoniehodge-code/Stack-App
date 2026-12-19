@@ -57,7 +57,7 @@ export function PlainConnect({ profile, onEditLinks }: { profile: Profile; onEdi
 }
 
 export type PrivateKey = "buckets" | "saved" | "drafts" | "private";
-export const PRIVATE_LABEL: Record<PrivateKey, string> = { buckets: "✅ Buckets", saved: "🔖 Saved", drafts: "📝 Drafts", private: "🔒 Private" };
+export const PRIVATE_LABEL: Record<PrivateKey, string> = { buckets: "✅ Lists", saved: "🔖 Saved", drafts: "📝 Drafts", private: "🔒 Private" };
 
 /** Items still to do across your buckets (null until read). */
 export function useBucketsToDo(ownerId: string) {
@@ -78,7 +78,7 @@ export function useBucketsToDo(ownerId: string) {
 /** "Only you see this": Buckets, Saved, Drafts and Private as four tiles. Tapping one opens it as the third pill. */
 export function PrivateTiles({ toDo, saved, drafts, hidden, selected, onPick }: { toDo: number | null; saved: number; drafts: number; hidden: number; selected: PrivateKey | null; onPick: (k: PrivateKey) => void }) {
   const tiles: { key: PrivateKey; emoji: string; label: string; sub: string }[] = [
-    { key: "buckets", emoji: "✅", label: "Buckets", sub: toDo === null ? " " : `${toDo} to do` },
+    { key: "buckets", emoji: "✅", label: "Lists", sub: toDo === null ? " " : `${toDo} to do` },
     { key: "saved", emoji: "🔖", label: "Saved", sub: String(saved) },
     { key: "drafts", emoji: "📝", label: "Drafts", sub: String(drafts) },
     { key: "private", emoji: "🔒", label: "Private", sub: hidden === 1 ? "1 Stack" : `${hidden} Stacks` },

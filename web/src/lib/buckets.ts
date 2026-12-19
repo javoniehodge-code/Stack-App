@@ -63,8 +63,8 @@ export const BUCKET_VISIBILITY: Record<BucketVisibility, { icon: string; label: 
   private: { icon: "🔒", label: "Private", hint: "Not on your profile. Anyone with the link can open it.", foot: "Not on your profile. Anyone with the link can open it." },
 };
 
-/** A bucket's address: /{handle}/buckets/{slug} (Unsorted: /{handle}/buckets/unsorted, the owner's only). */
-export const bucketPath = (handle: string, slug: string) => `/${handle.toLowerCase()}/buckets/${slug}`;
+/** A bucket's address: /{handle}/lists/{slug} (Unsorted: /{handle}/lists/unsorted, the owner's only). Old /buckets/ links redirect (next.config). */
+export const bucketPath = (handle: string, slug: string) => `/${handle.toLowerCase()}/lists/${slug}`;
 export const tileColor = (b: { color: string | null; unsorted?: boolean }) => b.color ?? UNSORTED_COLOR;
 
 /** A new bucket's colour: the next one after the newest bucket's, in turn. */

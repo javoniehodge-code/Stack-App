@@ -121,35 +121,35 @@ const asOwner = (q) =>
 
 // ── BP-1 / BP-2: the owner's Buckets tab, New bucket. ──
 const bp12 = {};
-await pageO.goto(APP + "/profile?tab=buckets");
-const newTile = pageO.getByRole("button", { name: "New bucket" });
+await pageO.goto(APP + "/profile?tab=lists");
+const newTile = pageO.getByRole("button", { name: "New list" });
 await newTile.waitFor();
 bp12.empty = { tiles: await pageO.locator("a[aria-label$=' done']").count(), newTile: await newTile.count() };
 await newTile.click();
-const dlg = pageO.getByRole("dialog", { name: "New bucket" });
+const dlg = pageO.getByRole("dialog", { name: "New list" });
 await dlg.waitFor();
 const sheetState = async () => ({
-  placeholder: await dlg.getByLabel("Bucket name").getAttribute("placeholder"),
+  placeholder: await dlg.getByLabel("List name").getAttribute("placeholder"),
   checked: await dlg.getByRole("radio", { checked: true }).innerText(),
-  create: await dlg.getByRole("button", { name: "Create bucket" }).isDisabled(),
+  create: await dlg.getByRole("button", { name: "Create list" }).isDisabled(),
   emoji: await dlg.getByRole("group", { name: "Emoji" }).getByRole("button").count(),
   colors: await dlg.getByRole("group", { name: "Color" }).getByRole("button").count(),
   color: await dlg.getByRole("group", { name: "Color" }).getByRole("button", { pressed: true }).getAttribute("aria-label"),
 });
 bp12.fresh = await sheetState();
 await shot(pageO, "bp-2-new");
-await dlg.getByLabel("Bucket name").fill("Throwaway");
-bp12.enabled = !(await dlg.getByRole("button", { name: "Create bucket" }).isDisabled());
+await dlg.getByLabel("List name").fill("Throwaway");
+bp12.enabled = !(await dlg.getByRole("button", { name: "Create list" }).isDisabled());
 await pageO.goBack();
 await dlg.waitFor({ state: "detached" });
 bp12.afterBack = { at: where(pageO), rows: sql(`select count(*) from public.buckets where owner_id = '${uidO}'`) };
 async function create(name, emoji, who) {
   await newTile.click();
   await dlg.waitFor();
-  await dlg.getByLabel("Bucket name").fill(name);
+  await dlg.getByLabel("List name").fill(name);
   if (emoji) await dlg.getByRole("button", { name: emoji, exact: true }).click();
   if (who) await dlg.getByRole("radio", { name: new RegExp(`^${who}`) }).click();
-  await dlg.getByRole("button", { name: "Create bucket" }).click();
+  await dlg.getByRole("button", { name: "Create list" }).click();
   await dlg.waitFor({ state: "detached" });
   return toast(pageO, "Bucket created");
 }
@@ -172,8 +172,8 @@ check(
 );
 check(
   "BP-2. New bucket: \"Name your bucket\", Private chosen, 16 emoji, 6 colours, Create faded until there's a name; Back closes it with nothing created; each bucket is created as chosen (Private by default), with a slug from its name and the next colour in turn",
-  bp12.fresh.placeholder === "Name your bucket" && /^🔒\nPrivate\n/.test(bp12.fresh.checked) && bp12.fresh.create && bp12.fresh.emoji === 16 && bp12.fresh.colors === 6 && bp12.fresh.color === "Yellow" &&
-    bp12.enabled && bp12.afterBack.rows === "0" && bp12.afterBack.at === "/profile?tab=buckets" && bp12.made.every(Boolean) &&
+  bp12.fresh.placeholder === "Name your list" && /^🔒\nPrivate\n/.test(bp12.fresh.checked) && bp12.fresh.create && bp12.fresh.emoji === 16 && bp12.fresh.colors === 6 && bp12.fresh.color === "Yellow" &&
+    bp12.enabled && bp12.afterBack.rows === "0" && bp12.afterBack.at === "/profile?tab=lists" && bp12.made.every(Boolean) &&
     bp12.rows === "Mexico City trip:public:🍜:mexico-city-trip,Hidden gems:unlisted:🎨:hidden-gems,Secret plans:private:✨:secret-plans" && JSON.stringify(bp12.colors) === JSON.stringify(THEME),
   JSON.stringify({ fresh: bp12.fresh, enabled: bp12.enabled, afterBack: bp12.afterBack, made: bp12.made, rows: bp12.rows, colors: bp12.colors }),
 );
@@ -184,7 +184,7 @@ const picks = (stack, ns) => JSON.stringify(ns.map((n) => ({ stack, pick: pid(n)
 asOwner(`select public.add_bucket_picks('${MEX}', '${picks(T, [5])}')`);
 asOwner(`select public.add_bucket_picks('${MEX}', '${picks(S1, [1, 2, 3, 4])}')`);
 asOwner(`select public.add_bucket_picks('${MEX}', '${picks(E, [6])}')`);
-const mexPath = `/${handleO}/buckets/mexico-city-trip`;
+const mexPath = `/${handleO}/lists/mexico-city-trip`;
 
 // ── BP-4: the page. ──
 const bp4 = {};
@@ -199,7 +199,7 @@ const pageView = async (pg) => ({
   todo: await pg.locator("section", { has: pg.getByRole("heading", { name: /^To do/i }) }).locator("li").allInnerTexts(),
   done: await pg.locator("section", { has: pg.getByRole("heading", { name: /^Done/i }) }).locator("li").allInnerTexts(),
   nav: await pg.getByRole("link", { name: /^Explore/ }).count(),
-  edit: await pg.getByRole("button", { name: /· Edit bucket$/ }).count(),
+  edit: await pg.getByRole("button", { name: /· Edit list$/ }).count(),
   copy: await pg.getByRole("button", { name: "Copy link" }).count(),
   removes: await pg.getByRole("button", { name: /^Remove / }).count(),
   ticks: await pg.getByRole("button", { name: /^Done: / }).count(),
@@ -208,12 +208,12 @@ const pageView = async (pg) => ({
 });
 bp4.owner = await pageView(pageO);
 await shot(pageO, "bp-4-page");
-await pageO.goto(APP + `/${handleO}/buckets`);
+await pageO.goto(APP + `/${handleO}/lists`);
 bp4.stackAtBuckets = (await pageO.getByText("Not a bucket").count()) > 0;
 await pageO.goto(APP + mexPath);
 await pageO.getByRole("heading", { level: 1 }).waitFor();
 check(
-  "BP-4. The bucket page at /{handle}/buckets/{slug}: ✅ Bucket list, the name, the owner, \"6 to do · 0 done\", TO DO · 6 in the order added, no Done section and no tab bar; /{handle}/buckets is still a Stack's address",
+  "BP-4. The bucket page at /{handle}/lists/{slug}: ✅ Bucket list, the name, the owner, \"6 to do · 0 done\", TO DO · 6 in the order added, no Done section and no tab bar; /{handle}/buckets is still a Stack's address",
   bp4.owner.at === mexPath && bp4.owner.kicker === 1 && bp4.owner.owner === 1 && bp4.owner.progress === "6 to do · 0 done" &&
     JSON.stringify(bp4.owner.sections.map((s) => s.toLowerCase())) === '["to do · 6"]' && bp4.owner.todo.length === 6 && /^Mezcalería Gota/.test(bp4.owner.todo[0]) &&
     bp4.owner.nav === 0 && bp4.stackAtBuckets,
@@ -236,7 +236,7 @@ await pageO.reload();
 await pageO.getByRole("heading", { level: 1 }).waitFor();
 bp5.reloaded = await pageView(pageO);
 bp5.db = sql(`select string_agg(copy->>'heading' || ':' || (done_at is not null), ',' order by position) from public.bucket_items where bucket_id = '${MEX}'`);
-await pageO.goto(APP + "/profile?tab=buckets");
+await pageO.goto(APP + "/profile?tab=lists");
 await pageO.locator("a[aria-label^='Mexico City trip']").waitFor();
 bp5.tile = await pageO.locator("a[aria-label^='Mexico City trip']").getAttribute("aria-label");
 bp5.tileText = await pageO.locator("a[aria-label^='Mexico City trip']").innerText();
@@ -287,13 +287,13 @@ bp6.opened = await pageS.getByText("Baltra Bar").first().isVisible();
 const notAvailable = async (path) => {
   await pageS.goto(APP + path);
   await pageS.getByRole("heading", { level: 1 }).waitFor();
-  return (await pageS.getByRole("heading", { level: 1 }).innerText()) === "Not available" && (await pageS.getByText("This bucket is private or was deleted.").count()) === 1;
+  return (await pageS.getByRole("heading", { level: 1 }).innerText()) === "Not available" && (await pageS.getByText("This list is private or was deleted.").count()) === 1;
 };
-await pageS.goto(APP + `/${handleO}/buckets/hidden-gems`);
+await pageS.goto(APP + `/${handleO}/lists/hidden-gems`);
 bp6.inviteOnly = await pageS.getByRole("heading", { level: 1 }).innerText();
-bp6.private = await notAvailable(`/${handleO}/buckets/secret-plans`);
-bp6.unsorted = await notAvailable(`/${handleO}/buckets/unsorted`);
-bp6.unknown = await notAvailable(`/${handleO}/buckets/nope-${RUN}`);
+bp6.private = await notAvailable(`/${handleO}/lists/secret-plans`);
+bp6.unsorted = await notAvailable(`/${handleO}/lists/unsorted`);
+bp6.unknown = await notAvailable(`/${handleO}/lists/nope-${RUN}`);
 const readOnly = (v) => v.edit === 0 && v.copy === 0 && v.removes === 0 && v.ticks === 0 && v.readTicks === 5 && v.progress === "4 to do · 1 done" && /Tap a pick to open its Stack\./.test(v.foot);
 check(
   "BP-6. A visitor, signed in or out, sees a Public bucket read-only (no Edit, copy link or ✕; the ticks only show); a row from a Stack they can open has › and opens it; an Invite Only bucket opens by its link; Private, someone else's Unsorted and an unknown bucket say Not available",
@@ -316,15 +316,15 @@ const tabsOf = async (pg, handle) => {
   return pg.getByRole("tab").allInnerTexts();
 };
 bp3.v = await tabsOf(pageV, handleO);
-await pageV.getByRole("tab", { name: "Buckets" }).click();
+await pageV.getByRole("tab", { name: "Lists" }).click();
 bp3.vTiles = (await tiles(pageV)).map((t) => t.label);
-bp3.vNew = await pageV.getByRole("button", { name: "New bucket" }).count();
+bp3.vNew = await pageV.getByRole("button", { name: "New list" }).count();
 await shot(pageV, "bp-3-visitor-tab");
 bp3.s = await tabsOf(pageS, handleO);
 bp3.none = await tabsOf(pageS, handleO2);
 check(
   "BP-3. A visitor's profile shows Stacks · Buckets · Connect when the owner has Public buckets, with only those (no Invite Only, Private or New bucket); signed out the same; someone with none keeps Stacks · Connect",
-  bp3.v.join("|") === "Stacks|Buckets|Connect" && JSON.stringify(bp3.vTiles) === '["Mexico City trip: 4 left, 1 done"]' && bp3.vNew === 0 && bp3.s.join("|") === "Stacks|Buckets|Connect" && bp3.none.join("|") === "Stacks|Connect",
+  bp3.v.join("|") === "Stacks|Lists|Connect" && JSON.stringify(bp3.vTiles) === '["Mexico City trip: 4 left, 1 done"]' && bp3.vNew === 0 && bp3.s.join("|") === "Stacks|Lists|Connect" && bp3.none.join("|") === "Stacks|Connect",
   JSON.stringify(bp3),
 );
 
@@ -336,20 +336,20 @@ await pageO.getByRole("button", { name: "Copy link" }).click();
 bp10.toast = await toast(pageO, "Link copied");
 bp10.clip = await pageO.evaluate(() => navigator.clipboard.readText());
 bp10.public = (await pageView(pageO)).foot;
-await pageO.goto(APP + `/${handleO}/buckets/hidden-gems`);
+await pageO.goto(APP + `/${handleO}/lists/hidden-gems`);
 await pageO.getByRole("heading", { level: 1 }).waitFor();
 bp10.invite = (await pageView(pageO)).foot;
-bp10.invitePill = await pageO.getByRole("button", { name: /· Edit bucket$/ }).innerText();
-await pageO.goto(APP + `/${handleO}/buckets/secret-plans`);
+bp10.invitePill = await pageO.getByRole("button", { name: /· Edit list$/ }).innerText();
+await pageO.goto(APP + `/${handleO}/lists/secret-plans`);
 await pageO.getByRole("heading", { level: 1 }).waitFor();
 bp10.private = (await pageView(pageO)).foot;
-bp10.empty = await pageO.getByText("Nothing in this bucket yet.").count();
+bp10.empty = await pageO.getByText("Nothing in this list yet.").count();
 const host = new URL(APP).host;
 check(
   "BP-10. Copy link copies the bucket's address (\"Link copied\"); the footnote is \"This is what visitors see…\" (Public), \"Only people with the link can see this.\" (Invite Only, its pill says Invite Only) or \"Only you can see this bucket.\" (Private), with the address under it unless Private; an empty bucket says \"Nothing in this bucket yet.\"",
   bp10.toast && bp10.clip === APP + mexPath && bp10.public === `This is what visitors see. Unsorted stays private. | 🔗 ${host}${mexPath}` &&
-    bp10.invite === `Only people with the link can see this. | 🔗 ${host}/${handleO}/buckets/hidden-gems` && /Invite Only/.test(bp10.invitePill) &&
-    bp10.private === "Only you can see this bucket." && bp10.empty === 1,
+    bp10.invite === `Only people with the link can see this. | 🔗 ${host}/${handleO}/lists/hidden-gems` && /Invite Only/.test(bp10.invitePill) &&
+    bp10.private === "Only you can see this list." && bp10.empty === 1,
   JSON.stringify(bp10),
 );
 
@@ -358,14 +358,14 @@ const bp8 = {};
 await pageO.goto(APP + mexPath);
 await pageO.getByRole("heading", { level: 1 }).waitFor();
 const openEdit = async () => {
-  await pageO.getByRole("button", { name: /· Edit bucket$/ }).click();
-  const d = pageO.getByRole("dialog", { name: "Edit bucket" });
+  await pageO.getByRole("button", { name: /· Edit list$/ }).click();
+  const d = pageO.getByRole("dialog", { name: "Edit list" });
   await d.waitFor();
   return d;
 };
 let ed = await openEdit();
 bp8.filled = {
-  name: await ed.getByLabel("Bucket name").inputValue(),
+  name: await ed.getByLabel("List name").inputValue(),
   who: await ed.getByRole("radio", { checked: true }).innerText(),
   emoji: await ed.getByRole("group", { name: "Emoji" }).getByRole("button", { pressed: true }).getAttribute("aria-label"),
   items: await ed.getByText(/^Items · \d+$/).textContent(),
@@ -380,7 +380,7 @@ await pageO.goBack();
 await ed.waitFor({ state: "detached" });
 bp8.afterBack = sql(`select count(*) from public.bucket_items where bucket_id = '${MEX}'`);
 ed = await openEdit();
-await ed.getByLabel("Bucket name").fill("Mexico City 2027");
+await ed.getByLabel("List name").fill("Mexico City 2027");
 await ed.getByRole("button", { name: "Blue" }).click();
 await ed.getByRole("radio", { name: /^Invite Only/ }).click();
 await ed.getByRole("button", { name: "Move Baltra Bar up" }).click();
@@ -389,7 +389,7 @@ await ed.getByRole("button", { name: "Save" }).click();
 bp8.toast = await toast(pageO, "Saved");
 await pageO.getByRole("heading", { level: 1, name: "Mexico City 2027" }).waitFor();
 bp8.after = await pageView(pageO);
-bp8.pill = await pageO.getByRole("button", { name: /· Edit bucket$/ }).innerText();
+bp8.pill = await pageO.getByRole("button", { name: /· Edit list$/ }).innerText();
 bp8.db = sql(`select name || ':' || color || ':' || visibility || ':' || slug from public.buckets where id = '${MEX}'`);
 check(
   "BP-8. Edit bucket opens filled in (name, emoji, who can see it, Items · 5, To do then Done, the first ↑ off); ✕ says \"1 removed · saved when you tap Save\" and Back discards it; Save keeps the new name, colour, Invite Only, the order and the removal, and the address stays the same",
@@ -418,7 +418,7 @@ const has = (h) => sql(`select count(*) from public.bucket_items where bucket_id
 const failedState = async (d, name) => ({
   open: await d.isVisible(),
   error: (await d.getByRole("alert").allInnerTexts()).join(" "),
-  name: await d.getByLabel("Bucket name").inputValue({ timeout: 2000 }).catch(() => null),
+  name: await d.getByLabel("List name").inputValue({ timeout: 2000 }).catch(() => null),
   note: (await d.getByRole("status").allInnerTexts()).join(" "),
   rows: (await d.locator("li").allInnerTexts()).map((t) => t.split("\n")[0]),
   dbName: nameOf(),
@@ -432,7 +432,7 @@ try {
 // Closed after the failure: the page shows what was saved (the item gone, the old name).
 ed = await openEdit();
 await ed.getByRole("button", { name: "Remove Ex Spot" }).click();
-await ed.getByLabel("Bucket name").fill("Mexico Dismissed");
+await ed.getByLabel("List name").fill("Mexico Dismissed");
 failNext = 1;
 await ed.getByRole("button", { name: "Save" }).click();
 await ed.getByRole("alert").waitFor();
@@ -448,7 +448,7 @@ bp8b.afterClose = { h1: await pageO.getByRole("heading", { level: 1 }).innerText
 Object.keys(calls).forEach((k) => (calls[k] = 0));
 ed = await openEdit();
 await ed.getByRole("button", { name: "Remove Licorería Limantour" }).click();
-await ed.getByLabel("Bucket name").fill("Mexico City 2028");
+await ed.getByLabel("List name").fill("Mexico City 2028");
 failNext = 1;
 await ed.getByRole("button", { name: "Save" }).click();
 await ed.getByRole("alert").waitFor();
@@ -458,7 +458,7 @@ await ed.getByRole("button", { name: "Save" }).click();
 bp8b.toast = await toast(pageO, "Saved");
 await pageO.getByRole("heading", { level: 1, name: "Mexico City 2028" }).waitFor({ timeout: 8000 }).catch(() => {});
 bp8b.after = {
-  closed: (await pageO.getByRole("dialog", { name: "Edit bucket" }).count()) === 0,
+  closed: (await pageO.getByRole("dialog", { name: "Edit list" }).count()) === 0,
   h1: await pageO.getByRole("heading", { level: 1 }).innerText(),
   rows: (await pageView(pageO)).todo.map((t) => t.split("\n")[0]),
   progress: (await pageView(pageO)).progress,
@@ -494,7 +494,7 @@ await pageO.route("**/rest/v1/rpc/update_bucket", async (route) => {
 });
 try {
   ed = await openEdit();
-  await ed.getByLabel("Bucket name").fill("Mexico Slow");
+  await ed.getByLabel("List name").fill("Mexico Slow");
   holdNext = true;
   await ed.getByRole("button", { name: "Save" }).click();
   for (let i = 0; i < 50 && !heldSeen; i++) await pageO.waitForTimeout(100);
@@ -502,7 +502,7 @@ try {
   await pageO.goBack();
   await ed.waitFor({ state: "detached" });
   ed = await openEdit();
-  await ed.getByLabel("Bucket name").fill("Mexico Second");
+  await ed.getByLabel("List name").fill("Mexico Second");
   // BP-8b's own "Saved" toast gone first, so any toast after this comes from the late answer.
   await pageO.getByText("Saved", { exact: true }).waitFor({ state: "detached", timeout: 6000 }).catch(() => {});
   const settled = pageO.waitForResponse((r) => r.url().includes("/rest/v1/rpc/update_bucket"), { timeout: 10000 });
@@ -517,9 +517,9 @@ try {
   await pageO.getByRole("heading", { level: 1, name: "Mexico Slow" }).waitFor({ timeout: 8000 }).catch(() => {});
   await pageO.waitForTimeout(800);
   bp8c.after = {
-    open: await pageO.getByRole("dialog", { name: "Edit bucket" }).isVisible(),
-    name: await pageO.getByRole("dialog", { name: "Edit bucket" }).getByLabel("Bucket name").inputValue({ timeout: 2000 }).catch(() => null),
-    error: await pageO.getByRole("dialog", { name: "Edit bucket" }).getByRole("alert").count(),
+    open: await pageO.getByRole("dialog", { name: "Edit list" }).isVisible(),
+    name: await pageO.getByRole("dialog", { name: "Edit list" }).getByLabel("List name").inputValue({ timeout: 2000 }).catch(() => null),
+    error: await pageO.getByRole("dialog", { name: "Edit list" }).getByRole("alert").count(),
     savedToast: lateToast,
     h1: await pageO.getByRole("heading", { level: 1 }).innerText(),
     db: nameOf(),
@@ -528,7 +528,7 @@ try {
   await ed.getByRole("button", { name: "Save" }).click();
   bp8c.toast = await toast(pageO, "Saved");
   await pageO.getByRole("heading", { level: 1, name: "Mexico Second" }).waitFor({ timeout: 8000 }).catch(() => {});
-  bp8c.final = { closed: (await pageO.getByRole("dialog", { name: "Edit bucket" }).count()) === 0, h1: await pageO.getByRole("heading", { level: 1 }).innerText(), db: nameOf(), at: where(pageO) };
+  bp8c.final = { closed: (await pageO.getByRole("dialog", { name: "Edit list" }).count()) === 0, h1: await pageO.getByRole("heading", { level: 1 }).innerText(), db: nameOf(), at: where(pageO) };
   // Back from here leaves the bucket page (no stray sheet entry left behind).
 } catch (e) {
   bp8c.error = String(e.message || e).split("\n")[0];
@@ -557,10 +557,10 @@ await pageO.route("**/rest/v1/rpc/delete_bucket", async (route) => {
   await route.continue();
 });
 const lateDelete = async (slug, then) => {
-  await pageO.goto(APP + `/${handleO}/buckets/${slug}`);
+  await pageO.goto(APP + `/${handleO}/lists/${slug}`);
   await pageO.getByRole("heading", { level: 1 }).waitFor();
   const d = await openEdit();
-  await d.getByRole("button", { name: "Delete bucket" }).click();
+  await d.getByRole("button", { name: "Delete list" }).click();
   holdDelete = true;
   deleteSeen = false;
   await d.getByRole("button", { name: "Tap again to delete" }).click();
@@ -598,39 +598,39 @@ await pageO.getByRole("heading", { level: 1 }).waitFor();
 check(
   "BP-9b. A Delete still on its way when Edit bucket closes deletes the bucket all the same; a page opened since (Explore) stays open; still on the bucket's page, it lands on Profile › Buckets",
   !bp9b.error && bp9b.away.held && bp9b.away.status === 200 && bp9b.away.rows === "0" && bp9b.away.before === "/explore" && bp9b.away.after === "/explore" &&
-    bp9b.stayed.held && bp9b.stayed.status === 200 && bp9b.stayed.rows === "0" && bp9b.stayed.before === `/${handleO}/buckets/late-delete-two` && bp9b.stayed.after === "/profile?tab=buckets",
+    bp9b.stayed.held && bp9b.stayed.status === 200 && bp9b.stayed.rows === "0" && bp9b.stayed.before === `/${handleO}/lists/late-delete-two` && bp9b.stayed.after === "/profile?tab=lists",
   JSON.stringify(bp9b),
 );
 
 // ── BP-9: Delete bucket moves its items to Unsorted, which shows as a tile. ──
 const bp9 = {};
 ed = await openEdit();
-await ed.getByRole("button", { name: "Delete bucket" }).click();
+await ed.getByRole("button", { name: "Delete list" }).click();
 bp9.confirm = await ed.getByRole("button", { name: "Tap again to delete" }).count();
 bp9.still = sql(`select count(*) from public.buckets where id = '${MEX}'`);
 await ed.getByRole("button", { name: "Tap again to delete" }).click();
 bp9.toast = await toast(pageO, "Bucket deleted. Its picks moved to Unsorted.");
-await pageO.waitForURL("**/profile?tab=buckets");
+await pageO.waitForURL("**/profile?tab=lists");
 await pageO.locator("a[aria-label^='Unsorted']").waitFor();
 bp9.tiles = (await tiles(pageO)).map((t) => t.label);
 bp9.db = sql(`select count(*) filter (where bucket_id is null) || '/' || count(*) from public.bucket_items where owner_id = '${uidO}'`);
 await shot(pageO, "bp-9-unsorted");
 await pageO.locator("a[aria-label^='Unsorted']").click();
 await pageO.getByRole("heading", { level: 1, name: "Unsorted" }).waitFor();
-bp9.unsorted = { at: new URL(pageO.url()).pathname, edit: await pageO.getByRole("button", { name: /· Edit bucket$/ }).count(), foot: (await pageView(pageO)).foot };
+bp9.unsorted = { at: new URL(pageO.url()).pathname, edit: await pageO.getByRole("button", { name: /· Edit list$/ }).count(), foot: (await pageView(pageO)).foot };
 check(
   "BP-9. Delete bucket asks \"Tap again to delete\" first; then the bucket goes with \"Bucket deleted. Its picks moved to Unsorted.\", its 2 items are in Unsorted, which shows as a tile last and opens its own Private page (no Edit)",
   bp9.confirm === 1 && bp9.still === "1" && bp9.toast && JSON.stringify(bp9.tiles) === '["Secret plans: 0 left, 0 done","Hidden gems: 0 left, 0 done","Unsorted: 1 left, 1 done"]' &&
-    bp9.db === "2/2" && bp9.unsorted.at === `/${handleO}/buckets/unsorted` && bp9.unsorted.edit === 0 && bp9.unsorted.foot === "Only you can see this bucket.",
+    bp9.db === "2/2" && bp9.unsorted.at === `/${handleO}/lists/unsorted` && bp9.unsorted.edit === 0 && bp9.unsorted.foot === "Only you can see this list.",
   JSON.stringify(bp9),
 );
 
 // BP-4 (end): an old username forwards to the current one.
 psql(`update public.profiles set handle = '${handleO}x' where id = '${uidO}'`, false);
-await pageS.goto(APP + `/${handleO}/buckets/hidden-gems`);
+await pageS.goto(APP + `/${handleO}/lists/hidden-gems`);
 await pageS.getByRole("heading", { level: 1 }).waitFor();
 const moved = new URL(pageS.url()).pathname;
-check("BP-4b. A bucket's address under an old username forwards to the current one", moved === `/${handleO}x/buckets/hidden-gems`, moved);
+check("BP-4b. A bucket's address under an old username forwards to the current one", moved === `/${handleO}x/lists/hidden-gems`, moved);
 
 await browser.close();
 cleanup();

@@ -34,7 +34,7 @@ export default function BucketsTab({ ownerId, handle }: { ownerId: string; handl
   if (failed && !tiles) {
     return (
       <div className={b.tabNote} role="alert">
-        <div>Couldn&apos;t load your buckets.</div>
+        <div>Couldn&apos;t load your lists.</div>
         <button type="button" className={b.retry} onClick={() => load()}>
           Try again
         </button>

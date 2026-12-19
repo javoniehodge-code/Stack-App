@@ -20,7 +20,7 @@ export function bucketCounts(b: { left: number; done: number }) {
 
 /**
  * Save to a bucket (pack 24–28, plan PR 18c), in both looks: your buckets, last used first, each with a round check;
- * ＋ New bucket at the bottom (a name, then Enter, makes a bucket and taps it). What a tap does is the caller's
+ * ＋ New list at the bottom (a name, then Enter, makes a bucket and taps it). What a tap does is the caller's
  * (`onTap`): the first save of a pick adds it and closes; a saved pick's sheet adds it to or takes it out of the bucket
  * tapped (one bucket per pick: adding moves it there) and stays open with Done; "Save all N picks" adds them all and closes; an open
  * bucket's Move moves the item. The switch (first save only) keeps the bucket tapped as this Stack's save target.
@@ -57,7 +57,7 @@ export default function BucketSheet({
    *  used" label then. */
   order?: string[];
   /** Tick one, then save (stack-page pack § 3, 03; one bucket per pick, Javonie Dec 16): a tap ticks that bucket (or
-   *  unticks it), ＋ New bucket ticks the new one, and the button is off until one is ticked. Returns an error message,
+   *  unticks it), ＋ New list ticks the new one, and the button is off until one is ticked. Returns an error message,
    *  or null. */
   save?: { label: (n: number) => string; onSave: (ids: string[]) => Promise<string | null> };
 }) {
@@ -109,7 +109,7 @@ export default function BucketSheet({
     if (made) onCreated(made);
     if (!open.current) return;
     setBusy(null);
-    if (!made) return setError("Couldn't create the bucket. Try again.");
+    if (!made) return setError("Couldn't create the list. Try again.");
     setNaming(null);
     if (save) setTicked([made.id]);
     else await tap(made);
@@ -174,7 +174,7 @@ export default function BucketSheet({
                 <span className={s.newTile} aria-hidden>
                   ＋
                 </span>
-                <span className={s.newLabel}>New bucket</span>
+                <span className={s.newLabel}>New list</span>
               </button>
             ) : (
               <div className={`${s.row} ${s.newRow}`}>
@@ -186,8 +186,8 @@ export default function BucketSheet({
                   autoFocus
                   value={naming}
                   maxLength={MAX_BUCKET_NAME}
-                  placeholder="Name your bucket"
-                  aria-label="New bucket name"
+                  placeholder="Name your list"
+                  aria-label="New list name"
                   enterKeyHint="done"
                   disabled={busy === "new"}
                   onChange={(ev) => setNaming(oneLine(ev.target.value))}
@@ -220,7 +220,7 @@ export default function BucketSheet({
           <label className={s.keep}>
             <span className={s.keepText}>
               <span className={s.keepTitle}>Use it for the rest of this Stack</span>
-              <span className={s.keepHint}>Your next saves here go straight to the bucket you pick.</span>
+              <span className={s.keepHint}>Your next saves here go straight to the list you pick.</span>
             </span>
             <button type="button" role="switch" aria-checked={keep} aria-label="Use it for the rest of this Stack" className={s.switch} onClick={() => setKeep((k) => !k)}>
               <span className={s.knob} />

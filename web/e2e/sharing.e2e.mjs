@@ -115,8 +115,8 @@ write(`update public.bucket_items set done_at = '2026-12-01T12:00:00Z' where buc
 const renHandle = handle(ren);
 const mxSlug = sql(`select slug from public.buckets where id = '${MX}'`);
 const PROFILE = `/${renHandle}`,
-  BUCKET = `/${renHandle}/buckets/${mxSlug}`;
-const LONG_URL = `/${renHandle}/buckets/${sql(`select slug from public.buckets where id = '${LB}'`)}`;
+  BUCKET = `/${renHandle}/lists/${mxSlug}`;
+const LONG_URL = `/${renHandle}/lists/${sql(`select slug from public.buckets where id = '${LB}'`)}`;
 
 // ---- Browser ------------------------------------------------------------------------------------------------------
 const sign = (claims) => {
@@ -176,7 +176,7 @@ try {
   check("signed out profile: counts hidden while the owner hides them", (await out.getByText(/Followers?$/).count()) === 0);
   check("signed out profile: no Reposts or Buckets pills", (await out.getByRole("tab", { name: /Reposts|Buckets/ }).count()) + (await out.getByRole("button", { name: /^(Reposts|Buckets)$/ }).count()) === 0);
   const ogTitle = await out.locator('meta[property="og:title"]').getAttribute("content");
-  check('profile Open Graph title is "{Name} on Stack"', ogTitle === "Renata Díaz on Stack", ogTitle);
+  check('profile Open Graph title is "{Name} on Tundra"', ogTitle === "Renata Díaz on Tundra", ogTitle);
   await out.screenshot({ path: `${SHOTS}/04-profile-link-${tag}.png` });
   await out.getByRole("button", { name: "Follow", exact: true }).filter({ visible: true }).first().click();
   check(
@@ -212,7 +212,7 @@ try {
 
   // § 5: the bucket link page, signed out.
   await go(out, BUCKET);
-  check("signed out bucket: Sign in and Join free", (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("bucket list"));
+  check("signed out bucket: Sign in and Join free", (await out.getByRole("button", { name: "Sign in" }).isVisible()) && (await out.locator("[data-join-bar]").innerText()).includes("Make your own list"));
   check(
     "signed out bucket: no tab bar",
     !(await out
@@ -227,7 +227,7 @@ try {
   const struck = await out.locator("main *").evaluateAll((els) => els.filter((e) => getComputedStyle(e).textDecorationLine.includes("line-through")).length);
   check("signed out bucket: nothing struck through", struck === 0, struck);
   const bucketOg = await out.locator('meta[property="og:title"]').getAttribute("content");
-  check("bucket Open Graph title", bucketOg === "Mexico City trip · Renata Díaz's bucket list", bucketOg);
+  check("bucket Open Graph title", bucketOg === "Mexico City trip · Renata Díaz's list", bucketOg);
   await out.screenshot({ path: `${SHOTS}/08-bucket-link-${tag}.png` });
   check("the Join free button looks the same on Stack and bucket link pages", (await joinBg()) === stackJoin, stackJoin);
   await out.screenshot({ path: `${SHOTS}/08-bucket-link-${tag}-full.png`, fullPage: true });
@@ -258,9 +258,9 @@ try {
       .catch(() => false),
   );
   await out.keyboard.press("Escape");
-  await go(out, `/${renHandle}/buckets/no-such-bucket`);
+  await go(out, `/${renHandle}/lists/no-such-bucket`);
   check("signed out: an unknown bucket says Not available", (await out.locator("main").innerText()).includes("Not available"));
-  await go(out, `/${renHandle}/buckets/unsorted`);
+  await go(out, `/${renHandle}/lists/unsorted`);
   check("signed out: Unsorted says Not available", (await out.locator("main").innerText()).includes("Not available"));
   await out.context().close();
 
@@ -472,7 +472,7 @@ try {
   // From the ⋯ menu (party opens it from the who-can-see pill).
   const fromMenu = async () => {
     await sb
-      .getByRole("button", { name: /Bucket menu$/ })
+      .getByRole("button", { name: /List menu$/ })
       .filter({ visible: true })
       .first()
       .click();
@@ -483,10 +483,10 @@ try {
   await bs.waitFor();
   check(
     "Share bucket from the ⋯ menu: title, opens on Image",
-    (await bs.getByRole("heading", { name: "Share bucket" }).isVisible()) && (await bs.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
+    (await bs.getByRole("heading", { name: "Share list" }).isVisible()) && (await bs.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
   );
   const bl = await bs.locator("[data-share-image]").first().getAttribute("aria-label");
-  check("bucket image: whose, name, ring", bl.includes("Renata's bucket list, Mexico City trip, 3/7 done, page 1 / 1"), bl);
+  check("bucket image: whose, name, ring", bl.includes("Renata's list, Mexico City trip, 3/7 done, page 1 / 1"), bl);
   check("bucket image: To do, then Done pills with dates", /to do: Licorería Limantour.*to do: Contramar, done: Departamento \(Dec 3\), done: Baltra Bar \(Dec 4\), done: Hanky Panky \(Dec 5\)$/.test(bl), bl);
   await sb.screenshot({ path: `${SHOTS}/06-bucket-share-image-${tag}.png` });
   const [bd] = await Promise.all([sb.waitForEvent("download"), bs.getByRole("button", { name: "Save image" }).click()]);
@@ -529,7 +529,7 @@ try {
   const vb = await context(vis);
   await go(vb, BUCKET);
   await vb.getByRole("button", { name: "Share" }).filter({ visible: true }).first().click();
-  check("a visitor's Share opens Share bucket", await vb.locator("[data-link-share]").getByRole("heading", { name: "Share bucket" }).isVisible());
+  check("a visitor's Share opens Share bucket", await vb.locator("[data-link-share]").getByRole("heading", { name: "Share list" }).isVisible());
   await vb.context().close();
   const bog = await fetch(new URL(`${BUCKET}/opengraph-image`, APP));
   const bogBuf = Buffer.from(await bog.arrayBuffer());

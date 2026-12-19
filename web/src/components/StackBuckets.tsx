@@ -227,7 +227,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
         setSelected(new Set());
         setCleared(new Set());
         setSelecting(true);
-      }, "Sign in to save picks to your bucket list.", `bucketselect:${stack.id}`);
+      }, "Sign in to save picks to your lists.", `bucketselect:${stack.id}`);
   // Back (browser or phone) leaves select mode; every other way out steps back over its history entry first.
   const leaveSelect = useBackClose(
     "stackSelect",
@@ -260,7 +260,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     if (!n) return;
     scheduleRemove(itemsOf(removing));
     endSelect();
-    toast(`Removed ${n} from your bucket${n === 1 ? "" : "s"}`, { label: "Undo", run: cancelRemove }, undefined, 5000);
+    toast(`Removed ${n} from your list${n === 1 ? "" : "s"}`, { label: "Undo", run: cancelRemove }, undefined, 5000);
   };
   // Select all takes every pick not showing as saved.
   const selectable = ids.filter((id) => !savedShown.has(id));
@@ -276,7 +276,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const openPick = (id: string) => {
     const p = pickOf(id);
     if (!p) return;
-    requireAuth(() => setOpen({ kind: "pick", pick: p }), "Sign in to save picks to your bucket list.", `bucketpick:${stack.id}:${id}`);
+    requireAuth(() => setOpen({ kind: "pick", pick: p }), "Sign in to save picks to your lists.", `bucketpick:${stack.id}:${id}`);
   };
   const onCreated = (bk: SheetBucket) => {
     if (viewerNow.current !== viewerId) return;
@@ -300,7 +300,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     scheduleRemove(gone);
     const k = removing.length;
     return {
-      msg: `Saved ${n} to ${bk?.name ?? "your bucket"}${gone.length ? ` · removed ${k}` : ""}`,
+      msg: `Saved ${n} to ${bk?.name ?? "your list"}${gone.length ? ` · removed ${k}` : ""}`,
       icon: bk ? { emoji: bk.emoji, color: bk.color } : undefined,
       undo:
         (undo && (undo.made.length || undo.back.length)) || gone.length
@@ -333,7 +333,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
             return (
               <BucketSheet
                 title={`Save ${n === 1 ? "1 pick" : `${n} picks`}`}
-                subtitle="Pick a bucket"
+                subtitle="Pick a list"
                 buckets={sheetBuckets()}
                 lastId={null}
                 order={readRecent(viewerId)}
@@ -343,7 +343,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
                 close={close}
                 onCreated={onCreated}
                 save={{
-                  label: () => "Save to bucket",
+                  label: () => "Save to list",
                   onSave: async (bucketIds) => {
                     const r = await saveMany(open.ids, bucketIds[0]);
                     if (typeof r === "string") return r;
@@ -366,8 +366,8 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
             const mine = items.get(pick.id) ?? [];
             return (
               <BucketSheet
-                title={pick.heading || "Save to a bucket"}
-                subtitle="Pick a bucket"
+                title={pick.heading || "Save to a list"}
+                subtitle="Pick a list"
                 buckets={sheetBuckets()}
                 lastId={null}
                 order={readRecent(viewerId)}

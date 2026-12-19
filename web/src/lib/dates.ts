@@ -173,7 +173,7 @@ export function icsFor(p: { title: string; note?: string; when: When; url: strin
     [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Stack//Picks//EN",
+      "PRODID:-//Tundra//Picks//EN",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       "BEGIN:VEVENT",

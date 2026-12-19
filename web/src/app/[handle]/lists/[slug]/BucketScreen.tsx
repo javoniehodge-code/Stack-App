@@ -104,10 +104,10 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   }
   async function deleteBucket() {
     const { error } = await createClient().rpc("delete_bucket", { p_id: bucket.id });
-    if (error) return "Couldn't delete the bucket. Try again.";
+    if (error) return "Couldn't delete the list. Try again.";
     pending.current = null;
-    toast("Bucket deleted");
-    router.replace("/profile?tab=buckets");
+    toast("List deleted");
+    router.replace("/profile?tab=lists");
     return null;
   }
   const vis = BUCKET_VISIBILITY[bucket.visibility];
@@ -538,7 +538,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
                   <button
                     type="button"
                     className={b.plMore}
-                    aria-label="Bucket menu"
+                    aria-label="List menu"
                     aria-haspopup="dialog"
                     onClick={(e) => {
                       opener.current = e.currentTarget;
@@ -588,7 +588,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
             </span>
           </div>
         )}
-        {total === 0 && !adding && <div className={b.emptyBox}>Nothing in this bucket yet.</div>}
+        {total === 0 && !adding && <div className={b.emptyBox}>Nothing in this list yet.</div>}
         {(total > 0 || adding) && (
           <section aria-labelledby="todo-label">
             <div className={bt.sectionHead}>
@@ -628,7 +628,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
             </ul>
           </section>
         )}
-        <p className={b.foot}>{mine ? (bucket.unsorted ? "Only you can see this bucket." : vis.foot) : "Tap a pick to see where it's from. Save it from its Stack to add it to your own bucket list."}</p>
+        <p className={b.foot}>{mine ? (bucket.unsorted ? "Only you can see this list." : vis.foot) : "Tap a pick to see where it's from. Save it from its Stack to add it to one of your lists."}</p>
         {bucket.visibility !== "private" && host && (
           <p className={b.footLink}>
             <span aria-hidden>🔗</span> {host}
@@ -677,7 +677,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
         <BackOverlay name="bucketMove" onClosed={() => setSheetFor(null)} returnTo={opener}>
           {(close) => (
             <BucketSheet
-              title="Move to a bucket"
+              title="Move to a list"
               subtitle={moving.length === 1 ? moving[0].heading : `${moving.length} items`}
               buckets={moveTo}
               lastId={null}
@@ -723,7 +723,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
       )}
       {sharing && (
         <BackOverlay name="bucketShare" onClosed={() => setSharing(false)} returnTo={opener}>
-          {(close) => <LinkShareSheet title="Share bucket" path={path} fileBase={`${bucket.slug}-bucket-list`} render={renderImages} onClose={() => close()} />}
+          {(close) => <LinkShareSheet title="Share list" path={path} fileBase={`${bucket.slug}-list`} render={renderImages} onClose={() => close()} />}
         </BackOverlay>
       )}
       {editing && bucket.id && (
@@ -778,7 +778,7 @@ function NotAvailable() {
       </div>
       <div className={b.gone}>
         <h1 className={b.goneTitle}>Not available</h1>
-        <p className={b.goneText}>This bucket is private or was deleted.</p>
+        <p className={b.goneText}>This list is private or was deleted.</p>
         <button type="button" className={b.goneHome} onClick={() => router.push("/")}>
           Go home
         </button>

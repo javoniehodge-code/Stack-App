@@ -18,10 +18,10 @@ export function isStackPath(path: string) {
   return parts.length === 2 && !RESERVED_HANDLES.includes(decodeURIComponent(parts[0]).toLowerCase());
 }
 
-/** Whether a path is a bucket's page, /{username}/buckets/{slug}, which fills the screen like a Stack's (no tab bar). */
+/** Whether a path is a bucket's page, /{username}/lists/{slug} (or the old /buckets/ address), which fills the screen like a Stack's (no tab bar). */
 export function isBucketPath(path: string) {
   const parts = path.split("/").filter(Boolean);
-  return parts.length === 3 && parts[1] === "buckets" && !RESERVED_HANDLES.includes(decodeURIComponent(parts[0]).toLowerCase());
+  return parts.length === 3 && (parts[1] === "lists" || parts[1] === "buckets") && !RESERVED_HANDLES.includes(decodeURIComponent(parts[0]).toLowerCase());
 }
 
 /** Where Duplicate opens: the editor with a copy of one of your Stacks (Dec 5). */

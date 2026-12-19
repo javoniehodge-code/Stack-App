@@ -19,8 +19,8 @@ export function LinkTop({ preview, before, start }: { preview: boolean; before?:
     <header className={s.top}>
       <div className={s.topLeft}>
         {start}
-        <span className={s.logo} aria-label="stack">
-          stack<span className={s.dot}>.</span>
+        <span className={s.logo} aria-label="tundra">
+          tundra<span className={s.dot}>.</span>
         </span>
       </div>
       <div className={s.topRight}>
@@ -46,7 +46,7 @@ export function JoinBar({ what, preview }: { what: string; preview: boolean }) {
     <div className={s.joinWrap}>
       <div className={s.join} data-join-bar>
         <span className={s.joinText}>
-          <strong>Make your own {what}</strong> on Stack
+          <strong>Make your own {what}</strong> on Tundra
         </span>
         <button
           type="button"
