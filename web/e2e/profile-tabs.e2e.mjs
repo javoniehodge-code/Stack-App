@@ -214,7 +214,7 @@ await settle();
   const navTops = new Set();
   for (const [name, text] of [
     ["Stacks", `Pub one ${RUN}`],
-    ["Buckets", "New list"],
+    ["Lists", "New list"],
     ["Saved", `Pub one ${RUN}`],
     ["Reposts", "No reposts yet"],
     ["Drafts", `Draft one ${RUN}`],
