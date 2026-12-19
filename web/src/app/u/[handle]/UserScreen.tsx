@@ -73,7 +73,7 @@ export default function UserScreen({
   const shareButton = useRef<HTMLButtonElement>(null);
   const [shareFrom, setShareFrom] = useState<"menu" | "button">("menu");
   const [tab, setTab] = useState<Tab>("stacks");
-  const tabs: { key: Tab; label: string }[] = [{ key: "stacks", label: "Stacks" }, ...(buckets.length ? [{ key: "buckets" as const, label: "Buckets" }] : []), { key: "connect", label: "Connect" }];
+  const tabs: { key: Tab; label: string }[] = [{ key: "stacks", label: "Stacks" }, ...(buckets.length ? [{ key: "buckets" as const, label: "Lists" }] : []), { key: "connect", label: "Connect" }];
   const [sharing, setSharing] = useState(false);
   const [blocking, setBlocking] = useState(false);
   // Back from a Google sign-in started by Block: the block confirmation opens.

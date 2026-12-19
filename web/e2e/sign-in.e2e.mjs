@@ -698,9 +698,9 @@ const providersOf = (email) =>
     await page.getByRole("dialog").waitFor();
     await playGoogle(page, variant);
     await page.getByRole("button", { name: "Continue with Google" }).click();
-    await page.getByText("This Gmail inbox already has a Stack account").waitFor({ timeout: 15000 }).catch(() => {});
+    await page.getByText("This Gmail inbox already has a Tundra account").waitFor({ timeout: 15000 }).catch(() => {});
     await page.screenshot({ path: "/tmp/claude-0/testenv/shot-6-google-existing-phone.png" });
-    check("8c-1. Refused with a message pointing to email sign-in", await page.getByText("This Gmail inbox already has a Stack account. Continue with email to sign in to it.").isVisible());
+    check("8c-1. Refused with a message pointing to email sign-in", await page.getByText("This Gmail inbox already has a Tundra account. Continue with email to sign in to it.").isVisible());
     check("8c-2. No second account: no user for Google's address, and one account holds the inbox", sql(`select count(*) from auth.users where email = '${variant}'`) === "0" && accountsForInbox(key) === "1", `inbox accounts ${accountsForInbox(key)}`);
     check("8c-3. Not signed in (no auth cookies at all), and the Like didn't run", (await authCookies(ctx)).length === 0 && likesOn() === total0, (await authCookies(ctx)).join(", "));
     check("8c-4. The sheet still has the original action's message", await page.getByText("Sign in to like stacks").isVisible());
@@ -722,8 +722,8 @@ const providersOf = (email) =>
     check("8g-1. Account and sign-in shows the account email and Google not connected", (await page.getByText(s7Saved).isVisible()) && (await page.getByText("Sign in with your Google account").isVisible()));
     await playGoogle(page, s3Email);
     await page.getByRole("button", { name: "Connect" }).click();
-    await page.getByText("already signs in to a different Stack account").waitFor({ timeout: 15000 }).catch(() => {});
-    check("8g-2. A Google account that belongs to another Stack account is refused", (await page.getByText("That Google account already signs in to a different Stack account.").isVisible()) && providersOf(s7Saved) === "email" && providersOf(s3Email) === "email,google", `${providersOf(s7Saved)} / ${providersOf(s3Email)}`);
+    await page.getByText("already signs in to a different Tundra account").waitFor({ timeout: 15000 }).catch(() => {});
+    check("8g-2. A Google account that belongs to another Stack account is refused", (await page.getByText("That Google account already signs in to a different Tundra account.").isVisible()) && providersOf(s7Saved) === "email" && providersOf(s3Email) === "email,google", `${providersOf(s7Saved)} / ${providersOf(s3Email)}`);
     await playGoogle(page, variant);
     await page.getByRole("button", { name: "Connect" }).click();
     await page.getByText("Connected", { exact: true }).waitFor({ timeout: 15000 }).catch(() => {});

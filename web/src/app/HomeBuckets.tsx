@@ -55,7 +55,7 @@ export function useHomeBuckets(viewerId: string | null, initial: BucketTile[], i
  */
 export function PlainBucketRow({ tiles, handle }: { tiles: BucketTile[]; handle: string }) {
   return (
-    <div className={h.plRow} role="list" aria-label="Your buckets">
+    <div className={h.plRow} role="list" aria-label="Your lists">
       {tiles.map((t) => {
         const total = t.left_count + t.done_count;
         const counts = total === 0 ? "Empty" : t.left_count === 0 ? `All ${total} done` : t.done_count === 0 ? `${t.left_count} left` : `${t.left_count} left · ${t.done_count} done`;

@@ -79,7 +79,7 @@ export default function BucketItemSheet({
               onChange={(ev) => setHeading(ev.target.value.replace(/\n/g, " "))}
             />
             <textarea className={s.noteInput} value={note} maxLength={MAX_ITEM_NOTE} rows={3} placeholder="Add a note" aria-label="Note" onChange={(ev) => setNote(ev.target.value)} />
-            {!isNote && <p className={s.editHint}>Changes your bucket only, not the Stack.</p>}
+            {!isNote && <p className={s.editHint}>Changes your list only, not the Stack.</p>}
           </div>
         ) : (
           <>

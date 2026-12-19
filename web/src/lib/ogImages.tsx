@@ -174,7 +174,7 @@ export function BucketOg({ name, emojiSrc, color, ownerFirst, items, url }: { na
             <Emoji src={emojiSrc} size={24} />
           </div>
           <div style={{ display: "flex", flexDirection: "column", flex: 1, marginLeft: px(14) }}>
-            <div style={{ display: "flex", fontSize: px(10), fontWeight: 700, letterSpacing: px(1.1), color: W.muted }}>{`${ownerFirst.toUpperCase()}'S BUCKET LIST`}</div>
+            <div style={{ display: "flex", fontSize: px(10), fontWeight: 700, letterSpacing: px(1.1), color: W.muted }}>{`${ownerFirst.toUpperCase()}'S LIST`}</div>
             <div style={{ display: "flex", fontSize: px(21), fontWeight: 800 }}>{name}</div>
           </div>
           <div
@@ -215,11 +215,11 @@ export function BucketOg({ name, emojiSrc, color, ownerFirst, items, url }: { na
             <div style={{ display: "flex", fontSize: px(12), fontWeight: 700 }}>{i.done}</div>
           </div>
         ))}
-        {items.length === 0 && <div style={{ display: "flex", padding: px(16), fontSize: px(14), color: W.text2 }}>Nothing in this bucket yet.</div>}
+        {items.length === 0 && <div style={{ display: "flex", padding: px(16), fontSize: px(14), color: W.text2 }}>Nothing in this list yet.</div>}
       </div>
       <div style={{ display: "flex", flex: 1 }} />
       <div style={{ display: "flex", marginBottom: px(70) }}>
-        <FootPill before="Make your own bucket list at" accent={url} />
+        <FootPill before="Make your own list at" accent={url} />
       </div>
     </div>
   );

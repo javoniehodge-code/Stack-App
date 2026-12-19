@@ -330,7 +330,7 @@ export function ThemedStack({
                               className={t.plBookmark}
                               data-on
                               style={bookmarkColor?.(ln) ? ({ "--bk": bookmarkColor(ln) } as React.CSSProperties) : undefined}
-                              aria-label={`${ln.head || "Pick"}: in your bucket list`}
+                              aria-label={`${ln.head || "Pick"}: in your lists`}
                               onClick={(e) => (e.stopPropagation(), onBookmark(ln))}
                             >
                               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

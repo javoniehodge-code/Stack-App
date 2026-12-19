@@ -17,7 +17,7 @@ const PASSWORD_MAX = 72;
 const CONNECT_RESULT: Record<string, string> = {
   connected: "Google connected · same account, same profile",
   cancelled: "",
-  taken: "That Google account already signs in to a different Stack account.",
+  taken: "That Google account already signs in to a different Tundra account.",
   failed: "Couldn’t connect Google. Try again.",
 };
 

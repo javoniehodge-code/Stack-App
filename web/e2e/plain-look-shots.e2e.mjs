@@ -422,14 +422,14 @@ await capture(page, "stack-own-more-sheet", async () => {
   await tap(page, "button", "Edit, visibility and delete");
   await page.getByRole("dialog").or(page.getByRole("menu")).first().waitFor();
 });
-// The bucket sheet for selected picks (stack-page pack 03): Select, tick the first pick, Save 1 to bucket….
+// The bucket sheet for selected picks (stack-page pack 03): Select, tick the first pick, Save 1 to list….
 await capture(page, "bucket-choose-sheet", async () => {
   await go(page, BARS_URL);
   await page.getByRole("button", { name: "Select", exact: true }).click();
   // A saved pick shows a filled check: the first tap clears it, the next selects it.
   await page.locator("main article [data-pick]").first().click();
   if (await page.getByText("0 selected").isVisible()) await page.locator("main article [data-pick]").first().click();
-  await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
+  await page.getByRole("button", { name: "Save 1 to list…" }).click();
   await page.getByRole("dialog").waitFor();
 });
 await capture(page, "21-remixed-stack", () => go(page, `/${meHandle}/${slug(REMIX)}`));
@@ -527,13 +527,13 @@ await capture(page, "edit-links", async () => {
   await page.getByRole("button", { name: /Edit links/ }).first().click();
   await page.getByRole("dialog", { name: "Edit links" }).waitFor();
 });
-for (const tab of ["Buckets", "Drafts", "Saved", "Reposts"]) {
+for (const tab of ["Lists", "Drafts", "Saved", "Reposts"]) {
   await capture(page, `profile-tab-${tab.toLowerCase()}`, async () => {
     await go(page, "/profile");
     await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).or(page.getByRole("button", { name: new RegExp(`^${tab}`) })).first().click();
   });
 }
-await capture(page, "13-bucket-open", () => go(page, `/${meHandle}/buckets/${mxSlug}`));
+await capture(page, "13-bucket-open", () => go(page, `/${meHandle}/lists/${mxSlug}`));
 await capture(page, "22-profile-other-user", () => go(page, `/${renHandle}`));
 await capture(page, "follow-list", () => go(page, `/u/${meHandle}/followers`));
 await capture(page, "09-editor-new", () => go(page, "/new"));
@@ -848,11 +848,11 @@ if (process.env.LOOK === "plain") {
 if (process.env.LOOK === "plain") {
   try {
     await go(page, "/");
-    const row = page.getByRole("list", { name: "Your buckets" });
+    const row = page.getByRole("list", { name: "Your lists" });
     await row.waitFor();
     const cards = row.locator("a");
     if ((await cards.count()) < 1) barProblems.push("home buckets: no cards in the row");
-    if (await page.getByRole("tab", { name: "Buckets" }).count()) barProblems.push("home buckets: a Buckets tab is still there");
+    if (await page.getByRole("tab", { name: "Lists" }).count()) barProblems.push("home buckets: a Lists tab is still there");
     if (await page.getByRole("button", { name: /^Buckets: / }).count()) barProblems.push("home buckets: the ring is still there");
     const feedCard = page.locator('[class*="pmFeedCard"], main article').first();
     await feedCard.waitFor();
@@ -878,7 +878,7 @@ if (process.env.LOOK === "plain") {
     // The bucket with a done item, so Hide can be checked.
     await cards.filter({ hasText: /done/ }).first().click();
     await page.waitForURL(/\/buckets\//);
-    await page.getByRole("button", { name: "Bucket menu", exact: true }).waitFor();
+    await page.getByRole("button", { name: "List menu", exact: true }).waitFor();
     for (const [what, loc] of [
       ["privacy pill", page.locator('[class*="visPill"]')],
       ["copy link", page.getByRole("button", { name: "Copy link" })],
@@ -1072,7 +1072,7 @@ if (process.env.LOOK === "plain") {
   const fail = (m) => barProblems.push(`phone: ${m}`);
   try {
     await go(ph, "/");
-    const row = ph.getByRole("list", { name: "Your buckets" });
+    const row = ph.getByRole("list", { name: "Your lists" });
     await row.waitFor();
     const fit = await row.evaluate((el) => ({ over: el.scrollWidth > el.clientWidth, page: document.documentElement.scrollWidth > innerWidth + 1, snap: getComputedStyle(el).overflowX }));
     if (fit.page) fail("home scrolls sideways");
@@ -1167,7 +1167,7 @@ if (process.env.LOOK === "plain") {
 // and inside the page's margins, the hint ("N to do", "Not published", "Only you") inside the page and clear of the
 // pills (it may move below them), and no sideways scrolling. Pictures in <SHOTS>/extras/tabs-<width>-<view>.png.
 if (process.env.LOOK === "plain") {
-  const views = { buckets: "/profile?tab=buckets", saved: "/profile?tab=saved", drafts: "/profile?tab=drafts", private: "/profile?list=private" };
+  const views = { buckets: "/profile?tab=lists", saved: "/profile?tab=saved", drafts: "/profile?tab=drafts", private: "/profile?list=private" };
   for (const width of [320, 375, 390]) {
     await page.setViewportSize({ width, height: 844 });
     for (const [view, path] of Object.entries(views)) {
@@ -1299,10 +1299,10 @@ if (process.env.LOOK === "plain") {
     // A saved pick shows a filled check: the first tap clears it, the next selects it.
     await page.locator("main article [data-pick]").first().click();
     if (await page.getByText("0 selected").isVisible()) await page.locator("main article [data-pick]").first().click();
-    await page.getByRole("button", { name: "Save 1 to bucket…" }).click();
+    await page.getByRole("button", { name: "Save 1 to list…" }).click();
     const sheet = page.getByRole("dialog").first();
     await sheet.getByRole("checkbox", { name: /Tokyo eats/ }).click();
-    await sheet.getByRole("button", { name: "Save to bucket" }).click();
+    await sheet.getByRole("button", { name: "Save to list" }).click();
     const toastEl = page.getByRole("status").filter({ hasText: /Saved/ }).first();
     await toastEl.waitFor();
     const tr = await toastEl.evaluate((el) => ({ r: parseFloat(getComputedStyle(el).borderTopLeftRadius), h: el.getBoundingClientRect().height }));
@@ -1353,7 +1353,7 @@ if (process.env.LOOK === "plain") {
     await np.waitForTimeout(800);
     await shot(np, "empty-following");
   });
-  for (const [name, path] of [["empty-inbox", "/notifications"], ["empty-saved", "/profile?tab=saved"], ["empty-buckets", "/profile?tab=buckets"], ["empty-reposts", "/profile?tab=reposts"], ["empty-profile", "/profile"]]) {
+  for (const [name, path] of [["empty-inbox", "/notifications"], ["empty-saved", "/profile?tab=saved"], ["empty-buckets", "/profile?tab=lists"], ["empty-reposts", "/profile?tab=reposts"], ["empty-profile", "/profile"]]) {
     await step(name, async () => {
       await go(np, path);
       await np.waitForTimeout(700);
@@ -1373,7 +1373,7 @@ if (process.env.LOOK === "plain") {
   const fail = (m) => barProblems.push(`bucket tools: ${m}`);
   try {
     const MX = bucket("Mexico City trip"), TK = bucket("Tokyo eats");
-    const bucketUrl = `/${meHandle}/buckets/${mxSlug}`;
+    const bucketUrl = `/${meHandle}/lists/${mxSlug}`;
     const rowOf = (h) => page.locator("[data-bucket-item]", { hasText: h }).first();
     const sheet = page.locator("[data-bucket-item-sheet]");
     const todoIds = JSON.parse(sql(`select json_agg(id order by position) from public.bucket_items where bucket_id = '${MX}' and done_at is null`));
@@ -1387,7 +1387,7 @@ if (process.env.LOOK === "plain") {
       const info = await page.locator('[class*="plInfo"]').first().innerText();
       if (!/^🔗 Anyone with the link · /.test(info)) fail(`header says "${info}"`);
       // Share sits beside ⋯ (Javonie, Dec 15).
-      const [sh, more] = [await page.getByRole("button", { name: "Share" }).boundingBox(), await page.getByRole("button", { name: "Bucket menu", exact: true }).first().boundingBox()];
+      const [sh, more] = [await page.getByRole("button", { name: "Share" }).boundingBox(), await page.getByRole("button", { name: "List menu", exact: true }).first().boundingBox()];
       if (!sh || !more || sh.x + sh.width > more.x || Math.abs(sh.y - more.y) > 2) fail(`Share isn't beside ⋯ (${JSON.stringify([sh, more])})`);
     }
     at = "The check";
@@ -1402,7 +1402,7 @@ if (process.env.LOOK === "plain") {
     // The row: the sheet, on the same page.
     await rowOf(h1).locator("button[aria-haspopup=dialog]").click();
     await sheet.waitFor();
-    if (!page.url().includes("/buckets/")) fail(`tapping the row left the bucket (${page.url()})`);
+    if (!page.url().includes("/lists/")) fail(`tapping the row left the bucket (${page.url()})`);
     const fromText = (await sheet.innerText()).replace(/\s+/g, " ");
     if (!/From Mexico City Bars/i.test(fromText)) fail(`From card says "${fromText}"`);
     for (const a of ["Mark done", "Edit", "Move", "Delete"]) if (!(await sheet.getByRole("button", { name: a }).count())) fail(`no ${a} in the sheet`);
@@ -1448,7 +1448,7 @@ if (process.env.LOOK === "plain") {
     // Move to Tokyo eats.
     await rowOf(h3).locator("button[aria-haspopup=dialog]").click();
     await sheet.getByRole("button", { name: "Move" }).click();
-    const move = page.getByRole("dialog", { name: "Move to a bucket" });
+    const move = page.getByRole("dialog", { name: "Move to a list" });
     await move.waitFor();
     if (await move.getByRole("checkbox", { name: /Mexico City trip/ }).count()) fail("Move lists the bucket the item is in");
     await page.waitForTimeout(300);
@@ -1461,10 +1461,10 @@ if (process.env.LOOK === "plain") {
     // A saved pick into another bucket moves it there (one bucket per pick, Javonie Dec 16).
     if (process.env.LOOK === "plain") {
       await go(page, BARS_URL);
-      const saved = page.getByRole("button", { name: /: in your bucket list$/ }).filter({ visible: true }).first();
+      const saved = page.getByRole("button", { name: /: in your lists$/ }).filter({ visible: true }).first();
       await saved.click();
       // The pick's sheet is titled with its name (stack-page pack § 5).
-      const save = page.getByRole("dialog").filter({ hasText: "Pick a bucket" });
+      const save = page.getByRole("dialog").filter({ hasText: "Pick a list" });
       await save.waitFor();
       await save.getByRole("checkbox", { name: /Tokyo eats/ }).click();
       await save.getByRole("checkbox", { name: /Tokyo eats/, checked: true }).waitFor();
@@ -1493,7 +1493,7 @@ if (process.env.LOOK === "plain") {
   const fail = (m) => barProblems.push(`bucket bar: ${m}`);
   try {
     const MX = bucket("Mexico City trip"), TK = bucket("Tokyo eats");
-    const bucketUrl = `/${meHandle}/buckets/${mxSlug}`;
+    const bucketUrl = `/${meHandle}/lists/${mxSlug}`;
     const bar = page.locator("[data-bucket-bar]");
     const rowOf = (h) => page.locator("[data-bucket-item]", { hasText: h }).first();
     const todoHeads = () => page.locator('ul[class*="card"]').first().locator("[data-bucket-item] [class*='rowHead']").allInnerTexts();
@@ -1569,7 +1569,7 @@ if (process.env.LOOK === "plain") {
     await rowOf("Lucha libre").locator("button[aria-haspopup=dialog]").click();
     await rowOf("Buy mezcal").locator("button[aria-haspopup=dialog]").click();
     await bar.getByRole("button", { name: "Move to…" }).click();
-    const move = page.getByRole("dialog", { name: "Move to a bucket" });
+    const move = page.getByRole("dialog", { name: "Move to a list" });
     await move.getByRole("checkbox", { name: /Tokyo eats/ }).click();
     await page.getByText("Moved 2 to Tokyo eats").waitFor();
     const inTk = sql(`select count(*) from public.bucket_items where bucket_id = '${TK}' and kind = 'note' and done_at is null`);
@@ -1618,7 +1618,7 @@ if (process.env.LOOK === "plain") {
   try {
     const MX = bucket("Mexico City trip"),
       TK = bucket("Tokyo eats");
-    const bucketUrl = `/${meHandle}/buckets/${mxSlug}`;
+    const bucketUrl = `/${meHandle}/lists/${mxSlug}`;
     const rowOf = (h) => page.locator("[data-bucket-item]", { hasText: h }).first();
     const todoHeads = () => page.locator('ul[class*="card"]').first().locator("[data-bucket-item] [class*='rowHead']").allInnerTexts();
     const drag = async (h, dx) => {
@@ -1665,7 +1665,7 @@ if (process.env.LOOK === "plain") {
     if ((await page.locator("[data-bucket-bar]").getAttribute("data-bucket-bar")) !== "normal") fail("the tap that closed the row also started Select");
     up = await drag(target, -110);
     await up();
-    await page.getByRole("button", { name: /Bucket menu$/ }).first().click();
+    await page.getByRole("button", { name: /List menu$/ }).first().click();
     await page.waitForTimeout(350);
     if (await actions.count()) fail("a tap on ⋯ didn't close the swiped row");
     if (await page.locator("[data-bucket-item-sheet], [data-bucket-menu]").count()) fail("the tap that closed the row also opened a sheet");
@@ -1686,12 +1686,12 @@ if (process.env.LOOK === "plain") {
     if (!(await todoHeads()).includes(target)) fail("Undo after a full swipe didn't bring it back");
     at = "menu";
     await page
-      .getByRole("button", { name: /Bucket menu$/ })
+      .getByRole("button", { name: /List menu$/ })
       .first()
       .click();
     const menu = page.locator("[data-bucket-menu]");
     await menu.waitFor();
-    for (const n of ["Edit bucket", "Show where picks came from", "Share", "Delete bucket"]) if (!(await menu.getByText(n, { exact: true }).count())) fail(`the menu has no "${n}"`);
+    for (const n of ["Edit list", "Show where picks came from", "Share", "Delete list"]) if (!(await menu.getByText(n, { exact: true }).count())) fail(`the menu has no "${n}"`);
     const sw = menu.getByRole("switch");
     if ((await sw.getAttribute("aria-checked")) !== "false") fail("sources aren't off by default");
     await page.waitForTimeout(300);
@@ -1718,7 +1718,7 @@ if (process.env.LOOK === "plain") {
     if (!(await sourceShown())) fail("sources didn't stay on after a reload");
     await page.screenshot({ path: `${SHOTS}/extras/bucket-sources.png` });
     await page
-      .getByRole("button", { name: /Bucket menu$/ })
+      .getByRole("button", { name: /List menu$/ })
       .first()
       .click();
     await menu.getByRole("switch").click();
@@ -1729,9 +1729,9 @@ if (process.env.LOOK === "plain") {
     at = "unsorted";
     // Plain only: party's Unsorted has no ⋯ (party keeps its copy-link row; plain becomes the default look).
     if (process.env.LOOK === "plain") {
-      await go(page, `/${meHandle}/buckets/unsorted`);
+      await go(page, `/${meHandle}/lists/unsorted`);
       await page
-        .getByRole("button", { name: "Bucket menu" })
+        .getByRole("button", { name: "List menu" })
         .first()
         .click()
         .catch(() => fail("Unsorted has no ⋯ (plain)"));
@@ -1745,16 +1745,16 @@ if (process.env.LOOK === "plain") {
     asMe(`select public.create_bucket('Delete me', '🧪', '#8fe0b8')`);
     const DM = bucket("Delete me");
     add(DM, BARS, pickIds(BARS).slice(0, 2));
-    await go(page, `/${meHandle}/buckets/${sql(`select slug from public.buckets where id = '${DM}'`)}`);
+    await go(page, `/${meHandle}/lists/${sql(`select slug from public.buckets where id = '${DM}'`)}`);
     await page
-      .getByRole("button", { name: /Bucket menu$/ })
+      .getByRole("button", { name: /List menu$/ })
       .first()
       .click();
-    await menu.getByText("Delete bucket", { exact: true }).click();
+    await menu.getByText("Delete list", { exact: true }).click();
     await menu.getByText("Delete Delete me?").waitFor();
     if (!(await menu.getByText(/Its 2 items will be removed\. This can.t be undone\./).count())) fail("Delete's question doesn't say what goes");
     await page.screenshot({ path: `${SHOTS}/extras/bucket-delete.png` });
-    await menu.getByRole("button", { name: "Delete bucket" }).click();
+    await menu.getByRole("button", { name: "Delete list" }).click();
     await page.waitForURL(/\/profile/);
     if (sql(`select count(*) from public.buckets where id = '${DM}'`) !== "0" || sql(`select count(*) from public.bucket_items where bucket_id = '${DM}'`) !== "0") fail("the bucket or its items are still there");
   } catch (e) {
@@ -1771,8 +1771,8 @@ if (process.env.LOOK === "plain") {
   const fail = (m) => barProblems.push(`bucket full set: ${m}`);
   try {
     const MX = bucket("Mexico City trip"), TK = bucket("Tokyo eats");
-    const mxUrl = `/${meHandle}/buckets/${mxSlug}`;
-    const tkUrl = `/${meHandle}/buckets/${sql(`select slug from public.buckets where id = '${TK}'`)}`;
+    const mxUrl = `/${meHandle}/lists/${mxSlug}`;
+    const tkUrl = `/${meHandle}/lists/${sql(`select slug from public.buckets where id = '${TK}'`)}`;
     const rowId = (id) => page.locator(`[data-bucket-item="${id}"]`);
     const sheet = page.locator("[data-bucket-item-sheet]");
     const headOf = (id) => sql(`select copy->>'heading' from public.bucket_items where id = '${id}'`);
@@ -1807,12 +1807,12 @@ if (process.env.LOOK === "plain") {
     };
     try {
       at = "leave by Back";
-      await go(lp, "/profile?tab=buckets");
+      await go(lp, "/profile?tab=lists");
       await go(lp, mxUrl);
       const a = idOf(MX, spare[0]);
       await deleteOn(a);
       await lp.getByRole("button", { name: "Back" }).first().click();
-      await lp.waitForURL((u) => !u.pathname.includes(`/buckets/${mxSlug}`));
+      await lp.waitForURL((u) => !u.pathname.includes(`/lists/${mxSlug}`));
       if (!(await gone(a))) fail("a delete waiting on Undo wasn't removed after Back");
       at = "leave by loading a page";
       await go(lp, mxUrl);
@@ -1842,7 +1842,7 @@ if (process.env.LOOK === "plain") {
     if (await rowId(inMx).count()) fail("the pick still shows in Mexico City trip");
     if (process.env.LOOK === "plain") {
       await go(page, BARS_URL);
-      const mark = page.getByRole("button", { name: new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: in your bucket list$`) }).filter({ visible: true });
+      const mark = page.getByRole("button", { name: new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: in your lists$`) }).filter({ visible: true });
       if (!(await mark.count())) fail("the pick's bookmark isn't filled");
     }
     await go(page, tkUrl);
@@ -1859,7 +1859,7 @@ if (process.env.LOOK === "plain") {
       const first = vp.locator("[data-bucket-item]").first();
       await first.waitFor();
       if (await vp.locator("[data-bucket-bar]").count()) fail("a visitor sees the bar");
-      if (await vp.getByRole("button", { name: /Bucket menu$/ }).count()) fail("a visitor sees the ⋯ menu");
+      if (await vp.getByRole("button", { name: /List menu$/ }).count()) fail("a visitor sees the ⋯ menu");
       if (process.env.LOOK === "plain" && !(await vp.getByRole("button", { name: "Share" }).first().isVisible())) fail("a visitor has no Share");
       const r = await first.boundingBox();
       await vp.mouse.move(r.x + r.width / 2, r.y + r.height / 2);

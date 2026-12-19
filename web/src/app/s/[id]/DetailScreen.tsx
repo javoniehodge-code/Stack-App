@@ -297,18 +297,18 @@ export default function DetailScreen({
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
   // on your own Stack's ⋯). 💬 opens the comments sheet.
   // The cards' smaller row (Dec 12): grouped on the left, no number at 0, nothing on the right.
-  // Select mode (stack-page pack 02): the bar is one button, "Save N to bucket…", off at 0.
+  // Select mode (stack-page pack 02): the bar is one button, "Save N to list…", off at 0.
   const nSel = bk.selected.size;
   const footer = bk.selecting ? (
     <div className={`${cards.barCompact} ${cards.barGroup}`}>
       {!nSel && bk.removing ? (
         // Saved picks with their check cleared and nothing selected: take them out of their buckets (with Undo).
         <button type="button" className={t.plSaveMany} onClick={bk.removeCleared}>
-          Remove {bk.removing} from bucket{bk.removing === 1 ? "" : "s"}
+          Remove {bk.removing} from list{bk.removing === 1 ? "" : "s"}
         </button>
       ) : (
         <button type="button" className={t.plSaveMany} disabled={!nSel} onClick={bk.saveSelected}>
-          Save {nSel} to bucket…
+          Save {nSel} to list…
         </button>
       )}
     </div>
