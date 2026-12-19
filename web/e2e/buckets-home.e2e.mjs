@@ -147,8 +147,8 @@ await row(pageO).locator('a[aria-label^="Mexico City trip"]').click();
 await pageO.getByRole("heading", { level: 1, name: "Mexico City trip" }).waitFor();
 hm1.opened = new URL(pageO.url()).pathname;
 check(
-  "HM-1. Signed in with buckets: the \"stack.\" wordmark with only the light/dark switch; one row of bucket cards above the For you | Following toggle (name, \"2 left · 1 done\"), in bucket order, scrolling sideways; a card opens its bucket page; none of the old bucket list",
-  hm1.wordmark === "stack." && hm1.headerButtons === 1 && hm1.rows === 1 && hm1.rowAboveFeed && hm1.oldList === 0 && hm1.newTile === 0 &&
+  "HM-1. Signed in with buckets: the \"tundra.\" wordmark with only the light/dark switch; one row of bucket cards above the For you | Following toggle (name, \"2 left · 1 done\"), in bucket order, scrolling sideways; a card opens its bucket page; none of the old bucket list",
+  hm1.wordmark === "tundra." && hm1.headerButtons === 1 && hm1.rows === 1 && hm1.rowAboveFeed && hm1.oldList === 0 && hm1.newTile === 0 &&
     JSON.stringify(hm1.tiles.map((t) => t.label)) === '["Mexico City trip: 2 left, 1 done","Tokyo eats: 1 left, 1 done"]' &&
     hm1.tiles[0].text.includes("2 left · 1 done") && new Set(hm1.tiles.map((t) => t.top)).size === 1 && ["auto", "scroll"].includes(hm1.scroll) &&
     hm1.opened === `/${handleO}/buckets/mexico-city-trip`,
@@ -204,7 +204,7 @@ const hm7 = await view(pageS);
 await shot(pageS, "hm-7-signed-out");
 check(
   "HM-7. Signed out: the wordmark and no bucket row; For you | Following stays",
-  hm7.wordmark === "stack." && hm7.rows === 0 && hm7.oldList === 0 && JSON.stringify(hm7.feedTabs) === '["For you","Following"]',
+  hm7.wordmark === "tundra." && hm7.rows === 0 && hm7.oldList === 0 && JSON.stringify(hm7.feedTabs) === '["For you","Following"]',
   JSON.stringify(hm7),
 );
 
