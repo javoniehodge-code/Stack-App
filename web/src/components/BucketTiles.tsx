@@ -8,7 +8,7 @@ import { ThemeEmoji } from "@/components/ThemeEmoji";
 /**
  * Buckets as tiles (handoff § 4, screenshot 07): a 3-column grid of square tiles in each bucket's colour, its emoji top
  * left, the name (2 lines at most) and "N left · N done" bottom left. Tapping one opens its page. `onNew` adds the
- * dashed ＋ New bucket tile last (the owner only).
+ * dashed ＋ New list tile last (the owner only).
  */
 export function BucketGrid({
   tiles,
@@ -19,7 +19,7 @@ export function BucketGrid({
   tiles: BucketTile[];
   handle: string;
   onNew?: () => void;
-  /** The New bucket tile, where focus goes back to when the sheet closes. */
+  /** The New list tile, where focus goes back to when the sheet closes. */
   newRef?: React.Ref<HTMLButtonElement>;
 }) {
   return (
@@ -70,7 +70,7 @@ export function NewBucketTile({ onClick, buttonRef }: { onClick: () => void; but
       <span className={b.newPlus} aria-hidden>
         ＋
       </span>
-      New bucket
+      New list
     </button>
   );
 }

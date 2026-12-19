@@ -157,7 +157,7 @@ await settle();
   await shot(page, "p2-1-tabs");
   check(
     "P2-1. Your tabs read Stacks, Buckets, Saved, Reposts, Drafts, Connect (Drafts with no number) in a pill bar with a 2 px border; the selected tab is a 30 px dark pill with light text; no Connect ▾ in the header",
-    names.join(",") === "Stacks,Buckets,Saved,Reposts,Drafts,Connect" && bar.startsWith("2px") && sel.h === 30 && sel.on === "true" && light(sel.bg) < 0.35 && light(sel.fg) > 0.85 && /rgba\(0, 0, 0, 0\)|transparent/.test(other) && connectButton === 0,
+    names.join(",") === "Stacks,Lists,Saved,Reposts,Drafts,Connect" && bar.startsWith("2px") && sel.h === 30 && sel.on === "true" && light(sel.bg) < 0.35 && light(sel.fg) > 0.85 && /rgba\(0, 0, 0, 0\)|transparent/.test(other) && connectButton === 0,
     JSON.stringify({ names, bar, sel, other, connectButton }),
   );
 }
@@ -214,7 +214,7 @@ await settle();
   const navTops = new Set();
   for (const [name, text] of [
     ["Stacks", `Pub one ${RUN}`],
-    ["Buckets", "New bucket"],
+    ["Buckets", "New list"],
     ["Saved", `Pub one ${RUN}`],
     ["Reposts", "No reposts yet"],
     ["Drafts", `Draft one ${RUN}`],
@@ -228,15 +228,15 @@ await settle();
   }
   await shot(page, "p2-4-buckets-before-url");
   const urls = {};
-  for (const [q, name] of [["buckets", "Buckets"], ["connect", "Connect"]]) {
+  for (const [q, name] of [["lists", "Lists"], ["connect", "Connect"]]) {
     await page.goto(APP + `/profile?tab=${q}`);
     await tabs().waitFor();
     await settle();
     urls[q] = (await tab(name).getAttribute("aria-selected")) === "true" && (await inView(name));
-    if (q === "buckets") await shot(page, "p2-4-buckets");
+    if (q === "lists") await shot(page, "p2-4-buckets");
   }
   check(
-    "P2-4. Each tab shows its content (Buckets: the New bucket tile); ?tab=buckets and ?tab=connect open those tabs, in view; the bottom navigation doesn't move",
+    "P2-4. Each tab shows its content (Buckets: the New bucket tile); ?tab=lists and ?tab=connect open those tabs, in view; the bottom navigation doesn't move",
     Object.values(seen).every(Boolean) && Object.values(urls).every(Boolean) && navTops.size === 1,
     JSON.stringify({ seen, urls, navTops: [...navTops] }),
   );
@@ -301,7 +301,7 @@ await settle();
   await settle(pageB);
   const listed = await pageB.getByText("tacoqueen").first().isVisible();
   const names = await pageB.getByRole("tab").allInnerTexts();
-  const buckets = await pageB.getByText("Buckets").count();
+  const buckets = await pageB.getByText("Lists").count();
   check("V. A visitor's view of A has the tabs Stacks and Connect; Connect lists A's links; no Buckets", listed && JSON.stringify(names) === '["Stacks","Connect"]' && buckets === 0, JSON.stringify({ listed, names, buckets }));
 }
 
@@ -619,7 +619,7 @@ await settle();
   await settle();
   await back();
   const d = { at: path(), saved: await selected("Saved") };
-  for (const n of ["Buckets", "Drafts", "Connect", "Reposts"]) await tab(n).click();
+  for (const n of ["Lists", "Drafts", "Connect", "Reposts"]) await tab(n).click();
   await settle();
   d.address = path();
   await back();

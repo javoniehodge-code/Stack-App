@@ -10,7 +10,7 @@ import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
  * The open bucket's ⋯ menu for its owner (bucket tools § 8, picture 07), in both looks: titled with the bucket's tile
- * and name; Edit bucket, Show where picks came from (a switch, saved per bucket), Share and Delete bucket, which asks
+ * and name; Edit list, Show where picks came from (a switch, saved per bucket), Share and Delete list, which asks
  * first ("Delete {bucket}? Its N items will be removed. This can't be undone."). Unsorted has only the switch.
  */
 export default function BucketMenu({
@@ -74,7 +74,7 @@ export default function BucketMenu({
               </div>
             )}
             <button type="button" className={s.deleteBtn} disabled={busy} onClick={() => void remove()} autoFocus>
-              {busy ? "Deleting…" : "Delete bucket"}
+              {busy ? "Deleting…" : "Delete list"}
             </button>
             <button type="button" className={s.cancelBtn} disabled={busy} onClick={() => setAsking(false)}>
               Cancel
@@ -99,7 +99,7 @@ export default function BucketMenu({
                     </svg>
                   </span>
                   <span className={s.text}>
-                    <span className={s.label}>Edit bucket</span>
+                    <span className={s.label}>Edit list</span>
                     <span className={s.sub}>Name, emoji and colour</span>
                   </span>
                 </button>
@@ -137,7 +137,7 @@ export default function BucketMenu({
                     </svg>
                   </span>
                   <span className={s.text}>
-                    <span className={s.label}>Delete bucket</span>
+                    <span className={s.label}>Delete list</span>
                   </span>
                 </button>
               )}

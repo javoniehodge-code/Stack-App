@@ -578,7 +578,7 @@ await pageB.goto(`${APP}/u/${handleB}/followers`);
 await settle(pageB, 800);
 ph6.followers = has(await avatarImgs(pageB.locator("main")));
 // The bucket page and the signed-out link page.
-await pageB.goto(`${APP}/${handleA}/buckets/photo-trip`);
+await pageB.goto(`${APP}/${handleA}/lists/photo-trip`);
 await settle(pageB, 800);
 ph6.bucket = has(await avatarImgs(pageB.locator("main")));
 const ctxOut = await browser.newContext(phone);

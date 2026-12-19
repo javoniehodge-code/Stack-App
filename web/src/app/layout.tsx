@@ -17,9 +17,9 @@ const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-mono", preload: false });
 
 export const metadata: Metadata = {
-  title: { default: "Stack", template: "%s · Stack" },
+  title: { default: "Tundra", template: "%s · Tundra" },
   description: "Short lists of anything worth remembering — bars, books, gear and more.",
-  appleWebApp: { capable: true, title: "Stack", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Tundra", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

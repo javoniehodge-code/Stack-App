@@ -117,7 +117,7 @@ const home = async (pg) => {
   await feedTabs(pg).waitFor();
   await pg.waitForTimeout(700);
 };
-const row = (pg) => pg.getByRole("list", { name: "Your buckets" });
+const row = (pg) => pg.getByRole("list", { name: "Your lists" });
 const view = async (pg) => ({
   wordmark: (await pg.locator("header h1").innerText()).trim(),
   // The light/dark switch is the header's one button (Javonie, Dec 15).
@@ -128,10 +128,10 @@ const view = async (pg) => ({
     .evaluateAll((els) => els.map((el) => ({ label: el.getAttribute("aria-label"), top: Math.round(el.getBoundingClientRect().top), text: el.innerText.replace(/\s+/g, " ").trim() }))),
   // The party look's bucket list (its heading, counts, New bucket square and how-to) is gone.
   oldList: (await pg.getByRole("heading", { level: 2, name: /Bucket list/ }).count()) + (await pg.getByText(/^\d+ to do · \d+ done$/).count()) + (await pg.getByText(/^Open a Stack and tap/).count()),
-  newTile: await pg.getByRole("button", { name: "New bucket" }).count(),
+  newTile: await pg.getByRole("button", { name: "New list" }).count(),
   feedTabs: await feedTabs(pg).getByRole("tab").allInnerTexts(),
   rowAboveFeed: await pg.evaluate(() => {
-    const r = document.querySelector('[aria-label="Your buckets"]'),
+    const r = document.querySelector('[aria-label="Your lists"]'),
       t = document.querySelector('[role=tablist][aria-label="Feed"]');
     return !!r && !!t && r.getBoundingClientRect().bottom <= t.getBoundingClientRect().top;
   }),
@@ -151,7 +151,7 @@ check(
   hm1.wordmark === "tundra." && hm1.headerButtons === 1 && hm1.rows === 1 && hm1.rowAboveFeed && hm1.oldList === 0 && hm1.newTile === 0 &&
     JSON.stringify(hm1.tiles.map((t) => t.label)) === '["Mexico City trip: 2 left, 1 done","Tokyo eats: 1 left, 1 done"]' &&
     hm1.tiles[0].text.includes("2 left · 1 done") && new Set(hm1.tiles.map((t) => t.top)).size === 1 && ["auto", "scroll"].includes(hm1.scroll) &&
-    hm1.opened === `/${handleO}/buckets/mexico-city-trip`,
+    hm1.opened === `/${handleO}/lists/mexico-city-trip`,
   JSON.stringify(hm1),
 );
 

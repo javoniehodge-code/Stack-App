@@ -136,12 +136,12 @@ try {
   const p = await context(me);
   await go(p, PAGE);
   const rows = p.locator("main article [data-pick]");
-  const bookmarks = p.locator("main article button[aria-label$=': in your bucket list']");
+  const bookmarks = p.locator("main article button[aria-label$=': in your lists']");
   const bar = p.locator("main [class*=pmBar]");
 
   // § 1: plain rows, no save buttons, Select in the bar.
   check("SP-1 five plain rows", (await rows.count()) === 5, await rows.count());
-  check("SP-1 no save button on any pick", (await p.locator("main article button[aria-label*='bucket list']").count()) === 0);
+  check("SP-1 no save button on any pick", (await p.locator("main article button[aria-label*='in your lists']").count()) === 0);
   check("SP-1 the bar shows Select, no Save all", (await bar.getByRole("button", { name: "Select" }).isVisible()) && (await bar.getByRole("button", { name: "Save all" }).count()) === 0);
   const box = await p.locator("main article [class*=plSecCard]").first().evaluate((el) => {
     const cs = getComputedStyle(el);
@@ -163,8 +163,8 @@ try {
   check("SP-2 the top reads Cancel · 0 selected · Select all", (await p.getByRole("button", { name: "Cancel" }).isVisible()) && (await p.getByText("0 selected").isVisible()) && (await p.getByRole("button", { name: "Select all" }).isVisible()));
   check("SP-2 back, share and ⋯ hide", (await p.getByRole("button", { name: "Back" }).count()) + (await p.getByRole("button", { name: "More options" }).count()) === 0);
   check("SP-2 compact head: no description or creator", (await p.getByText("Our favorite Google Map Saves").count()) === 0 && (await p.getByText("Travel · 5 picks", { exact: false }).isVisible()));
-  const saveN = p.getByRole("button", { name: /^Save \d+ to bucket…$/ });
-  check("SP-2 Save 0 to bucket… is off", (await saveN.innerText()) === "Save 0 to bucket…" && (await saveN.isDisabled()));
+  const saveN = p.getByRole("button", { name: /^Save \d+ to list…$/ });
+  check("SP-2 Save 0 to list… is off", (await saveN.innerText()) === "Save 0 to list…" && (await saveN.isDisabled()));
   // A tap on the row's link ticks the row and opens nothing.
   const popups = [];
   p.context().on("page", (x) => popups.push(x));
@@ -173,7 +173,7 @@ try {
   await p.waitForTimeout(300);
   check("SP-2 tapping a link in select mode ticks the row, opens nothing", popups.length === 0 && new URL(p.url()).pathname === PAGE && (await p.getByText("2 selected").isVisible()), `${popups.length} ${p.url()}`);
   check("SP-2 two rows ticked", (await p.locator("main [role=checkbox][aria-checked=true]").count()) === 2);
-  check("SP-2 Save 2 to bucket…", (await saveN.innerText()) === "Save 2 to bucket…" && !(await saveN.isDisabled()));
+  check("SP-2 Save 2 to list…", (await saveN.innerText()) === "Save 2 to list…" && !(await saveN.isDisabled()));
   await shot(p, "02-select");
 
   // Select all / Select none, then back to the two.
@@ -187,15 +187,15 @@ try {
   // § 3: the bucket sheet, one bucket (one bucket per pick, Javonie Dec 16).
   await saveN.click();
   const sheet = p.getByRole("dialog");
-  check("SP-4 sheet: Save 2 picks / Pick a bucket", (await sheet.getByRole("heading", { name: "Save 2 picks" }).isVisible()) && (await sheet.getByText("Pick a bucket").isVisible()));
+  check("SP-4 sheet: Save 2 picks / Pick a list", (await sheet.getByRole("heading", { name: "Save 2 picks" }).isVisible()) && (await sheet.getByText("Pick a list").isVisible()));
   const names = await sheet.locator("[role=checkbox]").allInnerTexts();
-  check("SP-4 every bucket listed, with New bucket", names.length === 4 && (await sheet.getByRole("button", { name: /New bucket/ }).isVisible()), names.join(" | "));
+  check("SP-4 every bucket listed, with New bucket", names.length === 4 && (await sheet.getByRole("button", { name: /New list/ }).isVisible()), names.join(" | "));
   const go2 = sheet.getByRole("button", { name: /^Save to/ });
   check("SP-4 Save to bucket is off until one is ticked", await go2.isDisabled());
   await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
-  check("SP-4 one ticked: Save to bucket", (await go2.innerText()) === "Save to bucket" && !(await go2.isDisabled()));
+  check("SP-4 one ticked: Save to bucket", (await go2.innerText()) === "Save to list" && !(await go2.isDisabled()));
   await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
-  check("SP-4 one bucket at a time: Hotels replaces Italy", (await sheet.getByRole("checkbox", { checked: true }).count()) === 1 && (await go2.innerText()) === "Save to bucket");
+  check("SP-4 one bucket at a time: Hotels replaces Italy", (await sheet.getByRole("checkbox", { checked: true }).count()) === 1 && (await go2.innerText()) === "Save to list");
   await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
   check("SP-4 nothing saved before Save", inBucket(ITALY) === "" && inBucket(HOTELS) === "");
   await shot(p, "03-bucket-sheet");
@@ -233,7 +233,7 @@ try {
   await rows.nth(3).click();
   await saveN.click();
   await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
-  await sheet.getByRole("button", { name: "Save to bucket" }).click();
+  await sheet.getByRole("button", { name: "Save to list" }).click();
   await p.getByText(/^Saved 2 to Italy summer$/).waitFor({ timeout: 5000 }); // one bucket: no "+ N more"
   check("SP-7 a pick already in the bucket is kept as it is", sql(`select id from public.bucket_items where bucket_id = '${ITALY}' and pick_id = '${PICKS[2].id}'`) === before);
 
@@ -253,7 +253,7 @@ try {
   await p.waitForTimeout(500);
   check("SP-8 unticking removes", !inBucket(HOTELS).includes(PICKS[2].id) && !inBucket(ITALY).includes(PICKS[2].id));
   await sheet.getByRole("button", { name: "Done" }).click();
-  check("SP-8 unticking the last removes the bookmark", (await p.locator(`main article button[aria-label='${PICKS[2].text}: in your bucket list']`).count()) === 0);
+  check("SP-8 unticking the last removes the bookmark", (await p.locator(`main article button[aria-label='${PICKS[2].text}: in your lists']`).count()) === 0);
 
   // Cancel and Back leave select mode without saving.
   const n0 = sql(`select count(*) from public.bucket_items where owner_id = '${me}'`);
@@ -284,7 +284,7 @@ try {
   check("SP-13 the saved pick (cleared, then selected) and the one saved elsewhere are selected", await p.getByText("2 selected").isVisible());
   await saveN.click();
   await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
-  await sheet.getByRole("button", { name: "Save to bucket" }).click();
+  await sheet.getByRole("button", { name: "Save to list" }).click();
   await p.getByRole("button", { name: "Undo" }).click();
   await p.waitForTimeout(800);
   check("SP-13 Undo keeps the copy saved elsewhere, done and all", sql(`select id || ':' || (done_at is not null) from public.bucket_items where bucket_id = '${HOTELS}' and pick_id = '${PICKS[4].id}'`) === `${elsewhere}:true`);
@@ -301,11 +301,11 @@ try {
   const removeBtn = p.getByRole("button", { name: "Remove 2 from buckets" });
   check("SP-14 two cleared checks: Remove 2 from buckets", await removeBtn.isVisible());
   await removeBtn.click();
-  check("SP-14 their bookmarks go at once", (await p.locator(`main article button[aria-label='${PICKS[3].text}: in your bucket list']`).count()) === 0);
+  check("SP-14 their bookmarks go at once", (await p.locator(`main article button[aria-label='${PICKS[3].text}: in your lists']`).count()) === 0);
   check("SP-14 nothing removed before the toast ends", saved34() === "2");
   await p.getByRole("button", { name: "Undo" }).click();
   await p.waitForTimeout(6000);
-  check("SP-14 Undo keeps them", saved34() === "2" && (await p.locator(`main article button[aria-label='${PICKS[3].text}: in your bucket list']`).count()) === 1);
+  check("SP-14 Undo keeps them", saved34() === "2" && (await p.locator(`main article button[aria-label='${PICKS[3].text}: in your lists']`).count()) === 1);
   await bar.getByRole("button", { name: "Select" }).click();
   await rows.nth(3).click();
   await p.getByRole("button", { name: "Remove 1 from bucket" }).click();
@@ -317,7 +317,7 @@ try {
   await rows.nth(0).click();
   await saveN.click();
   await sheet.getByRole("checkbox", { name: /Italy summer/ }).click();
-  await sheet.getByRole("button", { name: "Save to bucket" }).click();
+  await sheet.getByRole("button", { name: "Save to list" }).click();
   await p.getByText(/^Saved 1 to Italy summer · removed 1$/).waitFor({ timeout: 5000 });
   await p.waitForTimeout(6000);
   check("SP-14 save + clear: one saved, the cleared one removed", inBucket(ITALY).includes(PICKS[0].id) && sql(`select count(*) from public.bucket_items where pick_id = '${PICKS[4].id}'`) === "0");
@@ -339,7 +339,7 @@ try {
   await rows.nth(1).click();
   await saveN.click();
   await sheet.getByRole("checkbox", { name: /Hotels to try/ }).click();
-  await sheet.getByRole("button", { name: "Save to bucket" }).click();
+  await sheet.getByRole("button", { name: "Save to list" }).click();
   await p.getByRole("button", { name: "Undo" }).click();
   await p.waitForTimeout(800);
   check("SP-15 Undo puts an unfinished pick back unfinished", sql(`select bucket_id || '|' || coalesce(done_at::text, 'null') from public.bucket_items where id = '${open1}'`) === `${ITALY}|null`);
@@ -348,7 +348,7 @@ try {
   // A bucket: delete an item, open another through to its Stack, come Back: the deleted one stays gone (the router's
   // kept copy of the bucket page is read again; Javonie, Dec 16).
   asMe(`select public.add_bucket_picks('${ITALY}', ${q(JSON.stringify([PICKS[2], PICKS[3]].map((x) => ({ stack: STACK, pick: x.id }))))})`);
-  const bkUrl = `/selectme/buckets/${sql(`select slug from public.buckets where id = '${ITALY}'`)}`;
+  const bkUrl = `/selectme/lists/${sql(`select slug from public.buckets where id = '${ITALY}'`)}`;
   const bkSheet = p.locator("[data-bucket-item-sheet]");
   const itemRow = (text) => p.locator("[data-bucket-item]").filter({ hasText: text });
   await go(p, bkUrl);
@@ -392,7 +392,7 @@ try {
   const own = await context(author);
   await go(own, PAGE);
   check("SP-12 your own Stack: Select in the bar", await own.locator("main [class*=pmBar]").getByRole("button", { name: "Select" }).isVisible());
-  check("SP-12 no save buttons on your own Stack", (await own.locator("main article button[aria-label*='bucket list']").count()) === 0);
+  check("SP-12 no save buttons on your own Stack", (await own.locator("main article button[aria-label*='in your lists']").count()) === 0);
 } finally {
   check("no page errors", errors.length === 0, errors.join(" | "));
   await browser.close();

@@ -46,7 +46,7 @@ export function JoinBar({ what, preview }: { what: string; preview: boolean }) {
     <div className={s.joinWrap}>
       <div className={s.join} data-join-bar>
         <span className={s.joinText}>
-          <strong>Make your own {what}</strong> on Stack
+          <strong>Make your own {what}</strong> on Tundra
         </span>
         <button
           type="button"

@@ -16,7 +16,7 @@ export const EXPORT_W = 1080;
 export const EXPORT_H = 1920;
 
 /** The message on the last page. The domain is a placeholder until Stack's is final. */
-export const TAGLINE = { lead: "Make your own Stack at", site: "stack.app" };
+export const TAGLINE = { lead: "Make your own Stack at", site: "tundra-app.com" };
 
 // ---- The spec's measurements ------------------------------------------------------------------------------------
 /** The strip in the Stack's colour, full width at the very top. */

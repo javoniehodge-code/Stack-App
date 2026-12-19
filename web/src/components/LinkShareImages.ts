@@ -273,7 +273,7 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
 
   const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const total = items.length;
-  const label = [`${bucket.ownerFirst}'s bucket list`, bucket.name, `${done.length}/${total} done`];
+  const label = [`${bucket.ownerFirst}'s list`, bucket.name, `${done.length}/${total} done`];
 
   return pages.map((list, pi) => {
     const { canvas, c } = newCanvas();
@@ -313,7 +313,7 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
     c.fillStyle = p.muted;
     c.font = `700 10px ${f.sans}`;
     c.letterSpacing = "1.1px";
-    c.fillText(ellipsize(c, `${bucket.ownerFirst.toUpperCase()}'S BUCKET LIST`, ringX - ringR - inX - 64), inX + 60, cardY + 46);
+    c.fillText(ellipsize(c, `${bucket.ownerFirst.toUpperCase()}'S LIST`, ringX - ringR - inX - 64), inX + 60, cardY + 46);
     c.letterSpacing = "0px";
     c.fillStyle = p.text;
     c.font = `700 21px ${f.sans}`;
@@ -342,7 +342,7 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
     if (!list.length) {
       c.fillStyle = p.text2;
       c.font = `500 14px ${f.sans}`;
-      c.fillText("Nothing in this bucket yet.", U / 2, y + 18);
+      c.fillText("Nothing in this list yet.", U / 2, y + 18);
     }
     list.forEach((e, i) => {
       const opens = i === 0 || list[i - 1].kind !== e.kind;
@@ -413,7 +413,7 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
       y += e.h;
     });
 
-    footPill(c, p, f, Math.min(Math.max(cardY + h + 26, UH - 110), UH - 84), "Make your own bucket list at ", site);
+    footPill(c, p, f, Math.min(Math.max(cardY + h + 26, UH - 110), UH - 84), "Make your own list at ", site);
     // The page counter.
     const counter = `${pi + 1} / ${pages.length}`;
     c.font = `700 11px ${f.sans}`;

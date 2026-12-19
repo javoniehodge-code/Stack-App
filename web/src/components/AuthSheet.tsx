@@ -387,7 +387,7 @@ export default function AuthSheet({
       ? { state: "checking", msg: "Checking…" }
       : avail.free === false
         ? { state: "bad", msg: `@${handle} is taken. Try another.` }
-        : { state: avail.free ? "ok" : "idle", msg: `Your profile will be stack.app/${handle}` };
+        : { state: avail.free ? "ok" : "idle", msg: `Your profile will be tundra-app.com/${handle}` };
 
   async function createAccount(e: React.FormEvent) {
     e.preventDefault();
@@ -705,7 +705,7 @@ export default function AuthSheet({
               <span className={s.avatar}>{(name.trim().charAt(0) || "?").toUpperCase()}</span>
               <span className={s.previewText}>
                 <span className={s.previewName}>{name.trim() || "Your name"}</span>
-                <span className={s.previewUrl}>stack.app/{handle || "username"}</span>
+                <span className={s.previewUrl}>tundra-app.com/{handle || "username"}</span>
               </span>
             </div>
             <label className={s.label} htmlFor="auth-name">
