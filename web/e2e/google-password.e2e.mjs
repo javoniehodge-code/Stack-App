@@ -10,6 +10,8 @@
 // GP-4  Not now at the password step drops the step on the server; a tampered step cookie is refused
 // GP-5  before the viewer_has_password migration, a Google-only account is asked for a password (fails closed)
 // GP-6  Connect Google in Settings (already signed in) is unchanged: no password step
+// GP-7  signed out, a Google return posing as Connect Google (?mode=link) gets no session (can't skip the password)
+// GP-8  signed in, a Connect Google return for a different account is refused
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { verifyTestDatabase } from "./test-target.mjs";
@@ -56,7 +58,7 @@ const check = (name, ok, detail = "") => {
 };
 
 /** Plays Google's consent screen for the next Continue with Google (as in sign-in.e2e.mjs). */
-async function playGoogle(page, googleEmail) {
+async function playGoogle(page, googleEmail, { forceLink = false } = {}) {
   const answer = (google) => {
     const back = new URL(google.searchParams.get("redirect_uri"));
     back.searchParams.set("state", google.searchParams.get("state"));
@@ -68,7 +70,14 @@ async function playGoogle(page, googleEmail) {
   await page.route(
     "**/auth/v1/authorize?*",
     async (route) => {
-      const res = await route.fetch({ maxRedirects: 0 });
+      // forceLink: the sign-in claims to be Connect Google (?mode=link on its return address), as anyone could.
+      const url = new URL(route.request().url());
+      if (forceLink) {
+        const to = new URL(url.searchParams.get("redirect_to"));
+        to.searchParams.set("mode", "link");
+        url.searchParams.set("redirect_to", to.toString());
+      }
+      const res = await route.fetch({ url: url.toString(), maxRedirects: 0 });
       const google = new URL(res.headers()["location"]);
       if (google.hostname !== "accounts.google.com") throw new Error(`Auth sent the browser to ${google.hostname}`);
       await route.fulfill({ status: 302, headers: { location: answer(google) } });
@@ -263,6 +272,67 @@ try {
         !(await stepCookie(ctx)),
     );
     await ctx.close();
+  }
+
+  // GP-7: signed out, a Google sign-in whose return address claims ?mode=link (Connect Google) doesn't skip the password.
+  {
+    const ctx = await browser.newContext(phone);
+    const page = await ctx.newPage();
+    const before = sql(`select count(*) from auth.sessions where user_id = '${pwUid}'`);
+    await page.goto(APP + "/profile");
+    await page.getByRole("button", { name: "Sign in / Create account" }).click();
+    await playGoogle(page, pwEmail, { forceLink: true });
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await page.waitForURL((u) => u.origin === APP && !u.pathname.startsWith("/auth/"), { timeout: 15000 });
+    await page.waitForTimeout(800);
+    const back = page.url();
+    check(
+      "GP-7. Signed out, a sign-in posing as Connect Google is refused: no session cookie, not signed in, no session left on the server",
+      (await sessionCookies(ctx)).length === 0 &&
+        !(await page
+          .getByText(`@${pwHandle}`)
+          .first()
+          .isVisible()
+          .catch(() => false)) &&
+        sql(`select count(*) from auth.sessions where user_id = '${pwUid}'`) === before,
+      `${back} cookies=${(await sessionCookies(ctx)).join(",")}`,
+    );
+    await ctx.close();
+  }
+
+  // GP-8: signed in as one account, a Connect Google return for a different account is refused; still the first.
+  {
+    // A: the link account, signed in with email and password.
+    const ctxA = await browser.newContext(phone);
+    const a = await ctxA.newPage();
+    await a.goto(APP + "/profile");
+    await a.getByRole("button", { name: "Sign in / Create account" }).click();
+    await a.getByRole("button", { name: "Continue with email" }).click();
+    await a.getByLabel("Email address").fill(linkEmail);
+    await a.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await a.getByRole("button", { name: "Sign in", exact: true }).click();
+    await a.getByRole("dialog").waitFor({ state: "detached" });
+    // A second tab starts a Google sign-in (for pwEmail's Google account) posing as Connect Google, and A's session
+    // cookies are put in its browser just before it leaves for Google: the callback sees A signed in.
+    const ctx = await browser.newContext(phone);
+    const page = await ctx.newPage();
+    await page.goto(APP + "/profile");
+    await page.getByRole("button", { name: "Sign in / Create account" }).click();
+    await playGoogle(page, pwEmail, { forceLink: true });
+    await ctx.addCookies((await ctxA.cookies()).filter((c) => c.name.startsWith("sb-") && !c.name.endsWith("-code-verifier")));
+    const before = sql(`select count(*) from auth.sessions where user_id = '${pwUid}'`);
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await page.waitForURL((u) => u.origin === APP && !u.pathname.startsWith("/auth/"), { timeout: 15000 });
+    await page.waitForTimeout(800);
+    check(
+      "GP-8. Signed in as one account, a Connect Google return for another account is refused: no session for the other, reported as failed",
+      new URL(page.url()).searchParams.get("google") === "failed" && sql(`select count(*) from auth.sessions where user_id = '${pwUid}'`) === before,
+      page.url(),
+    );
+    await page.goto(APP + "/profile");
+    check("GP-8b. And the browser is still signed in as the first account", await signedInAs(page, linkHandle));
+    await ctx.close();
+    await ctxA.close();
   }
 } catch (e) {
   console.error(e);

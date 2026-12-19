@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { endSession, hasPassword, sealStep, setStepCookie } from "@/lib/googleStep";
 import { returnUrl } from "@/lib/pendingSignIn";
@@ -25,10 +25,22 @@ export async function GET(request: NextRequest) {
   const description = `${searchParams.get("error_code") ?? ""} ${searchParams.get("error_description") ?? ""}`;
   let ok = false;
   let step: string | null = null;
+  // Session cookies to write; only Connect Google writes any, and only for the account that was already signed in.
+  let linkCookies: { name: string; value: string; options: CookieOptions }[] = [];
   if (code && link) {
-    // Connect Google: already signed in, so the session cookie is simply updated.
-    const sb = await createClient();
-    ok = !(await sb.auth.exchangeCodeForSession(code)).error;
+    // Connect Google. ?mode=link is only a claim (anyone can start an OAuth sign-in with it), so it counts only
+    // with a verified session already in the browser, and the code must come back for that same account. Otherwise
+    // nothing is written and it's reported as failed: a signed-out visitor can't use it to skip the password step.
+    const viewer = (await (await createClient()).auth.getUser()).data.user;
+    if (viewer) {
+      const pending: typeof linkCookies = [];
+      const sb = createServerClient(SUPABASE_URL, SUPABASE_KEY, { cookies: { getAll: () => request.cookies.getAll(), setAll: (c) => void pending.push(...c) } });
+      const { data, error: exchangeError } = await sb.auth.exchangeCodeForSession(code);
+      if (!exchangeError && data.session?.user.id === viewer.id) {
+        ok = true;
+        linkCookies = pending;
+      } else if (data.session) await endSession(data.session.access_token);
+    }
   } else if (code) {
     // Sign in: the code is exchanged, but the session is never written to the browser's cookies (setAll does
     // nothing). It goes, sealed, into the password step instead.
@@ -52,8 +64,9 @@ export async function GET(request: NextRequest) {
     dest.searchParams.set("signin", ok ? "google" : cancelled ? "cancelled" : /database error saving new user/i.test(description) ? "existing" : "failed");
   }
   const res = NextResponse.redirect(dest);
+  for (const c of linkCookies) res.cookies.set(c.name, c.value, c.options);
   if (step) setStepCookie(res, step, dest.protocol === "https:");
-  // The one-time PKCE verifier is used up (or useless) unless Connect Google just used it through the cookie store.
-  if (!ok || !link) for (const c of request.cookies.getAll()) if (c.name.endsWith("-code-verifier")) res.cookies.delete(c.name);
+  // The one-time PKCE verifier is used up (or useless) now, unless the exchange's own cookies just cleared it.
+  for (const c of request.cookies.getAll()) if (c.name.endsWith("-code-verifier") && !linkCookies.some((l) => l.name === c.name)) res.cookies.delete(c.name);
   return res;
 }
