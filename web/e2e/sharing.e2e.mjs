@@ -472,7 +472,7 @@ try {
   // From the ⋯ menu (party opens it from the who-can-see pill).
   const fromMenu = async () => {
     await sb
-      .getByRole("button", { name: /Bucket menu$/ })
+      .getByRole("button", { name: /List menu$/ })
       .filter({ visible: true })
       .first()
       .click();
@@ -483,7 +483,7 @@ try {
   await bs.waitFor();
   check(
     "Share bucket from the ⋯ menu: title, opens on Image",
-    (await bs.getByRole("heading", { name: "Share bucket" }).isVisible()) && (await bs.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
+    (await bs.getByRole("heading", { name: "Share list" }).isVisible()) && (await bs.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
   );
   const bl = await bs.locator("[data-share-image]").first().getAttribute("aria-label");
   check("bucket image: whose, name, ring", bl.includes("Renata's list, Mexico City trip, 3/7 done, page 1 / 1"), bl);
@@ -529,7 +529,7 @@ try {
   const vb = await context(vis);
   await go(vb, BUCKET);
   await vb.getByRole("button", { name: "Share" }).filter({ visible: true }).first().click();
-  check("a visitor's Share opens Share bucket", await vb.locator("[data-link-share]").getByRole("heading", { name: "Share bucket" }).isVisible());
+  check("a visitor's Share opens Share bucket", await vb.locator("[data-link-share]").getByRole("heading", { name: "Share list" }).isVisible());
   await vb.context().close();
   const bog = await fetch(new URL(`${BUCKET}/opengraph-image`, APP));
   const bogBuf = Buffer.from(await bog.arrayBuffer());
