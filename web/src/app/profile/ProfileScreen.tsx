@@ -179,7 +179,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} />}>
         <span className={p.wordmark}>
-          stack<span className={p.wordmarkDot}>.</span>
+          tundra<span className={p.wordmarkDot}>.</span>
         </span>
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}

@@ -190,7 +190,7 @@ export default function FeedScreen({
       <header className={s.header}>
         <div className={s.bar}>
           <h1 className={s.wordmark}>
-            stack<span className={s.dot}>.</span>
+            tundra<span className={s.dot}>.</span>
           </h1>
           <SchemeSwitch />
         </div>
