@@ -15,7 +15,6 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   return cardResponse(
     <ListCard
       name={page.bucket.name}
-      emoji={page.bucket.emoji}
       emojiSrc={await emojiImage(page.bucket.emoji)}
       color={tileColor(page.bucket)}
       ownerFirst={page.owner.name.trim().split(/\s+/)[0] || page.owner.handle}

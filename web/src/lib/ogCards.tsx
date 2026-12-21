@@ -8,6 +8,7 @@ import { initials, themeHex } from "@/lib/format";
 import { emojiImage } from "@/lib/ogEmoji";
 import { TAGLINE } from "@/lib/linkMeta";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
+import { GAP_SCALE, MARK } from "@/lib/tundraMark";
 
 /**
  * Link previews (link previews pack, Dec 21): what a texted or posted Tundra link shows. A white card on a colour,
@@ -37,26 +38,26 @@ export async function cardResponse(el: ReactNode) {
   return new ImageResponse(el as React.ReactElement, { ...OG_CARD, fonts: await loadFonts(), emoji: "twemoji" });
 }
 
-// The gold bookmark with its white star (assets/tundra-bookmark.svg in the pack).
+// The gold bookmark with its white star, from the same paths as the app's logo (lib/tundraMark.ts).
 const BOOKMARK = `data:image/svg+xml;base64,${Buffer.from(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path d="M8 4h14a1.5 1.5 0 0 1 1.5 1.5V26l-8.5-5.2L6.5 26V5.5A1.5 1.5 0 0 1 8 4z" fill="#f6bf3f"/><path d="M15 4h7a1.5 1.5 0 0 1 1.5 1.5V26L15 20.8z" fill="#eaa922"/><path d="M15 8.3l1.4 2.9 3.1.4-2.3 2.2.6 3.1L15 15.4l-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z" fill="#ffffff" stroke="#ffffff" stroke-width=".9" stroke-linejoin="round"/></svg>',
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path d="${MARK.left.d}" fill="${MARK.left.fill}"/><path d="${MARK.right.d}" fill="${MARK.right.fill}"/><path d="${MARK.star.d}" fill="${MARK.star.fill}" stroke="${MARK.star.fill}" stroke-width="${MARK.star.stroke}" stroke-linejoin="round"/></svg>`,
 ).toString("base64")}`;
 
-/** "Tundra" with the bookmark: word and icon sizes, the gap a quarter of the word's size. */
+/** "Tundra" with the bookmark: word and icon sizes, the gap GAP_SCALE of the word's size (as TundraLogo). */
 function Logo({ word, icon }: { word: number; icon: number }) {
   return (
     <div style={{ display: "flex", alignItems: "center", fontSize: word, fontWeight: 800, letterSpacing: "-0.03em", color: C.ink }}>
       <span>Tundra</span>
       {/* eslint-disable-next-line @next/next/no-img-element -- next/og draws plain img */}
-      <img src={BOOKMARK} width={icon} height={icon} style={{ marginLeft: word * 0.25 }} alt="" />
+      <img src={BOOKMARK} width={icon} height={icon} style={{ marginLeft: word * GAP_SCALE }} alt="" />
     </div>
   );
 }
 
-/** The emoji as a picture (Twemoji), or as text when it couldn't be fetched (next/og then draws it itself). */
-function Emoji({ emoji, src, size }: { emoji: string; src: string | null; size: number }) {
+/** The emoji as a picture (Twemoji); when it couldn't be fetched the tile is drawn without it, so the picture still works. */
+function Emoji({ src, size }: { src: string | null; size: number }) {
   // eslint-disable-next-line @next/next/no-img-element -- next/og draws plain img
-  return src ? <img src={src} width={size} height={size} alt="" /> : <span style={{ fontSize: size }}>{emoji}</span>;
+  return src ? <img src={src} width={size} height={size} alt="" /> : null;
 }
 
 /** The colour, the white card on it, and the logo at its bottom right. */
@@ -102,10 +103,10 @@ function Header({ tile, kicker, line }: { tile: ReactNode; kicker: string; line:
   );
 }
 
-function Tile({ size, radius, color, emoji, src, emojiSize }: { size: number; radius: number; color: string; emoji: string; src: string | null; emojiSize: number }) {
+function Tile({ size, radius, color, src, emojiSize }: { size: number; radius: number; color: string; src: string | null; emojiSize: number }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: size, height: size, borderRadius: radius, background: themeHex(color) }}>
-      <Emoji emoji={emoji} src={src} size={emojiSize} />
+      <Emoji src={src} size={emojiSize} />
     </div>
   );
 }
@@ -152,11 +153,11 @@ function RowName({ text, color = C.ink }: { text: string; color?: string }) {
 
 export type CardPick = { num: string; name: string };
 /** A Stack's link preview (pack 02). */
-export function StackCard({ title, emoji, emojiSrc, color, category, picks, by, first }: { title: string; emoji: string; emojiSrc: string | null; color: string; category: string | null; picks: number; by: string; first: CardPick[] }) {
+export function StackCard({ title, emojiSrc, color, category, picks, by, first }: { title: string; emojiSrc: string | null; color: string; category: string | null; picks: number; by: string; first: CardPick[] }) {
   const kicker = [category, `${picks} ${picks === 1 ? "pick" : "picks"}`].filter(Boolean).join(" · ");
   return (
     <Frame bg={themeHex(color)}>
-      <Header tile={<Tile size={76} radius={22} color={color} emoji={emoji} src={emojiSrc} emojiSize={42} />} kicker={kicker} line={`by ${by}`} />
+      <Header tile={<Tile size={76} radius={22} color={color} src={emojiSrc} emojiSize={42} />} kicker={kicker} line={`by ${by}`} />
       <Title text={title} />
       <Rows>
         {first.slice(0, rowCount(title)).map((p, i) => (
@@ -170,7 +171,7 @@ export function StackCard({ title, emoji, emojiSrc, color, category, picks, by, 
   );
 }
 
-export type CardStack = { title: string; emoji: string; emojiSrc: string | null; color: string; picks: number };
+export type CardStack = { title: string; emojiSrc: string | null; color: string; picks: number };
 /** A profile's link preview (pack 03): their first Public Stacks, pinned first. */
 export function ProfileCard({ name, handle, photo, bio, count, stacks }: { name: string; handle: string; photo: string | null; bio: string | null; count: number; stacks: CardStack[] }) {
   const avatar = photo ? (
@@ -193,7 +194,7 @@ export function ProfileCard({ name, handle, photo, bio, count, stacks }: { name:
         )}
         {stacks.slice(0, rowCount(name)).map((st, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", padding: "7px 0" }}>
-            <Tile size={40} radius={12} color={st.color} emoji={st.emoji} src={st.emojiSrc} emojiSize={22} />
+            <Tile size={40} radius={12} color={st.color} src={st.emojiSrc} emojiSize={22} />
             <div style={{ display: "flex", alignItems: "center", marginLeft: 18, maxWidth: 900 }}>
               <RowName text={st.title} />
               <div style={{ display: "flex", flexShrink: 0, marginLeft: 18, fontSize: 22, fontWeight: 600, color: C.muted }}>{`${st.picks} ${st.picks === 1 ? "pick" : "picks"}`}</div>
@@ -207,12 +208,12 @@ export function ProfileCard({ name, handle, photo, bio, count, stacks }: { name:
 
 export type CardItem = { name: string; done: boolean };
 /** A list's link preview (pack 04): to-dos first, then done ones, never struck through. */
-export function ListCard({ name, emoji, emojiSrc, color, ownerFirst, items }: { name: string; emoji: string; emojiSrc: string | null; color: string; ownerFirst: string; items: CardItem[] }) {
+export function ListCard({ name, emojiSrc, color, ownerFirst, items }: { name: string; emojiSrc: string | null; color: string; ownerFirst: string; items: CardItem[] }) {
   const hex = themeHex(color);
   const done = items.filter((i) => i.done).length;
   return (
     <Frame bg={hex}>
-      <Header tile={<Tile size={76} radius={22} color={color} emoji={emoji} src={emojiSrc} emojiSize={42} />} kicker={`List · ${done} of ${items.length} done`} line={`${ownerFirst}’s list`} />
+      <Header tile={<Tile size={76} radius={22} color={color} src={emojiSrc} emojiSize={42} />} kicker={`List · ${done} of ${items.length} done`} line={`${ownerFirst}’s list`} />
       <Title text={name} />
       <Rows>
         {items.slice(0, rowCount(name)).map((it, i) => (
@@ -261,9 +262,9 @@ export async function defaultCard() {
       <Logo word={92} icon={115} />
       <div style={{ display: "flex", marginTop: 22, fontSize: 40, fontWeight: 600, letterSpacing: "-0.01em", color: C.line }}>{TAGLINE}</div>
       <div style={{ display: "flex", marginTop: 46 }}>
-        {DEFAULT_TILES.map(([e, color], i) => (
+        {DEFAULT_TILES.map(([, color], i) => (
           <div key={i} style={{ display: "flex", marginRight: 14 }}>
-            <Tile size={64} radius={18} color={color} emoji={e} src={srcs[i]} emojiSize={34} />
+            <Tile size={64} radius={18} color={color} src={srcs[i]} emojiSize={34} />
           </div>
         ))}
       </div>

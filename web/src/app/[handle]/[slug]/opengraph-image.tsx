@@ -18,7 +18,6 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   return cardResponse(
     <StackCard
       title={stack.title}
-      emoji={theme.emoji}
       emojiSrc={await emojiImage(theme.emoji)}
       color={theme.color}
       category={stack.categories?.[0] ?? null}

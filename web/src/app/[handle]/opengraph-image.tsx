@@ -19,7 +19,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const stacks = await Promise.all(
     all.slice(0, 3).map(async (st) => {
       const t = stackTheme(st);
-      return { title: st.title, emoji: t.emoji, color: t.color, picks: st.line_count, emojiSrc: await emojiImage(t.emoji) };
+      return { title: st.title, color: t.color, picks: st.line_count, emojiSrc: await emojiImage(t.emoji) };
     }),
   );
   return cardResponse(<ProfileCard name={profile.name} handle={profile.handle} photo={profile.photo ? photoUrl(profile.photo) : null} bio={profile.bio?.trim() || null} count={all.length} stacks={stacks} />);
