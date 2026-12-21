@@ -4,6 +4,7 @@ import AppFrame from "@/components/AppFrame";
 import ActionResumers from "@/components/ActionResumers";
 import AppProviders from "@/components/AppProviders";
 import TabBar from "@/components/TabBar";
+import { linkMeta, siteUrl, TAGLINE } from "@/lib/linkMeta";
 import { LOOK_SCRIPT, THEME_COLORS } from "@/lib/look";
 import { fetchProfile } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
@@ -16,10 +17,13 @@ import "./globals.css";
 const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-dm-sans" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-mono", preload: false });
 
+// Every page's link preview unless its own says otherwise (link previews pack § 2): the default picture and "Tundra".
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: { default: "Tundra", template: "%s · Tundra" },
-  description: "Short lists of anything worth remembering — bars, books, gear and more.",
+  description: TAGLINE,
   appleWebApp: { capable: true, title: "Tundra", statusBarStyle: "black-translucent" },
+  ...linkMeta("Tundra", TAGLINE, "website"),
 };
 
 export const viewport: Viewport = {

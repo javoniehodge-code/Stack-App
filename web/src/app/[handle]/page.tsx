@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { linkMeta } from "@/lib/linkMeta";
 import { notFound, redirect } from "next/navigation";
 import { fetchBucketTiles } from "@/lib/buckets";
 import { profilePath } from "@/lib/links";
@@ -14,9 +15,10 @@ export async function generateMetadata({ params }: PageProps<"/[handle]">): Prom
   const { handle } = await params;
   const profile = await fetchProfileByHandle(await createClient(), clean(handle));
   if (!profile) return { title: "Profile not found" };
-  // Link previews in messages and social apps (sharing pack § 4): "{Name} on Stack".
-  const description = profile.bio || `Stacks by @${profile.handle}`;
-  return { title: `${profile.name} (@${profile.handle})`, description, openGraph: { title: `${profile.name} on Tundra`, description, type: "profile" } };
+  // Link previews (link previews pack § 2): "{Name} (@{handle})", the bio or "Stacks by @{handle}".
+  const title = `${profile.name} (@${profile.handle})`;
+  const description = profile.bio?.trim() || `Stacks by @${profile.handle}`;
+  return { title, description, ...linkMeta(title, description, "profile") };
 }
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/[handle]">) {
