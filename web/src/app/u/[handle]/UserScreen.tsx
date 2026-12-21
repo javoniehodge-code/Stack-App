@@ -87,7 +87,32 @@ export default function UserScreen({
   return (
     <main className={`${shell.screen} ${p.page} ${p.visitorPage}`} data-link-page={link}>
       {link ? (
-        <LinkTop preview={link === "preview"} />
+        // Signed out: Share left of Sign in, as on the Stack link page (Javonie, Dec 21); it opens the same share sheet.
+        // In the share sheet's Link preview it is drawn only: it can't open a sheet inside the sheet.
+        <LinkTop
+          preview={link === "preview"}
+          before={
+            link === "preview" ? (
+              <span className={lc.round} aria-hidden data-preview-share>
+                <ShareIcon size={17} />
+              </span>
+            ) : (
+              <button
+                ref={shareButton}
+                type="button"
+                className={lc.round}
+                aria-label="Share profile"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setShareFrom("button");
+                  setSharing(true);
+                }}
+              >
+                <ShareIcon size={17} />
+              </button>
+            )
+          }
+        />
       ) : (
         <ProfileBar
           right={

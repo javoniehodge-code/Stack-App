@@ -190,7 +190,7 @@ export default function FeedScreen({
     <main className={shell.screen}>
       <header className={s.header}>
         <div className={s.bar}>
-          <TundraLogo as="h1" size={24} />
+          <TundraLogo as="h1" size={24} home />
           <SchemeSwitch />
         </div>
       </header>
