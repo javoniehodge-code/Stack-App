@@ -15,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const sb = anonClient();
   const profile = await fetchProfileByHandle(sb, decodeURIComponent(handle).replace(/^@/, "").toLowerCase()).catch(() => null);
   if (!profile) return defaultCard();
-  const all = await fetchVisitorStacks(sb, null, profile.id);
+  const all = await fetchVisitorStacks(sb, null, profile.id).catch(() => []);
   const stacks = await Promise.all(
     all.slice(0, 3).map(async (st) => {
       const t = stackTheme(st);

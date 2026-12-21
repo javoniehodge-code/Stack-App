@@ -65,6 +65,14 @@
   border-radius: 999px;
 }
 
+/* The error page's second way out (error.tsx), under Try again. */
+.errorHome {
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
 /* Plain look piece (plan PR 6): the segmented switch. A soft track with no border; the chosen side a solid pill. */
 :global(:root[data-look="plain"]) .toggle {
   padding: 4px;
@@ -105,6 +113,7 @@
   color: var(--c-muted);
 }
 :global(:root[data-look="plain"]) .emptyCta {
+  border: none;
   display: inline-flex;
   align-items: center;
   height: 42px;

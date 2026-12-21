@@ -41,12 +41,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   // Their reposts: the Reposts pill (pack 22).
   const [stacks, counts, following, buckets, reposts] = await Promise.all([
     // The link page lists only Public Stacks, also in the owner's preview.
-    fetchVisitorStacks(sb, link ? null : viewerId, profile.id),
+    // A list that can't be read shows "Couldn't load" with Try again (null), never "No stacks yet".
+    fetchVisitorStacks(sb, link ? null : viewerId, profile.id).catch(() => null),
     fetchFollowCounts(sb, profile.id),
     followingP,
     fetchBucketTiles(sb, profile.id),
-    fetchUserReposts(sb, viewerId, profile.id).catch(() => []),
+    link ? Promise.resolve([]) : fetchUserReposts(sb, viewerId, profile.id).catch(() => null),
   ]);
   // Buckets are never listed on a profile, and the link page has no Reposts.
-  return <UserScreen profile={profile} stacks={stacks} counts={counts} following={following.includes(profile.id)} buckets={link ? [] : buckets} reposts={link ? [] : reposts} link={link} />;
+  return <UserScreen profile={profile} stacks={stacks ?? []} stacksFailed={stacks === null} repostsFailed={!link && reposts === null} counts={counts} following={following.includes(profile.id)} buckets={link ? [] : buckets} reposts={link ? [] : (reposts ?? [])} link={link} />;
 }

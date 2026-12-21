@@ -5,15 +5,27 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { SearchIcon } from "@/components/icons";
 import { FeedCard } from "@/components/StackCards";
+import ReadFailed from "@/components/ReadFailed";
+import { useAuth } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
 import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
 import { matchedPick, queryWords } from "@/lib/searchMatch";
+import { type ExploreBatch, fetchCategoryStacks, fetchRecentStacks, searchStacks } from "@/lib/queries";
+import { createClient } from "@/lib/supabase/client";
 import type { Stack } from "@/lib/types";
 import s from "./Explore.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 type Category = { name: string; emoji: string; color: string };
+
+/**
+ * The batches Load more added to the results the server read (`base`, its first batch). Reset when `base` changes (a
+ * new search, category or list, or Try again), and a batch that arrives for an older `base` is dropped, so an earlier
+ * request can never add to newer results. `read`: how many rows the batches had, where the next one starts.
+ */
+type More = { base: Stack[] | null; stacks: Stack[]; read: number; done: boolean; loading: boolean; failed: boolean };
+const moreFor = (base: Stack[] | null, done: boolean): More => ({ base, stacks: [], read: 0, done, loading: false, failed: false });
 
 const LIST_TITLES: Record<ExploreList, string> = { recent: "Recently added" };
 /** More categories' three small squares (pack 01, 03): from the hidden ones. */
@@ -113,6 +125,8 @@ export default function ExploreScreen({
   categories,
   recent,
   results,
+  resultsDone = true,
+  failed = false,
   following,
 }: {
   query: string;
@@ -123,6 +137,10 @@ export default function ExploreScreen({
   categories: Category[];
   recent: Recent[];
   results: Stack[] | null;
+  /** `results` is the whole list (no Load more). */
+  resultsDone?: boolean;
+  /** The results couldn't be read: "Couldn't load" with Try again, never "No results". */
+  failed?: boolean;
   following: string[];
 }) {
   const router = useRouter();
@@ -140,6 +158,9 @@ export default function ExploreScreen({
   }
   const recents = useSyncExternalStore(subscribeRecents, readRecents, () => NONE);
   const [pending, startTransition] = useTransition();
+  const { viewer } = useAuth();
+  const [more, setMore] = useState(() => moreFor(results, resultsDone));
+  if (more.base !== results) setMore(moreFor(results, resultsDone));
   const [allCats, setAllCatsState] = useState(() => visit.returning && visit.savedAllCats);
   const setAllCats = (v: boolean) => {
     rememberAllCats(v);
@@ -204,7 +225,33 @@ export default function ExploreScreen({
     else router.replace("/explore");
   }
 
-  const resultsReady = showResults && results !== null && !pending && (urlList ? list === urlList : urlCat ? category === urlCat : query === urlQuery);
+  /** Load more (search, a category, See all): the next batch, in the same order, after everything shown. */
+  async function loadMore() {
+    if (!results || more.loading || more.done) return;
+    const base = results;
+    const shown = [...results, ...more.stacks];
+    const last = shown[shown.length - 1];
+    setMore((m) => ({ ...m, loading: true, failed: false }));
+    try {
+      const sb = createClient();
+      const vid = viewer?.id ?? null;
+      const batch: ExploreBatch = urlList
+        ? await fetchRecentStacks(sb, vid, last?.published_at ? { published_at: last.published_at, id: last.id } : null)
+        : urlCat
+          ? await fetchCategoryStacks(sb, vid, urlCat, results.length + more.read)
+          : await searchStacks(sb, vid, urlQuery, results.length + more.read);
+      setMore((m) => {
+        if (m.base !== base) return m;
+        const seen = new Set([...base, ...m.stacks].map((x) => x.id));
+        return { ...m, stacks: [...m.stacks, ...batch.stacks.filter((x) => !seen.has(x.id))], read: m.read + batch.stacks.length, done: batch.done, loading: false };
+      });
+    } catch {
+      setMore((m) => (m.base === base ? { ...m, loading: false, failed: true } : m));
+    }
+  }
+
+  const allResults = results ? (more.stacks.length ? [...results, ...more.stacks] : results) : [];
+  const resultsReady = showResults && (results !== null || failed) && !pending && (urlList ? list === urlList : urlCat ? category === urlCat : query === urlQuery);
   const shownCats = allCats ? categories : categories.slice(0, CATS_SHOWN);
   // A search's words, once, for the matched pick under each result's title (search results only, not a category or list).
   const searchWords = useMemo(() => (urlQuery && !urlCat && !urlList ? queryWords(urlQuery) : null), [urlQuery, urlCat, urlList]);
@@ -345,15 +392,27 @@ export default function ExploreScreen({
           )}
           {!resultsReady ? (
             <div className={s.resultCount}>{urlCat || urlList ? "Loading…" : "Searching…"}</div>
+          ) : results === null ? (
+            <ReadFailed what={urlList ? "Stacks" : urlCat ? `${urlCat} Stacks` : "results"} />
           ) : (
             <>
-              {!urlList && <div className={s.resultCount}>{plural(results.length, "stack")}</div>}
+              {/* "20+ stacks" while Load more has more to read. */}
+              {!urlList && <div className={s.resultCount}>{more.done ? plural(allResults.length, "stack") : `${allResults.length}+ stacks`}</div>}
               {urlList === "recent" ? (
-                <RecentList recent={results.map(recentRow)} />
+                <RecentList recent={allResults.map(recentRow)} />
               ) : (
-                results.map((st) => (
+                allResults.map((st) => (
                   <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} match={searchWords ? matchedPick(st, searchWords) : null} />
                 ))
+              )}
+              {more.failed ? (
+                <ReadFailed what="more" onRetry={loadMore} />
+              ) : (
+                !more.done && (
+                  <button type="button" className={s.loadMore} disabled={more.loading} onClick={loadMore}>
+                    {more.loading ? "Loading…" : "Load more"}
+                  </button>
+                )
               )}
               {results.length === 0 && (
                 <div className={s.noResults}>

@@ -27,6 +27,7 @@ import lc from "@/components/LinkChrome.module.css";
 import BlockSheet from "./BlockSheet";
 import VisitorMenu from "./VisitorMenu";
 import { useReport } from "@/components/ReportSheet";
+import ReadFailed from "@/components/ReadFailed";
 
 type Tab = "stacks" | "buckets" | "reposts" | "connect";
 
@@ -50,6 +51,8 @@ export default function UserScreen({
   following,
   buckets = [],
   reposts = [],
+  stacksFailed = false,
+  repostsFailed = false,
   link,
 }: {
   profile: Profile;
@@ -60,6 +63,9 @@ export default function UserScreen({
   buckets?: BucketTile[];
   /** Their reposts (plain look only). */
   reposts?: Stack[];
+  /** Their Stacks or reposts couldn't be read: "Couldn't load" with Try again, never the empty message. */
+  stacksFailed?: boolean;
+  repostsFailed?: boolean;
   link?: "out" | "preview";
 }) {
   const back = useBack();
@@ -186,6 +192,8 @@ export default function UserScreen({
                 />
               ))}
             </div>
+          ) : repostsFailed ? (
+            <ReadFailed what="reposts" />
           ) : (
             <div className={cards.empty}>No reposts yet.</div>
           )
@@ -209,6 +217,8 @@ export default function UserScreen({
               />
             ))}
           </div>
+        ) : stacksFailed ? (
+          <ReadFailed what="stacks" />
         ) : (
           <div className={cards.empty}>No stacks yet.</div>
         )}
