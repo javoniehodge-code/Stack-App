@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/lists/[s
   const { handle, slug } = await params;
   const page = await find(handle, slug);
   if (!page) return { title: "Not available", robots: { index: false } };
-  // A private one or Unsorted (its owner, signed in) keeps the default preview, like the picture.
-  if (page.bucket.visibility === "private" || page.bucket.unsorted) return { title: `${page.bucket.name} · @${page.owner.handle}`, robots: { index: false } };
+  // Unsorted (its owner, signed in) keeps the default preview, like the picture. Other lists open from their link.
+  if (page.bucket.unsorted) return { title: `${page.bucket.name} · @${page.owner.handle}`, robots: { index: false } };
   // Link previews (link previews pack § 2): "{List} · {First name}'s list" and "{N} to do · {M} done".
   const first = page.owner.name.trim().split(/\s+/)[0] || page.owner.handle;
   const done = page.items.filter((i) => i.done_at).length;
