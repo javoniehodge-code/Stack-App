@@ -3,6 +3,7 @@ import { fillThemeEmoji } from "@/lib/canvasEmoji";
 
 import { initials } from "@/lib/format";
 import { drawCircle } from "@/lib/photo";
+import { drawLogo, logoWidth } from "@/lib/tundraMark";
 import { ellipsize, roundRect } from "./Share";
 
 /**
@@ -77,6 +78,12 @@ const chevron = (c: CanvasRenderingContext2D, x: number, y: number, color: strin
   c.stroke();
 };
 
+/** The Tundra logo (brand pack, Dec 21), centred in the space between the top strip and the card. */
+function topLogo(c: CanvasRenderingContext2D, p: Palette, f: Fonts) {
+  const size = 13;
+  drawLogo(c, f.sans, (U - logoWidth(c, f.sans, size)) / 2, 22.5, size, p.text);
+}
+
 /** A centred pill under the card: `before` in the pill's ink, `accent` in pink. */
 function footPill(c: CanvasRenderingContext2D, p: Palette, f: Fonts, y: number, before: string, accent: string) {
   c.font = `700 13px ${f.sans}`;
@@ -108,6 +115,7 @@ export function drawProfileImage(p: Palette, f: Fonts, who: { name: string; hand
   c.fillRect(0, 0, U, UH);
   c.fillStyle = p.pink;
   c.fillRect(0, 0, U, 5);
+  topLogo(c, p, f);
 
   const shown = stacks.slice(0, 4);
   const more = stacks.length - shown.length;
@@ -281,6 +289,7 @@ export function drawBucketImages(p: Palette, f: Fonts, bucket: { name: string; e
     c.fillRect(0, 0, U, UH);
     c.fillStyle = bucket.color;
     c.fillRect(0, 0, U, 5);
+    topLogo(c, p, f);
 
     // Card height from its content.
     let h = HEAD;

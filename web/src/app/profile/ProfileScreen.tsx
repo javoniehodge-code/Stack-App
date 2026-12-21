@@ -26,6 +26,7 @@ import { ProfileBar, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
 import { ConnectTab, LayoutIcon, TabMenu, TabMenuRow } from "./ProfileTabs";
 import { type Layout, useLayout } from "./useLayout";
+import TundraLogo from "@/components/TundraLogo";
 import p from "./Profile.module.css";
 import { PlainActions, PlainTabs, PRIVATE_LABEL, type PrivateKey, PrivateTiles, useBucketsToDo } from "./PlainProfile";
 
@@ -180,9 +181,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} />}>
-        <span className={p.wordmark}>
-          tundra<span className={p.wordmarkDot}>.</span>
-        </span>
+        <TundraLogo size={20} />
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}
       <div className={p.scroll}>
