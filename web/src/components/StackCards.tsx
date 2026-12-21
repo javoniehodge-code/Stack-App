@@ -96,7 +96,7 @@ export function StackBarButtons({
         {count(e.saves)}
       </button>
       <RepostButton stack={stack} className={s.barItem} count={count} glyph={(_color, on) => <BarIcon kind="repost" on={on} size={compact ? 16 : 18} />} />
-      <ShareButton stack={stack} className={s.barShare} size={compact ? 15 : 18} onPrivate={onPrivateShare} />
+      <ShareButton stack={stack} className={s.barShare} size={compact ? 16 : 18} onPrivate={onPrivateShare} />
         </>
       )}
     </>
@@ -1186,7 +1186,7 @@ export function FeedCardPreview({
             <BarIcon kind="repost" size={16} />
           </span>
           <span className={s.barShare}>
-            <ShareIcon size={15} color={OFF} />
+            <ShareIcon size={16} color={OFF} />
           </span>
         </div>
         {(cut || all) && (
