@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { SearchIcon } from "@/components/icons";
 import { FeedCard } from "@/components/StackCards";
+import ReadFailed from "@/components/ReadFailed";
 import shell from "@/components/AppShell.module.css";
 import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
 import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
@@ -113,6 +114,7 @@ export default function ExploreScreen({
   categories,
   recent,
   results,
+  failed = false,
   following,
 }: {
   query: string;
@@ -123,6 +125,8 @@ export default function ExploreScreen({
   categories: Category[];
   recent: Recent[];
   results: Stack[] | null;
+  /** The results couldn't be read: "Couldn't load" with Try again, never "No results". */
+  failed?: boolean;
   following: string[];
 }) {
   const router = useRouter();
@@ -204,7 +208,7 @@ export default function ExploreScreen({
     else router.replace("/explore");
   }
 
-  const resultsReady = showResults && results !== null && !pending && (urlList ? list === urlList : urlCat ? category === urlCat : query === urlQuery);
+  const resultsReady = showResults && (results !== null || failed) && !pending && (urlList ? list === urlList : urlCat ? category === urlCat : query === urlQuery);
   const shownCats = allCats ? categories : categories.slice(0, CATS_SHOWN);
   // A search's words, once, for the matched pick under each result's title (search results only, not a category or list).
   const searchWords = useMemo(() => (urlQuery && !urlCat && !urlList ? queryWords(urlQuery) : null), [urlQuery, urlCat, urlList]);
@@ -345,6 +349,8 @@ export default function ExploreScreen({
           )}
           {!resultsReady ? (
             <div className={s.resultCount}>{urlCat || urlList ? "Loading…" : "Searching…"}</div>
+          ) : results === null ? (
+            <ReadFailed what={urlList ? "Stacks" : urlCat ? `${urlCat} Stacks` : "results"} />
           ) : (
             <>
               {!urlList && <div className={s.resultCount}>{plural(results.length, "stack")}</div>}

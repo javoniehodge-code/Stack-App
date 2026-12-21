@@ -13,11 +13,13 @@ import type { FeedItem, Stack } from "@/lib/types";
 import type { BucketTile } from "@/lib/buckets";
 import SchemeSwitch from "@/components/SchemeSwitch";
 import TundraLogo from "@/components/TundraLogo";
+import ReadFailed from "@/components/ReadFailed";
 import { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
 
 type Tab = "forYou" | "following";
-type FeedState = { stacks: FeedItem[]; page: number; done: boolean; loading: boolean };
+/** `failed`: the last page asked for couldn't be read (Try again asks for it again; what's loaded stays). */
+type FeedState = { stacks: FeedItem[]; page: number; done: boolean; loading: boolean; failed?: boolean };
 type Place = { tab: Tab; feeds: Record<Tab, FeedState | null>; scroll: number };
 
 // Where the feed was when you left it (which feed, the Stacks loaded so far, how far down), so coming back to it
@@ -42,13 +44,20 @@ function rememberPlace(p: Saved) {
   place = p;
 }
 
+/** For you's first page as the server read it. */
+const firstPage = (initial: Stack[], failed: boolean): FeedState =>
+  failed ? { stacks: [], page: 0, done: false, loading: false, failed: true } : { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false };
+
 export default function FeedScreen({
   initial,
+  initialFailed = false,
   following = [],
   buckets = [],
   bucketsOwner = null,
 }: {
   initial: Stack[];
+  /** The server couldn't read the first page: the feed says so, with Try again. */
+  initialFailed?: boolean;
   following?: string[];
   buckets?: BucketTile[];
   /** Whose buckets `buckets` are (the viewer the server read them for). */
@@ -65,7 +74,7 @@ export default function FeedScreen({
   const [restored] = useState(placeToRestore);
   const [tab, setTab] = useState<Tab>(restored?.tab ?? "forYou");
   const [feeds, setFeeds] = useState<Record<Tab, FeedState | null>>(() => {
-    if (!restored) return { forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false }, following: null };
+    if (!restored) return { forYou: firstPage(initial, initialFailed), following: null };
     // A first page that hadn't arrived when the feed was left loads again (below).
     if (restored.feeds[restored.tab] === null) return { ...restored.feeds, [restored.tab]: { stacks: [], page: 0, done: false, loading: true } };
     return restored.feeds;
@@ -82,7 +91,7 @@ export default function FeedScreen({
     setPrev({ initial, viewerId });
     if (viewerId === prev.viewerId) setStale((n) => n + 1);
     else {
-      setFeeds({ forYou: { stacks: initial, page: 0, done: initial.length < PAGE_SIZE, loading: false }, following: null });
+      setFeeds({ forYou: firstPage(initial, initialFailed), following: null });
       setTab("forYou");
     }
   }
@@ -111,7 +120,7 @@ export default function FeedScreen({
   }, [restored]);
 
   async function load(which: Tab, page: number) {
-    setFeeds((f) => ({ ...f, [which]: { ...(f[which] ?? { stacks: [], page: 0, done: false }), loading: true } }));
+    setFeeds((f) => ({ ...f, [which]: { ...(f[which] ?? { stacks: [], page: 0, done: false }), loading: true, failed: false } }));
     await fetchPage(which, page);
   }
 
@@ -125,7 +134,8 @@ export default function FeedScreen({
         return { ...f, [which]: { stacks: [...prev, ...more.filter((x) => !seen.has(x.id))], page, done: more.length < PAGE_SIZE, loading: false } };
       });
     } catch {
-      setFeeds((f) => ({ ...f, [which]: { ...(f[which] ?? { stacks: [], page: 0 }), done: true, loading: false } }));
+      // Not the end of the feed and not empty: says it couldn't load, with Try again for the same page.
+      setFeeds((f) => ({ ...f, [which]: { ...(f[which] ?? { stacks: [], page: 0, done: false }), loading: false, failed: true } }));
     }
   }
 
@@ -139,6 +149,7 @@ export default function FeedScreen({
       const stacks = pages.flat().filter((x) => !seen.has(x.id) && !!seen.add(x.id));
       setFeeds((f) => ({ ...f, [which]: { stacks, page: upTo, done: pages[upTo].length < PAGE_SIZE, loading: false } }));
     } catch {
+      // What's on screen stays as it was.
       setFeeds((f) => (f[which] ? { ...f, [which]: { ...f[which], loading: false } } : f));
     }
   }
@@ -171,7 +182,7 @@ export default function FeedScreen({
   // Load the next page when the last card comes into view.
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !feed || feed.done) return;
+    if (!el || !feed || feed.done || feed.failed) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !feed.loading) load(tab, feed.page + 1);
@@ -184,7 +195,7 @@ export default function FeedScreen({
   }, [feed, tab]);
 
   const shown = feed?.stacks.filter((st) => visOf(st) === "public") ?? [];
-  const empty = feed && !feed.loading && shown.length === 0;
+  const empty = feed && !feed.loading && !feed.failed && shown.length === 0;
 
   return (
     <main className={shell.screen}>
@@ -224,7 +235,8 @@ export default function FeedScreen({
           {shown.map((st) => (
             <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />
           ))}
-          {feed && !feed.done && (
+          {feed?.failed && <ReadFailed what="stacks" onRetry={() => load(tab, feed.page + (feed.stacks.length ? 1 : 0))} />}
+          {feed && !feed.done && !feed.failed && (
             <div ref={sentinelRef} className={cards.feedLoading}>
               Loading…
             </div>

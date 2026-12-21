@@ -102,7 +102,8 @@ export async function fetchFeed(sb: SupabaseClient, viewerId: string | null, opt
       let q = sb.from("stacks").select(STACK_WITH_COMMENTS).eq("status", "published");
       if (pub) q = q.eq("visibility", "public");
       if (ids) q = q.in("author_id", ids);
-      return q.order(order, { ascending: false }).range(from, from + PAGE_SIZE - 1);
+      // Then by id, so Stacks with the same time keep one order from page to page (none repeated or skipped).
+      return q.order(order, { ascending: false }).order("id", { ascending: false }).range(from, from + PAGE_SIZE - 1);
     });
   // Newest first by when each stack entered the feed: feed_at is its publish time, or the time it was shared as an
   // update before that feature was retired (kept, so older Stacks don't re-sort). Edits never move it.
@@ -240,14 +241,15 @@ export async function fetchAuthorStacks(sb: SupabaseClient, viewerId: string | n
   return withViewerState(sb, viewerId, await authorStackRows(sb, viewerId, authorId, strict));
 }
 
-async function authorStackRows(sb: SupabaseClient, viewerId: string | null, authorId: string, strict = false) {
+/** `strict` as in fetchAuthorStacks; `strictRows`: only a failed read of the Stacks themselves throws (pins stay lenient). */
+async function authorStackRows(sb: SupabaseClient, viewerId: string | null, authorId: string, strict = false, strictRows = strict) {
   const own = viewerId === authorId;
   const run = (pub: boolean) => {
     const q = sb.from("stacks").select(STACK_SELECT).eq("author_id", authorId).eq("status", "published");
     return (pub ? q.eq("visibility", "public") : q).order("published_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
   };
   const [{ data, error }, pins] = await Promise.all([own ? run(false) : publicOnly(run), fetchPins(sb, authorId, strict)]);
-  if (error && strict) throw error;
+  if (error && strictRows) throw error;
   const rows = ((data ?? []) as unknown as StackRow[]).map((r) => (pins.has(r.id) ? { ...r, pin: pins.get(r.id) } : r));
   // Pins first, in their order; the rest keep the date order (Array sort is stable).
   return rows.sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4));
@@ -269,9 +271,10 @@ async function fetchPins(sb: SupabaseClient, ownerId: string, strict = false) {
   return new Map(((data ?? []) as { stack_id: string; position: number }[]).map((p) => [p.stack_id, p.position]));
 }
 
-/** Someone else's profile (P9): their Public Stacks in profile order (pins first), with the viewer's likes and saves. */
+/** Someone else's profile (P9): their Public Stacks in profile order (pins first), with the viewer's likes and saves.
+ *  A failed read throws (the profile shows "Couldn't load", not "No stacks yet"); pins that can't be read are left out. */
 export async function fetchVisitorStacks(sb: SupabaseClient, viewerId: string | null, userId: string) {
-  return withViewerState(sb, viewerId, await authorStackRows(sb, viewerId, userId));
+  return withViewerState(sb, viewerId, await authorStackRows(sb, viewerId, userId, false, true));
 }
 
 async function repostRows(sb: SupabaseClient, userId: string, strict = false) {
@@ -288,9 +291,10 @@ export async function fetchMyReposts(sb: SupabaseClient, viewerId: string, stric
   return stacks.map((stack, i) => ({ stack, note: rows[i].note ?? "" }));
 }
 
-/** Someone else's reposts, newest first (plain look, pack 22): reposts of published Stacks are public. */
+/** Someone else's reposts, newest first (plain look, pack 22): reposts of published Stacks are public. A failed read
+ *  throws. */
 export async function fetchUserReposts(sb: SupabaseClient, viewerId: string | null, userId: string): Promise<Stack[]> {
-  const rows = await repostRows(sb, userId);
+  const rows = await repostRows(sb, userId, true);
   return withViewerState(sb, viewerId, rows.map((r) => r.stack));
 }
 

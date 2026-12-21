@@ -26,6 +26,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const recentQuery = (limit: number) => publicOnly((pub) => published(pub).order("published_at", { ascending: false }).limit(limit));
   const listStacks = async () => {
     const res = await recentQuery(SEE_ALL_LIMIT);
+    if (res.error) throw res.error;
     return withViewerState(sb, viewerId, (res.data ?? []) as unknown as StackRow[]);
   };
   // Recently added is read on every Explore address, results included. Opening a search, category or See all refreshes
@@ -33,7 +34,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // Recently added out of results made it disappear from Explore after Back (Dec 17).
   const [recentRes, results, following] = await Promise.all([
     recentQuery(4),
-    query ? searchStacks(sb, viewerId, query) : category ? fetchCategoryStacks(sb, viewerId, category) : list ? listStacks() : Promise.resolve(null),
+    // A failed read shows "Couldn't load" with Try again in place of the results ("failed"), not an error page.
+    (query ? searchStacks(sb, viewerId, query) : category ? fetchCategoryStacks(sb, viewerId, category) : list ? listStacks() : Promise.resolve(null)).catch(() => "failed" as const),
     query || category ? fetchFollowing(sb, viewerId) : Promise.resolve([] as string[]),
   ]);
 
@@ -42,6 +44,6 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const categories = EXPLORE_CATS.map((name) => ({ name, ...categoryStyle(name) }));
 
   return (
-    <ExploreScreen query={query} category={category} list={list} categories={categories} recent={recent} results={results} following={following} />
+    <ExploreScreen query={query} category={category} list={list} categories={categories} recent={recent} results={results === "failed" ? null : results} failed={results === "failed"} following={following} />
   );
 }

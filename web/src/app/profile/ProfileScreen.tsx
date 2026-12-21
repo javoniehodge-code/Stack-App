@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import ReadFailed from "@/components/ReadFailed";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { PROFILE_STALE } from "@/lib/navFlags";
@@ -266,19 +267,6 @@ function LayoutRow({ layout, set, close }: { layout: Layout; set: (l: Layout) =>
         close();
       }}
     />
-  );
-}
-
-/** A list that couldn't be read: says so, with Try again (never the empty message). */
-function ReadFailed({ what }: { what: string }) {
-  const router = useRouter();
-  return (
-    <div className={p.readFailed} role="alert">
-      <div>{`Couldn't load ${what}.`}</div>
-      <button type="button" className={p.retry} onClick={() => router.refresh()}>
-        Try again
-      </button>
-    </div>
   );
 }
 
