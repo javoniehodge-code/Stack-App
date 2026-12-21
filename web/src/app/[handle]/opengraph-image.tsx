@@ -1,29 +1,26 @@
-import { ImageResponse } from "next/og";
-import { headers } from "next/headers";
 import { stackTheme } from "@/lib/format";
-import { profilePath } from "@/lib/links";
-import { emojiImage, OG_SIZE, ProfileOg } from "@/lib/ogImages";
+import { anonClient, cardResponse, defaultCard, OG_CARD, ProfileCard } from "@/lib/ogCards";
+import { emojiImage } from "@/lib/ogEmoji";
 import { photoUrl } from "@/lib/photo";
 import { fetchProfileByHandle, fetchVisitorStacks } from "@/lib/queries";
-import { createClient } from "@/lib/supabase/server";
 
-// A profile's link preview (sharing pack § 4): its share image, with their Public Stacks only.
-export const size = OG_SIZE;
+// A profile's link preview (link previews pack, 03): their Public Stacks only, pinned first. Missing: the default.
+export const size = OG_CARD;
 export const contentType = "image/png";
-export const alt = "Profile on Tundra";
+export const alt = "A profile on Tundra";
+export const revalidate = 3600;
 
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const sb = await createClient();
-  const profile = await fetchProfileByHandle(sb, decodeURIComponent(handle).replace(/^@/, "").toLowerCase());
-  const host = (await headers()).get("host") ?? "";
-  if (!profile) return new ImageResponse(<div style={{ display: "flex", width: "100%", height: "100%", background: "#ffffff" }} />, size);
+  const sb = anonClient();
+  const profile = await fetchProfileByHandle(sb, decodeURIComponent(handle).replace(/^@/, "").toLowerCase()).catch(() => null);
+  if (!profile) return defaultCard();
+  const all = await fetchVisitorStacks(sb, null, profile.id);
   const stacks = await Promise.all(
-    (await fetchVisitorStacks(sb, null, profile.id)).map(async (st, i) => {
+    all.slice(0, 3).map(async (st) => {
       const t = stackTheme(st);
-      // Only the four drawn need their emoji.
-      return { title: st.title, emoji: t.emoji, color: t.color, picks: st.line_count, category: st.categories?.[0] ?? null, emojiSrc: i < 4 ? await emojiImage(t.emoji) : null };
+      return { title: st.title, color: t.color, picks: st.line_count, emojiSrc: await emojiImage(t.emoji) };
     }),
   );
-  return new ImageResponse(<ProfileOg name={profile.name} handle={profile.handle} photo={profile.photo ? photoUrl(profile.photo) : null} stacks={stacks} url={`${host}${profilePath(profile.handle)}`} />, size);
+  return cardResponse(<ProfileCard name={profile.name} handle={profile.handle} photo={profile.photo ? photoUrl(profile.photo) : null} bio={profile.bio?.trim() || null} count={all.length} stacks={stacks} />);
 }

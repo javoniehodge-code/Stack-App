@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { linkMeta } from "@/lib/linkMeta";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { bucketPath, fetchBucketPage } from "@/lib/buckets";
@@ -28,11 +29,16 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/lists/[s
   const { handle, slug } = await params;
   const page = await find(handle, slug);
   if (!page) return { title: "Not available", robots: { index: false } };
+  // Unsorted (its owner, signed in) keeps the default preview, like the picture. Other lists open from their link.
+  if (page.bucket.unsorted) return { title: `${page.bucket.name} · @${page.owner.handle}`, robots: { index: false } };
+  // Link previews (link previews pack § 2): "{List} · {First name}'s list" and "{N} to do · {M} done".
+  const first = page.owner.name.trim().split(/\s+/)[0] || page.owner.handle;
+  const done = page.items.filter((i) => i.done_at).length;
+  const description = `${page.items.length - done} to do · ${done} done`;
   return {
     title: `${page.bucket.name} · @${page.owner.handle}`,
-    description: `A list by @${page.owner.handle}`,
-    // Link previews in messages and social apps (sharing pack § 5).
-    openGraph: { title: `${page.bucket.name} · ${page.owner.name}'s list`, description: `A list by @${page.owner.handle}` },
+    description,
+    ...linkMeta(`${page.bucket.name} · ${first}’s list`, description, "article"),
     // Only Public buckets are for search engines.
     ...(page.bucket.visibility !== "public" ? { robots: { index: false } } : {}),
   };

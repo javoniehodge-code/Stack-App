@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import { plainText } from "@/lib/format";
+import { flatten, isListFormat, oneLine, plainText } from "@/lib/format";
+import { linkMeta } from "@/lib/linkMeta";
 import { stackPath } from "@/lib/links";
 import { fetchCurrentHandle, fetchFollowing, fetchStackByHandle } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
@@ -27,15 +28,19 @@ export async function generateMetadata({ params }: PageProps<"/[handle]/[slug]">
   const { handle, slug } = await params;
   const stack = await findPublic(handle, slug);
   if (!stack) return { title: "Stack not found" };
-  const first = stack.sections
-    .flatMap((x) => x.lines)
+  // A private or hidden one (its owner, signed in) keeps the default preview: the link shows nothing to anyone else.
+  if (stack.visibility === "private" || stack.hidden_at) return { title: stack.title, robots: { index: false } };
+  const first = flatten(stack)
+    .filter((l) => isListFormat(l.format))
     .slice(0, 3)
     .map((l) => plainText(l.text))
     .join(" · ");
+  // Link previews (link previews pack § 2): the description, else the first 3 picks.
+  const description = oneLine(stack.description?.trim() ?? "") || first;
   return {
     title: stack.title,
-    description: `${stack.line_count} lines by @${stack.author.handle}${first ? ` — ${first}` : ""}`,
-    openGraph: { title: stack.title, description: first, type: "article" },
+    description,
+    ...linkMeta(stack.title, description, "article"),
     // Invite Only (unlisted) stacks open from their link but stay out of search engines.
     ...(stack.visibility && stack.visibility !== "public" ? { robots: { index: false } } : {}),
   };
