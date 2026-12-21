@@ -13,8 +13,8 @@ import { ThemeEmoji } from "@/components/ThemeEmoji";
 type Original = { id: string; slug?: string | null; title: string; emoji: string; color: string; name: string; handle: string };
 
 /**
- * The remix button on a remixed Stack's band (and the plain look's creator row) (docs/party-mode-build-plan.md › 10i, Dec 13): a 24px round button with
- * the remix icon. Tapping it drops a "Remixed from {title}" card under the band, right-aligned, with Open (the
+ * The remix button on a remixed Stack's band (and the plain look's creator row) (docs/party-mode-build-plan.md › 10i, Dec 13): a yellow
+ * "Remix" pill with the remix icon (Javonie, Dec 21; was a 24px round button with the icon alone). Tapping it drops a "Remixed from {title}" card under the band, right-aligned, with Open (the
  * original's page); an original the viewer can't open (private, blocked) reads "The original is no longer available."
  * The original is read when the card first opens. Taps never reach the card underneath (the feed card opens its Stack).
  * The card sits in a portal over the page, as the feed card clips what spills out of it.
@@ -113,7 +113,8 @@ export function RemixMark({ originalId }: { originalId: string }) {
         }}
         onKeyDown={stop}
       >
-        <RemixGlyph size={13} />
+        <RemixGlyph size={13} color="currentColor" />
+        <span>Remix</span>
       </button>
       {open &&
         place &&
