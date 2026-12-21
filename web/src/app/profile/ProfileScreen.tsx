@@ -181,7 +181,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} />}>
-        <TundraLogo size={20} />
+        <TundraLogo size={20} home />
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}
       <div className={p.scroll}>
