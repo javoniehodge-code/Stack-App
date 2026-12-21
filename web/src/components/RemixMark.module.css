@@ -1,21 +1,21 @@
 /* The remix button and its "Remixed from" card (docs/party-mode-build-plan.md › 10i, Dec 13). */
 /* A yellow "Remix" pill (Javonie, Dec 21: the mockup's pill, on feed cards and the Stack page alike): the remix icon
-   and "Remix" in ink, 28px tall, the same in white and black. A bigger target than it looks. */
+   and "Remix" in ink, 21px tall (75% of the first 28px, Javonie Dec 21), the same in white and black. A bigger target than it looks. */
 .button {
   position: relative;
   flex-shrink: 0;
-  height: 28px;
-  padding: 0 11px 0 10px;
+  height: 21px;
+  padding: 0 8px 0 7.5px;
   border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   background: #f6c45d;
   color: #17131f;
   border: none;
   font: inherit;
-  font-size: 14px;
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -25,7 +25,7 @@
 .button::after {
   content: "";
   position: absolute;
-  inset: -8px -4px;
+  inset: -12px -6px;
 }
 /* Open (its "Remixed from" card showing): a ring in ink. */
 .button[data-on] {

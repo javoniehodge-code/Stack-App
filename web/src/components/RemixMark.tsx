@@ -113,7 +113,7 @@ export function RemixMark({ originalId }: { originalId: string }) {
         }}
         onKeyDown={stop}
       >
-        <RemixGlyph size={13} color="currentColor" />
+        <RemixGlyph size={10} color="currentColor" />
         <span>Remix</span>
       </button>
       {open &&
