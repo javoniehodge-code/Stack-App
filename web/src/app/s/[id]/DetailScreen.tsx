@@ -271,23 +271,18 @@ export default function DetailScreen({
           <RemixMark originalId={stack.forked_from_id} />
         </span>
       )}
-      {!mine && (
+      {/* Follow (Javonie, Dec 21): a small pink "+" on the creator's photo while you don't follow them; once you do,
+          it's gone and nothing replaces it. Unfollowing happens on their profile. */}
+      {!mine && !isFollowing && (
         <button
           type="button"
           className={t.plFollow}
-          data-on={isFollowing || undefined}
-          aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${stack.author.name}`}
-          onClick={() => a.toggleFollow(stack.author, isFollowing)}
+          aria-label={`Follow ${stack.author.name}`}
+          onClick={() => a.toggleFollow(stack.author, false)}
         >
-          {isFollowing ? (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          ) : (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden>
-              <path d="M12 4.5v15M4.5 12h15" />
-            </svg>
-          )}
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden>
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </button>
       )}
     </>
