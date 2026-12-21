@@ -310,18 +310,64 @@ export async function fetchSaved(sb: SupabaseClient, viewerId: string, strict = 
   return withViewerState(sb, viewerId, rows);
 }
 
-export async function searchStacks(sb: SupabaseClient, viewerId: string | null, q: string) {
+/** How many Stacks Explore's search, category and See all lists read per batch (Load more reads the next one). */
+export const EXPLORE_PAGE = 20;
+
+/** One batch of an Explore list, and whether it was the last. */
+export type ExploreBatch = { stacks: Stack[]; done: boolean };
+
+/** Where the next See all batch starts: the last Stack shown. */
+export type RecentCursor = { published_at: string; id: string };
+
+/**
+ * One batch from search_stacks or category_stacks, in their order, starting at `offset`. One more row than a batch is
+ * asked for, so the last batch is known without an empty extra one. Before the explore_paging migration (the functions
+ * take no p_offset/p_limit) it reads the first 50 in one go, with no Load more, as before.
+ */
+async function exploreRpc(sb: SupabaseClient, viewerId: string | null, fn: string, args: Record<string, string>, offset: number): Promise<ExploreBatch> {
   // Results are feed cards with how many comments the viewer can see; a card reads them on its first 💬.
-  const { data, error } = await sb.rpc("search_stacks", { q }).select(STACK_WITH_COMMENT_COUNT);
+  let { data, error } = await sb.rpc(fn, { ...args, p_offset: offset, p_limit: EXPLORE_PAGE + 1 }).select(STACK_WITH_COMMENT_COUNT);
+  let paged = true;
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    if (offset > 0) return { stacks: [], done: true };
+    ({ data, error } = await sb.rpc(fn, args).select(STACK_WITH_COMMENT_COUNT));
+    paged = false;
+  }
   if (error) throw error;
-  return withViewerState(sb, viewerId, withCommentCount((data ?? []) as unknown as StackRow[]));
+  const rows = (data ?? []) as unknown as StackRow[];
+  const done = !paged || rows.length <= EXPLORE_PAGE;
+  const stacks = await withViewerState(sb, viewerId, withCommentCount(paged ? rows.slice(0, EXPLORE_PAGE) : rows));
+  return { stacks, done };
 }
 
-/** The Stacks in one of the 12 categories (Explore, when a category is tapped), with comment counts like search. */
-export async function fetchCategoryStacks(sb: SupabaseClient, viewerId: string | null, category: string) {
-  const { data, error } = await sb.rpc("category_stacks", { cat: category }).select(STACK_WITH_COMMENT_COUNT);
-  if (error) throw error;
-  return withViewerState(sb, viewerId, withCommentCount((data ?? []) as unknown as StackRow[]));
+/** A batch of Explore search results, best match first. */
+export function searchStacks(sb: SupabaseClient, viewerId: string | null, q: string, offset = 0) {
+  return exploreRpc(sb, viewerId, "search_stacks", { q }, offset);
+}
+
+/** A batch of the Stacks in one of the categories (Explore, when a category is tapped), most liked first. */
+export function fetchCategoryStacks(sb: SupabaseClient, viewerId: string | null, category: string, offset = 0) {
+  return exploreRpc(sb, viewerId, "category_stacks", { cat: category }, offset);
+}
+
+/**
+ * A batch of Explore's See all list (Recently added): Public Stacks, newest first, then by id so Stacks published at
+ * the same moment keep one order. `after`: the last Stack already shown (null for the first batch); the next batch
+ * starts strictly after it, so new Stacks published meanwhile can't repeat or push others out of it.
+ */
+export async function fetchRecentStacks(sb: SupabaseClient, viewerId: string | null, after: RecentCursor | null): Promise<ExploreBatch> {
+  const res = await publicOnly((pub) => {
+    let q = sb.from("stacks").select(STACK_SELECT).eq("status", "published").not("published_at", "is", null);
+    if (pub) q = q.eq("visibility", "public");
+    if (after) {
+      const at = `"${after.published_at}"`;
+      q = q.or(`published_at.lt.${at},and(published_at.eq.${at},id.lt.${after.id})`);
+    }
+    return q.order("published_at", { ascending: false }).order("id", { ascending: false }).limit(EXPLORE_PAGE + 1);
+  });
+  if (res.error) throw res.error;
+  const rows = (res.data ?? []) as unknown as StackRow[];
+  return { stacks: await withViewerState(sb, viewerId, rows.slice(0, EXPLORE_PAGE)), done: rows.length <= EXPLORE_PAGE };
 }
 
 /** Stacks by id, with the viewer's flags and only the number of comments they can see (Task 9b's next Stacks). */

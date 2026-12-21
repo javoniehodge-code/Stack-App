@@ -6,8 +6,6 @@ import type { Stack } from "./types";
  *  so an old ?list=trending address shows Explore. */
 export type ExploreList = "recent";
 export const exploreList = (v: unknown): ExploreList | null => (v === "recent" ? v : null);
-/** How many Stacks a See all list shows. */
-export const SEE_ALL_LIMIT = 30;
 
 export type Recent = { id: string; href: string; title: string; meta: string; emoji: string; color: string; publishedAt: string | null };
 
