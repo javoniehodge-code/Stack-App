@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { FeedItem, Stack } from "@/lib/types";
 import type { BucketTile } from "@/lib/buckets";
 import SchemeSwitch from "@/components/SchemeSwitch";
+import TundraLogo from "@/components/TundraLogo";
 import { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
 
@@ -189,9 +190,7 @@ export default function FeedScreen({
     <main className={shell.screen}>
       <header className={s.header}>
         <div className={s.bar}>
-          <h1 className={s.wordmark}>
-            tundra<span className={s.dot}>.</span>
-          </h1>
+          <TundraLogo as="h1" size={24} />
           <SchemeSwitch />
         </div>
       </header>

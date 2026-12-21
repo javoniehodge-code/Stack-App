@@ -1,4 +1,5 @@
 import { fillThemeEmoji } from "@/lib/canvasEmoji";
+import { drawLogo, logoWidth } from "@/lib/tundraMark";
 /*
  * The Stack share image (docs/packs/share-image/share-image-spec.md, Dec 17; replaces the stack-page pack § 9).
  *
@@ -54,6 +55,10 @@ const PILL_PAD = 15;
 const PAGE_NUMBER_MID = BOTTOM - 22.5;
 /** Later pages' tile sits 1 lower than page 1's (the pack's pictures, 03). */
 const CONT_TILE_Y = TOP + 1;
+/** The logo's word size (its icon is 1.25 ×), at the top right; the kicker and later pages' title stop this far short
+ *  of it. ShareImageMeasure.module.css keeps the kicker clear of it (.kicker's padding-right). */
+const LOGO = 13;
+const LOGO_GAP = 12;
 /** Dark ink on the Stack's colour (the message), both looks. */
 const ON_STACK = "#17131f";
 
@@ -429,6 +434,10 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
   c.textAlign = "left";
   c.textBaseline = "alphabetic";
 
+  // The Tundra logo (brand pack, Dec 21), every page: right-aligned on the tile's row.
+  const logoW = logoWidth(c, sans, LOGO);
+  drawLogo(c, sans, PAGE_W - PAD_X - logoW, tileY + TILE / 2, LOGO, p.text);
+
   let divider: number;
   if (pg.first) {
     // The kicker, title, description and creator, as measured (the kicker's row leaves the tile's place empty).
@@ -440,7 +449,7 @@ export function drawShareImage(canvas: HTMLCanvasElement, set: ShareImageSet, in
   } else {
     // Later pages: the title on one line (13 / 700, "…" if too long) and "continued" under it (11 / 600, muted).
     const tx = PAD_X + TILE + 8;
-    const tw = PAGE_W - PAD_X - tx;
+    const tw = PAGE_W - PAD_X - logoW - LOGO_GAP - tx;
     c.textBaseline = "middle";
     c.font = `700 13px ${sans}`;
     c.fillStyle = p.text;

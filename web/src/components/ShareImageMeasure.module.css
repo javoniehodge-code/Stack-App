@@ -40,6 +40,8 @@
   display: flex;
   align-items: center;
   padding-left: 38px;
+  /* Clear of the Tundra logo at the top right (ShareImages.ts LOGO, LOGO_GAP: about 68 wide + 12). */
+  padding-right: 80px;
   min-width: 0;
 }
 .kickerText {
