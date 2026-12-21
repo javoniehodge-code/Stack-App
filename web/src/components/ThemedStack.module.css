@@ -796,18 +796,6 @@
   font-size: 15px;
   gap: 6px;
 }
-/* The remix button in the creator row: the same soft circle as follow beside it. */
-.plRemix [data-remix-mark] {
-  width: 38px;
-  height: 38px;
-  border: none;
-  background: var(--c-soft);
-}
-.plRemix [data-remix-mark][data-on] {
-  background: var(--c-pink-tint);
-  box-shadow: inset 0 0 0 1.5px var(--c-pink);
-}
-
 /* ── Plain look, the Stack page at the plan's sizes (docs/plain-look-plan.md › Sizes, owner Dec 15; CSS px on a 420px
    phone). Later in the file than the rules above, so these win. ── */
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmTop {
