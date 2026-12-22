@@ -440,7 +440,7 @@ try {
   await openShare();
   check("Share profile: Share, Save image and Copy link; no link page preview", JSON.stringify((await sheet.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close")) === '["Share","Save image","Copy link"]' && (await sheet.locator("iframe").count()) === 0);
   await sheet.getByRole("button", { name: "Copy link" }).click();
-  check("Copy link shows ✓ Link copied", await sheet.getByRole("status").filter({ hasText: "Link copied" }).isVisible());
+  check("Copy link shows ✓ Link copied", await sheet.getByRole("status").filter({ hasText: "Link copied" }).waitFor({ timeout: 3000 }).then(() => true).catch(() => false));
   await sp.screenshot({ path: `${SHOTS}/03-profile-share-link-copied-${tag}.png` });
   const copied = await sp.evaluate(() => navigator.clipboard.readText());
   check("Copy link copies the profile address", copied === `${APP}${PROFILE}`, copied);
@@ -513,7 +513,7 @@ try {
   sb.on("download", (d) => downloads.push(d));
   await sb
     .locator("[data-link-share]")
-    .getByRole("button", { name: `Save ${labels.length} images` })
+    .getByRole("button", { name: labels.length > 1 ? "Save images" : "Save image" })
     .click();
   await sb.waitForTimeout(1500);
   check("a long bucket saves every page", downloads.length === labels.length, downloads.length);
@@ -523,7 +523,7 @@ try {
   const vb = await context(vis);
   await go(vb, BUCKET);
   await vb.getByRole("button", { name: "Share" }).filter({ visible: true }).first().click();
-  check("a visitor's Share opens Share bucket", await vb.locator("[data-link-share]").getByRole("heading", { name: "Share list" }).isVisible());
+  check("a visitor's Share opens Share bucket", await vb.getByRole("dialog", { name: "Share list" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
   await vb.context().close();
   const bog = await fetch(new URL(`${BUCKET}/opengraph-image`, APP));
   const bogBuf = Buffer.from(await bog.arrayBuffer());
