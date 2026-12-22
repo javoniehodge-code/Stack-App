@@ -11,17 +11,16 @@ import s from "./LinkChrome.module.css";
  * "Make your own … on Stack · Join free" bar at the bottom; no app tab bar. In the preview both are shown but do
  * nothing. Signing in from here shows the same address as the app's own page. `before`: a button left of Sign in (the
  * Stack link page's Share, Javonie Dec 17). `start`: a button left of the logo (the Stack link page's Back, Javonie
- * Dec 17). The logo goes to the feed (Javonie, Dec 21), except in the preview. `logo={false}`: no logo (profiles, Javonie
- * Dec 22: every profile has Back there instead; share images keep it).
+ * Dec 17). The logo goes to the feed (Javonie, Dec 21), except in the preview.
  */
-export function LinkTop({ preview, before, start, logo = true }: { preview: boolean; before?: React.ReactNode; start?: React.ReactNode; logo?: boolean }) {
+export function LinkTop({ preview, before, start }: { preview: boolean; before?: React.ReactNode; start?: React.ReactNode }) {
   const router = useRouter();
   const { requireAuth } = useAuth();
   return (
     <header className={s.top}>
       <div className={s.topLeft}>
         {start}
-        {logo && <TundraLogo size={21} home={!preview} />}
+        <TundraLogo size={21} home={!preview} />
       </div>
       <div className={s.topRight}>
         {before}

@@ -167,11 +167,7 @@ try {
       .isVisible()
       .catch(() => false)),
   );
-  // Javonie, Dec 22: Back where the logo was, as on every profile.
-  check(
-    "signed out profile: Back, no Tundra logo",
-    (await out.getByRole("button", { name: "Back" }).count()) === 1 && (await out.locator("header [aria-label=Tundra]").count()) === 0,
-  );
+  check("signed out profile: no Back", (await out.getByRole("button", { name: "Back" }).count()) === 0);
   const titles = await out
     .locator("main")
     .getByText(/^(Mexico City Bars|Tacos worth the line|CDMX in 4 days|Small museums, big rooms|Markets I go back to|Secret list)$/)
