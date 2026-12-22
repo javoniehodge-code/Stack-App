@@ -74,6 +74,15 @@ export default function TabBar() {
   // A Google sign-in started by the old Create gate may still come back here: go on to Create.
   useResume("create", () => router.push("/new"));
   const unread = useUnreadCount(path);
+  // The tab you tapped lights up at once, before its page has arrived (Dec 22), and stays lit until the page changes.
+  const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
+  const lit = tapped && tapped.from === path ? tapped.href : null;
+  // A move that never happens (say, cut off by the connection) doesn't leave the wrong tab lit.
+  useEffect(() => {
+    if (!tapped) return;
+    const t = setTimeout(() => setTapped(null), 10000);
+    return () => clearTimeout(t);
+  }, [tapped]);
   // Select mode on your profile shows its Delete bar here instead (P7).
   const replacement = useNavSlot();
   // The create flow and stack pages are full screen.
@@ -88,16 +97,24 @@ export default function TabBar() {
   // The tab you're on takes you to the top of its screen instead (Dec 4): no reload, no history step, and Profile keeps
   // its tab (Drafts stays Drafts). Explore with search results open still goes back to Explore's start.
   const toTop = (href: string, active: boolean) => (e: React.MouseEvent) => {
-    if (!active || (href === "/explore" && window.location.search)) return;
+    if (!active || (href === "/explore" && window.location.search)) {
+      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setTapped({ href, from: path });
+      return;
+    }
     e.preventDefault();
     scrollToTop();
   };
-  const tab = (href: string, label: string, icon: React.ReactNode, active: boolean, aria?: string) => (
-    <Link href={href} className={styles.tab} data-on={active || undefined} aria-current={active ? "page" : undefined} aria-label={aria} onClick={toTop(href, active)}>
-      {icon}
-      <span className={styles.tabLabel}>{label}</span>
-    </Link>
-  );
+  // prefetch: each tab's whole page is read in the background while the bar is on screen, so tapping one shows the
+  // finished page straight away (Dec 22). Kept for 30 s (staleTimes in next.config.ts), then read again.
+  const tab = (href: string, label: string, icon: React.ReactNode, onPage: boolean, aria?: string) => {
+    const active = lit ? lit === href : onPage;
+    return (
+      <Link href={href} prefetch className={styles.tab} data-on={active || undefined} aria-current={onPage ? "page" : undefined} aria-label={aria} onClick={toTop(href, onPage)}>
+        {icon}
+        <span className={styles.tabLabel}>{label}</span>
+      </Link>
+    );
+  };
   const badge = unread > 9 ? "9+" : String(unread);
   // Frosted float (Dec 2026): a translucent cream pill over the page. Home, Explore, Create (the yellow +), Profile,
   // Inbox (agreed Nov 29).

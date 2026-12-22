@@ -21,6 +21,7 @@ import {
   fetchCommentBodies,
   fetchNotifications,
   fetchUnreadCount,
+  hasComment,
   inboxSections,
   markInboxSeen,
   markNotificationsRead,
@@ -58,7 +59,6 @@ const VERB: Record<NotificationType, string> = {
   repost: "reposted",
   comment_like: "liked your comment",
 };
-const hasComment = (t: NotificationType) => t === "comment" || t === "reply" || t === "mention";
 
 type ListState = { items: Notification[]; done: boolean; loading: boolean; error: boolean };
 const EMPTY: ListState = { items: [], done: false, loading: true, error: false };
@@ -170,22 +170,39 @@ function SwipeRow({ onRemove, children }: { onRemove: () => void; children: Reac
   );
 }
 
-export default function NotificationsScreen() {
+/** Inbox's first page as the server read it, with what its rows need (app/notifications/page.tsx). */
+export type InboxStart = {
+  viewerId: string;
+  items: Notification[];
+  unread: number;
+  following: string[];
+  liked: string[];
+  answered: [string, string][];
+  answeredRead: string[];
+};
+
+export default function NotificationsScreen({ start: given }: { start: InboxStart | null }) {
   const { viewer, requireAuth } = useAuth();
+  // Only for the viewer it was read for (signing in or out on this page reads again).
+  const start = given && viewer?.id === given.viewerId ? given : null;
   const router = useRouter();
   const toast = useToast();
-  const [list, setList] = useState<ListState>(EMPTY);
-  const [unread, setUnread] = useState(0);
+  const [list, setList] = useState<ListState>(() =>
+    start ? { items: start.items, done: start.items.length < NOTIFICATIONS_PAGE, loading: false, error: false } : EMPTY,
+  );
+  const [unread, setUnread] = useState(start?.unread ?? 0);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [marking, setMarking] = useState(false);
   const [reload, setReload] = useState(0);
   // People the viewer already followed when Inbox opened: no Follow back for them.
-  const [followed, setFollowed] = useState<Set<string> | null>(null);
+  const [followed, setFollowed] = useState<Set<string> | null>(() => (start ? new Set(start.following) : null));
   // Comments the viewer has liked (♡), read as pages arrive.
-  const [liked, setLiked] = useState<Set<string>>(new Set());
+  const [liked, setLiked] = useState<Set<string>>(() => new Set(start?.liked));
   // The comments replies answer (your comments), read as pages arrive.
-  const [answered, setAnswered] = useState<Map<string, string>>(new Map());
-  const [answeredRead, setAnsweredRead] = useState<Set<string>>(new Set());
+  const [answered, setAnswered] = useState<Map<string, string>>(() => new Map(start?.answered));
+  const [answeredRead, setAnsweredRead] = useState<Set<string>>(() => new Set(start?.answeredRead));
+  // The first page came from the server: the first read below is skipped (Try again and later visits still read).
+  const started = useRef(!!start);
   // "and N others": the row whose people are listed.
   const [people, setPeople] = useState<InboxRow | null>(null);
   const request = useRef(0);
@@ -197,7 +214,7 @@ export default function NotificationsScreen() {
   }, [viewer]);
 
   useEffect(() => {
-    if (!viewer) return;
+    if (!viewer || started.current) return;
     fetchFollowing(createClient(), viewer.id).then((ids) => setFollowed(new Set(ids)));
   }, [viewer]);
 
@@ -219,6 +236,10 @@ export default function NotificationsScreen() {
 
   useEffect(() => {
     if (!viewer) return;
+    if (started.current) {
+      started.current = false;
+      return;
+    }
     const id = ++request.current;
     fetchNotifications(createClient(), { before: null })
       .then((page) => {
