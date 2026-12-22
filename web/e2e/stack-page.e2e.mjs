@@ -390,10 +390,9 @@ for (const where of ["top", "end"]) {
   // Copy works.
   await dockButton("Share").click();
   await shareDlg.waitFor();
-  // The address is on the Link tab (Dec 6); Copy toasts "Link copied · {url}" and leaves the sheet open, as designed.
-  await page.getByRole("tab", { name: /Link/ }).click();
-  await shareDlg.getByRole("button", { name: "Copy", exact: true }).click();
-  r.copy = (await toastText()).includes("Link copied");
+  // Copy link (profile share pack, Dec 22) shows "✓ Link copied" above the buttons and leaves the sheet open.
+  await shareDlg.getByRole("button", { name: "Copy link" }).click();
+  r.copy = await shareDlg.getByRole("status").filter({ hasText: "Link copied" }).isVisible();
   await page.keyboard.press("Escape");
   await shareDlg.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
   r.copy = r.copy && (await shareDlg.count()) === 0;

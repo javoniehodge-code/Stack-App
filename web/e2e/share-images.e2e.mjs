@@ -158,31 +158,25 @@ const wholeAndBalanced = (pages, total) => {
   return inOrder && (n < 2 || pages[n - 2].length - pages[n - 1].length < 2);
 };
 
-// S-1: tabs, opening on Images; no "In a text"; the Link tab is the address row that copies it.
+// S-1 (profile share pack, Dec 22): one view, no tabs; Copy link copies the address and shows "✓ Link copied".
 await openShare("mexico-city-bars");
 await shot("s1-images");
 {
-  const tabs = await page.getByRole("tab").allInnerTexts();
-  const selected = await page.getByRole("tab", { name: /Images/ }).getAttribute("aria-selected");
+  const tabs = await page.getByRole("tab").count();
   const inText = await page.getByText("In a text").count();
-  await page.getByRole("tab", { name: /Link/ }).click();
-  const row = sheet().getByRole("button", { name: /^Copy link .*\/mexico-city-bars$/ });
   const link = {
-    url: (await sheet().innerText()).includes(`/${handle}/mexico-city-bars`),
-    copy: await row.isVisible(),
+    noFrame: (await sheet().locator("iframe").count()) === 0,
     noOpen: (await page.getByRole("button", { name: "Open page" }).count()) === 0,
     noBio: (await page.getByText("Add to bio").count()) === 0,
   };
-  await shot("s1-link");
-  await row.click();
-  link.toast = await page.getByText(`Link copied · `).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  await sheet().getByRole("button", { name: "Copy link" }).click();
+  link.toast = await sheet().getByRole("status").filter({ hasText: "Link copied" }).waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  await shot("s1-copied");
   link.clip = (await page.evaluate(() => navigator.clipboard.readText())).endsWith(`/${handle}/mexico-city-bars`);
-  await page.getByRole("tab", { name: /Images/ }).click();
-  await canvases().first().waitFor();
   check(
-    "S-1. The share sheet has tabs 📸 Images and 🔗 Link, opening on Images, with no \"In a text\"; Link is the address row that copies it (\"Link copied · …\"), with no Open page or Add to bio",
-    tabs.map((t) => t.replace(/\s+/g, " ").trim()).join("|") === "📸 Images|🔗 Link" && selected === "true" && inText === 0 && Object.values(link).every(Boolean),
-    JSON.stringify({ tabs, selected, inText, link }),
+    "S-1. The share sheet is one view (no Images / Link tabs, no link page preview), with no \"In a text\", Open page or Add to bio; Copy link copies the Stack's address and shows \"✓ Link copied\"",
+    tabs === 0 && inText === 0 && Object.values(link).every(Boolean),
+    JSON.stringify({ tabs, inText, link }),
   );
 }
 
@@ -199,7 +193,6 @@ const N = mex.picks.length;
 {
   const out = {};
   out.counters = mex.counters.join("|");
-  out.info = await page.getByText(`${N} images · 1080×1920`).isVisible();
   out.snap = await page.locator("[class*=pages]").first().evaluate((el) => getComputedStyle(el).scrollSnapType.startsWith("x"));
   out.noSafe = (await page.getByRole("button", { name: /safe zones/ }).count()) === 0;
   out.pageH = await page.locator("[class*=pageWrap] > div").first().evaluate((el) => Math.round(el.getBoundingClientRect().height));
@@ -210,17 +203,17 @@ const N = mex.picks.length;
   await page.locator("[class*=pages]").first().evaluate((el) => el.scrollTo({ left: 0 }));
   await shot("s11-row");
   check(
-    `S-11. The images snap one by one with "1 / ${N}" … "${N} / ${N}" under them, then "${N} images · 1080×1920"; no safe zones button; on a 390×844 phone each image is at least 520 tall; a Next image arrow (no Previous on the first) moves the row`,
-    out.counters === Array.from({ length: N }, (_, k) => `${k + 1} / ${N}`).join("|") && out.info && out.snap && out.noSafe && out.pageH >= 520 && out.arrows === "01" && out.afterNext,
+    `S-11. The images snap one by one with "1 / ${N}" … "${N} / ${N}" under them, ; no safe zones button; on a 390×844 phone each image is at least 520 tall; a Next image arrow (no Previous on the first) moves the row`,
+    out.counters === Array.from({ length: N }, (_, k) => `${k + 1} / ${N}`).join("|") && out.snap && out.noSafe && out.pageH >= 520 && out.arrows === "01" && out.afterNext,
     JSON.stringify(out),
   );
 }
 
-// S-10: exactly Share… and Save N images; no caption (Dec 14).
+// S-10: Share, Save images and Copy link at the bottom (profile share pack, Dec 22); no caption (Dec 14).
 {
-  const buttons = (await sheet().getByRole("button").allInnerTexts()).map((t) => t.trim());
+  const buttons = (await sheet().getByRole("button").allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close");
   const caption = await page.getByText("links in bio").count();
-  check(`S-10. The Images tab's sheet has exactly two buttons, Share… and Save ${N} images, and no caption or Copy caption`, buttons.join("|") === `Share…|Save ${N} images` && caption === 0, JSON.stringify({ buttons, caption }));
+  check(`S-10. The sheet's buttons are Share, Save images and Copy link (and the image arrows), with no caption or Copy caption`, buttons.join("|") === `Share|Save images|Copy link` && caption === 0, JSON.stringify({ buttons, caption }));
 }
 
 // S-6: Save downloads 1080×1920 PNGs named {slug}-{n}.png, the same each time.
@@ -241,16 +234,16 @@ async function saveAll(label, count) {
   return files;
 }
 {
-  const first = await saveAll(`Save ${N} images`, N);
+  const first = await saveAll("Save images", N);
   const toast = await page.getByText(`${N} images saved`).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
   await openShare("mexico-city-bars");
-  const again = await saveAll(`Save ${N} images`, N);
+  const again = await saveAll("Save images", N);
   const info = first.map((f) => ({ name: f.name, png: f.bytes.subarray(1, 4).toString() === "PNG", w: f.bytes.readUInt32BE(16), h: f.bytes.readUInt32BE(20) }));
   const hash = (f) => createHash("sha256").update(f.bytes).digest("hex");
   const same = first.length === N && again.length === N && first.every((f, k) => hash(f) === hash(again[k]));
   if (SHOTS) first.forEach((f) => writeFileSync(`${SHOTS}/${f.name}`, f.bytes));
   check(
-    `S-6. Save ${N} images downloads mexico-city-bars-1.png to -${N}.png, 1080×1920 PNGs ("${N} images saved"), identical when saved again`,
+    `S-6. Save images downloads mexico-city-bars-1.png to -${N}.png, 1080×1920 PNGs ("${N} images saved"), identical when saved again`,
     info.map((x) => x.name).join("|") === Array.from({ length: N }, (_, k) => `mexico-city-bars-${k + 1}.png`).join("|") && info.every((x) => x.png && x.w === 1080 && x.h === 1920) && toast && same,
     JSON.stringify({ info, toast, same }),
   );
@@ -349,7 +342,7 @@ check("S-3. Etsy Finds: every pick on exactly one image, in order, whole picks o
   const preview = await look("preview");
   if (SHOTS) await canvases(pl).first().screenshot({ path: `${SHOTS}/s13-long-name.png` });
   const dl = pl.waitForEvent("download");
-  await pl.getByRole("dialog", { name: "Share stack" }).getByRole("button", { name: `Save ${images} images` }).click();
+  await pl.getByRole("dialog", { name: "Share stack" }).getByRole("button", { name: images > 1 ? "Save images" : "Save image" }).click();
   const file = await (await dl).path();
   const png = await look(`data:image/png;base64,${readFileSync(file).toString("base64")}`);
   if (SHOTS) writeFileSync(`${SHOTS}/s13-long-name-saved.png`, readFileSync(file));

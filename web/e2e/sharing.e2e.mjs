@@ -417,16 +417,17 @@ try {
   const sheet = sp.locator("[data-link-share]");
   await sheet.waitFor();
   check(
-    "Share profile: title and tabs, opens on Image",
-    (await sheet.getByRole("heading", { name: "Share profile" }).isVisible()) && (await sheet.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
+    "Share profile: named for screen readers, no tabs or top row (Dec 22)",
+    (await sp.getByRole("dialog", { name: "Share profile" }).count()) === 1 && (await sheet.getByRole("tab").count()) === 0,
   );
   const img = sheet.locator("[data-share-image]");
   await img.waitFor();
   const label = await img.getAttribute("aria-label");
-  check("profile image: the Stack count even with counts hidden", label.includes(`@${renHandle} · 6 Stacks`), label);
+  // Profile share pack: no counts box when the profile hides its counts, like the page; up to six public Stacks.
+  check("profile image: no counts when the profile hides them", label.includes(`@${renHandle}`) && !/Followers/.test(label), label);
   check(
-    "profile image: first four public Stacks in profile order, + N more",
-    /Mexico City Bars, Tacos worth the line, CDMX in 4 days, Small museums, big rooms, \+ 2 more$/.test(label) && !label.includes("Secret"),
+    "profile image: the public Stacks in profile order (six fit, so no + N more)",
+    /Mexico City Bars( \(pinned\))?, Tacos worth the line( \(pinned\))?, CDMX in 4 days( \(pinned\))?, Small museums, big rooms( \(pinned\))?, /.test(label) && !label.includes("more") && !label.includes("Secret"),
     label,
   );
   await sp.screenshot({ path: `${SHOTS}/02-profile-share-image-${tag}.png` });
@@ -437,16 +438,12 @@ try {
   check("Save image downloads a 1080 × 1920 PNG", dims === "PNG 1080 1920", dims);
   writeFileSync(`${SHOTS}/01-profile-share-image-${tag}.png`, png);
   await openShare();
-  await sheet.getByRole("tab", { name: /Link/ }).click();
-  const frame = sheet.locator("iframe");
-  check("Link tab: the signed-out page in the preview", (await frame.getAttribute("src")) === `${PROFILE}?preview=link`, await frame.getAttribute("src"));
-  await sp.frameLocator("[data-link-share] iframe").locator('[data-link-page="preview"]').waitFor();
-  await sp.waitForTimeout(400);
-  await sp.screenshot({ path: `${SHOTS}/03-profile-share-link-${tag}.png` });
-  await sheet.getByRole("button", { name: /^Copy link/ }).click();
+  check("Share profile: Share, Save image and Copy link; no link page preview", JSON.stringify((await sheet.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close")) === '["Share","Save image","Copy link"]' && (await sheet.locator("iframe").count()) === 0);
+  await sheet.getByRole("button", { name: "Copy link" }).click();
+  check("Copy link shows ✓ Link copied", await sheet.getByRole("status").filter({ hasText: "Link copied" }).waitFor({ timeout: 3000 }).then(() => true).catch(() => false));
+  await sp.screenshot({ path: `${SHOTS}/03-profile-share-link-copied-${tag}.png` });
   const copied = await sp.evaluate(() => navigator.clipboard.readText());
-  check("Copy copies the profile address", copied === `${APP}${PROFILE}`, copied);
-  check("Link tab: only the address row (no Share link…), as on a Stack", (await sheet.getByRole("button", { name: "Share link…" }).count()) === 0);
+  check("Copy link copies the profile address", copied === `${APP}${PROFILE}`, copied);
   await sp.context().close();
   const sv = await context(vis);
   await go(sv, PROFILE);
@@ -482,8 +479,8 @@ try {
   const bs = sb.locator("[data-link-share]");
   await bs.waitFor();
   check(
-    "Share bucket from the ⋯ menu: title, opens on Image",
-    (await bs.getByRole("heading", { name: "Share list" }).isVisible()) && (await bs.getByRole("tab", { name: /Image/ }).getAttribute("aria-selected")) === "true",
+    "Share bucket from the ⋯ menu: named for screen readers, no tabs",
+    (await sb.getByRole("dialog", { name: "Share list" }).count()) === 1 && (await bs.getByRole("tab").count()) === 0,
   );
   const bl = await bs.locator("[data-share-image]").first().getAttribute("aria-label");
   check("bucket image: whose, name, ring", bl.includes("Renata's list, Mexico City trip, 3/7 done, page 1 / 1"), bl);
@@ -494,13 +491,10 @@ try {
   check("bucket Save image: a 1080 × 1920 PNG", bpng.readUInt32BE(16) === 1080 && bpng.readUInt32BE(20) === 1920);
   writeFileSync(`${SHOTS}/05-bucket-share-image-${tag}.png`, bpng);
   await fromMenu();
-  await bs.getByRole("tab", { name: /Link/ }).click();
-  check("bucket Link tab: the link page preview", (await bs.locator("iframe").getAttribute("src")) === `${BUCKET}?preview=link`);
-  await sb.frameLocator("[data-link-share] iframe").locator('[data-link-page="preview"]').waitFor();
-  check("bucket Link tab: no private message (buckets open by link)", (await bs.getByText(/is private/).count()) === 0);
+  check("bucket: no link page preview and no private message (buckets open by link)", (await bs.locator("iframe").count()) === 0 && (await bs.getByText(/is private/).count()) === 0);
+  await bs.getByRole("button", { name: "Copy link" }).click();
   await sb.waitForTimeout(400);
-  await sb.screenshot({ path: `${SHOTS}/07-bucket-share-link-${tag}.png` });
-  await bs.getByRole("button", { name: /^Copy link/ }).click();
+  await sb.screenshot({ path: `${SHOTS}/07-bucket-share-link-copied-${tag}.png` });
   check("bucket Copy copies its address", (await sb.evaluate(() => navigator.clipboard.readText())) === `${APP}${BUCKET}`);
   await sb.keyboard.press("Escape");
   // The long bucket splits into pages.
@@ -519,7 +513,7 @@ try {
   sb.on("download", (d) => downloads.push(d));
   await sb
     .locator("[data-link-share]")
-    .getByRole("button", { name: `Save ${labels.length} images` })
+    .getByRole("button", { name: labels.length > 1 ? "Save images" : "Save image" })
     .click();
   await sb.waitForTimeout(1500);
   check("a long bucket saves every page", downloads.length === labels.length, downloads.length);
@@ -529,7 +523,7 @@ try {
   const vb = await context(vis);
   await go(vb, BUCKET);
   await vb.getByRole("button", { name: "Share" }).filter({ visible: true }).first().click();
-  check("a visitor's Share opens Share bucket", await vb.locator("[data-link-share]").getByRole("heading", { name: "Share list" }).isVisible());
+  check("a visitor's Share opens Share bucket", await vb.getByRole("dialog", { name: "Share list" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
   await vb.context().close();
   const bog = await fetch(new URL(`${BUCKET}/opengraph-image`, APP));
   const bogBuf = Buffer.from(await bog.arrayBuffer());

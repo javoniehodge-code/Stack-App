@@ -228,7 +228,7 @@ export default function UserScreen({
       {sharing && (
         <BackOverlay name="visitorShare" onClosed={() => setSharing(false)} returnTo={shareFrom === "button" ? shareButton : more}>
           {(close) => (
-            <ProfileShareSheet profile={profile} stacks={stacks} onClose={() => close()} />
+            <ProfileShareSheet profile={profile} stacks={stacks} counts={{ followers, following: counts.following }} onClose={() => close()} />
           )}
         </BackOverlay>
       )}

@@ -1,7 +1,7 @@
 "use client";
 import { fillThemeEmoji } from "@/lib/canvasEmoji";
 
-import { initials } from "@/lib/format";
+import { fmtCount, initials } from "@/lib/format";
 import { drawCircle } from "@/lib/photo";
 import { drawLogo, logoWidth } from "@/lib/tundraMark";
 import { ellipsize, roundRect } from "./Share";
@@ -27,6 +27,9 @@ export type Palette = {
   muted: string;
   soft: string;
   pink: string;
+  /** Pink buttons' fill and ink (the same deep pink in white and black). */
+  pinkFill: string;
+  onPink: string;
   solid: string;
   onSolid: string;
   pinkTint: string;
@@ -48,6 +51,8 @@ export function readPalette(): Palette {
     muted: v("--c-muted"),
     soft: v("--c-soft"),
     pink: v("--c-pink"),
+    pinkFill: v("--c-pink-fill") || v("--c-pink"),
+    onPink: v("--c-on-pink") || "#ffffff",
     solid: v("--c-solid"),
     onSolid: v("--c-on-solid"),
     pinkTint: v("--c-pink-tint"),
@@ -64,18 +69,6 @@ const newCanvas = () => {
   const c = canvas.getContext("2d")!;
   c.scale(S, S);
   return { canvas, c };
-};
-
-const chevron = (c: CanvasRenderingContext2D, x: number, y: number, color: string) => {
-  c.strokeStyle = color;
-  c.lineWidth = 1.6;
-  c.lineCap = "round";
-  c.lineJoin = "round";
-  c.beginPath();
-  c.moveTo(x - 2.5, y - 5);
-  c.lineTo(x + 2.5, y);
-  c.lineTo(x - 2.5, y + 5);
-  c.stroke();
 };
 
 /** The Tundra logo (brand pack, Dec 21), centred in the space between the top strip and the card. */
@@ -102,134 +95,273 @@ function footPill(c: CanvasRenderingContext2D, p: Palette, f: Fonts, y: number, 
   c.fillText(ellipsize(c, accent, w - 40 - w1), x + 20 + w1, y + 20);
 }
 
-export type ProfileImageStack = { title: string; emoji: string; color: string; picks: number; category: string | null };
+export type ProfileImageStack = { title: string; emoji: string; color: string; picks: number; category: string | null; pinned: boolean };
+export type ProfileImageWho = {
+  name: string;
+  handle: string;
+  bio: string;
+  photo: HTMLImageElement | null;
+  /** Stacks / Followers / Following, or null when the profile hides its counts (no box, like the page). */
+  counts: { stacks: number; followers: number; following: number } | null;
+};
+
+// The profile image (profile share pack, Dec 22, picture 01): drawn at 405 × 720, saved at 1080 × 1920.
+const PW = 405;
+const PH = 720;
+const PS = IMG_W / PW;
+const PPAD = 18;
+const STRIP_H = 6;
+const RING = 74;
+const TILE_H = 92;
+const GRID_GAP = 8;
+const MAX_TILES = 6;
+/** The tagline pill's address: the light pink on the dark pill in white, the deep pink on the light pill in black. */
+const pillPink = (p: Palette) => (isLight(p.page) ? "#ff7ab5" : "#e0257f");
+const isLight = (color: string) => {
+  const m = color.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
+  return !m || parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16) > 382;
+};
+
+/** Up to `max` lines of `text` at the context's font, the last ending in "…" when the rest doesn't fit. */
+function clampLines(c: CanvasRenderingContext2D, text: string, width: number, max: number) {
+  const words = text.trim().split(/\s+/);
+  const out: string[] = [];
+  let line = "";
+  let i = 0;
+  for (; i < words.length; i++) {
+    const next = line ? `${line} ${words[i]}` : words[i];
+    if (!line || c.measureText(next).width <= width) {
+      line = next;
+      continue;
+    }
+    out.push(line);
+    line = words[i];
+    if (out.length === max - 1) break;
+  }
+  if (out.length === max - 1 && i < words.length) {
+    // The last line takes everything left, cut with "…".
+    out.push(ellipsize(c, words.slice(i).join(" "), width));
+  } else if (line) out.push(ellipsize(c, line, width));
+  return out.slice(0, max);
+}
 
 /**
- * The profile image (§ 2, picture 01): a pink strip; a card with the photo (initials if none) in a pink ring, the name,
- * "@handle · N Stacks" (always, even when the profile hides its counts: owner decision, Dec 15), "MY STACKS" and the
- * first four public Stacks in profile order (or "No Stacks yet"), "+ N more"; then "See them all at {address}".
+ * The profile image (profile share pack, picture 01): it looks like the profile page. A pink strip; the photo
+ * (initials if none) in a pink ring; the name, "@handle", the bio (2 lines at most); the Stacks / Followers /
+ * Following box (only when the profile shows its counts); Follow and Connect (drawn, not tappable); "STACKS" and up to
+ * six public Stacks two across, pinned first ("No Stacks yet" if none), "+ N more"; and the "See them all at
+ * {site}/{handle}" pill at the bottom. The Tundra logo sits top right, as on the Stack images.
  */
-export function drawProfileImage(p: Palette, f: Fonts, who: { name: string; handle: string; photo: HTMLImageElement | null }, stacks: ProfileImageStack[], shortUrl: string): HTMLCanvasElement {
-  const { canvas, c } = newCanvas();
+export function drawProfileImage(p: Palette, f: Fonts, who: ProfileImageWho, stacks: ProfileImageStack[], site: string): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = IMG_W;
+  canvas.height = IMG_H;
+  const c = canvas.getContext("2d")!;
+  c.scale(PS, PS);
+  const cx = PW / 2;
+  const inner = PW - PPAD * 2;
+
   c.fillStyle = p.page;
-  c.fillRect(0, 0, U, UH);
+  c.fillRect(0, 0, PW, PH);
   c.fillStyle = p.pink;
-  c.fillRect(0, 0, U, 5);
-  topLogo(c, p, f);
+  c.fillRect(0, 0, PW, STRIP_H);
+  const LOGO = 13;
+  drawLogo(c, f.sans, PW - PPAD - logoWidth(c, f.sans, LOGO), STRIP_H + PPAD + 10, LOGO, p.text);
 
-  const shown = stacks.slice(0, 4);
-  const more = stacks.length - shown.length;
-  const cardX = 18,
-    cardW = U - 36,
-    cardY = 40;
-  const rowH = 56,
-    rowGap = 9;
-  const listH = shown.length ? shown.length * rowH + (shown.length - 1) * rowGap : 40;
-  const cardH = 24 + 64 + 16 + 24 + 22 + 30 + 18 + listH + (more > 0 ? 34 : 0) + 22;
-
-  roundRect(c, cardX, cardY, cardW, cardH, 26);
-  c.fillStyle = p.card;
-  c.fill();
-  c.strokeStyle = p.border;
-  c.lineWidth = 1;
-  c.stroke();
-
-  // Photo in a pink ring.
-  const cx = U / 2,
-    cy = cardY + 24 + 32;
+  // Photo: 74 round, a 3px pink ring, the photo (62) inside it. (The pack's picture sits it 4 lower than the spec's 18.)
+  let y = STRIP_H + PPAD + 4;
+  const cy = y + RING / 2;
   c.beginPath();
-  c.arc(cx, cy, 32, 0, Math.PI * 2);
+  c.arc(cx, cy, RING / 2, 0, Math.PI * 2);
   c.fillStyle = p.pink;
   c.fill();
   c.beginPath();
-  c.arc(cx, cy, 29, 0, Math.PI * 2);
-  c.fillStyle = p.card;
+  c.arc(cx, cy, RING / 2 - 3, 0, Math.PI * 2);
+  c.fillStyle = p.page;
   c.fill();
-  if (who.photo) drawCircle(c, who.photo, cx, cy, 27);
+  if (who.photo) drawCircle(c, who.photo, cx, cy, 31);
   else {
     c.beginPath();
-    c.arc(cx, cy, 27, 0, Math.PI * 2);
-    c.fillStyle = p.pinkTint;
+    c.arc(cx, cy, 31, 0, Math.PI * 2);
+    c.fillStyle = p.solid;
     c.fill();
-    c.fillStyle = p.text;
-    c.font = `700 21px ${f.sans}`;
+    c.fillStyle = p.onSolid;
+    c.font = `800 24px ${f.sans}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(initials(who.name), cx, cy + 1);
   }
+  y += RING + 8;
 
-  let y = cardY + 24 + 64 + 16;
+  // Name, handle, bio: centred.
   c.textAlign = "center";
-  c.textBaseline = "alphabetic";
+  c.textBaseline = "middle";
   c.fillStyle = p.text;
-  c.font = `700 22px ${f.sans}`;
-  c.fillText(ellipsize(c, who.name, cardW - 40), cx, y + 18);
-  y += 24;
-  c.fillStyle = p.text2;
-  c.font = `500 13.5px ${f.sans}`;
-  c.fillText(ellipsize(c, `@${who.handle} · ${stacks.length} ${stacks.length === 1 ? "Stack" : "Stacks"}`, cardW - 40), cx, y + 14);
-  y += 22 + 30;
+  c.font = `800 23px ${f.sans}`;
+  c.letterSpacing = "-0.46px";
+  c.fillText(ellipsize(c, who.name, inner), cx, y + 15);
+  c.letterSpacing = "0px";
+  // The handle's middle 25 under the name's, the bio's first line 24 under that (picture 01).
+  y += 15 + 25 - 9;
+  c.fillStyle = p.muted;
+  c.font = `400 12.5px ${f.sans}`;
+  c.fillText(ellipsize(c, `@${who.handle}`, inner), cx, y + 9);
+  y += 18;
+  const bio = who.bio.trim();
+  if (bio) {
+    y += 6 - (12.5 * 1.45 - 18) / 2;
+    c.fillStyle = p.text2;
+    const lh = 12.5 * 1.45;
+    for (const l of clampLines(c, bio, inner, 2)) {
+      c.fillText(l, cx, y + lh / 2);
+      y += lh;
+    }
+  }
 
+  // Counts: 3 equal parts in a bordered box.
+  if (who.counts) {
+    y += 12;
+    const H = 51;
+    roundRect(c, PPAD + 0.5, y + 0.5, inner - 1, H - 1, 16);
+    c.strokeStyle = p.border;
+    c.lineWidth = 1;
+    c.stroke();
+    const third = inner / 3;
+    c.beginPath();
+    for (const k of [1, 2]) {
+      c.moveTo(PPAD + third * k + 0.5, y);
+      c.lineTo(PPAD + third * k + 0.5, y + H);
+    }
+    c.stroke();
+    const parts: [number, string][] = [
+      [who.counts.stacks, who.counts.stacks === 1 ? "Stack" : "Stacks"],
+      [who.counts.followers, who.counts.followers === 1 ? "Follower" : "Followers"],
+      [who.counts.following, "Following"],
+    ];
+    parts.forEach(([n, label], k) => {
+      const mx = PPAD + third * k + third / 2;
+      c.fillStyle = p.text;
+      c.font = `800 16px ${f.sans}`;
+      c.fillText(fmtCount(n), mx, y + 19.5);
+      c.fillStyle = p.muted;
+      c.font = `400 10.5px ${f.sans}`;
+      c.fillText(label, mx, y + 36);
+    });
+    y += H;
+  }
+
+  // Follow and Connect: drawn, side by side.
+  y += 10;
+  const bw = (inner - 8) / 2;
+  roundRect(c, PPAD, y, bw, 36, 18);
+  c.fillStyle = p.pinkFill;
+  c.fill();
+  roundRect(c, PPAD + bw + 8, y, bw, 36, 18);
+  c.fillStyle = p.soft;
+  c.fill();
+  c.font = `700 13px ${f.sans}`;
+  c.fillStyle = p.onPink;
+  c.fillText("Follow", PPAD + bw / 2, y + 18.5);
+  c.fillStyle = p.text;
+  c.fillText("Connect", PPAD + bw + 8 + bw / 2, y + 18.5);
+  y += 36;
+
+  // "STACKS", then the grid.
+  y += 14;
   c.textAlign = "left";
   c.fillStyle = p.muted;
-  c.font = `700 10.5px ${f.sans}`;
-  c.letterSpacing = "1.2px";
-  c.fillText("MY STACKS", cardX + 18, y - 6);
+  c.font = `700 10px ${f.sans}`;
+  c.letterSpacing = "0.8px";
+  c.fillText("STACKS", PPAD, y + 6);
   c.letterSpacing = "0px";
-  y += 12;
+  y += 13 + 8;
 
+  // Up to 3 rows of 2; fewer when a long bio leaves no room above the tagline pill (with "+ N more" under them).
+  const pillTop = PH - 22 - 34;
+  const rowsFit = (withMore: boolean) => Math.floor((pillTop - 12 - (withMore ? 28 : 0) - y + GRID_GAP) / (TILE_H + GRID_GAP));
+  const rows = Math.min(3, rowsFit(stacks.length > 6) >= 3 ? 3 : rowsFit(true));
+  const shown = stacks.slice(0, Math.min(MAX_TILES, Math.max(1, rows) * 2));
+  const more = stacks.length - shown.length;
   if (!shown.length) {
     c.textAlign = "center";
     c.fillStyle = p.text2;
     c.font = `500 14px ${f.sans}`;
     c.fillText("No Stacks yet", cx, y + 24);
   }
-  const rx = cardX + 16,
-    rw = cardW - 32;
-  for (const st of shown) {
+  const tw = (inner - GRID_GAP) / 2;
+  shown.forEach((st, k) => {
+    const tx = PPAD + (k % 2) * (tw + GRID_GAP);
+    const ty = y + Math.floor(k / 2) * (TILE_H + GRID_GAP);
     c.save();
-    roundRect(c, rx, y, rw, rowH, 14);
+    roundRect(c, tx, ty, tw, TILE_H, 16);
     c.fillStyle = p.card;
     c.fill();
     c.clip();
     c.fillStyle = st.color;
-    c.fillRect(rx, y, 5, rowH);
+    c.fillRect(tx, ty, tw, 4);
     c.restore();
-    roundRect(c, rx, y, rw, rowH, 14);
+    roundRect(c, tx + 0.5, ty + 0.5, tw - 1, TILE_H - 1, 16);
     c.strokeStyle = p.border;
+    c.lineWidth = 1;
     c.stroke();
     // Emoji tile.
-    roundRect(c, rx + 16, y + 11, 34, 34, 9);
+    roundRect(c, tx + 10, ty + 12, 28, 28, 8);
     c.fillStyle = st.color;
     c.fill();
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillStyle = p.onStack;
-    fillThemeEmoji(c, st.emoji, rx + 33, y + 29, 18, f.sans);
+    fillThemeEmoji(c, st.emoji, tx + 24, ty + 26.5, 16, f.sans);
+    if (st.pinned) {
+      c.font = `700 9px ${f.sans}`;
+      const label = "📌 Pinned";
+      const w = c.measureText(label).width + 14;
+      roundRect(c, tx + tw - 8 - w, ty + 12, w, 16, 8);
+      c.fillStyle = p.soft;
+      c.fill();
+      c.fillStyle = p.text;
+      c.fillText(label, tx + tw - 8 - w / 2, ty + 20.5);
+    }
     c.textAlign = "left";
-    c.textBaseline = "alphabetic";
     c.fillStyle = p.text;
-    c.font = `700 14.5px ${f.sans}`;
-    c.fillText(ellipsize(c, st.title, rw - 62 - 30), rx + 62, y + 25);
-    c.fillStyle = p.text2;
-    c.font = `500 12px ${f.sans}`;
-    c.fillText(ellipsize(c, `${st.picks} ${st.picks === 1 ? "pick" : "picks"}${st.category ? ` · ${st.category}` : ""}`, rw - 62 - 30), rx + 62, y + 42);
-    chevron(c, rx + rw - 18, y + rowH / 2, p.muted);
-    y += rowH + rowGap;
-  }
+    c.font = `700 13px ${f.sans}`;
+    c.fillText(ellipsize(c, st.title, tw - 20), tx + 10, ty + 54);
+    c.fillStyle = p.muted;
+    c.font = `400 10.5px ${f.sans}`;
+    c.fillText(ellipsize(c, `${st.picks} ${st.picks === 1 ? "pick" : "picks"}${st.category ? ` · ${st.category}` : ""}`, tw - 20), tx + 10, ty + 72);
+  });
+  if (shown.length) y += Math.ceil(shown.length / 2) * (TILE_H + GRID_GAP) - GRID_GAP;
   if (more > 0) {
     c.textAlign = "center";
     c.fillStyle = p.text2;
-    c.font = `600 13px ${f.sans}`;
-    c.fillText(`+ ${more} more`, cx, y + 16);
+    c.font = `700 12px ${f.sans}`;
+    c.fillText(`+ ${more} more`, cx, y + 10 + 8);
   }
 
-  footPill(c, p, f, Math.min(Math.max(cardY + cardH + 40, UH - 110), UH - 56), "See them all at ", shortUrl);
-  // What it shows, for screen readers (the share screen's image label).
+  // The tagline pill, 22 from the bottom.
+  const lead = "See them all at ";
+  const addr = `${site}/${who.handle}`;
+  c.font = `700 12.5px ${f.sans}`;
+  const w1 = c.measureText(lead).width;
+  const w2 = c.measureText(addr).width;
+  const pw = Math.min(inner, w1 + w2 + 40);
+  const px = (PW - pw) / 2;
+  const py = pillTop;
+  roundRect(c, px, py, pw, 34, 17);
+  c.fillStyle = p.solid;
+  c.fill();
+  c.textAlign = "left";
+  c.fillStyle = p.onSolid;
+  c.fillText(lead, px + 20, py + 17.5);
+  c.fillStyle = pillPink(p);
+  c.fillText(ellipsize(c, addr, pw - 40 - w1), px + 20 + w1, py + 17.5);
+
+  // What it shows, for screen readers (the share screen's image label) and the tests.
   canvas.dataset.label = [
     who.name,
-    `@${who.handle} · ${stacks.length} ${stacks.length === 1 ? "Stack" : "Stacks"}`,
-    ...(shown.length ? shown.map((st) => st.title) : ["No Stacks yet"]),
+    `@${who.handle}`,
+    ...(who.counts ? [`${who.counts.stacks} Stacks, ${who.counts.followers} Followers, ${who.counts.following} Following`] : []),
+    ...(shown.length ? shown.map((st) => (st.pinned ? `${st.title} (pinned)` : st.title)) : ["No Stacks yet"]),
     ...(more > 0 ? [`+ ${more} more`] : []),
   ].join(", ");
   return canvas;

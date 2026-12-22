@@ -22,7 +22,7 @@ const MENU = "profileMenu";
  * opened before. Notifications, Help and Terms stay out until they have real destinations (decided Dec 1). Back,
  * Escape or the backdrop close it.
  */
-export default function ProfileMenu({ profile, publicStacks }: { profile: Profile; publicStacks: Stack[] }) {
+export default function ProfileMenu({ profile, publicStacks, follow }: { profile: Profile; publicStacks: Stack[]; follow: { followers: number; following: number } }) {
   const router = useRouter();
   const toast = useToast();
   const { viewer, setViewer } = useAuth();
@@ -233,7 +233,7 @@ export default function ProfileMenu({ profile, publicStacks }: { profile: Profil
       )}
       {sharing && (
         <BackOverlay name="profileShare" onClosed={() => setSharing(false)} returnTo={button}>
-          {(close) => <ProfileShareSheet profile={profile} stacks={[...publicStacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} onClose={() => close()} />}
+          {(close) => <ProfileShareSheet profile={{ ...profile, show_follow_counts: counts }} stacks={[...publicStacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} counts={follow} onClose={() => close()} />}
         </BackOverlay>
       )}
     </>
