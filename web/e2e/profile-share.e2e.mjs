@@ -38,6 +38,8 @@ const EXPECT = {
 const TITLES = ["Mexico City Bars", "Tacos worth the line", "CDMX in 4 days", "Small museums, big rooms", "Markets I go back to", "Cafés to work from", "Mezcal bars"];
 const count = (l) => TITLES.filter((t) => l.includes(t)).length;
 
+// The dev server's own badge, kept out of the screenshots.
+const hideDev = (page) => page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
 const browser = await chromium.launch();
 try {
   for (const scheme of ["light", "dark"]) {
@@ -50,6 +52,7 @@ try {
       await page.goto(`${APP}/dev/profile-share?p=${key}&scheme=${scheme}`);
       const img = page.locator("canvas[data-share-image]");
       await img.waitFor({ timeout: 30000 });
+      await hideDev(page);
       const label = (await img.getAttribute("aria-label")).replace(/^Share image: profile\. /, "");
       check(`${scheme} ${key}: the image shows what it should`, want(label), label);
       if (key === "renata") {
@@ -83,6 +86,7 @@ try {
   const page = await ctx.newPage();
   await page.goto(`${APP}/dev/share-image?s=long`);
   await page.locator("canvas[data-picks]").first().waitFor({ timeout: 30000 });
+  await hideDev(page);
   const dialog = page.getByRole("dialog", { name: "Share Stack" });
   const buttons = (await dialog.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
   check("Stack: no tabs; Share, Save images and Copy link (and the Next image arrow)", (await page.getByRole("tab").count()) === 0 && JSON.stringify(buttons.filter((b) => b !== "")) === JSON.stringify(["Share", "Save images", "Copy link"]), buttons.join("|"));
