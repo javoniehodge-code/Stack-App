@@ -167,7 +167,7 @@ const hm5 = await view(pageO);
 check("HM-5. Ticking an item on a bucket page and coming Back: the card says \"1 left, 2 done\"", hm5.tiles[0]?.label === "Mexico City trip: 1 left, 2 done" && hm5.tiles[0]?.text.includes("1 left · 2 done"), JSON.stringify(hm5.tiles));
 
 // ── HM-2: a bucket made elsewhere (a Stack's bucket sheet) shows first in the row when Home opens. ──
-asO(`select public.create_bucket('2026 Concerts', '🎤', '#ff9ecb')`);
+asO(`select public.create_bucket('2026 Concerts', '🎧', '#ff9ecb')`);
 await home(pageO);
 const hm2 = (await view(pageO)).tiles;
 check("HM-2. A new bucket shows first in the row, \"Empty\"", hm2[0]?.label === "2026 Concerts: 0 left, 0 done" && hm2[0]?.text.includes("Empty") && hm2.length === 3, JSON.stringify(hm2));
@@ -213,7 +213,7 @@ check(
 // buckets shows for B, and B's own bucket does. ──
 const hm9 = {};
 const uidV = sql(`select id from public.profiles where handle = '${`h${RUN}v`.slice(0, 30)}'`);
-psql(`begin; set local "request.jwt.claims" = '{"sub":"${uidV}","role":"authenticated"}'; set local role authenticated; select public.create_bucket('Bravo ${RUN}', '⭐', '#a9c7ff'); commit;`, false);
+psql(`begin; set local "request.jwt.claims" = '{"sub":"${uidV}","role":"authenticated"}'; set local role authenticated; select public.create_bucket('Bravo ${RUN}', '🎨', '#a9c7ff'); commit;`, false);
 const aNames = ["Mexico City trip", "Tokyo eats", "2026 Concerts"];
 await home(pageO);
 let releaseA = () => {};

@@ -19,7 +19,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ card: stri
       return cardResponse(
         <StackCard
           title={card === "stack" ? "Mexico City Bars" : LONG}
-          emojiSrc={await e("🍸")}
+          emojiSrc={await e("🍜")}
           color="#f6c45d"
           category="Food & Drink"
           picks={7}
@@ -32,8 +32,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ card: stri
       const stacks =
         card === "profile"
           ? [
-              { title: "Mexico City Bars", color: "#f6c45d", picks: 7, emojiSrc: await e("🍸") },
-              { title: "2026 Concerts", color: "#ff9ecb", picks: 9, emojiSrc: await e("🎤") },
+              { title: "Mexico City Bars", color: "#f6c45d", picks: 7, emojiSrc: await e("🍜") },
+              { title: "2026 Concerts", color: "#ff9ecb", picks: 9, emojiSrc: await e("🎧") },
               { title: "Europe Hotel Bucket List", color: "#8fe0b8", picks: 5, emojiSrc: await e("✈️") },
             ]
           : [];

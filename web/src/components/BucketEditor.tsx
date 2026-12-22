@@ -7,12 +7,11 @@ import sheet from "@/components/Sheet.module.css";
 import {
   type BucketItem,
   type BucketVisibility,
-  BUCKET_EMOJIS,
   bucketPath,
   MAX_BUCKET_NAME,
   sortItems,
 } from "@/lib/buckets";
-import { oneLine, suggestEmoji, THEME_COLOR_NAMES, THEME_COLORS } from "@/lib/format";
+import { oneLine, suggestEmoji, THEME_COLOR_NAMES, THEME_COLORS, THEME_EMOJIS } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import b from "./Buckets.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
@@ -240,8 +239,7 @@ export default function BucketEditor({
           Emoji
         </div>
         <div className={b.emojiGrid} role="group" aria-labelledby="bucket-emoji">
-          {/* The Stack theme's 20; a list saved with an older emoji shows it first so it can be kept. */}
-          {(!emoji || BUCKET_EMOJIS.includes(emoji) ? BUCKET_EMOJIS : [emoji, ...BUCKET_EMOJIS]).map((x) => (
+          {THEME_EMOJIS.map((x) => (
             <button key={x} type="button" className={b.emojiBtn} aria-pressed={x === emoji} aria-label={x} onClick={() => setEmoji(x)} style={x === emoji ? { background: color } : undefined}>
               <ThemeEmoji e={x} />
             </button>

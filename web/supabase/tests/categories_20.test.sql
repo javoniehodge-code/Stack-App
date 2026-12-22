@@ -1,4 +1,5 @@
--- Regression tests for 20261229000000_categories_20.sql and 20261230000000_categories_20_final.sql (Explore pack § 1, 3, 4). Run only on a disposable test
+-- Regression tests for 20261229000000_categories_20.sql, 20261230000000_categories_20_final.sql (Explore pack § 1, 3, 4)
+-- and 20270107000000_themes_20_only.sql. Run only on a disposable test
 -- database that has it applied (never on live). Everything runs in one transaction and is rolled back.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/categories_20.test.sql
 
@@ -47,52 +48,53 @@ do $$ begin
   assert pg_temp.refused(4, '🎨', '#f6c45d', array['Technology'], 'categories'), 'old category refused';
 end $$;
 
--- 4. A Stack that has an old emoji keeps it (the table allows it), and an edit can keep it but not pick another old one.
+-- 4. Only the 20 are allowed on a Stack (20270107000000_themes_20_only): the table refuses an old emoji, and an edit
+-- can't pick one.
 reset role;
+do $$ begin
+  insert into public.stacks (id, author_id, title, sections, status, theme_emoji, theme_color, slug)
+  values ('c2020202-0000-4000-8000-0000000000b9', 'c2020202-0000-4000-8000-0000000000a1', 'Coffee', pg_temp.picks(), 'published', '☕', '#ffb199', 'coffee-c9');
+  assert false, 'old emoji in the table refused';
+exception when check_violation then null;
+end $$;
 insert into public.stacks (id, author_id, title, sections, status, theme_emoji, theme_color, slug)
-values ('c2020202-0000-4000-8000-0000000000b1', 'c2020202-0000-4000-8000-0000000000a1', 'Coffee', pg_temp.picks(), 'published', '☕', '#ffb199', 'coffee-c2');
+values ('c2020202-0000-4000-8000-0000000000b1', 'c2020202-0000-4000-8000-0000000000a1', 'Coffee', pg_temp.picks(), 'published', '🍜', '#ffb199', 'coffee-c2');
 set local role authenticated;
 do $$
 declare v timestamptz;
 begin
   select edited_at into v from public.stacks where id = 'c2020202-0000-4000-8000-0000000000b1';
-  perform public.publish_stack_edit('c2020202-0000-4000-8000-0000000000b1', v, 'Coffee', '', pg_temp.picks(), 'public', '☕', '#ffb199', false, '', array['Food & Drink']);
-  assert (select theme_emoji from public.stacks where id = 'c2020202-0000-4000-8000-0000000000b1') = '☕', 'own old emoji kept';
-  select edited_at into v from public.stacks where id = 'c2020202-0000-4000-8000-0000000000b1';
   begin
-    perform public.publish_stack_edit('c2020202-0000-4000-8000-0000000000b1', v, 'Coffee', '', pg_temp.picks(), 'public', '🌮', '#ffb199', false, '', '{}');
-    assert false, 'another old emoji on edit is refused';
+    perform public.publish_stack_edit('c2020202-0000-4000-8000-0000000000b1', v, 'Coffee', '', pg_temp.picks(), 'public', '☕', '#ffb199', false, '', '{}');
+    assert false, 'an old emoji on edit is refused';
   exception when invalid_parameter_value then null;
   end;
+  perform public.publish_stack_edit('c2020202-0000-4000-8000-0000000000b1', v, 'Coffee', '', pg_temp.picks(), 'public', '⚾🏈🏀', '#ffb199', false, '', '{}');
+  assert (select theme_emoji from public.stacks where id = 'c2020202-0000-4000-8000-0000000000b1') = '⚾🏈🏀', 'edit to one of the 20';
 end $$;
 
--- 5. Buckets take the 8 colours and refuse the old ones.
+-- 5. Lists take the 20 emoji and the 8 colours, and refuse anything else.
 do $$ begin
   perform public.create_bucket('Trips', '✈️', '#a9c7ff');
+  perform public.create_bucket('Games', '⚾🏈🏀', '#ff9ecb');
   begin
     perform public.create_bucket('Old', '✈️', 'oklch(84% 0.09 260)');
-    assert false, 'old bucket colour refused';
+    assert false, 'old list colour refused';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.create_bucket('Old', '🎤', '#a9c7ff');
+    assert false, 'old list emoji refused';
   exception when invalid_parameter_value then null;
   end;
 end $$;
 
--- 6. The renames and nearest colours the migration used.
+-- 6. The switch's leftovers are gone.
 reset role;
 do $$ begin
-  assert private.categories_20(array['Entertainment & Culture', 'Travel & Places']) = array['Film, TV & Audio', 'Travel'], 'renamed in order';
-  assert private.categories_20(array['Technology', 'Science & Tech']) = array['Science & Tech'], 'no duplicate after renaming';
-  assert private.color_8('oklch(84% 0.09 260)') = '#a9c7ff' and private.color_8('#8fe0b8') = '#8fe0b8', 'colours';
-end $$;
-
--- 7. An old category or colour written straight to a Stack or bucket (an old tab) is turned into the new one.
-insert into public.stacks (id, author_id, title, sections, status, theme_emoji, theme_color, categories, slug)
-values ('c2020202-0000-4000-8000-0000000000b2', 'c2020202-0000-4000-8000-0000000000a1', 'Old tab', pg_temp.picks(), 'published', '🎨',
-        'oklch(85% 0.1 160)', array['Games & Hobbies', 'Learning'], 'old-tab-c2');
-insert into public.buckets (owner_id, name, emoji, color, slug)
-values ('c2020202-0000-4000-8000-0000000000a1', 'Old', '✨', 'oklch(88% 0.12 110)', 'old-c2');
-do $$ begin
-  assert (select categories = array['Games', 'Education'] and theme_color = '#8fe0b8' from public.stacks where id = 'c2020202-0000-4000-8000-0000000000b2'), 'stack mapped';
-  assert (select color = '#dde07c' from public.buckets where slug = 'old-c2'), 'bucket mapped';
+  assert to_regprocedure('public.old_theme_emojis()') is null, 'old_theme_emojis dropped';
+  assert to_regprocedure('private.color_8(text)') is null and to_regprocedure('private.categories_20(text[])') is null, 'mapping functions dropped';
+  assert not exists (select 1 from pg_trigger where tgname in ('stacks_categories_20', 'buckets_color_8')), 'old-value triggers dropped';
 end $$;
 
 select 'categories_20 tests passed';

@@ -88,7 +88,7 @@ stack(ren, "Tacos worth the line", "🍜", "#ffb199", 60, [pick("El Califa", "")
 stack(ren, "CDMX in 4 days", "✈️", "#ff9ecb", 120, [pick("Zócalo", "")]);
 stack(ren, "Small museums, big rooms", "🎨", "#a9c7ff", 180, [pick("Anahuacalli", "")]);
 stack(ren, "Markets I go back to", "👗", "#dde07c", 240, [pick("La Merced", "")]);
-stack(ren, "Secret list", "✨", "#8fe0b8", 30, [pick("Nobody", "")], "private");
+stack(ren, "Secret list", "🎨", "#8fe0b8", 30, [pick("Nobody", "")], "private");
 write(`insert into public.profile_pins (owner_id, stack_id, position) values ('${ren}', '${BARS}', 1)`);
 write(`insert into public.follows (follower_id, followee_id) values ('${vis}', '${ren}')`);
 const asRen = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${ren}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
@@ -102,12 +102,12 @@ picks.slice(1, 4).forEach((p, i) => write(`update public.bucket_items set done_a
 const LONG = stack(
   ren,
   "Sixteen stops",
-  "✨",
+  "🎨",
   "#8fe0b8",
   400,
   Array.from({ length: 16 }, (_, i) => pick(`Stop number ${i + 1}`, i % 2 ? "A note to go with it" : "")),
 );
-asRen(`select public.create_bucket('Long list', '⭐', '#8fe0b8')`);
+asRen(`select public.create_bucket('Long list', '🎨', '#8fe0b8')`);
 const LB = sql(`select id from public.buckets where owner_id = '${ren}' and name = 'Long list'`);
 const longPicks = JSON.parse(sql(`select json_agg(l->>'id') from public.stacks s, jsonb_array_elements(s.sections) x, jsonb_array_elements(x->'lines') l where s.id = '${LONG}'`));
 asRen(`select public.add_bucket_picks('${LB}', ${q(JSON.stringify(longPicks.map((p) => ({ stack: LONG, pick: p }))))})`);

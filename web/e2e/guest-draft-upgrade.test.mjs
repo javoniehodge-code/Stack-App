@@ -1,6 +1,6 @@
-// Unit checks for drafts kept in a browser from before the 20 categories and 8 colours (Explore pack; Javonie, Dec 16):
-// a guest draft in localStorage never goes through the database migration, so reading it maps old category names
-// and colours to the new ones before the editor checks them. No network.
+// Unit checks for drafts kept in a browser (guest drafts): only the 20 categories, 20 emoji and 8 colours are kept.
+// A draft from before them (old category names, an old colour) has its old categories dropped, and the editor gives it
+// the first colour (Javonie, Dec 22: no old values anywhere). No network.
 //
 //   node --experimental-strip-types web/e2e/guest-draft-upgrade.test.mjs
 import { register } from "node:module";
@@ -34,8 +34,8 @@ const kept = (d) => ({
   color: d.theme && F.THEME_COLORS.includes(d.theme.color) ? d.theme.color : null,
 });
 
-// GU-1. A guest draft saved before the change (old category names, an old colour), as the browser kept it, reloads
-// with both under their new values.
+// GU-1. A guest draft saved before the 20 categories and 8 colours, as the browser kept it: its old categories are
+// dropped and its old colour isn't one of the 8, so the editor starts it on Sunflower.
 store.set(
   "stack-guest-draft",
   JSON.stringify({
@@ -46,37 +46,25 @@ store.set(
     content: {
       title: "Old guest draft",
       sections: [{ label: "", lines: [{ id: "p1", text: "A pick", format: "num" }] }],
-      categories: ["Entertainment & Culture", "Travel & Places"],
+      categories: ["Entertainment & Culture", "Travel"],
       theme: { emoji: "🎧", color: "oklch(84% 0.09 260)" },
     },
   }),
 );
 {
-  const g = G.readGuestDraft();
-  const d = G.guestToDraft(g);
+  const d = G.guestToDraft(G.readGuestDraft());
   const k = kept(d);
   check(
-    "GU-1. An old guest draft reloads with Film, TV & Audio and Travel, and Sky (#a9c7ff) for its colour, and the editor keeps them",
-    d.categories.join() === "Film, TV & Audio,Travel" && d.theme?.color === "#a9c7ff" && d.theme?.emoji === "🎧" && k.categories.length === 2 && k.color === "#a9c7ff",
+    "GU-1. An old guest draft keeps only Travel, and its old colour isn't kept",
+    d.categories.join() === "Travel" && d.theme?.emoji === "🎧" && k.categories.join() === "Travel" && k.color === null,
     { categories: d.categories, theme: d.theme, kept: k },
   );
 }
 
-// GU-2. Every old category and colour maps the way the migration does; new ones stay; unknown ones go; no repeats.
+// GU-2. Categories: the 20 in any letter case, no repeats, anything else dropped.
 {
-  const olds = ["Art & Design", "Technology", "Business & Money", "Learning", "Health & Wellness", "Food & Drink", "Travel & Places", "Style & Shopping", "Home & Living", "Entertainment & Culture", "Sports & Outdoors", "Games & Hobbies"];
-  const want = ["Art & Design", "Science & Tech", "Business & Careers", "Education", "Health & Fitness", "Food & Drink", "Travel", "Fashion & Beauty", "Home", "Film, TV & Audio", "Sports", "Games"];
-  const got = olds.map((c) => F.categories20([c])[0]);
-  const colours = ["oklch(86% 0.13 85)", "oklch(84% 0.12 40)", "oklch(84% 0.09 260)", "oklch(85% 0.1 160)", "oklch(85% 0.1 340)", "oklch(88% 0.12 110)"].map(F.themeColor8);
-  check(
-    "GU-2. The 12 old categories map to their new names, the 6 old colours to their nearest of the 8; new values stay, unknown go, no repeats",
-    got.join() === want.join() &&
-      colours.join() === "#f6c45d,#ffb199,#a9c7ff,#8fe0b8,#ff9ecb,#dde07c" &&
-      F.themeColor8("#c9b8ff") === "#c9b8ff" &&
-      F.themeColor8("red") === null &&
-      F.categories20(["Technology", "Science & Tech", "Nope"]).join() === "Science & Tech",
-    { got, colours },
-  );
+  const got = F.categories20(["music", "Music", "Technology", "Nope", "Travel"]);
+  check("GU-2. Only the 20 categories, no repeats", got.join() === "Music,Travel", { got });
 }
 
 // GU-3. A guest draft already on the new values reads back unchanged.

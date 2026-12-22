@@ -1,7 +1,7 @@
 // Buckets (party-mode-build-plan.md › Phase 4; the database is 20261213000000_buckets.sql). Every change goes through
 // the database functions; nothing here writes a table directly.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { THEME_COLORS, THEME_EMOJIS } from "./format";
+import { THEME_COLORS } from "./format";
 
 export type BucketVisibility = "public" | "unlisted" | "private";
 
@@ -49,8 +49,6 @@ export type BucketPage = {
 };
 
 /** The emoji a bucket can have, in the sheet's order (handoff § 6). */
-/** A list's emoji choices: the Stack theme's 20, in category order (Javonie, Dec 22). Lists with an older emoji keep it. */
-export const BUCKET_EMOJIS = THEME_EMOJIS;
 /** Unsorted's tile: the folder on cream. */
 export const UNSORTED_EMOJI = "🗂️";
 export const UNSORTED_COLOR = "oklch(93% 0.03 95)";

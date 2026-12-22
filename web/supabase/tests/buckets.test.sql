@@ -116,29 +116,29 @@ begin
   -- BD-1: new buckets are Private, with a slug from the name, unique per owner, never `unsorted`.
   trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Mexico City trip', '🍜', yellow));
   assert pg_temp.val(a, format('select visibility || '' '' || slug from public.buckets where id = %L', trip)) = 'private mexico-city-trip', 'BD-1 default';
-  gigs := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', ' Mexico City trip ', '🎤', pink, 'unlisted'));
+  gigs := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', ' Mexico City trip ', '🎧', pink, 'unlisted'));
   assert pg_temp.val(a, format('select name || ''|'' || slug from public.buckets where id = %L', gigs)) = 'Mexico City trip|mexico-city-trip-2', 'BD-1 second slug';
-  assert pg_temp.val(a, format('select slug from public.create_bucket(%L, %L, %L)', 'Unsorted', '🗂️', yellow)) = 'unsorted-bucket', 'BD-1 unsorted slug';
-  assert pg_temp.val(a, format('select slug from public.create_bucket(%L, %L, %L)', '!!!', '⭐', yellow)) = 'bucket', 'BD-1 empty slug';
-  open_ := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Open one', '⭐', yellow, 'public'));
+  assert pg_temp.val(a, format('select slug from public.create_bucket(%L, %L, %L)', 'Unsorted', '🎨', yellow)) = 'unsorted-bucket', 'BD-1 unsorted slug';
+  assert pg_temp.val(a, format('select slug from public.create_bucket(%L, %L, %L)', '!!!', '🎨', yellow)) = 'bucket', 'BD-1 empty slug';
+  open_ := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Open one', '🎨', yellow, 'public'));
   foreach r in array array[
-      format('select public.create_bucket(%L, %L, %L)', '', '⭐', yellow),
-      format('select public.create_bucket(%L, %L, %L)', repeat('x', 41), '⭐', yellow),
+      format('select public.create_bucket(%L, %L, %L)', '', '🎨', yellow),
+      format('select public.create_bucket(%L, %L, %L)', repeat('x', 41), '🎨', yellow),
       format('select public.create_bucket(%L, %L, %L)', 'Name', '', yellow),
-      format('select public.create_bucket(%L, %L, %L)', 'Name', '⭐', 'red'),
-      format('select public.create_bucket(%L, %L, %L, %L)', 'Name', '⭐', yellow, 'friends')] loop
+      format('select public.create_bucket(%L, %L, %L)', 'Name', '🎨', 'red'),
+      format('select public.create_bucket(%L, %L, %L, %L)', 'Name', '🎨', yellow, 'friends')] loop
     assert pg_temp.try(a, r) = '22023', 'BD-1 refused: ' || r;
   end loop;
   update public.buckets set created_at = now() - (case slug when 'mexico-city-trip' then 5 when 'mexico-city-trip-2' then 4 when 'unsorted-bucket' then 3 when 'bucket' then 2 else 1 end) * interval '1 minute'
    where owner_id = a;
   -- Renaming keeps the slug; someone else's bucket can't be edited.
-  assert pg_temp.val(a, format('select slug from public.update_bucket(%L, %L, %L, %L, %L)', gigs, '2026 Concerts', '🎤', pink, 'unlisted')) = 'mexico-city-trip-2', 'BD-1 rename slug';
-  assert pg_temp.try(b, format('select public.update_bucket(%L, %L, %L, %L, %L)', gigs, 'Mine now', '🎤', pink, 'public')) = 'P0002', 'BD-1 B edits A''s';
-  assert pg_temp.try(null, format('select public.create_bucket(%L, %L, %L)', 'Anon', '⭐', yellow)) = '42501', 'BD-1 signed out creates';
+  assert pg_temp.val(a, format('select slug from public.update_bucket(%L, %L, %L, %L, %L)', gigs, '2026 Concerts', '🎧', pink, 'unlisted')) = 'mexico-city-trip-2', 'BD-1 rename slug';
+  assert pg_temp.try(b, format('select public.update_bucket(%L, %L, %L, %L, %L)', gigs, 'Mine now', '🎧', pink, 'public')) = 'P0002', 'BD-1 B edits A''s';
+  assert pg_temp.try(null, format('select public.create_bucket(%L, %L, %L)', 'Anon', '🎨', yellow)) = '42501', 'BD-1 signed out creates';
 
   -- BD-2: no direct writes, for anyone.
   foreach r in array array[
-      format('insert into public.buckets (owner_id, name, emoji, color, slug) values (%L, %L, %L, %L, %L)', a, 'Direct', '⭐', yellow, 'direct'),
+      format('insert into public.buckets (owner_id, name, emoji, color, slug) values (%L, %L, %L, %L, %L)', a, 'Direct', '🎨', yellow, 'direct'),
       format('update public.buckets set name = %L where id = %L', 'Hacked', trip),
       format('delete from public.buckets where id = %L', trip),
       format('insert into public.bucket_items (owner_id, bucket_id, pick_id, copy, position) values (%L, %L, gen_random_uuid(), ''{}'', 1)', a, trip),
@@ -216,8 +216,8 @@ begin
   -- Private Stacks (A's own, and B's made Private after they were added) get, for each item, only its id, place,
   -- whether it's done, the heading and "unavailable": no note, tags, link, Stack id, path or title, or author.
   declare
-    pub uuid := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Anon public', '🎤', pink, 'public'));
-    inv uuid := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Anon invite', '🎶', pink, 'unlisted'));
+    pub uuid := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Anon public', '🎧', pink, 'public'));
+    inv uuid := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L, %L)', 'Anon invite', '🎧', pink, 'unlisted'));
     page jsonb;
     slug text;
   begin
