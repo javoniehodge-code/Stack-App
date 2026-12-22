@@ -95,8 +95,17 @@ export default function UserScreen({
       {link ? (
         // Signed out: Share left of Sign in, as on the Stack link page (Javonie, Dec 21); it opens the same share sheet.
         // In the share sheet's Link preview it is drawn only: it can't open a sheet inside the sheet.
+        // No logo (Javonie, Dec 22): Back on the left, as on every other profile; inert in the preview.
         <LinkTop
           preview={link === "preview"}
+          logo={false}
+          start={
+            <button type="button" className={lc.round} onClick={() => link !== "preview" && back()} aria-label="Back" tabIndex={link === "preview" ? -1 : undefined} aria-disabled={link === "preview" || undefined}>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M14.5 5.5L8 12l6.5 6.5" />
+              </svg>
+            </button>
+          }
           before={
             link === "preview" ? (
               <span className={lc.round} aria-hidden data-preview-share>
