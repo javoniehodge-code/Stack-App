@@ -81,6 +81,7 @@ export type ToastIcon = { emoji: string; color: string };
 const ToastContext = createContext<(msg: string, action?: ToastAction, icon?: ToastIcon, ms?: number) => void>(() => {});
 const BackContext = createContext<(fallback?: unknown) => void>(() => {});
 const LeaveContext = createContext<(skip: string | string[], fallback: string) => void>(() => {});
+const WhereContext = createContext<() => { behind: number }>(() => ({ behind: 0 }));
 
 export const useAuth = () => useContext(AuthContext)!;
 export const useToast = () => useContext(ToastContext);
@@ -95,6 +96,21 @@ export const useBack = () => useContext(BackContext);
  * viewer was before (say, their profile). With nowhere in the app to go back to, it goes to `fallback`.
  */
 export const useLeave = () => useContext(LeaveContext);
+/**
+ * Whether there's an app page behind this one to go Back to: false when the viewer landed here from a link (or another
+ * site). Always false on the server and the first render; checked after the provider has noted the new page.
+ */
+export function useCanGoBack() {
+  const where = useContext(WhereContext);
+  const pathname = usePathname();
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    // The provider's own effect (which notes this page) runs after this one: wait for it.
+    const t = setTimeout(() => setCan(where().behind > 0));
+    return () => clearTimeout(t);
+  }, [where, pathname]);
+  return can;
+}
 
 export default function AppProviders({ initialViewer, children }: { initialViewer: Profile | null; children: React.ReactNode }) {
   const router = useRouter();
@@ -322,6 +338,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
       <ResumeContext.Provider value={resumers}>
       <ToastContext.Provider value={showToast}>
         <BackContext.Provider value={back}>
+        <WhereContext.Provider value={where}>
         <LeaveContext.Provider value={leave}>
           {children}
           {toast && (
@@ -360,6 +377,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
             />
           )}
         </LeaveContext.Provider>
+        </WhereContext.Provider>
         </BackContext.Provider>
       </ToastContext.Provider>
       </ResumeContext.Provider>

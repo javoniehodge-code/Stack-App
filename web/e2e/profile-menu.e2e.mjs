@@ -128,12 +128,14 @@ await more().waitFor();
   const shareArrow = await page.locator("header").first().getByRole("button", { name: "Share profile" }).count();
   const editButton = await page.getByRole("button", { name: "Edit profile", exact: true }).count();
   const connect = await page.getByRole("button", { name: /^Connect/ }).isVisible();
-  const wordmark = (await page.locator("header").first().locator("[aria-label=Tundra] svg").count()) === 1;
+  // No Tundra logo on your own profile (Dec 22): a round Back in its place, as on other people's profiles.
+  const wordmark = (await page.locator("header").first().locator("[aria-label=Tundra] svg").count()) === 0;
+  const backButton = (await page.locator("header").first().getByRole("button", { name: "Back" }).count()) === 1;
   await shot("p1a-1-top");
   check(
-    "P1a-1. The owner's top bar has the Tundra logo (word + bookmark) and a ⋯ circle (36 px, white, 2 px border, offset shadow, Profile menu); no share arrow, Edit profile button or Connect ▾ (the Connect tab replaced it in P2)",
-    box.w === 36 && box.border === "2px" && box.shadow && /^(rgb\(255, 255, 255\)|lab\(100 0 0\)|oklch\(1 0 0\))$/.test(box.bg) && shareArrow === 0 && editButton === 0 && !connect && wordmark,
-    JSON.stringify({ box, shareArrow, editButton, connect, wordmark }),
+    "P1a-1. The owner's top bar has Back (no Tundra logo) and a ⋯ circle (36 px, white, 2 px border, offset shadow, Profile menu); no share arrow, Edit profile button or Connect ▾ (the Connect tab replaced it in P2)",
+    box.w === 36 && box.border === "2px" && box.shadow && /^(rgb\(255, 255, 255\)|lab\(100 0 0\)|oklch\(1 0 0\))$/.test(box.bg) && shareArrow === 0 && editButton === 0 && !connect && wordmark && backButton,
+    JSON.stringify({ box, shareArrow, editButton, connect, wordmark, backButton }),
   );
 }
 
