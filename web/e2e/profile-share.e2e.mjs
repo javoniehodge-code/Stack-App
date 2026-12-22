@@ -62,7 +62,7 @@ try {
         check(`${scheme}: Share, Save image and Copy link (no top row; Close for screen readers only)`, JSON.stringify(buttons) === JSON.stringify(["Share", "Save image", "Copy link"]) && (await dialog.getByRole("button", { name: "Close" }).count()) === 1 && ((await page.getByText("Share profile", { exact: true }).boundingBox())?.height ?? 0) <= 1, buttons.join("|"));
         // Javonie, Dec 22: the image takes the space the top row had.
         const box = await img.boundingBox();
-        check(`${scheme}: the image starts near the top and is at least 600 tall on a 390×844 phone`, box.y < 40 && box.height >= 600, JSON.stringify(box));
+        check(`${scheme}: the image is nearly full width (at least 360 × 640) on a 390×844 phone`, box.width >= 360 && box.height >= 640, JSON.stringify(box));
         await page.screenshot({ path: `${SHOTS}/sheet-${scheme}.png` });
         await dialog.getByRole("button", { name: "Copy link" }).click();
         const pill = page.getByRole("status").filter({ hasText: "Link copied" });
