@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/lib/router";
 import { useRef, useState } from "react";
-import { useAuth, useBack, useResume } from "@/components/AppProviders";
+import { useAuth, useBack, useCanGoBack, useResume } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { GridCard } from "@/components/StackCards";
@@ -69,6 +69,7 @@ export default function UserScreen({
   link?: "out" | "preview";
 }) {
   const back = useBack();
+  const canGoBack = useCanGoBack();
   const router = useRouter();
   const a = useStackActions();
   // Back from scrolling through their Stacks: the last one read is in view (Task 9b).
@@ -95,8 +96,19 @@ export default function UserScreen({
       {link ? (
         // Signed out: Share left of Sign in, as on the Stack link page (Javonie, Dec 21); it opens the same share sheet.
         // In the share sheet's Link preview it is drawn only: it can't open a sheet inside the sheet.
+        // Back left of the logo, as on the Stack link page, only when they came here from another page of the site
+        // (Javonie, Dec 22): landing straight from a link, just the logo. Never in the share sheet's preview.
         <LinkTop
           preview={link === "preview"}
+          start={
+            link !== "preview" && canGoBack ? (
+              <button type="button" className={lc.round} onClick={() => back()} aria-label="Back">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M14.5 5.5L8 12l6.5 6.5" />
+                </svg>
+              </button>
+            ) : undefined
+          }
           before={
             link === "preview" ? (
               <span className={lc.round} aria-hidden data-preview-share>
