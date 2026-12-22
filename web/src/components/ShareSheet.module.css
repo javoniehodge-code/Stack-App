@@ -20,8 +20,9 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  /* Under the images: room for the "✓ Link copied" pill, which sits just above the buttons. */
-  padding: calc(var(--safe-top) + 16px) 0 58px;
+  /* As little as possible around the images (Javonie, Dec 22: as large as the phone allows). The "✓ Link copied" pill
+     floats over the bottom of this space for its 2 seconds. */
+  padding: calc(var(--safe-top) + 8px) 0 10px;
   /* The images size to this space. */
   container-type: size;
 }
@@ -30,13 +31,13 @@
    several), and narrow enough that the next image still peeks in at the side. */
 .row {
   --page-h: min(570px, calc(100dvh - 300px));
-  --page-h: min(calc(100cqh - 78px), calc((100cqw - 56px) * 16 / 9));
+  --page-h: min(calc(100cqh - 48px), calc((100cqw - 56px) * 16 / 9));
   position: relative;
 }
 
-/* One image: no next one to peek in, so it can be as wide as the screen less 16 a side. */
+/* One image: no next one to peek in, so it can be as wide as the screen less 12 a side. */
 .row[data-single] {
-  --page-h: min(calc(100cqh - 50px), calc((100cqw - 32px) * 16 / 9));
+  --page-h: min(calc(100cqh - 22px), calc((100cqw - 24px) * 16 / 9));
 }
 
 .pages {
@@ -45,8 +46,8 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   /* Room under the images for their shadow (the row's scrolling would clip it). */
-  padding: 4px calc(50% - var(--page-h) * 9 / 32) 46px;
-  margin-bottom: -38px;
+  padding: 4px calc(50% - var(--page-h) * 9 / 32) 18px;
+  margin-bottom: -10px;
   scrollbar-width: none;
 }
 
@@ -97,7 +98,7 @@
   background: var(--c-soft);
   box-shadow:
     0 0 0 1px var(--c-border),
-    0 14px 36px oklch(0% 0 0 / 0.12);
+    0 6px 16px oklch(0% 0 0 / 0.12);
 }
 
 .canvas {
@@ -116,7 +117,7 @@
 .foot {
   position: relative;
   flex-shrink: 0;
-  padding: 0 16px calc(30px + var(--safe-bottom));
+  padding: 0 16px calc(16px + var(--safe-bottom));
 }
 
 .note {
@@ -160,7 +161,8 @@
 .toast {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 18px);
+  bottom: calc(100% + 12px);
+  z-index: 1;
   transform: translateX(-50%);
   height: 36px;
   padding: 0 16px;
