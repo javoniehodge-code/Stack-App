@@ -788,7 +788,7 @@ await settle();
   psql(`insert into public.saves (user_id, stack_id) values ('${uid}', '${bId}')`, false);
   psql(`insert into public.reposts (user_id, stack_id, note) values ('${uid}', '${bId}', 'My repost note ${RUN}')`, false);
   const themed = crypto.randomUUID(), untitled = crypto.randomUUID();
-  psql(`insert into public.drafts (id, owner_id, content, step) values ('${themed}', '${uid}', '{"v":1,"title":"Gift ideas ${RUN}","theme":{"emoji":"🎁","color":"oklch(86% 0.1 340)"},"sections":[{"label":"","lines":[${lineOf("Leatherman")}]}]}', 'build'), ('${untitled}', '${uid}', '{"v":1,"title":"","sections":[{"label":"","lines":[]}]}', 'build')`, false);
+  psql(`insert into public.drafts (id, owner_id, content, step) values ('${themed}', '${uid}', '{"v":1,"title":"Gift ideas ${RUN}","theme":{"emoji":"👗","color":"#ff9ecb"},"sections":[{"label":"","lines":[${lineOf("Leatherman")}]}]}', 'build'), ('${untitled}', '${uid}', '{"v":1,"title":"","sections":[{"label":"","lines":[]}]}', 'build')`, false);
   const pubDate = sql(`select to_char(published_at at time zone 'UTC', 'Mon FMDD') from public.stacks where title = 'Pub one ${RUN}'`);
 
   // T-1: the tile's shape, on Stacks.
@@ -845,7 +845,7 @@ await settle();
   await settle();
   m.draftMeta = await metaOf(`Gift ideas ${RUN}`);
   m.draftBadge = (await tileOf(`Gift ideas ${RUN}`).locator("[data-kind]").innerText()).trim();
-  m.draftBand = await tileOf(`Gift ideas ${RUN}`).locator("[class*=gridStrip]").evaluate((el) => el.textContent.includes("🎁"));
+  m.draftBand = await tileOf(`Gift ideas ${RUN}`).locator("[class*=gridStrip]").evaluate((el) => el.textContent.includes("👗"));
   m.untitled = (await tileOf("Untitled Stack").locator("[class*=gridEmpty]").innerText().catch(() => "")).trim();
   await shot(page, "p4a-drafts");
   check(
@@ -1077,7 +1077,7 @@ await settle();
     "M-4. Show as list shows rows (42 px theme square, title 14.5/600, N lines · date, 📌 Pinned tag), kept after a reload; Drafts keeps its own choice (grid, then list; its menu has Show as list and Select drafts); the choice is stored per account and tab; Enter opens a row; Show as grid goes back",
     m4.rows === 7 && m4.tiles === 0 && m4.row.sq === "42x42" && m4.row.title === "14.5px/600" && /^🍜 Pub one .+ 1 line · \w{3} \d+ 📌 Pinned$/.test(m4.row.text) &&
       m4.afterReload === 7 && m4.draftsGrid && JSON.stringify(m4.draftItems) === JSON.stringify(["Show as list", "Select drafts"]) && m4.draftRows === 3 &&
-      /^🎁 Gift ideas .+ 1 line · Edited (just now|\d+m ago) Draft$/.test(m4.draftRow) &&
+      /^👗 Gift ideas .+ 1 line · Edited (just now|\d+m ago) Draft$/.test(m4.draftRow) &&
       JSON.stringify(m4.keys) === JSON.stringify([`stack:profile-layout:${uid}:drafts`, `stack:profile-layout:${uid}:mine`]) && m4.enter && m4.gridAgain,
     JSON.stringify(m4),
   );

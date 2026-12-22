@@ -69,7 +69,7 @@ declare
 begin
   trip := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Trip', '🍜', yellow));
   food := pg_temp.val(a, format('select id from public.create_bucket(%L, %L, %L)', 'Food', '🍜', yellow));
-  bs := pg_temp.val(b, format('select id from public.create_bucket(%L, %L, %L)', 'B''s', '⭐', yellow));
+  bs := pg_temp.val(b, format('select id from public.create_bucket(%L, %L, %L)', 'B''s', '🎨', yellow));
 
   -- 1. One bucket per pick (20261226000000): saving a pick that's in another bucket moves that copy (same id, done
   -- state kept) and says where it was ("back"); the same bucket again is kept.

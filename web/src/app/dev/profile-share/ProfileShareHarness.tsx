@@ -10,20 +10,20 @@ import type { Profile, Stack } from "@/lib/types";
  * with CARD_HARNESS=1.
  */
 const RENATA: [string, string, string, number, string][] = [
-  ["Mexico City Bars", "🍸", "#f5c45e", 7, "Food & Drink"],
-  ["Tacos worth the line", "🌮", "#ffb199", 9, "Food & Drink"],
-  ["CDMX in 4 days", "🏛️", "#ff9e94", 12, "Travel"],
-  ["Small museums, big rooms", "🎨", "#c8b6ff", 6, "Art & Design"],
-  ["Markets I go back to", "🛍️", "#8fdcb4", 5, "Style & Shopping"],
-  ["Cafés to work from", "☕", "#a9c7ff", 8, "Food & Drink"],
-  ["Mezcal bars", "🥃", "#f5c45e", 4, "Food & Drink"],
-  ["Rooftops", "🌇", "#ffb199", 6, "Travel"],
-  ["Bookshops", "📚", "#c8b6ff", 5, "Books"],
-  ["Day trips", "🚌", "#8fdcb4", 7, "Travel"],
-  ["Parks", "🌳", "#8fdcb4", 3, "Outdoors"],
-  ["Lucha libre nights", "🤼", "#ff9e94", 2, "Sports"],
-  ["Ice cream", "🍦", "#ffb199", 6, "Food & Drink"],
-  ["Live music", "🎺", "#a9c7ff", 9, "Music"],
+  ["Mexico City Bars", "🍜", "#f6c45d", 7, "Food & Drink"],
+  ["Tacos worth the line", "🍜", "#ffb199", 9, "Food & Drink"],
+  ["CDMX in 4 days", "✈️", "#ff9d94", 12, "Travel"],
+  ["Small museums, big rooms", "🎨", "#c9b8ff", 6, "Art & Design"],
+  ["Markets I go back to", "👗", "#8fe0b8", 5, "Fashion & Beauty"],
+  ["Cafés to work from", "🍜", "#a9c7ff", 8, "Food & Drink"],
+  ["Mezcal bars", "🍜", "#f6c45d", 4, "Food & Drink"],
+  ["Rooftops", "✈️", "#ffb199", 6, "Travel"],
+  ["Bookshops", "📚", "#c9b8ff", 5, "Books & Writing"],
+  ["Day trips", "✈️", "#8fe0b8", 7, "Travel"],
+  ["Parks", "🌿", "#8fe0b8", 3, "Nature"],
+  ["Lucha libre nights", "⚾🏈🏀", "#ff9d94", 2, "Sports"],
+  ["Ice cream", "🍜", "#ffb199", 6, "Food & Drink"],
+  ["Live music", "🎧", "#a9c7ff", 9, "Music"],
 ];
 
 function stacks(n: number, pinned = 1): Stack[] {

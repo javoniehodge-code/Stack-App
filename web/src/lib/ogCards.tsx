@@ -247,12 +247,12 @@ export function ListCard({ name, emojiSrc, color, ownerFirst, items }: { name: s
 }
 
 const DEFAULT_TILES: [string, string][] = [
-  ["🍸", "#f6c45d"],
-  ["🎤", "#ff9ecb"],
+  ["🍜", "#f6c45d"],
+  ["🎧", "#ff9ecb"],
   ["✈️", "#8fe0b8"],
   ["🍜", "#ffb199"],
   ["📚", "#a9c7ff"],
-  ["⛺", "#dde07c"],
+  ["🌿", "#dde07c"],
 ];
 /** The home page's and every other page's preview (pack 05); also what a private or missing thing shows. */
 export async function defaultCard() {

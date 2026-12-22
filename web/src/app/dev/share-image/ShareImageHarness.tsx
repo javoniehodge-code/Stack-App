@@ -132,7 +132,7 @@ export const STACKS: Record<string, () => Stack> = {
     stack("long", {
       title: "15 Coffee Shops Worth the Trip in Mexico City",
       description: "Three years of mornings, ranked loosely. Bring cash for the small ones.",
-      emoji: "☕",
+      emoji: "🍜",
       color: "#ffb199",
       category: "Food & Drink",
       author: "Renata Díaz",
@@ -176,7 +176,7 @@ export const STACKS: Record<string, () => Stack> = {
     stack("longlinks", {
       title: "Links That Are Longer Than the Image Is Wide",
       description: "Every link here is wider than the content column.",
-      emoji: "🔗",
+      emoji: "🔬",
       color: "#a9c7ff",
       category: "Tech",
       author: "Ana Lopes",
@@ -196,7 +196,7 @@ export const STACKS: Record<string, () => Stack> = {
     stack("mixed", {
       title: "A Weekend in Lisbon",
       description: "Every kind of line: numbered, bulleted, a paragraph and a bold line, and dated picks without day sections.",
-      emoji: "🧳",
+      emoji: "✈️",
       color: "#ff9ecb",
       category: "Travel",
       author: "Ana Lopes",

@@ -7,12 +7,11 @@ import sheet from "@/components/Sheet.module.css";
 import {
   type BucketItem,
   type BucketVisibility,
-  BUCKET_EMOJIS,
   bucketPath,
   MAX_BUCKET_NAME,
   sortItems,
 } from "@/lib/buckets";
-import { oneLine, suggestEmoji, THEME_COLOR_NAMES, THEME_COLORS } from "@/lib/format";
+import { oneLine, suggestEmoji, THEME_COLOR_NAMES, THEME_COLORS, THEME_EMOJIS } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import b from "./Buckets.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
@@ -22,7 +21,7 @@ type Editing = { id: string; name: string; emoji: string; color: string | null; 
 
 /**
  * New bucket / Edit bucket (handoff § 6, screenshots 06, 08): the name in a pill in the bucket's colour with its emoji,
- * 16 emoji, 6 colours, and who can see it (Private by default). Editing adds the items (↑ ↓ within To do or Done, ✕),
+ * the Stack theme's 20 emoji and 8 colours, and who can see it (Private by default). Editing adds the items (↑ ↓ within To do or Done, ✕),
  * the link when it isn't Private, and Delete list (tap twice). Nothing is saved until Create list or Save; Back or
  * the backdrop discards what hasn't been saved. Saving is a few separate changes (removals, then the order, then the
  * bucket itself); if one fails, the sheet stays open with the error and everything still pending, and Save again sends
@@ -75,7 +74,7 @@ export default function BucketEditor({
   });
 
   const trimmed = name.trim();
-  // A new bucket with no emoji chosen gets the one its name suggests (✨ when nothing matches).
+  // A new bucket with no emoji chosen gets the one its name suggests (🎨 when nothing matches).
   const shownEmoji = emoji ?? suggestEmoji(trimmed);
   const editing = !!bucket;
   // False once this sheet has closed: its `close` would then step back over a newer sheet's history entry (they share
@@ -240,9 +239,9 @@ export default function BucketEditor({
           Emoji
         </div>
         <div className={b.emojiGrid} role="group" aria-labelledby="bucket-emoji">
-          {BUCKET_EMOJIS.map((x) => (
+          {THEME_EMOJIS.map((x) => (
             <button key={x} type="button" className={b.emojiBtn} aria-pressed={x === emoji} aria-label={x} onClick={() => setEmoji(x)} style={x === emoji ? { background: color } : undefined}>
-              {x}
+              <ThemeEmoji e={x} />
             </button>
           ))}
         </div>

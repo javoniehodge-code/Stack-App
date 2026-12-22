@@ -49,7 +49,6 @@ export type BucketPage = {
 };
 
 /** The emoji a bucket can have, in the sheet's order (handoff § 6). */
-export const BUCKET_EMOJIS = ["🎤", "🎶", "🎟️", "🌮", "🍜", "🍸", "☕", "📚", "✈️", "🏖️", "🏔️", "🛍️", "🎨", "🖥️", "🎧", "⭐"];
 /** Unsorted's tile: the folder on cream. */
 export const UNSORTED_EMOJI = "🗂️";
 export const UNSORTED_COLOR = "oklch(93% 0.03 95)";

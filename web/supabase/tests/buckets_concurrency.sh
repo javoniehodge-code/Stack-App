@@ -33,7 +33,7 @@ SQL
 as_owner() {
   "${P[@]}" -c "begin; set local \"request.jwt.claims\" = '{\"sub\":\"$uid\",\"role\":\"authenticated\"}'; set local role authenticated; $1; select pg_sleep(${2:-0}); commit;"
 }
-bucket() { as_owner "select id from public.create_bucket('$1', '⭐', 'oklch(86% 0.13 85)')" | head -1; }
+bucket() { as_owner "select id from public.create_bucket('$1', '🎨', '#f6c45d')" | head -1; }
 add() { echo "select public.add_bucket_picks('$1', '[{\"stack\":\"$sid\",\"pick\":\"$(pk "$2")\"}]') - 'ids' - 'back'"; }
 fail=0
 

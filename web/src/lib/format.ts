@@ -443,7 +443,7 @@ const OLD_TAGS = new Map<string, PickerTag>([["new", ["New", "🆕"]], ["walk-in
 // (public.theme_emojis(), public.theme_colors(), public.stack_categories_list(); 20261229000000_categories_20).
 /** Sports' emoji: three balls, drawn as one cluster wherever a theme emoji shows (ThemeEmoji; Explore pack § 4). */
 export const SPORTS_EMOJI = "⚾🏈🏀";
-/** The 8 theme colours, in the Theme tab's order, with the names it shows. Buckets use the same 8. */
+/** The 8 theme colours, in the Theme tab's order, with the names it shows. Lists use the same 8. */
 export const THEME_COLOR_NAMES: Record<string, string> = {
   "#f6c45d": "Sunflower",
   "#ffb199": "Peach",
@@ -478,47 +478,13 @@ export const CATEGORIES: { name: string; emoji: string; color: string }[] = [
   { name: "Sports", emoji: SPORTS_EMOJI, color: "#ff9ecb" },
   { name: "Travel", emoji: "✈️", color: "#c9b8ff" },
 ];
-/** The 20 theme emoji: the categories' emoji, in their order. */
+/** The 20 theme emoji: the categories' emoji, in their order. Lists use the same 20. */
 export const THEME_EMOJIS = CATEGORIES.map((c) => c.emoji);
-/**
- * The theme emoji offered before the 20 (Explore pack § 3): Stacks that have one keep it and it still shows, and
- * editing such a Stack can keep it, but a new Stack can't pick one.
- */
-export const OLD_THEME_EMOJIS = ["🍸", "☕", "📖", "🛍️", "🖥️", "🌮", "🌴", "✨"];
-/** Theme emoji that suggest a place: "Is this about a place?" starts at Yes with one of these. */
 export const PLACE_EMOJIS = ["✈️", "🍜"];
 export const MAX_CATEGORIES = 2;
 /** Explore's order for the categories: the list's own order. */
 export const EXPLORE_CATS = CATEGORIES.map((c) => c.name);
-/** The 12 categories before the 20, and what each became (Explore pack § 1): old /explore?cat= links still work. */
-const OLD_CATEGORIES: Record<string, string> = {
-  technology: "Science & Tech",
-  "business & money": "Business & Careers",
-  learning: "Education",
-  "health & wellness": "Health & Fitness",
-  "travel & places": "Travel",
-  "style & shopping": "Fashion & Beauty",
-  "home & living": "Home",
-  "entertainment & culture": "Film, TV & Audio",
-  "sports & outdoors": "Sports",
-  "games & hobbies": "Games",
-};
-/** The 6 theme colours before the 8, and the nearest of the 8 to each (the migration's private.color_8). */
-const OLD_THEME_COLORS: Record<string, string> = {
-  "oklch(86% 0.13 85)": "#f6c45d",
-  "oklch(84% 0.12 40)": "#ffb199",
-  "oklch(84% 0.09 260)": "#a9c7ff",
-  "oklch(85% 0.1 160)": "#8fe0b8",
-  "oklch(85% 0.1 340)": "#ff9ecb",
-  "oklch(88% 0.12 110)": "#dde07c",
-};
-/** A saved theme colour as one of the 8: an old one becomes its nearest (null when it's neither). */
-export const themeColor8 = (c: string) => (THEME_COLORS.includes(c) ? c : (OLD_THEME_COLORS[c] ?? null));
-/**
- * A draft's saved categories under the 20 (Explore pack § 1): old names renamed as the migration does, unknown ones
- * dropped, no repeats. Drafts kept in a browser (guest drafts) never went through the migration, so the editor reads
- * every draft through this.
- */
+/** A draft's saved categories: only the 20 (in any letter case), no repeats. */
 export function categories20(cats: string[]) {
   const out: string[] = [];
   for (const c of cats) {
@@ -530,12 +496,12 @@ export function categories20(cats: string[]) {
 /** A category's emoji and colour, as in the design. */
 export const categoryStyle = (name: string) => {
   const c = CATEGORIES.find((x) => x.name === name);
-  return { emoji: c?.emoji ?? "✨", color: c?.color ?? "oklch(99.5% 0.01 95)" };
+  return { emoji: c?.emoji ?? THEME_EMOJIS[0], color: c?.color ?? THEME_COLORS[0] };
 };
-/** One of the 20 categories, matched in any letter case, or an old name mapped to its new one (for addresses like /explore?cat=food%20%26%20drink). */
+/** One of the 20 categories, matched in any letter case (for addresses like /explore?cat=food%20%26%20drink). */
 export const findCategory = (name: string) => {
   const n = name.trim().toLowerCase();
-  return CATEGORIES.find((c) => c.name.toLowerCase() === n)?.name ?? OLD_CATEGORIES[n] ?? null;
+  return CATEGORIES.find((c) => c.name.toLowerCase() === n)?.name ?? null;
 };
 export const MAX_CITY = 80;
 
@@ -544,6 +510,7 @@ export function suggestEmoji(title: string) {
   const t = title.toLowerCase();
   // Only the 20 theme emoji (Explore pack § 3).
   const rules: [RegExp, string][] = [
+    [/sport|nba|nfl|mlb|nhl|soccer|football|basketball|baseball|hockey|tennis|golf/, SPORTS_EMOJI],
     [/ramen|noodle|food|eat|restaurant|brunch|taco|coffee|caf[eé]|bar|drink|cocktail|wine|mezcal/, "🍜"],
     [/book|read|writ/, "📚"],
     [/travel|trip|city|spots|guide|beach|island|tropical/, "✈️"],

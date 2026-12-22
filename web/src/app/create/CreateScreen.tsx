@@ -26,7 +26,6 @@ import {
   THEME_COLORS,
   THEME_COLOR_NAMES,
   THEME_EMOJIS,
-  OLD_THEME_EMOJIS,
   MAX_DESCRIPTION,
   MAX_HEADING,
   MAX_ITEMS,
@@ -494,18 +493,15 @@ function headingToPick(w: Work, id: string, l: Line): Work {
 }
 
 /**
- * A draft's theme as the editor can use it: one of the 8 colours with one of the 20 emoji. A published Stack's edits
- * (`editing`) can keep an emoji from before the 20; a new Stack's draft with one keeps its colour and starts on the
- * first emoji instead, since a new Stack can't publish with an old one.
+ * A draft's theme as the editor can use it: one of the 8 colours with one of the 20 emoji. Anything else (a draft kept
+ * in a browser from before) gets the first of each in its place.
  */
-function draftTheme(t: Draft["theme"], editing: boolean) {
-  if (!t || !THEME_COLORS.includes(t.color)) return null;
-  if (THEME_EMOJIS.includes(t.emoji) || (editing && OLD_THEME_EMOJIS.includes(t.emoji))) return t;
-  return { emoji: THEME_EMOJIS[0], color: t.color };
+function draftTheme(t: Draft["theme"]) {
+  if (!t) return null;
+  return { emoji: THEME_EMOJIS.includes(t.emoji) ? t.emoji : THEME_EMOJIS[0], color: THEME_COLORS.includes(t.color) ? t.color : THEME_COLORS[0] };
 }
 
-/** `editing`: a published Stack's edits, which can keep an emoji from before the 20 (OLD_THEME_EMOJIS). */
-function fromDraft(d: Draft, editing = false): Work {
+function fromDraft(d: Draft): Work {
   // Ids by position, so the server's HTML and the browser agree on them (a counter runs separately in each, and a
   // section the page knew by another id couldn't be dragged). Sections added later get uid()'s k-ids.
   const sections: Sec[] = d.sections.map((sec, i) => ({ id: `sec-${i}`, headed: i > 0 || !!sec.label.trim(), label: oneLine(sec.label), lines: sec.lines.map(toPick) }));
@@ -518,7 +514,7 @@ function fromDraft(d: Draft, editing = false): Work {
     visibility: d.visibility,
     location: d.location,
     sections,
-    theme: draftTheme(d.theme, editing),
+    theme: draftTheme(d.theme),
     isPlace: typeof d.isPlace === "boolean" ? d.isPlace : null,
     categories: (d.categories ?? []).filter((c) => CATEGORIES.some((x) => x.name === c)).slice(0, MAX_CATEGORIES),
   };
@@ -759,7 +755,7 @@ export default function CreateScreen({
   // Build opens with one empty numbered pick (not open since Dec 10), below the title and description when there are no picks yet
   // (AC-1.1). It lives only on screen: an empty pick isn't content, so no draft is saved until something is typed.
   const [opening] = useState(() => {
-    const w = fromDraft(initial, !!target);
+    const w = fromDraft(initial);
     if (editorStep(start) !== "build" || w.sections.some((sec) => sec.lines.some((l) => !isEmpty(l)))) return { w, line: null, fresh: false };
     const l = { ...newLine("num"), ...(startPick && UUID.test(startPick) ? { id: startPick } : {}) };
     return { w: { ...w, sections: w.sections.map((x, i) => (i === 0 ? { ...x, lines: [l] } : x)) }, line: l.id, fresh: !hasContent(w) };
@@ -3851,7 +3847,7 @@ export default function CreateScreen({
                           </div>
                           <div className={s.fzEmojiFade}>
                             <div ref={emojiStripRef} className={`${s.fzRow} ${s.fzEmojis}`}>
-                              {(THEME_EMOJIS.includes(fin.emoji) ? THEME_EMOJIS : [fin.emoji, ...THEME_EMOJIS]).map((e) => (
+                              {THEME_EMOJIS.map((e) => (
                                 <button
                                   key={e}
                                   className={s.fzEmoji}

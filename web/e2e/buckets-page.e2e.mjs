@@ -171,10 +171,10 @@ check(
   JSON.stringify({ empty: bp12.empty, tiles: bp12.tiles, newTop: bp12.newTop }),
 );
 check(
-  "BP-2. New bucket: \"Name your bucket\", Private chosen, 16 emoji, 6 colours, Create faded until there's a name; Back closes it with nothing created; each bucket is created as chosen (Private by default), with a slug from its name and the next colour in turn",
-  bp12.fresh.placeholder === "Name your list" && /^🔒\nPrivate\n/.test(bp12.fresh.checked) && bp12.fresh.create && bp12.fresh.emoji === 16 && bp12.fresh.colors === 6 && bp12.fresh.color === "Yellow" &&
+  "BP-2. New bucket: \"Name your bucket\", Private chosen, 20 emoji, 6 colours, Create faded until there's a name; Back closes it with nothing created; each bucket is created as chosen (Private by default), with a slug from its name and the next colour in turn",
+  bp12.fresh.placeholder === "Name your list" && /^🔒\nPrivate\n/.test(bp12.fresh.checked) && bp12.fresh.create && bp12.fresh.emoji === 20 && bp12.fresh.colors === 6 && bp12.fresh.color === "Yellow" &&
     bp12.enabled && bp12.afterBack.rows === "0" && bp12.afterBack.at === "/profile?tab=lists" && bp12.made.every(Boolean) &&
-    bp12.rows === "Mexico City trip:public:🍜:mexico-city-trip,Hidden gems:unlisted:🎨:hidden-gems,Secret plans:private:✨:secret-plans" && JSON.stringify(bp12.colors) === JSON.stringify(THEME),
+    bp12.rows === "Mexico City trip:public:🍜:mexico-city-trip,Hidden gems:unlisted:🎨:hidden-gems,Secret plans:private:🎨:secret-plans" && JSON.stringify(bp12.colors) === JSON.stringify(THEME),
   JSON.stringify({ fresh: bp12.fresh, enabled: bp12.enabled, afterBack: bp12.afterBack, made: bp12.made, rows: bp12.rows, colors: bp12.colors }),
 );
 
@@ -576,8 +576,8 @@ const lateDelete = async (slug, then) => {
   return { held: deleteSeen, status, before, after: where(pageO), rows: sql(`select count(*) from public.buckets where owner_id = '${uidO}' and slug = '${slug}'`) };
 };
 try {
-  asOwner(`select public.create_bucket('Late delete one', '⭐', '${THEME[0]}')`);
-  asOwner(`select public.create_bucket('Late delete two', '⭐', '${THEME[0]}')`);
+  asOwner(`select public.create_bucket('Late delete one', '🎨', '${THEME[0]}')`);
+  asOwner(`select public.create_bucket('Late delete two', '🎨', '${THEME[0]}')`);
   // Moved on inside the app (the owner link, then Explore) while it was on its way: that page stays.
   bp9b.away = await lateDelete("late-delete-one", async () => {
     await pageO.getByRole("link", { name: new RegExp(`@${handleO}`) }).click();
