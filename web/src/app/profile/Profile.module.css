@@ -455,6 +455,40 @@
   line-height: 1.1;
   color: var(--c-text);
 }
+/* 💼 Profession · 📍 Location under the bio (profile details pack § 2): centred, 16 apart, emoji 14, text 13 / 600.
+   Each item stays whole; when both don't fit they wrap onto two lines. Where the bio would be when there's none. */
+.heroDetails {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 16px;
+  row-gap: 2px;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #3b3548;
+}
+:global(:root[data-scheme="dark"]) .heroDetails {
+  color: var(--c-text-2);
+}
+.heroBio + .heroDetails {
+  margin-top: 7px;
+}
+.heroDetail {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.heroDetailEmoji {
+  margin-right: 5px;
+  font-size: 14px;
+  line-height: 1;
+}
+:global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .heroDetails {
+  order: 4;
+  align-self: stretch;
+}
 /* Edit profile and Connect (42 tall, 8px apart). */
 .plActions {
   display: flex;

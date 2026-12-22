@@ -268,3 +268,27 @@
   font-weight: 700;
   color: var(--c-danger);
 }
+
+/* Profession and Location (profile details pack § 3): the username row's layout with an emoji on the left; Location
+   has a round ✕ on the right that clears it. */
+:global(:root[data-look="plain"]) .iconField {
+  gap: 10px;
+}
+.fieldEmoji {
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+}
+.clear {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c-muted);
+  cursor: pointer;
+}

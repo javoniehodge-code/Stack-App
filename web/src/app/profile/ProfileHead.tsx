@@ -46,7 +46,41 @@ export function ProfileHero({ profile, stackCount, followers, following, childre
         </div>
       </div>
       {profile.bio && <div className={p.heroBio}>{profile.bio}</div>}
+      <ProfileDetails profile={profile} />
       {children && <div className={p.actions}>{children}</div>}
+    </div>
+  );
+}
+
+/**
+ * 💼 Profession and 📍 Location on one line under the bio (profile details pack § 2); where the bio would be when
+ * there's none, nothing when neither is filled in. Each stays whole: if both don't fit they wrap onto two lines.
+ * Not tappable yet. Later, tapping one will search people by profession or place.
+ */
+export function ProfileDetails({ profile }: { profile: Pick<Profile, "profession" | "location_name"> }) {
+  const profession = profile.profession?.trim();
+  const location = profile.location_name?.trim();
+  if (!profession && !location) return null;
+  return (
+    <div className={p.heroDetails}>
+      {profession && (
+        <span className={p.heroDetail}>
+          <span className={p.heroDetailEmoji} aria-hidden>
+            💼
+          </span>
+          <span className={p.srOnly}>Profession: </span>
+          {profession}
+        </span>
+      )}
+      {location && (
+        <span className={p.heroDetail}>
+          <span className={p.heroDetailEmoji} aria-hidden>
+            📍
+          </span>
+          <span className={p.srOnly}>Location: </span>
+          {location}
+        </span>
+      )}
     </div>
   );
 }

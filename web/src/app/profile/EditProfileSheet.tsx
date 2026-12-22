@@ -14,13 +14,20 @@ import { discardPhoto, keepUnsettled, setPhoto, settlePhotoSaves, uploadPhoto } 
 import { PhotoMenu } from "./PhotoPicker";
 import e from "./EditProfile.module.css";
 
-/** Edits the photo, name, username and bio (with Sign out). Links have their own sheet, EditLinksSheet. */
+/**
+ * Edits the photo, name, username, bio, profession and location (with Sign out). Links have their own sheet,
+ * EditLinksSheet. Profession and Location (profile details pack § 3) show once the profile_details migration is in
+ * (the profile then has the columns, null when empty). Location is typed by hand for now; a city search comes later.
+ */
 export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { viewer, setViewer } = useAuth();
   const [name, setName] = useState(viewer?.name ?? "");
   const [handle, setHandle] = useState(viewer?.handle ?? "");
   const [bio, setBio] = useState(viewer?.bio ?? "");
+  const [profession, setProfession] = useState(viewer?.profession ?? "");
+  const [location, setLocation] = useState(viewer?.location_name ?? "");
+  const locationRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The photo draft (9c): undefined keeps the saved one, null removes it, a crop replaces it. Only Save changes anything.
@@ -40,6 +47,8 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const close = useBackClose("editSheet", onClose);
   if (!viewer) return null;
   const shown = crop ? true : crop === null ? false : !!viewer.photo;
+  // Before the profile_details migration the profile has no such columns: the two fields stay hidden.
+  const hasDetails = viewer.profession !== undefined || viewer.location_name !== undefined;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +64,7 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
       return;
     }
     Object.assign(changes, { name: name.trim(), handle: h, bio: bio.trim() });
+    if (hasDetails) Object.assign(changes, { profession: profession.trim() || null, location_name: location.trim() || null });
     setBusy(true);
     setError(null);
     const sb = createClient();
@@ -173,6 +183,48 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
           </span>
         </div>
         <textarea ref={bioRef} id="ep-bio" className={`${e.input} ${e.bio}`} rows={3} value={bio} maxLength={160} onChange={(ev) => setBio(ev.target.value)} placeholder="A line about what you collect" />
+        {hasDetails && (
+          <>
+            <div className={e.bioLabelRow}>
+              <label className={e.label} htmlFor="ep-profession">
+                Profession
+              </label>
+              <span className={e.bioCount} data-near={profession.length >= 36 || undefined}>
+                {profession.length} / 40
+              </span>
+            </div>
+            <div className={`${e.input} ${e.handleField} ${e.iconField}`}>
+              <span className={e.fieldEmoji} aria-hidden>
+                💼
+              </span>
+              <input id="ep-profession" value={profession} maxLength={40} autoCapitalize="sentences" placeholder="What you do, e.g. Chef" onChange={(ev) => setProfession(ev.target.value)} />
+            </div>
+            <label className={e.label} htmlFor="ep-location">
+              Location
+            </label>
+            <div className={`${e.input} ${e.handleField} ${e.iconField}`}>
+              <span className={e.fieldEmoji} aria-hidden>
+                📍
+              </span>
+              <input ref={locationRef} id="ep-location" value={location} maxLength={60} autoCapitalize="words" autoComplete="address-level2" placeholder="Your city" onChange={(ev) => setLocation(ev.target.value)} />
+              {location && (
+                <button
+                  type="button"
+                  className={e.clear}
+                  aria-label="Clear location"
+                  onClick={() => {
+                    setLocation("");
+                    locationRef.current?.focus();
+                  }}
+                >
+                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+                    <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </>
+        )}
         {error && (
           <div className={e.error} role="alert">
             {error}
