@@ -39,6 +39,9 @@ export type Cursor = { created_at: string; id: string };
 
 export const NOTIFICATIONS_PAGE = 30;
 
+/** Notices that carry a comment (its ♡ and, for a reply, the comment it answers). */
+export const hasComment = (t: NotificationType) => t === "comment" || t === "reply" || t === "mention";
+
 const SELECT =
   "id,type,created_at,read_at,stack_id,comment_id,fork_id,metadata," +
   "actor:profiles!notifications_actor_id_fkey(id,handle,name,photo)," +
