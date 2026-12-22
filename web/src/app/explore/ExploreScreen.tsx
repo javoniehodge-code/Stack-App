@@ -196,7 +196,10 @@ export default function ExploreScreen({
       leaveExplore(window.scrollY);
       window.history.pushState(null, "", url);
     }
-    startTransition(() => router.refresh());
+    // A navigation to the address now shown, not a refresh: the app keeps pages for 30 s (next.config.ts), and a
+    // refresh read under a changed address left Explore's kept page out of step, so a later tap on Explore did
+    // nothing (Dec 22).
+    startTransition(() => router.replace(url, { scroll: false }));
   }
 
   function submit(term: string) {
