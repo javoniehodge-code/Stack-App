@@ -153,6 +153,10 @@ export type Profile = {
   allow_remix?: boolean;
   /** Custom links in the order added (P3b). Missing before the profile_links migration (the single featured link shows instead). */
   links?: ProfileLink[];
+  /** "Food writer" (profile details pack). Missing before the profile_details migration, null when not filled in. */
+  profession?: string | null;
+  /** Where they are, typed by hand for now, e.g. "Mexico City, Mexico". Missing before the profile_details migration. */
+  location_name?: string | null;
 };
 
 /** A draft being edited in the create screen. */

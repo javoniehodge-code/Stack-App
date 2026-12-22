@@ -34,6 +34,9 @@ const PROFILE_DEFAULTS = { socials: {}, featured_link_label: null, featured_link
  * so sign-in keeps working.
  */
 export async function fetchProfile(sb: SupabaseClient, column: "id" | "handle", value: string) {
+  const withDetails = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix,links,photo,profession,location_name`).eq(column, value).maybeSingle();
+  if (!withDetails.error) return withDetails.data as Profile | null;
+  // Before the profile_details migration (profession and location).
   const withLinks = await sb.from("profiles").select(`${PROFILE_SELECT},show_follow_counts,allow_remix,links,photo`).eq(column, value).maybeSingle();
   if (!withLinks.error) return withLinks.data as Profile | null;
   // Before the profile_photo migration (9c), or the profile_links one.
