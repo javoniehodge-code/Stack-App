@@ -145,6 +145,11 @@
   font-size: 12.5px;
   color: var(--c-danger);
 }
+.slow {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--c-muted);
+}
 .keep {
   display: flex;
   align-items: center;
@@ -202,6 +207,11 @@
 .done:disabled {
   opacity: 0.4;
   cursor: default;
+}
+/* Saving: the button reads "Saving…" and stays solid, so it doesn't look switched off. */
+.done[data-busy]:disabled,
+.newAdd[data-busy]:disabled {
+  opacity: 0.75;
 }
 .done {
   display: block;
