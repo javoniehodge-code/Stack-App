@@ -8,6 +8,9 @@ import sheet from "./Sheet.module.css";
 import s from "./BucketSheet.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
+/** How long a save or a new list waits before the sheet says the connection seems slow. */
+export const SLOW_MS = 4000;
+
 export type SheetBucket = { id: string; name: string; emoji: string; color: string; left: number; done: number };
 
 /** "4 left · 3 done", "2 left", "All 5 done", or "Empty" (pack 24). */
@@ -65,6 +68,17 @@ export default function BucketSheet({
   const [naming, setNaming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A save or a new list that hasn't answered after a few seconds says so (a phone on a weak signal can hold a request
+  // for half a minute; Javonie, Dec 22): the button only faded, and it looked like nothing happened.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (busy !== "save" && busy !== "new") return;
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => {
+      clearTimeout(t);
+      setSlow(false);
+    };
+  }, [busy]);
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -203,14 +217,19 @@ export default function BucketSheet({
                   }}
                 />
                 {(naming ?? "").trim() && (
-                  <button type="button" className={s.newAdd} disabled={!!busy} onClick={() => void create()}>
-                    Add
+                  <button type="button" className={s.newAdd} disabled={!!busy} data-busy={busy === "new" || undefined} onClick={() => void create()}>
+                    {busy === "new" ? "Adding…" : "Add"}
                   </button>
                 )}
               </div>
             )}
           </li>
         </ul>
+        {slow && !error && (
+          <div className={s.slow} role="status">
+            Still {busy === "new" ? "making your list" : "saving"}. Your connection seems slow.
+          </div>
+        )}
         {error && (
           <div className={s.error} role="alert">
             {error}
@@ -228,8 +247,8 @@ export default function BucketSheet({
           </label>
         )}
         {save ? (
-          <button type="button" className={s.done} disabled={!ticked.length || !!busy} onClick={() => void saveTicked()}>
-            {save.label(ticked.length)}
+          <button type="button" className={s.done} disabled={!ticked.length || !!busy} data-busy={busy === "save" || undefined} onClick={() => void saveTicked()}>
+            {busy === "save" ? "Saving…" : save.label(ticked.length)}
           </button>
         ) : (
           done && (
