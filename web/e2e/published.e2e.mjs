@@ -176,20 +176,17 @@ check(
   await page.getByRole("button", { name: "Share your Stack" }).click();
   const sheet = page.getByRole("dialog", { name: "Share stack" });
   const opened = await sheet.waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  // The address is on the share sheet's Link tab (Dec 6, sharing handoff).
-  if (opened) await page.getByRole("tab", { name: /Link/ }).click();
-  const sheetText = opened ? clean(await sheet.innerText()) : "";
-  const shortUrl = `${new URL(APP).host}${readable(sid)}`;
-  if (opened) await sheet.getByRole("button", { name: "Copy", exact: true }).click();
-  const copied = await page.getByText(`Link copied · ${shortUrl}`).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  // One view with Copy link at the bottom (profile share pack, Dec 22).
+  if (opened) await sheet.getByRole("button", { name: "Copy link" }).click();
+  const copied = await sheet.getByRole("status").filter({ hasText: "Link copied" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => "");
   const signedOut = await sees(pageOut, readable(sid), T1);
   const second = await sees(pageB, readable(sid), T1);
   await shot(page, "v10-2-share");
   check(
-    "V10-2. Share your Stack opens the share sheet with the Stack's address; copying it on the Link tab gives that address (\"Link copied · …\"); a signed-out visitor and a second account open it and see the Stack",
-    opened && sheetText.includes(shortUrl) && copied && clip === `${APP}${readable(sid)}` && signedOut === "stack" && second === "stack",
-    JSON.stringify({ opened, shortUrl, inSheet: sheetText.includes(shortUrl), copied, clip, signedOut, second }),
+    "V10-2. Share your Stack opens the share sheet; Copy link copies the Stack's address (\"✓ Link copied\"); a signed-out visitor and a second account open it and see the Stack",
+    opened && copied && clip === `${APP}${readable(sid)}` && signedOut === "stack" && second === "stack",
+    JSON.stringify({ opened, copied, clip, signedOut, second }),
   );
 }
 
@@ -263,10 +260,10 @@ check(
   const sameAddr = readable(old) === addr && new URL(page.url()).pathname === addr;
   await page.getByRole("button", { name: "Share your Stack" }).click();
   const sheet = page.getByRole("dialog", { name: "Share stack" });
-  await page.getByRole("tab", { name: /Link/ }).click({ timeout: 5000 }).catch(() => {});
-  const shared = await sheet.getByText(`${new URL(APP).host}${addr}`).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+  await sheet.getByRole("button", { name: "Copy link" }).click({ timeout: 5000 }).catch(() => {});
+  const shared = (await page.evaluate(() => navigator.clipboard.readText()).catch(() => "")) === `${APP}${addr}`;
   await page.keyboard.press("Escape");
-  // The Published screen's sheet closes with its × (the tabs sit where the dark top edge was, Dec 6).
+  // The Published screen's sheet closes with its ✕.
   if (await sheet.isVisible().catch(() => false)) await page.getByRole("button", { name: "Close", exact: true }).first().click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.waitForURL(/\/profile/, { timeout: 10000 }).catch(() => {});
@@ -328,8 +325,7 @@ check(
   const uidU = idOf(TU);
   await page.getByRole("button", { name: "Share your Stack" }).click();
   const sheetU = await page.getByRole("dialog", { name: "Share stack" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  // One name on screen (Nov 30): Invite Only, never Unlisted. The note is on the Link tab (Dec 6).
-  if (sheetU) await page.getByRole("tab", { name: /Link/ }).click();
+  // One name on screen (Nov 30): Invite Only, never Unlisted. The note sits above the buttons (Dec 22).
   const noteU = sheetU && (await page.getByRole("dialog", { name: "Share stack" }).getByText("Invite Only: only people with this link can open the page.").isVisible());
   const screensU = [clean(await page.locator("body").innerText())];
   await page.keyboard.press("Escape");
