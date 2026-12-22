@@ -151,7 +151,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
   }
 
   return (
-    <div className={ss.scrim} role="dialog" aria-modal="true" aria-labelledby="stack-share-title">
+    <div className={ss.scrim} onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="stack-share-title">
       <ShareImageMeasure headRef={headRef} picksRef={measureRef} stack={stack} lines={lines} color={theme.color} />
       <ShareHead title="Share Stack" id="stack-share-title" onClose={onClose} />
       <div className={ss.stage}>
@@ -160,7 +160,7 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
             {images ? (
               images.layout.pages.map((_, i) => (
                 <div key={i} className={ss.pageWrap}>
-                  <div className={ss.page}>
+                  <div className={ss.page} onClick={(ev) => ev.stopPropagation()}>
                     <ShareCanvas images={images} index={i} label={`Share image ${i + 1} of ${n}: ${stack.title}`} picks={images.layout.pages[i].picks} />
                   </div>
                   {n > 1 && <div className={ss.counter}>{`${i + 1} / ${n}`}</div>}
@@ -174,14 +174,14 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
           </div>
           {/* Small arrows so it's clear the images swipe left and right (Dec 14). */}
           {images && at > 0 && (
-            <button type="button" className={`${ss.arrow} ${ss.arrowPrev}`} onClick={() => go(-1)} aria-label="Previous image">
+            <button type="button" className={`${ss.arrow} ${ss.arrowPrev}`} onClick={(ev) => (ev.stopPropagation(), go(-1))} aria-label="Previous image">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M15 5l-7 7 7 7" />
               </svg>
             </button>
           )}
           {images && at < n - 1 && (
-            <button type="button" className={`${ss.arrow} ${ss.arrowNext}`} onClick={() => go(1)} aria-label="Next image">
+            <button type="button" className={`${ss.arrow} ${ss.arrowNext}`} onClick={(ev) => (ev.stopPropagation(), go(1))} aria-label="Next image">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M9 5l7 7-7 7" />
               </svg>

@@ -6,20 +6,19 @@ import { ShareIcon } from "./icons";
 import ss from "./ShareSheet.module.css";
 
 /**
- * The share sheet's top (profile share pack, Dec 22; picture 02): ✕ on the left, the title centred.
+ * The share sheet's name and close button, for screen readers and the keyboard only: on screen there is no top row
+ * (Javonie, Dec 22: the space goes to a larger preview); tapping outside the image, Back and Escape close it.
  */
 export function ShareHead({ title, id, onClose }: { title: string; id: string; onClose: () => void }) {
   return (
-    <div className={ss.head}>
-      <button type="button" className={ss.close} onClick={onClose} aria-label="Close">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
-      <h2 className={ss.title} id={id}>
+    <>
+      <h2 className="sr-only" id={id}>
         {title}
       </h2>
-    </div>
+      <button type="button" className="sr-only" onClick={onClose} aria-label="Close">
+        Close
+      </button>
+    </>
   );
 }
 
@@ -62,7 +61,7 @@ export function ShareActions({
   }
 
   return (
-    <div className={ss.foot}>
+    <div className={ss.foot} onClick={(ev) => ev.stopPropagation()}>
       {copied > 0 && (
         <div key={copied} className={ss.toast} role="status">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

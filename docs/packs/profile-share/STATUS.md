@@ -16,7 +16,9 @@ Other choices:
 - A Stack or list with several images: "Save images" (one label, so the three buttons fit at 320 px).
 - Share sends the images with the link as text where the system takes both, the images alone where it takes only
   files, the link alone where it can't share files, and downloads them where it can't share at all.
-- Tapping outside the images no longer closes the sheet (it's a page now, not a dark backdrop); ✕, Back and Escape do.
+- Javonie, Dec 22 (after the first preview): no top row (no ✕, no "Share profile" title; both stay for screen readers
+  only), the image takes that space (a single image as wide as the screen less 16 a side), and tapping anywhere but
+  the image or the buttons closes the sheet; Back and Escape too.
 
 Tests: `e2e/profile-share.e2e.mjs` (test page `/dev/profile-share`, `CARD_HARNESS=1`, no database) and
 `e2e/share-image-pack.e2e.mjs` (Stack images; saved PNGs pixel-identical to `main`'s). `sharing`, `share-images`,

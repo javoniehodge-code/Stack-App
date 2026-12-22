@@ -1,6 +1,6 @@
 /* The share sheet for a Stack, a profile and a list (profile share pack, Dec 22; pictures 02, 03): one view on the
-   page's colour. ✕ and the title at the top, the share image(s) large in the middle, then Share, Save image and Copy
-   link side by side at the bottom. */
+   page's colour, the share image(s) as large as the screen allows, then Share, Save image and Copy link side by side at
+   the bottom. No top row (Javonie, Dec 22): tapping anywhere but the image or the buttons closes it. */
 
 .scrim {
   /* Pinned to the screen, as wide as the column (Dec 4: some screens scroll as the page). */
@@ -14,33 +14,6 @@
   flex-direction: column;
 }
 
-.head {
-  flex-shrink: 0;
-  display: grid;
-  grid-template-columns: 36px 1fr 36px;
-  align-items: center;
-  padding: calc(var(--safe-top) + 14px) 20px 0;
-}
-
-.close {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--c-soft);
-  color: var(--c-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.title {
-  margin: 0;
-  text-align: center;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--c-text);
-}
-
 .stage {
   flex: 1;
   min-height: 0;
@@ -48,7 +21,7 @@
   flex-direction: column;
   justify-content: center;
   /* Under the images: room for the "✓ Link copied" pill, which sits just above the buttons. */
-  padding: 14px 0 58px;
+  padding: calc(var(--safe-top) + 16px) 0 58px;
   /* The images size to this space. */
   container-type: size;
 }
@@ -57,22 +30,23 @@
    several), and narrow enough that the next image still peeks in at the side. */
 .row {
   --page-h: min(570px, calc(100dvh - 300px));
-  --page-h: min(calc(100cqh - 64px), calc((100cqw - 72px) * 16 / 9));
+  --page-h: min(calc(100cqh - 78px), calc((100cqw - 56px) * 16 / 9));
   position: relative;
 }
 
+/* One image: no next one to peek in, so it can be as wide as the screen less 16 a side. */
 .row[data-single] {
-  --page-h: min(calc(100cqh - 36px), calc((100cqw - 72px) * 16 / 9));
+  --page-h: min(calc(100cqh - 50px), calc((100cqw - 32px) * 16 / 9));
 }
 
 .pages {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   /* Room under the images for their shadow (the row's scrolling would clip it). */
-  padding: 4px calc(50% - var(--page-h) * 9 / 32) 30px;
-  margin-bottom: -22px;
+  padding: 4px calc(50% - var(--page-h) * 9 / 32) 46px;
+  margin-bottom: -38px;
   scrollbar-width: none;
 }
 

@@ -417,8 +417,8 @@ try {
   const sheet = sp.locator("[data-link-share]");
   await sheet.waitFor();
   check(
-    "Share profile: title, no tabs (profile share pack, Dec 22)",
-    (await sheet.getByRole("heading", { name: "Share profile" }).isVisible()) && (await sheet.getByRole("tab").count()) === 0,
+    "Share profile: named for screen readers, no tabs or top row (Dec 22)",
+    (await sp.getByRole("dialog", { name: "Share profile" }).count()) === 1 && (await sheet.getByRole("tab").count()) === 0,
   );
   const img = sheet.locator("[data-share-image]");
   await img.waitFor();
@@ -438,7 +438,7 @@ try {
   check("Save image downloads a 1080 × 1920 PNG", dims === "PNG 1080 1920", dims);
   writeFileSync(`${SHOTS}/01-profile-share-image-${tag}.png`, png);
   await openShare();
-  check("Share profile: Share, Save image and Copy link; no link page preview", JSON.stringify((await sheet.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter(Boolean)) === '["Share","Save image","Copy link"]' && (await sheet.locator("iframe").count()) === 0);
+  check("Share profile: Share, Save image and Copy link; no link page preview", JSON.stringify((await sheet.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close")) === '["Share","Save image","Copy link"]' && (await sheet.locator("iframe").count()) === 0);
   await sheet.getByRole("button", { name: "Copy link" }).click();
   check("Copy link shows ✓ Link copied", await sheet.getByRole("status").filter({ hasText: "Link copied" }).isVisible());
   await sp.screenshot({ path: `${SHOTS}/03-profile-share-link-copied-${tag}.png` });
@@ -479,8 +479,8 @@ try {
   const bs = sb.locator("[data-link-share]");
   await bs.waitFor();
   check(
-    "Share bucket from the ⋯ menu: title, no tabs",
-    (await bs.getByRole("heading", { name: "Share list" }).isVisible()) && (await bs.getByRole("tab").count()) === 0,
+    "Share bucket from the ⋯ menu: named for screen readers, no tabs",
+    (await sb.getByRole("dialog", { name: "Share list" }).count()) === 1 && (await bs.getByRole("tab").count()) === 0,
   );
   const bl = await bs.locator("[data-share-image]").first().getAttribute("aria-label");
   check("bucket image: whose, name, ring", bl.includes("Renata's list, Mexico City trip, 3/7 done, page 1 / 1"), bl);

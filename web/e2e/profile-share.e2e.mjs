@@ -58,8 +58,11 @@ try {
       if (key === "renata") {
         const dialog = page.getByRole("dialog", { name: "Share profile" });
         check(`${scheme}: no Image / Link tabs, no link page preview`, (await page.getByRole("tab").count()) === 0 && (await page.locator("iframe").count()) === 0);
-        const buttons = (await dialog.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-        check(`${scheme}: ✕, then Share, Save image and Copy link`, JSON.stringify(buttons) === JSON.stringify(["Share", "Save image", "Copy link"]) && (await dialog.getByRole("button", { name: "Close" }).count()) === 1, buttons.join("|"));
+        const buttons = (await dialog.getByRole("button").filter({ visible: true }).allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close");
+        check(`${scheme}: Share, Save image and Copy link (no top row; Close for screen readers only)`, JSON.stringify(buttons) === JSON.stringify(["Share", "Save image", "Copy link"]) && (await dialog.getByRole("button", { name: "Close" }).count()) === 1 && ((await page.getByText("Share profile", { exact: true }).boundingBox())?.height ?? 0) <= 1, buttons.join("|"));
+        // Javonie, Dec 22: the image takes the space the top row had.
+        const box = await img.boundingBox();
+        check(`${scheme}: the image starts near the top and is at least 600 tall on a 390×844 phone`, box.y < 40 && box.height >= 600, JSON.stringify(box));
         await page.screenshot({ path: `${SHOTS}/sheet-${scheme}.png` });
         await dialog.getByRole("button", { name: "Copy link" }).click();
         const pill = page.getByRole("status").filter({ hasText: "Link copied" });
@@ -70,6 +73,16 @@ try {
         check(`${scheme}: Copy link copies the profile's address`, copied === `${APP}/renata`, copied);
         await page.waitForTimeout(2400);
         check(`${scheme}: "✓ Link copied" goes after about 2 seconds`, (await pill.count()) === 0);
+        // Tapping the image or between the buttons keeps it open; tapping outside the image closes it.
+        await img.click();
+        await dialog.getByRole("button", { name: "Save image" }).evaluate((b) => b.parentElement.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+        const stillOpen = await dialog.isVisible();
+        await page.mouse.click(4, 400);
+        const closedNow = await page.getByText("Closed", { exact: true }).isVisible();
+        check(`${scheme}: tapping the image keeps the sheet open; tapping outside it closes the sheet`, stillOpen && closedNow);
+        await page.reload();
+        await img.waitFor({ timeout: 30000 });
+        await hideDev(page);
       }
       const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save image" }).click()]);
       const file = `${SHOTS}/profile-${key}-${scheme}.png`;
@@ -88,8 +101,8 @@ try {
   await page.locator("canvas[data-picks]").first().waitFor({ timeout: 30000 });
   await hideDev(page);
   const dialog = page.getByRole("dialog", { name: "Share Stack" });
-  const buttons = (await dialog.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-  check("Stack: no tabs; Share, Save images and Copy link (and the Next image arrow)", (await page.getByRole("tab").count()) === 0 && JSON.stringify(buttons.filter((b) => b !== "")) === JSON.stringify(["Share", "Save images", "Copy link"]), buttons.join("|"));
+  const buttons = (await dialog.getByRole("button").filter({ visible: true }).allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close");
+  check("Stack: no tabs or title; Share, Save images and Copy link (and the Next image arrow)", (await page.getByRole("tab").count()) === 0 && JSON.stringify(buttons) === JSON.stringify(["Share", "Save images", "Copy link"]), buttons.join("|"));
   check("Stack: several pages keep their 1 / N and arrows", (await page.getByText(/^1 \/ \d$/).count()) >= 1 && (await page.getByRole("button", { name: "Next image" }).count()) === 1);
   await page.screenshot({ path: `${SHOTS}/stack-sheet.png` });
   await dialog.getByRole("button", { name: "Copy link" }).click();

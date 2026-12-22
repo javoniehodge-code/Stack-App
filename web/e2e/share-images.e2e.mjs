@@ -211,7 +211,7 @@ const N = mex.picks.length;
 
 // S-10: Share, Save images and Copy link at the bottom (profile share pack, Dec 22); no caption (Dec 14).
 {
-  const buttons = (await sheet().getByRole("button").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  const buttons = (await sheet().getByRole("button").allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close");
   const caption = await page.getByText("links in bio").count();
   check(`S-10. The sheet's buttons are Share, Save images and Copy link (and the image arrows), with no caption or Copy caption`, buttons.join("|") === `Share|Save images|Copy link` && caption === 0, JSON.stringify({ buttons, caption }));
 }

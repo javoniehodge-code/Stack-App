@@ -87,7 +87,7 @@ export default function LinkShareSheet({
     }, "Couldn't open sharing");
 
   return (
-    <div className={ss.scrim} data-link-share role="dialog" aria-modal="true" aria-labelledby="link-share-title">
+    <div className={ss.scrim} onClick={onClose} data-link-share role="dialog" aria-modal="true" aria-labelledby="link-share-title">
       <ShareHead title={title} id="link-share-title" onClose={onClose} />
       <div className={ss.stage}>
         <div className={ss.row} data-single={n === 1 ? "" : undefined}>
@@ -95,7 +95,7 @@ export default function LinkShareSheet({
             {images ? (
               images.map((im, i) => (
                 <div key={i} className={ss.pageWrap}>
-                  <div className={ss.page}>
+                  <div className={ss.page} onClick={(ev) => ev.stopPropagation()}>
                     <CanvasView source={im} label={`Share image${n > 1 ? ` ${i + 1} of ${n}` : ""}: ${title.replace(/^Share /, "")}`} />
                   </div>
                   {n > 1 && <div className={ss.counter}>{`${i + 1} / ${n}`}</div>}

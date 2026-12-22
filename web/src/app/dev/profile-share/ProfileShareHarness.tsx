@@ -73,11 +73,13 @@ const CASES: Record<string, () => { profile: Profile; stacks: Stack[]; counts: {
 
 export default function ProfileShareHarness({ which }: { which: string }) {
   const [c] = useState(() => (CASES[which] ?? CASES.renata)());
+  const [closed, setClosed] = useState(false);
   // The sheet reads the address, so it's only drawn in the browser.
   const ready = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
-  return ready ? <ProfileShareSheet profile={c.profile} stacks={c.stacks} counts={c.counts} onClose={() => {}} /> : null;
+  if (closed) return <p>Closed</p>;
+  return ready ? <ProfileShareSheet profile={c.profile} stacks={c.stacks} counts={c.counts} onClose={() => setClosed(true)} /> : null;
 }
