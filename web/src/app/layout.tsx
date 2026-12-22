@@ -3,6 +3,7 @@ import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import AppFrame from "@/components/AppFrame";
 import ActionResumers from "@/components/ActionResumers";
 import AppProviders from "@/components/AppProviders";
+import FreshAfterChanges from "@/components/FreshAfterChanges";
 import TabBar from "@/components/TabBar";
 import { linkMeta, siteUrl, TAGLINE } from "@/lib/linkMeta";
 import { LOOK_SCRIPT, THEME_COLORS } from "@/lib/look";
@@ -10,6 +11,8 @@ import { fetchProfile } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 import "./globals.css";
+// The placeholder screens shown while a tab loads: their styles must already be here when one shows.
+import "@/components/LoadingScreen.module.css";
 
 // DM Sans is the one face for body text and titles (--sans and --display in globals.css), and it is preloaded. The mono
 // (pick numbers) loads when the page's CSS uses it, so on a slow connection it doesn't compete with the stylesheet for
@@ -51,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <AppFrame>
           <AppProviders initialViewer={viewer}>
             <ActionResumers />
+            <FreshAfterChanges />
             {children}
             <TabBar />
           </AppProviders>

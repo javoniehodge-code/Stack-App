@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { useReplaceNav } from "@/lib/navSlot";

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import ReadFailed from "@/components/ReadFailed";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";

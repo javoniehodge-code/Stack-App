@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useEffect } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
 import { JoinBar, LinkTop } from "@/components/LinkChrome";

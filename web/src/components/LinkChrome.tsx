@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useAuth } from "@/components/AppProviders";
 import TundraLogo from "./TundraLogo";
 import s from "./LinkChrome.module.css";

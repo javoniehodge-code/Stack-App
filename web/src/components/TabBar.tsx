@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useNavSlot } from "@/lib/navSlot";
 import { scrollToTop } from "@/lib/scrollToTop";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { fetchBadgeCount, onNotificationsChanged } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";

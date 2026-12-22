@@ -1,7 +1,7 @@
 "use client";
 
 import { duplicatePath } from "@/lib/links";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import BackOverlay from "@/components/BackOverlay";

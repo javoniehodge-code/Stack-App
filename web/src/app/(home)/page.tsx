@@ -1,4 +1,4 @@
-import FeedScreen from "./FeedScreen";
+import FeedScreen from "../FeedScreen";
 import { fetchBucketTiles } from "@/lib/buckets";
 import { fetchFeed, fetchFollowing } from "@/lib/queries";
 import { createClient, getViewerId } from "@/lib/supabase/server";

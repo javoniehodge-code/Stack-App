@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { clearPending, savePending, takePending, type PendingSignIn } from "@/lib/pendingSignIn";
 import { createClient } from "@/lib/supabase/client";
 import { settlePhotoSaves } from "@/lib/photo";

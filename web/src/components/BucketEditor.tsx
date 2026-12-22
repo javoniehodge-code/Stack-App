@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/AppProviders";
 import sheet from "@/components/Sheet.module.css";
