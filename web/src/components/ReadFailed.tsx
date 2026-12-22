@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useTransition } from "react";
 import s from "./ReadFailed.module.css";
 

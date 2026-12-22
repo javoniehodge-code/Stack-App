@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";

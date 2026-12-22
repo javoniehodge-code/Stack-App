@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useResume, useToast } from "@/components/AppProviders";
 import CommentBody from "@/components/CommentBody";

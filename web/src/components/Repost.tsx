@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { remixPath } from "@/lib/links";
 import { useEngagement, type Engagement } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";

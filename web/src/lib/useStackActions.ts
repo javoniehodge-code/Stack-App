@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useAuth, useResume, useToast } from "@/components/AppProviders";
 import { createClient } from "./supabase/client";
 import { setEngagement, setFollowing, type Engagement } from "./store";

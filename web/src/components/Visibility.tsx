@@ -1,7 +1,7 @@
 "use client";
 
 import { duplicatePath } from "@/lib/links";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useState } from "react";
 import { setVisibility, useVisibility } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
