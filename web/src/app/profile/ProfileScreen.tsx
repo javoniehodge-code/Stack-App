@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/router";
 import ReadFailed from "@/components/ReadFailed";
 import { useEffect, useRef, useState } from "react";
-import { useAuth, useToast } from "@/components/AppProviders";
+import { useAuth, useBack, useToast } from "@/components/AppProviders";
 import { PROFILE_STALE } from "@/lib/navFlags";
 import { openInReader, useLastReadInView } from "@/lib/reader";
 import shell from "@/components/AppShell.module.css";
@@ -28,7 +28,7 @@ import { ProfileBar, ProfileHero } from "./ProfileHead";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
 import { ConnectTab, LayoutIcon, TabMenu, TabMenuRow } from "./ProfileTabs";
 import { type Layout, useLayout } from "./useLayout";
-import TundraLogo from "@/components/TundraLogo";
+import t from "@/components/ThemedStack.module.css";
 import p from "./Profile.module.css";
 import { PlainActions, PlainTabs, PRIVATE_LABEL, type PrivateKey, PrivateTiles, useBucketsToDo } from "./PlainProfile";
 
@@ -51,6 +51,7 @@ type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftS
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
   const router = useRouter();
+  const back = useBack();
   const accountHidden = useOwnAccountHidden(viewer?.id);
   // Changes kept as a draft elsewhere (P8; an edit left from a Stack page): the lists here may be the browser's earlier
   // copy (Back), so they reload once.
@@ -183,7 +184,13 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} follow={data.counts} />}>
-        <TundraLogo size={20} home />
+        {/* Back, as on other people's profiles (the logo used to sit here). */}
+        <button onClick={() => back()} className={`${t.pmEdit} ${p.plBack}`} aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M14.5 5.5L8 12l6.5 6.5" />
+          </svg>
+          Back
+        </button>
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}
       <div className={p.scroll}>

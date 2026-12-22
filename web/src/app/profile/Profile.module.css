@@ -704,7 +704,7 @@
 .visitorPage {
   /* Party: nothing extra. */
 }
-:global(:root[data-look="plain"]) .visitorPage .plBack {
+:global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .plBack {
   width: 38px;
   height: 38px;
   padding: 0;
@@ -715,7 +715,7 @@
   font-size: 0;
   color: var(--c-text);
 }
-:global(:root[data-look="plain"]) .visitorPage .plBack svg {
+:global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .plBack svg {
   width: 21px;
   height: 21px;
 }
