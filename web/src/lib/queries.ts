@@ -116,11 +116,13 @@ export async function fetchFeed(sb: SupabaseClient, viewerId: string | null, opt
   return withViewerState(sb, viewerId, (data ?? []) as unknown as StackRow[]);
 }
 
-type FeedRow = { stack_id: string; activity_at: string; reposter_id: string | null };
+/** reposter_ids and repost_count: the two most recent people the viewer follows who reposted the Stack, and how many
+ *  did. Missing before the following_feed_reposters migration, when reposter_id (the latest) is all there is. */
+type FeedRow = { stack_id: string; activity_at: string; reposter_id: string | null; reposter_ids?: string[]; repost_count?: number };
 
 /**
- * Stacks and reposts from people the viewer follows, one entry per stack at its
- * latest activity. Null before the reposts migration adds following_feed.
+ * Stacks and reposts from people the viewer follows, one entry per stack at its latest activity, with who reposted it
+ * for the label. Null before the reposts migration adds following_feed.
  */
 async function fetchFollowingFeed(sb: SupabaseClient, viewerId: string, page: number): Promise<FeedItem[] | null> {
   const { data, error } = await sb.rpc("following_feed", { p_offset: page * PAGE_SIZE, p_limit: PAGE_SIZE });
@@ -128,12 +130,15 @@ async function fetchFollowingFeed(sb: SupabaseClient, viewerId: string, page: nu
     if (error.code === "PGRST202" || error.code === "42883") return null;
     throw error;
   }
-  const rows = (data ?? []) as FeedRow[];
+  const rows = ((data ?? []) as FeedRow[]).map((r) => {
+    const ids = r.reposter_ids ?? (r.reposter_id ? [r.reposter_id] : []);
+    return { ...r, ids, count: Math.max(r.repost_count ?? ids.length, ids.length) };
+  });
   if (rows.length === 0) return [];
-  const reposterIds = [...new Set(rows.flatMap((r) => (r.reposter_id ? [r.reposter_id] : [])))];
+  const personIds = [...new Set(rows.flatMap((r) => r.ids))];
   const [stacks, people] = await Promise.all([
     sb.from("stacks").select(STACK_WITH_COMMENTS).in("id", rows.map((r) => r.stack_id)).eq("status", "published"),
-    reposterIds.length ? sb.from("profiles").select("id,handle,name,photo").in("id", reposterIds) : Promise.resolve({ data: [] as Author[], error: null }),
+    personIds.length ? sb.from("profiles").select("id,handle,name,photo").in("id", personIds) : Promise.resolve({ data: [] as Author[], error: null }),
   ]);
   if (stacks.error) throw stacks.error;
   const withState = await withViewerState(sb, viewerId, (stacks.data ?? []) as unknown as StackRow[]);
@@ -142,8 +147,8 @@ async function fetchFollowingFeed(sb: SupabaseClient, viewerId: string, page: nu
   return rows.flatMap((r) => {
     const st = byId.get(r.stack_id);
     if (!st) return [];
-    const by = r.reposter_id ? who.get(r.reposter_id) : undefined;
-    return [by ? { ...st, repost: { by } } : st];
+    const by = r.ids.flatMap((id) => (who.has(id) ? [who.get(id)!] : []));
+    return [{ ...st, repost: { by, count: by.length ? r.count : 0 } }];
   });
 }
 

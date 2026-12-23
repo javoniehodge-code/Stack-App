@@ -103,20 +103,44 @@ export function StackBarButtons({
   );
 }
 
-/** A feed card, with "X reposted" above it when it's in the Following feed because of a repost. */
+/** A feed card, with "Maya reposted" above it in the Following feed (pack Dec 23): the repost icon, the most recent
+ *  reposter's photo and who reposted it; the label opens that person's profile. When nobody the viewer follows
+ *  reposted it, "You reposted" follows the viewer's live repost state. */
 export function FeedCard({ stack, following = false, match = null }: { stack: FeedItem; following?: boolean; match?: PickMatch | null }) {
   const { authorHref } = useStackActions();
+  const { viewer } = useAuth();
+  const { reposted } = useEngagement(stack);
   const rp = stack.repost;
-  if (!rp) return <FeedCardBody stack={stack} following={following} match={match} />;
+  const you = !!rp && rp.by.length === 0 && reposted && !!viewer;
+  if (!rp || (!rp.by.length && !you)) return <FeedCardBody stack={stack} following={following} match={match} />;
+  const first = you ? { id: viewer.id, handle: viewer.handle, name: viewer.name, photo: viewer.photo } : rp.by[0];
+  const second = rp.by[1];
+  // Only the names shorten with "…"; "and 2 others reposted" always shows whole.
+  const name = (n: string) => <span className={s.feedRepostName}>{n}</span>;
+  const fixed = (t: string) => <span className={s.feedRepostWord}>{t}</span>;
   return (
     <div className={s.feedItem}>
-      <Link href={authorHref(rp.by)} className={s.feedRepostLabel}>
-        <RepostGlyph size={13} width={2.2} />
-        {rp.by.name} reposted
+      <Link href={authorHref(first)} className={s.feedRepostLabel}>
+        <RepostGlyph size={15} width={2.4} color="var(--c-pink)" />
+        <Avatar className={s.feedRepostPhoto} name={first.name} photo={first.photo} hidden style={{ "--av": suggestColor(first.id) } as React.CSSProperties} />
+        {you ? fixed("You") : name(shortName(first.name))}
+        {!you && rp.count === 2 && second && (
+          <>
+            {fixed("\u00a0and\u00a0")}
+            {name(shortName(second.name))}
+          </>
+        )}
+        {fixed(`${!you && rp.count > 2 ? `\u00a0and ${rp.count - 1} others` : ""}\u00a0reposted`)}
       </Link>
       <FeedCardBody stack={stack} following={following} match={match} />
     </div>
   );
+}
+
+/** A reposter's name in the label: their display name, or its first word when it's long. */
+function shortName(name: string) {
+  const n = name.trim();
+  return n.length > 14 ? n.split(/\s+/)[0] : n;
 }
 
 /** A feed card's picks, in the Stack page's style: section headings, numbers or bullets, heading, subheading, links and

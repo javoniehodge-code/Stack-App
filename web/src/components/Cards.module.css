@@ -669,18 +669,55 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
+/* The repost label above a Following card (pack Dec 23): pink repost icon, the reposter's photo, then who reposted it,
+   6px in from the card's edge and 16px below the card above. The names shorten with "…", never "reposted". */
 .feedRepostLabel {
   display: flex;
   align-items: center;
-  gap: 6px;
   align-self: flex-start;
-  padding: 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted-66);
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--c-text-2);
+  text-decoration: none;
+}
+:global(:root:not([data-scheme="dark"])) .feedRepostLabel {
+  color: #3b3548;
+}
+.feedRepostLabel > svg {
+  flex-shrink: 0;
+}
+.feedRepostPhoto {
+  width: 20px;
+  height: 20px;
+  margin: 0 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--av, var(--c-soft));
+  color: var(--c-on-stack);
+  font-size: 8px;
+  font-weight: 700;
+}
+.feedRepostName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feedRepostWord {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ── Feed card in Party Mode (the design's feed card, agreed Nov 27): an ink border with an offset shadow, the
