@@ -337,6 +337,12 @@ const inbox = () =>
       centred: Math.abs(main.left - rest - (innerWidth - main.right)) <= 2,
       hoverRemove: !!rm && getComputedStyle(rm).display !== "none",
       visible: !!rm && getComputedStyle(rm).opacity === "1",
+      // The ✕ itself (its round dot) whole inside the window and clear of the sidebar.
+      inView:
+        !!rm &&
+        ((d) => d.left >= rest && d.right <= innerWidth)(
+          box(rm.firstElementChild),
+        ),
       scrollX: document.documentElement.scrollWidth - innerWidth,
     };
   });
@@ -365,6 +371,21 @@ check(
     i2.scrollX <= 0,
   JSON.stringify({ i2, i2b }),
 );
+// I-2b: narrower desktop windows (900 with the icon sidebar, 1024 and 1100 with the wide one): the hovered ✕ still
+// shows whole, never clipped by the window's edge (Javonie's review).
+const i2c = {};
+for (const w of [900, 1024, 1100]) {
+  await at(w);
+  await page.getByText("started following you").hover();
+  await page.waitForTimeout(300);
+  i2c[w] = await inbox();
+}
+check(
+  "I-2b. At 900, 1024 and 1100 the hovered Remove ✕ shows whole inside the window, and nothing scrolls sideways",
+  Object.values(i2c).every((m) => m.visible && m.inView && m.scrollX <= 0),
+  JSON.stringify(i2c),
+);
+await at(1440);
 const before = notices();
 await page.locator("main button[aria-label=Remove]").first().click();
 await page.getByText("started following you").waitFor({ state: "detached" });

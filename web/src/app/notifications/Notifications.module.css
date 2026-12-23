@@ -713,7 +713,8 @@ button.item:active,
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
     width: 100%;
-    max-width: 720px;
+    /* 48 kept free on each side for the hover ✕ (Javonie's review: at 1024 with the wide sidebar it was clipped). */
+    max-width: min(720px, calc(100% - 96px));
     margin-inline: auto;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .header {
