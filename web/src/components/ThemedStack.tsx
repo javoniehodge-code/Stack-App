@@ -53,7 +53,7 @@ export function ThemedStack({
   bookmarkColor,
   swipe,
   swipeBack,
-  rowActions,
+  bookmarkOnHover,
 }: {
   emoji: string;
   color: string;
@@ -98,9 +98,9 @@ export function ThemedStack({
   /** The pick being swiped (stack-page pack § 6): it slides by `dx`, and `swipeBack` shows behind it. */
   swipe?: { id: string; dx: number; dragging: boolean } | null;
   swipeBack?: (ln: ViewLine, dx: number) => React.ReactNode;
-  /** Desktop pack: the swipe's actions as small buttons on the pick's right, shown on hover or keyboard focus (wide
-   *  windows only; CSS hides them on a phone). */
-  rowActions?: (ln: ViewLine) => React.ReactNode;
+  /** Desktop (Javonie, Dec 23): an unsaved pick shows an outline bookmark in the saved one's spot on hover or keyboard
+   *  focus; it opens the same Save to… as the phone's swipe. CSS hides it on a phone. */
+  bookmarkOnHover?: boolean;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   // Dates (10g): a Stack with none looks exactly as before.
@@ -341,14 +341,15 @@ export function ThemedStack({
                                 <path d="M5 2.5h14v19l-7-4.8-7 4.8z" />
                               </svg>
                             </button>
+                          ) : bookmarkOnHover && onBookmark && ln.id ? (
+                            <button type="button" className={t.plBookmark} data-hover="" aria-label={`Save ${ln.head || "pick"} to…`} title="Save to…" onClick={(e) => (e.stopPropagation(), onBookmark(ln))}>
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+                                <path d="M5 2.5h14v19l-7-4.8-7 4.8z" />
+                              </svg>
+                            </button>
                           ) : null}
                         </div>
                         {swipe && swipe.id === ln.id && swipe.dx !== 0 && swipeBack?.(ln, swipe.dx)}
-                        {rowActions && !select && ln.id && (
-                          <div className={t.plRowActions} data-row-actions="">
-                            {rowActions(ln)}
-                          </div>
-                        )}
                       </div>
                     );
                   })}

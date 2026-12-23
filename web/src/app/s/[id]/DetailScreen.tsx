@@ -405,25 +405,7 @@ export default function DetailScreen({
         byline={byline}
         onBookmark={(ln) => ln.id && bk.openPick(ln.id)}
         swipe={swipe}
-        rowActions={(ln) => (
-          <>
-            {bk.lastBucket && (
-              <button
-                type="button"
-                className={t.plRowAction}
-                onClick={() => ln.id && bk.quickSave(ln.id)}
-                aria-label={`Save ${ln.head || "pick"} to ${bk.lastBucket.name}`}
-                title={`Save to ${bk.lastBucket.name}`}
-                style={{ "--bk": bk.lastBucket.color } as React.CSSProperties}
-              >
-                <BookmarkGlyph filled />
-              </button>
-            )}
-            <button type="button" className={t.plRowAction} onClick={() => ln.id && bk.openPick(ln.id)} aria-label={`Save ${ln.head || "pick"} to…`} title="Save to…">
-              <BookmarkGlyph />
-            </button>
-          </>
-        )}
+        bookmarkOnHover
         swipeBack={(ln, dx) =>
           dx < 0 ? (
             <button

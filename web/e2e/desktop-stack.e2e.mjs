@@ -1,7 +1,7 @@
 // Desktop pack 07 (Dec 23): the Stack page at desktop widths. Phone widths (under 900) must look and work exactly as
 // before. From 900 the Stack is a 600 column (comments in the phone's sheet, its backdrop over the whole window); from
-// 1100 the comments sit on the right of the Stack, always open, and the comment button puts the cursor in the box. Hovering a pick
-// shows the swipe's actions as buttons. Runs only against the disposable test environment (web/e2e/README.md), after
+// 1100 the comments sit on the right of the Stack, always open, and the comment button puts the cursor in the box. Hovering an unsaved pick
+// shows a bookmark that opens Save to…. Runs only against the disposable test environment (web/e2e/README.md), after
 // the same read-only target checks as the other runners. It writes only to the account it creates
 // (deskstk.<run>.*@stack.test), its Stack and a comment, and removes them.
 //
@@ -275,28 +275,21 @@ check(
   JSON.stringify({ s3, listed, focused, posted, scrolled, pinned }),
 );
 
-// S-4: hovering a pick shows Save to… (the swipe's action); clicking it opens the list sheet. Not on a phone.
+// S-4 (Javonie's review): an unsaved pick shows ONE outline bookmark, in the spot a saved pick's bookmark takes, on
+// hover only; clicking it opens Save to… (the phone's sheet). A phone never shows it.
 await page.evaluate(() => window.scrollTo(0, 0));
 const row = page.locator("[data-pick]").first();
-const actions = page.locator("[data-row-actions]").first();
+const mark = row.locator("button[data-hover]");
 await page.mouse.move(5, 5);
-const hidden = await actions.evaluate((el) => getComputedStyle(el).opacity);
+const hidden = await mark.evaluate((el) => getComputedStyle(el).opacity);
 await row.hover();
 await page.waitForTimeout(300);
-const shownOp = await actions.evaluate((el) => getComputedStyle(el).opacity);
-// Javonie's review: the buttons sit in room kept for them, clear of the pick's words.
-const clear = await page.evaluate(() => {
-  const line = document.querySelector("[data-pick]");
-  const words = line
-    .querySelector("[class*=pmLineBody]")
-    .getBoundingClientRect();
-  const acts = line.parentElement
-    .querySelector("[data-row-actions]")
-    .getBoundingClientRect();
-  return Math.round(acts.left - words.right);
-});
+const shownOp = await mark.evaluate((el) => getComputedStyle(el).opacity);
+const marks = await row
+  .locator("button[aria-label*=Save], button[class*=plBookmark]")
+  .count();
 await shot("stack-1440-hover");
-await actions.getByRole("button", { name: /to…$/ }).click();
+await mark.click();
 const sheet = await page
   .getByRole("dialog")
   .first()
@@ -309,13 +302,13 @@ await page.keyboard.press("Escape");
 await page.waitForTimeout(400);
 await at(375, 812);
 const phone = await page
-  .locator("[data-row-actions]")
+  .locator("[data-pick] button[data-hover]")
   .first()
   .evaluate((el) => getComputedStyle(el).display);
 check(
-  "S-4. Hovering a pick shows its Save to… button (hidden otherwise) in room kept beside the words, and it opens the list sheet; a phone never shows it",
-  hidden === "0" && shownOp === "1" && clear >= 0 && sheet && phone === "none",
-  JSON.stringify({ hidden, shownOp, clear, sheet, phone }),
+  "S-4. Hovering an unsaved pick shows one bookmark (hidden otherwise) that opens Save to…; a phone never shows it",
+  hidden === "0" && shownOp === "1" && marks === 1 && sheet && phone === "none",
+  JSON.stringify({ hidden, shownOp, marks, sheet, phone }),
 );
 
 // S-5: one address at every width: back to 1440 with the page open, the comments column returns; the phone's sheet
