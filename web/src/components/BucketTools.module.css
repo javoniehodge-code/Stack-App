@@ -235,3 +235,36 @@
 .swipeDelete {
   background: var(--c-danger);
 }
+
+/* Delete on hover (desktop pack 08; Javonie's review): a round trash can at the end of the row, in a space of its own
+   (a flex item, so the text and source tags stop before it). Only rendered for a mouse on a computer; invisible until
+   the row is hovered or focused. */
+.rowDelete {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-danger);
+  cursor: pointer;
+  opacity: 0;
+}
+:is(li:hover, li:focus-within) > .rowDelete {
+  opacity: 1;
+}
+.rowDelete:hover {
+  background: var(--c-soft);
+}
+.rowDelete:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
+}
+.rowDelete svg {
+  width: 18px;
+  height: 18px;
+}

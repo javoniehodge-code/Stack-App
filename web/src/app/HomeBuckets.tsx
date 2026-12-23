@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { type BucketTile, bucketPath, fetchBucketTiles, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
+import { type BucketTile, bucketPath, fetchBucketTiles, tileColor, tileCounts, UNSORTED_EMOJI } from "@/lib/buckets";
 import { createClient } from "@/lib/supabase/client";
 import h from "./HomeBuckets.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
@@ -58,7 +58,7 @@ export function PlainBucketRow({ tiles, handle }: { tiles: BucketTile[]; handle:
     <div className={h.plRow} role="list" aria-label="Your lists">
       {tiles.map((t) => {
         const total = t.left_count + t.done_count;
-        const counts = total === 0 ? "Empty" : t.left_count === 0 ? `All ${total} done` : t.done_count === 0 ? `${t.left_count} left` : `${t.left_count} left · ${t.done_count} done`;
+        const counts = tileCounts(t.left_count, t.done_count);
         const color = tileColor(t);
         return (
           <Link

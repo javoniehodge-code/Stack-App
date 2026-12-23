@@ -9,7 +9,7 @@ import BucketEditor from "@/components/BucketEditor";
 import BucketItemSheet from "@/components/BucketItemSheet";
 import BucketSheet, { type SheetBucket } from "@/components/BucketSheet";
 import BucketMenu from "@/components/BucketMenu";
-import { AddLine, type BarMode, BucketBar, Grip, SelectTop, SwipeBack, useReorder, useSwipe } from "@/components/BucketTools";
+import { AddLine, type BarMode, BucketBar, Grip, RowDelete, SelectTop, SwipeBack, useReorder, useSwipe } from "@/components/BucketTools";
 import bt from "@/components/BucketTools.module.css";
 import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
@@ -23,6 +23,8 @@ import { ShareIcon } from "@/components/icons";
 import LinkShareSheet from "@/components/LinkShareSheet";
 import { drawBucketImages, readFonts, readPalette } from "@/components/LinkShareImages";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
+import YourLists from "@/components/YourLists";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /**
  * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
@@ -48,6 +50,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   const [items, setItems] = useState(() => sortItems(page.items));
   // Newer data from the server (a refresh after Edit): its items replace the ones shown.
   const [shownPage, setShownPage] = useState(page);
+  const [shownLists, setShownLists] = useState(page);
   if (shownPage !== page) {
     setShownPage(page);
     setItems(sortItems(page.items));
@@ -390,6 +393,18 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   }
   const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={() => setAdding(null)} />;
 
+  // Desktop (desktop pack 08): with a mouse on a computer, a row under the pointer shows Delete (the phone swipes; Move
+  // is in the item's pop-up); from 1100 wide, your lists sit on the right of the list. They're read again whenever
+  // another list may have changed: a move, a list made in Move's sheet, or the page read again after Edit.
+  const [listsRead, setListsRead] = useState(0);
+  const reread = () => setListsRead((n) => n + 1);
+  if (shownLists !== page) {
+    setShownLists(page);
+    setListsRead((n) => n + 1);
+  }
+  const hover = useMediaQuery("(min-width: 900px) and (hover: hover)");
+  const side = useMediaQuery("(min-width: 1100px)");
+
   // Swipe (§ 7): for the owner, outside Select, Reorder and Add, while no sheet is open.
   const pageRef = useRef<HTMLElement>(null);
   const { swipe, close: closeSwipe } = useSwipe(mine && mode === "normal" && !adding && !sheetFor && !menu && !editing, pageRef, {
@@ -500,6 +515,9 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
           </span>
         </div>
         {mode === "reorder" && !isDone && <Grip />}
+        {hover && mine && mode === "normal" && !adding && !swiped && (
+          <RowDelete label={item.heading} onDelete={() => remove([item.id])} />
+        )}
       </li>
     );
     // Where the lifted row will land: a dashed gap the row's height.
@@ -507,7 +525,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   };
 
   return (
-    <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined}>
+    <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined} data-wide>
       <header className={b.band} style={{ background: color }}>
         <div className={b.top}>
           {mode === "select" ? (
@@ -657,6 +675,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
           onFinish={() => setMode("normal")}
         />
       )}
+      {side && mine && <YourLists ownerId={owner.id} handle={owner.handle} openId={bucket.id} open={{ left: todo.length, done: done.length }} read={listsRead} />}
       {sheetFor?.kind === "item" && sheetItem && (
         <BackOverlay name="bucketItem" onClosed={() => setSheetFor(null)} returnTo={opener}>
           {(close) => (
@@ -685,11 +704,15 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               done={false}
               keepSwitch={false}
               close={close}
-              onCreated={(bk) => setMoveTo((xs) => [bk, ...(xs ?? [])])}
+              onCreated={(bk) => {
+                setMoveTo((xs) => [bk, ...(xs ?? [])]);
+                reread();
+              }}
               onTap={async (bk) => {
                 const ids = moving.map((x) => x.id);
                 const { error } = await createClient().rpc("move_bucket_items", { p_items: ids, p_bucket: bk.id });
                 if (error) return ids.length === 1 ? "Couldn't move it. Try again." : "Couldn't move them. Try again.";
+                reread();
                 close(() => {
                   setItems((xs) => xs.filter((x) => !ids.includes(x.id)));
                   if (mode === "select") endSelect();
@@ -767,7 +790,7 @@ function NotAvailable() {
   const back = useBack();
   const router = useRouter();
   return (
-    <main className={`${shell.screen} ${b.page}`}>
+    <main className={`${shell.screen} ${b.page}`} data-wide>
       <div className={b.top}>
         <button type="button" onClick={back} className={t.pmEdit}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

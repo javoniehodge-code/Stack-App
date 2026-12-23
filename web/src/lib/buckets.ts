@@ -66,6 +66,17 @@ export const BUCKET_VISIBILITY: Record<BucketVisibility, { icon: string; label: 
 export const bucketPath = (handle: string, slug: string) => `/${handle.toLowerCase()}/lists/${slug}`;
 export const tileColor = (b: { color: string | null; unsorted?: boolean }) => b.color ?? UNSORTED_COLOR;
 
+/** A list's counts in the plain look (pack 15): "4 left · 3 done", "2 left" with none done, "All 5 done", "Empty". */
+export function tileCounts(left: number, done: number) {
+  const total = left + done;
+  return total === 0 ? "Empty" : left === 0 ? `All ${total} done` : done === 0 ? `${left} left` : `${left} left · ${done} done`;
+}
+/** The share done on a list's tile: "43%", or "✓" once everything is done. */
+export function tileShare(left: number, done: number) {
+  const total = left + done;
+  return total > 0 && left === 0 ? "✓" : `${Math.round((total ? done / total : 0) * 100)}%`;
+}
+
 /** A new bucket's colour: the next one after the newest bucket's, in turn. */
 export function nextBucketColor(tiles: BucketTile[]) {
   const newest = tiles.find((b) => !b.unsorted);

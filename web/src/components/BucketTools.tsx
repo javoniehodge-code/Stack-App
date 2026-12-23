@@ -516,6 +516,19 @@ export function SwipeBack({ dx, done, onMove, onDelete }: { dx: number; done: bo
   );
 }
 
+/**
+ * Delete for a mouse (desktop pack 08; Javonie's review: the trash can only, in its own space at the end of the row so
+ * it never covers the text or a source tag). Shown while the pointer is over the row or focus is in it; Move is in the
+ * item's pop-up. The phone swipes instead.
+ */
+export function RowDelete({ label, onDelete }: { label: string; onDelete: () => void }) {
+  return (
+    <button type="button" className={s.rowDelete} data-row-actions="" aria-label={`Delete: ${label}`} onClick={onDelete}>
+      <TrashIcon />
+    </button>
+  );
+}
+
 function UndoIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
