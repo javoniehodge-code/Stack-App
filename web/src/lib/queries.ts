@@ -116,12 +116,13 @@ export async function fetchFeed(sb: SupabaseClient, viewerId: string | null, opt
   return withViewerState(sb, viewerId, (data ?? []) as unknown as StackRow[]);
 }
 
-type FeedRow = { stack_id: string; activity_at: string; reposter_id: string | null };
+/** reposter_ids and repost_count: the two most recent people the viewer follows who reposted the Stack, and how many
+ *  did. Missing before the following_feed_reposters migration, when reposter_id (the latest) is all there is. */
+type FeedRow = { stack_id: string; activity_at: string; reposter_id: string | null; reposter_ids?: string[]; repost_count?: number };
 
 /**
- * Stacks and reposts from people the viewer follows, one entry per stack at its latest activity, each with everyone
- * the viewer follows who reposted it (newest first), or the viewer alone when only they did. Null before the reposts
- * migration adds following_feed.
+ * Stacks and reposts from people the viewer follows, one entry per stack at its latest activity, with who reposted it
+ * for the label. Null before the reposts migration adds following_feed.
  */
 async function fetchFollowingFeed(sb: SupabaseClient, viewerId: string, page: number): Promise<FeedItem[] | null> {
   const { data, error } = await sb.rpc("following_feed", { p_offset: page * PAGE_SIZE, p_limit: PAGE_SIZE });
@@ -129,42 +130,25 @@ async function fetchFollowingFeed(sb: SupabaseClient, viewerId: string, page: nu
     if (error.code === "PGRST202" || error.code === "42883") return null;
     throw error;
   }
-  const rows = (data ?? []) as FeedRow[];
+  const rows = ((data ?? []) as FeedRow[]).map((r) => {
+    const ids = r.reposter_ids ?? (r.reposter_id ? [r.reposter_id] : []);
+    return { ...r, ids, count: Math.max(r.repost_count ?? ids.length, ids.length) };
+  });
   if (rows.length === 0) return [];
-  const stackIds = rows.map((r) => r.stack_id);
-  // following_feed names one reposter per entry; the labels name them all, so read this page's reposts and who the
-  // viewer follows alongside the Stacks.
-  const [stacks, reposts, follows] = await Promise.all([
-    sb.from("stacks").select(STACK_WITH_COMMENTS).in("id", stackIds).eq("status", "published"),
-    sb.from("reposts").select("stack_id,user_id,created_at").in("stack_id", stackIds).order("created_at", { ascending: false }),
-    sb.from("follows").select("followee_id").eq("follower_id", viewerId),
-  ]);
-  if (stacks.error) throw stacks.error;
-  const followed = new Set((follows.data ?? []).map((f) => f.followee_id as string));
-  const reposters = new Map<string, string[]>();
-  const viewerReposted = new Set<string>();
-  for (const r of (reposts.data ?? []) as { stack_id: string; user_id: string }[]) {
-    if (r.user_id === viewerId) viewerReposted.add(r.stack_id);
-    if (!followed.has(r.user_id)) continue;
-    reposters.set(r.stack_id, [...(reposters.get(r.stack_id) ?? []), r.user_id]);
-  }
-  // If the reposts read failed, still name the one reposter following_feed gave.
-  for (const r of rows) if (r.reposter_id && !reposters.has(r.stack_id)) reposters.set(r.stack_id, [r.reposter_id]);
-  const youOnly = stackIds.filter((id) => !reposters.has(id) && viewerReposted.has(id));
-  const personIds = [...new Set([...[...reposters.values()].flat(), ...(youOnly.length ? [viewerId] : [])])];
-  const [withState, people] = await Promise.all([
-    withViewerState(sb, viewerId, (stacks.data ?? []) as unknown as StackRow[]),
+  const personIds = [...new Set(rows.flatMap((r) => r.ids))];
+  const [stacks, people] = await Promise.all([
+    sb.from("stacks").select(STACK_WITH_COMMENTS).in("id", rows.map((r) => r.stack_id)).eq("status", "published"),
     personIds.length ? sb.from("profiles").select("id,handle,name,photo").in("id", personIds) : Promise.resolve({ data: [] as Author[], error: null }),
   ]);
+  if (stacks.error) throw stacks.error;
+  const withState = await withViewerState(sb, viewerId, (stacks.data ?? []) as unknown as StackRow[]);
   const byId = new Map(withState.map((s) => [s.id, s]));
   const who = new Map(((people.data ?? []) as Author[]).map((p) => [p.id, p]));
   return rows.flatMap((r) => {
     const st = byId.get(r.stack_id);
     if (!st) return [];
-    const by = (reposters.get(r.stack_id) ?? []).flatMap((id) => (who.has(id) ? [who.get(id)!] : []));
-    if (by.length) return [{ ...st, repost: { by } }];
-    const me = youOnly.includes(r.stack_id) ? who.get(viewerId) : undefined;
-    return [me ? { ...st, repost: { by: [me], you: true } } : st];
+    const by = r.ids.flatMap((id) => (who.has(id) ? [who.get(id)!] : []));
+    return [{ ...st, repost: { by, count: by.length ? r.count : 0 } }];
   });
 }
 
