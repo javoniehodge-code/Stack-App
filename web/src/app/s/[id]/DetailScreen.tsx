@@ -447,11 +447,15 @@ export default function DetailScreen({
               <div className={s.sheetTitleRow}>
                 <span id="comments-title" className={s.sheetTitle}>
                   Comments
+                  {/* Beside the Stack (desktop pack 07, Javonie): "Comments · N", no Stack name; 0 is shown as 0. */}
+                  {docked && ` · ${read ? comments.length : (stack.comment_count ?? 0)}`}
                 </span>
                 {/* Pack 18: no Hide (pull down or tap outside); the count and the Stack's name instead. */}
-                <span className={s.plSheetMeta}>
-                  {read ? comments.length : (stack.comment_count ?? 0)} · {stack.title}
-                </span>
+                {!docked && (
+                  <span className={s.plSheetMeta}>
+                    {read ? comments.length : (stack.comment_count ?? 0)} · {stack.title}
+                  </span>
+                )}
               </div>
             </div>
             <div className={s.commentList}>

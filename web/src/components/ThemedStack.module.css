@@ -1057,14 +1057,17 @@
   display: none;
 }
 @media (min-width: 900px) {
+  /* The Stack's colour sits on the card's top edge, as the feed's cards and pack 07 (Javonie: the strip across the
+     top of the page is the phone's look); under 900 it stays the page's top strip. */
   :global(:root[data-look="plain"]) [data-page] .pmScreen[data-stack-page]::before {
-    max-width: none;
+    display: none;
   }
   /* The Stack as a card with a clear edge (Javonie's review: in dark it melted into the page), Back, share and ⋯ above
      it as on the phone. */
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmCard {
     background: var(--c-card);
     border: 1px solid var(--c-border);
+    border-top: 6px solid var(--stack);
     border-radius: 24px;
   }
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBody {

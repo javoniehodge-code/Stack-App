@@ -2642,3 +2642,93 @@ button.tagChip {
     min-width: 36px;
   }
 }
+
+/* ---- Desktop (desktop pack 06; Dec 23). From 900 wide the editor has no sidebar: a top bar that always shows (Exit;
+   the save status and the progress; Save draft), the toolbar under it whether or not an item is open, and
+   the editor, all in one 600 column, centred: the width of an expanded Stack (Javonie: it should feel like building one).
+   Finalize stays at the bottom, as on the phone (Javonie), and its step uses the same column. Tool names stay main's (Sec, List). Below 900 none of this applies. ---- */
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) .pm[data-full] > .header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 24px;
+    padding: 16px max(20px, calc((100% - 600px) / 2)) 0;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .headerRow {
+    display: contents;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .headerRow > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .headerEnd {
+    grid-column: 3;
+    grid-row: 1;
+    align-items: center;
+    gap: 14px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > :is(.progress, .editingLabel) {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .editingLabel {
+    text-align: center;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .toolbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    width: 100%;
+    margin: 18px 0 6px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .fzTop {
+    display: flex;
+    padding: 18px max(20px, calc((100% - 600px) / 2)) 10px;
+  }
+  /* The drop-downs from the toolbar open under it, in the editor's column. */
+  /* Javonie's review (P2): under the taller desktop header, the Tags and Date panels keep to the room left in the
+     window (header ~150 tall, plus a margin) and scroll inside, so their bottom controls stay reachable. */
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .tagsDrop > * {
+    max-height: calc(100dvh - 176px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .tagsDrop {
+    top: calc(100% + 4px);
+    left: 50%;
+    right: auto;
+    width: min(600px, calc(100% - 40px));
+    transform: translateX(-50%);
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .listMenu {
+    top: calc(100% + 4px);
+    left: max(20px, calc(50% - 300px + 60px));
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .histMenu {
+    top: calc(100% + 4px);
+    right: max(20px, calc(50% - 300px + 90px));
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .scroll,
+  :global(:root[data-look="plain"]) .pm[data-full] > :is(.footer, .fzSaveRow) {
+    padding-inline: max(20px, calc((100% - 600px) / 2));
+  }
+  /* What you write sits where an expanded Stack's words do: 20 in from the 600 card's edges (Javonie: you should feel
+     like you are building a Stack). The Finalize preview keeps the card's full 600. */
+  :global(:root[data-look="plain"]) .pm[data-full] .scroll:not(.fzScroll) {
+    padding-inline: max(20px, calc((100% - 560px) / 2));
+  }
+}
+@media (min-width: 900px) {
+  /* The toolbar always shows here, so its "Show toolbar" pill isn't needed. */
+  :global(:root[data-look="plain"]) .pm[data-full] .openTools {
+    display: none;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolLabel {
+    font-size: 12px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolbarRow {
+    padding: 6px 4px;
+  }
+}

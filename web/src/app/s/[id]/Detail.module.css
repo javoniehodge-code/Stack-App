@@ -492,4 +492,28 @@
   :global(:root[data-look="plain"]) .scrim[data-docked] .composer {
     padding: 12px 0 0;
   }
+  /* The box beside the Stack (pack 07, Javonie): the full width of the column, slimmer, with a small send arrow inside
+     it on the right; no photo. */
+  :global(:root[data-look="plain"]) .scrim[data-docked] .plComposerAvatar {
+    display: none;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .composerRow {
+    position: relative;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .composerInput {
+    min-height: 40px;
+    padding: 9px 46px 9px 16px;
+    border-radius: 20px;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .post {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 28px;
+    height: 28px;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .post svg {
+    width: 14px;
+    height: 14px;
+  }
 }
