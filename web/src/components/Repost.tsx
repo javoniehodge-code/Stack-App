@@ -93,7 +93,7 @@ export function RepostButton({
 /**
  * Repost or Remix (10i, Dec 13): the Stack's title and "by {name}", then two cards. Repost reposts at once (its toast
  * has Undo); once reposted it reads "Reposted" in pink and tapping it removes the repost. Remix opens the editor on
- * your copy (/new?remix=<id>), or is faded when the author doesn't allow remixes. No notes (old ones still show).
+ * your copy (/new?remix=<id>), or is faded when the author doesn't allow remixes.
  */
 function RepostSheet({ stack, e, onClose }: { stack: Stack; e: Engagement; onClose: () => void }) {
   const a = useStackActions();
@@ -153,7 +153,7 @@ function RepostSheet({ stack, e, onClose }: { stack: Stack; e: Engagement; onClo
             </svg>
           </button>
         ) : (
-          <button className={r.card} disabled={busy} onClick={() => run(a.repost(stack.id, e, ""))}>
+          <button className={r.card} disabled={busy} onClick={() => run(a.repost(stack.id, e))}>
             <span className={`${r.tile} ${r.tileRepost}`}>
               <RepostGlyph size={22} color="oklch(22% 0.04 300)" />
             </span>

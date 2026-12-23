@@ -183,7 +183,7 @@ for (const [a, b] of [[me, renata], [marcus, me], [renata, me]]) write(`insert i
 const likes = [[me, BARS], [marcus, BARS], [renata, BARS], [dee, BARS], [renata, TOKYO], [marcus, TOKYO], [dee, TOKYO], [me, BOOKS], [dee, BOOKS], [renata, REMIX]];
 for (const [a, b] of likes) write(`insert into public.likes (user_id, stack_id) values ('${a}', '${b}')`);
 write(`insert into public.saves (user_id, stack_id) values ('${me}', '${BOOKS}'), ('${renata}', '${TOKYO}')`);
-write(`insert into public.reposts (user_id, stack_id, note) values ('${marcus}', '${BARS}', 'Going in March')`);
+write(`insert into public.reposts (user_id, stack_id) values ('${marcus}', '${BARS}')`);
 write(
   `insert into public.comments (stack_id, author_id, body, created_at) values
    ('${BARS}', '${marcus}', 'Bósforo is unreal. Thanks for this.', now() - interval '20 minutes'),

@@ -122,13 +122,10 @@ export type StackRow = {
 };
 
 /** A stack plus whether the current viewer has liked/saved/reposted it. */
-export type Stack = StackRow & { liked: boolean; saved: boolean; reposted?: boolean; repost_note?: string };
+export type Stack = StackRow & { liked: boolean; saved: boolean; reposted?: boolean };
 
 /** A Following feed entry: the stack, and who reposted it when that's why it's there. */
-export type FeedItem = Stack & { repost?: { by: Author; note: string } };
-
-/** A row in your own Reposts tab. */
-export type MyRepost = { stack: Stack; note: string };
+export type FeedItem = Stack & { repost?: { by: Author } };
 
 export type SocialKey = "x" | "instagram" | "tiktok" | "facebook" | "youtube" | "email" | "newsletter" | "booking" | "shop";
 export type Socials = Partial<Record<SocialKey, string>>;
