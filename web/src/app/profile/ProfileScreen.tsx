@@ -21,7 +21,7 @@ import { SelectMode } from "./Select";
 import { DeleteConfirm, deleteCopy, DraftHoldSheet } from "./StackActions";
 import { useHold } from "./useHold";
 import { createClient } from "@/lib/supabase/client";
-import BucketsTab from "./BucketsTab";
+import BucketsTab, { useBucketTiles } from "./BucketsTab";
 import ProfileMenu from "./ProfileMenu";
 import { HiddenNote, useOwnAccountHidden } from "@/components/ReportSheet";
 import { ProfileBar, ProfileHero } from "./ProfileHead";
@@ -30,7 +30,7 @@ import { ConnectTab, LayoutIcon, TabMenu, TabMenuRow } from "./ProfileTabs";
 import { type Layout, useLayout } from "./useLayout";
 import t from "@/components/ThemedStack.module.css";
 import p from "./Profile.module.css";
-import { PlainActions, PlainTabs, PRIVATE_LABEL, type PrivateKey, PrivateTiles, useBucketsToDo } from "./PlainProfile";
+import { PlainActions, PlainTabs, PRIVATE_LABEL, type PrivateKey, PrivateTiles } from "./PlainProfile";
 
 export type ProfileTab = "mine" | "buckets" | "saved" | "reposts" | "drafts" | "connect";
 
@@ -115,7 +115,8 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     focusSearch.current = false;
     document.querySelector<HTMLInputElement>("[data-profile-search] input")?.focus();
   }, [searchFor]);
-  const toDo = useBucketsToDo(viewer?.id ?? "");
+  const buckets = useBucketTiles(viewer?.id ?? "");
+  const toDo = buckets.tiles?.reduce((n, t) => n + (t.left_count ?? 0), 0);
   const engagementOf = useEngagementLookup();
 
   if (!viewer || !data) {
@@ -197,7 +198,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
         <ProfileHero profile={viewer} stackCount={lists.public.length + lists.hidden.length} followers={data.counts.followers} following={data.counts.following} />
         <div className={p.plOnly}>
           <PlainActions profile={viewer} onEdit={() => setEditing("profile")} onEditLinks={() => setEditing("links")} />
-          <PrivateTiles toDo={toDo} saved={savedCount} drafts={data.drafts.filter((d) => !removed.has(d.id)).length} hidden={lists.hidden.length} selected={opened} onPick={pickPlain} />
+          <PrivateTiles lists={buckets.tiles?.length ?? null} saved={savedCount} drafts={data.drafts.filter((d) => !removed.has(d.id)).length} hidden={lists.hidden.length} selected={opened} onPick={pickPlain} />
           <PlainTabs
             tabs={plainTabs}
             selected={opened ?? (tab === "reposts" ? "reposts" : "mine")}
@@ -205,7 +206,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
             menu={tabMenu}
             onSearch={searchable ? openSearch : undefined}
             searchOpen={searchOpen}
-            hint={opened === "buckets" ? (toDo === null ? undefined : `${toDo} to do`) : opened === "drafts" ? "Not published" : opened === "private" ? "Only you" : undefined}
+            hint={opened === "buckets" ? (toDo === undefined ? undefined : `${toDo} to do`) : opened === "drafts" ? "Not published" : opened === "private" ? "Only you" : undefined}
           />
         </div>
         <div>
@@ -243,7 +244,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
               {tab === "reposts" && <Reposts reposts={data.reposts} />}
             </>
           )}
-          {tab === "buckets" && <BucketsTab ownerId={viewer.id} handle={viewer.handle} />}
+          {tab === "buckets" && <BucketsTab handle={viewer.handle} buckets={buckets} />}
           {tab === "connect" && <ConnectTab profile={viewer} onEditLinks={() => setEditing("links")} />}
         </div>
       </div>

@@ -9,16 +9,14 @@ import { type BucketTile, fetchBucketTiles, nextBucketColor } from "@/lib/bucket
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Your profile's Buckets tab (handoff § 4, screenshot 07; replaces "coming soon"): all your buckets as tiles, newest
- * first, Unsorted when it has items, then ＋ New bucket. Read when the tab opens (and again coming Back to it), so the
- * counts are the latest after ticking items off on a bucket's page.
+ * Your lists for the profile, read once here and shared by the Lists tile (its "N lists") and the Lists tab, so a list
+ * made or removed in the tab shows in the tile's count at once. `load` reads them again.
  */
-export default function BucketsTab({ ownerId, handle }: { ownerId: string; handle: string }) {
+export function useBucketTiles(ownerId: string) {
   const [tiles, setTiles] = useState<BucketTile[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const newBtn = useRef<HTMLButtonElement>(null);
   const load = useCallback(async () => {
+    if (!ownerId) return;
     try {
       setTiles(await fetchBucketTiles(createClient(), ownerId, true));
       setFailed(false);
@@ -27,8 +25,28 @@ export default function BucketsTab({ ownerId, handle }: { ownerId: string; handl
     }
   }, [ownerId]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads once the tab opens
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads once the profile opens
     void load();
+  }, [load]);
+  return { tiles, failed, load };
+}
+
+export type BucketTiles = ReturnType<typeof useBucketTiles>;
+
+/**
+ * Your profile's Buckets tab (handoff § 4, screenshot 07; replaces "coming soon"): all your buckets as tiles, newest
+ * first, Unsorted when it has items, then ＋ New bucket. Read again when the tab opens (and coming Back to it), so the
+ * counts are the latest after ticking items off on a bucket's page.
+ */
+export default function BucketsTab({ handle, buckets }: { handle: string; buckets: BucketTiles }) {
+  const { tiles, failed, load } = buckets;
+  const [creating, setCreating] = useState(false);
+  const newBtn = useRef<HTMLButtonElement>(null);
+  // Opening the tab reads them again (the profile's own first read is still in flight when it opens straight to it).
+  const opened = useRef(tiles !== null);
+  useEffect(() => {
+    if (opened.current) void load();
+    opened.current = true;
   }, [load]);
 
   if (failed && !tiles) {
