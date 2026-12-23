@@ -97,3 +97,14 @@
 .room {
   height: calc(96px + env(safe-area-inset-bottom));
 }
+
+/* Desktop: on a page that opens the column beside the sidebar (main[data-wide]), the bar centres on that page, as wide
+   as the Stack. */
+@media (min-width: 900px) {
+  :global(main[data-wide]) .joinWrap {
+    left: var(--side-w, 0px);
+  }
+  :global(main[data-wide]) .join {
+    max-width: 600px;
+  }
+}

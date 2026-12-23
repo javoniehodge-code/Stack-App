@@ -55,7 +55,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
   const engage = () => !preview && requireAuth(() => router.refresh(), "Sign in or create a free account to like, save and repost Stacks.");
 
   return (
-    <main data-link-page={preview ? "preview" : "out"} className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
+    <main data-link-page={preview ? "preview" : "out"} data-wide={preview ? undefined : ""} className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
       {/* The top bar of every link page (Javonie, Dec 16: all link pages follow the profile's): logo and Sign in, with
           Share to its left (Javonie, Dec 17: the feed has it signed out, so the expanded Stack does too) and Back before
           the logo (Javonie, Dec 17), as on the Stack page: where the viewer came from, or the feed. */}

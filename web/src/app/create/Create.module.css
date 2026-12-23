@@ -2643,17 +2643,17 @@ button.tagChip {
   }
 }
 
-/* ---- Desktop (desktop pack 06; Dec 23). From 900 wide the editor fills the window (no sidebar): a top bar that
-   always shows (Exit; the save status and the progress; Save draft and Finalize), the toolbar under it whether or not
-   an item is open, and the editor in a 680 column, centred. Finalize's step uses the same column. Tool names stay
-   main's (Sec, List). Below 900 none of this applies. ---- */
+/* ---- Desktop (desktop pack 06; Dec 23). From 900 wide the editor has no sidebar: a top bar that always shows (Exit;
+   the save status and the progress; Save draft and Finalize), the toolbar under it whether or not an item is open, and
+   the editor, all in one 720 column, centred (Javonie's review: a bit wider than the 600 Stack, not the whole window).
+   Finalize's step uses the same column. Tool names stay main's (Sec, List). Below 900 none of this applies. ---- */
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .pm[data-full] > .header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 560px) minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 24px;
-    padding: 16px 32px 0;
+    padding: 16px max(20px, calc((100% - 720px) / 2)) 0;
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .headerRow {
     display: contents;
@@ -2681,12 +2681,11 @@ button.tagChip {
     grid-row: 2;
     justify-self: center;
     width: 100%;
-    max-width: 680px;
     margin: 18px 0 6px;
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .fzTop {
     display: flex;
-    padding: 18px 32px 10px;
+    padding: 18px max(20px, calc((100% - 720px) / 2)) 10px;
   }
   .deskFinalize {
     display: inline-flex;
@@ -2710,20 +2709,20 @@ button.tagChip {
     top: calc(100% + 4px);
     left: 50%;
     right: auto;
-    width: min(680px, calc(100% - 40px));
+    width: min(720px, calc(100% - 40px));
     transform: translateX(-50%);
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .listMenu {
     top: calc(100% + 4px);
-    left: max(20px, calc(50% - 340px + 60px));
+    left: max(20px, calc(50% - 360px + 60px));
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .histMenu {
     top: calc(100% + 4px);
-    right: max(20px, calc(50% - 340px + 90px));
+    right: max(20px, calc(50% - 360px + 90px));
   }
   :global(:root[data-look="plain"]) .pm[data-full] .scroll,
   :global(:root[data-look="plain"]) .pm[data-full] > :is(.footer, .fzSaveRow) {
-    padding-inline: max(20px, calc((100% - 680px) / 2));
+    padding-inline: max(20px, calc((100% - 720px) / 2));
   }
 }
 @media (min-width: 900px) {

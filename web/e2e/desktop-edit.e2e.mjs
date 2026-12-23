@@ -1,6 +1,6 @@
 // Desktop pack 06 (Dec 23): the editor at desktop widths. Phone widths (under 900) must look and work exactly as
 // before. From 900 the editor fills the window (no sidebar): a top bar that always shows (Exit; status and progress;
-// Save draft and Finalize), the toolbar under it with nothing open, the editor in a 680 column, and Finalize in the same
+// Save draft and Finalize), the toolbar under it with nothing open, the editor in a 720 column, and Finalize in the same
 // column. Resizing while typing loses nothing. Runs only against the disposable test environment (web/e2e/README.md),
 // after the same read-only target checks as the other runners. It writes only to the account it creates
 // (deskedit.<run>.*@stack.test) and its draft, and removes them.
@@ -183,14 +183,14 @@ check(
 );
 
 // ED-2: 1024 and 1440: no sidebar; Exit, Save draft and Finalize in one top row; the toolbar showing with nothing open,
-// main's words (Sec, List); the editor about 680 wide and centred.
+// main's words (Sec, List); the editor about 720 wide and centred.
 const d2 = {
   w1024: (await at(1024, 768), await measure()),
   w1440: (await at(1440), await measure()),
 };
 await shot("edit-1440-empty");
 check(
-  "ED-2. From 900 the editor has no sidebar; Exit, Save draft and Finalize share the top row; the toolbar shows with nothing open (Sec, List, as on main); the editor is a centred 680 column",
+  "ED-2. From 900 the editor has no sidebar; Exit, Save draft and Finalize share the top row; the toolbar shows with nothing open (Sec, List, as on main); the editor is a centred 720 column",
   [d2.w1024, d2.w1440].every(
     (m) =>
       !m.sidebar &&
@@ -198,8 +198,8 @@ check(
       m.toolbar &&
       m.section &&
       m.num &&
-      m.titleW >= 660 &&
-      m.titleW <= 720 &&
+      m.titleW >= 700 &&
+      m.titleW <= 760 &&
       m.titleCentred &&
       m.scrollX <= 0,
   ),
@@ -253,8 +253,8 @@ const d4 = await page.evaluate(() => {
 });
 await shot("edit-1440-finalize");
 check(
-  "ED-4. Finalize in the top bar opens step 2 in the same 680 column",
-  d4.right - d4.left <= 680 && Math.abs(d4.centre - d4.mid) < 120,
+  "ED-4. Finalize in the top bar opens step 2 in the same 720 column",
+  d4.right - d4.left <= 720 && Math.abs(d4.centre - d4.mid) < 120,
   JSON.stringify(d4),
 );
 
