@@ -1049,3 +1049,43 @@
   background: var(--bk, var(--c-pink-fill));
   color: #17131f;
 }
+
+/* ---- Desktop (desktop pack 07; Dec 23). From 900 wide the Stack is a card; the plain strip spans it. A mouse has no
+   swipe, so an unsaved pick shows an outline bookmark in the saved one's spot on hover (or keyboard focus), opening
+   Save to… (Javonie's review: one bookmark, working as on the phone). Phones never show it. ---- */
+.plBookmark[data-hover] {
+  display: none;
+}
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) [data-page] .pmScreen[data-stack-page]::before {
+    max-width: none;
+  }
+  /* The Stack as a card with a clear edge (Javonie's review: in dark it melted into the page), Back, share and ⋯ above
+     it as on the phone. */
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmCard {
+    background: var(--c-card);
+    border: 1px solid var(--c-border);
+    border-radius: 24px;
+  }
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBody {
+    padding-top: 22px;
+  }
+  /* Inside the card the held tabs strip and a swiped row take the card's colour (else a page-coloured band). */
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChips,
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmLine[data-swiped] {
+    background: var(--c-card);
+  }
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-hover] {
+    display: grid;
+    color: var(--c-icon);
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plRow:hover .plBookmark[data-hover],
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-hover]:focus-visible {
+    opacity: 1;
+  }
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plBookmark[data-hover]:hover {
+    color: var(--c-text);
+  }
+}

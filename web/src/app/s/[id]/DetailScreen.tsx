@@ -17,6 +17,7 @@ import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, th
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
 import { flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
 import { usePullToClose } from "@/lib/usePullToClose";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { ShareButton } from "@/components/Share";
 import { RemixMark } from "@/components/RemixMark";
 import Link from "next/link";
@@ -78,9 +79,11 @@ export default function DetailScreen({
   const pendingReply = useRef<string | null>(null);
   // The comments sheet opens straight away from a "comment" link or a comment notification (#comment-<id>).
   const [sheetOpen, setSheetOpen] = useState(openComposer);
+  // Desktop pack 07: from 1100 wide the comments sit on the right of the Stack, always open (not a sheet); narrower, the sheet.
+  const docked = useMediaQuery("(min-width: 1100px)");
   // Pull the comments sheet down to close it (Javonie, Dec 15); a tap outside closes it too.
   const commentSheet = useRef<HTMLDivElement>(null);
-  usePullToClose(commentSheet, sheetOpen, () => setSheetOpen(false));
+  usePullToClose(commentSheet, sheetOpen && !docked, () => setSheetOpen(false));
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<{ id: string; handle: string } | null>(null);
   const [posting, setPosting] = useState(false);
@@ -98,7 +101,7 @@ export default function DetailScreen({
   });
 
   // In the reader the page doesn't scroll while the comments are open (owner, Dec 7: close them to move on).
-  const lock = !!reader && sheetOpen;
+  const lock = !!reader && sheetOpen && !docked;
   useEffect(() => {
     if (!lock) return;
     const html = document.documentElement;
@@ -164,6 +167,17 @@ export default function DetailScreen({
     setSheetOpen(true);
     load();
   };
+  // Docked, the comments are read as soon as they show; the comment button (and ?comment=1) puts the cursor in the box.
+  const focusComposer = () => {
+    load();
+    composerRef.current?.focus();
+  };
+  useEffect(() => {
+    if (!docked) return;
+    load();
+    if (openComposer) composerRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the column appears (load is recreated each render)
+  }, [docked]);
   // Likes on comments (Dec 14): the same ♡ as the inbox's.
   const likes = useCommentLikes(read ? read.map((c) => c.id) : null, viewer?.id ?? null);
   const likeComment = (id: string) => requireAuth(() => void likes.toggle(id).then((ok) => ok || toast("Couldn't like that comment. Try again.")), "Sign in to like comments.");
@@ -312,7 +326,11 @@ export default function DetailScreen({
       <StackBarButtons
         compact
         stack={stack}
-        comments={{ count: read ? read.length : (stack.comment_count ?? 0), onOpen: () => (sheetOpen ? setSheetOpen(false) : openSheet()), open: sheetOpen }}
+        comments={{
+          count: read ? read.length : (stack.comment_count ?? 0),
+          onOpen: () => (docked ? focusComposer() : sheetOpen ? setSheetOpen(false) : openSheet()),
+          open: sheetOpen && !docked,
+        }}
         // Your own Private Stack: Share offers to make it shareable first (Public and Invite Only share as usual).
         onPrivateShare={onPrivateShare}
       />
@@ -328,7 +346,7 @@ export default function DetailScreen({
   );
 
   return (
-    <main ref={mainRef} className={`${shell.screen} ${s.page}`}>
+    <main ref={mainRef} className={`${shell.screen} ${s.page}`} data-wide>
       {mine && stack.hidden_at && <HiddenNote what="Stack" />}
       <ThemedStack
         emoji={emoji}
@@ -387,6 +405,7 @@ export default function DetailScreen({
         byline={byline}
         onBookmark={(ln) => ln.id && bk.openPick(ln.id)}
         swipe={swipe}
+        bookmarkOnHover
         swipeBack={(ln, dx) =>
           dx < 0 ? (
             <button
@@ -413,9 +432,16 @@ export default function DetailScreen({
         }
       />
 
-      {sheetOpen && (
-        <div className={s.scrim} onClick={() => setSheetOpen(false)}>
-          <div ref={commentSheet} className={s.sheet} onClick={(ev) => ev.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="comments-title">
+      {(sheetOpen || docked) && (
+        <div className={s.scrim} data-docked={docked || undefined} onClick={docked ? undefined : () => setSheetOpen(false)}>
+          <div
+            ref={commentSheet}
+            className={s.sheet}
+            onClick={(ev) => ev.stopPropagation()}
+            role={docked ? "region" : "dialog"}
+            aria-modal={docked ? undefined : "true"}
+            aria-labelledby="comments-title"
+          >
             <div className={s.sheetHead}>
               <div className={s.grabber} />
               <div className={s.sheetTitleRow}>
