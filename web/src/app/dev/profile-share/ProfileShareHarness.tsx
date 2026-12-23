@@ -80,6 +80,12 @@ export default function ProfileShareHarness({ which }: { which: string }) {
     () => true,
     () => false,
   );
+  // Counts the closes, so the test can tell that one tap on ✕ closes the sheet once.
+  const onClose = () => {
+    const w = window as Window & { __shareCloses?: number };
+    w.__shareCloses = (w.__shareCloses ?? 0) + 1;
+    setClosed(true);
+  };
   if (closed) return <p>Closed</p>;
-  return ready ? <ProfileShareSheet profile={c.profile} stacks={c.stacks} counts={c.counts} onClose={() => setClosed(true)} /> : null;
+  return ready ? <ProfileShareSheet profile={c.profile} stacks={c.stacks} counts={c.counts} onClose={onClose} /> : null;
 }

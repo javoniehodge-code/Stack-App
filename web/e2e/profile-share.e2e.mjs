@@ -59,7 +59,10 @@ try {
         const dialog = page.getByRole("dialog", { name: "Share profile" });
         check(`${scheme}: no Image / Link tabs, no link page preview`, (await page.getByRole("tab").count()) === 0 && (await page.locator("iframe").count()) === 0);
         const buttons = (await dialog.getByRole("button").filter({ visible: true }).allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close");
-        check(`${scheme}: Share, Save image and Copy link (no top row; Close for screen readers only)`, JSON.stringify(buttons) === JSON.stringify(["Share", "Save image", "Copy link"]) && (await dialog.getByRole("button", { name: "Close" }).count()) === 1 && ((await page.getByText("Share profile", { exact: true }).boundingBox())?.height ?? 0) <= 1, buttons.join("|"));
+        check(`${scheme}: Share, Save image and Copy link; the title for screen readers only`, JSON.stringify(buttons) === JSON.stringify(["Share", "Save image", "Copy link"]) && ((await page.getByText("Share profile", { exact: true }).boundingBox())?.height ?? 0) <= 1, buttons.join("|"));
+        // Javonie, Dec 23: a round ✕ at the top left closes the sheet.
+        const x = await dialog.getByRole("button", { name: "Close" }).boundingBox();
+        check(`${scheme}: a round ✕ at the top left`, !!x && x.x < 30 && x.y < 30 && x.width >= 36 && Math.abs(x.width - x.height) < 1, JSON.stringify(x));
         // Javonie, Dec 22: the image takes the space the top row had.
         const box = await img.boundingBox();
         check(`${scheme}: the image is nearly full width (at least 360 × 640) on a 390×844 phone`, box.width >= 360 && box.height >= 640, JSON.stringify(box));
@@ -83,6 +86,12 @@ try {
         await page.reload();
         await img.waitFor({ timeout: 30000 });
         await hideDev(page);
+        await page.getByRole("dialog", { name: "Share profile" }).getByRole("button", { name: "Close" }).click();
+        const closes = await page.evaluate(() => window.__shareCloses);
+        check(`${scheme}: one tap on ✕ closes the sheet once (the backdrop doesn't close it again)`, (await page.getByText("Closed", { exact: true }).isVisible()) && closes === 1, String(closes));
+        await page.reload();
+        await img.waitFor({ timeout: 30000 });
+        await hideDev(page);
       }
       const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save image" }).click()]);
       const file = `${SHOTS}/profile-${key}-${scheme}.png`;
@@ -103,11 +112,20 @@ try {
   const dialog = page.getByRole("dialog", { name: "Share Stack" });
   const buttons = (await dialog.getByRole("button").filter({ visible: true }).allInnerTexts()).map((t) => t.trim()).filter((t) => t && t !== "Close");
   check("Stack: no tabs or title; Share, Save images and Copy link (and the Next image arrow)", (await page.getByRole("tab").count()) === 0 && JSON.stringify(buttons) === JSON.stringify(["Share", "Save images", "Copy link"]), buttons.join("|"));
+  const sx = await dialog.getByRole("button", { name: "Close" }).boundingBox();
+  check("Stack: the same round ✕ at the top left", !!sx && sx.x < 30 && sx.y < 30, JSON.stringify(sx));
   check("Stack: several pages keep their 1 / N and arrows", (await page.getByText(/^1 \/ \d$/).count()) >= 1 && (await page.getByRole("button", { name: "Next image" }).count()) === 1);
   await page.screenshot({ path: `${SHOTS}/stack-sheet.png` });
   await dialog.getByRole("button", { name: "Copy link" }).click();
   await page.getByRole("status").filter({ hasText: "Link copied" }).waitFor({ timeout: 2000 });
   check("Stack: Copy link copies its address", (await page.evaluate(() => navigator.clipboard.readText())).endsWith("/long"));
+  // Opened the app's way (a history entry of its own), ✕ steps back once: the sheet closes and the page stays.
+  await page.goto(`${APP}/dev/share-image?s=long&button=1`);
+  await page.getByRole("button", { name: "Share" }).click();
+  await page.locator("canvas[data-picks]").first().waitFor({ timeout: 30000 });
+  await page.getByRole("dialog", { name: "Share Stack" }).getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(1000);
+  check("Stack: ✕ closes the sheet and leaves you on the same page", (await page.getByRole("dialog").count()) === 0 && page.url().endsWith("/dev/share-image?s=long&button=1"), page.url());
   await ctx.close();
 } finally {
   await browser.close();

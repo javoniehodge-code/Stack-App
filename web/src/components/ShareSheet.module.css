@@ -1,6 +1,7 @@
 /* The share sheet for a Stack, a profile and a list (profile share pack, Dec 22; pictures 02, 03): one view on the
    page's colour, the share image(s) as large as the screen allows, then Share, Save image and Copy link side by side at
-   the bottom. No top row (Javonie, Dec 22): tapping anywhere but the image or the buttons closes it. */
+   the bottom. A slim top row holds only a round ✕ at the left (Javonie, Dec 23); tapping anywhere but the image or the
+   buttons closes it too. */
 
 .scrim {
   /* Pinned to the screen, as wide as the column (Dec 4: some screens scroll as the page). */
@@ -14,6 +15,28 @@
   flex-direction: column;
 }
 
+.top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--safe-top) + 8px) 12px 0;
+}
+
+/* The same round button as the link pages' Back and Share (LinkChrome .round). */
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c-text);
+  cursor: pointer;
+}
+
 .stage {
   flex: 1;
   min-height: 0;
@@ -22,7 +45,7 @@
   justify-content: center;
   /* As little as possible around the images (Javonie, Dec 22: as large as the phone allows). The "✓ Link copied" pill
      floats over the bottom of this space for its 2 seconds. */
-  padding: calc(var(--safe-top) + 8px) 0 10px;
+  padding: 6px 0 10px;
   /* The images size to this space. */
   container-type: size;
 }

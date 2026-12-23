@@ -6,19 +6,25 @@ import { ShareIcon } from "./icons";
 import ss from "./ShareSheet.module.css";
 
 /**
- * The share sheet's name and close button, for screen readers and the keyboard only: on screen there is no top row
- * (Javonie, Dec 22: the space goes to a larger preview); tapping outside the image, Back and Escape close it.
+ * The share sheet's top row: a round ✕ at the top left that closes it (Javonie, Dec 23), and the sheet's name for screen
+ * readers. Tapping outside the image, Back and Escape close it too.
  */
 export function ShareHead({ title, id, onClose }: { title: string; id: string; onClose: () => void }) {
   return (
-    <>
+    // The sheet's backdrop closes it too: keep this tap from reaching it, so onClose runs once.
+    <div className={ss.top} onClick={(ev) => ev.stopPropagation()}>
       <h2 className="sr-only" id={id}>
         {title}
       </h2>
-      <button type="button" className="sr-only" onClick={onClose} aria-label="Close">
-        Close
+      <button type="button" className={ss.close} onClick={(ev) => {
+          ev.stopPropagation();
+          onClose();
+        }} aria-label="Close" data-share-close>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
       </button>
-    </>
+    </div>
   );
 }
 

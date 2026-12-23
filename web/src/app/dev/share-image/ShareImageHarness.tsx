@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { ShareSheet } from "@/components/Share";
+import { ShareButton, ShareSheet } from "@/components/Share";
 import { SPORTS_EMOJI } from "@/lib/format";
 import type { Line, Stack } from "@/lib/types";
 
@@ -218,7 +218,7 @@ export const STACKS: Record<string, () => Stack> = {
     }),
 };
 
-export default function ShareImageHarness({ which }: { which: string }) {
+export default function ShareImageHarness({ which, button }: { which: string; button?: boolean }) {
   const [stack] = useState(() => (STACKS[which] ?? STACKS.nfl)());
   // The sheet reads the address, so it's only drawn in the browser.
   const ready = useSyncExternalStore(
@@ -226,5 +226,7 @@ export default function ShareImageHarness({ which }: { which: string }) {
     () => true,
     () => false,
   );
-  return ready ? <ShareSheet stack={stack} onClose={() => {}} /> : null;
+  if (!ready) return null;
+  if (button) return <ShareButton stack={stack} className="" label="Open share" />;
+  return <ShareSheet stack={stack} onClose={() => {}} />;
 }
