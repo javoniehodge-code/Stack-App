@@ -12,7 +12,7 @@ import cards from "@/components/Cards.module.css";
 import { plural, stackTheme, timeAgo } from "@/lib/format";
 import { useEngagement, useEngagementLookup } from "@/lib/store";
 import type { DraftSummary } from "@/lib/drafts";
-import type { MyRepost, Stack } from "@/lib/types";
+import type { Stack } from "@/lib/types";
 import { GridCard, Tile, TileBadge } from "@/components/StackCards";
 import EditLinksSheet from "./EditLinksSheet";
 import EditProfileSheet from "./EditProfileSheet";
@@ -46,7 +46,7 @@ const TABS: { key: ProfileTab; label: string; menu?: boolean }[] = [
 ];
 /** A list that couldn't be read shows "Couldn't load", never as empty (P4a). */
 export type ProfileList = "mine" | "saved" | "reposts" | "drafts";
-type Data = { mine: Stack[]; saved: Stack[]; reposts: MyRepost[]; drafts: DraftSummary[]; counts: { followers: number; following: number }; failed: ProfileList[] };
+type Data = { mine: Stack[]; saved: Stack[]; reposts: Stack[]; drafts: DraftSummary[]; counts: { followers: number; following: number }; failed: ProfileList[] };
 
 export default function ProfileScreen({ data }: { data: Data | null }) {
   const { viewer, requireAuth } = useAuth();
@@ -389,18 +389,18 @@ function Drafts({
   );
 }
 
-/** Your reposts as tiles (P4a; screenshot 22): the maker's @handle, no note (the stored note is untouched). */
-function Reposts({ reposts }: { reposts: MyRepost[] }) {
+/** Your reposts as tiles (P4a; screenshot 22): the maker's @handle. */
+function Reposts({ reposts }: { reposts: Stack[] }) {
   const router = useRouter();
   const engagementOf = useEngagementLookup();
   // The sequence: the reposts still shown (one undone in this session has gone).
-  const ids = reposts.filter((r) => engagementOf(r.stack).reposted).map((r) => r.stack.id);
+  const ids = reposts.filter((st) => engagementOf(st).reposted).map((st) => st.id);
   const open = (st: Stack) => openInReader(router, st, { ids, next: "Next in your Reposts", end: "That's all your Reposts", profile: "/profile" });
   if (reposts.length === 0) return <div className={cards.empty}>No reposts yet. Tap ↻ on any stack to share it here.</div>;
   return (
     <div className={p.tileGrid}>
-      {reposts.map((r) => (
-        <RepostTile key={r.stack.id} stack={r.stack} onOpen={() => open(r.stack)} />
+      {reposts.map((st) => (
+        <RepostTile key={st.id} stack={st} onOpen={() => open(st)} />
       ))}
     </div>
   );

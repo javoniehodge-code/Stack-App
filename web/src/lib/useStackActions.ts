@@ -65,11 +65,11 @@ export function useStackActions() {
   }
 
   /** Resolves true once saved, so the sheet can close; rolls back and toasts on failure. */
-  async function setRepost(id: string, e: Engagement, on: boolean, note = "") {
-    setEngagement(id, { ...e, reposted: on, reposts: Math.max(0, e.reposts + (on ? 1 : -1)), repostNote: on ? note : "" });
+  async function setRepost(id: string, e: Engagement, on: boolean) {
+    setEngagement(id, { ...e, reposted: on, reposts: Math.max(0, e.reposts + (on ? 1 : -1)) });
     let error;
     if (on) {
-      ({ error } = await sb.from("reposts").insert(note ? { stack_id: id, note } : { stack_id: id }));
+      ({ error } = await sb.from("reposts").insert({ stack_id: id }));
       // A repost that's already there (another tab) is fine.
       if (error?.code === "23505") error = null;
     } else {
@@ -77,18 +77,18 @@ export function useStackActions() {
     }
     if (error) {
       setEngagement(id, e);
-      toast(error.code === "PGRST204" ? "Notes on reposts aren't available yet." : "Something went wrong. Try again.");
+      toast("Something went wrong. Try again.");
       return false;
     }
     if (on) {
-      const now: Engagement = { ...e, reposted: true, reposts: e.reposts + 1, repostNote: note };
+      const now: Engagement = { ...e, reposted: true, reposts: e.reposts + 1 };
       toast("Reposted to your profile", { label: "Undo", run: () => void setRepost(id, now, false) });
     } else toast("Repost removed");
     return true;
   }
 
   return {
-    repost: (id: string, e: Engagement, note: string) => setRepost(id, e, true, note.trim()),
+    repost: (id: string, e: Engagement) => setRepost(id, e, true),
     undoRepost: (id: string, e: Engagement) => setRepost(id, e, false),
     toggleLike: (id: string, e: Engagement) =>
       requireAuth(() => toggle("likes", id, e), "Sign in to like stacks and keep track of what you love.", `like:${id}`),

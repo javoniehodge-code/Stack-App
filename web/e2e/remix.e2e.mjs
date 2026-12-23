@@ -92,7 +92,7 @@ const uidA = await signUp(page, "a", "Ari Remixer");
 const shot = async (name) => SHOTS && (await page.screenshot({ path: `${SHOTS}/${name}.png` }));
 const where = () => new URL(page.url()).pathname + new URL(page.url()).search;
 
-// Other people, made directly: Bea (allows remixes), Cam (doesn't), Dee (reposted one of Bea's with a note; Ari follows Dee).
+// Other people, made directly: Bea (allows remixes), Cam (doesn't), Dee (reposted one of Bea's; Ari follows Dee).
 const person = (tag, name, allow = true) => {
   const id = crypto.randomUUID();
   created.push(`rmx.${RUN}.${tag}@stack.test`);
@@ -123,7 +123,7 @@ const ORIG = stack(
 const CLOSED = stack(uidC, `Closed ${RUN}`, [pick("Only Cam")], 3);
 const NOTED = stack(uidB, `Noted ${RUN}`, [pick("One")], -30);
 const OWN = stack(uidA, `Mine ${RUN}`, [pick("My pick")], 2);
-psql(`insert into public.reposts (user_id, stack_id, note) values ('${uidD}', '${NOTED}', 'Worth the trip ${RUN}')`, false);
+psql(`insert into public.reposts (user_id, stack_id) values ('${uidD}', '${NOTED}')`, false);
 psql(`insert into public.follows (follower_id, followee_id) values ('${uidA}', '${uidD}')`, false);
 const handleOf = (id) => sql(`select p.handle || '/' || s.slug from public.stacks s join public.profiles p on p.id = s.author_id where s.id = '${id}'`);
 const feedCard = (title) => page.locator("article").filter({ has: page.getByText(title, { exact: true }) }).first();
@@ -168,13 +168,16 @@ check(
   JSON.stringify(r1),
 );
 
-// ── R-2: no notes; an old note still shows. ──
-const r2 = { noteOption: /with a note/i.test(r1.sheet), textareas: 0 };
+// ── R-2: no notes: none in the sheet, and a repost in the Following feed is "Dee reposted" over the card alone. ──
+const r2 = { noteOption: /with a note/i.test(r1.sheet) };
 await page.getByRole("tab", { name: "Following" }).click();
-r2.oldNote = await page.getByText(`Worth the trip ${RUN}`).waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-await shot("r-2-old-note");
+const noted = feedCard(`Noted ${RUN}`);
+r2.repost = await page.getByText(/Dee .*reposted/).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+r2.noteBox = await noted.locator("[class*=repostNote]").count();
+r2.column = sql(`select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'reposts' and column_name = 'note'`);
+await shot("r-2-repost-no-note");
 await page.getByRole("tab", { name: /For you|Everyone|All/ }).first().click().catch(() => page.goto(APP + "/"));
-check("R-2. No \"Repost with a note\" (no note box); a repost's old note still shows in the Following feed", !r2.noteOption && r2.oldNote, JSON.stringify(r2));
+check("R-2. No \"Repost with a note\" (no note box); a repost in the Following feed shows \"reposted\" with no note, and reposts have no note column", !r2.noteOption && r2.repost && r2.noteBox === 0 && r2.column === "0", JSON.stringify(r2));
 
 // ── R-4: remixing off; your own Stack. ──
 const r4 = {};

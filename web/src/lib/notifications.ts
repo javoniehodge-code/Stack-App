@@ -26,7 +26,7 @@ export type Notification = {
   stack_id: string | null;
   comment_id: string | null;
   fork_id: string | null;
-  metadata: { stack_title?: string; note?: string };
+  metadata: { stack_title?: string };
   /** Null when the person, stack, comment or fork has since been deleted. */
   actor: { id: string; handle: string; name: string; photo?: string | null } | null;
   stack: { id: string; title: string; theme_color?: string | null; theme_emoji?: string | null } | null;

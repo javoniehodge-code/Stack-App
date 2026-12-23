@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Author, FeedItem, MyRepost, Profile, Stack, StackRow } from "./types";
+import type { Author, FeedItem, Profile, Stack, StackRow } from "./types";
 
 // Shared by server pages and client components; pass whichever client applies.
 
@@ -78,13 +78,12 @@ export async function withViewerState(sb: SupabaseClient, viewerId: string | nul
   const [likes, saves, reposts] = await Promise.all([
     sb.from("likes").select("stack_id").eq("user_id", viewerId).in("stack_id", ids),
     sb.from("saves").select("stack_id").eq("user_id", viewerId).in("stack_id", ids),
-    // "*" so this still works before the reposts migration adds the note column.
-    sb.from("reposts").select("*").eq("user_id", viewerId).in("stack_id", ids),
+    sb.from("reposts").select("stack_id").eq("user_id", viewerId).in("stack_id", ids),
   ]);
   const liked = new Set((likes.data ?? []).map((r) => r.stack_id as string));
   const saved = new Set((saves.data ?? []).map((r) => r.stack_id as string));
-  const reposted = new Map((reposts.data ?? []).map((r) => [r.stack_id as string, (r.note as string | undefined) ?? ""]));
-  return rows.map((r) => ({ ...r, liked: liked.has(r.id), saved: saved.has(r.id), reposted: reposted.has(r.id), repost_note: reposted.get(r.id) ?? "" }));
+  const reposted = new Set((reposts.data ?? []).map((r) => r.stack_id as string));
+  return rows.map((r) => ({ ...r, liked: liked.has(r.id), saved: saved.has(r.id), reposted: reposted.has(r.id) }));
 }
 
 export async function fetchFeed(sb: SupabaseClient, viewerId: string | null, opts: { page: number; following: boolean }): Promise<FeedItem[]> {
@@ -117,7 +116,7 @@ export async function fetchFeed(sb: SupabaseClient, viewerId: string | null, opt
   return withViewerState(sb, viewerId, (data ?? []) as unknown as StackRow[]);
 }
 
-type FeedRow = { stack_id: string; activity_at: string; reposter_id: string | null; note: string };
+type FeedRow = { stack_id: string; activity_at: string; reposter_id: string | null };
 
 /**
  * Stacks and reposts from people the viewer follows, one entry per stack at its
@@ -144,7 +143,7 @@ async function fetchFollowingFeed(sb: SupabaseClient, viewerId: string, page: nu
     const st = byId.get(r.stack_id);
     if (!st) return [];
     const by = r.reposter_id ? who.get(r.reposter_id) : undefined;
-    return [by ? { ...st, repost: { by, note: r.note ?? "" } } : st];
+    return [by ? { ...st, repost: { by } } : st];
   });
 }
 
@@ -281,24 +280,20 @@ export async function fetchVisitorStacks(sb: SupabaseClient, viewerId: string | 
 }
 
 async function repostRows(sb: SupabaseClient, userId: string, strict = false) {
-  // "*" so this still works before the reposts migration adds the note column.
-  const { data, error } = await sb.from("reposts").select(`*, stack:stacks(${STACK_SELECT})`).eq("user_id", userId).order("created_at", { ascending: false });
+  const { data, error } = await sb.from("reposts").select(`stack:stacks(${STACK_SELECT})`).eq("user_id", userId).order("created_at", { ascending: false });
   if (error && strict) throw error;
-  return ((data ?? []) as unknown as { note?: string; stack: StackRow | null }[]).filter((r): r is { note?: string; stack: StackRow } => !!r.stack);
+  return ((data ?? []) as unknown as { stack: StackRow | null }[]).flatMap((r) => (r.stack ? [r.stack] : []));
 }
 
-/** Your own reposts, newest first, with the notes you added. `strict` as in fetchAuthorStacks. */
-export async function fetchMyReposts(sb: SupabaseClient, viewerId: string, strict = false): Promise<MyRepost[]> {
-  const rows = await repostRows(sb, viewerId, strict);
-  const stacks = await withViewerState(sb, viewerId, rows.map((r) => r.stack));
-  return stacks.map((stack, i) => ({ stack, note: rows[i].note ?? "" }));
+/** Your own reposts, newest first. `strict` as in fetchAuthorStacks. */
+export async function fetchMyReposts(sb: SupabaseClient, viewerId: string, strict = false): Promise<Stack[]> {
+  return withViewerState(sb, viewerId, await repostRows(sb, viewerId, strict));
 }
 
 /** Someone else's reposts, newest first (plain look, pack 22): reposts of published Stacks are public. A failed read
  *  throws. */
 export async function fetchUserReposts(sb: SupabaseClient, viewerId: string | null, userId: string): Promise<Stack[]> {
-  const rows = await repostRows(sb, userId, true);
-  return withViewerState(sb, viewerId, rows.map((r) => r.stack));
+  return withViewerState(sb, viewerId, await repostRows(sb, userId, true));
 }
 
 /** `strict` as in fetchAuthorStacks. */

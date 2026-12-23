@@ -103,7 +103,7 @@ export function StackBarButtons({
   );
 }
 
-/** A feed card, with "X reposted" and their note when it's in the Following feed because of a repost. */
+/** A feed card, with "X reposted" above it when it's in the Following feed because of a repost. */
 export function FeedCard({ stack, following = false, match = null }: { stack: FeedItem; following?: boolean; match?: PickMatch | null }) {
   const { authorHref } = useStackActions();
   const rp = stack.repost;
@@ -114,19 +114,7 @@ export function FeedCard({ stack, following = false, match = null }: { stack: Fe
         <RepostGlyph size={13} width={2.2} />
         {rp.by.name} reposted
       </Link>
-      <FeedCardBody
-        stack={stack}
-        following={following}
-        match={match}
-        note={
-          rp.note && (
-            <div className={s.repostNote}>
-              <Avatar className={s.repostNoteAvatar} name={rp.by.name} photo={rp.by.photo} />
-              <span className={s.repostNoteText}>{rp.note}</span>
-            </div>
-          )
-        }
-      />
+      <FeedCardBody stack={stack} following={following} match={match} />
     </div>
   );
 }
@@ -501,7 +489,7 @@ function useCardComments(stack: Stack) {
 }
 
 // (`following` is still passed by the feeds; the card has no follow button since Dec 12.)
-function FeedCardBody({ stack, note, match = null }: { stack: Stack; note?: React.ReactNode; following?: boolean; match?: PickMatch | null }) {
+function FeedCardBody({ stack, match = null }: { stack: Stack; following?: boolean; match?: PickMatch | null }) {
   const open = useOpen(stack);
   const { authorHref } = useStackActions();
   const theme = stackTheme(stack);
@@ -516,7 +504,6 @@ function FeedCardBody({ stack, note, match = null }: { stack: Stack; note?: Reac
     <article className={s.pmFeedCard}>
       <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} remix={stack.forked_from_id} open={open} />
       <div className={s.pmFeedBody}>
-        {note}
         <div {...open} className={s.feedOpen}>
           <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
             <div ref={contentRef}>
@@ -983,7 +970,7 @@ export const TileBadge = ({ kind }: { kind: "pinned" | "draft" | "private" | "un
 /**
  * A Stack's profile tile. Your own: the first-published date, or "🔒 Private" / "🔗 Invite Only" in pink, and
  * "📌 Pinned" on the featured one. `saved`: the maker's @handle and a bookmark button on the band that unsaves
- * without opening the Stack (Saved then drops the tile). `row`: the list layout. `repost`: the maker's @handle (no note). Someone else's profile (P9) shows their Public Stacks as yours do: the date.
+ * without opening the Stack (Saved then drops the tile). `row`: the list layout. `repost`: the maker's @handle. Someone else's profile (P9) shows their Public Stacks as yours do: the date.
  */
 export function GridCard({
   stack,

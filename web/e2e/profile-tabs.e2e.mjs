@@ -786,7 +786,7 @@ await settle();
   addStack(uidB, `B pick ${RUN}`, "public", ["Uno", "Dos"]);
   const bId = sql(`select id from public.stacks where title = 'B pick ${RUN}'`);
   psql(`insert into public.saves (user_id, stack_id) values ('${uid}', '${bId}')`, false);
-  psql(`insert into public.reposts (user_id, stack_id, note) values ('${uid}', '${bId}', 'My repost note ${RUN}')`, false);
+  psql(`insert into public.reposts (user_id, stack_id) values ('${uid}', '${bId}')`, false);
   const themed = crypto.randomUUID(), untitled = crypto.randomUUID();
   psql(`insert into public.drafts (id, owner_id, content, step) values ('${themed}', '${uid}', '{"v":1,"title":"Gift ideas ${RUN}","theme":{"emoji":"👗","color":"#ff9ecb"},"sections":[{"label":"","lines":[${lineOf("Leatherman")}]}]}', 'build'), ('${untitled}', '${uid}', '{"v":1,"title":"","sections":[{"label":"","lines":[]}]}', 'build')`, false);
   const pubDate = sql(`select to_char(published_at at time zone 'UTC', 'Mon FMDD') from public.stacks where title = 'Pub one ${RUN}'`);
@@ -839,7 +839,6 @@ await settle();
   await tab("Reposts").click();
   await settle();
   m.repost = await metaOf(`B pick ${RUN}`);
-  m.noNote = !(await page.getByText(`My repost note ${RUN}`).isVisible().catch(() => false)) && sql(`select note from public.reposts where user_id = '${uid}' and stack_id = '${bId}'`) === `My repost note ${RUN}`;
   await shot(page, "p4a-reposts");
   await tab("Drafts").click();
   await settle();
@@ -849,9 +848,9 @@ await settle();
   m.untitled = (await tileOf("Untitled Stack").locator("[class*=gridEmpty]").innerText().catch(() => "")).trim();
   await shot(page, "p4a-drafts");
   check(
-    "T-2. Meta: the first-published date on Public Stacks, 🔒 Private and 🔗 Invite Only in pink, @handle on Saved and Reposts, Edited … on drafts; Saved's bookmark unsaves without opening, and the tile goes with Removed from Saved; Reposts show no note (kept); drafts show a dashed Draft badge and their theme",
+    "T-2. Meta: the first-published date on Public Stacks, 🔒 Private and 🔗 Invite Only in pink, @handle on Saved and Reposts, Edited … on drafts; Saved's bookmark unsaves without opening, and the tile goes with Removed from Saved; drafts show a dashed Draft badge and their theme",
     m.pub === pubDate && m.priv === "🔒 Private" && m.link === "🔗 Invite Only" && m.pinkPriv && !m.pinkPub &&
-      m.saved === `@${handleB}` && m.bookmark && m.unsaved && m.toast && m.gone && m.repost === `@${handleB}` && m.noNote &&
+      m.saved === `@${handleB}` && m.bookmark && m.unsaved && m.toast && m.gone && m.repost === `@${handleB}` &&
       /^Edited (just now|\d+m ago)$/.test(m.draftMeta) && m.draftBadge === "Draft" && m.draftBand && m.untitled === "No items yet",
     JSON.stringify({ ...m, pubDate }),
   );

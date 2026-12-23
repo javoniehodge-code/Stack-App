@@ -683,38 +683,6 @@
   color: var(--muted-66);
 }
 
-.repostNote {
-  display: flex;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  background: oklch(92.9% 0.03 60);
-  margin-bottom: 16px;
-}
-
-.repostNoteAvatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-  font-size: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.repostNoteText {
-  font-size: 13.5px;
-  color: var(--c-on-stack); /* on the kept warm fill: dark in every look */
-  line-height: 1.45;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
 /* ── Feed card in Party Mode (the design's feed card, agreed Nov 27): an ink border with an offset shadow, the
    theme band, the author with Follow, a big title, and the first picks in the Stack page's style. ── */
 .pmFeedCard {
