@@ -200,10 +200,19 @@ check(
   JSON.stringify({ b390, b320 }),
 );
 
-// Opening Date closes Tags, and the other way round.
+// Opening Date closes Tags, and the other way round. Opening it on a pick with no date picks today (Dec 23).
+const before0 = when0(did) ?? null;
 await toolbar().getByRole("button", { name: /^Tags/ }).click();
 const tagsOpen = await page.getByRole("menu", { name: "Tags" }).isVisible();
 await dateBtn().click();
+const today0 = await until(page, did, (ls) => ls[0]?.when?.date === TODAY);
+const todayOn = await panel().getByRole("button", { name: "Today", exact: true }).getAttribute("data-on");
+const timeReady = await panel().getByRole("switch", { name: "Add a time" }).isEnabled();
+check(
+  "DB-1a. Opening Date on a pick with no date picks today: Today is on, the time switch is ready, and it's saved",
+  before0 === null && today0 && !!todayOn && timeReady,
+  JSON.stringify({ before0, today0, todayOn, timeReady, TODAY }),
+);
 const swap1 = { tags: await page.getByRole("menu", { name: "Tags" }).count(), date: await panel().isVisible(), ring: await dateBtn().getAttribute("data-open") };
 await toolbar().getByRole("button", { name: /^Tags/ }).click();
 const swap2 = { tags: await page.getByRole("menu", { name: "Tags" }).isVisible(), date: await panel().count() };

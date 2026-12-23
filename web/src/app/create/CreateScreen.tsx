@@ -44,7 +44,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
-import { cleanWhen, whenLabel, type When } from "@/lib/dates";
+import { cleanWhen, isoDay, whenLabel, type When } from "@/lib/dates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guestDraft";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
@@ -2334,11 +2334,17 @@ export default function CreateScreen({
     setTagFor(lineId);
   }
 
-  /** Opens the Date panel for a pick (10h), closing Tags and the list menu. */
+  /**
+   * Opens the Date panel for a pick (10h), closing Tags and the list menu. A pick with no date gets today (the
+   * person's own day) straight away, so the time and Remove date are ready without a tap (Javonie, Dec 23); like every
+   * tap in the panel it saves, so closing it keeps today. A pick that has a date keeps it.
+   */
   function openDate(lineId: string) {
     setTagFor(null);
     setListMenu(false);
     setHistMenu(false);
+    const line = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === lineId);
+    if (line && !line.when) setWhen(lineId, { date: isoDay(new Date()) });
     setDateFor(lineId);
   }
 
@@ -3306,8 +3312,11 @@ export default function CreateScreen({
             }}
           >
             <div className={s.composeSpacer} style={{ height: 6 }} />
+            {/* name="search" on every editor field: iPhone Safari ignores autoComplete="off" and offers "AutoFill Contact"
+                over the keyboard; a field named search is left alone (Javonie, Dec 23). */}
             <textarea
               autoComplete="off"
+              name="search"
               data-fid="title"
               className={s.titleInput}
               rows={1}
@@ -3337,6 +3346,7 @@ export default function CreateScreen({
             )}
             <textarea
               autoComplete="off"
+              name="search"
               data-fid="desc"
               className={s.descInput}
               data-focus={descFocus || undefined}
@@ -3408,6 +3418,7 @@ export default function CreateScreen({
                               <span className={s.sectionBar} />
                               <textarea
                                 autoComplete="off"
+                                name="search"
                                 data-fid={sec.id}
                                 className={s.sectionInput}
                                 rows={1}
@@ -3647,6 +3658,7 @@ export default function CreateScreen({
                                 <div className={s.lineInputs}>
                                   <textarea
                                     autoComplete="off"
+                                    name="search"
                                     data-fid={l.id}
                                     className={s.lineInput}
                                     rows={1}
@@ -3663,6 +3675,7 @@ export default function CreateScreen({
                                   {chips("text")}
                                   <textarea
                                     autoComplete="off"
+                                    name="search"
                                     data-fid={`${l.id}-sub`}
                                     className={s.subInput}
                                     rows={1}
@@ -3880,6 +3893,7 @@ export default function CreateScreen({
                             </svg>
                             <input
                               autoComplete="off"
+                              name="search"
                               className={s.fzLocInput}
                               value={work.location}
                               maxLength={MAX_CITY}
@@ -4013,6 +4027,7 @@ export default function CreateScreen({
             </label>
             <input
               autoComplete="off"
+              name="search"
               id="ls-url"
               data-fid="ls-url"
               className={s.lsInput}
@@ -4041,6 +4056,7 @@ export default function CreateScreen({
                 </label>
                 <input
                   autoComplete="off"
+                  name="search"
                   id="ls-name"
                   data-fid="ls-name"
                   className={s.lsInput}
@@ -4099,6 +4115,7 @@ export default function CreateScreen({
             <div className={s.sheetText}>Everything else stays as it is.</div>
             <input
               autoComplete="off"
+              name="search"
               data-fid={"sheet"}
               className={s.sheetInput}
               value={titleDraft}

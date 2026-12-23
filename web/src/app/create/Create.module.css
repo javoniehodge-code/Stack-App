@@ -2732,3 +2732,10 @@ button.tagChip {
     padding: 6px 4px;
   }
 }
+/* The editor's own sheets (Keep this draft?, name to publish, the link sheet, publish failed, …) are the editor's 600
+   column wide, not the whole window (Javonie, Dec 23); the dimmed backdrop still covers the window. */
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) .pm[data-full] .scrim {
+    padding-inline: max(0px, calc((100% - 600px) / 2));
+  }
+}
