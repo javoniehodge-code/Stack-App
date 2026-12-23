@@ -156,13 +156,23 @@ function TimeField({ ref, label, value, onChange }: { ref?: React.Ref<HTMLInputE
   );
 }
 
-/** Opens a time field's picker where the browser allows it; otherwise (a cross-origin frame) it just gets focus, and the arrow keys still change the digits. */
+/**
+ * Opens a time field's picker. Where showPicker() works for time fields it does (Chrome, Firefox, desktop Safari).
+ * iPhone Safari has showPicker but not for time fields (caniuse), so the field also gets focus and a click in the same
+ * tap, which is what opens iOS's own time picker; elsewhere focus is harmless. In a cross-origin frame showPicker throws
+ * and the focus still lets the arrow keys change the digits.
+ */
 function openPicker(el: HTMLInputElement | null) {
   if (!el) return;
+  el.focus({ preventScroll: true });
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) {
+    el.click();
+    return;
+  }
   try {
     (el as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
   } catch {
-    el.focus();
+    // Not allowed here: the field has focus.
   }
 }
 
