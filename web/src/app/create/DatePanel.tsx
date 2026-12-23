@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { CalendarIcon } from "@/components/PickDates";
 import { endAfter, isoDay, monthGrid, quickDays, stepMonth, type When } from "@/lib/dates";
 import d from "./DatePanel.module.css";
@@ -20,6 +21,18 @@ export function DatePanel({ name, when, onChange, onDone }: { name: string; when
   const pickDay = (date: string) => {
     onChange({ ...(when ?? {}), date });
     setMonth(date.slice(0, 7));
+  };
+  const startRef = useRef<HTMLInputElement>(null);
+  /**
+   * "Add a time" (its switch or its words): off → on gives 7:00 PM and opens the start time's picker straight away
+   * (Javonie, Dec 23), so it works the moment it's tapped like Remove date does; on → off takes the time away. The field
+   * is drawn in the same tap (flushSync) so the picker can open while the tap still counts.
+   */
+  const toggleTime = () => {
+    if (!when) return;
+    if (when.start) return onChange({ date: when.date });
+    flushSync(() => onChange({ date: when.date, start: "19:00" }));
+    openPicker(startRef.current);
   };
   const shown = name ? `“${name.length > 28 ? `${name.slice(0, 27).trimEnd()}…` : name}”` : "this item";
   return (
@@ -70,7 +83,7 @@ export function DatePanel({ name, when, onChange, onDone }: { name: string; when
         ))}
       </div>
       <div className={d.timeRow}>
-        <span className={d.timeLabel} id="date-time-label">
+        <span className={d.timeLabel} id="date-time-label" data-off={!when || undefined} onMouseDown={keep} onClick={toggleTime}>
           Add a time
         </span>
         <button
@@ -81,14 +94,14 @@ export function DatePanel({ name, when, onChange, onDone }: { name: string; when
           aria-labelledby="date-time-label"
           disabled={!when}
           onMouseDown={keep}
-          onClick={() => when && onChange(when.start ? { date: when.date } : { date: when.date, start: "19:00" })}
+          onClick={toggleTime}
         >
           <span />
         </button>
       </div>
       {when?.start && (
         <div className={d.times}>
-          <TimeField label="Start time" value={when.start} onChange={(v) => onChange({ ...when, start: v, ...(when.end && when.end <= v ? { end: endAfter(v) } : {}) })} />
+          <TimeField ref={startRef} label="Start time" value={when.start} onChange={(v) => onChange({ ...when, start: v, ...(when.end && when.end <= v ? { end: endAfter(v) } : {}) })} />
           {when.end ? (
             <>
               <span className={d.to}>to</span>
@@ -125,9 +138,10 @@ export function DatePanel({ name, when, onChange, onDone }: { name: string; when
  * stretched over the whole field and hidden (no showPicker() on tap: it throws in cross-origin iframes); Enter or Space
  * calls showPicker() where it's allowed. A drawn clock stands in for the hidden one.
  */
-function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function TimeField({ ref, label, value, onChange }: { ref?: React.Ref<HTMLInputElement>; label: string; value: string; onChange: (v: string) => void }) {
   return (
     <input
+      ref={ref}
       type="time"
       className={d.timeField}
       aria-label={label}
@@ -136,14 +150,20 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        try {
-          (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
-        } catch {
-          // Not allowed here (a cross-origin frame): the arrow keys still change the digits.
-        }
+        openPicker(e.currentTarget);
       }}
     />
   );
+}
+
+/** Opens a time field's picker where the browser allows it; otherwise (a cross-origin frame) it just gets focus, and the arrow keys still change the digits. */
+function openPicker(el: HTMLInputElement | null) {
+  if (!el) return;
+  try {
+    (el as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
+  } catch {
+    el.focus();
+  }
 }
 
 export { CalendarIcon };
