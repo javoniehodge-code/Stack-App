@@ -59,26 +59,26 @@ export function PlainConnect({ profile, onEditLinks }: { profile: Profile; onEdi
 export type PrivateKey = "buckets" | "saved" | "drafts" | "private";
 export const PRIVATE_LABEL: Record<PrivateKey, string> = { buckets: "✅ Lists", saved: "🔖 Saved", drafts: "📝 Drafts", private: "🔒 Private" };
 
-/** Items still to do across your buckets (null until read). */
-export function useBucketsToDo(ownerId: string) {
-  const [toDo, setToDo] = useState<number | null>(null);
+/** Your lists, as the Lists tab shows them (Unsorted too, when it has items), and the items still to do across them (null until read). */
+export function useBucketCounts(ownerId: string) {
+  const [counts, setCounts] = useState<{ lists: number; toDo: number } | null>(null);
   useEffect(() => {
     if (!ownerId) return;
     let live = true;
     fetchBucketTiles(createClient(), ownerId)
-      .then((tiles) => live && setToDo(tiles.reduce((n, t) => n + (t.left_count ?? 0), 0)))
+      .then((tiles) => live && setCounts({ lists: tiles.length, toDo: tiles.reduce((n, t) => n + (t.left_count ?? 0), 0) }))
       .catch(() => {});
     return () => {
       live = false;
     };
   }, [ownerId]);
-  return toDo;
+  return counts;
 }
 
 /** "Only you see this": Buckets, Saved, Drafts and Private as four tiles. Tapping one opens it as the third pill. */
-export function PrivateTiles({ toDo, saved, drafts, hidden, selected, onPick }: { toDo: number | null; saved: number; drafts: number; hidden: number; selected: PrivateKey | null; onPick: (k: PrivateKey) => void }) {
+export function PrivateTiles({ lists, saved, drafts, hidden, selected, onPick }: { lists: number | null; saved: number; drafts: number; hidden: number; selected: PrivateKey | null; onPick: (k: PrivateKey) => void }) {
   const tiles: { key: PrivateKey; emoji: string; label: string; sub: string }[] = [
-    { key: "buckets", emoji: "✅", label: "Lists", sub: toDo === null ? " " : `${toDo} to do` },
+    { key: "buckets", emoji: "✅", label: "Lists", sub: lists === null ? " " : lists === 1 ? "1 list" : `${lists} lists` },
     { key: "saved", emoji: "🔖", label: "Saved", sub: String(saved) },
     { key: "drafts", emoji: "📝", label: "Drafts", sub: String(drafts) },
     { key: "private", emoji: "🔒", label: "Private", sub: hidden === 1 ? "1 Stack" : `${hidden} Stacks` },
