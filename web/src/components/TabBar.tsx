@@ -11,6 +11,9 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth, useResume } from "./AppProviders";
 import styles from "./AppShell.module.css";
 import { isBucketPath, isStackPath } from "@/lib/links";
+import Avatar from "./Avatar";
+import SchemeSwitch from "./SchemeSwitch";
+import TundraLogo from "./TundraLogo";
 
 // The design's icons, 20 px, drawn in the tab's colour.
 const icon = (paths: React.ReactNode) => (
@@ -85,15 +88,12 @@ export default function TabBar() {
   }, [tapped]);
   // Select mode on your profile shows its Delete bar here instead (P7).
   const replacement = useNavSlot();
-  // The create flow and stack pages are full screen.
-  // The editor and a Stack's page fill the screen (a Stack is at /{username}/{slug}, or the older /s/{id}).
-  if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/") || isStackPath(path) || isBucketPath(path)) return null;
-  if (replacement)
-    return (
-      <div className={styles.tabBarWrap} data-tab-bar>
-        {replacement}
-      </div>
-    );
+  const { viewer, requireAuth } = useAuth();
+  // The editor fills the screen, on a phone and a desktop: no bar, no sidebar.
+  if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/")) return null;
+  // A Stack's page (at /{username}/{slug}, or the older /s/{id}) and a list's page fill the phone's screen: no bar
+  // there, but the desktop sidebar stays (desktop pack 07).
+  const fullScreen = isStackPath(path) || isBucketPath(path);
   // The tab you're on takes you to the top of its screen instead (Dec 4): no reload, no history step, and Profile keeps
   // its tab (Drafts stays Drafts). Explore with search results open still goes back to Explore's start.
   const toTop = (href: string, active: boolean) => (e: React.MouseEvent) => {
@@ -116,10 +116,83 @@ export default function TabBar() {
     );
   };
   const badge = unread > 9 ? "9+" : String(unread);
+  // The desktop sidebar (desktop pack, Dec 23): from 900px wide it takes the bottom bar's place, on every screen but
+  // the editor. The same places in the same order, then Create a Stack; at the bottom, you (or Sign in and Join free)
+  // and the light/dark switch. Hidden below 900 (display: none, so a phone's screen reader never meets it).
+  const sideLink = (href: string, label: string, icon: React.ReactNode, onPage: boolean, aria?: string) => {
+    const active = lit ? lit === href : onPage;
+    return (
+      <Link href={href} className={styles.sideLink} data-on={active || undefined} aria-current={onPage ? "page" : undefined} aria-label={aria} title={label} onClick={toTop(href, onPage)}>
+        <span className={styles.sideIcon}>{icon}</span>
+        <span className={styles.sideLabel}>{label}</span>
+      </Link>
+    );
+  };
+  const sidebar = (
+    <aside className={styles.side} data-sidebar>
+      <div className={styles.sideLogo}>
+        <TundraLogo size={24} home />
+      </div>
+      <nav className={styles.sideNav} aria-label="Main menu">
+        {sideLink("/", "Home", <HomeIcon />, path === "/")}
+        {sideLink("/explore", "Explore", <NavSearchIcon />, path === "/explore")}
+        {sideLink("/profile", "Profile", <NavProfileIcon />, path === "/profile")}
+        {sideLink(
+          "/notifications",
+          "Inbox",
+          <>
+            <BellIcon />
+            {unread > 0 && <span className={styles.sideDot} />}
+          </>,
+          path === "/notifications",
+          unread ? `Inbox, ${unread} unread` : "Inbox",
+        )}
+        <Link href="/new" className={styles.sideCreate} title="Create a Stack">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden>
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span className={styles.sideLabel}>Create a Stack</span>
+        </Link>
+      </nav>
+      <div className={styles.sideFoot}>
+        {viewer ? (
+          <Link href="/profile" className={styles.sideMe} title={`${viewer.name} @${viewer.handle}`} onClick={toTop("/profile", path === "/profile")}>
+            <Avatar className={styles.sideAvatar} name={viewer.name} photo={viewer.photo} />
+            <span className={styles.sideWho}>
+              <span className={styles.sideName}>{viewer.name}</span>
+              <span className={styles.sideHandle}>@{viewer.handle}</span>
+            </span>
+          </Link>
+        ) : (
+          <div className={styles.sideAuth}>
+            <button type="button" className={styles.sideSignIn} onClick={() => requireAuth(() => router.refresh(), "Sign in or create a free account.")}>
+              Sign in
+            </button>
+            <button type="button" className={styles.sideJoin} onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>
+              Join free
+            </button>
+          </div>
+        )}
+        <SchemeSwitch />
+      </div>
+    </aside>
+  );
+  if (fullScreen) return sidebar;
+  if (replacement)
+    return (
+      <>
+        {sidebar}
+        <div className={styles.tabBarWrap} data-tab-bar>
+          {replacement}
+        </div>
+      </>
+    );
   // Frosted float (Dec 2026): a translucent cream pill over the page. Home, Explore, Create (the yellow +), Profile,
-  // Inbox (agreed Nov 29).
+  // Inbox (agreed Nov 29). Hidden from 900px wide, where the sidebar takes its place.
   return (
-    <div className={styles.tabBarWrap} data-tab-bar>
+    <>
+    {sidebar}
+    <div className={styles.tabBarWrap} data-tab-bar data-nav-bar>
       <nav className={styles.tabBar} aria-label="Main">
         {tab("/", "Home", <HomeIcon />, path === "/")}
         {tab("/explore", "Explore", <NavSearchIcon />, path === "/explore")}
@@ -146,5 +219,6 @@ export default function TabBar() {
         )}
       </nav>
     </div>
+    </>
   );
 }

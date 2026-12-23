@@ -39,6 +39,277 @@
   }
 }
 
+/* Desktop (desktop pack, Dec 23). From 900px wide the sidebar (TabBar.tsx) replaces the bottom bar: 76 wide with icons
+   only up to 1279, 240 with names from 1280. A phone-width screen stays the 440 column centred in the window (the
+   sidebar fits beside it at every width from 900), so its own floating bars stay lined up with it. A screen with a
+   wide layout marks its <main> with data-wide: the column then opens up to the space beside the sidebar and the screen
+   sets its own width. Below 900 nothing here applies. */
+:global(:root) {
+  --side-w: 0px;
+}
+@media (min-width: 900px) {
+  :global(:root) {
+    --side-w: 76px;
+  }
+  .app:has(main[data-wide]) {
+    max-width: none;
+    margin-left: var(--side-w);
+    border-left: 0;
+    border-right: 0;
+  }
+  .tabBarWrap[data-nav-bar] {
+    display: none;
+  }
+}
+@media (min-width: 1280px) {
+  :global(:root) {
+    --side-w: 240px;
+  }
+}
+
+.side {
+  display: none;
+}
+@media (min-width: 900px) {
+  .side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 11;
+    width: var(--side-w);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 12px 16px;
+    border-right: 1px solid var(--c-border);
+    background: var(--c-page);
+    overflow-y: auto;
+  }
+  .sideLogo {
+    display: flex;
+    justify-content: center;
+    height: 40px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  /* Icons only: the logo shows its bookmark alone. */
+  .sideLogo :global(a) > span:first-child,
+  .sideLogo > span > span:first-child {
+    display: none;
+  }
+  .sideNav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sideLink {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 14px;
+    color: var(--c-icon, var(--c-muted));
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .sideLink:hover {
+    background: var(--c-soft);
+  }
+  .sideLink[data-on] {
+    background: var(--c-soft);
+    color: var(--c-text);
+    font-weight: 700;
+  }
+  .sideIcon {
+    position: relative;
+    display: flex;
+  }
+  .sideIcon svg {
+    width: 22px;
+    height: 22px;
+  }
+  /* Unread in the Inbox: a pink dot on the bell. */
+  .sideDot {
+    position: absolute;
+    top: -1px;
+    right: -2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c-pink);
+    box-shadow: 0 0 0 2px var(--c-page);
+  }
+  .sideLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Create a Stack: the + button's gradient. */
+  .sideCreate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 48px;
+    margin-top: 22px;
+    border-radius: 999px;
+    background: var(--c-gradient);
+    color: var(--c-on-gradient);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .sideCreate:hover {
+    filter: brightness(1.04) saturate(1.05);
+  }
+  .sideFoot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .sideMe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 4px;
+    border-radius: 14px;
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .sideMe:hover {
+    background: var(--c-soft);
+  }
+  .sideAvatar {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--c-lilac, var(--c-soft));
+    color: var(--c-text);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .sideWho {
+    display: none;
+    min-width: 0;
+    flex-direction: column;
+  }
+  .sideName {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sideHandle {
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--c-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sideAuth {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  .sideSignIn,
+  .sideJoin {
+    height: 40px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sideSignIn {
+    background: var(--c-soft);
+    color: var(--c-text);
+  }
+  .sideJoin {
+    background: var(--c-solid);
+    color: var(--c-on-solid);
+  }
+  .sideCreate svg {
+    flex: none;
+  }
+  /* Icons only: Sign in alone fits (Join free comes back from 1280; Sign in's sheet also creates accounts). */
+  .sideJoin {
+    display: none;
+  }
+  .sideSignIn {
+    padding: 0;
+    font-size: 12px;
+  }
+}
+@media (min-width: 1280px) {
+  .side {
+    padding: 30px 16px 20px;
+  }
+  .sideLogo {
+    justify-content: flex-start;
+    padding-left: 13px;
+  }
+  .sideLogo :global(a) > span:first-child,
+  .sideLogo > span > span:first-child {
+    display: inline;
+  }
+  .sideLink {
+    justify-content: flex-start;
+  }
+  .sideLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .sideFoot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .sideWho {
+    display: flex;
+  }
+  /* Signed out: Sign in and Join free side by side, the switch above them on the right. */
+  .sideAuth {
+    order: 2;
+    flex-direction: row;
+    flex-basis: 100%;
+  }
+  .sideAuth + * {
+    margin-left: auto;
+  }
+  .sideSignIn,
+  .sideJoin {
+    display: block;
+    flex: 1;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+
 /* A screen fills the space above the tab bar. */
 .screen {
   flex: 1;

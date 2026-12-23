@@ -14,7 +14,7 @@ export default function VisitorMenu({ onShare, onReport, onBlock, buttonRef }: {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button ref={buttonRef} type="button" className={m.more} aria-label="More options" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button ref={buttonRef} type="button" className={m.more} data-bar="more" aria-label="More options" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <circle cx="5" cy="12" r="2" />
           <circle cx="12" cy="12" r="2" />

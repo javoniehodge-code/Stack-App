@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { LOOK_EVENT, currentScheme, setScheme as saveScheme, type Scheme } from "@/lib/look";
 import s from "./SchemeSwitch.module.css";
 
@@ -11,6 +11,8 @@ import s from "./SchemeSwitch.module.css";
  */
 export default function SchemeSwitch() {
   const [scheme, setScheme] = useState<Scheme>("light");
+  // Its own mask id: the switch can be on screen twice (Home's top bar and the desktop sidebar).
+  const mask = `scheme-moon-${useId().replace(/:/g, "")}`;
   useEffect(() => {
     const sync = () => setScheme(currentScheme());
     sync();
@@ -21,11 +23,11 @@ export default function SchemeSwitch() {
   return (
     <button type="button" className={s.switch} data-dark={dark || undefined} aria-label={dark ? "Switch to light" : "Switch to dark"} onClick={() => saveScheme(dark ? "light" : "dark")}>
       <svg className={s.icon} width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <mask id="scheme-moon">
+        <mask id={mask}>
           <rect width="24" height="24" fill="#fff" />
           <circle className={s.shadow} cx="18" cy="6" r="7.5" fill="#000" />
         </mask>
-        <circle className={s.disc} cx="12" cy="12" r="5" fill="currentColor" mask="url(#scheme-moon)" />
+        <circle className={s.disc} cx="12" cy="12" r="5" fill="currentColor" mask={`url(#${mask})`} />
         <g className={s.rays} stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" />
         </g>

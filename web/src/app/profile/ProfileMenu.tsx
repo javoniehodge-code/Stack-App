@@ -168,10 +168,10 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
   return (
     <>
       {/* Plain look (pack 03): Share profile as its own round button beside ⋯. */}
-      <button ref={shareButton} type="button" className={m.plShare} aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
+      <button ref={shareButton} type="button" className={m.plShare} data-bar="share" aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
         <ShareIcon size={18} color="currentColor" />
       </button>
-      <button ref={button} type="button" className={m.more} aria-label="Profile menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button ref={button} type="button" className={m.more} data-bar="more" aria-label="Profile menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <circle cx="5" cy="12" r="2" />
           <circle cx="12" cy="12" r="2" />

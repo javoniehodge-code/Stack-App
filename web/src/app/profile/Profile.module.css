@@ -743,3 +743,238 @@
   border-top: 0;
   padding-top: 12px;
 }
+
+/* ---- Desktop (desktop pack 02, 03; Dec 23). From 900px wide a profile (yours, someone else's, the signed-out link
+   page) is one 1080 column, centred: the photo beside the name, handle, bio and details; the counts (when shown) with
+   Edit profile / Follow, Connect, share and ⋯ under them on the right; then, across the full width, "Only you see this",
+   the pills and the tiles, four across (three in a narrower window). Same elements as the phone, only placed on a grid:
+   the bar, scroll area and head wrappers step aside (display: contents) so their pieces can be placed. Below 900 none
+   of this applies. ---- */
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    --wide-gap: 40px;
+    display: grid;
+    grid-template-columns: [av] auto [info] minmax(0, 1fr) [act] auto [share] auto [more] auto [end];
+    align-content: start;
+    width: 100%;
+    max-width: calc(1080px + 2 * var(--wide-gap));
+    margin-inline: auto;
+    padding: 0 var(--wide-gap) var(--tabbar-space);
+  }
+  :global(:root[data-look="plain"]) .page[data-wide][data-link-page] {
+    padding-bottom: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.bar, .barRow, .scroll, .hero, .heroTop, .heroNames, .plOnly) {
+    display: contents;
+  }
+  /* Everything not placed below runs the full width, in page order, under the head. */
+  :global(:root[data-look="plain"]) .page[data-wide] > *,
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.barRow, .scroll, .hero, .plOnly) > * {
+    grid-column: 1 / -1;
+  }
+  /* The signed-out link page's logo and Sign in row spans the column too, with no side padding of its own. */
+  :global(:root[data-look="plain"]) .page[data-wide] > header:not(.bar) {
+    padding: 24px 0 0;
+  }
+  /* The sidebar has the logo (and the way home) on a desktop. */
+  :global(:root[data-look="plain"]) .page[data-wide] > header:not(.bar) [data-logo-home] {
+    display: none !important; /* over the logo's own inline style */
+  }
+  /* The link page's Join free bar floats over the page, centred on it, not on the whole window. */
+  :global(:root[data-look="plain"]) .page[data-wide] [class*="joinWrap"] {
+    left: var(--side-w);
+  }
+
+  /* Back (no sidebar yet): alone on the top row. */
+  :global(:root[data-look="plain"]) .page[data-wide] .plBack {
+    grid-column: av;
+    grid-row: 1;
+    justify-self: start;
+    margin-top: 20px;
+  }
+  /* The head: rows 2 to 5. */
+  :global(:root[data-look="plain"]) .page[data-wide] .heroAvatar {
+    grid-column: av;
+    grid-row: 2 / span 4;
+    align-self: center;
+    width: 116px;
+    height: 116px;
+    margin: 0 32px 0 0;
+    font-size: 38px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroName, .heroHandle, .heroBio, .heroDetails) {
+    grid-column: info;
+    justify-self: start;
+    text-align: left;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroName {
+    grid-row: 2;
+    margin-top: 0;
+    font-size: 30px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroHandle {
+    grid-row: 3;
+    margin-top: 2px;
+    font-size: 15px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroBio {
+    grid-row: 4;
+    margin-top: 10px;
+    font-size: 15.5px;
+    max-width: 560px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroDetails {
+    grid-row: 5;
+    justify-content: flex-start;
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  /* Rows 2-5 start 32 under Back (or the link page's top row) and end 32 above what follows. */
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroName, .heroStats, .plActions, [data-bar]) {
+    margin-top: 32px;
+  }
+  /* ...and leave 28 under the head, whichever side ends lower. */
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroDetails, .plActions, [data-bar]) {
+    margin-bottom: 28px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroDetails:not(:last-child) {
+    margin-bottom: 0;
+  }
+  /* The right: the counts on top (only when shown), then the buttons in one row. */
+  :global(:root[data-look="plain"]) .page[data-wide] .heroStats {
+    grid-column: act / end;
+    grid-row: 2 / span 4;
+    align-self: start;
+    box-sizing: border-box;
+    height: 66px;
+    margin-left: var(--wide-gap);
+    padding: 0;
+    align-items: center;
+    border-radius: 22px;
+    font-size: 12.5px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroStats strong {
+    font-size: 19px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.plActions, [data-bar]) {
+    grid-row: 2 / span 4;
+    align-self: start;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide]:has(.heroStats) :is(.plActions, [data-bar]) {
+    margin-top: calc(32px + 66px + 14px);
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plActions {
+    grid-column: act;
+    gap: 10px;
+    margin-left: var(--wide-gap);
+    padding: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plActions > * {
+    flex: none;
+    width: 140px;
+    height: 44px;
+    font-size: 14.5px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
+    grid-column: share;
+    margin-left: 10px;
+    width: 44px;
+    height: 44px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="more"] {
+    grid-column: more;
+    margin-left: 10px;
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Under the head, across the full width. */
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivate {
+    margin: 8px 0 0;
+    padding: 12px 14px 14px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateHead {
+    padding: 2px 4px 10px;
+  }
+  /* A tile is one row on a desktop (pack 02): emoji, name, and its count on the right. */
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateTiles {
+    gap: 10px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateTile {
+    flex-direction: row;
+    gap: 12px;
+    height: 56px;
+    padding: 0 16px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateEmoji {
+    font-size: 22px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateLabel {
+    margin-top: 0;
+    font-size: 15px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateSub {
+    margin-left: auto;
+    font-size: 13px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.plPrivateTile, .plTab):hover:not([aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--c-soft);
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plTabsWrap {
+    padding: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plPrivate + .plTabsWrap {
+    padding-top: 28px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plMenuAnchor {
+    left: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plTab {
+    height: 36px;
+    padding: 0 18px;
+    font-size: 13.5px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plTabsHint {
+    font-size: 13.5px;
+  }
+
+  /* The tiles: four across in the 1080 column, three when the window is narrower. */
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.tileGrid, [class*="userGrid"], [class*="Buckets-module"][class*="grid"]) {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    padding: 16px 0 40px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.rowList, .searchWrap) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] [class*="gridCard"]:hover {
+    border-color: var(--c-muted);
+  }
+}
+/* 900-1279 (the sidebar shows icons only): a smaller photo and buttons, so the name and bio keep room beside them. */
+@media (min-width: 900px) and (max-width: 1279px) {
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    --wide-gap: 28px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroAvatar {
+    width: 96px;
+    height: 96px;
+    margin-right: 24px;
+    font-size: 32px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .heroName {
+    font-size: 26px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plActions {
+    gap: 8px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plActions > * {
+    width: 112px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is([data-bar="share"], [data-bar="more"]) {
+    width: 40px;
+    height: 40px;
+    margin-left: 8px;
+  }
+}
