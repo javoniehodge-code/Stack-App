@@ -87,7 +87,8 @@ try {
         await img.waitFor({ timeout: 30000 });
         await hideDev(page);
         await page.getByRole("dialog", { name: "Share profile" }).getByRole("button", { name: "Close" }).click();
-        check(`${scheme}: the ✕ closes the sheet`, await page.getByText("Closed", { exact: true }).isVisible());
+        const closes = await page.evaluate(() => window.__shareCloses);
+        check(`${scheme}: one tap on ✕ closes the sheet once (the backdrop doesn't close it again)`, (await page.getByText("Closed", { exact: true }).isVisible()) && closes === 1, String(closes));
         await page.reload();
         await img.waitFor({ timeout: 30000 });
         await hideDev(page);
@@ -118,6 +119,13 @@ try {
   await dialog.getByRole("button", { name: "Copy link" }).click();
   await page.getByRole("status").filter({ hasText: "Link copied" }).waitFor({ timeout: 2000 });
   check("Stack: Copy link copies its address", (await page.evaluate(() => navigator.clipboard.readText())).endsWith("/long"));
+  // Opened the app's way (a history entry of its own), ✕ steps back once: the sheet closes and the page stays.
+  await page.goto(`${APP}/dev/share-image?s=long&button=1`);
+  await page.getByRole("button", { name: "Share" }).click();
+  await page.locator("canvas[data-picks]").first().waitFor({ timeout: 30000 });
+  await page.getByRole("dialog", { name: "Share Stack" }).getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(1000);
+  check("Stack: ✕ closes the sheet and leaves you on the same page", (await page.getByRole("dialog").count()) === 0 && page.url().endsWith("/dev/share-image?s=long&button=1"), page.url());
   await ctx.close();
 } finally {
   await browser.close();
