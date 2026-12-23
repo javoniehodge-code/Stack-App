@@ -79,7 +79,7 @@ export default function DetailScreen({
   const pendingReply = useRef<string | null>(null);
   // The comments sheet opens straight away from a "comment" link or a comment notification (#comment-<id>).
   const [sheetOpen, setSheetOpen] = useState(openComposer);
-  // Desktop pack 07: from 1100 wide the comments sit on the right, always open (not a sheet); narrower, the sheet.
+  // Desktop pack 07: from 1100 wide the comments sit on the left of the Stack, always open (not a sheet); narrower, the sheet.
   const docked = useMediaQuery("(min-width: 1100px)");
   // Pull the comments sheet down to close it (Javonie, Dec 15); a tap outside closes it too.
   const commentSheet = useRef<HTMLDivElement>(null);

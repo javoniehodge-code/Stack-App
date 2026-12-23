@@ -1,6 +1,6 @@
 // Desktop pack 07 (Dec 23): the Stack page at desktop widths. Phone widths (under 900) must look and work exactly as
 // before. From 900 the Stack is a 600 column (comments in the phone's sheet, its backdrop over the whole window); from
-// 1100 the comments sit on the right, always open, and the comment button puts the cursor in the box. Hovering a pick
+// 1100 the comments sit on the left of the Stack, always open, and the comment button puts the cursor in the box. Hovering a pick
 // shows the swipe's actions as buttons. Runs only against the disposable test environment (web/e2e/README.md), after
 // the same read-only target checks as the other runners. It writes only to the account it creates
 // (deskstk.<run>.*@stack.test), its Stack and a comment, and removes them.
@@ -167,7 +167,7 @@ const measure = () =>
       width: Math.round(main.width),
       centred: Math.abs(main.left - sideW - (innerWidth - main.right)) <= 2,
       docked: !!region && box(region).width > 0,
-      dockedRight: !!region && box(region).left > title.left + 300,
+      dockedLeft: !!region && box(region).right < title.left - 20,
       dialog: !!dialog,
       locked: document.documentElement.hasAttribute("data-modal-open"),
       scrollX: document.documentElement.scrollWidth - innerWidth,
@@ -223,7 +223,7 @@ check(
   JSON.stringify({ s2, s2b, cover, s2c }),
 );
 
-// S-3: from 1100: the comments on the right, open without a click, not a dialog, the page still scrolls; the comment
+// S-3: from 1100: the comments on the left, open without a click, not a dialog, the page still scrolls; the comment
 // button puts the cursor in the box, and a comment posts.
 await at(1440);
 await page.waitForTimeout(500);
@@ -260,9 +260,9 @@ const pinned = await page.evaluate(() => {
 
 await shot("stack-1440");
 check(
-  "S-3. At 1440 the comments sit on the right, open, not a dialog (the page scrolls); the comment button puts the cursor in the box and a comment posts",
+  "S-3. At 1440 the comments sit on the left of the Stack, open, not a dialog (the page scrolls); the comment button puts the cursor in the box and a comment posts",
   s3.docked &&
-    s3.dockedRight &&
+    s3.dockedLeft &&
     !s3.dialog &&
     !s3.locked &&
     listed &&
@@ -325,8 +325,8 @@ const s5 = {
   wide: (await at(1160), await page.waitForTimeout(300), await measure()),
 };
 check(
-  "S-5. Resizing the open page switches between the sheet and the comments column (on the right of the Stack from 1100, e.g. 1160), the Stack 600 wide either way",
-  !s5.phone.docked && s5.wide.docked && s5.wide.dockedRight,
+  "S-5. Resizing the open page switches between the sheet and the comments column (on the left of the Stack from 1100, e.g. 1160), the Stack 600 wide either way",
+  !s5.phone.docked && s5.wide.docked && s5.wide.dockedLeft,
   JSON.stringify(s5),
 );
 
