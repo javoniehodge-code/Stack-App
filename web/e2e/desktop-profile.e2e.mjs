@@ -164,8 +164,55 @@ await page.waitForTimeout(400);
 const d4 = { url: new URL(page.url()).search, pill: await page.getByRole("tab", { name: "✅ Lists" }).getAttribute("aria-selected") };
 await page.getByRole("button", { name: "Edit profile" }).click();
 d4.edit = await page.getByRole("dialog").count();
-await page.keyboard.press("Escape");
-await page.waitForTimeout(400);
+// Edit profile closes with Back or its backdrop (not Escape).
+await page.goBack();
+await page.waitForTimeout(500);
+d4.closed = (await page.getByRole("dialog").count()) === 0;
+
+// D-8: an open sheet's backdrop covers the whole window (the sidebar and both sides of the profile), so nothing
+// behind it can be clicked; the sheet itself stays 440 wide, centred. Edit profile, Connect, ⋯ and Share profile.
+const covered = () =>
+  page.evaluate(() => {
+    const dialog = [...document.querySelectorAll("[role=dialog]")].pop();
+    // The backdrop: the dialog's outermost fixed ancestor (or the dialog itself, for a full-screen sheet).
+    let scrim = dialog;
+    for (let el = dialog; el && el !== document.body; el = el.parentElement) if (getComputedStyle(el).position === "fixed") scrim = el;
+    const explore = document.querySelector("[data-sidebar] a[href='/explore']").getBoundingClientRect();
+    const blocked = (x, y) => scrim.contains(document.elementFromPoint(x, y));
+    const d = dialog.getBoundingClientRect();
+    return {
+      sidebar: blocked(explore.left + explore.width / 2, explore.top + explore.height / 2),
+      left: blocked(innerWidth * 0.3, 40),
+      right: blocked(innerWidth - 20, 40),
+      // A sheet keeps its column; a full-screen one (Share profile) is the backdrop itself.
+      width: dialog === scrim ? 0 : Math.round(d.width),
+      centre: dialog === scrim ? 0 : Math.round(d.left + d.width / 2 - innerWidth / 2),
+    };
+  });
+const d8 = {};
+for (const [name, open] of [
+  ["edit", () => page.getByRole("button", { name: "Edit profile" }).click()],
+  ["connect", () => page.locator("main").getByRole("button", { name: "Connect" }).click()],
+  ["menu", () => page.getByRole("button", { name: "Profile menu" }).click()],
+  ["share", () => page.locator("main").getByRole("button", { name: "Share profile" }).click()],
+]) {
+  await open();
+  await page.getByRole("dialog").first().waitFor();
+  await page.waitForTimeout(500);
+  d8[name] = await covered();
+  if (name === "edit") await shot(page, "d8-edit-profile-1440");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  if (await page.getByRole("dialog").count()) {
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
+}
+check(
+  "D-8. At 1440 an open sheet (Edit profile, Connect, ⋯, Share profile) covers the whole window: the sidebar and the page beside it can't be clicked; the sheet stays at most 440 wide, centred",
+  Object.values(d8).every((m) => m.sidebar && m.left && m.right && m.width <= 440 && Math.abs(m.centre) <= 1),
+  JSON.stringify(d8),
+);
 await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Explore" }).click();
 await page.waitForURL("**/explore");
 d4.explore = new URL(page.url()).pathname;
@@ -174,7 +221,7 @@ await page.waitForURL("**/profile**");
 d4.profile = new URL(page.url()).pathname;
 check(
   "D-4. On a desktop the Lists tile opens Lists as the third pill (?tab=lists), Edit profile opens its sheet, and the sidebar's Explore and Profile go there",
-  d4.url.includes("tab=lists") && d4.pill === "true" && d4.edit >= 1 && d4.explore === "/explore" && d4.profile === "/profile",
+  d4.url.includes("tab=lists") && d4.pill === "true" && d4.edit >= 1 && d4.closed && d4.explore === "/explore" && d4.profile === "/profile",
   JSON.stringify(d4),
 );
 

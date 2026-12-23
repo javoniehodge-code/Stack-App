@@ -206,3 +206,12 @@
 .deleteArmed {
   background: var(--c-soft);
 }
+
+/* Desktop (from 900px wide): the backdrop covers the whole window, sidebar included, so nothing behind it can be
+   clicked while it's open; what it holds keeps its 440 column, centred. Phones are unchanged. */
+@media (min-width: 900px) {
+  .scrim {
+    max-width: none;
+    padding-inline: calc((100% - 440px) / 2);
+  }
+}
