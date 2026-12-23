@@ -2688,6 +2688,13 @@ button.tagChip {
     padding: 18px max(20px, calc((100% - 600px) / 2)) 10px;
   }
   /* The drop-downs from the toolbar open under it, in the editor's column. */
+  /* Javonie's review (P2): under the taller desktop header, the Tags and Date panels keep to the room left in the
+     window (header ~150 tall, plus a margin) and scroll inside, so their bottom controls stay reachable. */
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .tagsDrop > * {
+    max-height: calc(100dvh - 176px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .tagsDrop {
     top: calc(100% + 4px);
     left: 50%;

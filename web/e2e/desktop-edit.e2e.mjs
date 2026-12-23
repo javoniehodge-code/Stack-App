@@ -232,6 +232,34 @@ check(
   JSON.stringify(d3),
 );
 
+// ED-5 (Javonie's review): in a short desktop window the Tags and Date panels fit below the toolbar and scroll inside,
+// so their bottom controls stay reachable.
+await at(1280, 560);
+const bar = page.locator("[role=toolbar][aria-label=Format]");
+const fits = {};
+for (const name of ["Tags", "Date"]) {
+  await bar.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.waitForTimeout(300);
+  fits[name] = await page.evaluate(() => {
+    const drop = document.querySelector("header [class*=tagsDrop] > *");
+    if (!drop) return null;
+    const r = drop.getBoundingClientRect();
+    return {
+      bottom: Math.round(r.bottom),
+      h: innerHeight,
+      scrolls: drop.scrollHeight > drop.clientHeight,
+    };
+  });
+  // Close it again (the same button toggles it) before the next one.
+  await bar.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.waitForTimeout(200);
+}
+check(
+  "ED-5. In a 560-tall window the Tags and Date panels end inside the window (scrolling inside when they're taller)",
+  ["Tags", "Date"].every((n) => fits[n] && fits[n].bottom <= fits[n].h),
+  JSON.stringify(fits),
+);
+
 // ED-4: Finalize at the bottom: step 2 in the same column (Publish within it).
 await at(1440);
 await page
