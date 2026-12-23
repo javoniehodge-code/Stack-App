@@ -10,6 +10,7 @@ import ReadFailed from "@/components/ReadFailed";
 import { useAuth } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
+import { backOnExplore, leaveExplore, rememberAllCats, visit } from "@/lib/exploreVisit";
 import CategoryTile from "@/components/CategoryTile";
 import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
 import { matchedPick, queryWords } from "@/lib/searchMatch";
@@ -97,27 +98,6 @@ function subscribeRecents(l: () => void) {
     recentsListeners.delete(l);
     window.removeEventListener("storage", l);
   };
-}
-
-// Kept between visits to Explore in this tab, so Back lands where you left off: how far Explore was scrolled and
-// whether all 20 categories were open (`returning`: a search or category was opened from Explore), and whether the
-// search or category on screen was opened from Explore (Back then goes back in the history to it).
-const visit = { savedScroll: 0, savedAllCats: false, returning: false, openedFromExplore: false };
-/** Leaving Explore for a search or category opened from it. */
-function leaveExplore(scroll: number) {
-  visit.savedScroll = scroll;
-  visit.returning = true;
-  visit.openedFromExplore = true;
-}
-/** Back on Explore: the scroll to restore, if coming back from a search or category (then forgotten). */
-function backOnExplore() {
-  const scroll = visit.returning ? visit.savedScroll : null;
-  visit.returning = false;
-  visit.openedFromExplore = false;
-  return scroll;
-}
-function rememberAllCats(v: boolean) {
-  visit.savedAllCats = v;
 }
 
 export default function ExploreScreen({
@@ -226,7 +206,7 @@ export default function ExploreScreen({
     setFocused(false);
     inputRef.current?.blur();
     if (!showResults) return;
-    if (visit.openedFromExplore) window.history.back();
+    if (visit.openedFromExplore || visit.openedFromHome) window.history.back();
     else router.replace("/explore");
   }
 

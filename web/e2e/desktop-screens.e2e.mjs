@@ -158,39 +158,89 @@ const home = () =>
     };
   });
 
-// H-1: Home under 1280 wide has no categories rail (phone, half-width laptop, the 900-1279 sidebar width).
+// H-1: Home under 1200 wide has no categories rail (phone, half-width laptop, a small laptop window).
 await page.goto(APP + "/");
 await page.getByRole("tab", { name: "For you" }).waitFor();
 const h1 = {};
-for (const w of [375, 899, 1024]) {
+for (const w of [375, 899, 1024, 1199]) {
   await at(w);
   h1[w] = await home();
 }
 check(
-  "H-1. Under 1280 wide Home has no categories rail and nothing sideways",
+  "H-1. Under 1200 wide Home has no categories rail and nothing sideways",
   Object.values(h1).every((m) => !m.rail && m.scrollX <= 0),
   JSON.stringify(h1),
 );
 
-// H-2: from 1280 the same page grows the rail (also when the window is widened with the page open): all 20 categories,
-// beside the feed. A tile opens that category in Explore.
-await at(1440);
-const h2 = await home();
+// H-2: from 1200 the same page grows the rail (also when the window is widened with the page open): all 20 categories,
+// beside the feed (600 wide, Javonie Dec 23).
+const h2 = { w1200: (await at(1200, 800), await home()) };
+h2.w1440 = (await at(1440), await home());
+h2.feed = await page.evaluate(() =>
+  Math.round(
+    document.querySelector("main [class*=feedScroll]").getBoundingClientRect()
+      .width,
+  ),
+);
 await shot("home-1440");
 check(
-  "H-2. At 1440 Home shows all 20 categories in a rail to the right of the feed",
-  h2.rail && h2.tiles === 20 && h2.beside && h2.scrollX <= 0,
+  "H-2. From 1200 Home shows all 20 categories in a rail to the right of a 600 wide feed",
+  [h2.w1200, h2.w1440].every(
+    (m) => m.rail && m.tiles === 20 && m.beside && m.scrollX <= 0,
+  ) && h2.feed === 600,
   JSON.stringify(h2),
 );
+
+// H-3: a rail tile opens that category in Explore, and Back returns to Home, even after a category was opened from
+// Explore itself earlier (Javonie's review: Back mustn't inherit that earlier visit).
+await page.goto(APP + "/explore");
+await page
+  .getByRole("button", { name: /^.*Music$/ })
+  .first()
+  .click();
+await page.waitForURL(/cat=Music/);
+await page
+  .locator("[data-sidebar]")
+  .getByRole("link", { name: "Home" })
+  .click();
+await page.getByRole("tab", { name: "For you" }).waitFor();
 await page
   .locator("aside[aria-labelledby=home-categories]")
   .getByRole("button", { name: /Food & Drink/ })
   .click();
 await page.waitForURL(/\/explore\?cat=/);
+const h3url = page.url();
+await page.getByRole("button", { name: "Back to Explore" }).click();
+await page.waitForURL((u) => u.pathname === "/" || u.pathname === "/explore");
+await page.waitForTimeout(500);
 check(
-  "H-3. A rail tile opens that category in Explore",
-  /cat=Food/.test(decodeURIComponent(page.url())),
-  page.url(),
+  "H-3. A rail tile opens that category in Explore, and its Back returns to Home (not an earlier Explore category)",
+  /cat=Food/.test(decodeURIComponent(h3url)) &&
+    new URL(page.url()).pathname === "/",
+  `${h3url} -> ${page.url()}`,
+);
+
+// H-4: a short window (500 tall): the rail scrolls on its own, so the last category can still be reached.
+await page.goto(APP + "/");
+await page.getByRole("tab", { name: "For you" }).waitFor();
+await at(1440, 500);
+const h4 = await page.evaluate(async () => {
+  const rail = document.querySelector("aside[aria-labelledby=home-categories]");
+  const before = { scroll: rail.scrollHeight, client: rail.clientHeight };
+  // Scrolled down the feed a little, the rail is pinned to the window's top; then it scrolls to its end.
+  window.scrollTo(0, 300);
+  await new Promise((r) => setTimeout(r, 100));
+  rail.scrollTop = rail.scrollHeight;
+  await new Promise((r) => setTimeout(r, 100));
+  const last = [...rail.querySelectorAll("button")]
+    .pop()
+    .getBoundingClientRect();
+  return { ...before, lastInView: last.bottom <= innerHeight && last.top >= 0 };
+});
+check(
+  "H-4. In a short window the categories rail scrolls on its own and the last category comes into view",
+  h4.scroll > h4.client && h4.lastInView,
+  JSON.stringify(h4),
 );
 
 /** Explore's category tiles: how many show, how many a row, and whether More categories shows. */
@@ -323,6 +373,73 @@ check(
   "I-3. Clicking the hover Remove removes the row and its notice",
   before === 1 && notices() === 0,
   `${before} -> ${notices()}`,
+);
+
+// H-5: signed out, Home at 1200 and 1440: the categories rail, and Sign in, Join free and the light/dark switch at the
+// top right of the page (the sidebar leaves them out on Home, and keeps them on other pages).
+const outCtx = await browser.newContext({
+  viewport: { width: 1200, height: 800 },
+  deviceScaleFactor: 1,
+});
+const out = await outCtx.newPage();
+await out.goto(APP + "/");
+await out.getByRole("tab", { name: "For you" }).waitFor();
+const topRight = () =>
+  out.evaluate(() => {
+    const box = (el) => el?.getBoundingClientRect();
+    const main = document.querySelector("main[data-wide]");
+    const btn = (root, t) =>
+      [...root.querySelectorAll("button")].find(
+        (b) => b.textContent.trim() === t && box(b).width > 0,
+      );
+    const side = document.querySelector("[data-sidebar]");
+    const signIn = btn(main, "Sign in");
+    const rail = document.querySelector(
+      "aside[aria-labelledby=home-categories]",
+    );
+    const sw = [
+      ...main.querySelectorAll(
+        "button[aria-label*=ight], button[aria-label*=ark]",
+      ),
+    ].find((b) => box(b).width > 0);
+    return {
+      rail: !!rail && box(rail).width > 0,
+      signIn:
+        !!signIn && box(signIn).top < 80 && box(signIn).left > innerWidth / 2,
+      join: !!btn(main, "Join free"),
+      switchInMain: !!sw && box(sw).width > 0,
+      sideSignIn: !!btn(side, "Sign in"),
+      sideSwitch: [...side.querySelectorAll("button")].some(
+        (b) =>
+          /ight|ark/.test(b.getAttribute("aria-label") || "") &&
+          box(b).width > 0,
+      ),
+    };
+  });
+const h5 = { w1200: await topRight() };
+await out.setViewportSize({ width: 1440, height: 900 });
+await out.waitForTimeout(300);
+h5.w1440 = await topRight();
+if (SHOTS) await out.screenshot({ path: `${SHOTS}/home-signed-out-1440.png` });
+await out.goto(APP + "/explore");
+await out.getByRole("heading", { name: "Categories" }).waitFor();
+h5.explore = await out.evaluate(() =>
+  [...document.querySelectorAll("[data-sidebar] button")].some(
+    (b) => b.textContent.trim() === "Sign in",
+  ),
+);
+check(
+  "H-5. Signed out, Home shows the categories, and Sign in, Join free and the switch at its top right (not in the sidebar); other pages keep them in the sidebar",
+  [h5.w1200, h5.w1440].every(
+    (m) =>
+      m.rail &&
+      m.signIn &&
+      m.join &&
+      m.switchInMain &&
+      !m.sideSignIn &&
+      !m.sideSwitch,
+  ) && h5.explore,
+  JSON.stringify(h5),
 );
 
 await browser.close();
