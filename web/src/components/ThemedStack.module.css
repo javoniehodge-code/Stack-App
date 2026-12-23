@@ -1049,3 +1049,57 @@
   background: var(--bk, var(--c-pink-fill));
   color: #17131f;
 }
+
+/* ---- Desktop (desktop pack 07; Dec 23). From 900 wide the Stack is a 680 column; the plain strip spans it. Swipe
+   actions get a mouse way in: hovering a pick (or tabbing into it) shows the same actions as small buttons on its
+   right: your last list and Save to…. Phones never show them. ---- */
+.plRowActions {
+  display: none;
+}
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) [data-page] .pmScreen[data-stack-page]::before {
+    max-width: none;
+  }
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plRowActions {
+    position: absolute;
+    top: 10px;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    gap: 6px;
+    padding-left: 18px;
+    background: linear-gradient(to right, transparent, var(--c-page) 18px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s;
+  }
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plRow:hover > .plRowActions,
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plRowActions:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .plRowAction {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-card);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--c-text);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .plRowAction svg {
+    width: 15px;
+    height: 15px;
+    color: var(--bk, currentColor);
+  }
+  .plRowAction:hover {
+    border-color: var(--c-text);
+  }
+}

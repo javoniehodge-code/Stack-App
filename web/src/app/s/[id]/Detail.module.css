@@ -427,8 +427,68 @@
 /* Desktop (from 900px wide): the backdrop covers the whole window, sidebar included, so nothing behind it can be
    clicked while it's open; what it holds keeps its 440 column, centred. Phones are unchanged. */
 @media (min-width: 900px) {
-  .scrim {
+  .scrim,
+  :global(:root[data-look="plain"]) .scrim {
     max-width: none;
     padding-inline: calc((100% - 440px) / 2);
+  }
+}
+
+/* ---- Desktop (desktop pack 07; Dec 23). From 900 wide the Stack is a 680 column beside the sidebar (Back, share and ⋯
+   above it, as on main); the comments open as the phone's sheet. From 1280 the comments sit on the right, always open,
+   sticky while the Stack scrolls: up to 680 + 40 + 320 (the Stack gives way first, beside the 240 sidebar). ---- */
+@media (min-width: 900px) {
+  .page[data-wide] {
+    width: 100%;
+    max-width: 680px;
+    margin-inline: auto;
+  }
+}
+@media (min-width: 1280px) {
+  .page[data-wide] {
+    max-width: calc(1040px + 40px);
+    padding-inline: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 680px) 320px;
+    justify-content: center;
+    column-gap: 40px;
+    align-items: start;
+  }
+  .page[data-wide] > * {
+    grid-column: 1;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] > .scrim[data-docked] {
+    grid-column: 2;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 0;
+    inset: auto;
+    z-index: auto;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    margin: 0;
+    padding: 70px 0 24px;
+    background: none;
+    justify-content: flex-start;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .sheet {
+    height: auto;
+    min-height: 0;
+    max-height: 100%;
+    border-radius: 0;
+    background: transparent;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .sheetHead {
+    padding: 0;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .grabber {
+    display: none;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .commentList {
+    padding-inline: 0;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .composer {
+    padding: 12px 0 0;
   }
 }

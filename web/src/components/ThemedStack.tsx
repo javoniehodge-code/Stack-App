@@ -53,6 +53,7 @@ export function ThemedStack({
   bookmarkColor,
   swipe,
   swipeBack,
+  rowActions,
 }: {
   emoji: string;
   color: string;
@@ -97,6 +98,9 @@ export function ThemedStack({
   /** The pick being swiped (stack-page pack § 6): it slides by `dx`, and `swipeBack` shows behind it. */
   swipe?: { id: string; dx: number; dragging: boolean } | null;
   swipeBack?: (ln: ViewLine, dx: number) => React.ReactNode;
+  /** Desktop pack: the swipe's actions as small buttons on the pick's right, shown on hover or keyboard focus (wide
+   *  windows only; CSS hides them on a phone). */
+  rowActions?: (ln: ViewLine) => React.ReactNode;
 }) {
   const all = sections.flatMap((sec) => sec.lines.map((ln, i) => ({ ln, label: i === 0 ? sec.label : null, sectionEnd: i === sec.lines.length - 1 })));
   // Dates (10g): a Stack with none looks exactly as before.
@@ -340,6 +344,11 @@ export function ThemedStack({
                           ) : null}
                         </div>
                         {swipe && swipe.id === ln.id && swipe.dx !== 0 && swipeBack?.(ln, swipe.dx)}
+                        {rowActions && !select && ln.id && (
+                          <div className={t.plRowActions} data-row-actions="">
+                            {rowActions(ln)}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
