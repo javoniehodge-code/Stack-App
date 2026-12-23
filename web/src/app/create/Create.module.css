@@ -2707,6 +2707,11 @@ button.tagChip {
   :global(:root[data-look="plain"]) .pm[data-full] > :is(.footer, .fzSaveRow) {
     padding-inline: max(20px, calc((100% - 600px) / 2));
   }
+  /* What you write sits where an expanded Stack's words do: 20 in from the 600 card's edges (Javonie: you should feel
+     like you are building a Stack). The Finalize preview keeps the card's full 600. */
+  :global(:root[data-look="plain"]) .pm[data-full] .scroll:not(.fzScroll) {
+    padding-inline: max(20px, calc((100% - 560px) / 2));
+  }
 }
 @media (min-width: 900px) {
   /* The toolbar always shows here, so its "Show toolbar" pill isn't needed. */
