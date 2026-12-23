@@ -124,8 +124,9 @@ export type StackRow = {
 /** A stack plus whether the current viewer has liked/saved/reposted it. */
 export type Stack = StackRow & { liked: boolean; saved: boolean; reposted?: boolean };
 
-/** A Following feed entry: the stack, and who reposted it when that's why it's there. */
-export type FeedItem = Stack & { repost?: { by: Author } };
+/** A Following feed entry: the stack, and the people the viewer follows who reposted it, newest first (or the viewer
+ *  alone, `you`, when only they did). */
+export type FeedItem = Stack & { repost?: { by: Author[]; you?: boolean } };
 
 export type SocialKey = "x" | "instagram" | "tiktok" | "facebook" | "youtube" | "email" | "newsletter" | "booking" | "shop";
 export type Socials = Partial<Record<SocialKey, string>>;
