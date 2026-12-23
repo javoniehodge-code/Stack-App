@@ -16,6 +16,12 @@ import TundraLogo from "@/components/TundraLogo";
 import ReadFailed from "@/components/ReadFailed";
 import { PlainBucketRow, useHomeBuckets } from "./HomeBuckets";
 import s from "./Feed.module.css";
+import { useRouter } from "@/lib/router";
+import { categoryStyle, EXPLORE_CATS } from "@/lib/format";
+import CategoryTile from "@/components/CategoryTile";
+
+/** Explore's 20 categories, in Explore's order, for the desktop's right column. */
+const RAIL_CATEGORIES = EXPLORE_CATS.map((name) => ({ name, ...categoryStyle(name) }));
 
 type Tab = "forYou" | "following";
 /** `failed`: the last page asked for couldn't be read (Try again asks for it again; what's loaded stays). */
@@ -64,6 +70,7 @@ export default function FeedScreen({
   bucketsOwner?: string | null;
 }) {
   const { viewer } = useAuth();
+  const router = useRouter();
   // Your bucket list above the feed (Phase 4, PR 4; signed out there's none, Q-2).
   const home = useHomeBuckets(viewer?.id ?? null, buckets, bucketsOwner);
   // Who the viewer follows when the page loaded (Follow on a card updates it from there). A card's Follow is for its
@@ -198,7 +205,7 @@ export default function FeedScreen({
   const empty = feed && !feed.loading && !feed.failed && shown.length === 0;
 
   return (
-    <main className={shell.screen}>
+    <main className={`${shell.screen} ${s.page}`} data-wide>
       <header className={s.header}>
         <div className={s.bar}>
           <TundraLogo as="h1" size={24} home />
@@ -244,6 +251,18 @@ export default function FeedScreen({
           {!feed && <div className={cards.feedLoading}>Loading…</div>}
         </div>
       )}
+      {/* Desktop from 1280 wide (desktop pack 01): all 20 categories on the right, two across, as on Explore. Hidden
+          on a phone and in narrower windows (they're on Explore). */}
+      <aside className={s.rail} aria-labelledby="home-categories">
+        <h2 id="home-categories" className={s.railTitle}>
+          Categories
+        </h2>
+        <div className={s.railGrid}>
+          {RAIL_CATEGORIES.map((c) => (
+            <CategoryTile key={c.name} category={c} onPick={(name) => router.push(`/explore?cat=${encodeURIComponent(name)}`)} />
+          ))}
+        </div>
+      </aside>
     </main>
   );
 }

@@ -166,6 +166,15 @@ function SwipeRow({ onRemove, children }: { onRemove: () => void; children: Reac
       >
         {children}
       </div>
+      {/* A desktop's way in (desktop pack, Dec 23): the same Remove as a small button on the row's right, shown on hover
+          or keyboard focus. Not on a phone (display: none there). */}
+      <button type="button" className={s.hoverRemove} onClick={onRemove} aria-label="Remove" title="Remove">
+        <span className={s.hoverRemoveDot}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </span>
+      </button>
     </div>
   );
 }
@@ -368,7 +377,7 @@ export default function NotificationsScreen({ start: given }: { start: InboxStar
   }
 
   return (
-    <main className={shell.screen}>
+    <main className={`${shell.screen} ${s.page}`} data-wide>
       <header className={s.header}>
         <h1 className={s.title}>Inbox</h1>
         {unread > 0 && (

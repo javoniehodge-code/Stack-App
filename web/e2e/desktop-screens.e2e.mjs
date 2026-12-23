@@ -1,0 +1,332 @@
+// Desktop pack (Dec 23): Home, Explore and Inbox at desktop widths. Phone widths (under 900) must look and work exactly as
+// before; the same addresses work at every width, including when the window is resized with the page open.
+// Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
+// other runners. It writes only to the account it creates (deskscr.<run>.*@stack.test) and a follow of it, and removes them.
+//
+//   APP_URL API_URL MAILPIT_URL ANON_KEY TEST_DB TEST_ENV_TOKEN [SHOTS=<dir>]  node web/e2e/desktop-screens.e2e.mjs
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { verifyTestDatabase } from "./test-target.mjs";
+
+const refuse = (why) => {
+  console.error(`refusing to run: ${why}`);
+  process.exit(2);
+};
+const env = (k) => process.env[k] || refuse(`set ${k}`);
+const APP = env("APP_URL"),
+  API = env("API_URL"),
+  MAIL = env("MAILPIT_URL"),
+  DB = env("TEST_DB"),
+  TOKEN = env("TEST_ENV_TOKEN");
+const SHOTS = process.env.SHOTS || "";
+const RUN = Date.now().toString(36);
+
+const psql = (q, readOnly) =>
+  execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", q], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PGOPTIONS: readOnly ? "-c default_transaction_read_only=on" : "",
+    },
+  }).trim();
+const sql = (q) => psql(q, true);
+
+for (const u of [APP, API, MAIL])
+  if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname))
+    refuse(`${u} isn't local`);
+verifyTestDatabase({ conn: DB, token: TOKEN, read: sql, refuse });
+if (
+  !(await fetch(`${MAIL}/api/v1/info`)
+    .then((r) => r.ok)
+    .catch(() => false))
+)
+  refuse("MAILPIT_URL isn't a Mailpit inbox");
+console.log(
+  `target verified: ${new URL(APP).host}, database ${sql("select current_database()")}`,
+);
+
+const created = [];
+const cleanup = () => {
+  if (created.length)
+    psql(
+      `delete from auth.users where email in (${created.map((e) => `'${e}'`).join(",")})`,
+      false,
+    );
+  console.log(`cleaned up ${created.length} accounts created by this run`);
+};
+process.on("uncaughtException", (e) => {
+  console.error(e);
+  try {
+    cleanup();
+  } finally {
+    process.exit(1);
+  }
+});
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(!!ok);
+  console.log(
+    `${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`,
+  );
+};
+
+async function latestCode(email, after) {
+  for (let i = 0; i < 40; i++) {
+    const r = await (
+      await fetch(
+        `${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+      )
+    ).json();
+    const m = (r.messages || []).find(
+      (x) => new Date(x.Created).getTime() > after,
+    );
+    if (m)
+      return ((
+        await (await fetch(`${MAIL}/api/v1/message/${m.ID}`)).json()
+      ).Text.match(/\b(\d{6})\b/) || [])[1];
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no email for ${email}`);
+}
+async function signUp(page, tag) {
+  const email = `deskscr.${RUN}.${tag}@stack.test`;
+  created.push(email);
+  await page.goto(APP + "/profile");
+  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await page.getByLabel("Email address").fill(email);
+  const after = Date.now() - 1000;
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(email, after));
+  await page
+    .getByLabel("New password", { exact: true })
+    .fill("test-password-1");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("heading", { name: "Make it yours" }).waitFor();
+  await page.getByLabel("Display name").fill(`Screens ${tag.toUpperCase()}`);
+  await page.getByLabel("Username").fill(`ds${RUN}${tag}`.slice(0, 30));
+  await page.getByText("✓ Available").waitFor();
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  return sql(`select id from auth.users where email = '${email}'`);
+}
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const browser = await chromium.launch();
+const ctx = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 1,
+});
+const page = await ctx.newPage();
+const uid = await signUp(page, "a");
+const shot = async (name) =>
+  SHOTS && (await page.screenshot({ path: `${SHOTS}/${name}.png` }));
+const at = async (w, h = 900) => {
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForTimeout(300);
+};
+
+/** The Home categories rail and the feed beside it. */
+const home = () =>
+  page.evaluate(() => {
+    const box = (el) => el?.getBoundingClientRect();
+    const rail = document.querySelector(
+      "aside[aria-labelledby=home-categories]",
+    );
+    const shown =
+      !!rail &&
+      getComputedStyle(rail).display !== "none" &&
+      box(rail).width > 0;
+    const tiles = shown
+      ? [...rail.querySelectorAll("button")].filter((b) => box(b).width > 0)
+      : [];
+    const feed = box(
+      document.querySelector("main [role=tablist]") ||
+        document.querySelector("main"),
+    );
+    return {
+      rail: shown,
+      tiles: tiles.length,
+      beside: shown && !!feed && box(rail).left >= feed.right,
+      scrollX: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+// H-1: Home under 1280 wide has no categories rail (phone, half-width laptop, the 900-1279 sidebar width).
+await page.goto(APP + "/");
+await page.getByRole("tab", { name: "For you" }).waitFor();
+const h1 = {};
+for (const w of [375, 899, 1024]) {
+  await at(w);
+  h1[w] = await home();
+}
+check(
+  "H-1. Under 1280 wide Home has no categories rail and nothing sideways",
+  Object.values(h1).every((m) => !m.rail && m.scrollX <= 0),
+  JSON.stringify(h1),
+);
+
+// H-2: from 1280 the same page grows the rail (also when the window is widened with the page open): all 20 categories,
+// beside the feed. A tile opens that category in Explore.
+await at(1440);
+const h2 = await home();
+await shot("home-1440");
+check(
+  "H-2. At 1440 Home shows all 20 categories in a rail to the right of the feed",
+  h2.rail && h2.tiles === 20 && h2.beside && h2.scrollX <= 0,
+  JSON.stringify(h2),
+);
+await page
+  .locator("aside[aria-labelledby=home-categories]")
+  .getByRole("button", { name: /Food & Drink/ })
+  .click();
+await page.waitForURL(/\/explore\?cat=/);
+check(
+  "H-3. A rail tile opens that category in Explore",
+  /cat=Food/.test(decodeURIComponent(page.url())),
+  page.url(),
+);
+
+/** Explore's category tiles: how many show, how many a row, and whether More categories shows. */
+const explore = () =>
+  page.evaluate(() => {
+    const box = (el) => el?.getBoundingClientRect();
+    const heading = [...document.querySelectorAll("main h2")].find(
+      (h) => h.textContent.trim() === "Categories",
+    );
+    const grid = heading?.closest("section")?.querySelector("[class*=catGrid]");
+    const tiles = grid
+      ? [...grid.querySelectorAll("button")].filter((b) => box(b).width > 0)
+      : [];
+    const top = tiles.length ? box(tiles[0]).top : 0;
+    const more = [...document.querySelectorAll("main button")].find((b) =>
+      b.textContent.includes("More categories"),
+    );
+    return {
+      shown: tiles.length,
+      perRow: tiles.filter((t) => Math.abs(box(t).top - top) < 2).length,
+      more: !!more && box(more).width > 0,
+      scrollX: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+// E-1: Explore on a phone keeps the first 10 and More categories; 899 the same.
+await page.goto(APP + "/explore");
+await page.getByRole("heading", { name: "Categories" }).waitFor();
+const e1 = {};
+for (const w of [375, 899]) {
+  await at(w);
+  e1[w] = await explore();
+}
+check(
+  "E-1. Under 900 wide Explore shows 10 categories, 2 a row, and More categories",
+  Object.values(e1).every(
+    (m) => m.shown === 10 && m.perRow === 2 && m.more && m.scrollX <= 0,
+  ),
+  JSON.stringify(e1),
+);
+// E-2: wider: all 20 with no button, 4 a row at 900-1279 and 5 a row from 1280.
+const e2 = {};
+for (const w of [1024, 1440]) {
+  await at(w);
+  e2[w] = await explore();
+}
+await shot("explore-1440");
+check(
+  "E-2. From 900 wide Explore shows all 20 categories with no More categories: 4 a row at 1024, 5 a row at 1440",
+  e2[1024].shown === 20 &&
+    e2[1024].perRow === 4 &&
+    e2[1440].shown === 20 &&
+    e2[1440].perRow === 5 &&
+    !e2[1024].more &&
+    !e2[1440].more,
+  JSON.stringify(e2),
+);
+// E-3: back to a phone width: the phone's 10 and the button again (state isn't lost).
+await at(375, 812);
+const e3 = await explore();
+check(
+  "E-3. Narrowing the window again brings back the phone's 10 categories and More categories",
+  e3.shown === 10 && e3.more,
+  JSON.stringify(e3),
+);
+
+// I-1..3: Inbox. Someone follows the account, so there's one row.
+psql(
+  `insert into public.follows (follower_id, followee_id) select id, '${uid}' from public.profiles where id <> '${uid}' order by created_at limit 1`,
+  false,
+);
+const notices = () =>
+  Number(
+    psql(
+      `select count(*) from public.notifications where recipient_id = '${uid}'`,
+      true,
+    ),
+  );
+const inbox = () =>
+  page.evaluate(() => {
+    const box = (el) => el?.getBoundingClientRect();
+    const main = box(document.querySelector("main[data-wide]"));
+    const side = box(document.querySelector("[data-sidebar]"));
+    const rm = document.querySelector("main button[aria-label=Remove]");
+    const rest =
+      side &&
+      side.width > 0 &&
+      getComputedStyle(document.querySelector("[data-sidebar]")).display !==
+        "none"
+        ? side.right
+        : 0;
+    return {
+      width: Math.round(main.width),
+      centred: Math.abs(main.left - rest - (innerWidth - main.right)) <= 2,
+      hoverRemove: !!rm && getComputedStyle(rm).display !== "none",
+      visible: !!rm && getComputedStyle(rm).opacity === "1",
+      scrollX: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+await page.goto(APP + "/notifications");
+await page.getByText("started following you").waitFor();
+const i1 = await inbox();
+check(
+  "I-1. On a phone Inbox has no hover Remove button (swipe stays the way)",
+  !i1.hoverRemove && i1.width <= 440 && i1.scrollX <= 0,
+  JSON.stringify(i1),
+);
+await at(1440);
+await page.mouse.move(5, 5);
+const i2 = await inbox();
+await page.getByText("started following you").hover();
+await page.waitForTimeout(300);
+const i2b = await inbox();
+await shot("inbox-1440");
+check(
+  "I-2. At 1440 Inbox is one 720 column centred beside the sidebar; Remove appears on hovering a row",
+  i2.width === 720 &&
+    i2.centred &&
+    i2.hoverRemove &&
+    !i2.visible &&
+    i2b.visible &&
+    i2.scrollX <= 0,
+  JSON.stringify({ i2, i2b }),
+);
+const before = notices();
+await page.locator("main button[aria-label=Remove]").first().click();
+await page.getByText("started following you").waitFor({ state: "detached" });
+await page.waitForTimeout(800);
+check(
+  "I-3. Clicking the hover Remove removes the row and its notice",
+  before === 1 && notices() === 0,
+  `${before} -> ${notices()}`,
+);
+
+await browser.close();
+cleanup();
+const passed = results.filter(Boolean).length;
+console.log(`\n${passed}/${results.length} passed`);
+process.exit(passed === results.length ? 0 : 1);

@@ -701,3 +701,68 @@ button.item:active,
 :global(:root[data-look="plain"]) .avatarWrap {
   display: block;
 }
+
+/* ---- Desktop (desktop pack 05; Dec 23). From 900px wide Inbox is one 720 column, centred beside the sidebar; the same
+   groups and rows. Swipe left to remove gets a mouse way in: a small ✕ on the row's right on hover or focus. ---- */
+.page {
+  /* Phone: nothing extra. */
+}
+.hoverRemove {
+  display: none;
+}
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .header {
+    padding: 40px 0 8px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .title {
+    font-size: 38px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .scroll {
+    padding-bottom: 48px;
+  }
+  /* Just outside the row on its right, in the margin beside the column, so it never covers the row's own buttons. */
+  :global(:root[data-look="plain"]) .page[data-wide] .swipe {
+    overflow: visible;
+  }
+  .hoverRemove {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -48px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .hoverRemoveDot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--c-border);
+    border-radius: 50%;
+    background: var(--c-card);
+    color: var(--c-muted);
+  }
+  .swipe:hover .hoverRemove,
+  .hoverRemove:focus-visible {
+    opacity: 1;
+  }
+  .hoverRemove:hover .hoverRemoveDot {
+    color: var(--c-danger);
+    border-color: var(--c-danger);
+  }
+}

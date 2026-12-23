@@ -122,7 +122,9 @@ const waitResults = async () => {
 // 1–4. Explore (Explore pack § 2, 01-03): no chips row; the first 10 categories 2 per row, each with its emoji in its
 // colour; More categories · 10 more shows all 20 in place and becomes Show fewer.
 await page.goto(APP + "/explore");
-const chips = page.locator("button[class*=catTile]");
+// Only the tiles on screen: all 20 are in the page, the rest hidden on a phone until More categories (desktop pack: all 20
+// show from 900 wide).
+const chips = page.locator("button[class*=catTile]:visible");
 const boxes = chips;
 await boxes.first().waitFor();
 const firstTexts = (await boxes.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());

@@ -10,6 +10,7 @@ import ReadFailed from "@/components/ReadFailed";
 import { useAuth } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
+import CategoryTile from "@/components/CategoryTile";
 import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
 import { matchedPick, queryWords } from "@/lib/searchMatch";
 import { type ExploreBatch, fetchCategoryStacks, fetchRecentStacks, searchStacks } from "@/lib/queries";
@@ -256,7 +257,6 @@ export default function ExploreScreen({
 
   const allResults = results ? (more.stacks.length ? [...results, ...more.stacks] : results) : [];
   const resultsReady = showResults && (results !== null || failed) && !pending && (urlList ? list === urlList : urlCat ? category === urlCat : query === urlQuery);
-  const shownCats = allCats ? categories : categories.slice(0, CATS_SHOWN);
   // A search's words, once, for the matched pick under each result's title (search results only, not a category or list).
   const searchWords = useMemo(() => (urlQuery && !urlCat && !urlList ? queryWords(urlQuery) : null), [urlQuery, urlCat, urlList]);
   // Recent searches drop down under the search box while you're in it (like Google): all of them, or as you type,
@@ -266,7 +266,7 @@ export default function ExploreScreen({
   const showRecents = focused && suggestions.length > 0;
 
   return (
-    <main className={shell.screen}>
+    <main className={`${shell.screen} ${s.page}`} data-wide>
       <header className={s.header}>
         <h1 className={s.title}>Explore</h1>
         <div className={s.searchRow}>
@@ -329,19 +329,15 @@ export default function ExploreScreen({
 
       {!showResults ? (
         <div className={s.body}>
-          {/* Categories (Explore pack § 2, 01-03): 2 per row, the first 10, then More categories for all 20. */}
+          {/* Categories (Explore pack § 2, 01-03): 2 per row, the first 10, then More categories for all 20. All 20 are
+              rendered; the rest stay hidden on a phone until More categories (desktop pack 04: all 20, no button). */}
           <section ref={catsRef} style={{ scrollMarginTop: 8 }}>
             <div className={s.sectionHead}>
               <h2 className={s.sectionTitle}>Categories</h2>
             </div>
             <div className={s.catGrid}>
-              {shownCats.map((c) => (
-                <button key={c.name} type="button" className={s.catTile} onClick={() => openCategory(c.name)}>
-                  <span className={s.catEmoji} style={{ background: c.color }} aria-hidden>
-                    <ThemeEmoji e={c.emoji} />
-                  </span>
-                  <span className={s.catName}>{c.name}</span>
-                </button>
+              {categories.map((c, i) => (
+                <CategoryTile key={c.name} category={c} extra={!allCats && i >= CATS_SHOWN} onPick={openCategory} />
               ))}
             </div>
             {categories.length > CATS_SHOWN && (
@@ -431,3 +427,4 @@ export default function ExploreScreen({
     </main>
   );
 }
+
