@@ -61,6 +61,7 @@ import { stackPath } from "@/lib/links";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 import { retireTip, type TipId, useEditorTips } from "@/lib/editorTips";
 import EditorHint, { type ContextHint } from "./EditorHint";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 type Step = EditorStep;
 /** A pick is numbered or bulleted; there are no paragraphs or bold lines (spec, Content rules). */
@@ -867,6 +868,9 @@ export default function CreateScreen({
   // The toolbar opened from the top row with nothing open (owner, Dec 10). While a pick or heading is open it shows
   // anyway; closing (Done, tapping away, the title or description) closes both.
   const [toolsOpen, setToolsOpen] = useState(false);
+  // Desktop pack 06 (from 900 wide): the top bar (Exit, the save status and progress, Save draft and Finalize) always
+  // shows, with the toolbar under it, also with nothing open. A phone keeps one or the other, as before.
+  const desk = useMediaQuery("(min-width: 900px)");
   // The list type menu under the toolbar's Numbered ⌄ (Dec 10 handoff § 3), and Reorder mode (§ 4): every pick and
   // heading a row with ↑ ↓, nothing to type, a bar with Undo, Redo and Done at the bottom.
   const [listMenu, setListMenu] = useState(false);
@@ -2820,7 +2824,7 @@ export default function CreateScreen({
   // While writing, the page gets room to scroll the line up above the keyboard; the footer steps aside while the
   // caret is in the picks.
   const writing = step === "build" && !!sel;
-  const showTools = step === "build" && !reorder && (!!sel || toolsOpen);
+  const showTools = step === "build" && !reorder && (desk || !!sel || toolsOpen);
   const fullSections = headedCount(work) >= MAX_SECTIONS;
   const fullItems = lineCount(prune(work, null)) >= MAX_ITEMS;
   const titleCount = counter("", work.title.trim().length, MAX_TITLE);
@@ -3155,11 +3159,18 @@ export default function CreateScreen({
 
   // The save status, for screen readers (announced). On screen, Save draft reads "Saved just now" for 5 s after a save
   // (owner, Dec 10); a failed save (or one too long to save) takes Save draft's place, or shows under the toolbar.
+  /** Finalize (the footer on a phone, the top bar on a desktop): on to step 2, with at least one item. */
+  const toFinalize = () => {
+    if (!n) return toast("Add an item first.");
+    setStep("review");
+    clearSel();
+  };
+
   const saveProblem = save === "error" || save === "over";
   const statusLine = (
-    <div className={showTools && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
+    <div className={showTools && !desk && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
       {save === "error" ? (
-        showTools ? (
+        showTools && !desk ? (
           retryButton
         ) : (
           "Not saved"
@@ -3209,7 +3220,7 @@ export default function CreateScreen({
             <DatePanel name={oneLine(selLine.text).trim()} when={selLine.when ?? null} onChange={(w) => setWhen(selLine.id, w)} onDone={() => setDateFor(null)} />
           </div>
         )}
-        {showTools ? (
+        {showTools && !desk ? (
           toolbar
         ) : (
           <div className={s.headerRow}>
@@ -3222,7 +3233,7 @@ export default function CreateScreen({
               </button>
             </div>
             {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
-            <button className={s.openTools} onClick={() => (retire("open"), setToolsOpen(true))} aria-label="Show toolbar" title="Show toolbar" hidden={reorder}>
+            <button className={s.openTools} onClick={() => (retire("open"), setToolsOpen(true))} aria-label="Show toolbar" title="Show toolbar" hidden={reorder || desk}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect x="3" y="7" width="18" height="10" rx="3" />
                 <path d="M7 12h2M11 12h2M15 12h2" />
@@ -3248,9 +3259,18 @@ export default function CreateScreen({
                   )}
                 </button>
               )}
+              {desk && !reorder && (
+                <button className={`${s.primary} ${s.deskFinalize}`} aria-disabled={!n || undefined} onClick={toFinalize}>
+                  Finalize
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </button>
+              )}
             </div>
           </div>
         )}
+        {desk && showTools && toolbar}
         {statusLine}
         {target ? (
           <div className={s.editingLabel}>Editing a published stack</div>
@@ -3279,7 +3299,7 @@ export default function CreateScreen({
     );
 
   return (
-    <main ref={mainRef} className={`${shell.screen} ${s.pm}`}>
+    <main ref={mainRef} className={`${shell.screen} ${s.pm}`} data-full>
       {header}
 
       {step !== "review" && (
@@ -3773,11 +3793,7 @@ export default function CreateScreen({
                 className={s.primary}
                 style={{ flex: 1 }}
                 aria-disabled={!n}
-                onClick={() => {
-                  if (!n) return toast("Add an item first.");
-                  setStep("review");
-                  clearSel();
-                }}
+                onClick={toFinalize}
               >
                 Finalize
                 {/* Plain look (pack 09): "Finalize →". */}

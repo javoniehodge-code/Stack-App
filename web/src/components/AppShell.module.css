@@ -61,6 +61,13 @@
   .tabBarWrap[data-nav-bar] {
     display: none;
   }
+  /* The editor (data-full) has no sidebar: it takes the whole window and lays itself out (desktop pack 06). */
+  .app:has(main[data-full]) {
+    max-width: none;
+    margin-left: 0;
+    border-left: 0;
+    border-right: 0;
+  }
 }
 @media (min-width: 1024px) {
   :global(:root) {

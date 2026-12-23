@@ -2642,3 +2642,99 @@ button.tagChip {
     min-width: 36px;
   }
 }
+
+/* ---- Desktop (desktop pack 06; Dec 23). From 900 wide the editor fills the window (no sidebar): a top bar that
+   always shows (Exit; the save status and the progress; Save draft and Finalize), the toolbar under it whether or not
+   an item is open, and the editor in a 680 column, centred. Finalize's step uses the same column. Tool names stay
+   main's (Sec, List). Below 900 none of this applies. ---- */
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) .pm[data-full] > .header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 24px;
+    padding: 16px 32px 0;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .headerRow {
+    display: contents;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .headerRow > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .headerEnd {
+    grid-column: 3;
+    grid-row: 1;
+    align-items: center;
+    gap: 14px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > :is(.progress, .editingLabel) {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .editingLabel {
+    text-align: center;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .toolbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    width: 100%;
+    max-width: 680px;
+    margin: 18px 0 6px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .fzTop {
+    display: flex;
+    padding: 18px 32px 10px;
+  }
+  .deskFinalize {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .deskFinalize[aria-disabled] {
+    opacity: 0.45;
+  }
+  /* The drop-downs from the toolbar open under it, in the editor's column. */
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .tagsDrop {
+    top: calc(100% + 4px);
+    left: 50%;
+    right: auto;
+    width: min(680px, calc(100% - 40px));
+    transform: translateX(-50%);
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .listMenu {
+    top: calc(100% + 4px);
+    left: max(20px, calc(50% - 340px + 60px));
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .histMenu {
+    top: calc(100% + 4px);
+    right: max(20px, calc(50% - 340px + 90px));
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .scroll,
+  :global(:root[data-look="plain"]) .pm[data-full] > :is(.footer, .fzSaveRow) {
+    padding-inline: max(20px, calc((100% - 680px) / 2));
+  }
+}
+@media (min-width: 900px) {
+  /* The toolbar always shows here, so its "Show toolbar" pill isn't needed. */
+  :global(:root[data-look="plain"]) .pm[data-full] .openTools {
+    display: none;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolLabel {
+    font-size: 12px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolbarRow {
+    padding: 6px 4px;
+  }
+}
