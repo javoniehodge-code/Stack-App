@@ -40,7 +40,8 @@
 }
 
 /* Desktop (desktop pack, Dec 23). From 900px wide the sidebar (TabBar.tsx) replaces the bottom bar: 76 wide with icons
-   only up to 1279, 240 with names from 1280. A phone-width screen stays the 440 column centred in the window (the
+   only up to 1023, 240 with names from 1024 (Javonie, Dec 23: a laptop window has room for the words; the pack said
+   1280). A phone-width screen stays the 440 column centred in the window (the
    sidebar fits beside it at every width from 900), so its own floating bars stay lined up with it. A screen with a
    wide layout marks its <main> with data-wide: the column then opens up to the space beside the sidebar and the screen
    sets its own width. Below 900 nothing here applies. */
@@ -61,7 +62,7 @@
     display: none;
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   :global(:root) {
     --side-w: 240px;
   }
@@ -252,7 +253,7 @@
   .sideCreate svg {
     flex: none;
   }
-  /* Icons only: Sign in alone fits (Join free comes back from 1280; Sign in's sheet also creates accounts). */
+  /* Icons only: Sign in alone fits (Join free comes back from 1024; Sign in's sheet also creates accounts). */
   .sideJoin {
     display: none;
   }
@@ -261,7 +262,7 @@
     font-size: 12px;
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .side {
     padding: 30px 16px 20px;
   }

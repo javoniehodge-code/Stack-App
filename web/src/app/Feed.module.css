@@ -122,3 +122,119 @@
   background: var(--c-pink-fill);
   color: var(--c-on-pink);
 }
+
+/* ---- Desktop (desktop pack 01; Dec 23). From 900px wide Home is a 600 feed column beside the sidebar (a little
+   narrower than the pack's 680, Javonie Dec 23), the light/dark switch (and Sign in, Join free when signed out) at the
+   top right; from 1200 all 20 categories sit on the right, 40 away, 280 wide, staying in view as the feed scrolls and
+   scrolling on their own in a short window. Below 900 none of this applies. ---- */
+.page {
+  /* Phone: nothing extra. */
+}
+.rail,
+.deskBar {
+  display: none;
+}
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    display: grid;
+    grid-template-columns: minmax(0, 600px);
+    justify-content: center;
+    align-content: start;
+    width: 100%;
+    max-width: calc(920px + 48px);
+    margin-inline: auto;
+    padding: 0 24px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] > .header {
+    display: none;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] > .deskBar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 20px;
+  }
+  .deskSignIn,
+  .deskJoin {
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .deskSignIn {
+    background: var(--c-soft);
+    color: var(--c-text);
+  }
+  .deskJoin {
+    background: var(--c-solid);
+    color: var(--c-on-solid);
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] [class*="plRow"] {
+    padding: 12px 0 2px;
+    scroll-padding-inline: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .plOnly:first-of-type + .stacksHead,
+  :global(:root[data-look="plain"]) .page[data-wide] .stacksHead {
+    padding: 20px 0 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] > .deskBar + .stacksHead {
+    padding-top: 12px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] [class*="feedScroll"] {
+    padding: 16px 0 48px;
+    gap: 18px;
+    background: none;
+  }
+}
+@media (min-width: 1200px) {
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    grid-template-columns: minmax(0, 600px) 280px;
+    column-gap: 40px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .rail {
+    display: block;
+    grid-column: 2;
+    grid-row: 2 / span 20;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 12px 0 32px;
+  }
+  .railTitle {
+    margin: 0 0 14px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--c-text);
+  }
+  .railGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .railGrid [data-extra] {
+    display: flex;
+  }
+  .railGrid > button:hover {
+    background: var(--c-soft);
+  }
+  .railGrid > button {
+    cursor: pointer;
+  }
+}
