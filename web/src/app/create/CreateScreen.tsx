@@ -868,8 +868,9 @@ export default function CreateScreen({
   // The toolbar opened from the top row with nothing open (owner, Dec 10). While a pick or heading is open it shows
   // anyway; closing (Done, tapping away, the title or description) closes both.
   const [toolsOpen, setToolsOpen] = useState(false);
-  // Desktop pack 06 (from 900 wide): the top bar (Exit, the save status and progress, Save draft and Finalize) always
-  // shows, with the toolbar under it, also with nothing open. A phone keeps one or the other, as before.
+  // Desktop pack 06 (from 900 wide): the top bar (Exit, the save status and progress, Save draft) always shows, with the
+  // toolbar under it, also with nothing open; Finalize stays in the footer, as on the phone. A phone keeps one or the
+  // other, as before.
   const desk = useMediaQuery("(min-width: 900px)");
   // The list type menu under the toolbar's Numbered ⌄ (Dec 10 handoff § 3), and Reorder mode (§ 4): every pick and
   // heading a row with ↑ ↓, nothing to type, a bar with Undo, Redo and Done at the bottom.
@@ -3159,13 +3160,6 @@ export default function CreateScreen({
 
   // The save status, for screen readers (announced). On screen, Save draft reads "Saved just now" for 5 s after a save
   // (owner, Dec 10); a failed save (or one too long to save) takes Save draft's place, or shows under the toolbar.
-  /** Finalize (the footer on a phone, the top bar on a desktop): on to step 2, with at least one item. */
-  const toFinalize = () => {
-    if (!n) return toast("Add an item first.");
-    setStep("review");
-    clearSel();
-  };
-
   const saveProblem = save === "error" || save === "over";
   const statusLine = (
     <div className={showTools && !desk && saveProblem ? `${s.status} ${s.toolsStatus}` : "sr-only"} role="status" aria-live="polite">
@@ -3257,14 +3251,6 @@ export default function CreateScreen({
                   ) : (
                     "Save draft"
                   )}
-                </button>
-              )}
-              {desk && !reorder && (
-                <button className={`${s.primary} ${s.deskFinalize}`} aria-disabled={!n || undefined} onClick={toFinalize}>
-                  Finalize
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
                 </button>
               )}
             </div>
@@ -3785,7 +3771,8 @@ export default function CreateScreen({
               </button>
             </footer>
           )}
-          {step === "build" && !showTools && !reorder && (
+          {/* On a desktop the toolbar always shows, and Finalize stays at the bottom as on the phone (Javonie, Dec 23). */}
+          {step === "build" && (!showTools || desk) && !reorder && (
             // Editing follows the same steps as creating (agreed Nov 27): the picks, then Finalize. Build is the first
             // step, so there's no Back.
             <footer className={s.footer}>
@@ -3793,7 +3780,11 @@ export default function CreateScreen({
                 className={s.primary}
                 style={{ flex: 1 }}
                 aria-disabled={!n}
-                onClick={toFinalize}
+                onClick={() => {
+                  if (!n) return toast("Add an item first.");
+                  setStep("review");
+                  clearSel();
+                }}
               >
                 Finalize
                 {/* Plain look (pack 09): "Finalize →". */}

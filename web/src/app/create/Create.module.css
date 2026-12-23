@@ -2644,16 +2644,16 @@ button.tagChip {
 }
 
 /* ---- Desktop (desktop pack 06; Dec 23). From 900 wide the editor has no sidebar: a top bar that always shows (Exit;
-   the save status and the progress; Save draft and Finalize), the toolbar under it whether or not an item is open, and
-   the editor, all in one 720 column, centred (Javonie's review: a bit wider than the 600 Stack, not the whole window).
-   Finalize's step uses the same column. Tool names stay main's (Sec, List). Below 900 none of this applies. ---- */
+   the save status and the progress; Save draft), the toolbar under it whether or not an item is open, and
+   the editor, all in one 600 column, centred: the width of an expanded Stack (Javonie: it should feel like building one).
+   Finalize stays at the bottom, as on the phone (Javonie), and its step uses the same column. Tool names stay main's (Sec, List). Below 900 none of this applies. ---- */
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .pm[data-full] > .header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 24px;
-    padding: 16px max(20px, calc((100% - 720px) / 2)) 0;
+    padding: 16px max(20px, calc((100% - 600px) / 2)) 0;
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .headerRow {
     display: contents;
@@ -2685,44 +2685,27 @@ button.tagChip {
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .fzTop {
     display: flex;
-    padding: 18px max(20px, calc((100% - 720px) / 2)) 10px;
-  }
-  .deskFinalize {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 44px;
-    padding: 0 20px;
-    border: 0;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .deskFinalize[aria-disabled] {
-    opacity: 0.45;
+    padding: 18px max(20px, calc((100% - 600px) / 2)) 10px;
   }
   /* The drop-downs from the toolbar open under it, in the editor's column. */
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .tagsDrop {
     top: calc(100% + 4px);
     left: 50%;
     right: auto;
-    width: min(720px, calc(100% - 40px));
+    width: min(600px, calc(100% - 40px));
     transform: translateX(-50%);
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .listMenu {
     top: calc(100% + 4px);
-    left: max(20px, calc(50% - 360px + 60px));
+    left: max(20px, calc(50% - 300px + 60px));
   }
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .histMenu {
     top: calc(100% + 4px);
-    right: max(20px, calc(50% - 360px + 90px));
+    right: max(20px, calc(50% - 300px + 90px));
   }
   :global(:root[data-look="plain"]) .pm[data-full] .scroll,
   :global(:root[data-look="plain"]) .pm[data-full] > :is(.footer, .fzSaveRow) {
-    padding-inline: max(20px, calc((100% - 720px) / 2));
+    padding-inline: max(20px, calc((100% - 600px) / 2));
   }
 }
 @media (min-width: 900px) {

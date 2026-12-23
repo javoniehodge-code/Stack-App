@@ -1,6 +1,6 @@
 // Desktop pack 06 (Dec 23): the editor at desktop widths. Phone widths (under 900) must look and work exactly as
 // before. From 900 the editor fills the window (no sidebar): a top bar that always shows (Exit; status and progress;
-// Save draft and Finalize), the toolbar under it with nothing open, the editor in a 720 column, and Finalize in the same
+// Save draft), Finalize at the bottom as on the phone, the toolbar under it with nothing open, the editor in a 600 column, and Finalize in the same
 // column. Resizing while typing loses nothing. Runs only against the disposable test environment (web/e2e/README.md),
 // after the same read-only target checks as the other runners. It writes only to the account it creates
 // (deskedit.<run>.*@stack.test) and its draft, and removes them.
@@ -146,6 +146,7 @@ const measure = () =>
     const exit = btn(header, "Exit");
     const save = btn(header, "Save draft") ?? btn(header, "Saved");
     const fin = btn(header, "Finalize");
+    const foot = btn(document.querySelector("main footer"), "Finalize");
     const toolbar = document.querySelector("[role=toolbar][aria-label=Format]");
     const title = box(document.querySelector("textarea[aria-label=Title]"));
     const words = [...(toolbar?.querySelectorAll("span") ?? [])]
@@ -153,13 +154,10 @@ const measure = () =>
       .map((x) => x.textContent.trim());
     return {
       sidebar: seen(document.querySelector("[data-sidebar]")),
-      oneRow:
-        !!exit &&
-        !!save &&
-        !!fin &&
-        Math.abs(box(exit).top - box(fin).top) < 12 &&
-        Math.abs(box(save).top - box(fin).top) < 12,
+      oneRow: !!exit && !!save && Math.abs(box(exit).top - box(save).top) < 12,
       finInHeader: !!fin,
+      // Javonie (Dec 23): Finalize stays at the bottom, as on the phone.
+      finAtBottom: !!foot && box(foot).bottom > innerHeight - 120,
       toolbar: seen(toolbar),
       section: words.includes("Sec"),
       num: words.some((w) => w.startsWith("List")),
@@ -182,24 +180,26 @@ check(
   JSON.stringify(d1),
 );
 
-// ED-2: 1024 and 1440: no sidebar; Exit, Save draft and Finalize in one top row; the toolbar showing with nothing open,
-// main's words (Sec, List); the editor about 720 wide and centred.
+// ED-2: 1024 and 1440: no sidebar; Exit and Save draft in one top row, Finalize at the bottom; the toolbar showing with nothing open,
+// main's words (Sec, List); the editor about 600 wide and centred.
 const d2 = {
   w1024: (await at(1024, 768), await measure()),
   w1440: (await at(1440), await measure()),
 };
 await shot("edit-1440-empty");
 check(
-  "ED-2. From 900 the editor has no sidebar; Exit, Save draft and Finalize share the top row; the toolbar shows with nothing open (Sec, List, as on main); the editor is a centred 720 column",
+  "ED-2. From 900 the editor has no sidebar; Exit and Save draft share the top row, Finalize at the bottom as on the phone; the toolbar shows with nothing open (Sec, List, as on main); the editor is a centred 600 column",
   [d2.w1024, d2.w1440].every(
     (m) =>
       !m.sidebar &&
       m.oneRow &&
+      !m.finInHeader &&
+      m.finAtBottom &&
       m.toolbar &&
       m.section &&
       m.num &&
-      m.titleW >= 700 &&
-      m.titleW <= 760 &&
+      m.titleW >= 580 &&
+      m.titleW <= 640 &&
       m.titleCentred &&
       m.scrollX <= 0,
   ),
@@ -232,10 +232,10 @@ check(
   JSON.stringify(d3),
 );
 
-// ED-4: Finalize from the top bar: step 2 in the same column (Publish within it).
+// ED-4: Finalize at the bottom: step 2 in the same column (Publish within it).
 await at(1440);
 await page
-  .locator("main header")
+  .locator("main footer")
   .getByRole("button", { name: /^Finalize/ })
   .click();
 await page.getByText("2/2 · Finalize").waitFor();
@@ -253,8 +253,8 @@ const d4 = await page.evaluate(() => {
 });
 await shot("edit-1440-finalize");
 check(
-  "ED-4. Finalize in the top bar opens step 2 in the same 720 column",
-  d4.right - d4.left <= 720 && Math.abs(d4.centre - d4.mid) < 120,
+  "ED-4. Finalize at the bottom opens step 2 in the same 600 column",
+  d4.right - d4.left <= 600 && Math.abs(d4.centre - d4.mid) < 120,
   JSON.stringify(d4),
 );
 
