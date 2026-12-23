@@ -92,7 +92,7 @@ export default function UserScreen({
   const followers = counts.followers - (following ? 1 : 0) + (isFollowing ? 1 : 0);
 
   return (
-    <main className={`${shell.screen} ${p.page} ${p.visitorPage}`} data-link-page={link}>
+    <main className={`${shell.screen} ${p.page} ${p.visitorPage}`} data-link-page={link} data-wide>
       {link ? (
         // Signed out: Share left of Sign in, as on the Stack link page (Javonie, Dec 21); it opens the same share sheet.
         // In the share sheet's Link preview it is drawn only: it can't open a sheet inside the sheet.
@@ -139,6 +139,7 @@ export default function UserScreen({
                 ref={shareButton}
                 type="button"
                 className={m.plShare}
+                data-bar="share"
                 aria-label="Share profile"
                 aria-haspopup="dialog"
                 onClick={() => {

@@ -182,7 +182,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   };
 
   return (
-    <main className={`${shell.screen} ${p.page} ${p.ownPage}`}>
+    <main className={`${shell.screen} ${p.page} ${p.ownPage}`} data-wide>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} follow={data.counts} />}>
         {/* Back, as on other people's profiles (the logo used to sit here). */}
