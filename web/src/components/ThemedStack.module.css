@@ -1070,6 +1070,11 @@
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBody {
     padding-top: 22px;
   }
+  /* Inside the card the held tabs strip and a swiped row take the card's colour (else a page-coloured band). */
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChips,
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmLine[data-swiped] {
+    background: var(--c-card);
+  }
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plRowActions .plRowAction {
     background: var(--c-card);
   }

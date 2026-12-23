@@ -1019,3 +1019,16 @@ ul[data-reorder] > .row {
 :global(:root[data-look="plain"]) .row:has(.plTag[data-on]) {
   align-items: flex-start;
 }
+
+/* Desktop (Javonie, Dec 23): a list page on a computer takes the feed cards' colour, so it stands out from the page
+   around it as the expanded Stack does (in dark the page colour melted into the window). Phones keep the page colour. */
+@media (min-width: 900px) {
+  .page,
+  :global(:root[data-look="plain"]) .page .band {
+    background: var(--c-card) !important;
+  }
+  .page {
+    min-height: 100%;
+    border-inline: 1px solid var(--c-border);
+  }
+}
