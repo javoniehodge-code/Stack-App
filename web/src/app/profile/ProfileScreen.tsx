@@ -195,7 +195,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}
       <div className={p.scroll}>
-        <ProfileHero profile={viewer} stackCount={lists.public.length + lists.hidden.length} followers={data.counts.followers} following={data.counts.following} />
+        <ProfileHero profile={viewer} stackCount={lists.public.length} followers={data.counts.followers} following={data.counts.following} />
         <div className={p.plOnly}>
           <PlainActions profile={viewer} onEdit={() => setEditing("profile")} onEditLinks={() => setEditing("links")} />
           <PrivateTiles lists={buckets.tiles?.length ?? null} saved={savedCount} drafts={data.drafts.filter((d) => !removed.has(d.id)).length} hidden={lists.hidden.length} selected={opened} onPick={pickPlain} />
