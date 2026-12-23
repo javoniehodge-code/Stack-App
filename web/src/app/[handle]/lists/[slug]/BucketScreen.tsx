@@ -9,7 +9,7 @@ import BucketEditor from "@/components/BucketEditor";
 import BucketItemSheet from "@/components/BucketItemSheet";
 import BucketSheet, { type SheetBucket } from "@/components/BucketSheet";
 import BucketMenu from "@/components/BucketMenu";
-import { AddLine, type BarMode, BucketBar, Grip, SelectTop, SwipeBack, useReorder, useSwipe } from "@/components/BucketTools";
+import { AddLine, type BarMode, BucketBar, Grip, RowActions, SelectTop, SwipeBack, useReorder, useSwipe } from "@/components/BucketTools";
 import bt from "@/components/BucketTools.module.css";
 import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
@@ -23,6 +23,8 @@ import { ShareIcon } from "@/components/icons";
 import LinkShareSheet from "@/components/LinkShareSheet";
 import { drawBucketImages, readFonts, readPalette } from "@/components/LinkShareImages";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
+import YourLists from "@/components/YourLists";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /**
  * A bucket's page (handoff § 5, screenshots 04, 05): the band in the bucket's colour with its emoji wallpaper (Back;
@@ -390,6 +392,11 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   }
   const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={() => setAdding(null)} />;
 
+  // Desktop (desktop pack 08): with a mouse on a computer, Move and Delete show on a row under the pointer (the phone
+  // swipes); from 1100 wide, your lists sit on the right of the list.
+  const hover = useMediaQuery("(min-width: 900px) and (hover: hover)");
+  const side = useMediaQuery("(min-width: 1100px)");
+
   // Swipe (§ 7): for the owner, outside Select, Reorder and Add, while no sheet is open.
   const pageRef = useRef<HTMLElement>(null);
   const { swipe, close: closeSwipe } = useSwipe(mine && mode === "normal" && !adding && !sheetFor && !menu && !editing, pageRef, {
@@ -500,6 +507,15 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
           </span>
         </div>
         {mode === "reorder" && !isDone && <Grip />}
+        {hover && mine && mode === "normal" && !adding && !swiped && (
+          <RowActions
+            onMove={(e) => {
+              opener.current = e.currentTarget;
+              void openMove([item.id]);
+            }}
+            onDelete={() => remove([item.id])}
+          />
+        )}
       </li>
     );
     // Where the lifted row will land: a dashed gap the row's height.
@@ -507,7 +523,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   };
 
   return (
-    <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined}>
+    <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined} data-wide>
       <header className={b.band} style={{ background: color }}>
         <div className={b.top}>
           {mode === "select" ? (
@@ -657,6 +673,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
           onFinish={() => setMode("normal")}
         />
       )}
+      {side && mine && <YourLists ownerId={owner.id} handle={owner.handle} openId={bucket.id} open={{ left: todo.length, done: done.length }} />}
       {sheetFor?.kind === "item" && sheetItem && (
         <BackOverlay name="bucketItem" onClosed={() => setSheetFor(null)} returnTo={opener}>
           {(close) => (
@@ -767,7 +784,7 @@ function NotAvailable() {
   const back = useBack();
   const router = useRouter();
   return (
-    <main className={`${shell.screen} ${b.page}`}>
+    <main className={`${shell.screen} ${b.page}`} data-wide>
       <div className={b.top}>
         <button type="button" onClick={back} className={t.pmEdit}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

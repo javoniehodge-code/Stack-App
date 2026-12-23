@@ -235,3 +235,53 @@
 .swipeDelete {
   background: var(--c-danger);
 }
+
+/* Move and Delete on hover (desktop pack 08): small outlined pills on the right of the row, over the row's hover fill
+   so long text runs under them. Only rendered for a mouse on a computer; hidden until the row is hovered or focused. */
+.rowActions {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  padding-left: 12px;
+  /* The row's hover fill over the page's colour, solid, so text under the buttons is covered. */
+  background: linear-gradient(var(--c-soft), var(--c-soft)) var(--c-card);
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+:is(li:hover, li:focus-within) > .rowActions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-card);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rowAction svg {
+  width: 15px;
+  height: 15px;
+}
+.rowAction[data-danger] {
+  color: var(--c-danger);
+}
+.rowAction:hover {
+  border-color: currentColor;
+}
+.rowAction:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
+}

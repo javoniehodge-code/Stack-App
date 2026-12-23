@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type BucketTile, bucketPath, tileColor, UNSORTED_EMOJI } from "@/lib/buckets";
+import { type BucketTile, bucketPath, tileColor, tileCounts, tileShare, UNSORTED_EMOJI } from "@/lib/buckets";
 import b from "./Buckets.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
@@ -33,10 +33,9 @@ export function BucketGrid({
 }
 
 function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
-  const counts = `${tile.left_count} left · ${tile.done_count} done`;
-  // Plain look (pack 15): "4 left · 3 done", "2 left" with none done, "All 5 done"; the share done, and a bar.
+  // Plain look (pack 15): the counts, the share done, and a bar.
   const total = tile.left_count + tile.done_count;
-  const plCounts = total === 0 ? "Empty" : tile.left_count === 0 ? `All ${total} done` : tile.done_count === 0 ? `${tile.left_count} left` : counts;
+  const plCounts = tileCounts(tile.left_count, tile.done_count);
   const done = total ? tile.done_count / total : 0;
   const color = tileColor(tile);
   return (
@@ -51,7 +50,7 @@ function Tile({ tile, handle }: { tile: BucketTile; handle: string }) {
         <ThemeEmoji e={tile.unsorted ? UNSORTED_EMOJI : tile.emoji} />
       </span>
       <span className={b.plTileDone} aria-hidden>
-        {total > 0 && done === 1 ? "✓" : `${Math.round(done * 100)}%`}
+        {tileShare(tile.left_count, tile.done_count)}
       </span>
       <span className={b.tileText} aria-hidden>
         <span className={b.tileName}>{tile.name}</span>

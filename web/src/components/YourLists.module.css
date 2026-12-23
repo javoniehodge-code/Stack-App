@@ -1,0 +1,97 @@
+/* Your lists beside an open list (desktop pack 08): from 1100 wide, 300 wide on the right of the 600 list, 32 apart
+   (the Stack page's comments column). It runs the length of the list and its contents stay at the top of the window
+   while the list scrolls. Rows 64 tall, radius 14; the open list has the hover fill. */
+.aside {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 32 past the list's 1px edge. */
+  left: calc(100% + 33px);
+  width: 300px;
+}
+.inner {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 70px 0 24px;
+}
+.title {
+  margin: 0 0 10px 12px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.row:hover,
+.row[aria-current] {
+  background: var(--c-soft);
+}
+.row:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: -2px;
+}
+.tile,
+.newTile {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 22px;
+}
+.newTile {
+  border: 1px dashed var(--c-border);
+  color: var(--c-muted);
+  font-size: 18px;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.counts {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.share {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.newLabel {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-muted);
+}

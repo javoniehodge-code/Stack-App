@@ -516,6 +516,25 @@ export function SwipeBack({ dx, done, onMove, onDelete }: { dx: number; done: bo
   );
 }
 
+/**
+ * Move and Delete for a mouse (desktop pack 08): the swipe's two actions as small buttons on the right of a row, shown
+ * while the pointer is over it or focus is in it. The phone swipes instead.
+ */
+export function RowActions({ onMove, onDelete }: { onMove: (e: React.MouseEvent<HTMLButtonElement>) => void; onDelete: () => void }) {
+  return (
+    <span className={s.rowActions} data-row-actions="">
+      <button type="button" className={s.rowAction} onClick={onMove}>
+        <MoveIcon />
+        Move
+      </button>
+      <button type="button" className={s.rowAction} data-danger="" onClick={onDelete}>
+        <TrashIcon />
+        Delete
+      </button>
+    </span>
+  );
+}
+
 function UndoIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
