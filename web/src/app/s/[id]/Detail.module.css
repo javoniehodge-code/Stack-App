@@ -434,24 +434,25 @@
   }
 }
 
-/* ---- Desktop (desktop pack 07; Dec 23). From 900 wide the Stack is a 680 column beside the sidebar (Back, share and ⋯
-   above it, as on main); the comments open as the phone's sheet. From 1280 the comments sit on the right, always open,
-   sticky while the Stack scrolls: up to 680 + 40 + 320 (the Stack gives way first, beside the 240 sidebar). ---- */
+/* ---- Desktop (desktop pack 07; Dec 23). From 900 wide the Stack is a 600 column beside the sidebar (Back, share and ⋯
+   above it, as on main), the same width with or without comments beside it (Javonie's review); under 1100 the comments
+   open as the phone's sheet. From 1100 they sit on the right of the Stack, always open, sticky while it scrolls:
+   600 + 32 + 300 (the Stack gives way first). ---- */
 @media (min-width: 900px) {
   .page[data-wide] {
     width: 100%;
-    max-width: 680px;
+    max-width: 600px;
     margin-inline: auto;
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1100px) {
   .page[data-wide] {
-    max-width: calc(1040px + 40px);
+    max-width: calc(932px + 40px);
     padding-inline: 20px;
     display: grid;
-    grid-template-columns: minmax(0, 680px) 320px;
+    grid-template-columns: minmax(0, 600px) 300px;
     justify-content: center;
-    column-gap: 40px;
+    column-gap: 32px;
     align-items: start;
   }
   .page[data-wide] > * {
@@ -461,8 +462,8 @@
     grid-column: 2;
     grid-row: 1 / span 20;
     position: sticky;
-    top: 0;
     inset: auto;
+    top: 0;
     z-index: auto;
     height: 100vh;
     height: 100dvh;

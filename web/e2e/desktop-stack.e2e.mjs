@@ -1,6 +1,6 @@
 // Desktop pack 07 (Dec 23): the Stack page at desktop widths. Phone widths (under 900) must look and work exactly as
-// before. From 900 the Stack is a 680 column (comments in the phone's sheet, its backdrop over the whole window); from
-// 1280 the comments sit on the right, always open, and the comment button puts the cursor in the box. Hovering a pick
+// before. From 900 the Stack is a 600 column (comments in the phone's sheet, its backdrop over the whole window); from
+// 1100 the comments sit on the right, always open, and the comment button puts the cursor in the box. Hovering a pick
 // shows the swipe's actions as buttons. Runs only against the disposable test environment (web/e2e/README.md), after
 // the same read-only target checks as the other runners. It writes only to the account it creates
 // (deskstk.<run>.*@stack.test), its Stack and a comment, and removes them.
@@ -130,11 +130,11 @@ const uid = await signUp(page, "a");
 const handle = sql(`select handle from public.profiles where id = '${uid}'`);
 const line = (t) =>
   `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"format":"num"}`;
-const picks = Array.from({ length: 14 }, (_, i) => line(`Pick ${i + 1}`)).join(
+const picks = Array.from({ length: 20 }, (_, i) => line(`Pick ${i + 1}`)).join(
   ",",
 );
 const stackId = psql(
-  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Desk ${RUN}', '[{"label":null,"lines":[${picks}]}]', 'published', 'public', 14, now()) returning id`,
+  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, published_at) values ('${uid}', 'Desk ${RUN}', '[{"label":null,"lines":[${picks}]}]', 'published', 'public', 20, now()) returning id`,
   false,
 ).split("\n")[0];
 psql(
@@ -190,7 +190,7 @@ check(
   JSON.stringify(s1),
 );
 
-// S-2: 900-1279: a 680 column centred beside the sidebar; the comment button opens the sheet over the whole window.
+// S-2: 900-1099: a 600 column centred beside the sidebar; the comment button opens the sheet over the whole window.
 await at(1024, 768);
 const s2 = await measure();
 await page
@@ -212,8 +212,8 @@ await page.mouse.click(5, 400);
 await page.waitForTimeout(400);
 const s2c = await measure();
 check(
-  "S-2. At 1024 the Stack is a 680 column centred beside the sidebar; comments open in the sheet over the whole window, and close on a click outside",
-  s2.width === 680 &&
+  "S-2. At 1024 the Stack is a 600 column centred beside the sidebar; comments open in the sheet over the whole window, and close on a click outside",
+  s2.width === 600 &&
     s2.centred &&
     !s2.docked &&
     s2b.dialog &&
@@ -223,7 +223,7 @@ check(
   JSON.stringify({ s2, s2b, cover, s2c }),
 );
 
-// S-3: from 1280: the comments on the right, open without a click, not a dialog, the page still scrolls; the comment
+// S-3: from 1100: the comments on the right, open without a click, not a dialog, the page still scrolls; the comment
 // button puts the cursor in the box, and a comment posts.
 await at(1440);
 await page.waitForTimeout(500);
@@ -246,6 +246,18 @@ const posted = Number(
 await page.evaluate(() => window.scrollTo(0, 400));
 await page.waitForTimeout(200);
 const scrolled = await page.evaluate(() => window.scrollY > 0);
+// Javonie's review: the column stays in view on a long Stack (sticky to the window's top), also scrolled far down.
+await page.evaluate(() =>
+  window.scrollTo(0, document.documentElement.scrollHeight),
+);
+await page.waitForTimeout(200);
+const pinned = await page.evaluate(() => {
+  const r = document
+    .querySelector("[role=region][aria-labelledby=comments-title]")
+    .parentElement.getBoundingClientRect();
+  return { top: Math.round(r.top), y: Math.round(scrollY) };
+});
+
 await shot("stack-1440");
 check(
   "S-3. At 1440 the comments sit on the right, open, not a dialog (the page scrolls); the comment button puts the cursor in the box and a comment posts",
@@ -257,8 +269,10 @@ check(
     focused === "Comment" &&
     posted === 2 &&
     scrolled &&
+    pinned.y > 300 &&
+    pinned.top === 0 &&
     s3.scrollX <= 0,
-  JSON.stringify({ s3, listed, focused, posted, scrolled }),
+  JSON.stringify({ s3, listed, focused, posted, scrolled, pinned }),
 );
 
 // S-4: hovering a pick shows Save to… (the swipe's action); clicking it opens the list sheet. Not on a phone.
@@ -270,6 +284,17 @@ const hidden = await actions.evaluate((el) => getComputedStyle(el).opacity);
 await row.hover();
 await page.waitForTimeout(300);
 const shownOp = await actions.evaluate((el) => getComputedStyle(el).opacity);
+// Javonie's review: the buttons sit in room kept for them, clear of the pick's words.
+const clear = await page.evaluate(() => {
+  const line = document.querySelector("[data-pick]");
+  const words = line
+    .querySelector("[class*=pmLineBody]")
+    .getBoundingClientRect();
+  const acts = line.parentElement
+    .querySelector("[data-row-actions]")
+    .getBoundingClientRect();
+  return Math.round(acts.left - words.right);
+});
 await shot("stack-1440-hover");
 await actions.getByRole("button", { name: /to…$/ }).click();
 const sheet = await page
@@ -288,20 +313,20 @@ const phone = await page
   .first()
   .evaluate((el) => getComputedStyle(el).display);
 check(
-  "S-4. Hovering a pick shows its Save to… button (hidden otherwise), which opens the list sheet; a phone never shows it",
-  hidden === "0" && shownOp === "1" && sheet && phone === "none",
-  JSON.stringify({ hidden, shownOp, sheet, phone }),
+  "S-4. Hovering a pick shows its Save to… button (hidden otherwise) in room kept beside the words, and it opens the list sheet; a phone never shows it",
+  hidden === "0" && shownOp === "1" && clear >= 0 && sheet && phone === "none",
+  JSON.stringify({ hidden, shownOp, clear, sheet, phone }),
 );
 
 // S-5: one address at every width: back to 1440 with the page open, the comments column returns; the phone's sheet
 // is gone at 375.
 const s5 = {
   phone: await measure(),
-  wide: (await at(1440), await page.waitForTimeout(300), await measure()),
+  wide: (await at(1160), await page.waitForTimeout(300), await measure()),
 };
 check(
-  "S-5. Resizing the open page switches between the sheet and the comments column",
-  !s5.phone.docked && s5.wide.docked,
+  "S-5. Resizing the open page switches between the sheet and the comments column (on the right of the Stack from 1100, e.g. 1160), the Stack 600 wide either way",
+  !s5.phone.docked && s5.wide.docked && s5.wide.dockedRight,
   JSON.stringify(s5),
 );
 

@@ -69,6 +69,17 @@
   --theme-color: #0f0d13;
   color-scheme: dark;
 }
+/* Dark on a desktop (Javonie, Dec 23: "I can barely see the edges"): on a big screen the edges of cards, bars, the
+   sidebar and the Stack need more contrast against the near-black page. Phones keep the values above. */
+@media (min-width: 900px) {
+  :root[data-scheme="dark"] {
+    --c-card: #1e1a26;
+    --c-border: rgba(255, 255, 255, 0.17);
+    --c-divider: rgba(255, 255, 255, 0.12);
+    --c-soft: rgba(255, 255, 255, 0.11);
+    --c-side: #16131c;
+  }
+}
 
 :root {
   /* Older names, each pointing at a role above. The page: */

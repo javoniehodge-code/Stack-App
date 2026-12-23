@@ -79,8 +79,8 @@ export default function DetailScreen({
   const pendingReply = useRef<string | null>(null);
   // The comments sheet opens straight away from a "comment" link or a comment notification (#comment-<id>).
   const [sheetOpen, setSheetOpen] = useState(openComposer);
-  // Desktop pack 07: from 1280 wide the comments sit on the right, always open (not a sheet); narrower, the sheet.
-  const docked = useMediaQuery("(min-width: 1280px)");
+  // Desktop pack 07: from 1100 wide the comments sit on the right, always open (not a sheet); narrower, the sheet.
+  const docked = useMediaQuery("(min-width: 1100px)");
   // Pull the comments sheet down to close it (Javonie, Dec 15); a tap outside closes it too.
   const commentSheet = useRef<HTMLDivElement>(null);
   usePullToClose(commentSheet, sheetOpen && !docked, () => setSheetOpen(false));
@@ -413,15 +413,14 @@ export default function DetailScreen({
                 className={t.plRowAction}
                 onClick={() => ln.id && bk.quickSave(ln.id)}
                 aria-label={`Save ${ln.head || "pick"} to ${bk.lastBucket.name}`}
+                title={`Save to ${bk.lastBucket.name}`}
                 style={{ "--bk": bk.lastBucket.color } as React.CSSProperties}
               >
                 <BookmarkGlyph filled />
-                {bk.lastBucket.name}
               </button>
             )}
-            <button type="button" className={t.plRowAction} onClick={() => ln.id && bk.openPick(ln.id)} aria-label={`Save ${ln.head || "pick"} to…`}>
+            <button type="button" className={t.plRowAction} onClick={() => ln.id && bk.openPick(ln.id)} aria-label={`Save ${ln.head || "pick"} to…`} title="Save to…">
               <BookmarkGlyph />
-              Save to…
             </button>
           </>
         )}
