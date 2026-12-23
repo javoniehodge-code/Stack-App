@@ -517,21 +517,15 @@ export function SwipeBack({ dx, done, onMove, onDelete }: { dx: number; done: bo
 }
 
 /**
- * Move and Delete for a mouse (desktop pack 08): the swipe's two actions as small buttons on the right of a row, shown
- * while the pointer is over it or focus is in it. The phone swipes instead.
+ * Delete for a mouse (desktop pack 08; Javonie's review: the trash can only, in its own space at the end of the row so
+ * it never covers the text or a source tag). Shown while the pointer is over the row or focus is in it; Move is in the
+ * item's pop-up. The phone swipes instead.
  */
-export function RowActions({ onMove, onDelete }: { onMove: (e: React.MouseEvent<HTMLButtonElement>) => void; onDelete: () => void }) {
+export function RowDelete({ label, onDelete }: { label: string; onDelete: () => void }) {
   return (
-    <span className={s.rowActions} data-row-actions="">
-      <button type="button" className={s.rowAction} onClick={onMove}>
-        <MoveIcon />
-        Move
-      </button>
-      <button type="button" className={s.rowAction} data-danger="" onClick={onDelete}>
-        <TrashIcon />
-        Delete
-      </button>
-    </span>
+    <button type="button" className={s.rowDelete} data-row-actions="" aria-label={`Delete: ${label}`} onClick={onDelete}>
+      <TrashIcon />
+    </button>
   );
 }
 

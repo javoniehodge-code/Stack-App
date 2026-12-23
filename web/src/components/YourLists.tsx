@@ -13,9 +13,10 @@ import y from "./YourLists.module.css";
  * Your lists beside an open list on a computer (desktop pack 08): switch lists without going back. Each row is the
  * list's emoji tile, its name, its counts and the share done (the profile tiles' wording); the open one is filled.
  * New list is last and opens the same sheet as the profile's New list tile. The open list's counts come from the page
- * (`open`), so ticking an item there shows here at once; the others are read when the page opens or comes back.
+ * (`open`), so ticking an item there shows here at once; the others are read when the page opens and again whenever
+ * `read` changes (the page bumps it after a move, a new list or an edit).
  */
-export default function YourLists({ ownerId, handle, openId, open }: { ownerId: string; handle: string; openId: string | null; open: { left: number; done: number } }) {
+export default function YourLists({ ownerId, handle, openId, open, read }: { ownerId: string; handle: string; openId: string | null; open: { left: number; done: number }; read: number }) {
   const [tiles, setTiles] = useState<BucketTile[] | null>(null);
   const [creating, setCreating] = useState(false);
   const newBtn = useRef<HTMLButtonElement>(null);
@@ -27,9 +28,9 @@ export default function YourLists({ ownerId, handle, openId, open }: { ownerId: 
     }
   }, [ownerId]);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once the list opens
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read when the list opens, and after changes elsewhere
     void load();
-  }, [load]);
+  }, [load, read]);
 
   return (
     <aside className={y.aside} aria-labelledby="your-lists">

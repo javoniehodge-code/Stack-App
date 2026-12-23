@@ -1,6 +1,6 @@
 // Desktop pack 08 (Dec 23): an open list at desktop widths. Phone widths (under 900) look and work exactly as before.
 // From 900 the list is a 600 column, as wide as an expanded Stack (Javonie), with the emoji tile beside the name; a row
-// under the mouse shows Move and Delete (the phone's swipe). From 1100 the owner's lists sit on the right, and one click
+// under the mouse shows a trash can (the phone's swipe; Move is in the item's pop-up). From 1100 the owner's lists sit on the right, and one click
 // switches lists. Visitors get no hover buttons and no "Your lists". Runs only against the disposable test environment
 // (web/e2e/README.md), after the same read-only target checks as the other runners. It writes only to the accounts it
 // creates (desklst.<run>.*@stack.test) and their lists, and removes them.
@@ -158,7 +158,6 @@ const measure = () =>
       scrollX: document.documentElement.scrollWidth - innerWidth,
     };
   });
-const rowActions = (name) => page.locator("li", { has: page.getByRole("button", { name: `Done: ${name}` }) }).locator("[data-row-actions]");
 
 await page.goto(url);
 await page.getByRole("heading", { name: "Trip" }).waitFor();
@@ -185,27 +184,43 @@ check(
   JSON.stringify(l3),
 );
 
-// L-4: hover shows Move and Delete on that row only; Move opens Move to a list; Delete removes it with Undo.
+// L-4: hover shows only the trash can, in its own space at the end of the row (nothing over the text); it removes the
+// item with Undo. Move is in the item's pop-up (Javonie's review).
 await at(1440);
-const hidden = await rowActions("Bravo").evaluate((el) => getComputedStyle(el).opacity);
+const del = (name) => page.getByRole("button", { name: `Delete: ${name}` });
+const hidden = await del("Bravo").evaluate((el) => getComputedStyle(el).opacity);
 await page.getByRole("button", { name: "Bravo", exact: true }).hover();
-const shown = await rowActions("Bravo").evaluate((el) => getComputedStyle(el).opacity);
-const other = await rowActions("Charlie").evaluate((el) => getComputedStyle(el).opacity);
+const shown = await del("Bravo").evaluate((el) => getComputedStyle(el).opacity);
+const other = await del("Charlie").evaluate((el) => getComputedStyle(el).opacity);
+const moveInRow = await page.locator("main li").getByRole("button", { name: "Move" }).count();
+const space = await page.evaluate(() => {
+  const li = [...document.querySelectorAll("main li")].find((x) => x.textContent.includes("Bravo"));
+  const text = li.querySelector("[class*=rowLink]").getBoundingClientRect();
+  return Math.round(li.querySelector("[data-row-actions]").getBoundingClientRect().left - text.right);
+});
 await shot("list-hover-1440");
-await rowActions("Bravo").getByRole("button", { name: "Move" }).click();
-const moveOpen = await page.getByRole("dialog").getByText("Move to a list").waitFor().then(() => true, () => false);
-await page.keyboard.press("Escape");
-await page.getByRole("dialog").waitFor({ state: "detached" });
-await page.getByRole("button", { name: "Charlie", exact: true }).hover();
-await rowActions("Charlie").getByRole("button", { name: "Delete" }).click();
+await del("Charlie").hover();
+await del("Charlie").click();
 const gone = await page.getByRole("button", { name: "Charlie", exact: true }).count();
 await page.getByRole("button", { name: "Undo" }).click();
 const back = await page.getByRole("button", { name: "Charlie", exact: true }).count();
-check("L-4. Hover shows Move and Delete on that row; Move opens Move to a list; Delete removes it with Undo", hidden === "0" && shown === "1" && other === "0" && moveOpen && gone === 0 && back === 1, JSON.stringify({ hidden, shown, other, moveOpen, gone, back }));
+check("L-4. Hover shows only the trash can, beside the text not over it; it removes the item with Undo", hidden === "0" && shown === "1" && other === "0" && moveInRow === 0 && space >= 0 && gone === 0 && back === 1, JSON.stringify({ hidden, shown, other, moveInRow, space, gone, back }));
+
+// L-4b: moving an item (from its pop-up) updates the other list's row in Your lists too (Javonie's review).
+const yours = page.locator("aside[aria-labelledby=your-lists]");
+await yours.getByRole("link", { name: /^Books:/ }).waitFor();
+const booksBefore = await yours.getByRole("link", { name: /^Books:/ }).getAttribute("aria-label");
+await page.getByRole("button", { name: "Delta", exact: true }).click();
+await page.getByRole("dialog").getByRole("button", { name: "Move", exact: true }).click();
+await page.getByRole("dialog").getByText("Move to a list").waitFor();
+await page.getByRole("dialog").getByText("Books", { exact: true }).click();
+await page.getByRole("dialog").waitFor({ state: "detached" });
+await yours.getByRole("link", { name: "Books: 3 left, 0 done" }).waitFor({ timeout: 5000 }).catch(() => {});
+const booksAfter = await yours.getByRole("link", { name: /^Books:/ }).getAttribute("aria-label");
+const tripAfterMove = await yours.getByRole("link", { name: /^Trip:/ }).getAttribute("aria-label");
+check("L-4b. Moving an item updates both lists in Your lists", booksBefore === "Books: 2 left, 0 done" && booksAfter === "Books: 3 left, 0 done" && tripAfterMove === "Trip: 2 left, 1 done", JSON.stringify({ booksBefore, booksAfter, tripAfterMove }));
 
 // L-5: ticking an item updates its row in Your lists at once; clicking another list opens it in place.
-const yours = page.locator("aside[aria-labelledby=your-lists]");
-await yours.getByRole("link", { name: /^Trip:/ }).waitFor();
 const before = await yours.getByRole("link", { name: /^Trip:/ }).getAttribute("aria-label");
 await page.getByRole("button", { name: "Done: Bravo" }).click();
 await page.waitForTimeout(300);
@@ -214,7 +229,7 @@ const current = await yours.getByRole("link", { name: /^Trip:/ }).getAttribute("
 await yours.getByRole("link", { name: /^Books:/ }).click();
 await page.getByRole("heading", { name: "Books" }).waitFor();
 const switched = (await yours.getByRole("link", { name: /^Books:/ }).getAttribute("aria-current")) === "page";
-check("L-5. Ticking updates Your lists at once; a click there switches lists", before === "Trip: 3 left, 1 done" && after === "Trip: 2 left, 2 done" && current === "page" && switched, JSON.stringify({ before, after, current, switched }));
+check("L-5. Ticking updates Your lists at once; a click there switches lists", before === "Trip: 2 left, 1 done" && after === "Trip: 1 left, 2 done" && current === "page" && switched, JSON.stringify({ before, after, current, switched }));
 
 // L-6: a visitor (signed in, someone else's list) gets no hover buttons and no Your lists.
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
