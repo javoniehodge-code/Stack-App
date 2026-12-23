@@ -10,7 +10,8 @@ const keep = (e: React.MouseEvent) => e.preventDefault();
 /**
  * The editor's Date panel (docs/party-mode-build-plan.md › 10h): it drops down from the toolbar like Tags. Quick days,
  * a month calendar, "Add a time" with a start and an optional end, Remove date and Done. Every tap saves (`onChange`);
- * null removes the date.
+ * null removes the date. The editor gives a pick with no date today as it opens this (openDate), so `when` is null
+ * here only after Remove date.
  */
 export function DatePanel({ name, when, onChange, onDone }: { name: string; when: When | null; onChange: (w: When | null) => void; onDone: () => void }) {
   const today = isoDay(new Date());

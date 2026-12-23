@@ -44,7 +44,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchStack } from "@/lib/queries";
 import { useVisibility } from "@/lib/store";
 import { useVisibilityEditor } from "@/components/Visibility";
-import { cleanWhen, whenLabel, type When } from "@/lib/dates";
+import { cleanWhen, isoDay, whenLabel, type When } from "@/lib/dates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guestDraft";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
@@ -2334,11 +2334,17 @@ export default function CreateScreen({
     setTagFor(lineId);
   }
 
-  /** Opens the Date panel for a pick (10h), closing Tags and the list menu. */
+  /**
+   * Opens the Date panel for a pick (10h), closing Tags and the list menu. A pick with no date gets today (the
+   * person's own day) straight away, so the time and Remove date are ready without a tap (Javonie, Dec 23); like every
+   * tap in the panel it saves, so closing it keeps today. A pick that has a date keeps it.
+   */
   function openDate(lineId: string) {
     setTagFor(null);
     setListMenu(false);
     setHistMenu(false);
+    const line = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === lineId);
+    if (line && !line.when) setWhen(lineId, { date: isoDay(new Date()) });
     setDateFor(lineId);
   }
 
