@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "@/lib/router";
+import { holdBackRefresh } from "@/lib/freshness";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
@@ -825,6 +826,9 @@ export default function CreateScreen({
   const guard = useCallback(() => {
     if (!window.history.state?.[GUARD]) window.history.pushState({ ...nextState.current, [GUARD]: true }, "", address.current);
   }, []);
+  // Back and forward inside the editor (its guard, the Published screen's address) aren't moves to another page: no
+  // refresh on them, or the address and the guard's mark are reset (lib/freshness.ts).
+  useEffect(() => holdBackRefresh(), []);
   const unguard = useCallback((then: () => void) => {
     if (!window.history.state?.[GUARD]) return then();
     ignorePop.current = true;

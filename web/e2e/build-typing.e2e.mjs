@@ -100,7 +100,7 @@ const caret = () =>
 const picks = () =>
   page.evaluate(() =>
     [...document.querySelectorAll("[data-line-box], div")]
-      .filter((d) => d.hasAttribute("data-line-box") || [...d.classList].some((c) => /__line$/.test(c)))
+      .filter((d) => d.hasAttribute("data-line-box") || (!d.hasAttribute("data-editor-hint") && [...d.classList].some((c) => /__line$/.test(c))))
       .map((d) => (d.hasAttribute("data-line-box") ? `[${d.querySelector("textarea[aria-label='Item heading']").value}]` : d.querySelector("[class*=__head]")?.textContent ?? "")),
   );
 const selected = () => page.locator("[data-line-box]").count();

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { takeChanged } from "@/lib/freshness";
+import { backRefreshHeld, takeChanged } from "@/lib/freshness";
 
 /**
  * After one of your own changes (lib/freshness.ts), the next move to another page reads it fresh instead of showing the
@@ -22,7 +22,9 @@ export default function FreshAfterChanges() {
     };
     // Registered before Next's own listener (a child's effects run first), so this sees the change before the page
     // is restored, and refreshes it right after (as AppProviders' leave does).
+    // Not while the editor is open: it handles its own Back (lib/freshness.ts, holdBackRefresh).
     const onPop = () => {
+      if (backRefreshHeld()) return;
       if (takeChanged()) setTimeout(() => router.refresh(), 0);
     };
     document.addEventListener("click", onClick, true);
