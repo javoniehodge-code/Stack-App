@@ -101,7 +101,7 @@ const focused = () => page.evaluate(() => ({ label: document.activeElement?.getA
 const rows = () =>
   page.evaluate(() =>
     [...document.querySelectorAll("textarea[aria-label='Section title'], [data-line-box], [class*=__line]")]
-      .filter((e) => e.matches("textarea[aria-label='Section title'], [data-line-box]") || [...e.classList].some((c) => /__line$/.test(c)))
+      .filter((e) => e.matches("textarea[aria-label='Section title'], [data-line-box]") || (!e.hasAttribute("data-editor-hint") && [...e.classList].some((c) => /__line$/.test(c))))
       .map((e) => (e.tagName === "TEXTAREA" ? `# ${e.value}` : e.hasAttribute("data-line-box") ? `[${e.querySelector("textarea[aria-label='Item heading']").value}]` : e.querySelector("[class*=__head]")?.textContent ?? "")),
   );
 const showTools = async () => {

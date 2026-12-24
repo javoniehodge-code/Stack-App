@@ -98,7 +98,7 @@ const heading = () => page.getByRole("textbox", { name: "Item heading" });
 const rows = () =>
   page.evaluate(() =>
     [...document.querySelectorAll("textarea[aria-label='Section title'], [data-line-box], [class*=__line]")]
-      .filter((e) => e.matches("textarea[aria-label='Section title'], [data-line-box]") || [...e.classList].some((c) => /__line$/.test(c)))
+      .filter((e) => e.matches("textarea[aria-label='Section title'], [data-line-box]") || (!e.hasAttribute("data-editor-hint") && [...e.classList].some((c) => /__line$/.test(c))))
       .map((e) => {
         if (e.tagName === "TEXTAREA") return `# ${e.value}`;
         const bullet = !!e.querySelector("[class*=__bullet]");

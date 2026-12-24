@@ -11,6 +11,22 @@ export function markChanged() {
   dirty = true;
 }
 
+// While the editor is open it moves through its own history entries (its Back guard, and the Stack's address once it's
+// published), so a Back or forward there isn't a move to another page and mustn't refresh: a refresh puts back the
+// address Next.js knows (/new, or a deleted draft's, which then shows "Nothing here") and drops the guard's mark.
+let held = 0;
+
+/** Holds the Back/forward refresh (FreshAfterChanges) until the returned function is called. */
+export function holdBackRefresh() {
+  held++;
+  return () => {
+    held--;
+  };
+}
+
+/** Whether a Back/forward refresh is held right now. A change still waiting stays marked for the next move. */
+export const backRefreshHeld = () => held > 0;
+
 /** True once after a write (and clears it): the caller refreshes the kept pages. */
 export function takeChanged() {
   const was = dirty;
