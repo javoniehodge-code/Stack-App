@@ -162,9 +162,9 @@ const lf1 = await page.evaluate(() => {
 });
 await shot("lf1-tabs");
 check(
-  "LF-1 (E-13). Finalize has four tabs, Theme · Privacy · Category · Location, that fit at 375 px: labels 10px/800, 0.03em, on one line, LOCATION not cut; the bar's rounded corner is on the last tab; Location reads None",
-  lf1.tabs.join() === "theme,privacy,category,location" && lf1.labels.every((l) => !l.cut && l.oneLine && l.font === "10px/800" && l.spacing === "0.3px") && lf1.labels[3].text === "LOCATION" &&
-    /None/.test(lf1.location) && lf1.lastRight && lf1.corner === "20px" && lf1.fits,
+  "LF-1 (E-13). Finalize has four tabs, Theme · Privacy · Category · Location, that fit at 375 px: labels 10px/700, 0.06em (plain look), on one line, LOCATION not cut; the bar is one rounded box (22px corners); Location reads None",
+  lf1.tabs.join() === "theme,privacy,category,location" && lf1.labels.every((l) => !l.cut && l.oneLine && l.font === "10px/700" && l.spacing === "0.6px") && lf1.labels[3].text === "LOCATION" &&
+    /None/.test(lf1.location) && lf1.corner === "22px" && lf1.fits,
   JSON.stringify(lf1),
 );
 
@@ -235,7 +235,8 @@ check("LF-4. The preview card shows 📍 Mexico City at the very bottom, after t
   psql(`delete from public.drafts where id = '${longId}'`, false);
 }
 
-// LF-5: published, the Stack page's bottom row has the city with the date and categories, the red pin first.
+// LF-5: published, the Stack page's line above the title has the category, the picks and the city with its pin (plain
+// look, pack 04: "CATEGORY · N PICKS · 📍 CITY"; the bottom row with the date is hidden there).
 await page.goto(APP + `/drafts/${id}`);
 await page.getByText("2/2 · Finalize").waitFor();
 await category();
@@ -243,13 +244,13 @@ await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 });
 const row5 = stackOf(title);
 await page.goto(APP + `/s/${row5.id}`);
-await page.locator("[class*=pmMeta]").waitFor({ timeout: 10000 });
-await page.locator("[class*=pmMeta]").scrollIntoViewIfNeeded();
-const meta5 = (await page.locator("[class*=pmMeta]").innerText()).trim();
+await page.locator("[class*=plKicker]").waitFor({ timeout: 10000 });
+// textContent: the line is upper case by CSS only.
+const meta5 = (await page.locator("[class*=plKicker]").textContent()).trim();
 await shot("lf5-page");
 check(
-  "LF-5. Published with Mexico City: saved as a place, and the Stack page's bottom row reads Published … · Food & Drink · 📍 Mexico City (date, category, then location: owner, Dec 10)",
-  row5.is_place === true && row5.location === "Mexico City" && /^Published [A-Z][a-z]{2} \d{1,2} · Food & Drink · 📍 Mexico City$/.test(meta5),
+  "LF-5. Published with Mexico City: saved as a place, and the Stack page's line above the title reads Food & Drink · N picks · 📍 Mexico City",
+  row5.is_place === true && row5.location === "Mexico City" && /^Food & Drink · \d+ picks? · 📍 Mexico City$/.test(meta5),
   JSON.stringify({ row5, meta5 }),
 );
 
@@ -269,9 +270,9 @@ check(
   await page.getByText("Your Stack is live").waitFor({ timeout: 15000 });
   const r6 = stackOf(t6);
   await page.goto(APP + `/s/${r6.id}`);
-  await page.locator("[class*=pmMeta]").waitFor({ timeout: 10000 });
-  const meta6 = (await page.locator("[class*=pmMeta]").innerText()).trim();
-  check("LF-6. With no city (Location: None) it publishes with no city, and the page's bottom row has no 📍", none && r6.location === "" && !meta6.includes("📍"), JSON.stringify({ none, r6, meta6 }));
+  await page.locator("[class*=plKicker]").waitFor({ timeout: 10000 });
+  const meta6 = (await page.locator("[class*=plKicker]").textContent()).trim();
+  check("LF-6. With no city (Location: None) it publishes with no city, and the page's line above the title has no 📍", none && r6.location === "" && !meta6.includes("📍"), JSON.stringify({ none, r6, meta6 }));
 }
 
 // LF-7: editing the published Stack: Oaxaca on Finalize stays in its edit draft while the live Stack keeps Mexico City;

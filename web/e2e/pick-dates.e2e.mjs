@@ -1,6 +1,6 @@
 // Dates and times on picks, published (docs/party-mode-build-plan.md › 10g, PR A; checks DT-2 to DT-7): the date range
 // under the description; a stamp on the first pick of a day, a dotted line on later ones, the time under the name;
-// undated picks keep their number in a 38px column; Add to calendar (Stack page only) downloads an .ics; the same on
+// undated picks keep their number in a 40px column (pack sizes); Add to calendar (Stack page only) downloads an .ics; the same on
 // the feed card, the link page, the share images and Finalize's preview; the editor carries dates through; bad dates
 // never break a page; a Stack with no dates is as before.
 //
@@ -149,7 +149,20 @@ const rowsOf = (pg, root) =>
         };
       });
   }, root);
-const rangeOf = (pg, root) => pg.evaluate((root) => document.querySelector(`${root} [data-date-range]`)?.textContent.trim() ?? "", root);
+// The range line, spaced the way it reads: "Dec 19 – 21 · 3 days" (the plain look adds the days, Dec 15).
+const rangeOf = (pg, root) => pg.evaluate((root) => (document.querySelector(`${root} [data-date-range]`)?.textContent ?? "").replace(/\s*·\s*/g, " · ").trim(), root);
+const RANGE = "Dec 19 – 21 · 3 days";
+/** The share image's picks (the dense image, Dec 17): each pick's number and its time line, read from the picks'
+ *  measuring column; the date range is after the creator in the head ("· Dec 19 – 21"). */
+const shareRowsOf = (pg) =>
+  pg.evaluate(() =>
+    [...document.querySelectorAll("[data-share-measure] [data-piece^='pick-']")].map((r) => ({
+      col: r.querySelector("[class*=__marker]")?.textContent.trim() ?? "",
+      time: r.querySelector("[class*=__time]")?.textContent.trim() ?? "",
+      cal: false,
+    })),
+  );
+const shareRangeOf = (pg) => pg.evaluate(() => (document.querySelector("[data-share-measure] [class*=__when]")?.textContent ?? "").replace(/^·\s*/, "").trim());
 
 // DT-2: the Stack page.
 await page.goto(APP + `/s/${sid}`);
@@ -167,8 +180,8 @@ const want = [
   ["DEC 21", "Mon · 9:30 AM"],
 ];
 check(
-  "DT-2. Stack page: \"Dec 19 – 21\" under the description; the first pick of a day has the stamp and \"Sat · 9:00 AM\" (\"Sun · All day\" when all day); a later pick that day has the dotted line (the row's full height) and only its time; undated picks keep their number; every name starts at the same place (a 38px column)",
-  range === "Dec 19 – 21" && JSON.stringify(sp.map((r) => [r.col, r.time])) === JSON.stringify(want) && new Set(sp.map((r) => r.left)).size === 1 && sp.every((r) => r.gutterW === 38) &&
+  "DT-2. Stack page: \"Dec 19 – 21 · 3 days\" under the description (plain look adds the days, Dec 15); the first pick of a day has the stamp and \"Sat · 9:00 AM\" (\"Sun · All day\" when all day); a later pick that day has the dotted line (the row's full height) and only its time; undated picks keep their number; every name starts at the same place (a 40px column, pack sizes)",
+  range === RANGE && JSON.stringify(sp.map((r) => [r.col, r.time])) === JSON.stringify(want) && new Set(sp.map((r) => r.left)).size === 1 && sp.every((r) => r.gutterW === 40) &&
     sp.filter((r) => r.runFull !== null).every((r) => r.runFull),
   JSON.stringify({ range, sp }),
 );
@@ -214,18 +227,21 @@ const lpRange = await rangeOf(out, "main article");
 await pageA.goto(APP + `/s/${sid}`);
 await pageA.getByText("Russ & Daughters Café").waitFor({ timeout: 15000 });
 await pageA.getByRole("button", { name: "Share", exact: true }).first().click();
-await pageA.locator("[data-share-measure]").waitFor({ state: "attached", timeout: 10000 });
+await pageA.locator("[data-share-measure]").first().waitFor({ state: "attached", timeout: 10000 });
 await pageA.waitForTimeout(800);
-const img = await rowsOf(pageA, "[data-share-measure]");
-const imgRange = await rangeOf(pageA, "[data-share-measure]");
+const img = await shareRowsOf(pageA);
+const imgRange = await shareRangeOf(pageA);
 await shot(pageA, "dt-share");
 await pageA.keyboard.press("Escape");
+// Saturday and Monday are one-day sections (every pick dated that day): only times. Sunday has undated picks, so its
+// dated picks keep their day ("Sun · All day") or, later that day, just the time.
+const wantImg = [["01", "9:00 AM"], ["02", "7:30 – 9:00 PM"], ["03", "Sun · All day"], ["04", "6:00 PM"], ["05", ""], ["06", ""], ["07", "9:30 AM"]];
 const firstN = (rows, n) => JSON.stringify(rows.slice(0, n).map((r) => [r.col, r.time]));
 check(
-  "DT-3. The feed card, the link page and the share images show the range, the stamps, the dotted line and the times the same way, with no Add to calendar",
-  feedRange === "Dec 19 – 21" && feed.length >= 2 && firstN(feed, feed.length) === JSON.stringify(want.slice(0, feed.length)) && feed.every((r) => !r.cal) &&
-    lpRange === "Dec 19 – 21" && firstN(lp, 7) === JSON.stringify(want) && lp.every((r) => !r.cal) &&
-    imgRange === "Dec 19 – 21" && firstN(img, 7) === JSON.stringify(want) && img.every((r) => !r.cal),
+  "DT-3. The feed card and the link page show the range, the stamps, the dotted line and the times as the Stack page does, with no Add to calendar; the share image (dense, Dec 17) has the range after the creator and each pick's number with its time (only the time under a one-day section)",
+  feedRange === RANGE && feed.length >= 2 && firstN(feed, feed.length) === JSON.stringify(want.slice(0, feed.length)) && feed.every((r) => !r.cal) &&
+    lpRange === RANGE && firstN(lp, 7) === JSON.stringify(want) && lp.every((r) => !r.cal) &&
+    imgRange === "Dec 19 – 21" && firstN(img, 7) === JSON.stringify(wantImg),
   JSON.stringify({ feedRange, feed: feed.map((r) => [r.col, r.time]), lpRange, lp: lp.map((r) => [r.col, r.time]), imgRange, img: img.map((r) => [r.col, r.time]) }),
 );
 
@@ -267,7 +283,7 @@ await pageA.waitForTimeout(800);
 const after = JSON.parse(sql(`select sections from public.stacks where id = '${sid}'`)).flatMap((s) => s.lines);
 check(
   "DT-6. Opening the published Stack to edit keeps every date (and its saved draft has them); Duplicate copies Jazz's date and times; Finalize's preview shows them (the copy continues the dotted run); publishing the edit keeps them all",
-  pvRange === "Dec 19 – 21" && JSON.stringify(pv.slice(0, 3).map((r) => [r.col, r.time])) === JSON.stringify([want[0], want[1], ["|", "7:30 – 9:00 PM"]]) &&
+  pvRange === RANGE && JSON.stringify(pv.slice(0, 3).map((r) => [r.col, r.time])) === JSON.stringify([want[0], want[1], ["|", "7:30 – 9:00 PM"]]) &&
     draftWhen.join() === "2026-12-19,2026-12-19,2026-12-19,2026-12-20,2026-12-20,,,2026-12-21" &&
     after.length === 8 && after[2].text === "Jazz at Dizzy's" && after[2].when?.date === "2026-12-19" && after[2].when?.start === "19:30" && after[2].when?.end === "21:00" &&
     after.map((l) => l.when?.date ?? null).join() === "2026-12-19,2026-12-19,2026-12-19,2026-12-20,2026-12-20,,,2026-12-21",

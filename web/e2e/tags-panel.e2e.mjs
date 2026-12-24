@@ -218,7 +218,7 @@ check(
   JSON.stringify(tg2),
 );
 
-// TG-3: the prices: green pills in one cell; another price swaps in (one tag). TG-4: no typed tags; old tags renamed
+// TG-3: the prices: pills in one cell (grey in the plain look; they were green); another price swaps in (one tag). TG-4: no typed tags; old tags renamed
 // or kept. A draft with old tags, opened in the editor.
 {
   const id = sql("select gen_random_uuid()");
@@ -240,8 +240,8 @@ check(
   const afterSwap = JSON.parse(sql(`select content from public.drafts where id = '${id}'`)).sections[0].lines[0].tags;
   const own = await panel.getByRole("textbox").count();
   check(
-    "TG-3. $ · $$ · $$$ are green pills side by side in one cell; choosing $$ swaps it in for $ (still one tag)",
-    price.pills.join() === "$,$$,$$$" && price.radius === "999px" && /oklch\(0\.92 0\.08 150\)|lab\(9[0-9.]+ -2[0-9.]+ 1[0-9.]+\)/.test(price.bg) && price.sameRow && afterSwap.includes("$$") && !afterSwap.includes("$") && afterSwap.length === 3,
+    "TG-3. $ · $$ · $$$ are pills side by side in one cell, in the plain look's one grey fill for every group (--c-soft); choosing $$ swaps it in for $ (still one tag)",
+    price.pills.join() === "$,$$,$$$" && price.radius === "999px" && price.bg === "rgba(27, 22, 38, 0.05)" && price.sameRow && afterSwap.includes("$$") && !afterSwap.includes("$") && afterSwap.length === 3,
     JSON.stringify({ price, afterSwap }),
   );
   check(

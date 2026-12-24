@@ -278,19 +278,19 @@ check(
     (await page.locator("a[href^='https://']").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "https://elhuequito.com.mx/menu,https://elhuequito.example/reservas,https://maps.example.com/huequito",
 );
 
-// 7c. As in the design (handoff, Dec 4): the pick's tags are 22 px pills with an ink border in their group's colours, in
-//     the picker's order, with no "You say" before them; no tag filter (removed
+// 7c. As in the design: the pick's tags are grey pills (plain look, pack 04/05: one fill for every group, no outline;
+//     they were 22 px bordered pills in group colours, Dec 4), in the picker's order, with no "You say" before them; no tag filter (removed
 //     Dec 4, owner), so the tags are plain labels; no Send or Pin buttons on picks; your own Stack has ⋯ and no Remix.
 const tagLabels = page.locator("[class*=pmTags]").first().locator("span[class*=pmTag]:not([class*=pmTags])");
 const chip7 = page.locator("span[class*=pmTag]:not([class*=pmTags])", { hasText: "Late night" }).last();
-const chipStyle = await chip7.evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopStyle, c.borderTopWidth, c.borderRadius, Math.round(el.getBoundingClientRect().height), c.backgroundColor].join("|"); }).catch(() => "");
+const chipStyle = await chip7.evaluate((el) => { const c = getComputedStyle(el); return [c.borderRadius, c.borderTopColor, c.backgroundColor].join("|"); }).catch(() => "");
 const order7 = await tagLabels.allInnerTexts();
 const say7 = (await page.locator("[class*=pmYouSay]").count()) + (await page.getByText(/^(you say|\w+ says)$/i).count());
 const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (await page.getByRole("button", { name: /^Filter by/ }).count()) === 0 && (await page.locator("[class*=pmTags] button").count()) === 0;
 // Buckets are removed (Nov 30): no "Add to your bucket list" on a pick; Send went too (owner, Dec 4).
 check(
-  "7c. Design details: tags as 22 px bordered pills in group colours and order, no You say, no tag filter (Dec 4), no Send per pick (Dec 4) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
-  /^solid\|1(\.5)?px\|999px\|22\|/.test(chipStyle) && // 1.5 px reads as 1 px at this test's 1x zoom !chipStyle.endsWith("rgba(0, 0, 0, 0)") &&
+  "7c. Design details: tags as grey pills with no outline, in picker order, no You say, no tag filter (Dec 4), no Send per pick (Dec 4) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
+  chipStyle === "999px|rgba(0, 0, 0, 0)|rgba(27, 22, 38, 0.05)" &&
     order7.join() === "⭐ Must do,$,🌙 Late night" &&
     say7 === 0 &&
     noFilter7 &&
@@ -301,42 +301,41 @@ check(
     !(await page.getByRole("button", { name: /^Remix/ }).isVisible()),
   `${chipStyle} · ${order7.join()} · ${say7} · no filter ${noFilter7}`,
 );
-// A visitor sees no Remix (replaced by Duplicate, Dec 5), a pink Follow, and ⋯ (Report and Block, coming soon). Signed
-// in: someone signed out gets the link page instead since Dec 6 (share-link-page.e2e.mjs).
+// A visitor sees no Remix (replaced by Duplicate, Dec 5), a pink Follow, and ⋯ with Report Stack (reports, Dec 17).
+// Signed in: someone signed out gets the link page instead since Dec 6 (share-link-page.e2e.mjs).
 const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const gp = await guest.newPage();
 await signUp(gp, "v");
 await gp.goto(APP + `/s/${id}`);
 await gp.getByText("Trompo tacos until 3am.").waitFor({ timeout: 10000 }).catch(() => {});
-// Since Dec 12: a small round "+" on the right of the cards' band, pink on white (the build may write the colour as lab()).
-const followBg = await gp.locator("[data-card-band]").getByRole("button", { name: /^Follow / }).evaluate((el) => {
+// Plain Stack page: a small round pink "+" on the author's photo (white on pink), not on the cards' band (Dec 12).
+const followBg = await gp.locator("[class*=plFollow]").first().evaluate((el) => {
   const c = getComputedStyle(el);
-  const b = el.closest("[data-card-band]").getBoundingClientRect(), r = el.getBoundingClientRect();
-  return c.opacity === "1" && /^lab\(44\.8|^oklch\(0\.55 0\.22 350/.test(c.color) && b.right - r.right < 20 ? "pink" : `${c.opacity} ${c.color} ${b.right - r.right}`;
+  return c.opacity === "1" && /^Follow /.test(el.getAttribute("aria-label") ?? "") && c.backgroundColor === "rgb(224, 37, 127)" ? "pink" : `${c.opacity} ${c.backgroundColor} ${el.getAttribute("aria-label")}`;
 }).catch((e) => String(e).slice(0, 80));
 await gp.getByRole("button", { name: "More options" }).click().catch(() => {});
 check(
-  "7d. A visitor sees no Remix (Dec 5), the pink + (Follow) on the right of the band (Dec 12), no tag filter (Dec 4), and ⋯ says Report and Block are coming soon",
+  "7d. A visitor sees no Remix (Dec 5), the pink + (Follow) on the author's photo, no tag filter (Dec 4), and ⋯ offers Report Stack",
   !(await gp.getByRole("button", { name: /^Remix/ }).isVisible()) &&
     followBg === "pink" &&
     (await gp.locator("[class*=pmFilter]").count()) === 0 &&
-    (await gp.getByText("Reporting and blocking are coming soon.").isVisible()),
+    (await gp.getByRole("button", { name: "Report Stack" }).isVisible()),
   followBg,
 );
-// 7e. On a short phone screen, scrolled to the end, the last pick's tags and the date sit above the action bar, which
-//     is the card's bottom edge there (the tag filter this checked went Dec 4).
+await gp.keyboard.press("Escape");
+// 7e. On a short phone screen, scrolled to the end, the last pick's tags sit above the floating action bar, 20 px from
+//     the bottom (plain look; the date line under the picks is hidden on the Stack page there).
 await gp.setViewportSize({ width: 390, height: 380 });
 await gp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 await gp.waitForTimeout(500);
 const stuck = await gp.evaluate(() => {
   const bar = document.querySelector("[class*=pmBar]").getBoundingClientRect();
   const tags = [...document.querySelectorAll("[class*=pmTags]")].pop().getBoundingClientRect();
-  const meta = document.querySelector("[class*=pmMeta]").getBoundingClientRect();
-  return { scrolled: scrollY > 0, barBottom: Math.round(innerHeight - bar.bottom), tags: Math.round(tags.bottom), meta: Math.round(meta.bottom), barTop: Math.round(bar.top) };
+  return { scrolled: scrollY > 0, barBottom: Math.round(innerHeight - bar.bottom), tags: Math.round(tags.bottom), barTop: Math.round(bar.top) };
 });
 check(
-  "7e. On a short screen, scrolled to the end, the last pick's tags and the date sit above the action bar, 14 px from the bottom",
-  stuck.scrolled && stuck.barBottom === 14 && stuck.tags <= stuck.barTop && stuck.meta <= stuck.barTop,
+  "7e. On a short screen, scrolled to the end, the last pick's tags sit above the floating action bar, 20 px from the bottom",
+  stuck.scrolled && stuck.barBottom === 20 && stuck.tags <= stuck.barTop,
   JSON.stringify(stuck),
 );
 await guest.close();
@@ -696,7 +695,7 @@ check(
   page.url(),
 );
 
-// 18. The create flow's small details (2d): the item count by the step, the heading placeholder, Shift+Enter,
+// 18. The create flow's small details (2d): the step label (no item count since the plain look), the heading placeholder, Shift+Enter,
 //     a note on a pick that needs a heading, and the published screen's three buttons.
 await page.goto(APP + "/new");
 await page.getByLabel("Title").fill(`Details ${RUN}`);
@@ -705,15 +704,17 @@ const h18 = page.getByRole("textbox", { name: "Item heading" });
 const placeholder18 = await h18.getAttribute("placeholder");
 // No contact autofill: every field on the page says autocomplete="off".
 const autofill18 = await page.locator("main input:not([type=checkbox]):not([type=radio]), main textarea").evaluateAll((els) => els.filter((e) => e.getAttribute("autocomplete") !== "off").map((e) => e.getAttribute("aria-label") || e.id));
-const empty18 = !(await page.getByText(/1\/2 · Build · /).isVisible());
+// The step label is just "1/2 · Build" (plain look; it no longer counts the items).
+const step18 = async () => (await page.locator("[class*=stepLabel]").first().innerText()).trim();
+const empty18 = (await step18()) === "1/2 · Build";
 await h18.fill("First pick");
 await h18.press("Shift+Enter");
 await page.waitForTimeout(300);
 const one18 = (await page.getByRole("textbox", { name: "Item heading" }).count()) === 1 && (await h18.inputValue()) === "First pick";
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 check(
-  "18a. The step shows the item count once there's an item, the heading says it's required (without the word \"name\", which makes iPhones offer contacts), autofill is off, and Shift+Enter adds nothing",
-  empty18 && placeholder18 === "Item (required)" && autofill18.length === 0 && one18 && (await page.getByText("1/2 · Build · 1 item").isVisible()),
+  "18a. The step reads 1/2 · Build (no item count), the heading says it's required (without the word \"name\", which makes iPhones offer contacts), autofill is off, and Shift+Enter adds nothing",
+  empty18 && placeholder18 === "Item (required)" && autofill18.length === 0 && one18 && (await step18()) === "1/2 · Build",
   `${placeholder18} · autofill on: ${autofill18.join()} · ${one18}`,
 );
 await page.getByRole("button", { name: "Add item" }).click();
@@ -723,7 +724,7 @@ check("18b. A pick with only a subheading says it needs a heading, with no warni
 await page.getByText("Only a reason").click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Second pick");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
-check("18c. Once it has a heading, the note goes", !(await page.getByText("Needs a heading.").isVisible()) && (await page.getByText("1/2 · Build · 2 items").isVisible()));
+check("18c. Once it has a heading, the note goes", !(await page.getByText("Needs a heading.").isVisible()) && (await step18()) === "1/2 · Build");
 await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();

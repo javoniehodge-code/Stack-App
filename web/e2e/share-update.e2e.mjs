@@ -171,7 +171,9 @@ const orders = async () => ({ forYou: await forYou(pageB), following: await foll
   await pageB.getByText(T.b, { exact: true }).first().waitFor();
   const stackPage = clean(await pageB.locator("body").innerText());
   seen.stackPage = OLD_COPY.test(stackPage);
-  const published = /Published [A-Z][a-z]{2} \d+/.test(stackPage) && !/Updated [A-Z][a-z]{2} \d+/.test(stackPage);
+  // The plain Stack page hides its date line (pmMeta), so read the label from the DOM rather than the visible text.
+  const dateLine = clean(await pageB.locator("[class*=pmMeta]").first().textContent().catch(() => ""));
+  const published = /Published [A-Z][a-z]{2} \d+/.test(dateLine) && !/Updated [A-Z][a-z]{2} \d+/.test(dateLine);
   await shot(pageB, "v9-1-stack-page");
   const card = (title) => pageB.locator("article").filter({ has: pageB.getByText(title, { exact: true }) }).first();
   await pageB.goto(APP + "/");
@@ -245,7 +247,8 @@ await page.getByText(T.a, { exact: true }).first().waitFor();
 await page.getByRole("button", { name: "Edit, visibility and delete" }).click();
 await page.waitForTimeout(300);
 shown.stackPageAndMenu = clean(await page.locator("body").innerText());
-const alphaUpdated = /Updated [A-Z][a-z]{2} \d+/.test(shown.stackPageAndMenu);
+// The date line is hidden in the plain look: read its label from the DOM.
+const alphaUpdated = /Updated [A-Z][a-z]{2} \d+/.test(clean(await page.locator("[class*=pmMeta]").first().textContent().catch(() => "")));
 await page.keyboard.press("Escape");
 // Your profile, in place of Manage stacks (retired in P10).
 await page.goto(APP + "/profile");

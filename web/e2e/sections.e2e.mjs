@@ -221,8 +221,8 @@ await bar.getByRole("button", { name: "Undo", exact: true }).click();
 await settle(400);
 sd5b.back = await rows();
 check(
-  "SD-5b. The open heading is a bubble (2px ink border, 16px corners, 4px shadow, white) with its trash; it deletes the heading only (Fuunji and Nagi stay, ungrouped); Undo brings it back over them",
-  sd5b.look.border === "2px solid" && sd5b.look.radius === "16px" && sd5b.look.shadow && /255, 255, 255|oklch\(1 0 0\)|lab\(100/.test(sd5b.look.bg) && sd5b.look.trash &&
+  "SD-5b. The open heading is a bubble (plain look: 1px border, 16px corners, no offset shadow, white) with its trash; it deletes the heading only (Fuunji and Nagi stay, ungrouped); Undo brings it back over them",
+  sd5b.look.border === "1px solid" && sd5b.look.radius === "16px" && !sd5b.look.shadow && /255, 255, 255|oklch\(1 0 0\)|lab\(100/.test(sd5b.look.bg) && sd5b.look.trash &&
     sd5b.gone.join("|") === "Fuunji|Nagi" && sd5b.back.join("|").replace(/[[\]]/g, "") === "# Shibuya|Fuunji|Nagi",
   JSON.stringify(sd5b),
 );

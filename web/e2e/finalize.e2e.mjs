@@ -345,10 +345,11 @@ const id10 = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 const shape = (secs) => (secs ?? []).filter((x) => x.label || x.lines?.length).map((x) => `${x.label}:${x.lines.map((l) => l.text).join("+")}`).join(" | ");
 await untilDraft(id10, (c) => shape(c.sections) === "Roma Norte:Licorería Limantour+Baltra | Condesa:Departamento");
 const before10 = shape(content(id10).sections);
-// (Dec 10: a heading's ↑ is in Reorder mode.)
+// (Dec 10: a heading moves in Reorder mode; since Dec 15 by dragging its grip, or Alt+↑ while it has focus.)
 if (!(await page.locator("header [role=toolbar]").count())) await page.getByRole("button", { name: "Show toolbar" }).click();
 await page.locator("header [role=toolbar]").getByRole("button", { name: "Reorder", exact: true }).click();
-await page.getByRole("button", { name: "Move heading up" }).last().click();
+await page.getByRole("textbox", { name: "Section title" }).last().focus();
+await page.keyboard.press("Alt+ArrowUp");
 await page.getByRole("button", { name: "Done reordering" }).click();
 await untilDraft(id10, (c) => shape(c.sections) === "Roma Norte:Licorería Limantour | Condesa:Baltra+Departamento");
 const moved = shape(content(id10).sections);
@@ -358,7 +359,7 @@ const rows = await page.evaluate(() =>
   [...document.querySelectorAll("[data-row-id]")].map((el) => el.querySelector("textarea[aria-label='Section title']")?.value ?? (el.querySelector("[class*=__head]")?.textContent ?? "").trim()).join(","),
 );
 check(
-  "10a. With two populated sections, Condesa's ↑ moves only its heading up past Baltra (Baltra joins Condesa, the picks keep their order); a refresh keeps it",
+  "10a. With two populated sections, Alt+↑ on Condesa in Reorder mode moves only its heading up past Baltra (Baltra joins Condesa, the picks keep their order); a refresh keeps it",
   before10 === "Roma Norte:Licorería Limantour+Baltra | Condesa:Departamento" && moved === "Roma Norte:Licorería Limantour | Condesa:Baltra+Departamento" && rows === "Roma Norte,Licorería Limantour,Condesa,Baltra,Departamento",
   `${moved} · rows: ${rows}`,
 );
@@ -640,13 +641,13 @@ check(
 //     directly (its address, nothing before it) and publishing lands on the profile too. With the browser's history
 //     list (Navigation API) and without it (the app's own list).
 const pathOf = (pg) => new URL(pg.url()).pathname;
-// The Stack is Invite Only (step 6): on the profile it's in Stacks ▾ › Private & Invite Only (P5b). Choosing the list
-// replaces the history entry, so it adds no Back step.
+// The Stack is Invite Only (step 6): on the profile it's under the Private tile in "Only you see this" (plain profile,
+// pack 03; it was Stacks ▾ › Private & Invite Only). Choosing it replaces the history entry, so it adds no Back step.
 async function showPrivateList(pg) {
-  await pg.getByRole("tablist", { name: "Profile" }).waitFor({ timeout: 15000 });
+  const tiles = pg.getByRole("region", { name: "Only you see this" });
+  await tiles.waitFor({ timeout: 15000 });
   if (await pg.getByText("Late-night tacos in CDMX").first().isVisible().catch(() => false)) return;
-  await pg.getByRole("tab", { name: "Stacks" }).click();
-  await pg.getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
+  await tiles.getByRole("button", { name: /Private/ }).click();
   await pg.getByText("Late-night tacos in CDMX").first().waitFor({ timeout: 10000 });
 }
 async function editTrip(pg, emoji) {

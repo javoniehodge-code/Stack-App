@@ -422,8 +422,8 @@ let uid, draftId;
   await ctx.close();
 }
 
-// 9. Create flow v4, slice V1 (agreed Nov 29): Create opens on Build. Signed out, the editor asks to sign in first and
-//    then opens with the caret in the title. No Title or Description screen; 1/2 · Build; one empty numbered pick,
+// 9. Create flow v4, slice V1 (agreed Nov 29): Create opens on Build, with the caret in the title. (Signed out it opens
+//    as a guest editor since Dec 16, with no sign-in first: guest-create.e2e.mjs. Here the account signs up on Profile.) No Title or Description screen; 1/2 · Build; one empty numbered pick,
 //    selected, below the description; nothing saved until something is typed (AC-1.1). Enter moves title →
 //    description → the pick (AC-1.2). Exit with content keeps the draft (AC-10.1). Drafts saved at the old Title or
 //    Description step reopen on Build, and Finalize ones on Finalize, with their id and content and no write. Another
@@ -433,7 +433,7 @@ let uid, draftId;
   const page = await ctx.newPage();
   const email = `drafts.${RUN}.v@stack.test`;
   created.push(email);
-  await page.goto(APP + "/new");
+  await page.goto(APP + "/profile");
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   await page.getByRole("button", { name: "Continue with email" }).click();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
@@ -450,6 +450,7 @@ let uid, draftId;
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   const uidV = sql(`select id from auth.users where email = '${email}'`);
+  await page.goto(APP + "/new");
   await page.getByLabel("Title").waitFor();
   await page.waitForTimeout(300);
   const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-fid") === "title" ? "title" : document.activeElement?.getAttribute("aria-label") ?? "");
@@ -483,7 +484,7 @@ let uid, draftId;
   await page.waitForTimeout(300);
   const onNew = await startState();
   check(
-    "9a. Create opens on Build (after signing in, and from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty numbered pick below the description, not open (Dec 10: a row to tap; no toolbar), Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
+    "9a. Create opens on Build (just after signing up, and again from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty numbered pick below the description, not open (Dec 10: a row to tap; no toolbar), Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
     [afterSignIn, onNew].every((st) => st.focus === "title" && st.placeholder === "Name your Stack" && st.oldButtons === 0 && st.progress && st.picks === 1 && st.empty && !st.selected && st.order && st.finalize) &&
       draftsAtStart === "0" && finalizeGrey,
     JSON.stringify({ afterSignIn, onNew, draftsAtStart, finalizeGrey }),

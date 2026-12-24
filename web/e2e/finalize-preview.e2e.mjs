@@ -127,7 +127,10 @@ const heads = () =>
     const clip = c.querySelector("[class*=pmClip]").getBoundingClientRect();
     return [...c.querySelectorAll("[class*=pmHead]")].filter((h) => h.getBoundingClientRect().bottom <= clip.bottom + 0.5).map((h) => h.textContent.replace("↗", "").trim());
   });
-// "Show all {n} ⌄" on the right of the card's bottom row, "Show less ⌃" once grown (Dec 12; was "… See all").
+/** Whether the card is cut off: its picks run past what it shows (the height limit). */
+const cutOff = () => card().evaluate((c) => { const k = c.querySelector("[class*=pmClip]"); return k.scrollHeight > k.clientHeight + 1; });
+// "All {n} →" on the right of the card's bottom row (plain look, pack picture 01; it was "Show all {n}"), "Show less ⌃"
+// once grown (Dec 12; was "… See all").
 const seeAll = () => card().locator("button[class*=showAll]");
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 const box = async (loc) => {
@@ -179,7 +182,7 @@ await shot("v5-finalize");
       bg = getComputedStyle(el).backgroundColor;
       el = el.parentElement;
     }
-    return { band: getComputedStyle(band).backgroundColor, page: bg, wall: !!band.querySelector("[class*=pmWall]")?.textContent.includes("🍜") };
+    return { band: getComputedStyle(band).backgroundColor, strip: getComputedStyle(band).boxShadow, page: bg, wall: !!band.querySelector("[class*=pmWall]")?.textContent.includes("🍜") };
   });
   const header = clean(await page.locator("header").first().innerText());
   const top = {
@@ -189,12 +192,12 @@ await shot("v5-finalize");
     previewPage: await page.getByRole("button", { name: /Preview your Stack/ }).count(),
   };
   check(
-    "V5-1. Finalize opens on the feed card: the theme band with the 🍜 wallpaper, the author's pill and 🍜 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
+    "V5-1. Finalize opens on the feed card: the band with the theme colour as its top strip (plain look) and the 🍜 wallpaper, the author's pill and 🍜 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
     /🍜 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && !band.includes("@") && /🍜 ?7 picks/.test(band) && (await card().locator("[data-card-band] button").count()) === 0 &&
       text.includes("Preview a") && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
       (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
-      colours.band !== colours.page &&
+      /rgb\(255, 177, 153\) 0px 5px 0px 0px inset/.test(colours.strip) && colours.page === "rgb(255, 255, 255)" &&
       header === "2/2 · Finalize" && top.buttons === 0 && top.saveDraft === 0 && top.saved === 0 && top.previewPage === 0,
     JSON.stringify({ band, colours, header, top }),
   );
@@ -205,21 +208,24 @@ await shot("v5-finalize");
 {
   const url = page.url();
   const first = await heads();
+  const firstCut = await cutOff();
   const label = clean(await seeAll().innerText());
   const handle = await card().elementHandle();
   await seeAll().click();
   const grown = await heads();
+  const grownCut = await cutOff();
   const label2 = clean(await seeAll().innerText());
   const expanded = await seeAll().getAttribute("aria-expanded");
   await shot("v5-expanded");
   const same = await handle.evaluate((el) => el.isConnected);
   await seeAll().click();
   const shrunk = await heads();
+  const shrunkCut = await cutOff();
   check(
-    "V5-2. With 7 picks the card stops before the last ones, with Show all 7 in its bottom row (Dec 12); tapping it shows all 7 in the same card without navigating and reads Show less, which shrinks it back",
-    first.length > 0 && first.length < 7 && label === "Show all 7" && grown.length === 7 && grown.join("|") === picks7.map((p) => p.text).join("|") &&
+    "V5-2. With 7 picks the card is cut off at its height limit, with All 7 in its bottom row (Dec 12; plain look's wording); tapping it shows all 7 in the same card without navigating and reads Show less, which cuts it back",
+    first.length > 0 && firstCut && label === "All 7" && grown.length === 7 && !grownCut && shrunkCut && grown.join("|") === picks7.map((p) => p.text).join("|") &&
       label2.startsWith("Show less") && expanded === "true" && same && page.url() === url && shrunk.length === first.length,
-    JSON.stringify({ first: first.length, label, grown: grown.length, label2, same, shrunk: shrunk.length }),
+    JSON.stringify({ first: first.length, firstCut, label, grown: grown.length, grownCut, label2, same, shrunk: shrunk.length, shrunkCut }),
   );
 }
 
@@ -270,25 +276,20 @@ await shot("v5-finalize");
   );
 }
 
-// V5-5: the bottom bar: an outlined ‹ Edit and a black Publish, where Build's Finalize was.
+// V5-5: the bottom bar: a soft grey ← Edit and the gradient Publish (plain look; they were an outlined ‹ Edit and a black
+// Publish), where Build's Finalize was.
 {
   const edit = page.getByRole("button", { name: "Edit", exact: true });
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   const look = await page.evaluate(() => {
     const [e, p] = ["Edit", "Publish"].map((n) => [...document.querySelectorAll("footer button")].find((b) => b.textContent.trim() === n));
     const ce = getComputedStyle(e), cp = getComputedStyle(p);
-    return { border: ce.borderTopWidth, edgeStyle: ce.borderTopStyle, editBg: ce.backgroundColor, arrow: !!e.querySelector("svg"), publishBg: cp.backgroundColor, publishColor: cp.color };
+    return { border: ce.borderTopWidth, editBg: ce.backgroundColor, arrow: !!e.querySelector("svg"), publishBg: cp.backgroundImage, publishColor: cp.color };
   });
-  const dark = (c) => {
-    const l = c.match(/oklch\(([\d.]+)/);
-    if (l) return Number(l[1]) < 0.35 || Number(l[1]) < 35;
-    const m = c.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255];
-    return m.slice(0, 3).every((v) => v < 80);
-  };
   const pb = await box(publish);
   check(
-    "V5-5. The bottom bar has an outlined ‹ Edit and a black Publish, at the same bottom edge and height as Build's Finalize",
-    (await edit.isVisible()) && look.border === "2px" && look.edgeStyle === "solid" && look.arrow && dark(look.publishBg) &&
+    "V5-5. The bottom bar has a soft grey ← Edit and the gradient Publish, at the same bottom edge and height as Build's Finalize",
+    (await edit.isVisible()) && look.border === "0px" && look.editBg === "rgba(27, 22, 38, 0.05)" && look.arrow && /^linear-gradient/.test(look.publishBg) &&
       !!buildBtn && !!pb && Math.abs(pb.bottom - buildBtn.bottom) <= 1 && Math.abs(pb.height - buildBtn.height) <= 1,
     JSON.stringify({ look, buildBtn, pb }),
   );
@@ -365,11 +366,11 @@ await shot("v5-finalize");
 }
 
 // V5-9: the theme, privacy and category controls are reachable on Finalize (from the settings bar since V6); a new
-// colour recolours only the band.
+// colour recolours only the band's top strip.
 {
   const bg = () =>
     page.evaluate(() => ({
-      band: getComputedStyle(document.querySelector("[data-preview-card] [data-card-band]")).backgroundColor,
+      band: getComputedStyle(document.querySelector("[data-preview-card] [data-card-band]")).boxShadow,
       page: getComputedStyle(document.querySelector("[data-preview-card]").parentElement).backgroundColor,
     }));
   const a = await bg();
@@ -383,7 +384,7 @@ await shot("v5-finalize");
   await fin("category");
   controls &&= (await page.getByRole("button", { name: "Food & Drink" }).count()) > 0;
   check(
-    "V5-9. Theme, privacy and category controls are reachable on Finalize (settings bar); picking another colour changes the card's band, not the page",
+    "V5-9. Theme, privacy and category controls are reachable on Finalize (settings bar); picking another colour changes the band's top strip, not the page",
     controls && a.band !== b.band && a.page === b.page,
     JSON.stringify({ a, b, controls }),
   );
@@ -399,6 +400,7 @@ await shot("v5-finalize");
   await page.reload();
   const back = await card().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   const headsAfter = await heads();
+  const cutAfter = await cutOff();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   const live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   const row = JSON.parse(
@@ -406,8 +408,8 @@ await shot("v5-finalize");
   );
   check(
     "V5-8. A refresh on Finalize reopens Finalize with the card (cut before the last picks); Publish publishes it (Your Stack is live) with the 🍜 theme, colour 3, Invite Only, Food & Drink and Mexico City",
-    back && headsAfter.length > 0 && headsAfter.length < 7 && live && row?.theme_emoji === "🍜" && row.theme_color === "#a9c7ff" && row.visibility === "unlisted" && row.categories?.join() === "Food & Drink" && row.location === "Mexico City",
-    JSON.stringify({ back, heads: headsAfter.length, live, row }),
+    back && headsAfter.length > 0 && cutAfter && live && row?.theme_emoji === "🍜" && row.theme_color === "#a9c7ff" && row.visibility === "unlisted" && row.categories?.join() === "Food & Drink" && row.location === "Mexico City",
+    JSON.stringify({ back, heads: headsAfter.length, cutAfter, live, row }),
   );
   globalThis.stackId = row?.id;
 }

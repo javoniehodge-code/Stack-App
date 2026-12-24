@@ -188,7 +188,8 @@ const uidB = await signUp(guest, "b");
 // 3b. Signed in (signed out, the link page names the author without a link, Dec 6): the author's name on the Stack
 //     opens /{username}.
 await guest.goto(APP + movedTo);
-await guest.getByText("Links A").first().click();
+// The plain Stack page's byline under the title (the band's name is the feed card's).
+await guest.locator("a[class*=plWho]", { hasText: "Links A" }).click();
 await guest.waitForURL((u) => u.pathname === `/${handleB}`, { timeout: 10000 }).catch(() => {});
 check("3b. Signed in, the author's name on a Stack opens their readable profile address", pathOf(guest) === `/${handleB}`, pathOf(guest));
 const asUser = (who, q) => {
@@ -233,7 +234,8 @@ const ownerSees = await page.getByText("Cities to Travel To").first().isVisible(
 check("7. A private Stack's readable address shows nothing to a visitor, and the Stack to its owner", hidden && ownerSees, `hidden ${hidden} · owner ${ownerSees}`);
 
 // 8. A Stack's page fills the screen at its readable address (no tab bar), opened directly, from a card, or through
-//    an old /s/{id} link; the tab bar still shows on other screens (home, Explore, a profile, a followers list).
+//    an old /s/{id} link; the tab bar still shows on other screens (home, Explore, a followers list). Signed out (as
+//    here, since 7), a profile is its link page (Dec 16): the "Make your own Stacks" bar with Join free, no tab bar.
 await page.goto(APP + "/profile");
 const tabBar = (pg) => pg.locator('nav[aria-label="Main"]').isVisible().catch(() => false);
 psql(`update public.stacks set visibility = 'public' where id = '${id}'`, false);
@@ -244,6 +246,7 @@ nav8.direct = await tabBar(guest);
 await guest.goto(APP + `/${handleA}`);
 await guest.getByText("Cities to Travel To").first().waitFor({ timeout: 10000 }).catch(() => {});
 nav8.profile = await tabBar(guest);
+nav8.joinFree = await guest.locator("[data-join-bar]").getByRole("button", { name: "Join free" }).isVisible().catch(() => false);
 await guest.getByText("Cities to Travel To").first().click();
 await guest.waitForURL((u) => u.pathname === readable, { timeout: 10000 }).catch(() => {});
 nav8.card = await tabBar(guest);
@@ -257,8 +260,8 @@ for (const path of ["/", "/explore", `/u/${handleA}/followers`]) {
   nav8[path] = await tabBar(guest);
 }
 check(
-  "8. No tab bar on a Stack at its readable address (opened directly, from a profile's card, or through /s/{id}); the tab bar shows on home, Explore, a profile and a followers list",
-  !nav8.direct && !nav8.card && !nav8.oldLink && nav8.profile && nav8["/"] && nav8["/explore"] && nav8[`/u/${handleA}/followers`],
+  "8. No tab bar on a Stack at its readable address (opened directly, from a profile's card, or through /s/{id}); the tab bar shows on home, Explore and a followers list; a signed-out profile has the Join free bar instead",
+  !nav8.direct && !nav8.card && !nav8.oldLink && !nav8.profile && nav8.joinFree && nav8["/"] && nav8["/explore"] && nav8[`/u/${handleA}/followers`],
   JSON.stringify(nav8),
 );
 
