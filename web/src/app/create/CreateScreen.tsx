@@ -441,10 +441,20 @@ function mergeHeading(w: Work, id: string): Work {
   return { ...w, sections: secs };
 }
 
-/** Where a textarea's caret is on screen (its line's top and bottom), measured with a hidden copy of the field's text
- *  up to the caret, styled like the field. */
+/** Where a textarea's caret is on screen (its line's top and bottom). With the caret at the end of the text, as while
+ *  typing on, it's on the field's last line, read from the field's own box (the fields grow to fit their text). Only a
+ *  caret inside the text is measured with a hidden copy of the field's text up to the caret, styled like the field:
+ *  adding that copy to the page makes the whole page lay out again, which on every key froze typing on iPhone, where
+ *  the open item sits just above the keyboard (Javonie, Dec 24). */
 function caretRect(el: HTMLTextAreaElement): { top: number; bottom: number } {
   const cs = getComputedStyle(el);
+  const end = el.selectionEnd ?? el.value.length;
+  if (end >= el.value.length && el.scrollHeight <= el.clientHeight + 1) {
+    const r = el.getBoundingClientRect();
+    const bottom = r.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom);
+    const h = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2 || 20;
+    return { top: bottom - h, bottom };
+  }
   const copy = document.createElement("div");
   for (const p of [
     "boxSizing",
@@ -920,7 +930,9 @@ export default function CreateScreen({
   const [descFocus, setDescFocus] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
   // The caret in the open pick's text (10e): Link adds or edits at it, and is lit on a link.
-  const [caret, setCaret] = useState<Caret | null>(null);
+  const [caret, setCaretState] = useState<Caret | null>(null);
+  // The same place again (each key also fires select): no second render of the whole editor (Dec 24).
+  const setCaret = (c: Caret) => setCaretState((p) => (p && p.id === c.id && p.field === c.field && p.start === c.start && p.end === c.end ? p : c));
   const [sheet, setSheet] = useState(false);
   // A publish that failed, while its sheet is open: its title, and whether the draft couldn't be saved ("save", so
   // nothing was published) or the publish's outcome is unknown ("unknown": no answer, and the check failed too;
@@ -1964,9 +1976,9 @@ export default function CreateScreen({
 
   /** Scrolls the picks by the least that shows the caret of the field being typed in, with a little room, when it's
    *  behind the top row or the keyboard (above or below what the picks container shows). Otherwise nothing moves.
-   *  This runs on every keystroke, so the caret is only measured precisely (caretRect: a hidden copy of the field,
-   *  which makes the page lay out again) when the field reaches the top row or the keyboard. A field that fits fully
-   *  inside the visible area with the same room has its caret inside it, so there is nothing to scroll (Dec 11). */
+   *  This runs on every keystroke, so the caret is only measured (caretRect) when the field reaches the top row or the
+   *  keyboard. A field that fits fully inside the visible area with the same room has its caret inside it, so there is
+   *  nothing to scroll (Dec 11). Typing at the end of the text never needs caretRect's hidden copy (Dec 24). */
   function revealCaret() {
     const sc = scrollRef.current;
     const el = document.activeElement;
