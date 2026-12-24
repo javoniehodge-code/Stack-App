@@ -19,6 +19,13 @@
 :global(:root[data-look="plain"]) .switch:not([data-dark]) {
   color: #f5a800;
 }
+/* The sidebar's Theme row keeps the same colours on its icon (Javonie, Dec 24): the gold sun, the moon in ink. */
+:global(:root[data-look="plain"]) .rowIcon {
+  color: var(--c-text);
+}
+:global(:root[data-look="plain"]) :not([data-dark]) > .rowIcon {
+  color: #f5a800;
+}
 .icon {
   overflow: visible;
   transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
@@ -39,17 +46,19 @@
     opacity 0.3s ease,
     transform 0.4s ease;
 }
-/* Moon: a bigger disc with the shadow slid over its corner; the rays spin in and fade. */
-.switch[data-dark] .icon {
+/* Moon: a bigger disc with the shadow slid over its corner; the rays spin in and fade. On the round button or the
+   sidebar's Theme row, whichever carries data-dark. */
+[data-dark] > .icon,
+[data-dark] > * > .icon {
   transform: rotate(360deg);
 }
-.switch[data-dark] .disc {
+[data-dark] .disc {
   r: 9px;
 }
-.switch[data-dark] .shadow {
+[data-dark] .shadow {
   transform: translate(0, 0);
 }
-.switch[data-dark] .rays {
+[data-dark] .rays {
   opacity: 0;
   transform: rotate(-90deg) scale(0.5);
 }

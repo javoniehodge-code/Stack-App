@@ -188,7 +188,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    /* The menu's own gap between rows. */
+    gap: 6px;
   }
   .sideMe {
     display: flex;
@@ -238,41 +239,31 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .sideAuth {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-  }
-  .sideSignIn,
-  .sideJoin {
-    height: 40px;
-    padding: 0 6px;
+  /* Theme, Join free and Sign in are rows like the menu's (Javonie, Dec 24): buttons drawn as .sideLink, as wide as
+     the sidebar. Join free keeps its highlight: the solid fill, as before. */
+  .sideFoot > .sideLink {
+    align-self: stretch;
     border: 0;
-    border-radius: 999px;
+    background: none;
     font: inherit;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 500;
     cursor: pointer;
   }
-  .sideSignIn {
+  .sideFoot > .sideLink:hover {
     background: var(--c-soft);
-    color: var(--c-text);
   }
-  .sideJoin {
+  .sideFoot > .sideJoin,
+  .sideFoot > .sideJoin:hover {
     background: var(--c-solid);
     color: var(--c-on-solid);
+    font-weight: 700;
+  }
+  .sideFoot > .sideJoin:hover {
+    filter: brightness(1.04);
   }
   .sideCreate svg {
     flex: none;
-  }
-  /* Icons only: Sign in alone fits (Join free comes back from 1024; Sign in's sheet also creates accounts). */
-  .sideJoin {
-    display: none;
-  }
-  .sideSignIn {
-    padding: 0;
-    font-size: 12px;
   }
 }
 @media (min-width: 1024px) {
@@ -297,30 +288,12 @@
     overflow: visible;
     clip-path: none;
   }
-  .sideFoot {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
   .sideWho {
     display: flex;
   }
-  /* Signed out: Sign in and Join free side by side, the switch above them on the right. */
-  .sideAuth {
-    order: 2;
-    flex-direction: row;
-    flex-basis: 100%;
-  }
-  .sideAuth + * {
-    margin-left: auto;
-  }
-  .sideSignIn,
-  .sideJoin {
-    display: block;
-    flex: 1;
-    padding: 0 12px;
-    font-size: 14px;
-    white-space: nowrap;
+  /* You, under Theme, at the sidebar's left like the rows. */
+  .sideMe {
+    align-self: stretch;
   }
 }
 

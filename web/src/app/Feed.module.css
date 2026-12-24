@@ -125,25 +125,26 @@
 
 /* ---- Desktop (desktop pack 01; Dec 23). From 900px wide Home is a 600 feed column beside the sidebar (a little
    narrower than the pack's 680, Javonie Dec 23), the light/dark switch (and Sign in, Join free when signed out) at the
-   top right; from 1200 all 20 categories sit on the right, 40 away, 280 wide, staying in view as the feed scrolls and
+   top right; from 1240 all 20 categories sit on the right, 40 away, 280 or wider, staying in view as the feed scrolls and
    scrolling on their own in a short window. Below 900 none of this applies. ---- */
 .page {
   /* Phone: nothing extra. */
 }
-.rail,
-.deskBar {
+.rail {
   display: none;
 }
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
     display: grid;
     grid-template-columns: minmax(0, 600px);
-    justify-content: center;
+    justify-content: start;
     align-content: start;
+    /* Javonie, Dec 24: Home sits in Explore's frame (1080 + 40 each side, centred beside the sidebar), so the feed starts
+       the same distance from the sidebar at every width and its first row at Explore's height (36). */
     width: 100%;
-    max-width: calc(920px + 48px);
+    max-width: calc(1080px + 80px);
     margin-inline: auto;
-    padding: 0 24px;
+    padding: 24px 40px 0;
   }
   :global(:root[data-look="plain"]) .page[data-wide] > * {
     grid-column: 1;
@@ -151,34 +152,6 @@
   }
   :global(:root[data-look="plain"]) .page[data-wide] > .header {
     display: none;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] > .deskBar {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    padding-top: 20px;
-  }
-  .deskSignIn,
-  .deskJoin {
-    height: 38px;
-    padding: 0 16px;
-    border: none;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .deskSignIn {
-    background: var(--c-soft);
-    color: var(--c-text);
-  }
-  .deskJoin {
-    background: var(--c-solid);
-    color: var(--c-on-solid);
   }
   :global(:root[data-look="plain"]) .page[data-wide] [class*="plRow"] {
     padding: 12px 0 2px;
@@ -188,7 +161,7 @@
   :global(:root[data-look="plain"]) .page[data-wide] .stacksHead {
     padding: 20px 0 0;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] > .deskBar + .stacksHead {
+  :global(:root[data-look="plain"]) .page[data-wide] > .header + .stacksHead {
     padding-top: 12px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] [class*="feedScroll"] {
@@ -197,15 +170,17 @@
     background: none;
   }
 }
-@media (min-width: 1200px) {
+/* The categories fill the rest of the frame, at least 280 wide, two tiles across that widen as they get room (Javonie,
+   Dec 24); 1240 is the first width with room for 600 + 40 + 280. */
+@media (min-width: 1240px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
-    grid-template-columns: minmax(0, 600px) 280px;
+    grid-template-columns: minmax(0, 600px) minmax(280px, 1fr);
     column-gap: 40px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .rail {
     display: block;
     grid-column: 2;
-    grid-row: 2 / span 20;
+    grid-row: 1 / span 20;
     align-self: start;
     position: sticky;
     top: 0;

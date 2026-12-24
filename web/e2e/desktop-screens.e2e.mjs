@@ -158,23 +158,23 @@ const home = () =>
     };
   });
 
-// H-1: Home under 1200 wide has no categories rail (phone, half-width laptop, a small laptop window).
+// H-1: Home under 1240 wide has no categories rail (phone, half-width laptop, a small laptop window).
 await page.goto(APP + "/");
 await page.getByRole("tab", { name: "For you" }).waitFor();
 const h1 = {};
-for (const w of [375, 899, 1024, 1199]) {
+for (const w of [375, 899, 1024, 1239]) {
   await at(w);
   h1[w] = await home();
 }
 check(
-  "H-1. Under 1200 wide Home has no categories rail and nothing sideways",
+  "H-1. Under 1240 wide Home has no categories rail and nothing sideways",
   Object.values(h1).every((m) => !m.rail && m.scrollX <= 0),
   JSON.stringify(h1),
 );
 
-// H-2: from 1200 the same page grows the rail (also when the window is widened with the page open): all 20 categories,
+// H-2: from 1240 the same page grows the rail (also when the window is widened with the page open): all 20 categories,
 // beside the feed (600 wide, Javonie Dec 23).
-const h2 = { w1200: (await at(1200, 800), await home()) };
+const h2 = { w1240: (await at(1240, 800), await home()) };
 h2.w1440 = (await at(1440), await home());
 h2.feed = await page.evaluate(() =>
   Math.round(
@@ -184,8 +184,8 @@ h2.feed = await page.evaluate(() =>
 );
 await shot("home-1440");
 check(
-  "H-2. From 1200 Home shows all 20 categories in a rail to the right of a 600 wide feed",
-  [h2.w1200, h2.w1440].every(
+  "H-2. From 1240 Home shows all 20 categories in a rail to the right of a 600 wide feed",
+  [h2.w1240, h2.w1440].every(
     (m) => m.rail && m.tiles === 20 && m.beside && m.scrollX <= 0,
   ) && h2.feed === 600,
   JSON.stringify(h2),
@@ -334,7 +334,9 @@ const inbox = () =>
         : 0;
     return {
       width: Math.round(main.width),
-      centred: Math.abs(main.left - rest - (innerWidth - main.right)) <= 2,
+      // Starts as far from the sidebar as Explore (its 1160 column, 40 inside, centred beside the sidebar; Dec 24).
+      atExploreLeft:
+        Math.abs(main.left - (rest + Math.max(0, (innerWidth - rest - 1160) / 2) + 40)) <= 1,
       hoverRemove: !!rm && getComputedStyle(rm).display !== "none",
       visible: !!rm && getComputedStyle(rm).opacity === "1",
       // The ✕ itself (its round dot) whole inside the window and clear of the sidebar.
@@ -362,9 +364,9 @@ await page.waitForTimeout(300);
 const i2b = await inbox();
 await shot("inbox-1440");
 check(
-  "I-2. At 1440 Inbox is one 720 column centred beside the sidebar; Remove appears on hovering a row",
+  "I-2. At 1440 Inbox is one 720 column starting where Explore does; Remove appears on hovering a row",
   i2.width === 720 &&
-    i2.centred &&
+    i2.atExploreLeft &&
     i2.hoverRemove &&
     !i2.visible &&
     i2b.visible &&
@@ -396,70 +398,65 @@ check(
   `${before} -> ${notices()}`,
 );
 
-// H-5: signed out, Home at 1200 and 1440: the categories rail, and Sign in, Join free and the light/dark switch at the
-// top right of the page (the sidebar leaves them out on Home, and keeps them on other pages).
+// H-5: signed out, Home at 1240 and 1440 (Javonie, Dec 24): the categories rail; Theme, Join free and Sign in are in
+// the sidebar as on every page, with nothing at the page's top right; the feed starts where Explore's title does.
 const outCtx = await browser.newContext({
-  viewport: { width: 1200, height: 800 },
+  viewport: { width: 1240, height: 800 },
   deviceScaleFactor: 1,
 });
 const out = await outCtx.newPage();
 await out.goto(APP + "/");
 await out.getByRole("tab", { name: "For you" }).waitFor();
-const topRight = () =>
+const homeOut = () =>
   out.evaluate(() => {
     const box = (el) => el?.getBoundingClientRect();
     const main = document.querySelector("main[data-wide]");
+    const side = document.querySelector("[data-sidebar]");
     const btn = (root, t) =>
       [...root.querySelectorAll("button")].find(
         (b) => b.textContent.trim() === t && box(b).width > 0,
       );
-    const side = document.querySelector("[data-sidebar]");
-    const signIn = btn(main, "Sign in");
     const rail = document.querySelector(
       "aside[aria-labelledby=home-categories]",
     );
-    const sw = [
-      ...main.querySelectorAll(
-        "button[aria-label*=ight], button[aria-label*=ark]",
-      ),
-    ].find((b) => box(b).width > 0);
+    const toggle = main.querySelector("[role=tablist]");
     return {
       rail: !!rail && box(rail).width > 0,
-      signIn:
-        !!signIn && box(signIn).top < 80 && box(signIn).left > innerWidth / 2,
-      join: !!btn(main, "Join free"),
-      switchInMain: !!sw && box(sw).width > 0,
-      sideSignIn: !!btn(side, "Sign in"),
-      sideSwitch: [...side.querySelectorAll("button")].some(
-        (b) =>
-          /ight|ark/.test(b.getAttribute("aria-label") || "") &&
-          box(b).width > 0,
-      ),
+      mainSignIn: !!btn(main, "Sign in") || !!btn(main, "Join free"),
+      side: ["Theme", "Join free", "Sign in"].every((t) => !!btn(side, t)),
+      left: Math.round(box(toggle).left),
+      top: Math.round(box(toggle).top),
     };
   });
-const h5 = { w1200: await topRight() };
+const exploreStart = async () => {
+  await out.goto(APP + "/explore");
+  await out.getByRole("heading", { name: "Categories" }).waitFor();
+  return out.evaluate(() => {
+    const r = document.querySelector("main h1").getBoundingClientRect();
+    return { left: Math.round(r.left), top: Math.round(r.top) };
+  });
+};
+const h5 = { w1240: await homeOut() };
+h5.explore1240 = await exploreStart();
 await out.setViewportSize({ width: 1440, height: 900 });
-await out.waitForTimeout(300);
-h5.w1440 = await topRight();
+await out.goto(APP + "/");
+await out.getByRole("tab", { name: "For you" }).waitFor();
+h5.w1440 = await homeOut();
 if (SHOTS) await out.screenshot({ path: `${SHOTS}/home-signed-out-1440.png` });
-await out.goto(APP + "/explore");
-await out.getByRole("heading", { name: "Categories" }).waitFor();
-h5.explore = await out.evaluate(() =>
-  [...document.querySelectorAll("[data-sidebar] button")].some(
-    (b) => b.textContent.trim() === "Sign in",
-  ),
-);
+h5.explore1440 = await exploreStart();
 check(
-  "H-5. Signed out, Home shows the categories, and Sign in, Join free and the switch at its top right (not in the sidebar); other pages keep them in the sidebar",
-  [h5.w1200, h5.w1440].every(
-    (m) =>
+  "H-5. Signed out, Home shows the categories; Theme, Join free and Sign in are in the sidebar, none in the page; the feed starts at Explore's left and height",
+  [
+    [h5.w1240, h5.explore1240],
+    [h5.w1440, h5.explore1440],
+  ].every(
+    ([m, e]) =>
       m.rail &&
-      m.signIn &&
-      m.join &&
-      m.switchInMain &&
-      !m.sideSignIn &&
-      !m.sideSwitch,
-  ) && h5.explore,
+      !m.mainSignIn &&
+      m.side &&
+      m.left === e.left &&
+      m.top === e.top,
+  ),
   JSON.stringify(h5),
 );
 
