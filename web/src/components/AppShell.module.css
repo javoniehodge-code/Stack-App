@@ -315,22 +315,35 @@
   .sideWho {
     display: flex;
   }
-  /* Signed out: Sign in and Join free side by side, the switch above them on the right. */
+  /* Signed out: Sign in and Join free stacked, each the sidebar's width (Javonie, Dec 24: side by side they looked
+     squeezed), the switch above them on the right. */
   .sideAuth {
     order: 2;
-    flex-direction: row;
+    flex-direction: column;
     flex-basis: 100%;
   }
-  .sideAuth + * {
+  .sideAuth + *,
+  .sideAuth + .sideHomeSwitch > * {
     margin-left: auto;
   }
   .sideSignIn,
   .sideJoin {
     display: block;
-    flex: 1;
+    width: 100%;
+    text-align: center;
     padding: 0 12px;
     font-size: 14px;
     white-space: nowrap;
+  }
+}
+/* On Home the light/dark switch is at the page's far right where there's room (Feed.module.css .deskSwitch; Javonie,
+   Dec 24); in the window widths where the feed and categories leave no room for it (1200-1299), it's in the sidebar. */
+.sideHomeSwitch {
+  display: contents;
+}
+@media (min-width: 900px) and (max-width: 1199px), (min-width: 1300px) {
+  .sideFoot .sideHomeSwitch {
+    display: none;
   }
 }
 

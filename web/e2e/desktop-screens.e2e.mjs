@@ -398,8 +398,9 @@ check(
   `${before} -> ${notices()}`,
 );
 
-// H-5: signed out, Home at 1200 and 1440: the categories rail; Sign in, Join free and the light/dark switch are in the
-// sidebar, as on every page (Javonie, Dec 24: their row at Home's top pushed it lower than the other pages).
+// H-5: signed out, Home at 1200 and 1440: the categories rail; Sign in and Join free are in the sidebar, as on every
+// page (Javonie, Dec 24: their row at Home's top pushed it lower than the other pages). The light/dark switch is at the
+// page's far right at 1440, and in the sidebar at 1200, where the feed and categories leave no room for it.
 const outCtx = await browser.newContext({
   viewport: { width: 1200, height: 800 },
   deviceScaleFactor: 1,
@@ -452,17 +453,15 @@ h5.explore = await out.evaluate(() =>
   ),
 );
 check(
-  "H-5. Signed out, Home shows the categories; Sign in, Join free and the switch are in the sidebar (none on the page), as on other pages",
+  "H-5. Signed out, Home shows the categories; Sign in and Join free are in the sidebar; the switch is on the page at 1440, in the sidebar at 1200",
   [h5.w1200, h5.w1440].every(
-    (m) =>
-      m.rail &&
-      !m.signIn &&
-      !m.join &&
-      !m.switchInMain &&
-      m.sideSignIn &&
-      m.sideJoin &&
-      m.sideSwitch,
-  ) && h5.explore,
+    (m) => m.rail && !m.signIn && !m.join && m.sideSignIn && m.sideJoin,
+  ) &&
+    !h5.w1200.switchInMain &&
+    h5.w1200.sideSwitch &&
+    h5.w1440.switchInMain &&
+    !h5.w1440.sideSwitch &&
+    h5.explore,
   JSON.stringify(h5),
 );
 

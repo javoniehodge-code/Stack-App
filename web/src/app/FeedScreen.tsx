@@ -213,6 +213,12 @@ export default function FeedScreen({
           <SchemeSwitch />
         </div>
       </header>
+      {/* Desktop (Javonie, Dec 24): the light/dark switch at the page's far right, level with the first row and pushing
+          nothing down; where the feed and categories leave no room (1200-1299) it's in the sidebar instead. Hidden on
+          a phone, where the header above has it. */}
+      <div className={s.deskSwitch}>
+        <SchemeSwitch />
+      </div>
       {/* Plain look (pack 01; Javonie, Dec 15): your buckets as one row of cards above the feed, and nothing at all
           until you have one. */}
       {viewer && home.tiles.length > 0 && (

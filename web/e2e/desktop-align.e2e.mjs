@@ -71,24 +71,34 @@ for (const w of [900, 1024, 1440, 1920]) {
   await ctx.close();
 }
 
-// A-2: signed out, Home has no row of its own at the top: Sign in, Join free and the light/dark switch are in the
-// sidebar, as on every page.
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+// A-2: signed out, Home has no row of its own at the top: Sign in and Join free are in the sidebar, stacked, as on
+// every page; the light/dark switch is at the page's far right (level with the first row) where there's room, and in
+// the sidebar from 1200 to 1299, where the feed and categories leave none (Javonie, Dec 24).
+for (const w of [1024, 1250, 1440]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
   const page = await ctx.newPage();
   await page.goto(APP + "/", { waitUntil: "networkidle" });
   const m = await page.evaluate(() => {
-    const vis = (root, re) => [...root.querySelectorAll("button")].some((b) => re.test(b.textContent.trim() || b.getAttribute("aria-label") || "") && b.getBoundingClientRect().width > 0);
+    const shown = (root, re) => [...root.querySelectorAll("button")].filter((b) => re.test(b.textContent.trim() || b.getAttribute("aria-label") || "") && b.getBoundingClientRect().width > 0).map((b) => b.getBoundingClientRect());
     const main = document.querySelector("main"),
       side = document.querySelector("[data-sidebar]");
+    const sw = shown(main, /light|dark/i)[0];
+    const [signIn] = shown(side, /^Sign in$/),
+      [join] = shown(side, /^Join free$/);
+    const frameRight = main.getBoundingClientRect().right - parseFloat(getComputedStyle(main).paddingRight);
     return {
-      mainAuth: vis(main, /^(Sign in|Join free)$/),
-      mainSwitch: vis(main, /light|dark/i),
-      sideAuth: vis(side, /^Sign in$/) && vis(side, /^Join free$/),
-      sideSwitch: vis(side, /light|dark/i),
+      mainAuth: shown(main, /^(Sign in|Join free)$/).length > 0,
+      mainSwitch: sw ? { top: Math.round(sw.top), atRight: Math.abs(sw.right - frameRight) <= 1 } : null,
+      sideSwitch: shown(side, /light|dark/i).length > 0,
+      stacked: !!signIn && !!join && join.top >= signIn.bottom && Math.abs(join.left - signIn.left) <= 1,
     };
   });
-  check("A-2. Signed out, Home's Sign in, Join free and light/dark switch are in the sidebar, none at the page's top", !m.mainAuth && !m.mainSwitch && m.sideAuth && m.sideSwitch, JSON.stringify(m));
+  const switchOnPage = w !== 1250;
+  check(
+    `A-2. At ${w} signed out, Home's Sign in and Join free are stacked in the sidebar; the switch is ${switchOnPage ? "at the page's far right, at 32" : "in the sidebar"}`,
+    !m.mainAuth && m.stacked && (switchOnPage ? m.mainSwitch?.top === 32 && m.mainSwitch.atRight && !m.sideSwitch : !m.mainSwitch && m.sideSwitch),
+    JSON.stringify(m),
+  );
   await ctx.close();
 }
 

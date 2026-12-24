@@ -173,7 +173,14 @@ export default function TabBar() {
             </button>
           </div>
         )}
-        <SchemeSwitch />
+        {/* On Home it's at the page's far right instead, wherever there's room for it there (AppShell.module.css). */}
+        {path === "/" ? (
+          <span className={styles.sideHomeSwitch} data-home-switch>
+            <SchemeSwitch />
+          </span>
+        ) : (
+          <SchemeSwitch />
+        )}
       </div>
     </aside>
   );
