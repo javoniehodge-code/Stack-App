@@ -214,7 +214,7 @@ export default function FeedScreen({
         </div>
       </header>
       {/* Desktop (Javonie, Dec 24): the light/dark switch at the page's far right, level with the first row and pushing
-          nothing down (from 1200 in its own column right of the categories); where it has no room (1200-1339) it's in the sidebar instead. Hidden on
+          nothing down (from 1200 in the blank column right of the categories); where that's too narrow (1200-1319) it's in the sidebar. Hidden on
           a phone, where the header above has it. */}
       <div className={s.deskSwitch}>
         <SchemeSwitch />

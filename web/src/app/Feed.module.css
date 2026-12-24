@@ -184,22 +184,14 @@
 }
 @media (min-width: 1200px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
-    /* Javonie, Dec 24: the space the feed and categories leave is split 2 : 1. Two thirds between the feed and the
-       categories (at least 32), the last third a column of its own on the right for the light/dark switch. */
-    grid-template-columns: minmax(0, 600px) minmax(32px, 2fr) 280px minmax(0, 1fr);
-    column-gap: 0;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] > .deskSwitch {
-    position: static;
-    grid-column: 4;
-    grid-row: 1;
-    justify-self: end;
-    align-self: start;
-    margin-top: var(--page-top);
+    /* The feed and the categories keep their spacing (40 apart, Javonie Dec 24: only where the page starts changes),
+       together at the frame's left. */
+    grid-template-columns: minmax(0, 600px) 280px;
+    column-gap: 40px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .rail {
     display: block;
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1 / span 20;
     align-self: start;
     position: sticky;
@@ -212,10 +204,24 @@
     padding: var(--page-top) 0 32px;
   }
 }
-/* 1200-1339: its column is too narrow for the switch; it's in the sidebar (AppShell.module.css). */
-@media (min-width: 1200px) and (max-width: 1339px) {
+/* The light/dark switch in the blank column right of the categories, at the frame's right, level with the first row;
+   1200-1319 that column is too narrow for it and it's in the sidebar (AppShell.module.css). */
+@media (min-width: 1200px) and (max-width: 1319px) {
   :global(:root[data-look="plain"]) .page[data-wide] > .deskSwitch {
     display: none;
+  }
+}
+@media (min-width: 1320px) {
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    grid-template-columns: minmax(0, 600px) 280px minmax(0, 1fr);
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] > .deskSwitch {
+    position: static;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    margin-top: var(--page-top);
   }
 }
 @media (min-width: 1200px) {

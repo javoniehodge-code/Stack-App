@@ -73,7 +73,7 @@ for (const w of [900, 1024, 1440, 1920]) {
 
 // A-2: signed out, Home has no row of its own at the top: Sign in and Join free are in the sidebar, stacked, as on
 // every page; the light/dark switch is at the page's far right (level with the first row) where there's room, and in
-// the sidebar from 1200 to 1339, where its column right of the categories is too narrow (Javonie, Dec 24).
+// the sidebar from 1200 to 1319, where the blank column right of the categories is too narrow (Javonie, Dec 24).
 for (const w of [1024, 1250, 1440]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
   const page = await ctx.newPage();
