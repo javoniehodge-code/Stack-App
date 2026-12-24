@@ -39,7 +39,7 @@ export default function SchemeSwitch({ row }: { row?: { className: string; icon:
   if (row)
     return (
       <button type="button" className={row.className} data-dark={dark || undefined} aria-label={label} title="Theme" onClick={flip}>
-        <span className={row.icon}>{glyph}</span>
+        <span className={`${row.icon} ${s.rowIcon}`}>{glyph}</span>
         <span className={row.label}>Theme</span>
       </button>
     );
