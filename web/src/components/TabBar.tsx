@@ -156,9 +156,8 @@ export default function TabBar() {
       </nav>
       <div className={styles.sideFoot}>
         {/* Javonie, Dec 24: rows like the menu above, icon then word. Signed out: Theme, Join free (kept highlighted),
-            Sign in; signed in: Theme, with you below. On Home, Sign in, Join free and the switch are at the page's top
-            right instead (Javonie, Dec 23). */}
-        {path !== "/" && <SchemeSwitch row={{ className: styles.sideLink, icon: styles.sideIcon, label: styles.sideLabel }} />}
+            Sign in; signed in: Theme, with you below. Home too (Javonie, Dec 24: its top-right row moved here). */}
+        <SchemeSwitch row={{ className: styles.sideLink, icon: styles.sideIcon, label: styles.sideLabel }} />
         {viewer ? (
           <Link href="/profile" className={styles.sideMe} title={`${viewer.name} @${viewer.handle}`} onClick={toTop("/profile", path === "/profile")}>
             <Avatar className={styles.sideAvatar} name={viewer.name} photo={viewer.photo} />
@@ -167,7 +166,7 @@ export default function TabBar() {
               <span className={styles.sideHandle}>@{viewer.handle}</span>
             </span>
           </Link>
-        ) : path === "/" ? null : (
+        ) : (
           <>
             <button type="button" className={`${styles.sideLink} ${styles.sideJoin}`} title="Join free" onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>
               <span className={styles.sideIcon}>
