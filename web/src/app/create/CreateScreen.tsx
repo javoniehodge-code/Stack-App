@@ -3328,11 +3328,10 @@ export default function CreateScreen({
             }}
           >
             <div className={s.composeSpacer} style={{ height: 6 }} />
-            {/* name="search" on every editor field: iPhone Safari ignores autoComplete="off" and offers "AutoFill Contact"
-                over the keyboard; a field named search is left alone (Javonie, Dec 23). */}
+            {/* No name="search" on the editor's fields any more (Dec 24): tried on Dec 23 against iPhone's "AutoFill Contact"
+                bar, it is the likeliest cause of the keyboard locking up mid-typing (Javonie, Dec 24). */}
             <textarea
               autoComplete="off"
-              name="search"
               data-fid="title"
               className={s.titleInput}
               rows={1}
@@ -3362,7 +3361,6 @@ export default function CreateScreen({
             )}
             <textarea
               autoComplete="off"
-              name="search"
               data-fid="desc"
               className={s.descInput}
               data-focus={descFocus || undefined}
@@ -3434,7 +3432,6 @@ export default function CreateScreen({
                               <span className={s.sectionBar} />
                               <textarea
                                 autoComplete="off"
-                                name="search"
                                 data-fid={sec.id}
                                 className={s.sectionInput}
                                 rows={1}
@@ -3674,7 +3671,6 @@ export default function CreateScreen({
                                 <div className={s.lineInputs}>
                                   <textarea
                                     autoComplete="off"
-                                    name="search"
                                     data-fid={l.id}
                                     className={s.lineInput}
                                     rows={1}
@@ -3691,7 +3687,6 @@ export default function CreateScreen({
                                   {chips("text")}
                                   <textarea
                                     autoComplete="off"
-                                    name="search"
                                     data-fid={`${l.id}-sub`}
                                     className={s.subInput}
                                     rows={1}
@@ -3909,7 +3904,6 @@ export default function CreateScreen({
                             </svg>
                             <input
                               autoComplete="off"
-                              name="search"
                               className={s.fzLocInput}
                               value={work.location}
                               maxLength={MAX_CITY}
@@ -4043,7 +4037,6 @@ export default function CreateScreen({
             </label>
             <input
               autoComplete="off"
-              name="search"
               id="ls-url"
               data-fid="ls-url"
               className={s.lsInput}
@@ -4072,7 +4065,6 @@ export default function CreateScreen({
                 </label>
                 <input
                   autoComplete="off"
-                  name="search"
                   id="ls-name"
                   data-fid="ls-name"
                   className={s.lsInput}
@@ -4131,7 +4123,6 @@ export default function CreateScreen({
             <div className={s.sheetText}>Everything else stays as it is.</div>
             <input
               autoComplete="off"
-              name="search"
               data-fid={"sheet"}
               className={s.sheetInput}
               value={titleDraft}
