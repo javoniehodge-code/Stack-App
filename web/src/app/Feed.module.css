@@ -184,14 +184,22 @@
 }
 @media (min-width: 1200px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
-    /* The categories close beside the feed (Javonie, Dec 24: wider looked too far apart), 32 as the Stack page's
-       comments. */
-    grid-template-columns: minmax(0, 600px) 280px;
-    column-gap: 32px;
+    /* Javonie, Dec 24: the space the feed and categories leave is split 2 : 1. Two thirds between the feed and the
+       categories (at least 32), the last third a column of its own on the right for the light/dark switch. */
+    grid-template-columns: minmax(0, 600px) minmax(32px, 2fr) 280px minmax(0, 1fr);
+    column-gap: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] > .deskSwitch {
+    position: static;
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    margin-top: var(--page-top);
   }
   :global(:root[data-look="plain"]) .page[data-wide] .rail {
     display: block;
-    grid-column: 2;
+    grid-column: 3;
     grid-row: 1 / span 20;
     align-self: start;
     position: sticky;
@@ -204,8 +212,8 @@
     padding: var(--page-top) 0 32px;
   }
 }
-/* 1200-1299: no room for the switch beside the categories; it's in the sidebar (AppShell.module.css). */
-@media (min-width: 1200px) and (max-width: 1299px) {
+/* 1200-1339: its column is too narrow for the switch; it's in the sidebar (AppShell.module.css). */
+@media (min-width: 1200px) and (max-width: 1339px) {
   :global(:root[data-look="plain"]) .page[data-wide] > .deskSwitch {
     display: none;
   }
