@@ -72,11 +72,11 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           before={
             // In the share sheet's Link preview, Share is drawn only: it can't open a sheet inside the sheet.
             preview ? (
-              <span className={lc.round} aria-hidden data-preview-share>
+              <span className={`${lc.round} ${s.share}`} aria-hidden data-preview-share>
                 <ShareIcon size={17} />
               </span>
             ) : (
-              <ShareButton stack={stack} className={lc.round} size={17} />
+              <ShareButton stack={stack} className={`${lc.round} ${s.share}`} size={17} />
             )
           }
         />

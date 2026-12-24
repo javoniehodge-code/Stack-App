@@ -539,7 +539,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               </button>
               {!mine && !bucket.unsorted && (
                 <span className={b.topRight}>
-                  <button type="button" className={b.plMore} onClick={(e) => share(e)} aria-label="Share">
+                  <button type="button" className={`${b.plMore} ${b.plShare}`} onClick={(e) => share(e)} aria-label="Share">
                     <ShareIcon size={18} />
                   </button>
                 </span>
@@ -548,7 +548,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
                 <span className={b.topRight}>
                   {/* Share beside ⋯, as on a Stack (Javonie, Dec 15). */}
                   {!bucket.unsorted && (
-                    <button type="button" className={b.plMore} onClick={(e) => share(e)} aria-label="Share">
+                    <button type="button" className={`${b.plMore} ${b.plShare}`} onClick={(e) => share(e)} aria-label="Share">
                       <ShareIcon size={18} />
                     </button>
                   )}

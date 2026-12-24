@@ -96,6 +96,12 @@
   margin: -20px -14px 10px;
 }
 
+/* Share, filled with the Stack's own colour (Javonie, Dec 24), dark ink icon in light and dark; Back stays grey. */
+.topBar .share {
+  background: var(--stack);
+  color: var(--c-on-stack);
+}
+
 /* Desktop (Javonie, Dec 23): from 900 wide the signed-out Stack is as wide as the signed-in one (600, the width it has
    beside its comments), centred beside the sidebar; not the phone's 440 column. */
 @media (min-width: 900px) {
@@ -103,5 +109,13 @@
     width: 100%;
     max-width: calc(600px + 28px);
     margin-inline: auto;
+  }
+  /* The Stack's colour sits on the card's top edge, as on the signed-in Stack page at this width (Javonie, Dec 24);
+     under 900 it stays the strip across the top of the page. */
+  :global(:root[data-look="plain"]) .page[data-wide]::before {
+    display: none;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .card {
+    border-top: 6px solid var(--stack);
   }
 }
