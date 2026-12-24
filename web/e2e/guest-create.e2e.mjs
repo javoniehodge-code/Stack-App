@@ -44,18 +44,37 @@ wipe(sql(`select coalesce(string_agg(quote_literal(id::text), ','), '') from aut
 const cleanup = () => {
   if (created.length && !process.env.KEEP) wipe(created.map((u) => `'${u}'`).join(","));
 };
-const person = (tag, name, profile = true) => {
-  const id = crypto.randomUUID();
+const sign = (claims) => {
+  const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const h = b({ alg: "HS256", typ: "JWT" }),
+    p = b(claims);
+  return `${h}.${p}.${crypto.createHmac("sha256", SECRET).update(`${h}.${p}`).digest("base64url")}`;
+};
+const now = Math.floor(Date.now() / 1000);
+const SERVICE = sign({ role: "service_role", iss: "supabase", iat: now, exp: now + 3600 });
+const PASSWORD = "guest-password-1";
+// Each person is a real Auth account with a real session (Auth checks the session on every server render), made through
+// Auth's admin API and signed in once with a password. The sheet's sign-in itself is played in the browser (codeSignsIn).
+const sessions = new Map();
+const auth = async (path, body, key = SERVICE) => {
+  const r = await fetch(`${API}/auth/v1${path}`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const out = await r.json();
+  if (!r.ok) throw new Error(`Auth ${path}: ${r.status} ${JSON.stringify(out)}`);
+  return out;
+};
+const person = async (tag, name, profile = true) => {
+  const email = `guest.${tag}@stack.test`;
+  const { id } = await auth("/admin/users", { email, password: PASSWORD, email_confirm: true });
   created.push(id);
-  write(`insert into auth.users (id, email) values ('${id}', 'guest.${tag}@stack.test')`);
   if (profile) write(`insert into public.profiles (id, handle, name) values ('${id}', 'guest${tag}', '${name}') on conflict (id) do update set handle = excluded.handle, name = excluded.name`);
+  sessions.set(id, await auth("/token?grant_type=password", { email, password: PASSWORD }));
   return id;
 };
-const ana = person("ana", "Ana Guest");
-const ben = person("ben", "Ben Guest");
-const cyd = person("cyd", "Cyd Guest");
-const dee = person("dee", "Dee Guest");
-const neu = person("neu", "", false); // a new account: no profile yet ("Make it yours")
+const ana = await person("ana", "Ana Guest");
+const ben = await person("ben", "Ben Guest");
+const cyd = await person("cyd", "Cyd Guest");
+const dee = await person("dee", "Dee Guest");
+const neu = await person("neu", "", false); // a new account: no profile yet ("Make it yours")
 // Ana already has a draft of her own: it must stay as it is.
 const OWN = crypto.randomUUID();
 write(`insert into public.drafts (id, owner_id, content, step) values ('${OWN}', '${ana}', '{"v":1,"title":"Her own draft","sections":[{"label":"","lines":[{"text":"Hers","link":null,"format":"num"}]}]}', 'build')`);
@@ -64,19 +83,8 @@ const draftsOf = (u) => sql(`select count(*) from public.drafts where owner_id =
 const stacksOf = (u) => sql(`select count(*) from public.stacks where author_id = '${u}'`);
 
 // ---- Browser --------------------------------------------------------------------------------------------------------
-const sign = (claims) => {
-  const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const h = b({ alg: "HS256", typ: "JWT" }),
-    p = b(claims);
-  return `${h}.${p}.${crypto.createHmac("sha256", SECRET).update(`${h}.${p}`).digest("base64url")}`;
-};
-const session = (uid) => {
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const email = sql(`select email from auth.users where id = '${uid}'`);
-  const access_token = sign({ sub: uid, role: "authenticated", aud: "authenticated", email, exp, iat: exp - 3600, session_id: crypto.randomUUID() });
-  const user = { id: uid, aud: "authenticated", role: "authenticated", email, app_metadata: { provider: "email" }, user_metadata: {} };
-  return { access_token, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "local", user };
-};
+/** `uid`'s real session (made in person()). */
+const session = (uid) => sessions.get(uid);
 const sessionCookie = (uid) => {
   const ref = new URL(API).hostname.split(".")[0];
   return { name: `sb-${ref}-auth-token`, value: "base64-" + Buffer.from(JSON.stringify(session(uid))).toString("base64url"), url: APP };
@@ -96,10 +104,23 @@ const open = async (uid, init, arg) => {
   p.on("request", (r) => /\/rest\/v1\/(drafts|stacks|rpc\/publish)/.test(r.url()) && r.method() !== "GET" && p.writes.push(`${r.method()} ${new URL(r.url()).pathname}`));
   return p;
 };
-/** Email-code sign-in played here (no mail server): any code signs in as `uid`. */
+/** Email sign-in played here (no mail server): any code, or any password, signs in as `uid`. Since Dec 17 (PR 221) an
+ *  existing account signs in with its password, and a new one gets a code and then sets a password (the password save
+ *  is answered here too). */
 const codeSignsIn = async (p, uid) => {
+  const tokens = JSON.stringify({ access_token: session(uid).access_token, refresh_token: session(uid).refresh_token });
   await p.context().route(`${APP}/auth/email-code/send`, (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
-  await p.context().route(`${APP}/auth/email-code/verify`, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ access_token: session(uid).access_token, refresh_token: "local" }) }));
+  await p.context().route(`${APP}/auth/email-code/verify`, (r) => r.fulfill({ status: 200, contentType: "application/json", body: tokens }));
+  await p.context().route(`${APP}/auth/password/sign-in`, (r) => r.fulfill({ status: 200, contentType: "application/json", body: tokens }));
+  // The new password's save (a PUT to Auth's user) is answered here: the account already has one.
+  await p.context().route(`${API}/auth/v1/user`, (r) => (r.request().method() === "PUT" ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(session(uid).user) }) : r.continue()));
+};
+/** The sheet's email path for an existing account: address and password, then Sign in. */
+const passwordSignIn = async (p, email) => {
+  await p.getByRole("button", { name: /with email/i }).click();
+  await p.getByRole("textbox", { name: "Email address" }).fill(email);
+  await p.getByLabel("Password", { exact: true }).fill("test-password-1");
+  await p.getByRole("button", { name: "Sign in", exact: true }).click();
 };
 /** Google and Auth's callback played here: authorize answers with the callback's redirect, after giving the context
  *  `uid`'s session cookie, as the real callback would. */
@@ -241,7 +262,7 @@ try {
   check("3d. The editor keeps the newer work on screen; the older device copy is unchanged", (await fp.getByText("2/2 · Finalize").isVisible()) && JSON.stringify(await stored(fp)) === JSON.stringify(older));
   await fp.context().close();
 
-  // 4. Publish asks to sign in; email code as an existing account: the draft moves in once (same id, Ana's own draft
+  // 4. Publish asks to sign in; email and password as an existing account: the draft moves in once (same id, Ana's own draft
   //    untouched), back on Finalize, nothing published until Publish is tapped again.
   const e = await open(null);
   await build(e, "Email tacos", "Taquería Dos");
@@ -256,10 +277,7 @@ try {
   check("4a. Publish asks: Create an account or sign in to publish your stack.", await e.getByText("Create an account or sign in to publish your stack.").isVisible());
   check("4b. Nothing written before signing in", e.writes.length === 0, e.writes.join(", "));
   await codeSignsIn(e, ana);
-  await e.getByRole("button", { name: /with email/i }).click();
-  await e.getByRole("textbox", { name: "Email address" }).fill("ana@stack.test");
-  await e.getByRole("button", { name: "Send code" }).click();
-  await e.getByRole("textbox", { name: "6-digit code" }).fill("123456");
+  await passwordSignIn(e, "ana@stack.test");
   await until(() => sql(`select count(*) from public.drafts where id = '${eId}' and owner_id = '${ana}'`) === "1");
   await until(async () => (await stored(e)) === null, 5000);
   await e.waitForTimeout(1000);
@@ -327,7 +345,7 @@ try {
   check("5e. Publish then publishes it", stacksOf(ben) === "1" && draftsOf(ben) === "0");
   await go.context().close();
 
-  // 6. A new account (email code, then Make it yours): the same.
+  // 6. A new account (Create account: email code, a password, then Make it yours): the same.
   const nu = await open(null);
   await build(nu, "New here tacos", "Taquería Cuatro");
   const nId = (await stored(nu)).id;
@@ -336,9 +354,12 @@ try {
   await publishTap(nu);
   await codeSignsIn(nu, neu);
   await nu.getByRole("button", { name: /with email/i }).click();
+  await nu.getByRole("button", { name: "Create account", exact: true }).click();
   await nu.getByRole("textbox", { name: "Email address" }).fill("neu@stack.test");
   await nu.getByRole("button", { name: "Send code" }).click();
   await nu.getByRole("textbox", { name: "6-digit code" }).fill("123456");
+  await nu.getByLabel("New password", { exact: true }).fill("test-password-1");
+  await nu.getByRole("button", { name: "Continue", exact: true }).click();
   await nu.getByRole("heading", { name: "Make it yours" }).waitFor();
   await nu.getByLabel("Display name").fill("Neu Guest");
   await nu.getByLabel("Username").fill(`guestneu${Date.now().toString(36)}`.slice(0, 30));
@@ -357,10 +378,7 @@ try {
   await publishTap(f);
   await codeSignsIn(f, cyd);
   await f.route("**/rest/v1/drafts*", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 500, contentType: "application/json", body: "{}" }) : r.continue()), { times: 1 });
-  await f.getByRole("button", { name: /with email/i }).click();
-  await f.getByRole("textbox", { name: "Email address" }).fill("cyd@stack.test");
-  await f.getByRole("button", { name: "Send code" }).click();
-  await f.getByRole("textbox", { name: "6-digit code" }).fill("123456");
+  await passwordSignIn(f, "cyd@stack.test");
   const retry = f.getByRole("button", { name: "Not saved · Retry" });
   await retry.waitFor({ timeout: 8000 }).catch(() => {});
   check("7a. A failed transfer shows Not saved · Retry", await retry.isVisible());

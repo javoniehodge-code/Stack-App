@@ -251,57 +251,62 @@ const heading = () => page.locator("[data-row-id]").filter({ has: page.locator("
   );
 }
 
-/** Reorder mode (Dec 10: a heading's ↑ and ↓ are there, not on the open heading), from the toolbar. */
+/** Reorder mode (Dec 10), from the toolbar. Since Dec 15 its rows show the grip dots and no ↑ ↓ arrows (like a list's
+ *  Reorder): a heading moves by dragging, or with Alt+↑ / Alt+↓ while it has focus. */
 async function enterReorder() {
   if (!(await page.locator("header [role=toolbar]").count())) await page.getByRole("button", { name: "Show toolbar" }).click();
   await page.locator("header [role=toolbar]").getByRole("button", { name: "Reorder", exact: true }).click();
 }
 const leaveReorder = () => page.getByRole("button", { name: "Done reordering" }).click();
-
-// V4-7 (AC-6.1): a heading's ↑ and ↓ in Reorder mode (no trash). ↑ with an ungrouped pick above: past it (A joins
-// Centro). ↓ on the last section: past its first pick (A leaves).
-{
-  await enterReorder();
-  const up = page.getByRole("button", { name: "Move heading up" });
-  const down = page.getByRole("button", { name: "Move heading down" });
-  const look = await up.evaluate((el) => {
-    const c = getComputedStyle(el);
-    return `${Math.round(el.getBoundingClientRect().width)}|${c.borderTopWidth}|${c.borderTopStyle}`;
-  });
-  const noTrash = !(await page.getByRole("button", { name: /Remove heading|Delete item/ }).count());
-  await up.click();
-  const upOk = await untilDraft(id, (c) => shape(c) === "Centro:A+B+C+D");
-  await down.click();
-  const downOk = await untilDraft(id, (c) => shape(c) === ":A | Centro:B+C+D");
-  await leaveReorder();
-  check("V4-7. In Reorder mode a heading shows ↑ and ↓ (32px, 2px ink outline) and no trash; ↑ moves it up past the ungrouped pick A, ↓ moves it back down past its first pick (AC-6.1)", look === "32|2px|solid" && noTrash && upOk && downOk, `${look} / ${shape(content(id))}`);
+/** Alt+↑ or Alt+↓ on the nth section heading. */
+async function moveHeadingKey(nth, key) {
+  await page.getByRole("textbox", { name: "Section title" }).nth(nth).focus();
+  await page.keyboard.press(`Alt+${key}`);
 }
 
-// V4-8 (AC-6.2, changed) and V4-9 (AC-6.3): two headed sections; ↑ on the second moves only its heading past one pick.
+// V4-7 (AC-6.1): in Reorder mode a heading has the grip and no arrows or trash. Alt+↑ with an ungrouped pick above: past
+// it (A joins Centro). Alt+↓ on the last section: past its first pick (A leaves).
+{
+  await enterReorder();
+  const arrows = await page.getByRole("button", { name: /^Move heading/ }).count();
+  const grips = await page.locator("[class*=orderGrip]").count();
+  const noTrash = !(await page.getByRole("button", { name: /Remove heading|Delete item/ }).count());
+  await moveHeadingKey(0, "ArrowUp");
+  const upOk = await untilDraft(id, (c) => shape(c) === "Centro:A+B+C+D");
+  await moveHeadingKey(0, "ArrowDown");
+  const downOk = await untilDraft(id, (c) => shape(c) === ":A | Centro:B+C+D");
+  await leaveReorder();
+  check(
+    "V4-7. In Reorder mode a heading shows the grip dots, no ↑ ↓ arrows and no trash (Dec 15); Alt+↑ moves it up past the ungrouped pick A, Alt+↓ moves it back down past its first pick (AC-6.1)",
+    arrows === 0 && grips > 0 && noTrash && upOk && downOk,
+    `${arrows} arrows, ${grips} grips / ${shape(content(id))}`,
+  );
+}
+
+// V4-8 (AC-6.2, changed) and V4-9 (AC-6.3): two headed sections; Alt+↑ on the second moves only its heading past one pick.
 {
   const P = pick("P"), Q = pick("Q"), R = pick("R");
   id = await openDraft(`Two sections ${RUN}`, [["Roma", [P, Q]], ["Centro", [R]]]);
   await enterReorder();
-  await page.getByRole("button", { name: "Move heading up" }).nth(1).click();
+  await moveHeadingKey(1, "ArrowUp");
   const one = await untilDraft(id, (c) => shape(c) === "Roma:P | Centro:Q+R");
-  check("V4-8. With two sections, ↑ on Centro moves only its heading up past Q (Roma keeps P); no whole-section swap (AC-6.2, agreed Nov 30)", one, shape(content(id)));
-  const topUp = page.getByRole("button", { name: "Move heading up" }).first();
-  const fadedUp = { aria: await topUp.getAttribute("aria-disabled"), opacity: await topUp.evaluate((el) => getComputedStyle(el).opacity) };
-  // It's marked unavailable, so the test has to force the tap; nothing should move.
-  await topUp.click({ force: true });
+  check("V4-8. With two sections, Alt+↑ on Centro moves only its heading up past Q (Roma keeps P); no whole-section swap (AC-6.2, agreed Nov 30)", one, shape(content(id)));
+  // The heading at the very top can't go up: nothing moves.
+  await moveHeadingKey(0, "ArrowUp");
   await page.waitForTimeout(600);
   const unchangedTop = shape(content(id)) === "Roma:P | Centro:Q+R";
   await leaveReorder();
-  // A last section with no picks: ↓ is faded.
+  // A last section with no picks can't go down.
   const S = pick("S");
   id = await openDraft(`Empty last ${RUN}`, [["", [S]], ["Later", []]]);
   await enterReorder();
-  const lastDown = page.getByRole("button", { name: "Move heading down" });
-  const fadedDown = { aria: await lastDown.getAttribute("aria-disabled"), opacity: await lastDown.evaluate((el) => getComputedStyle(el).opacity) };
+  await moveHeadingKey(0, "ArrowDown");
+  await page.waitForTimeout(600);
+  const unchangedLast = shape(content(id)) === ":S | Later:";
   check(
-    "V4-9. ↑ is faded (30%) on the heading at the very top and does nothing; ↓ is faded on a last section with no picks (AC-6.3)",
-    fadedUp.aria === "true" && fadedUp.opacity === "0.3" && unchangedTop && fadedDown.aria === "true" && fadedDown.opacity === "0.3",
-    JSON.stringify({ fadedUp, fadedDown }),
+    "V4-9. Alt+↑ on the heading at the very top does nothing; Alt+↓ on a last section with no picks does nothing (AC-6.3)",
+    unchangedTop && unchangedLast,
+    JSON.stringify({ unchangedTop, last: shape(content(id)) }),
   );
   await leaveReorder();
 }

@@ -150,9 +150,9 @@ await bar.getByRole("button", { name: "Undo", exact: true }).click();
 await settle();
 r1.undone = await rows();
 check(
-  "RM-1 (E-9). One list button shows the open pick's type (Numbered ⌄, highlighted); it opens a menu under the toolbar (2px ink border, 16px corners, 4px shadow) with Numbered (checked) and Bulleted; Bulleted turns the pick and the list above it to bullets and closes the menu; one Undo puts them back",
+  "RM-1 (E-9). One list button shows the open pick's type (Numbered ⌄, highlighted); it opens a menu under the toolbar (plain look: 1px border, 16px corners, no offset shadow) with Numbered (checked) and Bulleted; Bulleted turns the pick and the list above it to bullets and closes the menu; one Undo puts them back",
   r1.button.name === "List type: Numbered" && r1.button.on && r1.button.text === "List" /* "List ⌄" since Dec 13; its name still says Numbered */ && r1.expanded === "true" &&
-    r1.menu.border === "2px solid" && r1.menu.radius === "16px" && r1.menu.shadow && r1.menu.below && r1.menu.items.join("|") === "Numbered:true|Bulleted:false" &&
+    r1.menu.border === "1px solid" && r1.menu.radius === "16px" && !r1.menu.shadow && r1.menu.below && r1.menu.items.join("|") === "Numbered:true|Bulleted:false" &&
     r1.after.rows.slice(0, 2).join("|") === "• Fuunji|• [Nagi]" && r1.after.menu === 0 && r1.after.name === "List type: Bulleted" &&
     r1.undone.slice(0, 2).join("|") === "Fuunji|[Nagi]",
   JSON.stringify(r1),
@@ -164,15 +164,16 @@ await settle();
 const r4 = { arrows: await page.getByRole("button", { name: /Move heading/ }).count(), toolbar: await bar.count() };
 check("RM-4. An open section heading has no ↑ ↓ arrows (they're in Reorder mode now)", r4.arrows === 0 && r4.toolbar === 1, JSON.stringify(r4));
 
-// RM-2 (E-10): Reorder closes what's open; every pick and heading is a row with ↑ ↓ (faded at the ends); nothing can be
-// typed or opened; the bottom bar has the hint, Undo, Redo and Done in place of Finalize; Done goes back to editing.
+// RM-2 (E-10): Reorder closes what's open; every pick and heading is a row with the grip dots (no ↑ ↓ arrows since Dec 15,
+// like a list's Reorder); nothing can be typed or opened; the bottom bar has Undo, Redo and Done in place of Finalize; Done
+// goes back to editing. Moving is by dragging, or Alt+↑ / Alt+↓ on a row for the keyboard.
 const r2 = {};
 await bar.getByRole("button", { name: "Reorder", exact: true }).click();
 await settle();
 r2.open = { toolbar: await bar.count(), picksOpen: await page.locator("[data-line-box]").count(), exit: await page.getByRole("button", { name: "Exit" }).isVisible() };
-r2.arrows = await page.evaluate(() => [...document.querySelectorAll("button[aria-label^='Move']")].map((b) => `${b.getAttribute("aria-label")}${b.getAttribute("aria-disabled") === "true" ? " (off)" : ""}`));
+r2.grips = await page.locator("[class*=orderGrip]").count();
+r2.arrows = await page.locator("button[aria-label^='Move']").count();
 r2.bar = {
-  hint: await page.getByText("Use the arrows to move items and sections.").isVisible(),
   undo: await page.locator("footer").getByRole("button", { name: "Undo" }).isVisible(),
   redo: await page.locator("footer").getByRole("button", { name: "Redo" }).isVisible(),
   done: await page.getByRole("button", { name: "Done reordering" }).isVisible(),
@@ -186,22 +187,23 @@ await page.keyboard.type("zz");
 await settle();
 r2.noTyping = { picksOpen: await page.locator("[data-line-box]").count(), heading: await page.getByRole("textbox", { name: "Section title" }).inputValue(), title: await page.getByLabel("Title", { exact: true }).inputValue() };
 await shot("rm2-reorder");
-const pickRows = r2.arrows.filter((a) => !/heading/.test(a));
 r2.ok =
   r2.open.toolbar === 0 && r2.open.picksOpen === 0 && r2.open.exit &&
-  pickRows.length === 8 && pickRows[0] === "Move Fuunji up (off)" && pickRows.at(-1) === "Move Ichiran down (off)" &&
-  r2.arrows.includes("Move heading up") && r2.arrows.includes("Move heading down") &&
-  r2.bar.hint && r2.bar.undo && r2.bar.redo && r2.bar.done && r2.bar.finalize === 0 &&
+  r2.grips === 5 && r2.arrows === 0 &&
+  r2.bar.undo && r2.bar.redo && r2.bar.done && r2.bar.finalize === 0 &&
   r2.noTyping.picksOpen === 0 && r2.noTyping.heading === "Centro" && r2.noTyping.title === `Lists ${RUN}`;
 const r2ok = r2.ok;
 
 // RM-3: moves: a pick one place, across the section; a heading past one pick; each one Undo step from the bar; drag.
 const r3 = {};
 r3.start = await rows();
-await page.getByRole("button", { name: "Move Afuri down", exact: true }).click();
+const row = (name) => page.locator("[data-row-id][role=button]", { hasText: name }).first();
+await row("Afuri").focus();
+await page.keyboard.press("Alt+ArrowDown");
 await settle();
 r3.pickAcross = await rows();
-await page.getByRole("button", { name: "Move heading up", exact: true }).click();
+await page.getByRole("textbox", { name: "Section title" }).focus();
+await page.keyboard.press("Alt+ArrowUp");
 await settle();
 r3.headUp = await rows();
 await page.locator("footer").getByRole("button", { name: "Undo" }).click();
@@ -226,19 +228,19 @@ await settle(400);
 r3.dragged = await rows();
 await page.getByRole("button", { name: "Done reordering" }).click();
 await settle();
-r3.after = { toolbar: await bar.count(), finalize: await page.getByRole("button", { name: "Finalize" }).isVisible(), arrows: await page.getByRole("button", { name: /^Move / }).count() };
+r3.after = { toolbar: await bar.count(), finalize: await page.getByRole("button", { name: "Finalize" }).isVisible(), grips: await page.locator("[class*=orderGrip]").count() };
 await page.getByText("Nagi", { exact: true }).click();
 r3.opens = await page.locator("[data-line-box]").count();
 check(
-  "RM-2 (E-10). Reorder closes what's open; every pick and heading is a row with ↑ ↓ (faded at the ends); nothing can be typed or opened; the bottom bar has the hint, Undo, Redo and Done in place of Finalize",
+  "RM-2 (E-10). Reorder closes what's open; every pick and heading is a row with the grip dots and no arrows; nothing can be typed or opened; the bottom bar has Undo, Redo and Done in place of Finalize",
   r2ok,
   JSON.stringify(r2),
 );
 check(
-  "RM-3. In Reorder mode a pick moves one place, across a section; a heading moves past one pick; each is one Undo step (Undo and Redo in the bar); drag still works; Done goes back to editing (Finalize back, no arrows, picks open again)",
+  "RM-3. In Reorder mode a pick moves one place with Alt+↓, across a section; a heading moves past one pick with Alt+↑; each is one Undo step (Undo and Redo in the bar); drag works; Done goes back to editing (Finalize back, no grips, picks open again)",
   r3.start.join("|") === "Fuunji|Nagi|Afuri|# Centro|Ichiran" && r3.pickAcross.join("|") === "Fuunji|Nagi|# Centro|Afuri|Ichiran" &&
     r3.headUp.join("|") === "Fuunji|# Centro|Nagi|Afuri|Ichiran" && r3.undo1.join("|") === r3.pickAcross.join("|") && r3.undo2.join("|") === r3.start.join("|") &&
-    r3.redo.join("|") === r3.pickAcross.join("|") && r3.dragged[0] === "Ichiran" && r3.after.finalize && r3.after.arrows === 0 && r3.opens === 1,
+    r3.redo.join("|") === r3.pickAcross.join("|") && r3.dragged[0] === "Ichiran" && r3.after.finalize && r3.after.grips === 0 && r3.opens === 1,
   JSON.stringify(r3),
 );
 
@@ -270,7 +272,8 @@ check(
   await settle();
   r6.redoTyping = await state();
   // A move, then Undo it, then Undo the typing before it.
-  await page.getByRole("button", { name: "Move Nagi Kyoto down", exact: true }).click();
+  await page.locator("[data-row-id][role=button]", { hasText: "Nagi Kyoto" }).first().focus();
+  await page.keyboard.press("Alt+ArrowDown");
   await settle();
   r6.moved = await state();
   await footer.getByRole("button", { name: "Undo" }).click();

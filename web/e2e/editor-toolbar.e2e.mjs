@@ -170,8 +170,8 @@ await page.getByRole("button", { name: "Add item" }).click();
 await blankTap();
 e2.blank = await topRow();
 check(
-  "E-2. Opening a pick puts the toolbar (2px ink border, 18px corners, 3px ink shadow; 9px/700 labels; Sec, List ⌄, Order, Link, Date, Tags, Tips, Undo with Redo in its ⌄ menu, Done (short labels since Dec 13 to fit Date; no Location since Dec 10), all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
-  openOk(e2.opened) && e2.opened.open === 1 && e2.look.border === "2px solid" && e2.look.radius === "18px" && /3px 3px 0px/.test(e2.look.shadow) && e2.look.inHeader && e2.look.allShown && e2.look.labelsFit &&
+  "E-2. Opening a pick puts the toolbar (plain look: 1px border, 24px corners, no shadow; 9px/700 labels; Sec, List ⌄, Order, Link, Date, Tags, Tips, Undo with Redo in its ⌄ menu, Done (short labels since Dec 13 to fit Date; no Location since Dec 10), all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
+  openOk(e2.opened) && e2.opened.open === 1 && e2.look.border === "1px solid" && e2.look.radius === "24px" && e2.look.shadow === "none" && e2.look.inHeader && e2.look.allShown && e2.look.labelsFit &&
     e2.look.labels.join("|") === "Sec|List|Order|Link|Date|Tags|Tips|Undo|More: Redo|Done" && e2.look.label === "9px/700" &&
     closedOk(e2.title) && e2.titleRowGone && closedOk(e2.desc) && closedOk(e2.blank),
   JSON.stringify(e2),
@@ -269,8 +269,8 @@ await page.getByRole("menuitemradio", { name: "Numbered" }).click();
   r.after = await page.getByRole("button", { name: "Save draft" }).isVisible();
   r.status = await page.locator("[role=status]").first().innerText();
   check(
-    "ED-A4. Top row: Exit, the toolbar button in the middle (a wide pill, 2px border), Save draft; Save draft reads Saved just now after a save, then Save draft again after about 5 s; the status is still there for screen readers",
-    Math.abs(r.row.centre - r.row.mid) <= 3 && r.row.w >= 60 && r.row.border === "2px" && r.row.texts.join("|") === "Exit||Save draft" && r.flash && r.after && /Saved just now/.test(r.status),
+    "ED-A4. Top row: Exit, the toolbar button in the middle (a wide pill, 1px border in the plain look), Save draft; Save draft reads Saved just now after a save, then Save draft again after about 5 s; the status is still there for screen readers",
+    Math.abs(r.row.centre - r.row.mid) <= 3 && r.row.w >= 60 && r.row.border === "1px" && r.row.texts.join("|") === "Exit||Save draft" && r.flash && r.after && /Saved just now/.test(r.status),
     JSON.stringify(r),
   );
 }
@@ -429,8 +429,8 @@ const fit = await page.evaluate(() => {
 await shot("fit-320");
 check("ED-A2. At 320 wide the toolbar stays on screen and the page doesn't scroll sideways", !fit.sideways && fit.right <= fit.width, JSON.stringify(fit));
 
-// LB-1, LB-2 (Dec 12): Link's icon is hyperlink blue (--link) with an ink label, the other buttons keep their colours;
-// with no pick open it's faded (disabled), still blue.
+// LB-1, LB-2: Link's icon and label are ink like the other tools (plain look, pack 08: "Link in ink"; it was hyperlink
+// blue in the party look, Dec 12); with no pick open it's faded (disabled).
 const linkLook = () =>
   toolbar.evaluate((row) => {
     const b = [...row.querySelectorAll("button")].find((x) => x.innerText.trim().endsWith("Link"));
@@ -462,11 +462,11 @@ await page.keyboard.type("Ichiran");
 const lb1 = await linkLook();
 await shot("lb-link-blue");
 check(
-  "LB-1. With a pick open, the Link icon is hyperlink blue (--link), its label stays ink, and Tags keeps its pink",
-  lb1.icon === lb1.blue && lb1.label === lb1.ink && lb1.icon !== lb1.ink && lb1.tags && lb1.tags !== lb1.blue && !lb1.disabled,
+  "LB-1. With a pick open, the Link icon and its label are ink like the other tools, and so is Tags (plain look)",
+  lb1.icon === lb1.ink && lb1.label === lb1.ink && lb1.icon !== lb1.blue && lb1.tags === lb1.ink && !lb1.disabled,
   JSON.stringify(lb1),
 );
-check("LB-2. With no pick open, Link is disabled and faded (0.35), still blue", lb2.disabled && lb2.opacity === "0.35" && lb2.icon === lb2.blue, JSON.stringify(lb2));
+check("LB-2. With no pick open, Link is disabled and faded (0.35), still ink", lb2.disabled && lb2.opacity === "0.35" && lb2.icon === lb2.ink, JSON.stringify(lb2));
 await browser.close();
 cleanup();
 const failed = results.filter((r) => !r).length;

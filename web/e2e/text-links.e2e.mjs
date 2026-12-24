@@ -134,15 +134,22 @@ const picksOf = (pg, root) =>
       return [...cv.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     };
     const near = (a, b) => px(a).every((v, i) => Math.abs(v - px(b)[i]) <= 3);
-    const blue = "oklch(42% 0.17 255)";
     const scope = document.querySelector(root);
-    const rows = [...scope.querySelectorAll("[class*=pmLineBody], [class*=__mBody]")];
+    // The look's link blue (--link: #1a73e8 in white since the plain look; it was oklch(42% 0.17 255)).
+    const probe = document.createElement("span");
+    probe.style.color = "var(--link)";
+    scope.appendChild(probe);
+    const blue = getComputedStyle(probe).color;
+    probe.remove();
+    // The share image's picks column (the dense image, Dec 17) has its own pieces: body, head and note.
+    const share = scope.hasAttribute("data-share-measure");
+    const rows = [...scope.querySelectorAll(share ? "[data-piece^='pick-'] > [class*=__body]" : "[class*=pmLineBody], [class*=__mBody]")];
     return rows.map((r) => {
-      const head = r.querySelector("[class*=pmHead], [class*=mHead]");
-      const sub = r.querySelector("[class*=pmSub], [class*=mSub]");
+      const head = r.querySelector(share ? "[class*=__head]" : "[class*=pmHead], [class*=mHead]");
+      const sub = r.querySelector(share ? "[class*=__note]" : "[class*=pmSub], [class*=mSub]");
       const linksIn = (el) =>
         el
-          ? [...el.querySelectorAll("a")].map((a) => {
+          ? [...el.querySelectorAll(share ? "a, .word-link, .inline-link" : "a")].map((a) => {
               const cs = getComputedStyle(a);
               return {
                 text: a.textContent.replace("↗", "").trim(),
@@ -236,13 +243,15 @@ await page.getByText("Run Club Meetup").waitFor({ timeout: 15000 });
 await pageA.goto(APP + `/s/${sid}`);
 await pageA.getByText("Run Club Meetup").waitFor({ timeout: 15000 });
 await pageA.getByRole("button", { name: "Share", exact: true }).first().click();
-await pageA.locator("[data-share-measure]").waitFor({ state: "attached", timeout: 10000 });
-const img = await picksOf(pageA, "[data-share-measure]");
+await pageA.locator("[data-share-measure]").first().waitFor({ state: "attached", timeout: 10000 });
+const img = await picksOf(pageA, "[data-share-measure]:has([data-piece])");
 await pageA.keyboard.press("Escape");
 check(
   "WL-2c. The link page and the share images show the links in place the same way (the words with a blue ↗; the pick's link at the end of its subheading), with no pills",
   lp[0]?.subLinks[0]?.text === "Registration" && lp[0].subLinks[0].arrowBlue && lp[1]?.subLinks[0]?.href === "https://hobokenharriers.org" && lp.every((p) => p.pills === 0) &&
-    img[0]?.subLinks[0]?.text === "Registration" && img[0].subLinks[0].arrowBlue && img[0].subLinks[0].underline && img.every((p) => p.pills === 0),
+    // The image's painter draws the underline under each .word-link / .inline-link itself (ShareImages.ts), so the
+    // measuring column carries the class, not a CSS underline.
+    img[0]?.subLinks[0]?.text === "Registration" && img[0].subLinks[0].kind === "word-link" && img[0].subLinks[0].arrowBlue && img.every((p) => p.pills === 0),
   JSON.stringify({ lp: lp.slice(0, 2), img: img.slice(0, 1) }),
 );
 
@@ -253,7 +262,8 @@ psql(`insert into public.drafts (id, owner_id, content, step) values ('${did}', 
 await pageA.goto(APP + `/drafts/${did}`);
 await pageA.locator("[data-preview-card]").waitFor({ timeout: 15000 });
 const pv = await picksOf(pageA, "[data-preview-card]");
-// Back in the editor: the Link icon is blue, and editing the heading keeps the link on the subheading's words.
+// Back in the editor: the Link icon is ink like the other tools (plain look), and editing the heading keeps the link on the
+// subheading's words.
 psql(`update public.drafts set step = 'build' where id = '${did}'`, false);
 await pageA.goto(APP + `/drafts/${did}`);
 await pageA.getByText("Run Club Meetup").first().click();
@@ -262,14 +272,11 @@ await pageA.keyboard.press("End");
 await pageA.keyboard.type(" 5K");
 await pageA.waitForTimeout(2500);
 const kept = JSON.parse(sql(`select content->'sections'->0->'lines'->0 from public.drafts where id = '${did}'`));
-const icon = await pageA.locator("[role=toolbar][aria-label=Format] button[class*=toolLink] svg").evaluate((el) => {
-  const cv = document.createElement("canvas").getContext("2d");
-  const px = (c) => (cv.clearRect(0, 0, 1, 1), (cv.fillStyle = c), cv.fillRect(0, 0, 1, 1), [...cv.getImageData(0, 0, 1, 1).data.slice(0, 3)]);
-  const a = px(getComputedStyle(el).color), b = px("oklch(42% 0.17 255)");
-  return a.every((v, i) => Math.abs(v - b[i]) <= 3);
-});
+const icon = await pageA.locator("[role=toolbar][aria-label=Format] button[class*=toolLink] svg").evaluate(
+  (el) => getComputedStyle(el).color === getComputedStyle(el.closest("[role=toolbar]").querySelector("button")).color,
+);
 check(
-  "WL-2d. Finalize's preview shows the link in place; back in the editor the toolbar's Link icon is blue (WL-5) and editing the heading keeps the link",
+  "WL-2d. Finalize's preview shows the link in place; back in the editor the toolbar's Link icon is ink like the other tools (plain look) and editing the heading keeps the link",
   pv[0]?.subLinks[0]?.text === "Registration" && pv[0].subLinks[0].arrowBlue && icon && kept.text === "Run Club Meetup 5K" && kept.textLinks?.[0]?.words === "Registration" && kept.textLinks[0].url === "https://runclubnj.com/register",
   JSON.stringify({ pv: pv[0], icon, kept }),
 );
