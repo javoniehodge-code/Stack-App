@@ -103,12 +103,26 @@
 }
 
 /* Desktop (Javonie, Dec 23): from 900 wide the signed-out Stack is as wide as the signed-in one (600, the width it has
-   beside its comments), centred beside the sidebar; not the phone's 440 column. */
+   beside its comments); not the phone's 440 column. */
 @media (min-width: 900px) {
+  /* Dec 24 (Javonie: every page starts the same distance from the sidebar and at the same height, Explore the guide):
+     the card's edge on the left of the page frame every desktop page shares (AppShell.module.css), Back at the shared
+     top (the top row's own 14 above it). */
   .page[data-wide] {
     width: 100%;
     max-width: calc(600px + 28px);
-    margin-inline: auto;
+    margin-left: calc(var(--page-left) - 14px);
+    margin-right: auto;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    padding-top: var(--page-top);
+  }
+  .page[data-wide] .topBar {
+    margin-top: -14px;
+  }
+  /* Back over the card's left edge, Share and Sign in over its right, as on the signed-in Stack page. */
+  .page[data-wide] .topBar > header {
+    padding-inline: 14px;
   }
   /* The Stack's colour sits on the card's top edge, as on the signed-in Stack page at this width (Javonie, Dec 24);
      under 900 it stays the strip across the top of the page. */

@@ -70,7 +70,7 @@ export default function FeedScreen({
   /** Whose buckets `buckets` are (the viewer the server read them for). */
   bucketsOwner?: string | null;
 }) {
-  const { viewer, requireAuth } = useAuth();
+  const { viewer } = useAuth();
   const router = useRouter();
   // Your bucket list above the feed (Phase 4, PR 4; signed out there's none, Q-2).
   const home = useHomeBuckets(viewer?.id ?? null, buckets, bucketsOwner);
@@ -213,21 +213,6 @@ export default function FeedScreen({
           <SchemeSwitch />
         </div>
       </header>
-      {/* Desktop (Javonie, Dec 23): the light/dark switch, and Sign in and Join free when signed out, at the page's top
-          right (the sidebar leaves them out on Home). Hidden on a phone, where the header above has the switch. */}
-      <div className={s.deskBar}>
-        {!viewer && (
-          <>
-            <button type="button" className={s.deskSignIn} onClick={() => requireAuth(() => router.refresh(), "Sign in or create a free account.")}>
-              Sign in
-            </button>
-            <button type="button" className={s.deskJoin} onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>
-              Join free
-            </button>
-          </>
-        )}
-        <SchemeSwitch />
-      </div>
       {/* Plain look (pack 01; Javonie, Dec 15): your buckets as one row of cards above the feed, and nothing at all
           until you have one. */}
       {viewer && home.tiles.length > 0 && (

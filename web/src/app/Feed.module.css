@@ -124,26 +124,27 @@
 }
 
 /* ---- Desktop (desktop pack 01; Dec 23). From 900px wide Home is a 600 feed column beside the sidebar (a little
-   narrower than the pack's 680, Javonie Dec 23), the light/dark switch (and Sign in, Join free when signed out) at the
-   top right; from 1200 all 20 categories sit on the right, 40 away, 280 wide, staying in view as the feed scrolls and
-   scrolling on their own in a short window. Below 900 none of this applies. ---- */
+   narrower than the pack's 680, Javonie Dec 23), at the left of the page frame every desktop page shares
+   (AppShell.module.css), starting where Explore does; from 1200 all 20 categories sit at the frame's right, 280 wide,
+   staying in view as the feed scrolls and scrolling on their own in a short window. The light/dark switch, Sign in and
+   Join free are in the sidebar, as on every other page (Javonie, Dec 24: the row they had here pushed Home lower than
+   the rest). Below 900 none of this applies. ---- */
 .page {
   /* Phone: nothing extra. */
 }
-.rail,
-.deskBar {
+.rail {
   display: none;
 }
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
     display: grid;
     grid-template-columns: minmax(0, 600px);
-    justify-content: center;
+    justify-content: space-between;
     align-content: start;
     width: 100%;
-    max-width: calc(920px + 48px);
+    max-width: var(--page-max);
     margin-inline: auto;
-    padding: 0 24px;
+    padding: 0 var(--page-pad);
   }
   :global(:root[data-look="plain"]) .page[data-wide] > * {
     grid-column: 1;
@@ -151,34 +152,6 @@
   }
   :global(:root[data-look="plain"]) .page[data-wide] > .header {
     display: none;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] > .deskBar {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    padding-top: 20px;
-  }
-  .deskSignIn,
-  .deskJoin {
-    height: 38px;
-    padding: 0 16px;
-    border: none;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .deskSignIn {
-    background: var(--c-soft);
-    color: var(--c-text);
-  }
-  .deskJoin {
-    background: var(--c-solid);
-    color: var(--c-on-solid);
   }
   :global(:root[data-look="plain"]) .page[data-wide] [class*="plRow"] {
     padding: 12px 0 2px;
@@ -188,8 +161,10 @@
   :global(:root[data-look="plain"]) .page[data-wide] .stacksHead {
     padding: 20px 0 0;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] > .deskBar + .stacksHead {
-    padding-top: 12px;
+  /* The first thing on the page (your lists, else the For you | Following switch) starts at the shared top. */
+  :global(:root[data-look="plain"]) .page[data-wide] > .header + .plOnly [class*="plRow"],
+  :global(:root[data-look="plain"]) .page[data-wide] > .header + .stacksHead {
+    padding-top: var(--page-top);
   }
   :global(:root[data-look="plain"]) .page[data-wide] [class*="feedScroll"] {
     padding: 16px 0 48px;
@@ -205,7 +180,7 @@
   :global(:root[data-look="plain"]) .page[data-wide] .rail {
     display: block;
     grid-column: 2;
-    grid-row: 2 / span 20;
+    grid-row: 1 / span 20;
     align-self: start;
     position: sticky;
     top: 0;
@@ -214,7 +189,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    padding: 12px 0 32px;
+    padding: var(--page-top) 0 32px;
   }
   .railTitle {
     margin: 0 0 14px;

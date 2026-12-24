@@ -713,12 +713,19 @@ button.item:active,
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
     width: 100%;
-    /* 48 kept free on each side for the hover ✕ (Javonie's review: at 1024 with the wide sidebar it was clipped). */
-    max-width: min(720px, calc(100% - 96px));
+    max-width: var(--page-max);
     margin-inline: auto;
+    padding-inline: var(--page-pad);
   }
+  /* A 720 column at the left of the shared page frame (AppShell.module.css), lined up with Explore (Javonie, Dec 24),
+     with 48 kept free on its right for the hover ✕ (Javonie's review: at 1024 with the wide sidebar it was clipped). */
+  :global(:root[data-look="plain"]) .page[data-wide] > * {
+    max-width: min(720px, calc(100% - 48px));
+  }
+  /* The title sits where Explore's does: Explore's 32 top, plus half the difference between its search box (50) and
+     the title's line. */
   :global(:root[data-look="plain"]) .page[data-wide] .header {
-    padding: 40px 0 8px;
+    padding: calc(var(--page-top) + 4px) 0 8px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .title {
     font-size: 38px;

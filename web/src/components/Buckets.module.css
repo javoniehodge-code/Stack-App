@@ -1039,11 +1039,17 @@ ul[data-reorder] > .row {
   }
   /* Desktop pack 08 (Javonie, Dec 23): the open list is as wide as an expanded Stack, 600, beside the sidebar; the
      emoji tile sits beside the name. Rows fill on hover; the owner's show Move and Delete (BucketTools' RowActions). */
+  /* At the left of the page frame every desktop page shares (AppShell.module.css; Javonie, Dec 24), its first row at
+     the shared top (Back's 38 sits in the row's 40, hence the 1). */
   .page[data-wide] {
     position: relative;
     width: 100%;
     max-width: 600px;
-    margin-inline: auto;
+    margin-left: var(--page-left);
+    margin-right: auto;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .band {
+    padding-top: calc(var(--page-top) - 1px);
   }
   :global(:root[data-look="plain"]) .page[data-wide] .head {
     flex-direction: row;
@@ -1067,11 +1073,9 @@ ul[data-reorder] > .row {
   }
 }
 /* From 1100 wide your lists sit on the right of the list (YourLists), 32 apart, as the Stack page's comments do: the
-   600 + 32 + 300 together centre in the space beside the sidebar. */
+   600 + 32 + 300 together at the left of the page frame. */
 @media (min-width: 1100px) {
   .page[data-wide]:has(> aside) {
-    width: min(600px, calc(100% - 372px));
-    margin-left: max(20px, calc((100% - 932px) / 2));
-    margin-right: auto;
+    width: min(600px, calc(100% - 2 * var(--page-pad) - 332px));
   }
 }

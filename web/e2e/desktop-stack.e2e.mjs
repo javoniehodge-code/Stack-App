@@ -152,7 +152,11 @@ const at = async (w, h = 900) => {
 const measure = () =>
   page.evaluate(() => {
     const box = (el) => el?.getBoundingClientRect();
-    const main = box(document.querySelector("main[data-wide]"));
+    // The Stack's own column (main is the page frame from 900 wide, Dec 24).
+    const main = box(
+      document.querySelector("main[data-wide] [data-stack-page]") ||
+        document.querySelector("main"),
+    );
     const side = document.querySelector("[data-sidebar]");
     const sideW =
       side && getComputedStyle(side).display !== "none" ? box(side).width : 0;
@@ -165,7 +169,9 @@ const measure = () =>
     );
     return {
       width: Math.round(main.width),
-      centred: Math.abs(main.left - sideW - (innerWidth - main.right)) <= 2,
+      // At the left of the shared page frame (1160 with 40 inside, centred beside the sidebar), where Explore starts.
+      atFrameLeft:
+        Math.abs(main.left - (sideW + Math.max(0, (innerWidth - sideW - 1160) / 2) + 40)) <= 1,
       docked: !!region && box(region).width > 0,
       dockedRight: !!region && box(region).left > title.left + 300,
       dialog: !!dialog,
@@ -190,7 +196,7 @@ check(
   JSON.stringify(s1),
 );
 
-// S-2: 900-1099: a 600 column centred beside the sidebar; the comment button opens the sheet over the whole window.
+// S-2: 900-1099: a 600 column at the left of the page frame; the comment button opens the sheet over the whole window.
 await at(1024, 768);
 const s2 = await measure();
 await page
@@ -212,9 +218,9 @@ await page.mouse.click(5, 400);
 await page.waitForTimeout(400);
 const s2c = await measure();
 check(
-  "S-2. At 1024 the Stack is a 600 column centred beside the sidebar; comments open in the sheet over the whole window, and close on a click outside",
+  "S-2. At 1024 the Stack is a 600 column where Explore starts; comments open in the sheet over the whole window, and close on a click outside",
   s2.width === 600 &&
-    s2.centred &&
+    s2.atFrameLeft &&
     !s2.docked &&
     s2b.dialog &&
     cover &&

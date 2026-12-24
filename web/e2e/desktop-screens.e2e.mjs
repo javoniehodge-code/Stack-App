@@ -334,7 +334,9 @@ const inbox = () =>
         : 0;
     return {
       width: Math.round(main.width),
-      centred: Math.abs(main.left - rest - (innerWidth - main.right)) <= 2,
+      // At the left of the shared page frame (1160 with 40 inside, centred beside the sidebar; Dec 24).
+      atFrameLeft:
+        Math.abs(main.left - (rest + Math.max(0, (innerWidth - rest - 1160) / 2) + 40)) <= 1,
       hoverRemove: !!rm && getComputedStyle(rm).display !== "none",
       visible: !!rm && getComputedStyle(rm).opacity === "1",
       // The ✕ itself (its round dot) whole inside the window and clear of the sidebar.
@@ -362,9 +364,9 @@ await page.waitForTimeout(300);
 const i2b = await inbox();
 await shot("inbox-1440");
 check(
-  "I-2. At 1440 Inbox is one 720 column centred beside the sidebar; Remove appears on hovering a row",
+  "I-2. At 1440 Inbox is one 720 column at the left of the page frame, where Explore starts; Remove appears on hovering a row",
   i2.width === 720 &&
-    i2.centred &&
+    i2.atFrameLeft &&
     i2.hoverRemove &&
     !i2.visible &&
     i2b.visible &&
@@ -396,8 +398,8 @@ check(
   `${before} -> ${notices()}`,
 );
 
-// H-5: signed out, Home at 1200 and 1440: the categories rail, and Sign in, Join free and the light/dark switch at the
-// top right of the page (the sidebar leaves them out on Home, and keeps them on other pages).
+// H-5: signed out, Home at 1200 and 1440: the categories rail; Sign in, Join free and the light/dark switch are in the
+// sidebar, as on every page (Javonie, Dec 24: their row at Home's top pushed it lower than the other pages).
 const outCtx = await browser.newContext({
   viewport: { width: 1200, height: 800 },
   deviceScaleFactor: 1,
@@ -425,11 +427,11 @@ const topRight = () =>
     ].find((b) => box(b).width > 0);
     return {
       rail: !!rail && box(rail).width > 0,
-      signIn:
-        !!signIn && box(signIn).top < 80 && box(signIn).left > innerWidth / 2,
+      signIn: !!signIn,
       join: !!btn(main, "Join free"),
       switchInMain: !!sw && box(sw).width > 0,
       sideSignIn: !!btn(side, "Sign in"),
+      sideJoin: !!btn(side, "Join free"),
       sideSwitch: [...side.querySelectorAll("button")].some(
         (b) =>
           /ight|ark/.test(b.getAttribute("aria-label") || "") &&
@@ -450,15 +452,16 @@ h5.explore = await out.evaluate(() =>
   ),
 );
 check(
-  "H-5. Signed out, Home shows the categories, and Sign in, Join free and the switch at its top right (not in the sidebar); other pages keep them in the sidebar",
+  "H-5. Signed out, Home shows the categories; Sign in, Join free and the switch are in the sidebar (none on the page), as on other pages",
   [h5.w1200, h5.w1440].every(
     (m) =>
       m.rail &&
-      m.signIn &&
-      m.join &&
-      m.switchInMain &&
-      !m.sideSignIn &&
-      !m.sideSwitch,
+      !m.signIn &&
+      !m.join &&
+      !m.switchInMain &&
+      m.sideSignIn &&
+      m.sideJoin &&
+      m.sideSwitch,
   ) && h5.explore,
   JSON.stringify(h5),
 );

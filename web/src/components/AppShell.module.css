@@ -52,6 +52,16 @@
    sets its own width. Below 900 nothing here applies. */
 :global(:root) {
   --side-w: 0px;
+  /* One frame for every desktop page (Javonie, Dec 24: "same distance from the toolbar, same beginning height",
+     Explore as the guide): a 1080 column with 40 on each side, centred in the space beside the sidebar. Each page's
+     first element starts at the frame's left edge and 32 from the top of the window; a page narrower than the frame
+     (Home's feed, the Inbox, a Stack, a list) sits at its left, not in the middle. */
+  --page-max: calc(1080px + 2 * 40px);
+  --page-pad: 40px;
+  --page-top: 32px;
+  /* Where the frame's content starts, measured from the space beside the sidebar (for a page that sets its own
+     margin instead of filling the frame). */
+  --page-left: calc(max(0px, (100% - var(--page-max)) / 2) + var(--page-pad));
 }
 @media (min-width: 900px) {
   :global(:root) {

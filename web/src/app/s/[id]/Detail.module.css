@@ -438,25 +438,27 @@
    above it, as on main), the same width with or without comments beside it (Javonie's review); under 1100 the comments
    open as the phone's sheet. From 1100 they sit on the right of the Stack (Javonie's review), always open, sticky
    while it scrolls: 600 + 32 + 300 (the Stack gives way first). ---- */
+/* Dec 24 (Javonie: every page starts the same distance from the sidebar, Explore the guide): the Stack, and the comments
+   beside it, sit at the left of the page frame every desktop page shares (AppShell.module.css), not in the middle. */
 @media (min-width: 900px) {
   .page[data-wide] {
     width: 100%;
-    max-width: 600px;
+    max-width: var(--page-max);
     margin-inline: auto;
-  }
-}
-@media (min-width: 1100px) {
-  .page[data-wide] {
-    max-width: calc(932px + 40px);
-    padding-inline: 20px;
+    padding-inline: var(--page-pad);
     display: grid;
-    grid-template-columns: minmax(0, 600px) 300px;
-    justify-content: center;
+    grid-template-columns: minmax(0, 600px);
+    justify-content: start;
     column-gap: 32px;
     align-items: start;
   }
   .page[data-wide] > * {
     grid-column: 1;
+  }
+}
+@media (min-width: 1100px) {
+  .page[data-wide] {
+    grid-template-columns: minmax(0, 600px) 300px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] > .scrim[data-docked] {
     grid-column: 2;
@@ -469,7 +471,7 @@
     height: 100dvh;
     max-width: none;
     margin: 0;
-    padding: 70px 0 24px;
+    padding: calc(var(--page-top) + 53px) 0 24px; /* level with the top of the Stack card, under Back */
     background: none;
     justify-content: flex-start;
   }

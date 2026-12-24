@@ -765,9 +765,9 @@
     grid-template-columns: [av] auto [info] minmax(0, 1fr) [act] auto [share] auto [more] auto [end];
     align-content: start;
     width: 100%;
-    max-width: calc(1080px + 2 * var(--wide-gap));
+    max-width: var(--page-max);
     margin-inline: auto;
-    padding: 0 var(--wide-gap) var(--tabbar-space);
+    padding: 0 var(--page-pad) var(--tabbar-space);
   }
   :global(:root[data-look="plain"]) .page[data-wide][data-link-page] {
     padding-bottom: 0;
@@ -782,7 +782,7 @@
   }
   /* The signed-out link page's logo and Sign in row spans the column too, with no side padding of its own. */
   :global(:root[data-look="plain"]) .page[data-wide] > header:not(.bar) {
-    padding: 24px 0 0;
+    padding: var(--page-top) 0 0;
   }
   /* The sidebar has the logo (and the way home) on a desktop. */
   :global(:root[data-look="plain"]) .page[data-wide] > header:not(.bar) [data-logo-home] {
@@ -798,7 +798,7 @@
     grid-column: av;
     grid-row: 1;
     justify-self: start;
-    margin-top: 20px;
+    margin-top: var(--page-top);
   }
   /* The head: rows 2 to 5. */
   :global(:root[data-look="plain"]) .page[data-wide] .heroAvatar {

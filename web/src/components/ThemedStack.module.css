@@ -1074,6 +1074,14 @@
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBody {
     padding-top: 22px;
   }
+  /* The page's first row starts at the shared top (AppShell.module.css): Back's 38 sits in the row's 40, hence the 1.
+     Back lines up with the card's left edge, Share and ⋯ with its right, so Back is where it is on a profile. */
+  :global(:root[data-look="plain"] main[data-wide]) .pmScreen[data-stack-page] {
+    padding-top: calc(var(--page-top) - 1px);
+  }
+  :global(:root[data-look="plain"] main[data-wide]) .pmScreen[data-stack-page] .pmTop {
+    padding-inline: 0;
+  }
   /* Inside the card the held tabs strip and a swiped row take the card's colour (else a page-coloured band). */
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChips,
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmLine[data-swiped] {

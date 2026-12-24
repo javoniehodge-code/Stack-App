@@ -151,7 +151,8 @@ const measure = () =>
     const emoji = document.querySelector("main [class*=emojiTile]");
     return {
       width: Math.round(main.width),
-      centred: Math.abs(main.left - sideW - (innerWidth - main.right)) <= 2,
+      // At the left of the shared page frame (1160 with 40 inside, centred beside the sidebar), where Explore starts.
+      atFrameLeft: Math.abs(main.left - (sideW + Math.max(0, (innerWidth - sideW - 1160) / 2) + 40)) <= 1,
       aside: aside ? { left: Math.round(box(aside).left - main.right), width: Math.round(box(aside).width), right: Math.round(box(aside).right) } : null,
       emojiBeside: emoji ? Math.abs(box(emoji).top + box(emoji).height / 2 - (tile + 20)) < 24 && box(emoji).right < box(document.querySelector("main h1")).left : false,
       actions: document.querySelectorAll("[data-row-actions]").length,
@@ -166,10 +167,10 @@ await page.getByRole("heading", { name: "Trip" }).waitFor();
 const l1 = { w375: (await at(375, 812), await measure()), w899: (await at(899), await measure()) };
 check("L-1. Under 900 wide the list is the phone's: no hover buttons, no Your lists, nothing sideways", [l1.w375, l1.w899].every((m) => !m.aside && m.actions === 0 && m.scrollX <= 0 && m.width <= 440), JSON.stringify(l1));
 
-// L-2: 900-1099: a 600 column centred beside the sidebar, the emoji beside the name, no Your lists.
+// L-2: 900-1099: a 600 column at the left of the page frame, the emoji beside the name, no Your lists.
 await at(1024, 768);
 const l2 = await measure();
-check("L-2. At 1024 the list is 600 wide, centred, emoji tile beside the name, no Your lists", l2.width === 600 && l2.centred && l2.emojiBeside && !l2.aside && l2.scrollX <= 0, JSON.stringify(l2));
+check("L-2. At 1024 the list is 600 wide where Explore starts, emoji tile beside the name, no Your lists", l2.width === 600 && l2.atFrameLeft && l2.emojiBeside && !l2.aside && l2.scrollX <= 0, JSON.stringify(l2));
 
 // L-3: from 1100, Your lists 32 to the right; the list stays 600 when there's room, and nothing goes sideways.
 const l3 = {};
