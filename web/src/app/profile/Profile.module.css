@@ -17,15 +17,23 @@
   text-decoration: underline;
 }
 
-/* Signed-out prompt */
+/* Signed-out prompt (Profile and Inbox): centred both ways in the space beside the sidebar, with no column lines
+   (AppShell data-gate; Javonie, Dec 24). */
 .gate {
   flex: 1;
+  background: var(--c-page);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   padding: 0 32px;
+}
+/* On a phone the floating bar covers the bottom: centre in the space above it (the bar's room less its gap above). */
+@media (max-width: 899px) {
+  .gate {
+    padding-bottom: calc(var(--tabbar-space) - 24px);
+  }
 }
 
 .gateTitle {
