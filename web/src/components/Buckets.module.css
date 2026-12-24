@@ -876,6 +876,12 @@ button.tick {
   color: var(--c-text);
   cursor: pointer;
 }
+/* An open list's Share: filled with the list's own colour, the strip's and emoji tile's (Javonie, Dec 24), dark ink icon
+   in light and dark. */
+:global(:root[data-look="plain"]) .plMore.plShare {
+  background: var(--tile);
+  color: var(--c-on-stack);
+}
 :global(:root[data-look="plain"]) .plTagSquare {
   flex-shrink: 0;
   width: 8px;

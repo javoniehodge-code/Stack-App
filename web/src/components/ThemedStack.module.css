@@ -540,9 +540,10 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--c-soft);
-  color: var(--c-text);
-  --muted-66: var(--c-text);
+  /* Filled with the Stack's own colour, the strip's (Javonie, Dec 24), dark ink icon in light and dark. */
+  background: var(--stack);
+  color: var(--c-on-stack);
+  --muted-66: var(--c-on-stack);
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmCardWrap {
   padding: 0;
