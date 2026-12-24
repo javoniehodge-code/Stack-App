@@ -19,6 +19,17 @@
 :global(:root[data-look="plain"]) .switch:not([data-dark]) {
   color: #f5a800;
 }
+/* The sidebar's Theme pill (Javonie, Dec 24): the icon with the word to its right, the width of the sidebar. The word
+   is only shown where the sidebar has its names (AppShell.module.css, from 1024). */
+:global(:root[data-look="plain"]) .switch[data-labelled] {
+  gap: 8px;
+}
+.label {
+  display: none;
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 700;
+}
 .icon {
   overflow: visible;
   transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);

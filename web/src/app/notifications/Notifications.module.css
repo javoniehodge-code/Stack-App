@@ -712,10 +712,12 @@ button.item:active,
 }
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
-    width: 100%;
-    /* 48 kept free on each side for the hover ✕ (Javonie's review: at 1024 with the wide sidebar it was clipped). */
-    max-width: min(720px, calc(100% - 96px));
-    margin-inline: auto;
+    /* Javonie, Dec 24: the column starts as far from the sidebar as Explore does (Explore's 1080 column with 40 each
+       side, centred beside the sidebar), not centred on its own; 48 kept free on its right for the hover ✕
+       (Javonie's review: at 1024 with the wide sidebar it was clipped). */
+    width: min(720px, calc(100% - 80px - 48px));
+    margin-left: calc(max(0px, (100% - 1160px) / 2) + 40px);
+    margin-right: auto;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .header {
     padding: 40px 0 8px;

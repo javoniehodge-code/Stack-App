@@ -334,7 +334,9 @@ const inbox = () =>
         : 0;
     return {
       width: Math.round(main.width),
-      centred: Math.abs(main.left - rest - (innerWidth - main.right)) <= 2,
+      // Starts as far from the sidebar as Explore (its 1160 column, 40 inside, centred beside the sidebar; Dec 24).
+      atExploreLeft:
+        Math.abs(main.left - (rest + Math.max(0, (innerWidth - rest - 1160) / 2) + 40)) <= 1,
       hoverRemove: !!rm && getComputedStyle(rm).display !== "none",
       visible: !!rm && getComputedStyle(rm).opacity === "1",
       // The ✕ itself (its round dot) whole inside the window and clear of the sidebar.
@@ -362,9 +364,9 @@ await page.waitForTimeout(300);
 const i2b = await inbox();
 await shot("inbox-1440");
 check(
-  "I-2. At 1440 Inbox is one 720 column centred beside the sidebar; Remove appears on hovering a row",
+  "I-2. At 1440 Inbox is one 720 column starting where Explore does; Remove appears on hovering a row",
   i2.width === 720 &&
-    i2.centred &&
+    i2.atExploreLeft &&
     i2.hoverRemove &&
     !i2.visible &&
     i2b.visible &&

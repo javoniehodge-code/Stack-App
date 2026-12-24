@@ -8,8 +8,9 @@ import s from "./SchemeSwitch.module.css";
  * The plain look's light/dark switch (Javonie, Dec 15: in place of pack 01's "14" ring, "an icon that shows sun to
  * moon", the bridge between the white and black palettes). A sun in white; tapping it pulls in the moon's shadow and
  * tucks the rays away as the page turns black, and back again. Kept in this browser, like Settings → Appearance.
+ * With `label` (the desktop sidebar, Javonie Dec 24) it's a pill with the word "Theme" to the right of the icon.
  */
-export default function SchemeSwitch() {
+export default function SchemeSwitch({ label = false }: { label?: boolean }) {
   const [scheme, setScheme] = useState<Scheme>("light");
   // Its own mask id: the switch can be on screen twice (Home's top bar and the desktop sidebar).
   const mask = `scheme-moon-${useId().replace(/:/g, "")}`;
@@ -21,7 +22,7 @@ export default function SchemeSwitch() {
   }, []);
   const dark = scheme === "dark";
   return (
-    <button type="button" className={s.switch} data-dark={dark || undefined} aria-label={dark ? "Switch to light" : "Switch to dark"} onClick={() => saveScheme(dark ? "light" : "dark")}>
+    <button type="button" className={s.switch} data-labelled={label || undefined} data-dark={dark || undefined} aria-label={dark ? "Switch to light" : "Switch to dark"} onClick={() => saveScheme(dark ? "light" : "dark")}>
       <svg className={s.icon} width="22" height="22" viewBox="0 0 24 24" aria-hidden>
         <mask id={mask}>
           <rect width="24" height="24" fill="#fff" />
@@ -32,6 +33,7 @@ export default function SchemeSwitch() {
           <path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" />
         </g>
       </svg>
+      {label && <span className={s.label}>Theme</span>}
     </button>
   );
 }

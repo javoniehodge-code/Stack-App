@@ -297,29 +297,29 @@
     overflow: visible;
     clip-path: none;
   }
+  /* Javonie, Dec 24: one column, top to bottom: Theme, then Join free and Sign in (signed out) or you (signed in). */
   .sideFoot {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    align-items: stretch;
   }
   .sideWho {
     display: flex;
   }
-  /* Signed out: Sign in and Join free side by side, the switch above them on the right. */
-  .sideAuth {
-    order: 2;
-    flex-direction: row;
-    flex-basis: 100%;
+  /* Theme: the icon with the word to its right, a pill as wide as Sign in and Join free. */
+  :global(:root[data-look="plain"]) .sideFoot > [data-labelled] {
+    width: 100%;
+    height: 40px;
+    border-radius: 999px;
   }
-  .sideAuth + * {
-    margin-left: auto;
+  :global(:root[data-look="plain"]) .sideFoot > [data-labelled] > span {
+    display: inline;
   }
   .sideSignIn,
   .sideJoin {
     display: block;
-    flex: 1;
+    width: 100%;
     padding: 0 12px;
     font-size: 14px;
+    text-align: center;
     white-space: nowrap;
   }
 }

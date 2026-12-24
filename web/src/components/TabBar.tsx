@@ -155,7 +155,9 @@ export default function TabBar() {
         </Link>
       </nav>
       <div className={styles.sideFoot}>
-        {/* On Home, Sign in, Join free and the switch are at the page's top right instead (Javonie, Dec 23). */}
+        {/* Javonie, Dec 24: signed out, Theme, Join free and Sign in; signed in, Theme with your name below it. On Home,
+            Sign in, Join free and the switch are at the page's top right instead (Javonie, Dec 23). */}
+        {path !== "/" && <SchemeSwitch label />}
         {viewer ? (
           <Link href="/profile" className={styles.sideMe} title={`${viewer.name} @${viewer.handle}`} onClick={toTop("/profile", path === "/profile")}>
             <Avatar className={styles.sideAvatar} name={viewer.name} photo={viewer.photo} />
@@ -166,15 +168,14 @@ export default function TabBar() {
           </Link>
         ) : path === "/" ? null : (
           <div className={styles.sideAuth}>
-            <button type="button" className={styles.sideSignIn} onClick={() => requireAuth(() => router.refresh(), "Sign in or create a free account.")}>
-              Sign in
-            </button>
             <button type="button" className={styles.sideJoin} onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>
               Join free
             </button>
+            <button type="button" className={styles.sideSignIn} onClick={() => requireAuth(() => router.refresh(), "Sign in or create a free account.")}>
+              Sign in
+            </button>
           </div>
         )}
-        {path !== "/" && <SchemeSwitch />}
       </div>
     </aside>
   );
