@@ -110,4 +110,12 @@
     max-width: calc(600px + 28px);
     margin-inline: auto;
   }
+  /* The Stack's colour sits on the card's top edge, as on the signed-in Stack page at this width (Javonie, Dec 24);
+     under 900 it stays the strip across the top of the page. */
+  :global(:root[data-look="plain"]) .page[data-wide]::before {
+    display: none;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .card {
+    border-top: 6px solid var(--stack);
+  }
 }
