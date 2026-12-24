@@ -170,8 +170,8 @@
     background: none;
   }
 }
-/* The categories fill the rest of the frame, at least 280 wide, adding a column of tiles as they get room (like
-   Explore's categories); 1240 is the first width with room for 600 + 40 + 280. */
+/* The categories fill the rest of the frame, at least 280 wide, two tiles across that widen as they get room (Javonie,
+   Dec 24); 1240 is the first width with room for 600 + 40 + 280. */
 @media (min-width: 1240px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
     grid-template-columns: minmax(0, 600px) minmax(280px, 1fr);
@@ -200,7 +200,7 @@
   }
   .railGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .railGrid [data-extra] {
