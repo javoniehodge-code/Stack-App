@@ -293,7 +293,7 @@ export default function NotificationsScreen({ start: given }: { start: InboxStar
 
   if (!viewer) {
     return (
-      <main className={`${shell.screen} ${p.gate}`}>
+      <main className={`${shell.screen} ${p.gate}`} data-wide data-gate>
         <h1 className={p.gateTitle}>Sign in to see your notifications</h1>
         <div className={p.gateText}>Likes, saves, reposts, and comments on your stacks will show up here.</div>
         <button className={p.gateButton} onClick={() => requireAuth(null, "Sign in to see likes, saves, reposts, and comments on your stacks.")}>

@@ -37,6 +37,11 @@
     border-left: 1px solid var(--line);
     border-right: 1px solid var(--line);
   }
+  /* The signed-out Profile and Inbox prompt sits on the open page, with no column lines (Javonie, Dec 24). */
+  .app:has(main[data-gate]) {
+    border-left: 0;
+    border-right: 0;
+  }
 }
 
 /* Desktop (desktop pack, Dec 23). From 900px wide the sidebar (TabBar.tsx) replaces the bottom bar: 76 wide with icons
