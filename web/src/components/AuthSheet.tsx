@@ -10,6 +10,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import type { Profile } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { GoogleIcon } from "./icons";
+import { TundraMark } from "./TundraLogo";
 import s from "./AuthSheet.module.css";
 
 // start: Google or email. email: email and password. codeEmail: the address for a code (a new account, or a
@@ -545,9 +546,7 @@ export default function AuthSheet({
         ) : step === "start" ? (
           <>
             <div className={s.badgeWrap}>
-              <span aria-hidden="true" className={s.badge}>
-                🎉
-              </span>
+              <TundraMark size={56} />
             </div>
             <h2 id="auth-title" className={`${s.title} ${s.center}`}>
               Sign in or join Tundra
