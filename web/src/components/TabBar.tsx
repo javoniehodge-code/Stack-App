@@ -155,9 +155,10 @@ export default function TabBar() {
         </Link>
       </nav>
       <div className={styles.sideFoot}>
-        {/* Javonie, Dec 24: signed out, Theme, Join free and Sign in; signed in, Theme with your name below it. On Home,
-            Sign in, Join free and the switch are at the page's top right instead (Javonie, Dec 23). */}
-        {path !== "/" && <SchemeSwitch label />}
+        {/* Javonie, Dec 24: rows like the menu above, icon then word. Signed out: Theme, Join free (kept highlighted),
+            Sign in; signed in: Theme, with you below. On Home, Sign in, Join free and the switch are at the page's top
+            right instead (Javonie, Dec 23). */}
+        {path !== "/" && <SchemeSwitch row={{ className: styles.sideLink, icon: styles.sideIcon, label: styles.sideLabel }} />}
         {viewer ? (
           <Link href="/profile" className={styles.sideMe} title={`${viewer.name} @${viewer.handle}`} onClick={toTop("/profile", path === "/profile")}>
             <Avatar className={styles.sideAvatar} name={viewer.name} photo={viewer.photo} />
@@ -167,14 +168,20 @@ export default function TabBar() {
             </span>
           </Link>
         ) : path === "/" ? null : (
-          <div className={styles.sideAuth}>
-            <button type="button" className={styles.sideJoin} onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>
-              Join free
+          <>
+            <button type="button" className={`${styles.sideLink} ${styles.sideJoin}`} title="Join free" onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>
+              <span className={styles.sideIcon}>
+                <JoinIcon />
+              </span>
+              <span className={styles.sideLabel}>Join free</span>
             </button>
-            <button type="button" className={styles.sideSignIn} onClick={() => requireAuth(() => router.refresh(), "Sign in or create a free account.")}>
-              Sign in
+            <button type="button" className={styles.sideLink} title="Sign in" onClick={() => requireAuth(() => router.refresh(), "Sign in or create a free account.")}>
+              <span className={styles.sideIcon}>
+                <SignInIcon />
+              </span>
+              <span className={styles.sideLabel}>Sign in</span>
             </button>
-          </div>
+          </>
         )}
       </div>
     </aside>
@@ -222,5 +229,25 @@ export default function TabBar() {
       </nav>
     </div>
     </>
+  );
+}
+
+/** Join free in the sidebar: a person with a plus (Javonie, Dec 24), drawn like the menu's other icons. */
+function JoinIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6" />
+    </svg>
+  );
+}
+
+/** Sign in in the sidebar: an arrow going into a door (Javonie, Dec 24). */
+function SignInIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+      <path d="M10 17l5-5-5-5M15 12H3" />
+    </svg>
   );
 }
