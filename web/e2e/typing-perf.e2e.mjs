@@ -7,7 +7,8 @@
 //   TY-1. Typing fast in a fully visible pick: the text, the focus and the caret (at the end, and after typing in the
 //         middle) are right and saved, and the hidden copy is never made.
 //   TY-2. Typing fast in a subheading at the bottom of the visible area that wraps onto new lines: the text, focus and
-//         caret are right, the picks scroll so the caret stays in view (12px room), and the precise check runs.
+//         caret are right, the picks scroll so the caret stays in view (12px room), and still no hidden copy is made:
+//         a caret at the end of the text is read from the field's own box (Dec 24, iPhone freeze with the keyboard up).
 //   TY-3. The timings are printed for both (how often caretRect runs and how long it takes, and the slowest frames).
 //
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -218,9 +219,9 @@ await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 const idx = picks.findIndex((p) => p.text === last);
 const saved2 = await untilSaved((ls) => ls[idx]?.note === typed2);
 check(
-  "TY-2. Typing fast in a subheading at the bottom that wraps past it: the text, focus and caret are right and saved, the picks scroll so the field (and its caret, on its last line) stays in view, and the precise check runs",
+  "TY-2. Typing fast in a subheading at the bottom that wraps past it: the text, focus and caret are right and saved, the picks scroll so the field (and its caret, on its last line) stays in view, with no hidden copy of the field",
   f2.label === "Item subheading" && f2.value === typed2 && f2.caret === typed2.length && f2.end === f2.caret && saved2 &&
-    g1.scrollTop > g0.scrollTop && g1.fieldBottom <= g1.boxBottom && s2.caretRect > 0,
+    g1.scrollTop > g0.scrollTop && g1.fieldBottom <= g1.boxBottom && s2.caretRect === 0,
   JSON.stringify({ last, g0, g1, f2: { ...f2, value: f2.value?.length }, saved2, caretRect: s2.caretRect }),
 );
 console.log(`TY-3 timings (CPU 4× slower) · visible pick: ${JSON.stringify(s1)}`);
