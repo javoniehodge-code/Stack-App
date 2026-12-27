@@ -9,7 +9,7 @@ import BucketEditor from "@/components/BucketEditor";
 import BucketItemSheet from "@/components/BucketItemSheet";
 import BucketSheet, { type SheetBucket } from "@/components/BucketSheet";
 import BucketMenu from "@/components/BucketMenu";
-import { AddLine, type BarMode, BucketBar, Grip, RowDelete, SelectTop, SwipeBack, useReorder, useSwipe } from "@/components/BucketTools";
+import { type AddDraft, AddLine, EMPTY_ADD_DRAFT, type BarMode, BucketBar, Grip, RowDelete, SelectTop, SwipeBack, useReorder, useSwipe } from "@/components/BucketTools";
 import bt from "@/components/BucketTools.module.css";
 import shell from "@/components/AppShell.module.css";
 import t from "@/components/ThemedStack.module.css";
@@ -300,12 +300,15 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   } | null>(null);
   // An item Add made whose note then failed to save: trying again saves the note on it (no second item).
   const unsavedNote = useRef<string | null>(null);
+  // What's typed in the Add line, kept here so it survives the line moving (see addAfter).
+  const [addDraft, setAddDraft] = useState<AddDraft>(EMPTY_ADD_DRAFT);
   const todoList = useRef<HTMLUListElement>(null);
   const visible = [...todo, ...(doneHidden ? [] : done)];
   const picked = shown.filter((i) => selected.has(i.id));
   const allPicked = visible.length > 0 && visible.every((i) => selected.has(i.id));
   const startSelect = () => {
     unsavedNote.current = null;
+    setAddDraft(EMPTY_ADD_DRAFT);
     setAdding(null);
     setSelected(new Set());
     setMode("select");
@@ -357,9 +360,12 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
       })()
     : todo;
 
+  // The Add line sits under the item just added while it's still in To do; once that one is marked done, moved or
+  // deleted, the line goes to the top of To do (with what was typed), so it never disappears with the bar hidden.
+  const addAfter = adding?.after && todo.some((i) => i.id === adding.after) ? adding.after : null;
   // Add (§ 4): a typed item at the top of To do, or under the one just added. Returns a message to show, or null.
   async function addNote(heading: string, note: string): Promise<string | null> {
-    const after = adding?.after ?? null;
+    const after = addAfter;
     let id = unsavedNote.current;
     if (!id) {
       const { data, error } = await createClient().rpc("add_bucket_note", {
@@ -394,9 +400,10 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   }
   function closeAdd() {
     unsavedNote.current = null;
+    setAddDraft(EMPTY_ADD_DRAFT);
     setAdding(null);
   }
-  const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={closeAdd} />;
+  const addLine = adding && <AddLine key={adding.key} draft={addDraft} setDraft={setAddDraft} onAdd={addNote} onClose={closeAdd} />;
 
   // Desktop (desktop pack 08): with a mouse on a computer, a row under the pointer shows Delete (the phone swipes; Move
   // is in the item's pop-up); from 1100 wide, your lists sit on the right of the list. They're read again whenever
@@ -622,10 +629,10 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
             </div>
             {todo.length > 0 || adding ? (
               <ul ref={todoList} className={b.card} data-reorder={mode === "reorder" || undefined} data-dragging={drag ? "" : undefined}>
-                {adding?.after === null && addLine}
+                {adding && addAfter === null && addLine}
                 {todoShown.flatMap((i) => {
                   const r = row(i);
-                  return adding && adding.after === i.id ? [r, addLine].flat() : [r].flat();
+                  return adding && addAfter === i.id ? [r, addLine].flat() : [r].flat();
                 })}
               </ul>
             ) : (
