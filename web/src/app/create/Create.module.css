@@ -720,13 +720,16 @@
 
 /* Bold (Javonie, Dec 27), at the right end after a divider, where Done was: it stays put while the others scroll. */
 .toolbar .tool.toolBold {
-  /* Done's width, so the other tools keep their spacing. */
-  flex: 0 0 46px;
+  /* With its divider, Done's width (46px), so on a phone the other tools keep their spacing. */
+  flex: 0 0 45px;
   height: auto;
-  border-left: 1px solid var(--c-border);
   border-radius: 0;
   /* The tools' row has 4px above and below; the same here keeps the B and its label in line with theirs. */
   padding: 4px 0;
+}
+/* Bold's divider sits outside the tools' row (which has 4px above and below), so 4px more keeps it as short as theirs. */
+.toolbar .boldDivider {
+  margin: 14px 0;
 }
 /* Bold off: every item heading regular, closed and open. Section headings, the title and description keep theirs. */
 .pm[data-heads="regular"] .head,
@@ -754,7 +757,7 @@
     padding: 0 1px;
   }
   .toolbar .tool.toolBold {
-    flex-basis: 39px;
+    flex-basis: 38px;
   }
 }
 
@@ -2646,7 +2649,7 @@ button.tagChip {
     margin: 2px 4px 6px;
   }
   :global(:root[data-look="plain"]) .toolbar .tool.toolBold {
-    flex-basis: 39px;
+    flex-basis: 38px;
   }
   /* With Tips added (editor tips pack, Dec 17): a little narrower, so all nine still fit at 320. */
   :global(:root[data-look="plain"]) .toolbar .tool {
@@ -2744,6 +2747,26 @@ button.tagChip {
   }
   :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolbarRow {
     padding: 6px 4px;
+  }
+  /* Even spacing (Javonie, Dec 27): Bold and its divider share the row's spacing with the other tools (the row's
+     box drops out, its padding moves to the toolbar), and Undo's ⌄ sits by its label, as on a phone. */
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .toolbar {
+    padding: 6px 4px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolbarRow {
+    display: contents;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .tool.toolBold {
+    flex: 1 0 auto;
+    height: 50px;
+    padding: 0 2px;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .boldDivider {
+    margin: 10px 0;
+  }
+  :global(:root[data-look="plain"]) .pm[data-full] .undoWrap .toolHistMore {
+    right: auto;
+    left: calc(50% + 7px);
   }
 }
 /* The editor's own sheets (Keep this draft?, name to publish, the link sheet, publish failed, …) are the editor's 600

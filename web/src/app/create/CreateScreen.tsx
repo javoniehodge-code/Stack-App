@@ -3058,6 +3058,8 @@ export default function CreateScreen({
           </button>
         </div>
       </div>
+      {/* A short divider, like the ones between the tools (Javonie, Dec 27: no full-height line). */}
+      <span className={`${s.toolDivider} ${s.boldDivider}`} />
       {/* Bold (Javonie, Dec 27), in Done's old place: on (pink) makes every item heading bold, as before; off makes
           them all regular. The title, description and section headings aren't touched. */}
       <button
