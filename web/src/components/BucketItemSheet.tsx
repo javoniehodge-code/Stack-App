@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { BucketItem } from "@/lib/buckets";
+import { MAX_SUBHEADING } from "@/lib/format";
 import { countedLength, MAX_TYPED_LINK } from "@/lib/linkEdits";
 import { usePullToClose } from "@/lib/usePullToClose";
 import sheet from "./Sheet.module.css";
@@ -10,9 +11,9 @@ import bs from "./BucketSheet.module.css";
 import s from "./BucketItemSheet.module.css";
 
 export const MAX_ITEM_HEADING = 200;
-/** A note's limit; web addresses typed or pasted into it don't count (owner, Dec 27), as in a pick's subheading. */
-export const MAX_ITEM_NOTE = 500;
-/** What the box takes in all: the limit plus 3 addresses (the database's hard cap, 20270111000000). */
+/** A note's limit, the same as a pick's subheading (owner, Dec 27); typed or pasted web addresses don't count. */
+export const MAX_ITEM_NOTE = MAX_SUBHEADING;
+/** What the box takes in all: the limit plus 3 addresses (the database's hard cap, 20270113000000). */
 const MAX_ITEM_NOTE_BOX = MAX_ITEM_NOTE + 3 * MAX_TYPED_LINK;
 
 /**
