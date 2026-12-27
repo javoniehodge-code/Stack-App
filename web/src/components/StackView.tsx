@@ -1,3 +1,4 @@
+import { TagLabel } from "@/components/TagLabel";
 import type { DateMark, When } from "@/lib/dates";
 import { Fragment } from "react";
 import { linkDomain, richParts, tagInfo, type TextPart } from "@/lib/format";
@@ -36,11 +37,9 @@ export function TagChips({ tags, className, chipClass }: { tags: string[]; class
   return (
     <div className={className}>
       {tags.map((t) => {
-        const info = tagInfo(t);
         return (
-          <span key={t} className={chipClass} data-group={info.group || "own"}>
-            {info.emoji && <span aria-hidden>{info.emoji} </span>}
-            {info.name}
+          <span key={t} className={chipClass} data-group={tagInfo(t).group || "own"}>
+            <TagLabel tag={t} stars={12} emojiHidden />
           </span>
         );
       })}

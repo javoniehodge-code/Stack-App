@@ -2302,6 +2302,33 @@ button.tagChip {
   white-space: nowrap;
   overflow: hidden;
 }
+/* The star rating (owner, Dec 27): 5 stars in one pill, close together; each star is a button the pill's full height,
+   a little wider than the star for easier taps. On narrow phones (the cell is about 93px at 320) the buttons and stars
+   shrink together to fit the pill. */
+.pm .tagsPanel .tagRating {
+  gap: 0;
+  padding: 0 3px;
+}
+.tagStar {
+  flex: 0 1 19px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.tagStar svg {
+  width: 100%;
+  max-width: 15px;
+  height: auto;
+}
+.tagStar[aria-disabled] {
+  cursor: not-allowed;
+}
 /* The prices share one cell: three green pills, as before. */
 .tagPriceCell {
   display: flex;

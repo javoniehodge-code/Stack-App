@@ -75,7 +75,8 @@ export function ShareSheet({ stack, onClose }: { stack: Stack; onClose: () => vo
       await Promise.all(["600 10.5px", "400 12px"].map((f) => document.fonts.load(`${f} ${mono || "monospace"}`).catch(() => [])));
       await document.fonts.ready;
       // The creator's photo in the measured avatar is waited for, so the image has it (initials if none or it fails).
-      await Promise.all(Array.from(headRef.current?.querySelectorAll("img") ?? [], (im) => im.decode().catch(() => undefined)));
+      // So are the star ratings' stars in the picks (pictures: TagLabel).
+      await Promise.all(Array.from([...(headRef.current?.querySelectorAll("img") ?? []), ...root.querySelectorAll("img")], (im) => im.decode().catch(() => undefined)));
       if (!live || !measureRef.current || !headRef.current) return;
       // The share image pack (Dec 17): the page's colours, white or black, and the picks placed page by page.
       setImages({

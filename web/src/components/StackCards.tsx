@@ -1,5 +1,6 @@
 "use client";
 
+import { TagLabel } from "@/components/TagLabel";
 import { RemixMark } from "./RemixMark";
 import Link from "next/link";
 import { useRouter } from "@/lib/router";
@@ -182,8 +183,7 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
                       .slice(0, 1)
                       .map((tag) => (
                         <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
-                          {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
-                          {tagInfo(tag).name}
+                          <TagLabel tag={tag} stars={12} />
                         </span>
                       ))}
                   </div>

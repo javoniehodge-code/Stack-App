@@ -291,7 +291,7 @@ const noFilter7 = (await page.locator("[class*=pmFilter]").count()) === 0 && (aw
 check(
   "7c. Design details: tags as grey pills with no outline, in picker order, no You say, no tag filter (Dec 4), no Send per pick (Dec 4) and no bucket-list Pin (buckets removed, R-1), ⋯ for your own Stack, no Remix",
   chipStyle === "999px|rgba(0, 0, 0, 0)|rgba(27, 22, 38, 0.05)" &&
-    order7.join() === "⭐ Must do,$,🌙 Late night" &&
+    order7.join() === "❗ Must do,$,🌙 Late night" &&
     say7 === 0 &&
     noFilter7 &&
     (await page.getByRole("button", { name: "Add to your bucket list" }).count()) === 0 &&
