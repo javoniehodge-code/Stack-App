@@ -16,7 +16,7 @@ async function showTools(pg) {
 }
 /** Exit, after closing what's open (Dec 10: the toolbar takes Exit's place while something is open). */
 async function exitEditor(pg) {
-  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done editing" }).click();
+  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done", exact: true }).first().click();
   await pg.getByRole("button", { name: /Exit|Close/ }).first().click();
 }
 
@@ -477,7 +477,7 @@ let uid, draftId;
   const draftsAtStart = draftsOf(uidV);
   // Open the empty pick, then the toolbar's Done: it goes, and Finalize stays grey until a pick has text.
   await openPick(page);
-  await page.getByRole("button", { name: "Done editing" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).first().click();
   const finalizeGrey = (await page.getByRole("button", { name: "Finalize" }).getAttribute("aria-disabled")) === "true";
   await page.goto(APP + "/new");
   await page.getByLabel("Title").waitFor();

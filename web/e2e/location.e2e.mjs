@@ -125,7 +125,7 @@ await page.goto(APP + "/new");
 await page.getByLabel("Title", { exact: true }).fill(title);
 await page.getByText("Empty line — tap to write").click();
 await page.keyboard.type("Orinoco");
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await settle(1500);
 const id = draftId();
 
@@ -137,7 +137,7 @@ const lf3 = {
   sheet: await page.getByText("Where is this Stack?").count(),
   pin: await page.locator("main").getByText("📍").count(),
 };
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 check("LF-3. Build has no Location: no 📍 chip under the description, no Location in the toolbar, no Location sheet", Object.values(lf3).every((n) => n === 0), JSON.stringify(lf3));
 
 // LF-1 (E-13): four tabs that fit at 375 px; LOCATION not cut; Location reads None.
@@ -261,7 +261,7 @@ check(
   await page.getByLabel("Title", { exact: true }).fill(t6);
   await page.getByText("Empty line — tap to write").click();
   await page.keyboard.type("The Dispossessed");
-  await page.getByRole("button", { name: "Done editing" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).first().click();
   await settle(1500);
   await page.getByRole("button", { name: "Finalize" }).click();
   await category();

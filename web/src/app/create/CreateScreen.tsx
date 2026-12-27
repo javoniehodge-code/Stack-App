@@ -104,6 +104,9 @@ type Work = {
   isPlace: boolean | null;
   /** Finalize: up to 2 of the 12 categories. */
   categories: string[];
+  /** The menu's Bold (Javonie, Dec 27): item headings bold (the default) or not. Only item headings: the title,
+   *  description and section headings stay as they are. */
+  boldHeads: boolean;
 };
 type Sel = { kind: "line" | "sec"; id: string } | null;
 /** Where a removed pick was, so Undo can put it back there. */
@@ -533,6 +536,7 @@ function fromDraft(d: Draft): Work {
     theme: draftTheme(d.theme),
     isPlace: typeof d.isPlace === "boolean" ? d.isPlace : null,
     categories: (d.categories ?? []).filter((c) => CATEGORIES.some((x) => x.name === c)).slice(0, MAX_CATEGORIES),
+    boldHeads: d.boldHeads !== false,
   };
 }
 
@@ -667,6 +671,7 @@ function draftContent(w: Work, style: Draft["style"]) {
     theme: w.theme,
     isPlace: w.isPlace,
     categories: w.categories,
+    boldHeads: w.boldHeads,
   };
 }
 
@@ -1726,12 +1731,6 @@ export default function CreateScreen({
    */
   function tapAway() {
     if (!sel && !toolsOpen) return;
-    select(null);
-  }
-
-  /** The toolbar's Done: closes what's open (blank picks go) and the toolbar; Exit and Save draft come back. */
-  function closeTools() {
-    (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
   }
 
@@ -3055,8 +3054,22 @@ export default function CreateScreen({
           </button>
         </div>
       </div>
-      <button className={s.toolDone} onMouseDown={keep} onClick={closeTools} aria-label="Done editing" title="Done">
-        Done
+      {/* Bold (Javonie, Dec 27), in Done's old place: on (pink) makes every item heading bold, as before; off makes
+          them all regular. The title, description and section headings aren't touched. */}
+      <button
+        className={`${s.tool} ${s.toolBold}`}
+        data-bold={work.boldHeads ? "on" : "off"}
+        aria-pressed={work.boldHeads}
+        aria-label="Bold item headings"
+        title={work.boldHeads ? "Make item headings regular" : "Make item headings bold"}
+        onMouseDown={keep}
+        onClick={() => edit((w) => ({ ...w, boldHeads: !w.boldHeads }), false)}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M7 4.5h6a3.75 3.75 0 0 1 0 7.5H7z" />
+          <path d="M7 12h7a3.75 3.75 0 0 1 0 7.5H7z" />
+        </svg>
+        <span className={s.toolLabel}>Bold</span>
       </button>
     </div>
   );
@@ -3313,7 +3326,7 @@ export default function CreateScreen({
     );
 
   return (
-    <main ref={mainRef} className={`${shell.screen} ${s.pm}`} data-full>
+    <main ref={mainRef} className={`${shell.screen} ${s.pm}`} data-full data-heads={work.boldHeads ? undefined : "regular"}>
       {header}
 
       {step !== "review" && (

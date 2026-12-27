@@ -135,7 +135,7 @@ const toastText = async () => (await page.locator("[role=status], [class*=toast]
 /** Sets the Stack's city: on Finalize's Location tab since Dec 10 (ED-F; it's no longer on Build), then ‹ Edit back
  *  to Build, where the callers carry on. */
 async function setCity(page, city) {
-  if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
+  if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done", exact: true }).first().click();
   await page.getByRole("button", { name: "Finalize" }).click();
   const tab = page.locator("[data-fz-tab=location]");
   await tab.waitFor({ timeout: 10000 });

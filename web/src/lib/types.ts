@@ -196,6 +196,8 @@ export type Draft = {
   theme?: { emoji: string; color: string } | null;
   isPlace?: boolean | null;
   categories?: string[];
+  /** The editor menu's Bold: whether item headings are bold (on unless turned off; Javonie, Dec 27). */
+  boldHeads?: boolean;
 };
 
 /** The published stack being edited in the create screen, and its live content. */

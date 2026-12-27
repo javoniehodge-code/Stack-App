@@ -37,6 +37,8 @@ export type DraftContent = {
   theme?: { emoji?: unknown; color?: unknown } | null;
   isPlace?: boolean | null;
   categories?: string[];
+  /** The editor menu's Bold (missing: on). */
+  boldHeads?: boolean;
 };
 
 export type DraftRecord = {
@@ -208,6 +210,7 @@ export function recordToDraft(r: DraftRecord): Draft {
     theme: typeof c.theme?.emoji === "string" && typeof c.theme?.color === "string" ? { emoji: c.theme.emoji, color: c.theme.color } : null,
     isPlace: typeof c.isPlace === "boolean" ? c.isPlace : null,
     categories: categories20(asArray<unknown>(c.categories).filter((t): t is string => typeof t === "string")),
+    boldHeads: c.boldHeads !== false,
   };
 }
 

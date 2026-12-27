@@ -718,16 +718,23 @@
   overflow: hidden;
 }
 
-/* Done, at the right end after a divider: closes what's open. */
-.toolDone {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--c-pink);
+/* Bold (Javonie, Dec 27), at the right end after a divider, where Done was: it stays put while the others scroll. */
+.toolbar .tool.toolBold {
+  /* Done's width, so the other tools keep their spacing. */
+  flex: 0 0 46px;
+  height: auto;
+  border-left: 1px solid var(--c-border);
+  border-radius: 0;
+  /* The tools' row has 4px above and below; the same here keeps the B and its label in line with theirs. */
+  padding: 4px 0;
+}
+/* Bold off: every item heading regular, closed and open. Section headings, the title and description keep theirs. */
+.pm[data-heads="regular"] .head,
+.pm[data-heads="regular"] .lineInput {
+  font-weight: 400;
 }
 
-/* Seven buttons and Done fit a 375-wide phone (narrower ones scroll the buttons sideways, Done stays put). */
+/* Seven buttons and Bold fit a 375-wide phone (narrower ones scroll the buttons sideways, Done stays put). */
 .toolbar .tool {
   flex: 1 0 auto;
   min-width: 32px;
@@ -740,14 +747,14 @@
 .toolbar .toolDivider {
   margin: 10px 0;
 }
-/* Small phones (320 wide): every button and Done still fit on one row with Date added (owner, Dec 13). */
+/* Small phones (320 wide): every button and Bold still fit on one row with Date added (owner, Dec 13). */
 @media (max-width: 350px) {
   .toolbar .tool {
     min-width: 30px;
     padding: 0 1px;
   }
-  .toolbar .toolDone {
-    padding: 0 6px;
+  .toolbar .tool.toolBold {
+    flex-basis: 39px;
   }
 }
 
@@ -2482,12 +2489,20 @@ button.tagChip {
 :global(:root[data-look="plain"]) .toolHistMore[aria-expanded="true"] {
   background: var(--c-pink-tint);
 }
-:global(:root[data-look="plain"]) .toolDone {
-  padding: 0 8px;
-  border-left: 1px solid var(--c-border);
-  /* Smaller to make room for Tips (editor tips pack, Dec 17). */
-  font-size: 11.5px;
-  font-weight: 700;
+:global(:root[data-look="plain"]) .pm .toolBold {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Bold: like Tips, a pink B with the label in ink when on; both light grey when off; no shaded box. */
+:global(:root[data-look="plain"]) .pm .toolBold[data-bold="on"] svg {
+  color: var(--c-pink);
+}
+:global(:root[data-look="plain"]) .pm .toolBold[data-bold="off"] {
+  color: #b9b3c4;
+}
+:global(:root[data-look="plain"][data-scheme="dark"]) .pm .toolBold[data-bold="off"] {
+  color: #5f586d;
 }
 /* Tips (editor tips pack): a pink lightbulb with the label in ink when on; both light grey when off; no shaded box. */
 :global(:root[data-look="plain"]) .pm .toolTips {
@@ -2630,9 +2645,8 @@ button.tagChip {
   :global(:root[data-look="plain"]) .toolbar {
     margin: 2px 4px 6px;
   }
-  :global(:root[data-look="plain"]) .toolDone {
-    padding: 0 5px;
-    font-size: 11px;
+  :global(:root[data-look="plain"]) .toolbar .tool.toolBold {
+    flex-basis: 39px;
   }
   /* With Tips added (editor tips pack, Dec 17): a little narrower, so all nine still fit at 320. */
   :global(:root[data-look="plain"]) .toolbar .tool {

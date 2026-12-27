@@ -89,7 +89,7 @@ await p.waitForTimeout(300);
 const offTip = await p.locator("[data-editor-hint] span").first().evaluate((s) => ({ t: s.innerText.replace(/\s+/g, " "), one: s.scrollWidth <= s.clientWidth + 1 }));
 ok(offTip.t.includes("from the menu to turn off tips") && offTip.one && (await p.locator("[data-editor-hint] [aria-label=Tips]").count()) === 1, "turn-off tip: Select [Tips] from the menu to turn off tips, one line at 320");
 await p.setViewportSize({ width: 375, height: 760 });
-await p.locator("button[aria-label='Done editing']").click();
+await p.getByRole("button", { name: "Done", exact: true }).first().click();
 // Only "Drafts save on their own" left: it retires after three showings, then the line goes; Tips stays on.
 await p.evaluate(() => localStorage.setItem("stack-editor-tips:retired:guest", "ctx-name,ctx-note,ctx-sec,sec,list,rename,date,copy,order,tags,redo,open,off"));
 await p.getByRole("button", { name: /Add item/ }).click();

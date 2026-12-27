@@ -573,7 +573,7 @@ await capture(page, "editor-tag-chips", async () => {
 });
 await capture(page, "10-finalize", async () => {
   await close();
-  if (await page.getByRole("button", { name: "Done editing" }).isVisible()) await tap(page, "button", "Done editing");
+  if (await page.getByRole("button", { name: "Done", exact: true }).first().isVisible()) await page.getByRole("button", { name: "Done", exact: true }).first().click();
   await page.getByRole("button", { name: "Finalize" }).first().click();
   await page.getByRole("button", { name: "Publish" }).first().waitFor();
 });
@@ -1143,7 +1143,7 @@ if (process.env.LOOK === "plain") {
       await bar.waitFor();
       const got = await bar.evaluate((row) => {
         const box = row.parentElement.getBoundingClientRect();
-        const parts = [...row.querySelectorAll("button"), row.parentElement.querySelector('[aria-label="Done editing"]')];
+        const parts = [...row.querySelectorAll("button"), row.parentElement.querySelector('[aria-label="Bold item headings"]')];
         const out = parts.filter((b) => { const r = b.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.width < 12; }).map((b) => b.getAttribute("aria-label") || b.textContent.trim());
         return { scrolls: row.scrollWidth > row.clientWidth + 1, out, page: document.documentElement.scrollWidth > innerWidth + 1, text: row.innerText.replace(/\s+/g, " ") };
       });

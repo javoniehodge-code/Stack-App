@@ -151,7 +151,7 @@ check(
 await page.getByText("Fuunji", { exact: true }).click();
 await settle();
 const sd4 = { rows: await rows() };
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await settle();
 sd4.afterDone = await rows();
 check("SD-4 (E-6). A heading added and never typed in, with no picks, goes on tapping a pick (as a blank pick does); the typed heading stays", sd4.rows.join("|") === "# Shibuya|[Fuunji]|Nagi" && sd4.afterDone.join("|") === "# Shibuya|Fuunji|Nagi", JSON.stringify(sd4));
@@ -230,7 +230,7 @@ check(
 // SD-6 (owner, Dec 11; was E-11): the open pick has no grip and holding its white space doesn't move it (Reorder mode
 // and holding a closed pick do: reorder.e2e.mjs, list-reorder.e2e.mjs); no text selection starts.
 {
-  await page.getByRole("button", { name: "Done editing" }).click().catch(() => {});
+  await page.getByRole("button", { name: "Done", exact: true }).first().click().catch(() => {});
   await showTools();
   await bar.getByRole("button", { name: "Section", exact: true }).click();
   await page.keyboard.type("Ebisu");
