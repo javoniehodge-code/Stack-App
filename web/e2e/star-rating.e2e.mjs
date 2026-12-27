@@ -99,6 +99,19 @@ await settle();
 const afterFree = await chips();
 check("SR-5. Choosing $ replaces Free and choosing Free replaces $$ (one of Free and the prices), even at 3 tags", afterPrice.join() === "Remove tag Must do,Remove tag 1 star,Remove tag $" && afterFree.join() === "Remove tag Must do,Remove tag 1 star,Remove tag Free", JSON.stringify({ afterPrice, afterFree }));
 
+// SR-7: on narrow phones the 5 stars shrink to fit inside their pill (320 and 375 wide).
+const fit = {};
+for (const w of [320, 375]) {
+  await page.setViewportSize({ width: w, height: 760 });
+  await settle(400);
+  fit[w] = await rating.evaluate((g) => {
+    const r = g.getBoundingClientRect();
+    const b = [...g.querySelectorAll("button")].map((x) => x.getBoundingClientRect());
+    return { inside: b[0].left >= r.left + 1 && b[4].right <= r.right - 1, noScroll: g.scrollWidth <= g.clientWidth, star: Math.round(g.querySelector("svg").getBoundingClientRect().width * 10) / 10 };
+  });
+}
+check("SR-7. At 320 and 375 wide the 5 stars sit inside their pill (smaller at 320, 15px at 375)", [320, 375].every((w) => fit[w].inside && fit[w].noScroll) && fit[320].star >= 10 && fit[375].star === 15, JSON.stringify(fit));
+
 check("SR-6. No page errors", errors.length === 0, errors.join(" | "));
 await browser.close();
 console.log(problems.length ? `\n${problems.length} failed` : "\nall star rating checks passed");

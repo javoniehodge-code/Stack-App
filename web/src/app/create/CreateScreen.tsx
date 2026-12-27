@@ -38,7 +38,7 @@ import {
   MAX_TAG,
   MAX_TAGS,
   MAX_TITLE,
-  COST_TAGS,
+  isCost,
   PRICE_TAGS,
   RATING_TAGS,
   ratingOf,
@@ -215,7 +215,8 @@ const MENTION_NOTE = "They'll be notified when you publish. A mention doesn't me
 
 /** Two steps (create flow v4, agreed Nov 29): Build, with the title and description at its top, then Finalize. */
 /** The tag on `tags` that `t` would swap out: another of Free and the prices, or another rating (owner, Dec 27). */
-const oneOf = (tags: string[], t: string) => [COST_TAGS, RATING_TAGS].map((set) => (set.includes(t) ? tags.find((x) => x !== t && set.includes(x)) : undefined)).find(Boolean);
+const oneOf = (tags: string[], t: string) =>
+  [isCost, (x: string) => ratingOf(x) > 0].map((inSet) => (inSet(t) ? tags.find((x) => x.toLowerCase() !== t.toLowerCase() && inSet(x)) : undefined)).find(Boolean);
 
 const STEPS: Record<Step, [number, string]> = { build: [1, "Build"], review: [2, "Finalize"] };
 /** The formats in the toolbar, then Section. */
@@ -611,8 +612,8 @@ function limitProblems(w: Work): string[] {
     const lc = linkCount(l);
     if (lc > MAX_TEXT_LINKS) out.push(`Item ${n} has ${lc} links. Remove ${lc - MAX_TEXT_LINKS} to keep ${MAX_TEXT_LINKS}.`);
     l.tags.filter((x) => x.trim().length > MAX_TAG).forEach((x) => out.push(`Item ${n} tag “${x.trim().slice(0, 12)}…” is ${over(x.trim().length, MAX_TAG)} over ${MAX_TAG} characters.`));
-    if (l.tags.filter((x) => COST_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one of Free and the prices. Keep one.`);
-    if (l.tags.filter((x) => RATING_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one rating. Keep one.`);
+    if (l.tags.filter(isCost).length > 1) out.push(`Item ${n} has more than one of Free and the prices. Keep one.`);
+    if (l.tags.filter((x) => ratingOf(x)).length > 1) out.push(`Item ${n} has more than one rating. Keep one.`);
     for (const k of longLinks(l.textLinks)) out.push(`Item ${n} linked words are ${dbLength(k.words!.trim()) - MAX_LINK_WORDS} over ${MAX_LINK_WORDS} characters. Shorten them or remove the link.`);
     const left = leftoverUrls(l);
     if (left.length)

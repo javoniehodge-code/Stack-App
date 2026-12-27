@@ -2,11 +2,13 @@
 -- in one pill. It is saved with the item's other tags as "1 star", "2 stars" ... "5 stars", counts as one of its 3
 -- tags, and an item can have one. "Worth a detour" is no longer offered; no Stack, draft or list item used it when this
 -- was written, and no Stack, draft or list item had a rating tag either. Free still shares the price group with
--- $, $$ and $$$ (one of the four per item).
+-- $, $$ and $$$ (one of the four per item). Both rules ignore letter case (Javonie's review, Dec 27): "4 stars" and
+-- "2 Stars", or "free" and "$", on one item are refused.
 --
 -- Rollback: supabase/rollbacks/20270115000000_star_rating.down.sql (no rating rule).
 
--- normalize_sections: as in 20270112000000_subheading_350.sql, with at most one rating per item.
+-- normalize_sections: as in 20270112000000_subheading_350.sql, with at most one rating per item, and the price group
+-- matched without letter case.
 create or replace function public.normalize_sections(p jsonb, out sections jsonb, out line_count int)
 language plpgsql
 volatile
@@ -102,10 +104,10 @@ begin
           if char_length(tg) > 20 then
             raise exception 'tags are limited to 20 characters' using errcode = '22023';
           end if;
-          if tg in ('Free', '$', '$$', '$$$') then
+          if lower(tg) in ('free', '$', '$$', '$$$') then
             prices := prices + 1;
           end if;
-          if tg in ('1 star', '2 stars', '3 stars', '4 stars', '5 stars') then
+          if lower(tg) in ('1 star', '2 stars', '3 stars', '4 stars', '5 stars') then
             ratings := ratings + 1;
           end if;
           tags := tags || to_jsonb(tg);

@@ -1,5 +1,5 @@
 -- Regression tests for 20270115000000_star_rating.sql: an item can have one star rating ("1 star" ... "5 stars"),
--- which counts as one of its 3 tags; Free still shares the price group. Run only on a disposable test database that
+-- which counts as one of its 3 tags; Free still shares the price group. Both rules ignore letter case. Run only on a disposable test database that
 -- has it applied (never on live). Everything runs in one transaction and is rolled back.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/star_rating.test.sql
 
@@ -41,6 +41,16 @@ do $$
 begin
   if not pg_temp.refused(pg_temp.tags('["Free", "$"]'), 'one price tag') then
     raise exception 'SR-3 failed';
+  end if;
+end $$;
+
+-- SR-4. Letter case doesn't get around either rule: "4 stars" + "2 Stars", "FREE" + "$".
+do $$
+begin
+  if not pg_temp.refused(pg_temp.tags('["4 stars", "2 Stars"]'), 'one rating')
+     or not pg_temp.refused(pg_temp.tags('["4 STARS", "1 Star"]'), 'one rating')
+     or not pg_temp.refused(pg_temp.tags('["FREE", "$"]'), 'one price tag') then
+    raise exception 'SR-4 failed';
   end if;
 end $$;
 

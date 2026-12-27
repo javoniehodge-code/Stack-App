@@ -436,8 +436,10 @@ export const COST_TAGS = ["Free", ...PRICE_TAGS];
  * The database checks the same (20270115000000_star_rating).
  */
 export const RATING_TAGS = ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"];
-/** A tag's star rating, 1 to 5; 0 when it isn't one. */
-export const ratingOf = (tag: string) => RATING_TAGS.indexOf(tag.trim()) + 1;
+/** A tag's star rating, 1 to 5; 0 when it isn't one. Letter case doesn't matter, as in the database. */
+export const ratingOf = (tag: string) => RATING_TAGS.indexOf(tag.trim().toLowerCase()) + 1;
+/** Whether a tag is one of Free and the prices, in any letter case (as the database counts them). */
+export const isCost = (tag: string) => COST_TAGS.some((c) => c.toLowerCase() === tag.trim().toLowerCase());
 /** Every tag in picker order (screen by screen, row by row): the order a pick's tags are shown in. */
 export const TAG_ORDER: string[] = TAG_SCREENS.flatMap((sc) =>
   sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : c === "rating" ? RATING_TAGS : [c[0]]))),
