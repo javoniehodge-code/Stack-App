@@ -57,8 +57,8 @@ end $$;
 -- 5. Only recognised addresses are left out: "www.goog", "https://localhost" and the like count as words, so long
 --    text dressed up as an address can't get past the limit (review of PR 268).
 do $$ begin
-  if cardinality(public.typed_urls('www.goog https://localhost https://www.goog www.a.com')) <> 1
-     or public.counted_length('ab www.goog cd') <> 14
+  if cardinality(private.typed_urls('www.goog https://localhost https://www.goog www.a.com')) <> 1
+     or private.counted_length('ab www.goog cd') <> 14
      or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'www.' || repeat('x', 600))), 'item subheadings are limited to 500 characters')
      or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'https://' || repeat('x', 600) || '!')), 'item subheadings are limited to 500 characters')
      or not pg_temp.refused(pg_temp.pick(jsonb_build_object('text', 'https://localhost/' || repeat('x', 100))), 'item headings are limited to 80 characters') then
@@ -72,7 +72,7 @@ declare
   ok2048 text := 'https://a.com/' || repeat('p', 2048 - 14);
   long   text := 'https://a.com/' || repeat('p', 2049 - 14);
 begin
-  if char_length(ok2048) <> 2048 or public.counted_length(ok2048) <> 0 or public.counted_length(long) <> 2049
+  if char_length(ok2048) <> 2048 or private.counted_length(ok2048) <> 0 or private.counted_length(long) <> 2049
      or pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'words ' || ok2048)), '')
      or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'words ' || long)), 'item subheadings are limited to 500 characters') then
     raise exception 'FAIL 6: the 2,048-character cap per address was not applied';
@@ -88,7 +88,7 @@ begin
   end if;
 end $$;
 
--- 8. Past the hard cap a field is refused before any address is looked for (public.typed_urls isn't reached).
+-- 8. Past the hard cap a field is refused before any address is looked for (private.typed_urls isn't reached).
 do $$
 declare t0 timestamptz := clock_timestamp();
 begin

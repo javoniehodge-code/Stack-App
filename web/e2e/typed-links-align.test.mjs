@@ -1,5 +1,5 @@
 // Counting, publishing and showing agree on typed web addresses (review of PR 268, Dec 27): for each text, the
-// editor's typedUrls / countedLength (src/lib/linkEdits.ts), the database's public.typed_urls / public.counted_length
+// editor's typedUrls / countedLength (src/lib/linkEdits.ts), the database's private.typed_urls / private.counted_length
 // (20270110000000_typed_links_dont_count) and the links a published pick shows (pickParts in src/lib/format.ts) find
 // the same addresses, and the editor and the database the same length. Fixed cases plus random
 // ones. Needs a disposable local test database with every migration applied (read-only queries).
@@ -54,7 +54,7 @@ const cases = [...fixed, ...random];
 
 // One query for all: each case's addresses (joined with a newline) and counted length, as JSON.
 const lit = (t) => "'" + t.replace(/'/g, "''") + "'";
-const sql = `select json_agg(json_build_object('u', array_to_json(public.typed_urls(t)), 'n', public.counted_length(t)) order by i)
+const sql = `select json_agg(json_build_object('u', array_to_json(private.typed_urls(t)), 'n', private.counted_length(t)) order by i)
   from unnest(array[${cases.map(lit).join(",")}]::text[]) with ordinality as x(t, i)`;
 const out = JSON.parse(execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", DB, "-c", sql], { encoding: "utf8", env: { ...process.env, PGOPTIONS: "-c default_transaction_read_only=on" }, maxBuffer: 1 << 26 }));
 

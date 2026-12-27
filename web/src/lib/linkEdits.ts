@@ -141,7 +141,7 @@ const FULL_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
  * What a typed address must look like to be left out of a heading's or subheading's length and counted as a link:
  * https://, http:// or www., a site name of dot-separated labels ending in two letters or more (.com, .mx) or an
  * xn-- ending, then an optional port and path. "www.goog" and "https://localhost" aren't. The database uses the same
- * pattern and the same 2,048-character cap (public.typed_urls, 20270110000000_typed_links_dont_count), and a
+ * pattern and the same 2,048-character cap (private.typed_urls, 20270110000000_typed_links_dont_count), and a
  * published pick shows exactly these as links (pickParts in format.ts), so counting, publishing and showing agree.
  */
 const TYPED_LINK = /^(?:https?:\/\/(?:www\.)?|www\.)(?!www\.)(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)(?::[0-9]{1,5})?(?:[/?#]\S*)?$/i;

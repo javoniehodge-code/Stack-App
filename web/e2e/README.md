@@ -87,7 +87,7 @@ node web/e2e/publish-feedback.e2e.mjs   # create flow v4 V7: faded Publish and i
 node web/e2e/settings-panels.e2e.mjs    # create flow v4 V6: Finalize's settings bar and its Theme, Privacy and Category panels (closing, keyboard, Reduce Motion, recovery, publishing, editing)
 node web/e2e/finalize-preview.e2e.mjs   # create flow v4 V5: Finalize's feed card (5 picks, See all), its actions not live, ‹ Edit and Publish, long content
 node web/e2e/typed-links.e2e.mjs     # Dec 27: typed or pasted web addresses don't count towards a heading or subheading (500), and count towards the 3 links; guest editor, no database
-TEST_DB="host=/tmp ..." node --experimental-strip-types web/e2e/typed-links-align.test.mjs   # the editor and the database (public.typed_urls) agree on typed addresses and counted lengths; read-only on a local test database
+TEST_DB="host=/tmp ..." node --experimental-strip-types web/e2e/typed-links-align.test.mjs   # the editor and the database (private.typed_urls) agree on typed addresses and counted lengths; read-only on a local test database
 node web/e2e/picks.e2e.mjs           # the pick editor: subheadings, tags, counters, limits, Undo, older content, the create flow's small details (SHOTS=<dir> saves screenshots)
 node web/e2e/finalize.e2e.mjs        # the Finalize step: theme, place and city, visibility, categories, the card, publish
 node web/e2e/publish-checks.e2e.mjs  # the publish checks: the red box, Publish off with its reason, the city, the Couldn't publish sheet, slugs, the server's checks
