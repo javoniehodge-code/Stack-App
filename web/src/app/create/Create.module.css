@@ -2302,6 +2302,26 @@ button.tagChip {
   white-space: nowrap;
   overflow: hidden;
 }
+/* The star rating (owner, Dec 27): 5 stars in one pill, close together; each star is a button the pill's full height,
+   a little wider than the star for easier taps. */
+.pm .tagsPanel .tagRating {
+  gap: 0;
+  padding: 0 3px;
+}
+.tagStar {
+  flex: 0 0 auto;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.tagStar[aria-disabled] {
+  cursor: not-allowed;
+}
 /* The prices share one cell: three green pills, as before. */
 .tagPriceCell {
   display: flex;

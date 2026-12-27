@@ -361,21 +361,21 @@ export const MAX_TAG = 20; // a tag's text
 export const MAX_LINK_NAME = 40; // a link's name, shown on its pill
 export const MAX_LINKS = 2; // links per pick
 
-/** The suggested pick tags, in their 5 groups. A pick can have one price. Typed tags have no group. */
 /** A tag in the picker: its name and emoji (prices have none). */
 export type PickerTag = [name: string, emoji: string];
 /**
  * The tag picker (owner, Dec 11; docs/party-mode-build-plan.md › The tag picker): four screens of 7 rows × 3 pills
  * (emoji then words, as on the published pick), the same for every Stack. `group` is the screen's colour; `title` is
- * for screen readers only. The prices ($ · $$ · $$$, one at a time) share a cell, with Free and Cash only.
+ * for screen readers only. The prices ($ · $$ · $$$, one at a time) share a cell, with Free and Cash only. The star
+ * rating (owner, Dec 27; in place of Worth a detour) is one cell of 5 stars.
  */
-export const TAG_SCREENS: { key: string; title: string; group: string; rows: (PickerTag | "price")[][] }[] = [
+export const TAG_SCREENS: { key: string; title: string; group: string; rows: (PickerTag | "price" | "rating")[][] }[] = [
   {
     key: "s1",
     title: "What to know before you go",
     group: "highlight",
     rows: [
-      [["Must do", "⭐"], ["Hidden gem", "💎"], ["Worth a detour", "📍"]],
+      [["Must do", "❗"], ["Hidden gem", "💎"], "rating"],
       ["price", ["Free", "🆓"], ["Cash only", "💵"]],
       [["Solo-friendly", "🧍"], ["Kid-friendly", "👶"], ["Date night", "💑"]],
       [["For groups", "👥"], ["Go early", "⏰"], ["Expect a line", "⌛"]],
@@ -427,10 +427,21 @@ export const TAG_SCREENS: { key: string; title: string; group: string; rows: (Pi
     ],
   },
 ];
-/** The prices: one per pick, sharing a cell on the first screen, in the old green. */
+/** The prices: they share a cell on the first screen, in the old green. */
 export const PRICE_TAGS = ["$", "$$", "$$$"];
+/** A pick has one of Free and the prices (owner, Dec 27): choosing one swaps out another. The database checks the same. */
+export const COST_TAGS = ["Free", ...PRICE_TAGS];
+/**
+ * The star rating (owner, Dec 27): 1 to 5 whole stars, saved as a tag ("4 stars"), one per pick and one of its 3 tags.
+ * The database checks the same (20270115000000_star_rating).
+ */
+export const RATING_TAGS = ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"];
+/** A tag's star rating, 1 to 5; 0 when it isn't one. */
+export const ratingOf = (tag: string) => RATING_TAGS.indexOf(tag.trim()) + 1;
 /** Every tag in picker order (screen by screen, row by row): the order a pick's tags are shown in. */
-export const TAG_ORDER: string[] = TAG_SCREENS.flatMap((sc) => sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : [c[0]]))));
+export const TAG_ORDER: string[] = TAG_SCREENS.flatMap((sc) =>
+  sc.rows.flatMap((row) => row.flatMap((c) => (c === "price" ? PRICE_TAGS : c === "rating" ? RATING_TAGS : [c[0]]))),
+);
 /**
  * Old tags with a new name (shown under it, and saved under it next time the pick is saved). Maps, not objects: a
  * pick's tags are any saved text, and "constructor" or "__proto__" must not find something on Object.prototype.
@@ -540,8 +551,9 @@ export const stackTheme = (st: { title: string; theme_emoji?: string | null; the
 });
 
 const TAG_INFO = new Map<string, { group: string; emoji: string; name: string }>([
-  ...TAG_SCREENS.flatMap((sc) => sc.rows.flat().flatMap((c) => (c === "price" ? [] : [[c[0].toLowerCase(), { group: sc.group, emoji: c[1], name: c[0] }] as const]))),
+  ...TAG_SCREENS.flatMap((sc) => sc.rows.flat().flatMap((c) => (typeof c === "string" ? [] : [[c[0].toLowerCase(), { group: sc.group, emoji: c[1], name: c[0] }] as const]))),
   ...PRICE_TAGS.map((p) => [p.toLowerCase(), { group: "price", emoji: "", name: p }] as const),
+  ...RATING_TAGS.map((r) => [r, { group: "rating", emoji: "", name: r }] as const),
 ]);
 /**
  * A tag's group (its screen's colour; "" for an old or typed one), emoji and name as shown: a picker tag keeps its

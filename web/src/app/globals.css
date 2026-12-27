@@ -82,6 +82,8 @@
 }
 
 :root {
+  /* A star rating's blank stars (components/TagLabel.tsx): a grey outline in both schemes. */
+  --star-blank: color-mix(in srgb, var(--c-muted) 70%, transparent);
   /* Older names, each pointing at a role above. The page: */
   --bg: var(--c-page);
   /* Inside a Stack (cards, tiles, the Stack page, picks): */

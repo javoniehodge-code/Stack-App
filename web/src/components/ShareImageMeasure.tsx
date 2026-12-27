@@ -1,5 +1,6 @@
+import { TagLabel } from "@/components/TagLabel";
 import { dateRange, timeText } from "@/lib/dates";
-import { stackDates, tagInfo, timeAgo, type FlatLine } from "@/lib/format";
+import { stackDates, timeAgo, type FlatLine } from "@/lib/format";
 import type { Stack } from "@/lib/types";
 import Avatar from "./Avatar";
 import { darkenedStackColour } from "./ShareImages";
@@ -91,8 +92,8 @@ function ShareImagePick({ piece, l, day }: { piece: string; l: FlatLine; day: bo
           <div className={s.tags}>
             {sortTags(l.tags).map((tag) => (
               <span key={tag} className={s.tag}>
-                {tagInfo(tag).emoji ? `${tagInfo(tag).emoji} ` : ""}
-                {tagInfo(tag).name}
+                {/* Stars as pictures, which the image draws; one grey for blank stars on white and on black. */}
+                <TagLabel tag={tag} stars={11} image={{ blank: "#8c8698" }} />
               </span>
             ))}
           </div>

@@ -245,8 +245,8 @@ check(
     JSON.stringify({ price, afterSwap }),
   );
   check(
-    "TG-4. No typed tags (no field in the picker); an old pick's Must-do shows as ⭐ Must do (and is saved so), and Walk-in, no longer offered, still shows with its emoji",
-    own === 0 && chips.includes("⭐ Must do") && chips.includes("🚶 Walk-in") && afterSwap.includes("Must do") && !afterSwap.includes("Must-do"),
+    "TG-4. No typed tags (no field in the picker); an old pick's Must-do shows as ❗ Must do (and is saved so), and Walk-in, no longer offered, still shows with its emoji",
+    own === 0 && chips.includes("❗ Must do") && chips.includes("🚶 Walk-in") && afterSwap.includes("Must do") && !afterSwap.includes("Must-do"),
     JSON.stringify({ own, chips, afterSwap }),
   );
 

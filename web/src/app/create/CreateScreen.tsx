@@ -1,5 +1,6 @@
 "use client";
 
+import { Star, TagLabel } from "@/components/TagLabel";
 import Link from "next/link";
 import { useRouter } from "@/lib/router";
 import { holdBackRefresh } from "@/lib/freshness";
@@ -37,7 +38,10 @@ import {
   MAX_TAG,
   MAX_TAGS,
   MAX_TITLE,
+  COST_TAGS,
   PRICE_TAGS,
+  RATING_TAGS,
+  ratingOf,
   TAG_SCREENS,
 } from "@/lib/format";
 import { PROFILE_STALE } from "@/lib/navFlags";
@@ -210,6 +214,9 @@ const fieldKey = (f: "text" | "sub") => (f === "text" ? "text" : "note");
 const MENTION_NOTE = "They'll be notified when you publish. A mention doesn't mean they endorse this Stack.";
 
 /** Two steps (create flow v4, agreed Nov 29): Build, with the title and description at its top, then Finalize. */
+/** The tag on `tags` that `t` would swap out: another of Free and the prices, or another rating (owner, Dec 27). */
+const oneOf = (tags: string[], t: string) => [COST_TAGS, RATING_TAGS].map((set) => (set.includes(t) ? tags.find((x) => x !== t && set.includes(x)) : undefined)).find(Boolean);
+
 const STEPS: Record<Step, [number, string]> = { build: [1, "Build"], review: [2, "Finalize"] };
 /** The formats in the toolbar, then Section. */
 const FORMATS: [Pick, string, React.ReactNode][] = [
@@ -604,7 +611,8 @@ function limitProblems(w: Work): string[] {
     const lc = linkCount(l);
     if (lc > MAX_TEXT_LINKS) out.push(`Item ${n} has ${lc} links. Remove ${lc - MAX_TEXT_LINKS} to keep ${MAX_TEXT_LINKS}.`);
     l.tags.filter((x) => x.trim().length > MAX_TAG).forEach((x) => out.push(`Item ${n} tag “${x.trim().slice(0, 12)}…” is ${over(x.trim().length, MAX_TAG)} over ${MAX_TAG} characters.`));
-    if (l.tags.filter((x) => PRICE_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one price. Keep one.`);
+    if (l.tags.filter((x) => COST_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one of Free and the prices. Keep one.`);
+    if (l.tags.filter((x) => RATING_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one rating. Keep one.`);
     for (const k of longLinks(l.textLinks)) out.push(`Item ${n} linked words are ${dbLength(k.words!.trim()) - MAX_LINK_WORDS} over ${MAX_LINK_WORDS} characters. Shorten them or remove the link.`);
     const left = leftoverUrls(l);
     if (left.length)
@@ -2383,8 +2391,8 @@ export default function CreateScreen({
   }
 
   /**
-   * Adds a tag to the picker's pick, or removes it when it's already there. A pick has up to 3 tags and one price:
-   * choosing another price swaps it in. (No typed tags since Dec 11.)
+   * Adds a tag to the picker's pick, or removes it when it's already there. A pick has up to 3 tags, one of Free and
+   * the prices, and one rating: choosing another from the same set swaps it in. (No typed tags since Dec 11.)
    */
   function toggleTag(tag: string) {
     const id = tagFor;
@@ -2393,7 +2401,7 @@ export default function CreateScreen({
     const t = tag.trim();
     const has = l.tags.find((x) => x.toLowerCase() === t.toLowerCase());
     if (has) return mapLine(l.id, (x) => ({ ...x, tags: x.tags.filter((y) => y !== has) }));
-    const price = PRICE_TAGS.includes(t) ? l.tags.find((x) => PRICE_TAGS.includes(x)) : undefined;
+    const price = oneOf(l.tags, t);
     if (!price && l.tags.length >= MAX_TAGS) return;
     retire("tags");
     // Kept in picker order (owner, Dec 11): the feed shows the first.
@@ -3091,14 +3099,40 @@ export default function CreateScreen({
    * and has four screens of 7 rows × 3 pills swiped sideways, with page dots. Up to 3 tags across all of them; swiping
    * keeps them. Prices share a cell, one at a time. Each screen has its colour.
    */
+  /**
+   * The star rating's cell (owner, Dec 27): 5 stars in one pill, whole stars only. Tapping a star fills the stars up to
+   * it; tapping the last filled star again clears the rating. It's one of the 3 tags, and can change even at 3.
+   */
+  const ratingCell = (l: Line, full: boolean) => {
+    const r = Math.max(0, ...l.tags.map(ratingOf));
+    const off = !r && full;
+    return (
+      <div key="rating" className={`${s.tagOption} ${s.tagCell} ${s.tagRating}`} data-on={r > 0 || undefined} role="group" aria-label={r ? `Rating, ${r} of 5 stars` : "Rating"} aria-disabled={off || undefined}>
+        {RATING_TAGS.map((t, i) => (
+          <button
+            key={t}
+            className={s.tagStar}
+            role="menuitemradio"
+            aria-checked={r === i + 1}
+            aria-label={t}
+            aria-disabled={off || undefined}
+            onMouseDown={keep}
+            onClick={() => !off && toggleTag(t)}
+          >
+            <Star on={i < r} size={15} />
+          </button>
+        ))}
+      </div>
+    );
+  };
+
   const tagsPanel = (l: Line) => {
     const full = l.tags.length >= MAX_TAGS;
     const has = (t: string) => l.tags.some((x) => tagInfo(x).name.toLowerCase() === t.toLowerCase());
-    const price = l.tags.find((x) => PRICE_TAGS.includes(x));
     const cell = (t: string, emoji: string, group: string, isPrice = false) => {
       const on = has(t);
-      // A price can swap for another price even at 3 tags.
-      const off = !on && full && !(isPrice && price);
+      // Free or a price can swap for another of them even at 3 tags.
+      const off = !on && full && !oneOf(l.tags, t);
       return (
         <button
           key={t}
@@ -3149,7 +3183,7 @@ export default function CreateScreen({
             {l.tags.length ? (
               l.tags.map((t) => (
                 <button key={t} className={s.tagChip} data-group={tagInfo(t).group || "own"} data-on onMouseDown={keep} onClick={() => toggleTag(t)} aria-label={`Remove tag ${tagInfo(t).name}`}>
-                  {`${tagInfo(t).emoji ? `${tagInfo(t).emoji} ` : ""}${tagInfo(t).name}`}
+                  <TagLabel tag={t} stars={12} />
                 </button>
               ))
             ) : (
@@ -3176,6 +3210,8 @@ export default function CreateScreen({
                   <div key="price" className={s.tagPriceCell}>
                     {PRICE_TAGS.map((p) => cell(p, "", "price", true))}
                   </div>
+                ) : c === "rating" ? (
+                  ratingCell(l, full)
                 ) : (
                   cell(c[0], c[1], sc.group)
                 ),
