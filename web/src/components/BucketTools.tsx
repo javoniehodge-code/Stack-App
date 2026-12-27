@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { countedLength } from "@/lib/linkEdits";
+import { MAX_ITEM_HEADING, MAX_ITEM_NOTE, MAX_ITEM_NOTE_BOX } from "./BucketItemSheet";
 import s from "./BucketTools.module.css";
 
 /**
@@ -96,12 +98,14 @@ export function SelectTop({ count, all, onCancel, onAll }: { count: number; all:
  * A new line at the top of To do (or under the one just added), with the keyboard up, and a note under it (Javonie,
  * Dec 15: a note shouldn't need Edit afterwards). Return in the heading goes to the note; Return in the note adds it and
  * opens the next line (Javonie, Dec 15). Return on an empty heading, Done, or tapping away from both, closes it (an
- * empty line is never saved; a typed one is).
+ * empty line is never saved; a typed one is). The note follows Edit's rule (MAX_ITEM_NOTE, links don't count) and is
+ * checked before anything is added; if `onAdd` fails, what was typed stays in the fields with its message.
  */
-export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: string) => Promise<boolean>; onClose: () => void }) {
+export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: string) => Promise<string | null>; onClose: () => void }) {
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLLIElement>(null);
@@ -116,10 +120,19 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
       closing.current = true;
       return onClose();
     }
+    if (countedLength(note) > MAX_ITEM_NOTE) {
+      setError(`A note can be up to ${MAX_ITEM_NOTE} characters (links don't count).`);
+      requestAnimationFrame(() => noteInput.current?.focus());
+      return;
+    }
     setBusy(true);
-    const ok = await onAdd(h, note.trim());
+    setError(null);
+    const err = await onAdd(h, note.trim());
     setBusy(false);
-    if (!ok) return;
+    if (err) {
+      setError(err);
+      return;
+    }
     setText("");
     setNote("");
     if (next) requestAnimationFrame(() => input.current?.focus());
@@ -149,7 +162,8 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
       data-bucket-add=""
       onBlur={(e) => {
         // Tapping away from both fields: keep what was typed, then close. Moving between them isn't leaving.
-        if (closing.current || busy || box.current?.contains(e.relatedTarget as Node | null)) return;
+        // A note that can't be saved yet keeps the line open, so its text isn't lost.
+        if (closing.current || busy || error || box.current?.contains(e.relatedTarget as Node | null)) return;
         void commit(false);
       }}
     >
@@ -160,7 +174,7 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
             ref={input}
             className={s.addInput}
             value={text}
-            maxLength={200}
+            maxLength={MAX_ITEM_HEADING}
             placeholder="New item"
             aria-label="New item"
             enterKeyHint="next"
@@ -172,18 +186,27 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
             ref={noteInput}
             className={s.addNote}
             value={note}
-            maxLength={500}
+            maxLength={MAX_ITEM_NOTE_BOX}
             placeholder="Add a note"
             aria-label="Note"
             enterKeyHint="enter"
             disabled={busy}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setError(null);
+            }}
             onKeyDown={keys}
           />
         </div>
       </div>
       <div className={s.addFoot}>
-        <span className={s.addHint}>Return goes to the note, then adds it</span>
+        {error ? (
+          <span className={`${s.addHint} ${s.addError}`} role="alert">
+            {error}
+          </span>
+        ) : (
+          <span className={s.addHint}>Return goes to the note, then adds it</span>
+        )}
         {/* Javonie, Dec 15: a way to finish adding. A typed line is added first; an empty one isn't. */}
         <button type="button" className={s.addDone} disabled={busy} onClick={() => void commit(false)}>
           Done

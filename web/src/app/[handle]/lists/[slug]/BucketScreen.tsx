@@ -298,11 +298,14 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
     after: string | null;
     key: number;
   } | null>(null);
+  // An item Add made whose note then failed to save: trying again saves the note on it (no second item).
+  const unsavedNote = useRef<string | null>(null);
   const todoList = useRef<HTMLUListElement>(null);
   const visible = [...todo, ...(doneHidden ? [] : done)];
   const picked = shown.filter((i) => selected.has(i.id));
   const allPicked = visible.length > 0 && visible.every((i) => selected.has(i.id));
   const startSelect = () => {
+    unsavedNote.current = null;
     setAdding(null);
     setSelected(new Set());
     setMode("select");
@@ -354,44 +357,46 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
       })()
     : todo;
 
-  // Add (§ 4): a typed item at the top of To do, or under the one just added.
-  async function addNote(heading: string, note: string) {
+  // Add (§ 4): a typed item at the top of To do, or under the one just added. Returns a message to show, or null.
+  async function addNote(heading: string, note: string): Promise<string | null> {
     const after = adding?.after ?? null;
-    const { data, error } = await createClient().rpc("add_bucket_note", {
-      p_bucket: bucket.id,
-      p_heading: heading,
-      p_after: after,
-    });
-    if (error || !data) {
-      toast("Couldn't add it. Try again.");
-      return false;
+    let id = unsavedNote.current;
+    if (!id) {
+      const { data, error } = await createClient().rpc("add_bucket_note", {
+        p_bucket: bucket.id,
+        p_heading: heading,
+        p_after: after,
+      });
+      if (error || !data) return "Couldn't add it. Try again.";
+      id = data as string;
+      const added = id;
+      setItems((xs) => {
+        const prev = after ? xs.find((x) => x.id === after) : undefined;
+        const pos = prev ? prev.position + 1 : Math.min(1, ...xs.map((x) => x.position)) - 1;
+        const shifted = prev ? xs.map((x) => (x.position >= pos ? { ...x, position: x.position + 1 } : x)) : xs;
+        return sortItems([...shifted, { id: added, kind: "note", pick_id: null, done_at: null, position: pos, state: "ok", heading, note: null }]);
+      });
     }
-    const id = data as string;
-    // The note goes on with Edit's function (add_bucket_note takes a heading only); the line is in either way.
-    const noted = note ? !(await createClient().rpc("update_bucket_item", { p_item: id, p_heading: heading, p_note: note })).error : false;
-    if (note && !noted) toast("Added, but the note didn't save. Add it with Edit.");
-    setItems((xs) => {
-      const prev = after ? xs.find((x) => x.id === after) : undefined;
-      const pos = prev ? prev.position + 1 : Math.min(1, ...xs.map((x) => x.position)) - 1;
-      const shifted = prev ? xs.map((x) => (x.position >= pos ? { ...x, position: x.position + 1 } : x)) : xs;
-      return sortItems([
-        ...shifted,
-        {
-          id,
-          kind: "note",
-          pick_id: null,
-          done_at: null,
-          position: pos,
-          state: "ok",
-          heading,
-          note: noted ? note : null,
-        },
-      ]);
-    });
+    // The note goes on with Edit's function (add_bucket_note takes a heading only). On a retry the heading may have
+    // changed too, and this saves both.
+    if (note || unsavedNote.current) {
+      const { error } = await createClient().rpc("update_bucket_item", { p_item: id, p_heading: heading, p_note: note });
+      if (error) {
+        unsavedNote.current = id;
+        return "Added, but the note didn't save. Tap Done to try again.";
+      }
+      const saved = id;
+      setItems((xs) => xs.map((x) => (x.id === saved ? { ...x, heading, note: note || null } : x)));
+    }
+    unsavedNote.current = null;
     setAdding((a) => ({ after: id, key: (a?.key ?? 0) + 1 }));
-    return true;
+    return null;
   }
-  const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={() => setAdding(null)} />;
+  function closeAdd() {
+    unsavedNote.current = null;
+    setAdding(null);
+  }
+  const addLine = adding && <AddLine key={adding.key} onAdd={addNote} onClose={closeAdd} />;
 
   // Desktop (desktop pack 08): with a mouse on a computer, a row under the pointer shows Delete (the phone swipes; Move
   // is in the item's pop-up); from 1100 wide, your lists sit on the right of the list. They're read again whenever
