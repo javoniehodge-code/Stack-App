@@ -12,19 +12,20 @@ export async function GET(_: Request, { params }: { params: Promise<{ card: stri
   if (process.env.CARD_HARNESS !== "1") notFound();
   const { card } = await params;
   const e = (x: string) => emojiImage(x);
-  const picks = (names: string[]) => names.map((name, i) => ({ num: String(i + 1).padStart(2, "0"), name }));
+  const picks = (names: string[], regular = false) => names.map((name, i) => ({ num: String(i + 1).padStart(2, "0"), name, regular }));
   switch (card) {
     case "stack":
+    case "stack-regular":
     case "stack-long":
       return cardResponse(
         <StackCard
-          title={card === "stack" ? "Mexico City Bars" : LONG}
+          title={card === "stack-long" ? LONG : "Mexico City Bars"}
           emojiSrc={await e("🍜")}
           color="#f6c45d"
           category="Food & Drink"
           picks={7}
           by="Renata Díaz"
-          first={card === "stack" ? picks(["Licorería Limantour", "Departamento", "Hanky Panky"]) : picks(["A pick name that is far too long to fit on one line of the preview card at all", "Two", "Three"])}
+          first={card !== "stack-long" ? picks(["Licorería Limantour", "Departamento", "Hanky Panky"], card === "stack-regular") : picks(["A pick name that is far too long to fit on one line of the preview card at all", "Two", "Three"])}
         />,
       );
     case "profile":
