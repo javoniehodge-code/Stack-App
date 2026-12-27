@@ -364,7 +364,18 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   // deleted, the line goes to the top of To do (with what was typed), so it never disappears with the bar hidden.
   const addAfter = adding?.after && todo.some((i) => i.id === adding.after) ? adding.after : null;
   // Add (§ 4): a typed item at the top of To do, or under the one just added. Returns a message to show, or null.
+  // One add at a time, whatever the Add line shows (it can be moved and remounted while a save is out).
+  const addInFlight = useRef(false);
   async function addNote(heading: string, note: string): Promise<string | null> {
+    if (addInFlight.current) return "Still saving. Try again in a moment.";
+    addInFlight.current = true;
+    try {
+      return await addNoteNow(heading, note);
+    } finally {
+      addInFlight.current = false;
+    }
+  }
+  async function addNoteNow(heading: string, note: string): Promise<string | null> {
     const after = addAfter;
     let id = unsavedNote.current;
     if (!id) {

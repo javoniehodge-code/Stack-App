@@ -102,8 +102,9 @@ export function SelectTop({ count, all, onCancel, onAll }: { count: number; all:
  * checked before anything is added; if `onAdd` fails, what was typed stays in the fields with its message. What's typed
  * (`draft`) lives with the caller, so it survives the line being moved to another place in the list (a remount).
  */
-export type AddDraft = { text: string; note: string; error: string | null };
-export const EMPTY_ADD_DRAFT: AddDraft = { text: "", note: "", error: null };
+/** What's typed in the Add line, its message, and whether it's saving (so a moved line can't send it twice). */
+export type AddDraft = { text: string; note: string; error: string | null; busy: boolean };
+export const EMPTY_ADD_DRAFT: AddDraft = { text: "", note: "", error: null, busy: false };
 export function AddLine({
   draft,
   setDraft,
@@ -115,8 +116,7 @@ export function AddLine({
   onAdd: (heading: string, note: string) => Promise<string | null>;
   onClose: () => void;
 }) {
-  const { text, note, error } = draft;
-  const [busy, setBusy] = useState(false);
+  const { text, note, error, busy } = draft;
   const input = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLLIElement>(null);
@@ -126,6 +126,7 @@ export function AddLine({
   }, []);
 
   async function commit(next: boolean) {
+    if (busy) return;
     const h = text.trim();
     if (!h) {
       closing.current = true;
@@ -136,12 +137,10 @@ export function AddLine({
       requestAnimationFrame(() => noteInput.current?.focus());
       return;
     }
-    setBusy(true);
-    setDraft({ ...draft, error: null });
+    setDraft({ ...draft, error: null, busy: true });
     const err = await onAdd(h, note.trim());
-    setBusy(false);
     if (err) {
-      setDraft({ text, note, error: err });
+      setDraft({ text, note, error: err, busy: false });
       return;
     }
     setDraft(EMPTY_ADD_DRAFT);
