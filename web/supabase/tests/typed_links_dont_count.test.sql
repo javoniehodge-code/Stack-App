@@ -1,6 +1,6 @@
 -- Regression tests for 20270110000000_typed_links_dont_count.sql (owner, Dec 27): web addresses typed or pasted into a
 -- pick's heading or subheading don't count towards its length, and count towards its 3 links instead; subheadings
--- can be up to 500 characters. Run only on a disposable test database that has it applied (never on live).
+-- can be up to 350 characters (500 until 20270112000000_subheading_350). Run only on a disposable test database that has it applied (never on live).
 -- Everything runs in one transaction and is rolled back.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/typed_links_dont_count.test.sql
 
@@ -28,11 +28,11 @@ begin
   end if;
 end $$;
 
--- 2. 500 characters of words plus an address is accepted; 501 is refused with the new number.
+-- 2. 350 characters of words plus an address is accepted; 351 is refused with the new number.
 do $$ begin
-  if pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('s', 499) || ' www.example.com/a')), '')
-     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('s', 501) || ' www.example.com')), 'item subheadings are limited to 500 characters') then
-    raise exception 'FAIL 2: the 500-character subheading limit was not applied around a typed address';
+  if pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('s', 349) || ' www.example.com/a')), '')
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('s', 351) || ' www.example.com')), 'item subheadings are limited to 350 characters') then
+    raise exception 'FAIL 2: the 350-character subheading limit was not applied around a typed address';
   end if;
 end $$;
 
@@ -59,8 +59,8 @@ end $$;
 do $$ begin
   if cardinality(private.typed_urls('www.goog https://localhost https://www.goog www.a.com')) <> 1
      or private.counted_length('ab www.goog cd') <> 14
-     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'www.' || repeat('x', 600))), 'item subheadings are limited to 500 characters')
-     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'https://' || repeat('x', 600) || '!')), 'item subheadings are limited to 500 characters')
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'www.' || repeat('x', 600))), 'item subheadings are limited to 350 characters')
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'https://' || repeat('x', 600) || '!')), 'item subheadings are limited to 350 characters')
      or not pg_temp.refused(pg_temp.pick(jsonb_build_object('text', 'https://localhost/' || repeat('x', 100))), 'item headings are limited to 80 characters') then
     raise exception 'FAIL 5: an unrecognised address was left out of the length';
   end if;
@@ -74,7 +74,7 @@ declare
 begin
   if char_length(ok2048) <> 2048 or private.counted_length(ok2048) <> 0 or private.counted_length(long) <> 2049
      or pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'words ' || ok2048)), '')
-     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'words ' || long)), 'item subheadings are limited to 500 characters') then
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'words ' || long)), 'item subheadings are limited to 350 characters') then
     raise exception 'FAIL 6: the 2,048-character cap per address was not applied';
   end if;
 end $$;
@@ -83,7 +83,7 @@ end $$;
 do $$
 declare a text := 'https://a.com/' || repeat('p', 2048 - 14);
 begin
-  if pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('s', 498) || a || ' ' || a || ' ' || a)), '') then
+  if pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('s', 348) || a || ' ' || a || ' ' || a)), '') then
     raise exception 'FAIL 7: a subheading at the hard cap was refused';
   end if;
 end $$;
@@ -92,7 +92,7 @@ end $$;
 do $$
 declare t0 timestamptz := clock_timestamp();
 begin
-  if not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('https://a.com/x ', 50000))), 'item subheadings are limited to 500 characters')
+  if not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('https://a.com/x ', 50000))), 'item subheadings are limited to 350 characters')
      or not pg_temp.refused(pg_temp.pick(jsonb_build_object('text', repeat('www.a.com ', 50000))), 'item headings are limited to 80 characters')
      or clock_timestamp() - t0 > interval '2 seconds' then
     raise exception 'FAIL 8: a field past the hard cap was not refused quickly';

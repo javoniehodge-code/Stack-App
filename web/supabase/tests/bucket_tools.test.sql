@@ -143,6 +143,12 @@ begin
   assert (select copy->'note' from public.bucket_items where id = n1) = 'null'::jsonb, 'T3 empty note is none';
   assert pg_temp.try(a, format('select public.update_bucket_item(%L, %L, null)', n1, '')) = '22023', 'T3 empty heading';
   assert pg_temp.try(a, format('select public.update_bucket_item(%L, %L, %L)', n1, 'x', repeat('y', 501))) = '22023', 'T3 long note';
+  -- (20270111000000_list_note_links_dont_count) Typed web addresses don't count towards the 500; anything else does,
+  -- and past the hard cap (500 + 3 × 2,048) a note is refused before any address is looked for.
+  perform pg_temp.val(a, format('select public.update_bucket_item(%L, %L, %L)', n1, 'Book the hotel', repeat('y', 499) || ' https://hotel.com/' || repeat('p', 300)));
+  assert (select char_length(copy->>'note') from public.bucket_items where id = n1) = 818, 'T3 note with a long address kept';
+  assert pg_temp.try(a, format('select public.update_bucket_item(%L, %L, %L)', n1, 'x', repeat('y', 500) || ' www.' || repeat('z', 50))) = '22023', 'T3 unrecognised address counts';
+  assert pg_temp.try(a, format('select public.update_bucket_item(%L, %L, %L)', n1, 'x', repeat('https://a.com/x ', 50000))) = '22023', 'T3 past the hard cap';
   assert pg_temp.try(b, format('select public.update_bucket_item(%L, %L, null)', n1, 'Hacked')) = 'P0002', 'T3 someone else''s item';
 
   -- 4. Move: to the end of the target in order; a pick the target has is only taken out of the source.

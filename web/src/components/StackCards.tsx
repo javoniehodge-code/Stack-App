@@ -172,7 +172,7 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
                 <TimeLine ln={l} />
                 {/* Links sit in the text (owner, Dec 13): no pills under the pick. */}
                 {(l.note || l.noteParts.length > 0) && (
-                  <div className={themed.pmSub}>
+                  <div className={themed.pmSub} data-clamp="">
                     <LinkedText parts={l.noteParts} text={l.note} bold={false} />
                   </div>
                 )}
@@ -227,11 +227,15 @@ function useLineCap(content: React.RefObject<HTMLElement | null>, cap: number, o
         // (In a row of tags a pill is a flex item, so its display reads "flex"; a link inside a sentence stays "inline".)
         if (host && el.contains(host) && getComputedStyle(host).display !== "inline") {
           const r = host.getBoundingClientRect();
-          rects.push({ top: r.top - base, bottom: r.bottom - base });
+          const clamp = host.closest<HTMLElement>("[data-clamp]")?.getBoundingClientRect();
+          if (!clamp || r.bottom <= clamp.bottom + 1) rects.push({ top: r.top - base, bottom: r.bottom - base });
           continue;
         }
         range.selectNodeContents(n);
-        for (const r of range.getClientRects()) if (r.height > 0 && r.width > 0) rects.push({ top: r.top - base, bottom: r.bottom - base });
+        // Lines a clamped subheading hides (past its 3 lines) aren't lines of the card.
+        const clamp = n.parentElement?.closest<HTMLElement>("[data-clamp]")?.getBoundingClientRect();
+        for (const r of range.getClientRects())
+          if (r.height > 0 && r.width > 0 && (!clamp || r.bottom <= clamp.bottom + 1)) rects.push({ top: r.top - base, bottom: r.bottom - base });
       }
       // The lowest line bottom within the cap that no other line runs across.
       const bottoms = [...new Set(rects.map((r) => Math.round(r.bottom * 2) / 2))].filter((b) => b <= cap).sort((x, y) => y - x);

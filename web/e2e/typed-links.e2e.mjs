@@ -1,5 +1,5 @@
 // Typed or pasted web addresses don't count towards a pick's heading or subheading length (owner, Dec 27); they count
-// towards its 3 links instead, and subheadings can be up to 500 characters. Signed out (the guest editor needs no
+// towards its 3 links instead, and subheadings can be up to 350 characters. Signed out (the guest editor needs no
 // database). The database's matching check is web/supabase/tests/typed_links_dont_count.test.sql.
 //
 //   APP_URL=http://localhost:3000 [SHOTS=<dir>] node web/e2e/typed-links.e2e.mjs
@@ -29,7 +29,7 @@ await p.getByRole("button", { name: /Add item/ }).click();
 await p.waitForTimeout(300);
 const head = p.getByRole("textbox", { name: "Item heading" });
 const sub = p.getByRole("textbox", { name: "Item subheading" });
-const counterText = () => p.getByText(/^subheading \d+\/500/).first().innerText().catch(() => "");
+const counterText = () => p.getByText(/^subheading \d+\/350/).first().innerText().catch(() => "");
 
 // 1. The owner's case: words plus a pasted address. Only the words count.
 await head.fill("Dense Discovery - 38,000+ followers. A unique discovery tool");
@@ -37,17 +37,17 @@ await head.press("Enter");
 const words = "Kai publishes a weekly newsletter with a handpicked list of the 'best of' across categories including tools, books, media, and sources of inspiration.";
 await sub.fill(words + " https://densediscovery.com/issues/some-long-path?utm_source=share");
 await p.waitForTimeout(200);
-ok(!(await p.getByText(/^subheading \d+\/\d+/).first().isVisible().catch(() => false)), "1. 150 characters of words plus a pasted address: no counter yet (it shows from 400 of 500)");
-await sub.fill("s".repeat(400) + " https://densediscovery.com/issues/" + "x".repeat(200));
+ok(!(await p.getByText(/^subheading \d+\/\d+/).first().isVisible().catch(() => false)), "1. 150 characters of words plus a pasted address: no counter yet (it shows from 280 of 350)");
+await sub.fill("s".repeat(300) + " https://densediscovery.com/issues/" + "x".repeat(200));
 await p.waitForTimeout(200);
-ok((await counterText()) === "subheading 401/500", "1b. a long pasted address isn't counted (the space before it is)", await counterText());
-await shot("01-counter-400-with-address");
-await sub.fill("s".repeat(501) + " www.example.com");
+ok((await counterText()) === "subheading 301/350", "1b. a long pasted address isn't counted (the space before it is)", await counterText());
+await shot("01-counter-300-with-address");
+await sub.fill("s".repeat(351) + " www.example.com");
 await p.waitForTimeout(200);
-ok((await counterText()) === "subheading 502/500 · 2 over", "1c. past 500 of words it says how far over", await counterText());
-await sub.fill("s".repeat(400) + " www.goog");
+ok((await counterText()) === "subheading 352/350 · 2 over", "1c. past 350 of words it says how far over", await counterText());
+await sub.fill("s".repeat(300) + " www.goog");
 await p.waitForTimeout(200);
-ok((await counterText()) === "subheading 409/500", "1d. an unfinished address (www.goog) still counts", await counterText());
+ok((await counterText()) === "subheading 309/350", "1d. an unfinished address (www.goog) still counts", await counterText());
 
 // 2. Headings: 80 of words plus an address is fine.
 await head.fill("h".repeat(79) + " https://prrunclub.com");

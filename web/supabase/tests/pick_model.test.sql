@@ -49,13 +49,13 @@ begin
   end if;
 end $$;
 
--- 3. Pick limits: heading 80, subheading 500 (100 until 20261217000000_pick_limits.sql, then 150 until
--- 20270110000000_typed_links_dont_count.sql), 3 tags of up to 20 characters, one price.
+-- 3. Pick limits: heading 80, subheading 350 (100 until 20261217000000_pick_limits.sql, then 150 until
+-- 20270110000000_typed_links_dont_count.sql, then 500 until 20270112000000_subheading_350.sql), 3 tags of up to 20 characters, one price.
 do $t$ begin
-  if pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', repeat('h', 80), 'note', repeat('s', 500),
+  if pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', repeat('h', 80), 'note', repeat('s', 350),
        'tags', jsonb_build_array(repeat('t', 20), 'Free', 'Brunch')))), '')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', repeat('h', 81)))), 'headings are limited to 80')
-     or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'note', repeat('s', 501)))), 'subheadings are limited to 500')
+     or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'note', repeat('s', 351)))), 'subheadings are limited to 350')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'tags', jsonb_build_array('a', 'b', 'c', 'd')))), 'at most 3 tags')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'tags', jsonb_build_array(repeat('t', 21))))), 'tags are limited to 20')
      or not pg_temp.refused(pg_temp.one(jsonb_build_array(jsonb_build_object('text', 'x', 'tags', jsonb_build_array('$', '$$')))), 'one price tag') then
