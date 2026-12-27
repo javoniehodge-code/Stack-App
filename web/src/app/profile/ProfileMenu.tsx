@@ -18,6 +18,9 @@ import m from "./ProfileMenu.module.css";
 /** Marks the history entry the open menu adds, so Back closes the menu before it leaves Profile. */
 const MENU = "profileMenu";
 
+/** One save of the counts switch at a time, whichever menu (Profile's ⋯ or the sidebar's) started it (Javonie's review, Dec 27). */
+const countsSave = { busy: false };
+
 /**
  * Your profile's ⋯ circle and its menu (Profile v2, P1a/P1b; screenshots 24–25): Edit profile, Share profile; Account
  * and sign-in; Allow others to remix your stacks and Show stack and follower counts (switches) and Blocked accounts;
@@ -47,7 +50,6 @@ export default function ProfileMenu({
   // One setting for every copy of this menu (Profile's ⋯ and the sidebar's): read from you, the signed-in profile, so a
   // change in one is what the other, and Share profile's image, show (Javonie's review, Dec 27).
   const counts = !!profile.show_follow_counts;
-  const saving = useRef(false);
   // Shown inside the open menu when a switch's save fails (a toast would sit behind the menu's backdrop).
   const [menuError, setMenuError] = useState<string | null>(null);
   // Whose menu this is, while it's on screen: a save that finishes after Log out, a change of account or the menu
@@ -132,6 +134,13 @@ export default function ProfileMenu({
     [dismiss],
   );
 
+  // The sidebar hides below 900px wide: its menu and Share screen close with it, so nothing unseen is left holding the
+  // page still (Javonie's review, Dec 27).
+  useEffect(() => {
+    if (!anchored || !open) return;
+    return onSidebarGone(() => close());
+  }, [anchored, open, close]);
+
   async function startShare() {
     if (publicStacks && follow) return close(() => setSharing(true));
     if (shareLoading) return;
@@ -197,8 +206,8 @@ export default function ProfileMenu({
    * save puts the switch back, and a save that finishes after Log out or another account is ignored.
    */
   async function toggleSetting(field: "show_follow_counts", now: boolean) {
-    if (saving.current) return;
-    saving.current = true;
+    if (countsSave.busy) return;
+    countsSave.busy = true;
     setMenuError(null);
     const next = !now;
     // Straight onto you (the signed-in profile), so every menu and Share profile see it at once.
@@ -208,7 +217,7 @@ export default function ProfileMenu({
       .from("profiles")
       .update({ [field]: next })
       .eq("id", before.id);
-    saving.current = false;
+    countsSave.busy = false;
     // Logged out, another account, or gone since: not this menu's answer any more.
     if (owner.current !== before.id) return;
     if (error) {
@@ -322,11 +331,30 @@ export default function ProfileMenu({
       )}
       {sharing && shareData && (
         <BackOverlay name="profileShare" onClosed={() => setSharing(false)} returnTo={button}>
-          {(close) => <ProfileShareSheet profile={profile} stacks={[...shareData.stacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} counts={shareData.counts} onClose={() => close()} />}
+          {(close) => (
+            <>
+              {anchored && <CloseWithSidebar close={close} />}
+              <ProfileShareSheet profile={profile} stacks={[...shareData.stacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} counts={shareData.counts} onClose={() => close()} />
+            </>
+          )}
         </BackOverlay>
       )}
     </>
   );
+}
+
+/** Runs `then` when the window narrows below 900px, where the sidebar is hidden; returns the unsubscribe. */
+function onSidebarGone(then: () => void) {
+  const wide = window.matchMedia("(min-width: 900px)");
+  const changed = () => !wide.matches && then();
+  wide.addEventListener("change", changed);
+  return () => wide.removeEventListener("change", changed);
+}
+
+/** Closes the sidebar's Share screen when the sidebar goes away. */
+function CloseWithSidebar({ close }: { close: () => void }) {
+  useEffect(() => onSidebarGone(close), [close]);
+  return null;
 }
 
 /** A menu row: icon, label, an optional value (say, a count) and ›. */
