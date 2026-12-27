@@ -137,6 +137,24 @@ export function isWebAddress(url: string): boolean {
 // "fuunji.jp" isn't one, so a heading such as "Ramen at fuunji.jp" stays as typed.
 const FULL_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
 
+/** The finished web addresses typed or pasted into a heading or subheading ("www.goog" isn't one yet). */
+export function typedUrls(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(FULL_URL)) {
+    const raw = urlEnd(m[0]);
+    if (raw && isWebAddress(/^https?:/i.test(raw) ? raw : `https://${raw}`)) out.push(raw);
+  }
+  return out;
+}
+
+/**
+ * A heading's or subheading's length as its limit counts it: web addresses typed or pasted into it don't count
+ * (owner, Dec 27), just as a link made with Link doesn't; they count towards the 3 links instead. Sentence
+ * punctuation after an address still counts. The database leaves out every https://, http:// or www. run, so it
+ * never refuses what this allows (public.normalize_sections, 20270110000000_typed_links_dont_count).
+ */
+export const countedLength = (text: string) => typedUrls(text.trim()).reduce((n, u) => n - u.length, text.trim().length);
+
 /**
  * Where a written web address ends: sentence punctuation after it (".", ",", "!"…) isn't part of it, and neither is
  * a closing bracket that closes one opened before the address ("(see https://x.com/a)"). A closing bracket that
