@@ -23,7 +23,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
       category={stack.categories?.[0] ?? null}
       picks={picks.length}
       by={stack.author.name}
-      first={picks.slice(0, 3).map((p) => ({ num: p.num, name: plainText(p.text) }))}
+      first={picks.slice(0, 3).map((p) => ({ num: p.num, name: plainText(p.text), regular: p.regular }))}
     />,
   );
 }

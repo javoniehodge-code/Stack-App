@@ -22,10 +22,11 @@ const C = { ink: "#1b1626", line: "#4a4358", muted: "#6e6680", check: "#17131f",
 export const anonClient = () => createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const font = (f: string) => readFile(join(process.cwd(), "assets/og-fonts", f));
-let fonts: Promise<{ name: string; data: Buffer; weight: 600 | 700 | 800; style: "normal" }[]> | null = null;
+let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 700 | 800; style: "normal" }[]> | null = null;
 function loadFonts() {
   fonts ??= Promise.all(
-    ([600, 700, 800] as const).flatMap((w) => [
+    // 400: a Stack's item names with its Bold turned off (stacks.bold_heads).
+    ([400, 600, 700, 800] as const).flatMap((w) => [
       font(`dm-sans-latin-${w}-normal.woff`).then((data) => ({ name: "DM Sans", data, weight: w, style: "normal" as const })),
       font(`dm-sans-latin-ext-${w}-normal.woff`).then((data) => ({ name: "DM Sans", data, weight: w, style: "normal" as const })),
     ]).concat(font("ibm-plex-mono-latin-700-normal.woff").then((data) => ({ name: "Plex Mono", data, weight: 700 as const, style: "normal" as const }))),
@@ -146,12 +147,13 @@ function Rows({ children }: { children: ReactNode }) {
   return <div style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>{children}</div>;
 }
 
-/** The row's name: 30 / 700, one line. */
-function RowName({ text, color = C.ink }: { text: string; color?: string }) {
-  return <div style={{ ...ONE_LINE, flexShrink: 1, fontSize: 30, fontWeight: 700, color }}>{text}</div>;
+/** The row's name: 30 / 700, one line (400 for a Stack whose Bold is off). */
+function RowName({ text, color = C.ink, regular = false }: { text: string; color?: string; regular?: boolean }) {
+  return <div style={{ ...ONE_LINE, flexShrink: 1, fontSize: 30, fontWeight: regular ? 400 : 700, color }}>{text}</div>;
 }
 
-export type CardPick = { num: string; name: string };
+/** `regular`: the Stack's Bold is off (Javonie, Dec 27), so its item names aren't bold here either. */
+export type CardPick = { num: string; name: string; regular?: boolean };
 /** A Stack's link preview (pack 02). */
 export function StackCard({ title, emojiSrc, color, category, picks, by, first }: { title: string; emojiSrc: string | null; color: string; category: string | null; picks: number; by: string; first: CardPick[] }) {
   const kicker = [category, `${picks} ${picks === 1 ? "pick" : "picks"}`].filter(Boolean).join(" · ");
@@ -163,7 +165,7 @@ export function StackCard({ title, emojiSrc, color, category, picks, by, first }
         {first.slice(0, rowCount(title)).map((p, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", padding: "9px 0" }}>
             <div style={{ display: "flex", flexShrink: 0, width: 34, marginRight: 20, fontFamily: "Plex Mono", fontSize: 22, fontWeight: 700, color: C.muted }}>{p.num}</div>
-            <RowName text={p.name} />
+            <RowName text={p.name} regular={p.regular} />
           </div>
         ))}
       </Rows>
