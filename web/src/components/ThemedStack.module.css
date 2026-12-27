@@ -863,6 +863,11 @@
   font-weight: 650;
   line-height: 1.3;
 }
+/* The Stack's Bold is off (Javonie, Dec 27): its item headings are regular, on the Stack page and on feed cards. */
+:global(:root[data-look="plain"]) .pmHead[data-regular],
+:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmHead[data-regular] {
+  font-weight: 400;
+}
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmSub {
   font-size: 12.5px;
   line-height: 1.35;

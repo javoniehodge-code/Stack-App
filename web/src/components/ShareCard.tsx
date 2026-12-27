@@ -88,7 +88,7 @@ export function CardPicks({ lines }: { lines: FlatLine[] }) {
               )}
               <div className={sc.mBody}>
                 {l.head && (
-                  <div className={l.format === "text" ? sc.mPara : l.format === "bold" ? sc.mBold : sc.mHead}>
+                  <div className={l.format === "text" ? sc.mPara : l.format === "bold" ? sc.mBold : sc.mHead} data-regular={l.regular || undefined}>
                     <PickHead ln={l} />
                   </div>
                 )}

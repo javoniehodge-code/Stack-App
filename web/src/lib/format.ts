@@ -56,6 +56,8 @@ export type FlatLine = {
   tags: string[];
   /** A pick's heading is plain text, shown as typed (older lines can have ** bold marks). */
   plain?: boolean;
+  /** The Stack's Bold is off (stacks.bold_heads, Javonie Dec 27): its item headings show in the regular weight. */
+  regular?: boolean;
   /** Its date, as checked (`cleanWhen`), and how it shows (`dateMarks`: the stamp or the dotted line, and the time). */
   when?: When | null;
   dateMark?: DateMark | null;
@@ -272,7 +274,7 @@ function withLinks(parts: TextPart[], links: { url: string; name?: string }[]): 
   return out;
 }
 
-export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
+export function flatten(stack: Pick<Stack, "sections" | "style" | "bold_heads">): FlatLine[] {
   const out: FlatLine[] = [];
   let n = 1;
   for (const sec of stack.sections) {
@@ -330,6 +332,8 @@ export function flatten(stack: Pick<Stack, "sections" | "style">): FlatLine[] {
   const marks = dateMarks(out.map((l) => l.when));
   out.forEach((l, i) => {
     if (marks[i]) l.dateMark = marks[i];
+    // Bold off: every item's heading regular (paragraphs and older bold lines aren't items).
+    if (stack.bold_heads === false && isListFormat(l.format)) l.regular = true;
   });
   return out;
 }

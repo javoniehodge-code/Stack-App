@@ -168,6 +168,10 @@
 .para {
   font-weight: 400;
 }
+/* The Stack's Bold is off (Javonie, Dec 27): item headings regular in the share image too. */
+.head[data-regular] {
+  font-weight: 400;
+}
 .head strong {
   font-weight: 700;
 }

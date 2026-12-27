@@ -77,7 +77,7 @@ function ShareImagePick({ piece, l, day }: { piece: string; l: FlatLine; day: bo
       <span className={s.marker}>{l.format === "num" ? <span className={s.num}>{l.num}</span> : l.format === "bullet" ? <span className={s.dot} /> : null}</span>
       <div className={s.body}>
         {l.head && (
-          <div className={l.format === "text" ? s.para : s.head}>
+          <div className={l.format === "text" ? s.para : s.head} data-regular={l.regular || undefined}>
             <PickHead ln={l} />
           </div>
         )}

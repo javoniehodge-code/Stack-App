@@ -645,14 +645,16 @@ function publishProblems(w: Work): string[] {
 const descMentionsArg = (w: Work) => ({ p_description_mentions: trimMentions(w.description, w.descMentions, "description") });
 
 /**
- * publish_draft or publish_stack_edit, with the description's mentions. Before the stack_mentions migration the
- * database doesn't know that argument (PGRST202: no such function, nothing ran), so it's sent once more without them:
- * the Stack publishes, its mentions plain text.
+ * publish_draft or publish_stack_edit, with the description's mentions and Bold. Before the bold_heads migration the
+ * database doesn't know p_bold_heads (PGRST202: no such function, nothing ran), so it's sent once more without it: the
+ * Stack publishes with bold item headings.
  */
 async function publishRpc(sb: ReturnType<typeof createClient>, fn: "publish_draft" | "publish_stack_edit", w: Work, args: Record<string, unknown>) {
   const first = await sb.rpc(fn, { ...args, ...descMentionsArg(w) });
   if (first.error?.code !== "PGRST202") return first;
-  return sb.rpc(fn, args);
+  const rest = { ...args };
+  delete rest.p_bold_heads;
+  return sb.rpc(fn, { ...rest, ...descMentionsArg(w) });
 }
 
 /** What a drafts row's `content` holds for this work (a guest draft keeps the same, on the device). */
@@ -1067,6 +1069,7 @@ export default function CreateScreen({
           p_theme_color: finalChoices(w).color,
           p_is_place: finalChoices(w).isPlace,
           p_categories: w.categories,
+          p_bold_heads: w.boldHeads,
           p_attempt: attempt ?? null,
         });
         failCode.current = pub?.code ?? null;
@@ -2601,6 +2604,7 @@ export default function CreateScreen({
       p_is_place: c.isPlace,
       p_location: c.city,
       p_categories: w.categories,
+      p_bold_heads: w.boldHeads,
       p_attempt: attempt.current,
       p_force: force,
     });
@@ -3857,6 +3861,7 @@ export default function CreateScreen({
                 city={fin.city}
                 sections={sectionsArg(prune(work, null))}
                 style={initial.style}
+                boldHeads={work.boldHeads}
               />
               <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 

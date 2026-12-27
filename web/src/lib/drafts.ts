@@ -141,6 +141,7 @@ export function stackToDraft(
     theme_color?: string | null;
     is_place?: boolean;
     categories?: string[];
+    bold_heads?: boolean;
   },
   tags: string[],
 ): Draft {
@@ -160,6 +161,7 @@ export function stackToDraft(
     theme: d.theme_emoji && d.theme_color ? { emoji: d.theme_emoji, color: d.theme_color } : null,
     isPlace: typeof d.is_place === "boolean" ? d.is_place : null,
     categories: d.categories ?? [],
+    boldHeads: d.bold_heads !== false,
   };
 }
 
