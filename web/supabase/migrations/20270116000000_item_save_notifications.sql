@@ -7,6 +7,8 @@
 --   lists now (a move between their lists changes nothing).
 -- * Raised by triggers on public.bucket_items, so every way items are added (add_bucket_picks today) is covered.
 --   An Undo, or the person removing those items later, lowers the count; at 0 the notification goes away.
+-- * Changes for one person and Stack are serialized (advisory lock) before counting, so saves or removals made at
+--   the same moment in two tabs still leave the right count. Test: supabase/tests/item_save_race.sh.
 -- * Same rules as whole-Stack saves (notify_stack_author): published Stacks only, never for your own Stack, and the
 --   notifications_skip_blocked trigger still drops it between blocked people.
 --
@@ -35,6 +37,11 @@ begin
   if st.id is null or p_actor is null or st.author_id = p_actor then
     return;
   end if;
+  -- One change at a time per person and Stack (Javonie's review, Dec 27): without this, two tabs saving or removing
+  -- at once each count before the other commits, and the notice keeps a stale count. Held until commit, so the
+  -- second one counts after the first is in. Every list RPC takes the person's profile lock first (bucket_owner),
+  -- so this lock is always taken in the same order and can't deadlock with them.
+  perform pg_advisory_xact_lock(hashtextextended('item_save:' || p_actor::text || ':' || p_stack::text, 0));
   select count(*)::int into cnt from public.bucket_items
    where owner_id = p_actor and stack_id = p_stack and pick_id is not null;
   if cnt = 0 then
