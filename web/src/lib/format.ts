@@ -1,5 +1,5 @@
 import { cleanWhen, dateMarks, dateRange, daySpan, type DateMark, type When } from "./dates";
-import { isWebAddress, urlEnd } from "./linkEdits";
+import { typedLinks } from "./linkEdits";
 import { mentionFits, readMentions } from "./mentions";
 import type { Line, LineFormat, Mention, Stack, TextLink } from "./types";
 
@@ -128,9 +128,6 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
   return out;
 }
 
-// A full web address typed into a pick's text: https://, http:// or www. (a plain name like "fuunji.jp" isn't one).
-const TYPED_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
-
 /**
  * A pick's heading or subheading with its links, and any finished web address typed into its words shown as a link
  * in the text where it is, on its domain (owner, Dec 13: the address stays in the words, so it never disappears while
@@ -144,13 +141,12 @@ export function pickParts(text: string, links: Pick<TextLink, "at" | "words" | "
       continue;
     }
     let last = 0;
-    for (const m of p.text.matchAll(TYPED_URL)) {
-      const raw = urlEnd(m[0]);
+    // The same rule that counts an address towards the 3 links and that the database checks (owner, Dec 27).
+    for (const { at, raw } of typedLinks(p.text)) {
       const url = /^https?:/i.test(raw) ? raw : `https://${raw}`;
-      if (!raw || !isWebAddress(url)) continue;
-      if (m.index > last) out.push({ text: p.text.slice(last, m.index) });
+      if (at > last) out.push({ text: p.text.slice(last, at) });
       out.push({ text: linkDomain(url), href: url, inline: true });
-      last = m.index + raw.length;
+      last = at + raw.length;
     }
     if (last < p.text.length) out.push({ text: p.text.slice(last) });
   }

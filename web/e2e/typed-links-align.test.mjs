@@ -1,6 +1,7 @@
-// The editor and the database agree on typed web addresses (review of PR 268, Dec 27): for each text, the app's
-// typedUrls / countedLength (src/lib/linkEdits.ts) and the database's public.typed_urls / public.counted_length
-// (20270110000000_typed_links_dont_count) find the same addresses and the same length. Fixed cases plus random
+// Counting, publishing and showing agree on typed web addresses (review of PR 268, Dec 27): for each text, the
+// editor's typedUrls / countedLength (src/lib/linkEdits.ts), the database's public.typed_urls / public.counted_length
+// (20270110000000_typed_links_dont_count) and the links a published pick shows (pickParts in src/lib/format.ts) find
+// the same addresses, and the editor and the database the same length. Fixed cases plus random
 // ones. Needs a disposable local test database with every migration applied (read-only queries).
 //
 //   TEST_DB="host=/tmp port=55433 dbname=<test db> user=postgres" node --experimental-strip-types web/e2e/typed-links-align.test.mjs
@@ -15,6 +16,7 @@ register(
     }`),
 );
 const L = await import("../src/lib/linkEdits.ts");
+const F = await import("../src/lib/format.ts");
 const DB = process.env.TEST_DB;
 if (!DB || !/^host=\/\S+/.test(DB)) {
   console.error("refusing to run: set TEST_DB to a local socket connection (host=/...)");
@@ -62,11 +64,14 @@ cases.forEach((t, i) => {
   const db = out[i].u ?? [];
   // Lengths: the database counts code points, the editor UTF-16 units; compare in code points.
   const jsLen = [...t].length - js.reduce((n, u) => n + [...u].length, 0);
-  if (JSON.stringify(js) !== JSON.stringify(db) || jsLen !== out[i].n) {
+  // What a published pick shows as links in the text, as typed (each link's address without an added https://).
+  const shown = F.pickParts(t, []).filter((x) => x.href).map((x) => x.href);
+  const want = js.map((u) => (/^https?:/i.test(u) ? u : `https://${u}`));
+  if (JSON.stringify(js) !== JSON.stringify(db) || jsLen !== out[i].n || JSON.stringify(shown) !== JSON.stringify(want)) {
     failed++;
-    if (failed <= 10) console.log("FAIL", JSON.stringify(t.slice(0, 120)), JSON.stringify({ js, db, jsLen, dbLen: out[i].n }));
+    if (failed <= 10) console.log("FAIL", JSON.stringify(t.slice(0, 120)), JSON.stringify({ js, db, shown, jsLen, dbLen: out[i].n }));
   }
 });
 const withLinks = cases.filter((t) => L.typedUrls(t).length).length;
-console.log(failed ? `${failed} of ${cases.length} cases disagree` : `all ${cases.length} cases agree (${withLinks} have an address)`);
+console.log(failed ? `${failed} of ${cases.length} cases disagree` : `all ${cases.length} cases agree in the editor, the database and the published pick (${withLinks} have an address)`);
 process.exit(failed ? 1 : 0);

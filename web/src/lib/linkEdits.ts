@@ -141,21 +141,27 @@ const FULL_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
  * What a typed address must look like to be left out of a heading's or subheading's length and counted as a link:
  * https://, http:// or www., a site name of dot-separated labels ending in two letters or more (.com, .mx) or an
  * xn-- ending, then an optional port and path. "www.goog" and "https://localhost" aren't. The database uses the same
- * pattern and the same 2,048-character cap (public.typed_urls, 20270110000000_typed_links_dont_count), so the
- * editor and publishing always agree.
+ * pattern and the same 2,048-character cap (public.typed_urls, 20270110000000_typed_links_dont_count), and a
+ * published pick shows exactly these as links (pickParts in format.ts), so counting, publishing and showing agree.
  */
 const TYPED_LINK = /^(?:https?:\/\/(?:www\.)?|www\.)(?!www\.)(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)(?::[0-9]{1,5})?(?:[/?#]\S*)?$/i;
 export const MAX_TYPED_LINK = 2048;
 
-/** The web addresses typed or pasted into a heading or subheading that count as links (TYPED_LINK). */
-export function typedUrls(text: string): string[] {
-  const out: string[] = [];
+/** Whether a typed address (already ended with urlEnd) is a link: counted, validated and shown by this one rule. */
+export const isTypedLink = (raw: string) => raw.length <= MAX_TYPED_LINK && TYPED_LINK.test(raw);
+
+/** Where the web addresses typed or pasted into a heading or subheading that count as links (TYPED_LINK) are. */
+export function typedLinks(text: string): { at: number; raw: string }[] {
+  const out: { at: number; raw: string }[] = [];
   for (const m of text.matchAll(FULL_URL)) {
     const raw = urlEnd(m[0]);
-    if (raw.length <= MAX_TYPED_LINK && TYPED_LINK.test(raw)) out.push(raw);
+    if (isTypedLink(raw)) out.push({ at: m.index, raw });
   }
   return out;
 }
+
+/** The web addresses typed or pasted into a heading or subheading that count as links. */
+export const typedUrls = (text: string) => typedLinks(text).map((k) => k.raw);
 
 /**
  * A heading's or subheading's length as its limit counts it: web addresses typed or pasted into it don't count
