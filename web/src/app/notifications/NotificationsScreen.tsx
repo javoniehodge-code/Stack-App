@@ -58,7 +58,17 @@ const VERB: Record<NotificationType, string> = {
   follow: "started following you",
   repost: "reposted",
   comment_like: "liked your comment",
+  item_save: "saved items from",
 };
+
+/** The words before the Stack's name. An item save by one person says how many: "saved 3 items from"; a row of
+ *  several people says "saved items from". */
+function verbOf(n: Notification, others = 0) {
+  if (n.type !== "item_save" || others > 0) return VERB[n.type];
+  const c = n.metadata.count ?? 0;
+  if (c < 1) return VERB.item_save;
+  return c === 1 ? "saved 1 item from" : `saved ${c} items from`;
+}
 
 type ListState = { items: Notification[]; done: boolean; loading: boolean; error: boolean };
 const EMPTY: ListState = { items: [], done: false, loading: true, error: false };
@@ -68,7 +78,7 @@ type Actor = NonNullable<Notification["actor"]>;
 function TypeBadge({ type }: { type: NotificationType }) {
   let icon: React.ReactNode;
   if (type === "like" || type === "comment_like") icon = <BarIcon kind="like" on size={11} />;
-  else if (type === "save") icon = <BarIcon kind="save" on size={11} />;
+  else if (type === "save" || type === "item_save") icon = <BarIcon kind="save" on size={11} />;
   else if (type === "repost") icon = <RepostGlyph size={10} color={BAR_PINK} width={2.6} />;
   else if (type === "fork") icon = <RemixGlyph size={10} color={BAR_PINK} />;
   else if (type === "follow") return null;
@@ -669,7 +679,7 @@ function StackItem({ row, gone, onOpen, onProfile, onPeople }: { row: InboxRow; 
               </Inner>
             </>
           )}{" "}
-          {VERB[n.type]}
+          {verbOf(n, others)}
           {n.type !== "comment_like" && <> {titleEl}</>}
           {/* Plain look (pack 11): the time follows the words. */}
           <span className={`${s.inlineTime} ${s.plTime}`}> · {timeAgo(n.created_at)}</span>
@@ -724,7 +734,7 @@ function PeopleSheet({ row, onClose, onProfile }: { row: InboxRow; onClose: () =
     seen.add(x.actor.id);
     return true;
   });
-  const verb = VERB[n.type];
+  const verb = verbOf(n, people.length - 1);
   const what = n.type === "comment_like" ? "Liked your comment" : `${verb[0].toUpperCase()}${verb.slice(1)} ${n.stack?.title ?? n.metadata.stack_title ?? "your Stack"}`;
   return (
     <InOverlayHost>

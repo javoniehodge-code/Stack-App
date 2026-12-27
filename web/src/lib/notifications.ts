@@ -13,7 +13,10 @@ export type NotificationType =
   | "follow"
   | "repost"
   /** Someone liked your comment (20261221000000_inbox_remix_comment_likes). */
-  | "comment_like";
+  | "comment_like"
+  /** Someone saved items from your Stack to their lists: one per person and Stack, metadata.count items
+   *  (20270116000000_item_save_notifications). The list is private, so it's never named. */
+  | "item_save";
 
 /** A type filter (no chips since the Dec 14 inbox; kept for later). "comment" also covers replies and mentions. */
 export type NotificationFilter = "comment" | "like" | "save" | "repost";
@@ -26,7 +29,7 @@ export type Notification = {
   stack_id: string | null;
   comment_id: string | null;
   fork_id: string | null;
-  metadata: { stack_title?: string };
+  metadata: { stack_title?: string; count?: number };
   /** Null when the person, stack, comment or fork has since been deleted. */
   actor: { id: string; handle: string; name: string; photo?: string | null } | null;
   stack: { id: string; title: string; theme_color?: string | null; theme_emoji?: string | null } | null;
@@ -134,9 +137,9 @@ export function sectionOf(iso: string, now = new Date()): Section {
   return "Older";
 }
 
-/** One row: a single notification, or likes, saves, reposts or remixes of one Stack in one section (newest first). */
+/** One row: a single notification, or likes, saves, item saves, reposts or remixes of one Stack in one section (newest first). */
 export type InboxRow = { key: string; items: Notification[] };
-export const GROUPED: NotificationType[] = ["like", "save", "repost", "fork", "comment_like"];
+export const GROUPED: NotificationType[] = ["like", "save", "repost", "fork", "comment_like", "item_save"];
 
 /**
  * The list as date sections. The list is newest first, so a later page only adds to the last section (or starts the
