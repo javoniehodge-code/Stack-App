@@ -49,7 +49,7 @@ import { cleanWhen, isoDay, whenLabel, type When } from "@/lib/dates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guestDraft";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
-import { dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, MAX_LINK_WORDS } from "@/lib/linkEdits";
+import { countedLength, dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, typedUrls, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import { insertMention, moveMentions, partialAt, readMentions, trimMentions } from "@/lib/mentions";
 import { MentionList, useMentionSearch, type Person } from "@/components/Mentions";
 import type { Draft, DraftLine, EditTarget, Mention, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
@@ -262,6 +262,8 @@ const FULL_SECTIONS = `A Stack can have up to ${MAX_SECTIONS} sections.`;
 /** Links per pick in all (the database's limit, 20261218000000_text_links). */
 const MAX_TEXT_LINKS = 3;
 const FULL_LINKS = `A pick can have up to ${MAX_TEXT_LINKS} links. Remove one to add another.`;
+/** A pick's links in all: those made with Link and web addresses typed or pasted into its words (owner, Dec 27). */
+const linkCount = (l: Line) => l.textLinks.length + typedUrls(l.text).length + typedUrls(l.sub).length;
 
 let nextId = 1;
 const uid = () => `k${nextId++}`;
@@ -345,12 +347,14 @@ function toPick(l: DraftLine): Line {
 function pickNotes(l: Line, editing: boolean): string[] {
   if (isEmpty(l)) return [];
   const out: string[] = [];
-  const h = l.text.trim().length;
-  const sb = l.sub.trim().length;
-  if (!h) out.push("Needs a heading.");
+  const h = countedLength(l.text);
+  const sb = countedLength(l.sub);
+  if (!l.text.trim()) out.push("Needs a heading.");
   if (!editing && h > MAX_HEADING) out.push(`heading ${h}/${MAX_HEADING} · ${h - MAX_HEADING} over`);
   if (!editing && sb > MAX_SUBHEADING) out.push(`subheading ${sb}/${MAX_SUBHEADING} · ${sb - MAX_SUBHEADING} over`);
   if (l.tags.length > MAX_TAGS) out.push(`${l.tags.length} tags · remove ${l.tags.length - MAX_TAGS}`);
+  const lc = linkCount(l);
+  if (lc > MAX_TEXT_LINKS) out.push(`${lc} links · remove ${lc - MAX_TEXT_LINKS}`);
   // Linked words stretched past 80 characters while typing (counted as the database counts them): kept, and said
   // here until shortened or unlinked (shown while editing too: no live counter covers them).
   for (const k of longLinks(l.textLinks)) out.push(linkWordsNote(k.words!));
@@ -587,12 +591,14 @@ function limitProblems(w: Work): string[] {
   if (items.length > MAX_ITEMS) out.push(`A Stack can have up to ${MAX_ITEMS} items (this has ${items.length}).`);
   items.forEach((l, i) => {
     const n = i + 1;
-    const h = l.text.trim().length;
-    const sb = l.sub.trim().length;
-    if (!h) out.push(`Item ${n} needs a heading.`);
+    const h = countedLength(l.text);
+    const sb = countedLength(l.sub);
+    if (!l.text.trim()) out.push(`Item ${n} needs a heading.`);
     if (h > MAX_HEADING) out.push(`Item ${n} heading is ${over(h, MAX_HEADING)} over ${MAX_HEADING} characters.`);
     if (sb > MAX_SUBHEADING) out.push(`Item ${n} subheading is ${over(sb, MAX_SUBHEADING)} over ${MAX_SUBHEADING} characters.`);
     if (l.tags.length > MAX_TAGS) out.push(`Item ${n} has ${l.tags.length} tags. Remove ${l.tags.length - MAX_TAGS} to keep ${MAX_TAGS}.`);
+    const lc = linkCount(l);
+    if (lc > MAX_TEXT_LINKS) out.push(`Item ${n} has ${lc} links. Remove ${lc - MAX_TEXT_LINKS} to keep ${MAX_TEXT_LINKS}.`);
     l.tags.filter((x) => x.trim().length > MAX_TAG).forEach((x) => out.push(`Item ${n} tag “${x.trim().slice(0, 12)}…” is ${over(x.trim().length, MAX_TAG)} over ${MAX_TAG} characters.`));
     if (l.tags.filter((x) => PRICE_TAGS.includes(x)).length > 1) out.push(`Item ${n} has more than one price. Keep one.`);
     for (const k of longLinks(l.textLinks)) out.push(`Item ${n} linked words are ${dbLength(k.words!.trim()) - MAX_LINK_WORDS} over ${MAX_LINK_WORDS} characters. Shorten them or remove the link.`);
@@ -2299,7 +2305,7 @@ export default function CreateScreen({
     if (start === end) retire("rename");
     const i = linkAt(l.textLinks, fieldKey(field), start, end);
     if (i >= 0) return openLinkSheet(l.id, i);
-    if (l.textLinks.length >= MAX_TEXT_LINKS) return toast(FULL_LINKS);
+    if (linkCount(l) >= MAX_TEXT_LINKS) return toast(FULL_LINKS);
     // Spaces at the edges of a selection aren't linked.
     while (start < end && /\s/.test(text[start])) start++;
     while (end > start && /\s/.test(text[end - 1])) end--;
@@ -3576,8 +3582,8 @@ export default function CreateScreen({
                             </div>
                           );
                         }
-                        const hc = counter("heading", l.text.trim().length, MAX_HEADING);
-                        const sc = counter("subheading", l.sub.trim().length, MAX_SUBHEADING);
+                        const hc = counter("heading", countedLength(l.text), MAX_HEADING);
+                        const sc = counter("subheading", countedLength(l.sub), MAX_SUBHEADING);
                         const keys = (field: "text" | "sub") => (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
                           if (mentionKeys(e)) return;
                           // Alt+↑ / Alt+↓ moves the pick one place (V4): the keyboard way to reorder.

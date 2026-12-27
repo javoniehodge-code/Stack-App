@@ -391,20 +391,20 @@ const addItem = page.getByRole("button", { name: "20 of 20 items · remove one t
 await addItem.click({ force: true });
 await page.waitForTimeout(1500);
 check("9. At 20 items Add item reads 20 of 20 items, looks off, and adds nothing (PL-3)", (await addItem.getAttribute("aria-disabled")) === "true" && lines(full).length === 20 && !(await page.getByRole("textbox", { name: "Item heading" }).isVisible()));
-// 9b (PL-3). The subheading is up to 150 characters: its counter shows from 120 and says how far over past 150.
+// 9b (PL-3). The subheading is up to 500 characters (150 until Dec 27): its counter shows from 400 and says how far over past 500.
 await page.getByText("Pick 1", { exact: true }).click();
 await page.getByRole("textbox", { name: "Item heading" }).press("Enter");
 const subField = page.getByRole("textbox", { name: "Item subheading" });
-await subField.fill("s".repeat(119));
-const at119 = await page.getByText(/^subheading 119\/150/).isVisible();
-await subField.fill("s".repeat(120));
-const at120 = await page.getByText(/^subheading 120\/150/).isVisible();
-await subField.fill("s".repeat(151));
-const at151 = await page.getByText("subheading 151/150 · 1 over").isVisible();
-await subField.fill("s".repeat(150));
-await until(page, full, (ls) => ls[0]?.note === "s".repeat(150));
-const kept150 = lines(full)[0]?.note === "s".repeat(150) && (await subField.inputValue()).length === 150;
-check("9b. The subheading counter appears at 120/150, says 151/150 · 1 over, and 150 characters are kept (PL-3)", !at119 && at120 && at151 && kept150, JSON.stringify({ at119, at120, at151, kept150 }));
+await subField.fill("s".repeat(399));
+const at399 = await page.getByText(/^subheading 399\/500/).isVisible();
+await subField.fill("s".repeat(400));
+const at400 = await page.getByText(/^subheading 400\/500/).isVisible();
+await subField.fill("s".repeat(501));
+const at501 = await page.getByText("subheading 501/500 · 1 over").isVisible();
+await subField.fill("s".repeat(500));
+await until(page, full, (ls) => ls[0]?.note === "s".repeat(500));
+const kept500 = lines(full)[0]?.note === "s".repeat(500) && (await subField.inputValue()).length === 500;
+check("9b. The subheading counter appears at 400/500, says 501/500 · 1 over, and 500 characters are kept (PL-3)", !at399 && at400 && at501 && kept500, JSON.stringify({ at399, at400, at501, kept500 }));
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 
 // 10. The section limit: with 5 sections, Section in the toolbar says why and adds none.
