@@ -14,7 +14,7 @@ export const MAX_ITEM_HEADING = 200;
 /** A note's limit, the same as a pick's subheading (owner, Dec 27); typed or pasted web addresses don't count. */
 export const MAX_ITEM_NOTE = MAX_SUBHEADING;
 /** What the box takes in all: the limit plus 3 addresses (the database's hard cap, 20270113000000). */
-const MAX_ITEM_NOTE_BOX = MAX_ITEM_NOTE + 3 * MAX_TYPED_LINK;
+export const MAX_ITEM_NOTE_BOX = MAX_ITEM_NOTE + 3 * MAX_TYPED_LINK;
 
 /**
  * An item in a bucket, opened by tapping its row (bucket tools § 2, picture 02), in both looks: its heading and note;

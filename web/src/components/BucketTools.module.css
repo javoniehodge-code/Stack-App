@@ -166,6 +166,10 @@
   color: var(--c-muted);
 }
 
+.addError {
+  color: var(--c-danger);
+}
+
 .grip {
   flex-shrink: 0;
   display: grid;

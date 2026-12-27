@@ -199,15 +199,6 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-/* A feed card's (and Finalize's preview card's) subheading shows at most 3 lines (owner, Dec 27: subheadings can be
-   500 characters, so one pick can't fill the card). The Stack page shows it whole. */
-.pmSub[data-clamp] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-}
 .pmTags {
   display: flex;
   flex-wrap: wrap;

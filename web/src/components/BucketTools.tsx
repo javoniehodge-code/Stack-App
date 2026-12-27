@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { countedLength } from "@/lib/linkEdits";
+import { MAX_ITEM_HEADING, MAX_ITEM_NOTE, MAX_ITEM_NOTE_BOX } from "./BucketItemSheet";
 import s from "./BucketTools.module.css";
 
 /**
@@ -96,12 +98,25 @@ export function SelectTop({ count, all, onCancel, onAll }: { count: number; all:
  * A new line at the top of To do (or under the one just added), with the keyboard up, and a note under it (Javonie,
  * Dec 15: a note shouldn't need Edit afterwards). Return in the heading goes to the note; Return in the note adds it and
  * opens the next line (Javonie, Dec 15). Return on an empty heading, Done, or tapping away from both, closes it (an
- * empty line is never saved; a typed one is).
+ * empty line is never saved; a typed one is). The note follows Edit's rule (MAX_ITEM_NOTE, links don't count) and is
+ * checked before anything is added; if `onAdd` fails, what was typed stays in the fields with its message. What's typed
+ * (`draft`) lives with the caller, so it survives the line being moved to another place in the list (a remount).
  */
-export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: string) => Promise<boolean>; onClose: () => void }) {
-  const [text, setText] = useState("");
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+/** What's typed in the Add line, its message, and whether it's saving (so a moved line can't send it twice). */
+export type AddDraft = { text: string; note: string; error: string | null; busy: boolean };
+export const EMPTY_ADD_DRAFT: AddDraft = { text: "", note: "", error: null, busy: false };
+export function AddLine({
+  draft,
+  setDraft,
+  onAdd,
+  onClose,
+}: {
+  draft: AddDraft;
+  setDraft: (d: AddDraft) => void;
+  onAdd: (heading: string, note: string) => Promise<string | null>;
+  onClose: () => void;
+}) {
+  const { text, note, error, busy } = draft;
   const input = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLLIElement>(null);
@@ -111,17 +126,24 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
   }, []);
 
   async function commit(next: boolean) {
+    if (busy) return;
     const h = text.trim();
     if (!h) {
       closing.current = true;
       return onClose();
     }
-    setBusy(true);
-    const ok = await onAdd(h, note.trim());
-    setBusy(false);
-    if (!ok) return;
-    setText("");
-    setNote("");
+    if (countedLength(note) > MAX_ITEM_NOTE) {
+      setDraft({ ...draft, error: `A note can be up to ${MAX_ITEM_NOTE} characters (links don't count).` });
+      requestAnimationFrame(() => noteInput.current?.focus());
+      return;
+    }
+    setDraft({ ...draft, error: null, busy: true });
+    const err = await onAdd(h, note.trim());
+    if (err) {
+      setDraft({ text, note, error: err, busy: false });
+      return;
+    }
+    setDraft(EMPTY_ADD_DRAFT);
     if (next) requestAnimationFrame(() => input.current?.focus());
     if (!next) {
       closing.current = true;
@@ -149,7 +171,9 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
       data-bucket-add=""
       onBlur={(e) => {
         // Tapping away from both fields: keep what was typed, then close. Moving between them isn't leaving.
-        if (closing.current || busy || box.current?.contains(e.relatedTarget as Node | null)) return;
+        // A note that can't be saved yet keeps the line open, so its text isn't lost.
+        // Nor is the line being taken out of the page to show elsewhere in the list.
+        if (closing.current || busy || error || !box.current?.isConnected || box.current.contains(e.relatedTarget as Node | null)) return;
         void commit(false);
       }}
     >
@@ -160,30 +184,36 @@ export function AddLine({ onAdd, onClose }: { onAdd: (heading: string, note: str
             ref={input}
             className={s.addInput}
             value={text}
-            maxLength={200}
+            maxLength={MAX_ITEM_HEADING}
             placeholder="New item"
             aria-label="New item"
             enterKeyHint="next"
             disabled={busy}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => setDraft({ ...draft, text: e.target.value })}
             onKeyDown={keys}
           />
           <input
             ref={noteInput}
             className={s.addNote}
             value={note}
-            maxLength={500}
+            maxLength={MAX_ITEM_NOTE_BOX}
             placeholder="Add a note"
             aria-label="Note"
             enterKeyHint="enter"
             disabled={busy}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => setDraft({ ...draft, note: e.target.value, error: null })}
             onKeyDown={keys}
           />
         </div>
       </div>
       <div className={s.addFoot}>
-        <span className={s.addHint}>Return goes to the note, then adds it</span>
+        {error ? (
+          <span className={`${s.addHint} ${s.addError}`} role="alert">
+            {error}
+          </span>
+        ) : (
+          <span className={s.addHint}>Return goes to the note, then adds it</span>
+        )}
         {/* Javonie, Dec 15: a way to finish adding. A typed line is added first; an empty one isn't. */}
         <button type="button" className={s.addDone} disabled={busy} onClick={() => void commit(false)}>
           Done
