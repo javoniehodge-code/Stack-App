@@ -59,7 +59,13 @@ export default function ProfileMenu({
   useEffect(() => {
     owner.current = viewer?.id ?? null;
   }, [viewer]);
-  useEffect(() => () => void (owner.current = null), []);
+  useEffect(
+    () => () => {
+      owner.current = null;
+      openNow.current = false;
+    },
+    [],
+  );
   useEffect(() => {
     openNow.current = open;
   }, [open]);
@@ -210,18 +216,19 @@ export default function ProfileMenu({
     countsSave.busy = true;
     setMenuError(null);
     const next = !now;
-    // Straight onto you (the signed-in profile), so every menu and Share profile see it at once.
-    const before = profile;
-    setViewer({ ...before, [field]: next });
+    const id = profile.id;
+    // Straight onto you (the signed-in profile), so every menu and Share profile see it at once. The answer is applied
+    // to you as you are when it arrives, even if this menu has closed or gone (Javonie's review, Dec 27): a failed save
+    // always puts the switch back, unless another account is signed in by then.
+    const setIfSame = (value: boolean) => setViewer((v) => (v && v.id === id ? { ...v, [field]: value } : v));
+    setIfSame(next);
     const { error } = await createClient()
       .from("profiles")
       .update({ [field]: next })
-      .eq("id", before.id);
+      .eq("id", id);
     countsSave.busy = false;
-    // Logged out, another account, or gone since: not this menu's answer any more.
-    if (owner.current !== before.id) return;
     if (error) {
-      setViewer({ ...before, [field]: now });
+      setIfSame(now);
       if (openNow.current) return setMenuError("Couldn't save. Try again.");
       return toast("Couldn't save. Try again.");
     }

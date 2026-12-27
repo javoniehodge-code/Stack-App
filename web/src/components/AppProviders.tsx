@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type Dispatch, type SetStateAction, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useRouter } from "@/lib/router";
 import { clearPending, savePending, takePending, type PendingSignIn } from "@/lib/pendingSignIn";
@@ -15,7 +15,8 @@ import styles from "./AppShell.module.css";
 
 type AuthCtx = {
   viewer: Profile | null;
-  setViewer: (p: Profile | null) => void;
+  /** React's setter: takes a value, or a function of the latest viewer (used where a save finishes later). */
+  setViewer: Dispatch<SetStateAction<Profile | null>>;
   /**
    * Runs `action` now if signed in; otherwise asks the viewer to sign in first. `resume` names the action for a
    * sign-in that leaves the page (Google): a component registers it with useResume, so it can be finished on return.
