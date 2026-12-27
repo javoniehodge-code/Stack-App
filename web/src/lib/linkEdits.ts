@@ -137,12 +137,22 @@ export function isWebAddress(url: string): boolean {
 // "fuunji.jp" isn't one, so a heading such as "Ramen at fuunji.jp" stays as typed.
 const FULL_URL = /(?:https?:\/\/|www\.)[^\s]+/gi;
 
-/** The finished web addresses typed or pasted into a heading or subheading ("www.goog" isn't one yet). */
+/**
+ * What a typed address must look like to be left out of a heading's or subheading's length and counted as a link:
+ * https://, http:// or www., a site name of dot-separated labels ending in two letters or more (.com, .mx) or an
+ * xn-- ending, then an optional port and path. "www.goog" and "https://localhost" aren't. The database uses the same
+ * pattern and the same 2,048-character cap (public.typed_urls, 20270110000000_typed_links_dont_count), so the
+ * editor and publishing always agree.
+ */
+const TYPED_LINK = /^(?:https?:\/\/(?:www\.)?|www\.)(?!www\.)(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)(?::[0-9]{1,5})?(?:[/?#]\S*)?$/i;
+export const MAX_TYPED_LINK = 2048;
+
+/** The web addresses typed or pasted into a heading or subheading that count as links (TYPED_LINK). */
 export function typedUrls(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(FULL_URL)) {
     const raw = urlEnd(m[0]);
-    if (raw && isWebAddress(/^https?:/i.test(raw) ? raw : `https://${raw}`)) out.push(raw);
+    if (raw.length <= MAX_TYPED_LINK && TYPED_LINK.test(raw)) out.push(raw);
   }
   return out;
 }
@@ -150,8 +160,7 @@ export function typedUrls(text: string): string[] {
 /**
  * A heading's or subheading's length as its limit counts it: web addresses typed or pasted into it don't count
  * (owner, Dec 27), just as a link made with Link doesn't; they count towards the 3 links instead. Sentence
- * punctuation after an address still counts. The database leaves out every https://, http:// or www. run, so it
- * never refuses what this allows (public.normalize_sections, 20270110000000_typed_links_dont_count).
+ * punctuation after an address still counts.
  */
 export const countedLength = (text: string) => typedUrls(text.trim()).reduce((n, u) => n - u.length, text.trim().length);
 

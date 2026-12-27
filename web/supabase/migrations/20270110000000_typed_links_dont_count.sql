@@ -2,37 +2,63 @@
 -- just as a link made with Link doesn't; they count towards the 3 links per pick instead. A pick's subheading can be
 -- up to 500 characters (was 150). The heading stays at 80.
 --
--- The app (countedLength / typedUrls in web/src/lib/linkEdits.ts) leaves out only finished addresses. Here every
--- https://, http:// or www. run is left out of the length, and only clearly finished addresses count as links, so
--- the database never refuses what the editor allows.
+-- Only a recognised address of up to 2,048 characters is left out, by the same rule as the editor (TYPED_LINK and
+-- typedUrls in web/src/lib/linkEdits.ts), so the two always agree. A field also has a hard cap in all: its limit plus
+-- 3 addresses of 2,048 characters.
 --
 -- Rollback: supabase/rollbacks/20270110000000_typed_links_dont_count.down.sql.
 
--- A field's text without its https://, http:// or www. runs (a run ends at a space).
-create or replace function public.without_typed_urls(t text)
-returns text
-language sql
+-- The web addresses typed into a field that count as links: each https://, http:// or www. run (a run ends at a
+-- space), without sentence punctuation after it or a closing bracket opened before it (urlEnd in linkEdits.ts),
+-- kept when it's a recognised address (TYPED_LINK) of up to 2,048 characters.
+create or replace function public.typed_urls(t text)
+returns text[]
+language plpgsql
 immutable
 set search_path = ''
 as $fn$
-  select regexp_replace(coalesce(t, ''), '(https?://|www\.)\S+', '', 'gi')
+declare
+  m   text;
+  c   text;
+  op  text;
+  out text[] := '{}';
+begin
+  for m in select r[1] from regexp_matches(coalesce(t, ''), '((?:https?://|www\.)\S+)', 'gi') as x(r) loop
+    loop
+      exit when m = '';
+      c := right(m, 1);
+      if position(c in '.,;:!?''"') > 0 then
+        m := left(m, -1);
+      elsif c in (')', ']') then
+        op := case c when ')' then '(' else '[' end;
+        exit when char_length(m) - char_length(replace(m, op, '')) >= char_length(m) - char_length(replace(m, c, ''));
+        m := left(m, -1);
+      else
+        exit;
+      end if;
+    end loop;
+    if char_length(m) <= 2048
+       and m ~* '^(?:https?://(?:www\.)?|www\.)(?!www\.)(?:[a-z0-9-]+\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)(?::[0-9]{1,5})?(?:[/?#]\S*)?$' then
+      out := out || m;
+    end if;
+  end loop;
+  return out;
+end;
 $fn$;
 
--- How many finished web addresses are typed into a field: https://, http:// or www., a site name ending in two
--- letters or more (.com, .mx), then a path or sentence punctuation. "www.goog" isn't one.
-create or replace function public.typed_url_count(t text)
+-- A field's length as its limit counts it: its recognised typed addresses left out.
+create or replace function public.counted_length(t text)
 returns int
 language sql
 immutable
 set search_path = ''
 as $fn$
-  select count(*)::int
-  from regexp_matches(coalesce(t, ''), '(?:https?://|www\.)\S+', 'gi') as m(r)
-  where m.r[1] ~* '^(https?://(www\.)?|www\.)[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}([/?#:]\S*)?[.,;:!?''")\]]*$'
+  select char_length(coalesce(t, '')) - coalesce((select sum(char_length(u)) from unnest(public.typed_urls(t)) u), 0)::int
 $fn$;
 
--- normalize_sections: as in 20261220000000_stack_mentions.sql, with typed web addresses left out of the heading's
--- and subheading's length and counted towards the 3 links, and subheadings up to 500 characters.
+-- normalize_sections: as in 20261220000000_stack_mentions.sql, with recognised typed web addresses left out of the
+-- heading's and subheading's length and counted towards the 3 links, a hard cap on each field, and subheadings up
+-- to 500 characters.
 create or replace function public.normalize_sections(p jsonb, out sections jsonb, out line_count int)
 language plpgsql
 volatile
@@ -189,10 +215,10 @@ begin
       if txt = '' then
         raise exception 'every item needs a heading' using errcode = '22023';
       end if;
-      if char_length(public.without_typed_urls(txt)) > 80 then
+      if public.counted_length(txt) > 80 or char_length(txt) > 80 + 3 * 2048 then
         raise exception 'item headings are limited to 80 characters' using errcode = '22023';
       end if;
-      if char_length(public.without_typed_urls(nte)) > 500 then
+      if public.counted_length(nte) > 500 or char_length(nte) > 500 + 3 * 2048 then
         raise exception 'item subheadings are limited to 500 characters' using errcode = '22023';
       end if;
       if jsonb_array_length(tags) > 3 then
@@ -201,7 +227,7 @@ begin
       if prices > 1 then
         raise exception 'an item can have one price tag' using errcode = '22023';
       end if;
-      if jsonb_array_length(lks) + jsonb_array_length(wls) + public.typed_url_count(txt) + public.typed_url_count(nte) > 3 then
+      if jsonb_array_length(lks) + jsonb_array_length(wls) + coalesce(cardinality(public.typed_urls(txt)), 0) + coalesce(cardinality(public.typed_urls(nte)), 0) > 3 then
         raise exception 'an item can have at most 3 links' using errcode = '22023';
       end if;
       if jsonb_array_length(lks) > 2 then

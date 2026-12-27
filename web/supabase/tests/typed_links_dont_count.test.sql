@@ -54,12 +54,37 @@ do $$ begin
   end if;
 end $$;
 
--- 5. An unfinished address ("www.goog", "https://localhost") isn't a link, and isn't counted in the length either.
+-- 5. Only recognised addresses are left out: "www.goog", "https://localhost" and the like count as words, so long
+--    text dressed up as an address can't get past the limit (review of PR 268).
 do $$ begin
-  if public.typed_url_count('www.goog https://localhost www.a.com') <> 1
-     or char_length(public.without_typed_urls('ab www.goog cd')) <> 6
-     or pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'www.goog www.goo www.go www.g')), '') then
-    raise exception 'FAIL 5: unfinished addresses were counted as links';
+  if cardinality(public.typed_urls('www.goog https://localhost https://www.goog www.a.com')) <> 1
+     or public.counted_length('ab www.goog cd') <> 14
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'www.' || repeat('x', 600))), 'item subheadings are limited to 500 characters')
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'https://' || repeat('x', 600) || '!')), 'item subheadings are limited to 500 characters')
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('text', 'https://localhost/' || repeat('x', 100))), 'item headings are limited to 80 characters') then
+    raise exception 'FAIL 5: an unrecognised address was left out of the length';
+  end if;
+end $$;
+
+-- 6. An address over 2,048 characters counts as words; one of exactly 2,048 is left out.
+do $$
+declare
+  ok2048 text := 'https://a.com/' || repeat('p', 2048 - 14);
+  long   text := 'https://a.com/' || repeat('p', 2049 - 14);
+begin
+  if char_length(ok2048) <> 2048 or public.counted_length(ok2048) <> 0 or public.counted_length(long) <> 2049
+     or pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'words ' || ok2048)), '')
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', 'words ' || long)), 'item subheadings are limited to 500 characters') then
+    raise exception 'FAIL 6: the 2,048-character cap per address was not applied';
+  end if;
+end $$;
+
+-- 7. A field's hard cap: 3 addresses of 2,048 plus the limit's words is the most there can be, and it's accepted.
+do $$
+declare a text := 'https://a.com/' || repeat('p', 2048 - 14);
+begin
+  if pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('s', 498) || a || ' ' || a || ' ' || a)), '') then
+    raise exception 'FAIL 7: a subheading at the hard cap was refused';
   end if;
 end $$;
 

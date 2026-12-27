@@ -207,5 +207,5 @@ begin
 end;
 $fn$;
 
-drop function if exists public.typed_url_count(text);
-drop function if exists public.without_typed_urls(text);
+drop function if exists public.counted_length(text);
+drop function if exists public.typed_urls(text);
