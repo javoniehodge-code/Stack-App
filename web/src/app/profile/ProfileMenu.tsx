@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "@/lib/router";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { FOCUSABLE } from "@/components/AuthSheet";
@@ -43,10 +44,12 @@ export default function ProfileMenu({
   const { viewer, setViewer } = useAuth();
   const [open, setOpen] = useState(false);
   // "Show stack and follower counts": off unless you turned it on (P1c). Off hides all three counts from everyone.
-  const [counts, setCounts] = useState(!!profile.show_follow_counts);
+  // One setting for every copy of this menu (Profile's ⋯ and the sidebar's): read from you, the signed-in profile, so a
+  // change in one is what the other, and Share profile's image, show (Javonie's review, Dec 27).
+  const counts = !!profile.show_follow_counts;
   const saving = useRef(false);
   // Shown inside the open menu when a switch's save fails (a toast would sit behind the menu's backdrop).
-  const [switchError, setSwitchError] = useState(false);
+  const [menuError, setMenuError] = useState<string | null>(null);
   // Whose menu this is, while it's on screen: a save that finishes after Log out, a change of account or the menu
   // going away (unmount) is ignored, so it can't put the old profile back as the signed-in one.
   const owner = useRef<string | null>(viewer?.id ?? null);
@@ -63,18 +66,16 @@ export default function ProfileMenu({
   const visibilityOf = useVisibilityLookup();
   const [loaded, setLoaded] = useState<{ stacks: Stack[]; counts: { followers: number; following: number } } | null>(null);
   const shareData = publicStacks && follow ? { stacks: publicStacks, counts: follow } : loaded;
-  const startShare = useCallback(async () => {
-    if (publicStacks && follow) return setSharing(true);
-    const sb = createClient();
-    try {
-      const [mine, counts] = await Promise.all([fetchAuthorStacks(sb, profile.id, profile.id, true), fetchFollowCounts(sb, profile.id)]);
-      if (owner.current !== profile.id) return;
-      setLoaded({ stacks: mine.filter((st) => visibilityOf(st) === "public"), counts });
-      setSharing(true);
-    } catch {
-      toast("Couldn't load. Try again.");
-    }
-  }, [publicStacks, follow, profile.id, visibilityOf, toast]);
+  // From the sidebar, Share profile keeps the menu open with "Loading…" while it reads; closing the menu or leaving the
+  // page first cancels it, so the share screen never opens over another page (Javonie's review, Dec 27).
+  const [shareLoading, setShareLoading] = useState(false);
+  const shareRequest = useRef(0);
+  const cancelShare = useCallback(() => {
+    shareRequest.current++;
+    setShareLoading(false);
+  }, []);
+  const pathname = usePathname();
+  useEffect(() => cancelShare, [pathname, cancelShare]);
   const [blocked, setBlocked] = useState<number | null>(null);
   // Reviewers only (reports MVP): Reports inbox in this menu. The inbox checks again on the server and in the database.
   const [reviewer, setReviewer] = useState(false);
@@ -91,9 +92,15 @@ export default function ProfileMenu({
     };
   }, [profile.id, checkReviewer]);
   const [busy, setBusy] = useState(false);
-  // The sidebar's menu stays mounted across pages, so its switch starts from your profile as it is when opened.
+  // The sidebar's menu opens beside your name, above it (Javonie's review, Dec 27); Profile's ⋯ menu stays a sheet.
+  const anchored = !!trigger;
+  const [anchor, setAnchor] = useState<{ left: number; bottom: number; maxHeight: number } | null>(null);
+  const placeAnchor = useCallback(() => {
+    const r = button.current?.getBoundingClientRect();
+    if (r) setAnchor({ left: r.left, bottom: window.innerHeight - r.top + 8, maxHeight: r.top - 16 });
+  }, []);
   const openMenu = () => {
-    setCounts(!!profile.show_follow_counts);
+    if (trigger) placeAnchor();
     setOpen(true);
   };
   const button = useRef<HTMLButtonElement>(null);
@@ -103,13 +110,14 @@ export default function ProfileMenu({
   // Closes without touching history (the entry is already gone, or was never added); focus goes back to ⋯.
   const dismiss = useCallback(() => {
     setOpen(false);
-    setSwitchError(false);
+    setMenuError(null);
+    cancelShare();
     // Only if nothing else took focus meanwhile: a sheet opened from the menu (Share profile) keeps it.
     requestAnimationFrame(() => {
       const now = document.activeElement;
       if (!now || now === document.body || !now.isConnected) button.current?.focus();
     });
-  }, []);
+  }, [cancelShare]);
   /** Closes the menu, stepping back over its history entry first, then runs `then` (say, opening a screen). */
   const close = useCallback(
     (then?: () => void) => {
@@ -123,6 +131,27 @@ export default function ProfileMenu({
     },
     [dismiss],
   );
+
+  async function startShare() {
+    if (publicStacks && follow) return close(() => setSharing(true));
+    if (shareLoading) return;
+    const id = ++shareRequest.current;
+    setShareLoading(true);
+    setMenuError(null);
+    const sb = createClient();
+    try {
+      const [mine, counts] = await Promise.all([fetchAuthorStacks(sb, profile.id, profile.id, true), fetchFollowCounts(sb, profile.id)]);
+      // Closed, another page, logged out or another account since: cancelled.
+      if (id !== shareRequest.current || owner.current !== profile.id) return;
+      setLoaded({ stacks: mine.filter((st) => visibilityOf(st) === "public"), counts });
+      setShareLoading(false);
+      close(() => setSharing(true));
+    } catch {
+      if (id !== shareRequest.current) return;
+      setShareLoading(false);
+      setMenuError("Couldn't load. Try again.");
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -153,37 +182,40 @@ export default function ProfileMenu({
     };
     window.addEventListener("popstate", onPop);
     document.addEventListener("keydown", onKey);
+    if (anchored) window.addEventListener("resize", placeAnchor);
     sheet.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
     fetchMyBlocks(createClient()).then((list) => setBlocked(list.length));
     return () => {
       window.removeEventListener("popstate", onPop);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", placeAnchor);
     };
-  }, [open, dismiss, close]);
+  }, [open, dismiss, close, anchored, placeAnchor]);
 
   /**
    * Turns one of the Privacy switches on or off (remixing of your Stacks, or the counts on your profile); a failed
    * save puts the switch back, and a save that finishes after Log out or another account is ignored.
    */
-  async function toggleSetting(field: "show_follow_counts", now: boolean, set: (v: boolean) => void) {
+  async function toggleSetting(field: "show_follow_counts", now: boolean) {
     if (saving.current) return;
     saving.current = true;
-    setSwitchError(false);
+    setMenuError(null);
     const next = !now;
-    set(next);
+    // Straight onto you (the signed-in profile), so every menu and Share profile see it at once.
+    const before = profile;
+    setViewer({ ...before, [field]: next });
     const { error } = await createClient()
       .from("profiles")
       .update({ [field]: next })
-      .eq("id", profile.id);
+      .eq("id", before.id);
     saving.current = false;
     // Logged out, another account, or gone since: not this menu's answer any more.
-    if (owner.current !== profile.id) return;
+    if (owner.current !== before.id) return;
     if (error) {
-      set(now);
-      if (openNow.current) return setSwitchError(true);
+      setViewer({ ...before, [field]: now });
+      if (openNow.current) return setMenuError("Couldn't save. Try again.");
       return toast("Couldn't save. Try again.");
     }
-    setViewer({ ...profile, [field]: next });
   }
 
   async function logOut() {
@@ -226,8 +258,16 @@ export default function ProfileMenu({
         </>
       )}
       {open && (
-        <div className={m.scrim} onClick={() => close()}>
-          <div ref={sheet} className={m.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Profile menu">
+        <div className={anchor && trigger ? `${m.scrim} ${m.anchored}` : m.scrim} onClick={() => close()}>
+          <div
+            ref={sheet}
+            className={m.sheet}
+            style={anchor && trigger ? { left: anchor.left, bottom: anchor.bottom, maxHeight: anchor.maxHeight } : undefined}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Profile menu"
+          >
             <div className={m.grabber} />
             <div className={m.group}>
               {/* Plain look: Edit profile is the button on the profile itself (Javonie, Dec 15). */}
@@ -239,7 +279,9 @@ export default function ProfileMenu({
                   </svg>
                 }
                 label="Share profile"
-                onClick={() => close(() => void startShare())}
+                value={shareLoading ? "Loading…" : undefined}
+                busy={shareLoading}
+                onClick={() => void startShare()}
               />
             </div>
             <div className={m.groupLabel}>Account</div>
@@ -248,7 +290,7 @@ export default function ProfileMenu({
             </div>
             <div className={m.groupLabel}>Privacy</div>
             <div className={m.group}>
-              <button type="button" role="switch" aria-checked={counts} className={m.row} onClick={() => toggleSetting("show_follow_counts", counts, setCounts)}>
+              <button type="button" role="switch" aria-checked={counts} className={m.row} onClick={() => toggleSetting("show_follow_counts", counts)}>
                 <span className={m.icon} aria-hidden>
                   🔢
                 </span>
@@ -267,9 +309,9 @@ export default function ProfileMenu({
                 </div>
               </>
             )}
-            {switchError && (
+            {menuError && (
               <div className={m.error} role="alert">
-                {"Couldn't save. Try again."}
+                {menuError}
               </div>
             )}
             <button type="button" className={m.logOut} onClick={logOut} disabled={busy}>
@@ -280,7 +322,7 @@ export default function ProfileMenu({
       )}
       {sharing && shareData && (
         <BackOverlay name="profileShare" onClosed={() => setSharing(false)} returnTo={button}>
-          {(close) => <ProfileShareSheet profile={{ ...profile, show_follow_counts: counts }} stacks={[...shareData.stacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} counts={shareData.counts} onClose={() => close()} />}
+          {(close) => <ProfileShareSheet profile={profile} stacks={[...shareData.stacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} counts={shareData.counts} onClose={() => close()} />}
         </BackOverlay>
       )}
     </>
@@ -288,9 +330,9 @@ export default function ProfileMenu({
 }
 
 /** A menu row: icon, label, an optional value (say, a count) and ›. */
-function Row({ icon, label, value, onClick }: { icon: React.ReactNode; label: string; value?: string; onClick: () => void }) {
+function Row({ icon, label, value, busy, onClick }: { icon: React.ReactNode; label: string; value?: string; busy?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={m.row} onClick={onClick}>
+    <button type="button" className={m.row} aria-busy={busy || undefined} onClick={onClick}>
       <span className={m.icon} aria-hidden>
         {icon}
       </span>

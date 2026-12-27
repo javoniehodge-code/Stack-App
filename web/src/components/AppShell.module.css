@@ -207,7 +207,8 @@
     text-align: left;
     cursor: pointer;
   }
-  .sideMe:hover {
+  .sideMe:hover,
+  .sideMe[aria-expanded="true"] {
     background: var(--c-soft);
   }
   .sideAvatar {

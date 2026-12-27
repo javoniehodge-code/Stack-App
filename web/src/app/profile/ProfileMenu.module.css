@@ -199,3 +199,23 @@
     padding-inline: calc((100% - 440px) / 2);
   }
 }
+
+/* The sidebar's copy (Javonie's review, Dec 27): a card that opens just above your name, its left edge on the name's,
+   instead of a sheet from the bottom. Clicking anywhere else closes it, as the backdrop does. */
+.scrim.anchored {
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  display: block;
+}
+.anchored .sheet {
+  position: fixed;
+  width: 340px;
+  border: var(--border-w) solid var(--c-border);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+}
+.anchored .grabber {
+  display: none;
+}
