@@ -200,6 +200,12 @@
     border-radius: 14px;
     color: var(--c-text);
     text-decoration: none;
+    /* A button since Dec 27 (it opens your settings menu): drawn exactly as the link it was. */
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
   .sideMe:hover {
     background: var(--c-soft);

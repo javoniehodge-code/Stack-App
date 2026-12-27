@@ -12,6 +12,7 @@ import { useAuth, useResume } from "./AppProviders";
 import styles from "./AppShell.module.css";
 import { isBucketPath, isStackPath } from "@/lib/links";
 import Avatar from "./Avatar";
+import ProfileMenu from "@/app/profile/ProfileMenu";
 import SchemeSwitch from "./SchemeSwitch";
 import TundraLogo from "./TundraLogo";
 
@@ -159,13 +160,24 @@ export default function TabBar() {
             Sign in; signed in: Theme, with you below. Home too (Javonie, Dec 24: its top-right row moved here). */}
         <SchemeSwitch row={{ className: styles.sideLink, icon: styles.sideIcon, label: styles.sideLabel }} />
         {viewer ? (
-          <Link href="/profile" className={styles.sideMe} title={`${viewer.name} @${viewer.handle}`} onClick={toTop("/profile", path === "/profile")}>
-            <Avatar className={styles.sideAvatar} name={viewer.name} photo={viewer.photo} />
-            <span className={styles.sideWho}>
-              <span className={styles.sideName}>{viewer.name}</span>
-              <span className={styles.sideHandle}>@{viewer.handle}</span>
-            </span>
-          </Link>
+          // Javonie, Dec 27: you open the profile's settings menu (the ⋯ menu on Profile), over the page you're on.
+          <ProfileMenu
+            profile={viewer}
+            trigger={{
+              className: styles.sideMe,
+              title: `${viewer.name} @${viewer.handle}`,
+              label: `Settings, ${viewer.name}`,
+              children: (
+                <>
+                  <Avatar className={styles.sideAvatar} name={viewer.name} photo={viewer.photo} />
+                  <span className={styles.sideWho}>
+                    <span className={styles.sideName}>{viewer.name}</span>
+                    <span className={styles.sideHandle}>@{viewer.handle}</span>
+                  </span>
+                </>
+              ),
+            }}
+          />
         ) : (
           <>
             <button type="button" className={`${styles.sideLink} ${styles.sideJoin}`} title="Join free" onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>

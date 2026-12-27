@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "@/lib/router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { FOCUSABLE } from "@/components/AuthSheet";
 import BackOverlay from "@/components/BackOverlay";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { fetchMyBlocks } from "@/lib/blocks";
+import { fetchAuthorStacks, fetchFollowCounts } from "@/lib/queries";
+import { useVisibilityLookup } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile, Stack } from "@/lib/types";
 import { ShareIcon } from "@/components/icons";
@@ -21,8 +23,21 @@ const MENU = "profileMenu";
  * then Log out. Each row opens what it
  * opened before. Notifications, Help and Terms stay out until they have real destinations (decided Dec 1). Back,
  * Escape or the backdrop close it.
+ *
+ * `trigger` (desktop sidebar, Javonie Dec 27): your name at the sidebar's foot opens this same menu on any page, in
+ * place of the Share and ⋯ circles. Without `publicStacks` and `follow`, Share profile reads them when it's chosen.
  */
-export default function ProfileMenu({ profile, publicStacks, follow }: { profile: Profile; publicStacks: Stack[]; follow: { followers: number; following: number } }) {
+export default function ProfileMenu({
+  profile,
+  publicStacks,
+  follow,
+  trigger,
+}: {
+  profile: Profile;
+  publicStacks?: Stack[];
+  follow?: { followers: number; following: number };
+  trigger?: { className: string; title: string; label: string; children: ReactNode };
+}) {
   const router = useRouter();
   const toast = useToast();
   const { viewer, setViewer } = useAuth();
@@ -44,10 +59,29 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
     openNow.current = open;
   }, [open]);
   const [sharing, setSharing] = useState(false);
+  // Share profile's Stacks and counts: given on Profile, read on demand from the sidebar.
+  const visibilityOf = useVisibilityLookup();
+  const [loaded, setLoaded] = useState<{ stacks: Stack[]; counts: { followers: number; following: number } } | null>(null);
+  const shareData = publicStacks && follow ? { stacks: publicStacks, counts: follow } : loaded;
+  const startShare = useCallback(async () => {
+    if (publicStacks && follow) return setSharing(true);
+    const sb = createClient();
+    try {
+      const [mine, counts] = await Promise.all([fetchAuthorStacks(sb, profile.id, profile.id, true), fetchFollowCounts(sb, profile.id)]);
+      if (owner.current !== profile.id) return;
+      setLoaded({ stacks: mine.filter((st) => visibilityOf(st) === "public"), counts });
+      setSharing(true);
+    } catch {
+      toast("Couldn't load. Try again.");
+    }
+  }, [publicStacks, follow, profile.id, visibilityOf, toast]);
   const [blocked, setBlocked] = useState<number | null>(null);
   // Reviewers only (reports MVP): Reports inbox in this menu. The inbox checks again on the server and in the database.
   const [reviewer, setReviewer] = useState(false);
+  // The sidebar's copy is on every page (and hidden on phones), so it only asks once it's opened.
+  const checkReviewer = !trigger || open;
   useEffect(() => {
+    if (!checkReviewer) return;
     let live = true;
     createClient()
       .rpc("am_moderator")
@@ -55,8 +89,13 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
     return () => {
       live = false;
     };
-  }, [profile.id]);
+  }, [profile.id, checkReviewer]);
   const [busy, setBusy] = useState(false);
+  // The sidebar's menu stays mounted across pages, so its switch starts from your profile as it is when opened.
+  const openMenu = () => {
+    setCounts(!!profile.show_follow_counts);
+    setOpen(true);
+  };
   const button = useRef<HTMLButtonElement>(null);
   const shareButton = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -167,17 +206,25 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
 
   return (
     <>
-      {/* Plain look (pack 03): Share profile as its own round button beside ⋯. */}
-      <button ref={shareButton} type="button" className={m.plShare} data-bar="share" aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
-        <ShareIcon size={18} color="currentColor" />
-      </button>
-      <button ref={button} type="button" className={m.more} data-bar="more" aria-label="Profile menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-          <circle cx="5" cy="12" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="19" cy="12" r="2" />
-        </svg>
-      </button>
+      {trigger ? (
+        <button ref={button} type="button" className={trigger.className} title={trigger.title} aria-label={trigger.label} aria-haspopup="dialog" aria-expanded={open} onClick={openMenu}>
+          {trigger.children}
+        </button>
+      ) : (
+        <>
+          {/* Plain look (pack 03): Share profile as its own round button beside ⋯. */}
+          <button ref={shareButton} type="button" className={m.plShare} data-bar="share" aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
+            <ShareIcon size={18} color="currentColor" />
+          </button>
+          <button ref={button} type="button" className={m.more} data-bar="more" aria-label="Profile menu" aria-haspopup="dialog" aria-expanded={open} onClick={openMenu}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          </button>
+        </>
+      )}
       {open && (
         <div className={m.scrim} onClick={() => close()}>
           <div ref={sheet} className={m.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Profile menu">
@@ -192,7 +239,7 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
                   </svg>
                 }
                 label="Share profile"
-                onClick={() => close(() => setSharing(true))}
+                onClick={() => close(() => void startShare())}
               />
             </div>
             <div className={m.groupLabel}>Account</div>
@@ -231,9 +278,9 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
           </div>
         </div>
       )}
-      {sharing && (
+      {sharing && shareData && (
         <BackOverlay name="profileShare" onClosed={() => setSharing(false)} returnTo={button}>
-          {(close) => <ProfileShareSheet profile={{ ...profile, show_follow_counts: counts }} stacks={[...publicStacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} counts={follow} onClose={() => close()} />}
+          {(close) => <ProfileShareSheet profile={{ ...profile, show_follow_counts: counts }} stacks={[...shareData.stacks].sort((a, b) => (a.pin ?? 4) - (b.pin ?? 4))} counts={shareData.counts} onClose={() => close()} />}
         </BackOverlay>
       )}
     </>
