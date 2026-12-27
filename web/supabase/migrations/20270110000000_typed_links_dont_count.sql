@@ -118,6 +118,13 @@ begin
       end if;
       txt := public.one_line(ln ->> 'text');
       nte := nullif(public.one_line(ln ->> 'note'), '');
+      -- The hard cap first, before any address is looked for: a field's limit plus 3 addresses of 2,048.
+      if char_length(txt) > 80 + 3 * 2048 then
+        raise exception 'item headings are limited to 80 characters' using errcode = '22023';
+      end if;
+      if char_length(nte) > 500 + 3 * 2048 then
+        raise exception 'item subheadings are limited to 500 characters' using errcode = '22023';
+      end if;
       -- Links: from `links`, or from an older line's single `link`. Blank and repeated ones are dropped.
       lks := '[]'::jsonb;
       for lx in select * from jsonb_array_elements(
@@ -215,10 +222,10 @@ begin
       if txt = '' then
         raise exception 'every item needs a heading' using errcode = '22023';
       end if;
-      if public.counted_length(txt) > 80 or char_length(txt) > 80 + 3 * 2048 then
+      if public.counted_length(txt) > 80 then
         raise exception 'item headings are limited to 80 characters' using errcode = '22023';
       end if;
-      if public.counted_length(nte) > 500 or char_length(nte) > 500 + 3 * 2048 then
+      if public.counted_length(nte) > 500 then
         raise exception 'item subheadings are limited to 500 characters' using errcode = '22023';
       end if;
       if jsonb_array_length(tags) > 3 then

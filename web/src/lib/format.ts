@@ -63,7 +63,7 @@ export type FlatLine = {
 
 /** A run of a heading or subheading: plain, bold, or linked (`href`). */
 /** A piece of a heading or subheading: words, words with a link on them, or (`inline`) a link in the text on its name or domain. */
-export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean; mention?: { id: string; handle: string } };
+export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean; typed?: boolean; mention?: { id: string; handle: string } };
 
 /**
  * A heading's or subheading's text with its links (docs/party-mode-build-plan.md › 10d). A link on words sits on them
@@ -82,9 +82,9 @@ export function placeAt(text: string, at: number): number {
   return before >= 0xd800 && before <= 0xdbff ? at + 1 : at;
 }
 
-export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[], mentions: Mention[] = []): TextPart[] {
+export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[], mentions: Mention[] = [], typed = false): TextPart[] {
   const ok = links.filter((l) => /^https?:\/\//i.test(l.url));
-  const placed: { from: number; to: number; href: string; mention?: { id: string; handle: string } }[] = [];
+  const placed: { from: number; to: number; href: string; typed?: boolean; mention?: { id: string; handle: string } }[] = [];
   for (const l of ok) {
     if (!l.words) continue;
     const words = l.words;
@@ -99,6 +99,16 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
     if (!mentionFits(text, m) || placed.some((p) => m.at < p.to && to > p.from)) continue;
     placed.push({ from: m.at, to, href: "", mention: { id: m.id, handle: m.handle } });
   }
+  // `typed`: web addresses typed into the words, found in the whole field by the same rule that counts them towards
+  // the 3 links and that the database checks (typedLinks; owner, Dec 27), so a piece of one is never a link by
+  // itself. One that runs into linked words or a mention stays plain words (it still counted, so nothing shows
+  // that wasn't counted). A link in the text placed inside one goes after it.
+  if (typed)
+    for (const { at, raw } of typedLinks(text)) {
+      const to = at + raw.length;
+      if (placed.some((p) => at < p.to && to > p.from)) continue;
+      placed.push({ from: at, to, href: /^https?:/i.test(raw) ? raw : `https://${raw}`, typed: true });
+    }
   const inText = ok
     .filter((l) => !l.words)
     .map((l) => {
@@ -113,8 +123,9 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
     const prev = out[out.length - 1];
     // A space between a link in the text and the words next to it, but not inside brackets or before punctuation:
     // "(see example.com↗)", "Read example.com↗. Great book".
-    if (part.inline && prev && !/[\s([]$/.test(prev.text)) out.push({ text: " " });
-    else if (prev?.inline && /^[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(part.text)) out.push({ text: " " });
+    // (A typed address sits in its words as typed, so it gets no extra spaces.)
+    if (part.inline && !part.typed && prev && !/[\s([]$/.test(prev.text)) out.push({ text: " " });
+    else if (prev?.inline && !prev.typed && /^[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(part.text)) out.push({ text: " " });
     out.push(part);
   };
   for (let c = 0; c < cuts.length; c++) {
@@ -123,7 +134,15 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
     const next = cuts[c + 1];
     if (next === undefined || next === at) continue;
     const link = placed.find((p) => p.from === at);
-    push(link?.mention ? { text: text.slice(at, link.to), mention: link.mention } : link ? { text: text.slice(at, link.to), href: link.href } : { text: text.slice(at, next) });
+    push(
+      link?.mention
+        ? { text: text.slice(at, link.to), mention: link.mention }
+        : link?.typed
+          ? { text: linkDomain(link.href), href: link.href, inline: true, typed: true }
+          : link
+            ? { text: text.slice(at, link.to), href: link.href }
+            : { text: text.slice(at, next) },
+    );
   }
   return out;
 }
@@ -134,23 +153,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
  * typing). "www.goog" isn't finished; "www.google.com" is.
  */
 export function pickParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[], mentions: Mention[] = []): TextPart[] {
-  const out: TextPart[] = [];
-  for (const p of linkedParts(text, links, mentions)) {
-    if (p.href || p.mention) {
-      out.push(p);
-      continue;
-    }
-    let last = 0;
-    // The same rule that counts an address towards the 3 links and that the database checks (owner, Dec 27).
-    for (const { at, raw } of typedLinks(p.text)) {
-      const url = /^https?:/i.test(raw) ? raw : `https://${raw}`;
-      if (at > last) out.push({ text: p.text.slice(last, at) });
-      out.push({ text: linkDomain(url), href: url, inline: true });
-      last = at + raw.length;
-    }
-    if (last < p.text.length) out.push({ text: p.text.slice(last) });
-  }
-  return out;
+  return linkedParts(text, links, mentions, true);
 }
 
 /** An older line's text with its typed web addresses as links in place, on their names or domains (no pills). */

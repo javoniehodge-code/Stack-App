@@ -88,5 +88,16 @@ begin
   end if;
 end $$;
 
+-- 8. Past the hard cap a field is refused before any address is looked for (public.typed_urls isn't reached).
+do $$
+declare t0 timestamptz := clock_timestamp();
+begin
+  if not pg_temp.refused(pg_temp.pick(jsonb_build_object('note', repeat('https://a.com/x ', 50000))), 'item subheadings are limited to 500 characters')
+     or not pg_temp.refused(pg_temp.pick(jsonb_build_object('text', repeat('www.a.com ', 50000))), 'item headings are limited to 80 characters')
+     or clock_timestamp() - t0 > interval '2 seconds' then
+    raise exception 'FAIL 8: a field past the hard cap was not refused quickly';
+  end if;
+end $$;
+
 select 'all typed links checks passed' as result;
 rollback;

@@ -72,6 +72,45 @@ cases.forEach((t, i) => {
     if (failed <= 10) console.log("FAIL", JSON.stringify(t.slice(0, 120)), JSON.stringify({ js, db, shown, jsLen, dbLen: out[i].n }));
   }
 });
+
+// Mixed: typed addresses with links on words (some over parts of an address) and links in the text (some placed
+// inside an address). A published pick never shows a typed address that wasn't counted, never shows a piece of one
+// as a link, and never shows more links than were counted (typed addresses + the pick's links).
+let mixedFailed = 0;
+const mixed = [
+  { t: "https://a.com.é and more", links: [{ at: 13, words: ".é", url: "https://w.com" }] },
+  { t: "go https://a.com/xy now", links: [{ at: 17, words: "xy", url: "https://w.com" }] },
+  { t: "go https://a.com/path now", links: [{ at: 10, url: "https://in.com" }] },
+  { t: "see www.a.com and www.b.com", links: [{ at: 4, words: "www", url: "https://w.com" }] },
+  ...cases.slice(0, 300).map((t) => {
+    const links = Array.from({ length: rnd(3) }, () => {
+      const at = rnd(t.length + 1);
+      if (rnd(2)) return { at, url: "https://in.com" };
+      const words = t.slice(at, at + 1 + rnd(12)).trim();
+      return words ? { at, words, url: "https://w.com" } : { at, url: "https://in.com" };
+    });
+    return { t, links };
+  }),
+];
+for (const { t, links } of mixed) {
+  const parts = F.pickParts(t, links);
+  const counted = L.typedUrls(t).map((u) => (/^https?:/i.test(u) ? u : `https://${u}`));
+  const typedShown = parts.filter((x) => x.typed).map((x) => x.href);
+  const left = [...counted];
+  const allCounted = typedShown.every((h) => {
+    const i = left.indexOf(h);
+    if (i < 0) return false;
+    left.splice(i, 1);
+    return true;
+  });
+  const clickable = parts.filter((x) => x.href).length;
+  if (!allCounted || clickable > counted.length + links.length) {
+    mixedFailed++;
+    if (mixedFailed <= 10) console.log("FAIL mixed", JSON.stringify({ t: t.slice(0, 120), links, typedShown, counted, clickable }));
+  }
+}
+failed += mixedFailed;
+console.log(mixedFailed ? `${mixedFailed} of ${mixed.length} mixed cases show an uncounted link` : `all ${mixed.length} mixed cases (typed addresses with links on words and in the text) show only counted links`);
 const withLinks = cases.filter((t) => L.typedUrls(t).length).length;
 console.log(failed ? `${failed} of ${cases.length} cases disagree` : `all ${cases.length} cases agree in the editor, the database and the published pick (${withLinks} have an address)`);
 process.exit(failed ? 1 : 0);
