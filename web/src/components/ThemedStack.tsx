@@ -290,7 +290,7 @@ export function ThemedStack({
                           )}
                           <div className={t.pmLineBody}>
                             {ln.head && (
-                              <div className={ln.format === "text" ? t.pmPara : t.pmHead}>
+                              <div className={ln.format === "text" ? t.pmPara : t.pmHead} data-regular={ln.regular || undefined}>
                                 <PickHead ln={ln} />
                               </div>
                             )}

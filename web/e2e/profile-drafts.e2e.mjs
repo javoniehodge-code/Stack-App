@@ -16,7 +16,7 @@ async function showTools(pg) {
 }
 /** Exit, after closing what's open (Dec 10: the toolbar takes Exit's place while something is open). */
 async function exitEditor(pg) {
-  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done editing" }).click();
+  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done", exact: true }).first().click();
   await pg.getByRole("button", { name: /Exit|Close/ }).first().click();
 }
 

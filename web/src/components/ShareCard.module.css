@@ -168,6 +168,10 @@
 .mHead {
   font-weight: 600;
 }
+/* The Stack's Bold is off (Javonie, Dec 27): item headings regular. */
+.mHead[data-regular] {
+  font-weight: 400;
+}
 
 .mBold {
   font-size: 16.5px;

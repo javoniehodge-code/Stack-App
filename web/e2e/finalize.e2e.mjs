@@ -16,7 +16,7 @@ async function showTools(pg) {
 }
 /** Exit, after closing what's open (Dec 10: the toolbar takes Exit's place while something is open). */
 async function exitEditor(pg) {
-  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done editing" }).click();
+  if (await pg.locator("header [role=toolbar]").count()) await pg.getByRole("button", { name: "Done", exact: true }).first().click();
   await pg.getByRole("button", { name: /Exit|Close/ }).first().click();
 }
 
@@ -151,7 +151,7 @@ const bandRight = (page) =>
 /** Sets the Stack's city: on Finalize's Location tab since Dec 10 (ED-F; it's no longer on Build), then ‹ Edit back
  *  to Build, where the callers carry on. */
 async function setCity(page, city) {
-  if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done editing" }).click();
+  if (await page.locator("header [role=toolbar]").count()) await page.getByRole("button", { name: "Done", exact: true }).first().click();
   await page.getByRole("button", { name: "Finalize" }).click();
   const tab = page.locator("[data-fz-tab=location]");
   await tab.waitFor({ timeout: 10000 });

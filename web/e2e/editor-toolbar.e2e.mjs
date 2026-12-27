@@ -152,7 +152,7 @@ e2.look = await toolbar.evaluate((row) => {
       const rr = row.getBoundingClientRect();
       return row.scrollWidth <= row.clientWidth + 1 && [...row.querySelectorAll("button")].every((b) => b.getBoundingClientRect().right <= rr.right + 0.5 && b.getBoundingClientRect().left >= rr.left - 0.5);
     })(),
-    labels: [...bar.querySelectorAll("button")].map((b) => (b.getAttribute("aria-label") === "Done editing" ? "Done" : b.innerText.trim().split("\n").at(-1).trim() || b.getAttribute("aria-label"))),
+    labels: [...bar.querySelectorAll("button")].map((b) => (b.getAttribute("aria-label") === "Bold item headings" ? "Bold" : b.innerText.trim().split("\n").at(-1).trim() || b.getAttribute("aria-label"))),
     label: getComputedStyle(bar.querySelector("[class*=toolLabel]")).fontSize + "/" + getComputedStyle(bar.querySelector("[class*=toolLabel]")).fontWeight,
   };
 });
@@ -170,9 +170,9 @@ await page.getByRole("button", { name: "Add item" }).click();
 await blankTap();
 e2.blank = await topRow();
 check(
-  "E-2. Opening a pick puts the toolbar (plain look: 1px border, 24px corners, no shadow; 9px/700 labels; Sec, List ⌄, Order, Link, Date, Tags, Tips, Undo with Redo in its ⌄ menu, Done (short labels since Dec 13 to fit Date; no Location since Dec 10), all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
+  "E-2. Opening a pick puts the toolbar (plain look: 1px border, 24px corners, no shadow; 9px/700 labels; Sec, List ⌄, Order, Link, Date, Tags, Tips, Undo with Redo in its ⌄ menu, Bold (short labels since Dec 13 to fit Date; no Location since Dec 10), all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
   openOk(e2.opened) && e2.opened.open === 1 && e2.look.border === "1px solid" && e2.look.radius === "24px" && e2.look.shadow === "none" && e2.look.inHeader && e2.look.allShown && e2.look.labelsFit &&
-    e2.look.labels.join("|") === "Sec|List|Order|Link|Date|Tags|Tips|Undo|More: Redo|Done" && e2.look.label === "9px/700" &&
+    e2.look.labels.join("|") === "Sec|List|Order|Link|Date|Tags|Tips|Undo|More: Redo|Bold" && e2.look.label === "9px/700" &&
     closedOk(e2.title) && e2.titleRowGone && closedOk(e2.desc) && closedOk(e2.blank),
   JSON.stringify(e2),
 );
@@ -185,7 +185,7 @@ await page.keyboard.type("Fuunji");
 await page.keyboard.press("Enter");
 await page.keyboard.press("Enter");
 await page.keyboard.type("Nagi");
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.waitForTimeout(200);
 
 // ED-A1: with nothing open the top row's toolbar button opens the toolbar; Section there adds a section at the end and
@@ -200,11 +200,11 @@ a1.heading = await page.evaluate(() => {
   const els = [...document.querySelectorAll("textarea[aria-label='Section title'], [class*=__line] [class*=__head]")];
   return { last: els.at(-1)?.value ?? els.at(-1)?.textContent, focused: document.activeElement?.getAttribute("aria-label") };
 });
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.waitForTimeout(150);
 a1.closed = await topRow();
 await page.getByRole("button", { name: "Show toolbar" }).click();
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 a1.closedAgain = await topRow();
 check(
   "ED-A1. With nothing open the top row's toolbar button opens the toolbar; Section adds a section at the end and opens it; Done closes it, Exit and Save draft back",
@@ -218,7 +218,7 @@ await page.waitForTimeout(500);
 const e3 = { ...(await topRow()), focused: await page.evaluate(() => document.activeElement?.getAttribute("aria-label")) };
 await shot("e3-heading");
 check("E-3. With nothing open, tapping a section heading opens it with the toolbar, and it stays open", openOk(e3) && e3.focused === "Section title", JSON.stringify(e3));
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 
 // ED-A3 (owner, Dec 10): an empty pick switched to Section and back to Numbered is just a pick again, in its place: no
 // blank heading left above it.
@@ -239,7 +239,7 @@ await page.getByRole("menuitemradio", { name: "Numbered" }).click();
     }),
   };
   await page.keyboard.type("Afuri");
-  await page.getByRole("button", { name: "Done editing" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).first().click();
   const kept = await page.getByText("Afuri", { exact: true }).count();
   check(
     "ED-A3. An empty pick switched to Section, then back to Numbered, is a pick again in its place, with the caret in it, and no blank heading is left",
@@ -410,7 +410,7 @@ await page.getByRole("menuitemradio", { name: "Numbered" }).click();
     value: await page.evaluate(() => document.activeElement?.value),
     picks: await page.evaluate(() => [...document.querySelectorAll("[class*=__line] [class*=__head]")].map((e) => e.textContent).filter((t) => t === "Ichiran").length),
   };
-  await page.getByRole("button", { name: "Done editing" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).first().click();
   check(
     "ED-A5. Return in a heading goes to its subheading; one Return there (even marked composing, as an iPhone sends it with caps on) opens a new pick",
     toSub === "Item subheading" && after.focused === "Item heading" && after.value === "" && after.picks === 1,
@@ -451,11 +451,11 @@ const linkLook = () =>
     };
   });
 await page.setViewportSize({ width: 375, height: 812 });
-if (await page.getByRole("button", { name: "Done editing" }).isVisible()) await page.getByRole("button", { name: "Done editing" }).click();
+if (await page.getByRole("button", { name: "Done", exact: true }).first().isVisible()) await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.waitForTimeout(200);
 await page.getByRole("button", { name: "Show toolbar" }).click();
 const lb2 = await linkLook();
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.waitForTimeout(150);
 await page.getByRole("button", { name: "Add item" }).click();
 await page.keyboard.type("Ichiran");

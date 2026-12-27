@@ -106,6 +106,8 @@ export type StackRow = {
   /** Whether the Stack is about a place; its city is `location`. */
   is_place?: boolean;
   categories?: string[];
+  /** The editor menu's Bold: false makes every item heading regular for readers. Missing (bold) before the bold_heads migration. */
+  bold_heads?: boolean;
   /** The readable name in its address, /{username}/{slug}: set at first publish, never changed (D-1). */
   slug?: string | null;
   updated_at?: string;
@@ -196,6 +198,8 @@ export type Draft = {
   theme?: { emoji: string; color: string } | null;
   isPlace?: boolean | null;
   categories?: string[];
+  /** The editor menu's Bold: whether item headings are bold (on unless turned off; Javonie, Dec 27). */
+  boldHeads?: boolean;
 };
 
 /** The published stack being edited in the create screen, and its live content. */

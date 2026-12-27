@@ -26,6 +26,8 @@ export type ViewLine = {
   tags?: string[];
   /** A pick's heading is plain text (no ** bold marks), shown as typed. */
   plain?: boolean;
+  /** The Stack's Bold is off: the heading shows in the regular weight (`flatten`). */
+  regular?: boolean;
 };
 
 /** A pick's tags as chips: suggested ones with their emoji and group colour, typed ones plain. */

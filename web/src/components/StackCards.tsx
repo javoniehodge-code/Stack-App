@@ -165,7 +165,7 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
               {dated ? <DateGutter ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} /> : <LineMarker ln={l} numClass={themed.pmNum} bulletClass={themed.pmBullet} />}
               <div className={themed.pmLineBody}>
                 {l.head && (
-                  <div className={l.format === "text" ? themed.pmPara : themed.pmHead}>
+                  <div className={l.format === "text" ? themed.pmPara : themed.pmHead} data-regular={l.regular || undefined}>
                     <PickHead ln={l} />
                   </div>
                 )}
@@ -1134,6 +1134,7 @@ export function FeedCardPreview({
   city,
   sections,
   style,
+  boldHeads = true,
 }: {
   emoji: string;
   color: string;
@@ -1146,9 +1147,11 @@ export function FeedCardPreview({
   city: string;
   sections: Stack["sections"];
   style: Stack["style"];
+  /** The editor menu's Bold: false shows the item headings regular, as readers will see them. */
+  boldHeads?: boolean;
 }) {
   const [all, setAll] = useState(false);
-  const lines = flatten({ sections, style });
+  const lines = flatten({ sections, style, bold_heads: boldHeads });
   const contentRef = useRef<HTMLDivElement>(null);
   const cut = useLineCap(contentRef, PREVIEW_CAP, !all);
   const OFF = "oklch(41.5% 0.035 300)";

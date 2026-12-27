@@ -104,6 +104,9 @@ type Work = {
   isPlace: boolean | null;
   /** Finalize: up to 2 of the 12 categories. */
   categories: string[];
+  /** The menu's Bold (Javonie, Dec 27): item headings bold (the default) or not. Only item headings: the title,
+   *  description and section headings stay as they are. */
+  boldHeads: boolean;
 };
 type Sel = { kind: "line" | "sec"; id: string } | null;
 /** Where a removed pick was, so Undo can put it back there. */
@@ -533,6 +536,7 @@ function fromDraft(d: Draft): Work {
     theme: draftTheme(d.theme),
     isPlace: typeof d.isPlace === "boolean" ? d.isPlace : null,
     categories: (d.categories ?? []).filter((c) => CATEGORIES.some((x) => x.name === c)).slice(0, MAX_CATEGORIES),
+    boldHeads: d.boldHeads !== false,
   };
 }
 
@@ -641,14 +645,16 @@ function publishProblems(w: Work): string[] {
 const descMentionsArg = (w: Work) => ({ p_description_mentions: trimMentions(w.description, w.descMentions, "description") });
 
 /**
- * publish_draft or publish_stack_edit, with the description's mentions. Before the stack_mentions migration the
- * database doesn't know that argument (PGRST202: no such function, nothing ran), so it's sent once more without them:
- * the Stack publishes, its mentions plain text.
+ * publish_draft or publish_stack_edit, with the description's mentions and Bold. Before the bold_heads migration the
+ * database doesn't know p_bold_heads (PGRST202: no such function, nothing ran), so it's sent once more without it: the
+ * Stack publishes with bold item headings.
  */
 async function publishRpc(sb: ReturnType<typeof createClient>, fn: "publish_draft" | "publish_stack_edit", w: Work, args: Record<string, unknown>) {
   const first = await sb.rpc(fn, { ...args, ...descMentionsArg(w) });
   if (first.error?.code !== "PGRST202") return first;
-  return sb.rpc(fn, args);
+  const rest = { ...args };
+  delete rest.p_bold_heads;
+  return sb.rpc(fn, { ...rest, ...descMentionsArg(w) });
 }
 
 /** What a drafts row's `content` holds for this work (a guest draft keeps the same, on the device). */
@@ -667,6 +673,7 @@ function draftContent(w: Work, style: Draft["style"]) {
     theme: w.theme,
     isPlace: w.isPlace,
     categories: w.categories,
+    boldHeads: w.boldHeads,
   };
 }
 
@@ -1062,6 +1069,7 @@ export default function CreateScreen({
           p_theme_color: finalChoices(w).color,
           p_is_place: finalChoices(w).isPlace,
           p_categories: w.categories,
+          p_bold_heads: w.boldHeads,
           p_attempt: attempt ?? null,
         });
         failCode.current = pub?.code ?? null;
@@ -1726,12 +1734,6 @@ export default function CreateScreen({
    */
   function tapAway() {
     if (!sel && !toolsOpen) return;
-    select(null);
-  }
-
-  /** The toolbar's Done: closes what's open (blank picks go) and the toolbar; Exit and Save draft come back. */
-  function closeTools() {
-    (document.activeElement as HTMLElement | null)?.blur?.();
     select(null);
   }
 
@@ -2602,6 +2604,7 @@ export default function CreateScreen({
       p_is_place: c.isPlace,
       p_location: c.city,
       p_categories: w.categories,
+      p_bold_heads: w.boldHeads,
       p_attempt: attempt.current,
       p_force: force,
     });
@@ -3055,8 +3058,24 @@ export default function CreateScreen({
           </button>
         </div>
       </div>
-      <button className={s.toolDone} onMouseDown={keep} onClick={closeTools} aria-label="Done editing" title="Done">
-        Done
+      {/* A short divider, like the ones between the tools (Javonie, Dec 27: no full-height line). */}
+      <span className={`${s.toolDivider} ${s.boldDivider}`} />
+      {/* Bold (Javonie, Dec 27), in Done's old place: on (pink) makes every item heading bold, as before; off makes
+          them all regular. The title, description and section headings aren't touched. */}
+      <button
+        className={`${s.tool} ${s.toolBold}`}
+        data-bold={work.boldHeads ? "on" : "off"}
+        aria-pressed={work.boldHeads}
+        aria-label="Bold item headings"
+        title={work.boldHeads ? "Make item headings regular" : "Make item headings bold"}
+        onMouseDown={keep}
+        onClick={() => edit((w) => ({ ...w, boldHeads: !w.boldHeads }), false)}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M7 4.5h6a3.75 3.75 0 0 1 0 7.5H7z" />
+          <path d="M7 12h7a3.75 3.75 0 0 1 0 7.5H7z" />
+        </svg>
+        <span className={s.toolLabel}>Bold</span>
       </button>
     </div>
   );
@@ -3313,7 +3332,7 @@ export default function CreateScreen({
     );
 
   return (
-    <main ref={mainRef} className={`${shell.screen} ${s.pm}`} data-full>
+    <main ref={mainRef} className={`${shell.screen} ${s.pm}`} data-full data-heads={work.boldHeads ? undefined : "regular"}>
       {header}
 
       {step !== "review" && (
@@ -3844,6 +3863,7 @@ export default function CreateScreen({
                 city={fin.city}
                 sections={sectionsArg(prune(work, null))}
                 style={initial.style}
+                boldHeads={work.boldHeads}
               />
               <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 

@@ -402,7 +402,7 @@ await page.reload();
 await page.getByText("Nagi", { exact: true }).click();
 const u12 = { undo: await can(undoBtn), redo: await can(redoBtn), screen: (await rows()).map((r) => r.replace(/^\[|\]$/g, "")), saved: savedNow };
 check("U-12. After a reload Undo and Redo are off and the picks are what was saved", !u12.undo && !u12.redo && savedNow.every((t) => u12.screen.includes(t)), JSON.stringify(u12));
-await page.getByRole("button", { name: "Done editing" }).click();
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 
 // U-10: editing a published Stack: typing, Undo and Redo change only its edit draft; the live Stack stays as it was.
 const sid = psql(
