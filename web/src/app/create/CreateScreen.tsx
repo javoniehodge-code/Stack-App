@@ -3003,7 +3003,8 @@ export default function CreateScreen({
             <path d="M8 4v16M4 8l4-4 4 4" />
             <path d="M16 20V4M12 16l4 4 4-4" />
           </svg>
-          <span className={s.toolLabel}>Order</span>
+          {/* Javonie, Dec 28: Move (was Order). */}
+          <span className={s.toolLabel}>Move</span>
         </button>
         <span className={s.toolDivider} />
         <button

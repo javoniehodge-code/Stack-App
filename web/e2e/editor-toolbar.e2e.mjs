@@ -170,9 +170,9 @@ await page.getByRole("button", { name: "Add item" }).click();
 await blankTap();
 e2.blank = await topRow();
 check(
-  "E-2. Opening a pick puts the toolbar (plain look: 1px border, 24px corners, no shadow; 9px/700 labels; Sec, List ⌄, Order, Link, Date, Tags, Tips, Undo with Redo in its ⌄ menu, Bold (short labels since Dec 13 to fit Date; no Location since Dec 10), all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
+  "E-2. Opening a pick puts the toolbar (plain look: 1px border, 24px corners, no shadow; 9px/700 labels; Sec, List ⌄, Move, Link, Date, Tags, Tips, Undo with Redo in its ⌄ menu, Bold (short labels since Dec 13 to fit Date; no Location since Dec 10), all in view at 375 wide) in place of Exit / Save draft, and Finalize goes; tapping the title, the description or empty space closes it, even with the pick empty",
   openOk(e2.opened) && e2.opened.open === 1 && e2.look.border === "1px solid" && e2.look.radius === "24px" && e2.look.shadow === "none" && e2.look.inHeader && e2.look.allShown && e2.look.labelsFit &&
-    e2.look.labels.join("|") === "Sec|List|Order|Link|Date|Tags|Tips|Undo|More: Redo|Bold" && e2.look.label === "9px/700" &&
+    e2.look.labels.join("|") === "Sec|List|Move|Link|Date|Tags|Tips|Undo|More: Redo|Bold" && e2.look.label === "9px/700" &&
     closedOk(e2.title) && e2.titleRowGone && closedOk(e2.desc) && closedOk(e2.blank),
   JSON.stringify(e2),
 );

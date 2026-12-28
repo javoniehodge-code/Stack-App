@@ -2,9 +2,8 @@
 
 // The editor's Tips (Javonie, Dec 28), in place of the one-line hints. One list, shown two ways: a bordered box beside
 // the editor on a desktop window wide enough for it (open until closed), or a menu under the toolbar's Tips button
-// (phones, and windows too narrow for the box) that tapping outside closes. The wording is the editor's own tips.
+// (phones, and windows too narrow for the box) that tapping outside closes. Wording: Javonie's, Dec 28.
 
-import { CalendarIcon } from "@/components/PickDates";
 import t from "./EditorTips.module.css";
 
 const icon = (paths: React.ReactNode) => (
@@ -31,14 +30,15 @@ type Tip = {
 };
 
 const TIPS: Tip[] = [
+  // Javonie, Dec 28: no List, Date, Bold or Redo tips; Order is now Move.
   {
     name: "Enter",
-    text: "Item name → note → next item",
+    text: "Press Enter to start a new item",
     icon: icon(<path d="M19 5v6a3 3 0 0 1-3 3H6M10 10l-4 4 4 4" />),
   },
   {
     name: "Sec",
-    text: "Add a section",
+    text: "Organize your Stack by adding a section",
     icon: icon(
       <>
         <path d="M9 6h11M9 12h11M9 18h11" />
@@ -47,21 +47,8 @@ const TIPS: Tip[] = [
     ),
   },
   {
-    name: "List",
-    text: "Select numbers or bullets",
-    icon: icon(
-      <>
-        <path d="M10 6h10M10 12h10M10 18h10" />
-        <path
-          d="M4 5l1.5-1v5M3.8 13.5a1.6 1.6 0 1 1 2.6 1.2L4 17h3"
-          strokeWidth="1.6"
-        />
-      </>,
-    ),
-  },
-  {
-    name: "Order",
-    text: "Move items",
+    name: "Move",
+    text: "Move a section or item",
     icon: icon(
       <>
         <path d="M8 4v16M4 8l4-4 4 4" />
@@ -71,18 +58,13 @@ const TIPS: Tip[] = [
   },
   {
     name: "Link",
-    text: "Rename a link",
+    text: "Rename a website's link",
     icon: icon(
       <>
         <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
         <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
       </>,
     ),
-  },
-  {
-    name: "Date",
-    text: "Add a date and time",
-    icon: <CalendarIcon size={16} />,
   },
   {
     name: "Tags",
@@ -102,37 +84,6 @@ const TIPS: Tip[] = [
       <>
         <rect x="8" y="8" width="12" height="12" rx="2.5" />
         <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
-      </>,
-    ),
-  },
-  // Javonie, Dec 28 (card): Bold gets a tip too.
-  {
-    name: "Bold",
-    text: "Make item headings bold or regular",
-    icon: (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d="M7 4.5h6a3.75 3.75 0 0 1 0 7.5H7z" />
-        <path d="M7 12h7a3.75 3.75 0 0 1 0 7.5H7z" />
-      </svg>
-    ),
-  },
-  {
-    name: "Redo",
-    text: "Tap Undo ⌄ to find it",
-    icon: icon(
-      <>
-        <path d="M15 14l5-5-5-5" />
-        <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
       </>,
     ),
   },

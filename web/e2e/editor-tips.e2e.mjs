@@ -16,18 +16,7 @@ const ok = (c, m) => {
   console.log(c ? "PASS" : "FAIL", m);
 };
 const b = await chromium.launch();
-const NAMES = [
-  "Enter",
-  "Sec",
-  "List",
-  "Order",
-  "Link",
-  "Date",
-  "Tags",
-  "Duplicate",
-  "Bold",
-  "Redo",
-];
+const NAMES = ["Enter", "Sec", "Move", "Link", "Tags", "Duplicate"];
 
 async function editor(vp, touch) {
   const ctx = await b.newContext({ viewport: vp, hasTouch: touch });
@@ -67,7 +56,7 @@ const tools = await p
   }));
 ok(
   tools.fits && tools.labels.includes("Tags|Tips|Undo"),
-  "P-2. toolbar unchanged: Tips between Tags and Undo, fits at 375",
+  "P-2. toolbar: Tips between Tags and Undo, fits at 375",
 );
 ok(
   (await menu(p).count()) === 0 &&
@@ -118,7 +107,10 @@ ok(r && r.x >= 0 && r.x + r.width <= 320, "P-12. menu fits at 320");
 await q.context().close();
 
 // Short windows (as with the iPhone keyboard open, or landscape): the menu stops above the bottom and scrolls inside.
-for (const vp of [{ width: 390, height: 420 }, { width: 844, height: 390 }]) {
+for (const vp of [
+  { width: 390, height: 420 },
+  { width: 844, height: 390 },
+]) {
   const k = await editor(vp, true);
   await tipsBtn(k).click();
   await k.waitForTimeout(300);
@@ -126,7 +118,10 @@ for (const vp of [{ width: 390, height: 420 }, { width: 844, height: 390 }]) {
   const last = menu(k).getByText("Drafts save on their own");
   await last.scrollIntoViewIfNeeded();
   const lb = await last.boundingBox();
-  ok(m && m.y + m.height <= vp.height && lb && lb.y + lb.height <= vp.height, `P-13. ${vp.width}x${vp.height}: menu fits above the bottom; the last line scrolls into view`);
+  ok(
+    m && m.y + m.height <= vp.height && lb && lb.y + lb.height <= vp.height,
+    `P-13. ${vp.width}x${vp.height}: menu fits above the bottom; the last line scrolls into view`,
+  );
   await k.context().close();
 }
 
