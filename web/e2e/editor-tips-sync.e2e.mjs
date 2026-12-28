@@ -1,10 +1,10 @@
-// Editor tips pack (Dec 17): the Tips setting for a signed-in person (profiles.editor_tips) against a stand-in for
+// Editor Tips box (Dec 17, box since Dec 28): whether the box is open, for a signed-in person (profiles.editor_tips), against a stand-in for
 // Supabase that this script runs itself, so no database or real account is touched. Start the app pointing at it:
 //
 //   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=x npx next dev -p 3000
 //   APP_URL=http://localhost:3000 FAKE_PORT=54321 node web/e2e/editor-tips-sync.e2e.mjs
 //
-// Checks: the Tips button and ✕ write the profile; a second device reads it; before the migration the setting stays on
+// Checks: the Tips button and the box's ✕ write the profile; a second device reads it; before the migration the setting stays on
 // the device; and (PR 219 review) a slow first profile read never undoes a Tips tap made while it was on its way.
 import http from "node:http";
 import { createRequire } from "node:module";
@@ -65,7 +65,7 @@ const session = { access_token: jwt, refresh_token: "r", expires_in: 3600, expir
 const cookie = { name: "sb-127-auth-token", value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"), domain: new URL(APP).hostname, path: "/" };
 const browser = await chromium.launch();
 async function device() {
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 760 } });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addCookies([cookie]);
   return ctx.newPage();
 }
@@ -75,7 +75,7 @@ const ok = (c, m) => {
   console.log(c ? "PASS" : "FAIL", m);
 };
 const tips = (p) => p.locator("button[aria-label=Tips]");
-/** Opens the editor with one item open (the toolbar and the hint line showing). */
+/** Opens the editor with one item open, wide enough for the Tips box (its open/closed is the setting). */
 async function openEditor(p, { wait = true } = {}) {
   await p.goto(APP + "/create", { waitUntil: wait ? "networkidle" : "domcontentloaded" });
   await p.locator("textarea").first().click();
@@ -89,36 +89,33 @@ Object.assign(state, { editor_tips: true, delayMs: 0, missingColumn: false, patc
 const A = await device();
 await openEditor(A);
 await A.waitForTimeout(500);
-ok((await tips(A).getAttribute("data-tips")) === "on", "TS-1a. Tips on by default");
+ok((await tips(A).getAttribute("data-tips")) === "on", "TS-1a. Tips box open by default");
 await tips(A).click();
 await A.waitForTimeout(500);
-ok(state.editor_tips === false, "TS-1b. the Tips button writes the profile (off)");
+ok(state.editor_tips === false, "TS-1b. the Tips button writes the profile (closed)");
 const B = await device();
 await openEditor(B);
 await B.waitForTimeout(800);
 ok((await tips(B).getAttribute("data-tips")) === "off", "TS-1c. a second device reads it from the profile");
 await tips(B).click();
 await B.waitForTimeout(300);
-await B.locator('button[aria-label="Turn off tips"]').click();
+await B.locator('button[aria-label="Close tips"]').click();
 await B.waitForTimeout(500);
 ok(state.editor_tips === false && state.patches === 3, "TS-1d. the ✕ writes the profile too");
 
 // TS-2 (PR 219 review): the first profile read is slow (3 s) and says on; the person taps Tips off before it arrives.
-// The late answer must not switch tips back on, clear their retired hints, or disagree with what was saved.
+// The late answer must not open the box again, or disagree with what was saved.
 Object.assign(state, { editor_tips: true, delayMs: 3000, patches: 0 });
 const C = await device();
 await C.goto(APP + "/create", { waitUntil: "domcontentloaded" });
-await C.evaluate((uid) => localStorage.setItem(`stack-editor-tips:retired:${uid}`, "copy"), UID);
 const asked = Date.now();
 await openEditor(C, { wait: false });
 ok((await tips(C).getAttribute("data-tips")) === "on" && Date.now() - asked < 3000, "TS-2a. tapping Tips before the slow profile read answers");
 await tips(C).click();
 await C.waitForTimeout(4000);
-const retired = await C.evaluate((uid) => localStorage.getItem(`stack-editor-tips:retired:${uid}`), UID);
 ok((await tips(C).getAttribute("data-tips")) === "off", "TS-2b. Tips stays off after the late answer (on) arrives");
 ok(state.editor_tips === false, "TS-2c. the profile holds the choice (off), matching the screen");
-ok(retired === "copy", "TS-2d. retired hints aren't cleared by the late answer");
-ok((await C.locator("[data-editor-hint]").count()) === 0, "TS-2e. no hint line");
+ok((await C.getByRole("region", { name: "Tips" }).count()) === 0, "TS-2d. no Tips box");
 
 // TS-3: before the editor_tips migration (no column), the setting is kept on the device.
 Object.assign(state, { missingColumn: true, delayMs: 0 });

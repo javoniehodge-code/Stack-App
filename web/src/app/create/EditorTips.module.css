@@ -1,0 +1,121 @@
+/* The editor's Tips (Javonie, Dec 28): a bordered box beside the editor on a wide desktop window, or a menu under the
+   toolbar's Tips button. Placed by CreateScreen (Create.module.css .tipsBox / .tipsMenu). */
+.tips {
+  box-sizing: border-box;
+  padding: 16px 18px 12px;
+  border-radius: 22px;
+  border: 1px solid var(--c-border);
+  background: var(--c-card);
+  color: var(--c-text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tips[data-as="menu"] {
+  overflow: visible;
+  max-width: calc(100vw - 16px);
+  box-shadow: 0 12px 32px rgb(23 19 31 / 14%);
+}
+:global(:root[data-scheme="dark"]) .tips[data-as="menu"] {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
+}
+
+/* The menu's pointer, up to the Tips button. */
+.caret {
+  position: absolute;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-left: 1px solid var(--c-border);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-card);
+  transform: rotate(45deg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.bulb {
+  flex-shrink: 0;
+  color: var(--c-pink);
+}
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--c-soft);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 5px 0;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0;
+}
+.name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.text {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
+  color: var(--c-muted);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--c-divider);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+.foot svg {
+  flex-shrink: 0;
+  color: oklch(62% 0.12 150);
+}

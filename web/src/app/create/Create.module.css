@@ -2534,7 +2534,8 @@ button.tagChip {
 :global(:root[data-look="plain"][data-scheme="dark"]) .pm .toolBold[data-bold="off"] {
   color: #5f586d;
 }
-/* Tips (editor tips pack): a pink lightbulb with the label in ink when on; both light grey when off; no shaded box. */
+/* Tips (Javonie, Dec 28): a pink lightbulb with the label in ink while the Tips box or menu shows; in ink like the
+   other tools otherwise; no shaded box. */
 :global(:root[data-look="plain"]) .pm .toolTips {
   color: var(--c-text);
   background: none;
@@ -2543,11 +2544,23 @@ button.tagChip {
 :global(:root[data-look="plain"]) .pm .toolTips[data-tips="on"] svg {
   color: var(--c-pink);
 }
-:global(:root[data-look="plain"]) .pm .toolTips[data-tips="off"] {
-  color: #b9b3c4;
+/* The Tips menu: under the Tips button, over the page (CreateScreen places it). */
+.tipsMenu {
+  position: absolute;
+  z-index: 13;
 }
-:global(:root[data-look="plain"][data-scheme="dark"]) .pm .toolTips[data-tips="off"] {
-  color: #5f586d;
+/* The Tips box (Javonie, Dec 28): 300 wide, 40 to the right of the editor's 600 column, level with the toolbar
+   (header row 2). Narrower than 1320 there's no room, and the Tips button opens the menu instead. */
+@media (min-width: 1320px) {
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .tipsBox {
+    position: absolute;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    top: 18px;
+    left: calc(100% + 40px);
+    width: 300px;
+    max-height: calc(100dvh - 120px);
+  }
 }
 /* The open pick: a card with an ink edge in white, a light edge in black, no shadow. */
 :global(:root[data-look="plain"]) .pickCard {
