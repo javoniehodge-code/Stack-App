@@ -102,13 +102,43 @@
   color: var(--c-on-stack);
 }
 
-/* Desktop (Javonie, Dec 23): from 900 wide the signed-out Stack is as wide as the signed-in one (600, the width it has
-   beside its comments), centred beside the sidebar; not the phone's 440 column. */
+/* Desktop (Javonie, Dec 23): from 900 wide the signed-out Stack is as wide as the signed-in one (600), not the phone's
+   440 column. Javonie, Dec 28: it expands in place, from the spot where the feed's first card sits: Home's frame
+   (1080 + 40 each side), the Stack at the frame's left, its card's top at the first card's height (96), and Back,
+   Share and Sign in in the row where For you / Following are (36 from the top, 44 tall, at the card's edges). The
+   logo above the card goes: the sidebar already has it (the share image keeps its own). */
 @media (min-width: 900px) {
   .page[data-wide] {
     width: 100%;
-    max-width: calc(600px + 28px);
+    max-width: calc(1080px + 80px);
     margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 600px);
+    justify-content: start;
+    align-content: start;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    padding: 36px 40px 30px;
+  }
+  .page[data-wide] > * {
+    min-width: 0;
+  }
+  .page[data-wide] .topBar {
+    margin: 0 0 16px;
+  }
+  .page[data-wide] .topBar > header {
+    min-height: 44px;
+    padding: 0;
+  }
+  /* The Join free bar lines up under the card (Javonie, Dec 28), not centred on the page. The bar's box is the
+     window beside the sidebar less 14 each side; the card is 40 into Home's frame (1080 + 80, centred there). */
+  .page[data-wide] [data-join-bar] {
+    margin-left: max(26px, calc((100% + 28px - 1160px) / 2 + 26px));
+    margin-right: auto;
+  }
+  /* !important: the logo sets its display inline. */
+  .page[data-wide] .topBar [data-logo-home] {
+    display: none !important;
   }
   /* The Stack's colour sits on the card's top edge, as on the signed-in Stack page at this width (Javonie, Dec 24);
      under 900 it stays the strip across the top of the page. */

@@ -1079,6 +1079,16 @@
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBody {
     padding-top: 22px;
   }
+  /* Javonie, Dec 28: the opened Stack sits where the feed's first card does: Back, share and ⋯ in the For you /
+     Following row (36 from the top, 44 tall, at the card's edges), the card's top at 96. */
+  :global(:root[data-look="plain"]) :global(main[data-wide]) > .pmScreen[data-stack-page] {
+    padding-top: 36px;
+  }
+  :global(:root[data-look="plain"]) :global(main[data-wide]) > .pmScreen[data-stack-page] .pmTop {
+    min-height: 44px;
+    margin-bottom: 16px;
+    padding-inline: 0;
+  }
   /* Inside the card the held tabs strip and a swiped row take the card's colour (else a page-coloured band). */
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plChips,
   :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmLine[data-swiped] {

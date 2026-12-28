@@ -1,6 +1,6 @@
 // Desktop pack 07 (Dec 23): the Stack page at desktop widths. Phone widths (under 900) must look and work exactly as
 // before. From 900 the Stack is a 600 column (comments in the phone's sheet, its backdrop over the whole window); from
-// 1100 the comments sit on the right of the Stack, always open, and the comment button puts the cursor in the box. Hovering an unsaved pick
+// 1252 the comments sit on the right of the Stack, always open, and the comment button puts the cursor in the box. Hovering an unsaved pick
 // shows a bookmark that opens Save to…. Runs only against the disposable test environment (web/e2e/README.md), after
 // the same read-only target checks as the other runners. It writes only to the account it creates
 // (deskstk.<run>.*@stack.test), its Stack and a comment, and removes them.
@@ -163,8 +163,14 @@ const measure = () =>
     const dialog = document.querySelector(
       "[role=dialog][aria-labelledby=comments-title]",
     );
+    const card = box(document.querySelector("main[data-wide] article"));
     return {
       width: Math.round(main.width),
+      cardWidth: Math.round(card.width),
+      // Javonie, Dec 28: the opened Stack sits where the feed's first card does (Home's frame: 40 from its left, top 96).
+      atFeedSpot:
+        Math.abs(card.left - (main.left + 40)) <= 1 &&
+        Math.abs(card.top - 96) <= 1,
       centred: Math.abs(main.left - sideW - (innerWidth - main.right)) <= 2,
       docked: !!region && box(region).width > 0,
       dockedRight: !!region && box(region).left > title.left + 300,
@@ -190,7 +196,7 @@ check(
   JSON.stringify(s1),
 );
 
-// S-2: 900-1099: a 600 column centred beside the sidebar; the comment button opens the sheet over the whole window.
+// S-2: 900-1099: a 600 column at the feed card's spot (Home's frame, Javonie Dec 28); the comment button opens the sheet over the whole window.
 await at(1024, 768);
 const s2 = await measure();
 await page
@@ -212,9 +218,9 @@ await page.mouse.click(5, 400);
 await page.waitForTimeout(400);
 const s2c = await measure();
 check(
-  "S-2. At 1024 the Stack is a 600 column centred beside the sidebar; comments open in the sheet over the whole window, and close on a click outside",
-  s2.width === 600 &&
-    s2.centred &&
+  "S-2. At 1024 the Stack is a 600 column at the feed's first card's spot; comments open in the sheet over the whole window, and close on a click outside",
+  s2.cardWidth === 600 &&
+    s2.atFeedSpot &&
     !s2.docked &&
     s2b.dialog &&
     cover &&
@@ -223,7 +229,7 @@ check(
   JSON.stringify({ s2, s2b, cover, s2c }),
 );
 
-// S-3: from 1100: the comments on the right, open without a click, not a dialog, the page still scrolls; the comment
+// S-3: from 1252: the comments on the right, open without a click, not a dialog, the page still scrolls; the comment
 // button puts the cursor in the box, and a comment posts.
 await at(1440);
 await page.waitForTimeout(500);
@@ -315,10 +321,10 @@ check(
 // is gone at 375.
 const s5 = {
   phone: await measure(),
-  wide: (await at(1160), await page.waitForTimeout(300), await measure()),
+  wide: (await at(1260), await page.waitForTimeout(300), await measure()),
 };
 check(
-  "S-5. Resizing the open page switches between the sheet and the comments column (on the right of the Stack from 1100, e.g. 1160), the Stack 600 wide either way",
+  "S-5. Resizing the open page switches between the sheet and the comments column (on the right of the Stack from 1252, e.g. 1260), the Stack 600 wide either way",
   !s5.phone.docked && s5.wide.docked && s5.wide.dockedRight,
   JSON.stringify(s5),
 );
