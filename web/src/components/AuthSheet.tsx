@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { normalizeHandle, handleProblem } from "@/lib/handles";
 import { useRouter } from "@/lib/router";
 import { useBackClose } from "@/lib/useBackClose";
+import { TERMS_VERSION } from "@/lib/legal";
 import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import type { Profile } from "@/lib/types";
 import { useToast } from "./AppProviders";
 import { GoogleIcon } from "./icons";
+import LegalDoc, { type LegalKind } from "./LegalDoc";
 import { TundraMark } from "./TundraLogo";
 import s from "./AuthSheet.module.css";
 
@@ -101,6 +103,9 @@ export default function AuthSheet({
   // Server answer for a username: whether it's free (null while unknown, for example after a network error).
   const [avail, setAvail] = useState<{ handle: string; free: boolean | null } | null>(null);
   const [verifiedEmail, setVerifiedEmail] = useState("");
+  // Creating an account: the Terms box (starts unchecked) and, while one is open, the policy being read in the sheet.
+  const [agreed, setAgreed] = useState(false);
+  const [reading, setReading] = useState<LegalKind | null>(null);
   const [busy, setBusy] = useState<null | "google" | "signing" | "sending" | "checking" | "saving" | "creating">(null);
   const [startError, setStartError] = useState(notice);
   // While Create account is saving, the sheet stays open: closing it then would leave the outcome unclear.
@@ -258,10 +263,14 @@ export default function AuthSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Escape closes; Tab and Shift+Tab stay inside the sheet.
+  const readingRef = useRef(reading);
+  useEffect(() => {
+    readingRef.current = reading;
+  }, [reading]);
+  // Escape closes (or, while a policy is open, goes back to creating the account); Tab and Shift+Tab stay inside the sheet.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return close();
+      if (e.key === "Escape") return readingRef.current ? setReading(null) : close();
       if (e.key !== "Tab" || !dialog.current) return;
       const items = [...dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
       if (!items.length) {
@@ -492,17 +501,22 @@ export default function AuthSheet({
     const nm = name.trim();
     if (!nm) return setFormError("Add a display name.");
     if (problem || handleState.state === "bad") return;
+    if (!agreed) return setFormError("Check the box to agree to the Terms of Service.");
     committing.current = true;
     setBusy("creating");
     setFormError("");
     try {
       const db = owner.current;
-      const { data, error } = await db.rpc("create_profile", { p_name: nm, p_handle: handle });
+      // The database records which Terms were agreed to, and when (migration 20270119000000_terms_acceptance). Until
+      // that migration is applied, only the older create_profile exists.
+      let { data, error } = await db.rpc("create_profile", { p_name: nm, p_handle: handle, p_terms_version: TERMS_VERSION });
+      if (error?.code === "PGRST202") ({ data, error } = await db.rpc("create_profile", { p_name: nm, p_handle: handle }));
       // Cancelled or replaced meanwhile: the profile may exist now, but this attempt doesn't sign in.
       if (!isCurrent()) return revoke();
       if (error) {
         if (error.hint === "handle_taken" || error.hint === "handle_reserved" || error.hint === "handle_invalid") setAvail({ handle, free: false });
         else if (error.hint === "name") setFormError("Use 1–50 characters for your name.");
+        else if (error.hint === "terms") setFormError("The Terms changed while you were signing up. Reload the page and try again.");
         else setFormError("Couldn’t create your account. Check your connection and try again.");
         return;
       }
@@ -533,7 +547,22 @@ export default function AuthSheet({
       </svg>
     </button>
   );
-  const canCreate = !!name.trim() && handleState.state === "ok" && !busy;
+  const canCreate = !!name.trim() && handleState.state === "ok" && agreed && !busy;
+  /** A policy link: opens the text inside the sheet (a new tab still works with a modifier key or long press). */
+  const legalLink = (kind: LegalKind, label: string) => (
+    <a
+      href={`/${kind}`}
+      className={s.legalLink}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        setReading(kind);
+        dialog.current?.scrollTo({ top: 0 });
+      }}
+    >
+      {label}
+    </a>
+  );
 
 
   return (
@@ -856,6 +885,20 @@ export default function AuthSheet({
               Codes expire after 10 minutes.
             </p>
           </div>
+        ) : reading ? (
+          <div className={s.reader}>
+            <button type="button" className={s.back} onClick={() => setReading(null)} aria-label="Back to creating your account" autoFocus>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14.5 5.5L8 12l6.5 6.5" />
+              </svg>
+            </button>
+            <div id="auth-title">
+              <LegalDoc kind={reading} />
+            </div>
+            <button type="button" className={`${s.primary} ${s.readerBack}`} onClick={() => setReading(null)}>
+              Back to your account
+            </button>
+          </div>
         ) : (
           <form onSubmit={createAccount} noValidate>
             <div className={s.verified}>✓ {verifiedEmail} verified</div>
@@ -911,6 +954,18 @@ export default function AuthSheet({
             <div id="auth-handle-hint" aria-live="polite" className={`${s.hint} ${handleState.state === "bad" ? s.hintBad : handleState.state === "ok" ? s.hintOk : ""}`}>
               {handleState.msg}
             </div>
+            <label className={s.agree}>
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  setFormError("");
+                }}
+              />
+              <span>I agree to Tundra’s {legalLink("terms", "Terms of Service")}.</span>
+            </label>
+            <p className={s.privacyLine}>{legalLink("privacy", "Read our Privacy Policy")}</p>
             {formError && (
               <div role="alert" className={s.error}>
                 {formError}

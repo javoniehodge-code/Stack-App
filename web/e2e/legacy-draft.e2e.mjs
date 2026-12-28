@@ -93,6 +93,7 @@ if (phase === "old") {
   await page.getByLabel("Display name").fill("Legacy Tester");
   await page.getByLabel("Username").fill(`legacy${run}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await page.goto(APP + "/create");

@@ -37,14 +37,14 @@ begin
   foreach h in array array['ab', '.dot', 'under_', 'explore', 'me', 'stack', 'create', 'u'] loop
     if public.handle_available(h) then raise exception 'FAIL 3: % should not be available', h; end if;
     begin
-      perform public.create_profile('New Person', h);
+      perform public.create_profile('New Person', h, '2026-12-beta-1');
       raise exception 'FAIL 3: create_profile accepted %', h;
     exception when sqlstate '22023' then null;
     end;
   end loop;
   if public.handle_available('existing.user') then raise exception 'FAIL 3: a taken username showed as available'; end if;
   begin
-    perform public.create_profile('New Person', 'existing.user');
+    perform public.create_profile('New Person', 'existing.user', '2026-12-beta-1');
     raise exception 'FAIL 3: create_profile accepted a taken username';
   exception when unique_violation then null;
   end;
@@ -53,7 +53,7 @@ end $$;
 
 -- 4. A blank name is refused.
 do $$ begin
-  perform public.create_profile('   ', 'new.person');
+  perform public.create_profile('   ', 'new.person', '2026-12-beta-1');
   raise exception 'FAIL 4: a blank name was accepted';
 exception when sqlstate '22023' then null;
 end $$;
@@ -62,11 +62,11 @@ end $$;
 do $$
 declare p1 public.profiles; p2 public.profiles;
 begin
-  p1 := public.create_profile('  New   Person ', '@New.Person');
+  p1 := public.create_profile('  New   Person ', '@New.Person', '2026-12-beta-1');
   if p1.id <> 'bbbbbbbb-0000-4000-8000-00000000000b' or p1.handle <> 'new.person' or p1.name <> 'New Person' then
     raise exception 'FAIL 5: unexpected profile %', row_to_json(p1);
   end if;
-  p2 := public.create_profile('Someone Else', 'other.name');
+  p2 := public.create_profile('Someone Else', 'other.name', '2026-12-beta-1');
   if p2.handle <> 'new.person' or p2.name <> 'New Person' then
     raise exception 'FAIL 5: a retry changed the profile %', row_to_json(p2);
   end if;
@@ -104,7 +104,7 @@ do $$ begin
 exception when insufficient_privilege then null;
 end $$;
 do $$ begin
-  perform public.create_profile('x', 'anything');
+  perform public.create_profile('x', 'anything', '2026-12-beta-1');
   raise exception 'FAIL 8: anon could call create_profile';
 exception when insufficient_privilege then null;
 end $$;

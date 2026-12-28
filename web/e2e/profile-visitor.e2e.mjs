@@ -77,6 +77,7 @@ async function signUp(page, tag) {
   await page.getByLabel("Display name").fill(`Visit ${tag.toUpperCase()}`);
   await page.getByLabel("Username").fill(`v${RUN}${tag}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   return sql(`select id from auth.users where email = '${email}'`);
@@ -309,6 +310,7 @@ vp3.asked = await pageS.getByRole("button", { name: "Continue with email" }).isV
   await pageS.getByLabel("Display name").fill("Visit S");
   await pageS.getByLabel("Username").fill(`v${RUN}s`.slice(0, 30));
   await pageS.getByText("✓ Available").waitFor();
+  await pageS.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await pageS.getByRole("button", { name: "Create account", exact: true }).click();
   await pageS.getByRole("dialog").waitFor({ state: "detached" });
   await pageS.waitForTimeout(2000);

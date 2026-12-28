@@ -1,0 +1,48 @@
+/* Terms of Service and Privacy Policy (Dec 28): plain reading text, sized for a phone. */
+.doc {
+  color: var(--c-text-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.title {
+  margin: 8px 0 4px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--c-text);
+}
+.date {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.doc h2 {
+  margin: 22px 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+.doc p {
+  margin: 0 0 10px;
+}
+.doc ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+.doc li {
+  margin-bottom: 6px;
+}
+.doc b {
+  color: var(--c-text);
+}
+.doc a {
+  color: var(--c-link);
+}
+/* A fact still to fill in (previews only). */
+.gap {
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #fdefc4;
+  color: #6b4a00;
+  font-weight: 600;
+}

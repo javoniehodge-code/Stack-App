@@ -192,6 +192,7 @@ try {
     await page.getByLabel("Display name").fill("New Google");
     await page.getByLabel("Username").fill(newHandle);
     await page.getByText("✓ Available").waitFor();
+    await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
     check("GP-2d. Account created and signed in", (await sessionCookies(ctx)).length > 0 && sql(`select count(*) from public.profiles where handle = '${newHandle}'`) === "1");

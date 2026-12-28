@@ -496,3 +496,41 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
+
+/* Creating an account: agree to the Terms (Dec 28). The box starts unchecked; both policies open inside the sheet,
+   so nothing typed so far (or a guest's place on the way to Publish) is lost. */
+.agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 2px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--c-text);
+  cursor: pointer;
+}
+.agree input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--c-pink);
+  cursor: pointer;
+}
+.legalLink {
+  font-weight: 700;
+  color: var(--c-pink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.privacyLine {
+  margin: 8px 2px 0 32px;
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.reader {
+  padding-top: 4px;
+}
+.readerBack {
+  margin-top: 18px;
+}

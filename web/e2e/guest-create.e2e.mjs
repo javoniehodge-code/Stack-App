@@ -363,6 +363,7 @@ try {
   await nu.getByRole("heading", { name: "Make it yours" }).waitFor();
   await nu.getByLabel("Display name").fill("Neu Guest");
   await nu.getByLabel("Username").fill(`guestneu${Date.now().toString(36)}`.slice(0, 30));
+  await nu.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await nu.getByRole("button", { name: "Create account", exact: true }).click();
   await until(() => sql(`select count(*) from public.drafts where id = '${nId}' and owner_id = '${neu}'`) === "1");
   await nu.waitForTimeout(800);

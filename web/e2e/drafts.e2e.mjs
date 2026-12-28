@@ -120,6 +120,7 @@ async function signUp(page, label) {
   await page.getByLabel("Display name").fill(`Drafts ${label}`);
   await page.getByLabel("Username").fill(`d${RUN}${label}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   return sql(`select id from auth.users where email = '${email}'`);
@@ -447,6 +448,7 @@ let uid, draftId;
   await page.getByLabel("Display name").fill("Drafts v");
   await page.getByLabel("Username").fill(`d${RUN}v`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   const uidV = sql(`select id from auth.users where email = '${email}'`);
