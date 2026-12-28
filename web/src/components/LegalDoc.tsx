@@ -121,9 +121,16 @@ function Privacy() {
       <h2>What if you want to leave?</h2>
       <p>
         You can delete your account in Settings, under Account and sign-in. Your account is hidden right away, and you have 30 days to change your
-        mind by signing back in. After that we erase your profile, photo, Stacks, drafts, lists, comments, likes and follows. If someone already saved
-        an item from one of your Stacks, their saved copy can remain, and so can a remix someone made of your Stack. Reports you sent stay with us
-        without your name on them, and reports about your Stacks or comments can stay so we can keep Tundra safe. For help, email <Email />.
+        mind by signing back in. After that we erase your profile, photo, Stacks, drafts, lists, comments, likes and follows. A remix someone made of
+        your Stack stays with them. Reports you sent stay with us without your name on them, and reports about your Stacks or comments can stay so we
+        can keep Tundra safe. For help, email <Email />.
+      </p>
+      <p>If someone saved one of your items before you deleted it, they can still have their saved copy.</p>
+
+      <h2>What happens to backups?</h2>
+      <p>
+        We make a backup of our database each day in case something goes wrong. We can restore backups from the past 7 days. If you delete something,
+        an older backup may still have a copy.
       </p>
     </>
   );
