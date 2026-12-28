@@ -556,6 +556,9 @@ button.row:not(:disabled):hover {
     margin-inline: auto;
     padding: 0 40px var(--tabbar-space);
   }
+  .frame[data-alone] {
+    grid-template-columns: minmax(0, 620px);
+  }
   .frame:not([data-root]) .menu,
   .frame[data-root] .pane {
     display: block;
