@@ -4,13 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { createClient } from "@/lib/supabase/client";
 import PageTop from "../PageTop";
-import { Segmented, SwitchRow } from "../parts";
+import { SwitchRow } from "../parts";
 import s from "../Pages.module.css";
 
 /** One person's notification settings (public.notification_settings). No row yet means these defaults (pack). */
 const DEFAULTS = {
   push: false,
-  activity_email: "weekly" as Email,
   news: false,
   comments: true,
   follows: true,
@@ -19,16 +18,10 @@ const DEFAULTS = {
   saves: false,
   reposts: false,
 };
-type Email = "off" | "daily" | "weekly";
 type Prefs = typeof DEFAULTS;
 type Key = keyof Prefs;
 const COLUMNS = Object.keys(DEFAULTS).join(",");
 
-const EMAILS: { value: Email; label: string }[] = [
-  { value: "off", label: "Off" },
-  { value: "daily", label: "Daily" },
-  { value: "weekly", label: "Weekly" },
-];
 const TYPES: { key: Key; label: string }[] = [
   { key: "comments", label: "Comments" },
   { key: "follows", label: "New followers" },
@@ -124,10 +117,6 @@ export default function NotificationsScreen() {
                 onToggle={() => change("push", !value.push)}
               />
             </div>
-            <div className={s.section} id="activity-emails">
-              Activity emails
-            </div>
-            <Segmented label="activity-emails" options={EMAILS} value={value.activity_email} onChange={(v) => change("activity_email", v)} />
             <div className={s.section}>Notify me about</div>
             <div className={s.group}>
               {TYPES.map((t) => (
