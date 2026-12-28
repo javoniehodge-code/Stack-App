@@ -20,9 +20,7 @@ export const PAGES = {
   help: { href: "/settings/help", title: "Help center" },
   terms: { href: "/settings/terms", title: "Terms and privacy policy" },
 } as const;
-/** Delete account sits inside Account and sign-in; its clock is listed here so the "Not built yet" key knows. */
-export const DELETE_PENDING = true;
-const anyPending = DELETE_PENDING || Object.values(PAGES).some((pg) => "pending" in pg && pg.pending);
+const anyPending = Object.values(PAGES).some((pg) => "pending" in pg && pg.pending);
 
 const subscribeLook = (onChange: () => void) => {
   window.addEventListener(LOOK_EVENT, onChange);

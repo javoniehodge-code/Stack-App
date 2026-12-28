@@ -44,3 +44,7 @@ content_path = "./supabase/templates/sign-in-code.html"
 [auth.email.template.magic_link]
 subject = "Your Tundra sign-in code"
 content_path = "./supabase/templates/sign-in-code.html"
+
+[functions.erase-accounts]
+# Called by pg_cron with a shared secret (x-erase-secret), not a user token.
+verify_jwt = false
