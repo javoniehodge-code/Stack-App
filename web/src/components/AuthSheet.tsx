@@ -3,6 +3,7 @@
 import { createClient as createSupabaseClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { normalizeHandle, handleProblem } from "@/lib/handles";
+import { useRouter } from "@/lib/router";
 import { useBackClose } from "@/lib/useBackClose";
 import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
@@ -130,6 +131,12 @@ export default function AuthSheet({
   }, ownBack);
   const close = () => {
     if (!committing.current) backClose();
+  };
+  // "Trouble signing in? Get help" (Javonie, Dec 28): the Help center opens signed out, so it's here on every step
+  // up to making the profile.
+  const router = useRouter();
+  const getHelp = () => {
+    if (!committing.current) backClose(() => router.push("/settings/help"));
   };
   const [formError, setFormError] = useState("");
 
@@ -916,6 +923,14 @@ export default function AuthSheet({
               {busy === "creating" ? "Setting up your profile. Keep this open." : ""}
             </p>
           </form>
+        )}
+        {step !== "profile" && !(busy === "checking" || busy === "google" || (step === "google" && !gMode)) && (
+          <p className={s.help}>
+            Trouble signing in?{" "}
+            <button type="button" className={s.helpLink} onClick={getHelp}>
+              Get help
+            </button>
+          </p>
         )}
       </div>
     </div>
