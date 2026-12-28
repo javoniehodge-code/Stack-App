@@ -12,7 +12,10 @@ import { LinkRow, Pending, Segmented, SettingsIcon, SwitchRow } from "./parts";
 import PageTop from "./PageTop";
 import s from "./Pages.module.css";
 
-/** The Settings pages (settings pack). Each one's "not built yet" clock comes off when it works. */
+/**
+ * The Settings pages (settings pack). Each one's "not built yet" clock comes off when it works. Notifications opens and
+ * saves your choices, but keeps its clock until push and email really send (Javonie, Dec 28).
+ */
 export const PAGES = {
   account: { href: "/settings/account", title: "Account and sign-in" },
   notifications: { href: "/settings/notifications", title: "Notifications", pending: true },
@@ -128,8 +131,7 @@ function SettingsMenu({ path }: { path: string }) {
   const row = (key: keyof typeof PAGES, icon: Parameters<typeof LinkRow>[0]["icon"]) => {
     const pg = PAGES[key];
     const pending = "pending" in pg && pg.pending;
-    // A page that isn't built yet shows its clock and doesn't open.
-    return <LinkRow href={pending ? undefined : pg.href} icon={icon} label={pg.title} pending={pending} current={path.startsWith(pg.href)} />;
+    return <LinkRow href={pg.href} icon={icon} label={pg.title} pending={pending} current={path.startsWith(pg.href)} />;
   };
 
   return (
