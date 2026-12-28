@@ -68,6 +68,7 @@ node web/e2e/build-typing.e2e.mjs    # create flow v4 V2: the selected card, Ret
 node web/e2e/location.e2e.mjs        # create flow v4 V3: Location on Build, the city chip, not a place, Remove, publishing with and without a city
 node web/e2e/reorder.e2e.mjs         # create flow v4 V4: drag to reorder (rows make room, a line shows the spot), headings move alone, Alt+arrows, heading ↑/↓
 node web/e2e/profile-menu.e2e.mjs       # Profile v2 P1a: your profile's ⋯ menu (Edit profile, Share profile, Account and sign-in, Blocked accounts, Log out), Back/Escape/backdrop, the Public count on the share card; run it alone (it logs out)
+node web/e2e/settings-notifications.e2e.mjs  # Settings › Notifications: clock row opens the page, defaults, instant saves, failed save reverts, quick changes with a slow reply end on the last choice, own row only
 node web/e2e/edit-links-strict.e2e.mjs  # Profile v2 P3b EL-16: Edit links saves and closes under React Strict Mode; APP_URL must be a `next dev` server (Strict Mode only runs effects twice there); it refuses a production server
 node web/e2e/profile-tabs.e2e.mjs       # Profile v2 P2 + P3 + P3b: your profile's six tabs (Buckets: its tiles), the ‹ › arrows and Reduce Motion, Back (P2-7), the Connect tab, the Edit links sheet (EL checks), a visitor's Connect ▾
 node web/e2e/buckets-page.e2e.mjs       # Buckets PR 2 (BP-1 to BP-10): Profile › Buckets and New bucket, the visitor's Buckets tab, a bucket's page (tick, remove, visitors, Not available), Edit bucket, Delete bucket and Unsorted

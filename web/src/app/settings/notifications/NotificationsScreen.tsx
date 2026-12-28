@@ -46,8 +46,12 @@ export default function NotificationsScreen() {
   const toast = useToast();
   const { viewer } = useAuth();
   const [prefs, setPrefs] = useState<{ id: string; value: Prefs } | null>(null);
-  // The change still saving for each setting, so a reply for an older tap can't undo a newer one.
-  const latest = useRef<Partial<Record<Key, number>>>({});
+  // Per setting: what the database holds as far as we know, what was tapped last, and whether a save is running.
+  // Saves for one setting go one at a time, and each sends the latest tap, so the database ends on what the screen
+  // shows even when replies come back out of order.
+  const saved = useRef<Partial<Prefs>>({});
+  const wanted = useRef<Partial<Prefs>>({});
+  const running = useRef(new Set<Key>());
   const id = viewer?.id;
   const value = prefs && prefs.id === id ? prefs.value : null;
 
@@ -62,7 +66,10 @@ export default function NotificationsScreen() {
       .then(({ data, error }) => {
         if (!live) return;
         if (error) return toast("Couldn't load your notification settings. Try again.");
-        setPrefs({ id, value: { ...DEFAULTS, ...((data as Partial<Prefs> | null) ?? {}) } });
+        const loaded = { ...DEFAULTS, ...((data as Partial<Prefs> | null) ?? {}) };
+        saved.current = { ...loaded };
+        wanted.current = { ...loaded };
+        setPrefs({ id, value: loaded });
       });
     return () => {
       live = false;
@@ -71,17 +78,28 @@ export default function NotificationsScreen() {
 
   async function change<K extends Key>(key: K, next: Prefs[K]) {
     if (!id || !value) return;
-    const before = value[key];
-    const n = (latest.current[key] ?? 0) + 1;
-    latest.current[key] = n;
     const put = (v: Prefs[K]) => setPrefs((p) => (p && p.id === id ? { id, value: { ...p.value, [key]: v } } : p));
     put(next);
-    const { error } = await createClient()
-      .from("notification_settings")
-      .upsert({ user_id: id, [key]: next }, { onConflict: "user_id" });
-    if (error && latest.current[key] === n) {
-      put(before);
-      toast("Couldn't save. Try again.");
+    wanted.current[key] = next;
+    if (running.current.has(key)) return; // the save already running sends this tap when it's done
+    running.current.add(key);
+    try {
+      while (wanted.current[key] !== saved.current[key]) {
+        const v = wanted.current[key] as Prefs[K];
+        const { error } = await createClient()
+          .from("notification_settings")
+          .upsert({ user_id: id, [key]: v }, { onConflict: "user_id" });
+        if (error) {
+          const back = saved.current[key] as Prefs[K];
+          wanted.current[key] = back;
+          put(back);
+          toast("Couldn't save. Try again.");
+          break;
+        }
+        saved.current[key] = v;
+      }
+    } finally {
+      running.current.delete(key);
     }
   }
 
