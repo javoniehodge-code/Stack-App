@@ -1,6 +1,6 @@
 // Desktop pack 07 (Dec 23): the Stack page at desktop widths. Phone widths (under 900) must look and work exactly as
 // before. From 900 the Stack is a 600 column (comments in the phone's sheet, its backdrop over the whole window); from
-// 1100 the comments sit on the right of the Stack, always open, and the comment button puts the cursor in the box. Hovering an unsaved pick
+// 1252 the comments sit on the right of the Stack, always open, and the comment button puts the cursor in the box. Hovering an unsaved pick
 // shows a bookmark that opens Save to…. Runs only against the disposable test environment (web/e2e/README.md), after
 // the same read-only target checks as the other runners. It writes only to the account it creates
 // (deskstk.<run>.*@stack.test), its Stack and a comment, and removes them.
@@ -229,7 +229,7 @@ check(
   JSON.stringify({ s2, s2b, cover, s2c }),
 );
 
-// S-3: from 1100: the comments on the right, open without a click, not a dialog, the page still scrolls; the comment
+// S-3: from 1252: the comments on the right, open without a click, not a dialog, the page still scrolls; the comment
 // button puts the cursor in the box, and a comment posts.
 await at(1440);
 await page.waitForTimeout(500);
@@ -321,10 +321,10 @@ check(
 // is gone at 375.
 const s5 = {
   phone: await measure(),
-  wide: (await at(1160), await page.waitForTimeout(300), await measure()),
+  wide: (await at(1260), await page.waitForTimeout(300), await measure()),
 };
 check(
-  "S-5. Resizing the open page switches between the sheet and the comments column (on the right of the Stack from 1100, e.g. 1160), the Stack 600 wide either way",
+  "S-5. Resizing the open page switches between the sheet and the comments column (on the right of the Stack from 1252, e.g. 1260), the Stack 600 wide either way",
   !s5.phone.docked && s5.wide.docked && s5.wide.dockedRight,
   JSON.stringify(s5),
 );
