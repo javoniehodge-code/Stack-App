@@ -11,8 +11,6 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth, useResume } from "./AppProviders";
 import styles from "./AppShell.module.css";
 import { isBucketPath, isStackPath } from "@/lib/links";
-import Avatar from "./Avatar";
-import ProfileMenu from "@/app/profile/ProfileMenu";
 import SchemeSwitch from "./SchemeSwitch";
 import TundraLogo from "./TundraLogo";
 
@@ -160,24 +158,8 @@ export default function TabBar() {
             Sign in; signed in: Theme, with you below. Home too (Javonie, Dec 24: its top-right row moved here). */}
         <SchemeSwitch row={{ className: styles.sideLink, icon: styles.sideIcon, label: styles.sideLabel }} />
         {viewer ? (
-          // Javonie, Dec 27: you open the profile's settings menu (the ⋯ menu on Profile), over the page you're on.
-          <ProfileMenu
-            profile={viewer}
-            trigger={{
-              className: styles.sideMe,
-              title: `${viewer.name} @${viewer.handle}`,
-              label: `Settings, ${viewer.name}`,
-              children: (
-                <>
-                  <Avatar className={styles.sideAvatar} name={viewer.name} photo={viewer.photo} />
-                  <span className={styles.sideWho}>
-                    <span className={styles.sideName}>{viewer.name}</span>
-                    <span className={styles.sideHandle}>@{viewer.handle}</span>
-                  </span>
-                </>
-              ),
-            }}
-          />
+          // Settings pack: the foot's last row is Settings, with a gear, in place of your name.
+          sideLink("/settings", "Settings", <GearIcon />, path.startsWith("/settings"))
         ) : (
           <>
             <button type="button" className={`${styles.sideLink} ${styles.sideJoin}`} title="Join free" onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>
@@ -259,6 +241,16 @@ function SignInIcon() {
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
       <path d="M10 17l5-5-5-5M15 12H3" />
+    </svg>
+  );
+}
+
+/** Settings in the sidebar's foot (settings pack 01): a gear. */
+function GearIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
     </svg>
   );
 }

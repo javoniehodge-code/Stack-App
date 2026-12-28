@@ -15,7 +15,7 @@ import { PhotoMenu } from "./PhotoPicker";
 import e from "./EditProfile.module.css";
 
 /**
- * Edits the photo, name, username, bio, profession and location (with Sign out). Links have their own sheet,
+ * Edits the photo, name, username, bio, profession and location, and whether your counts show (with Sign out). Links have their own sheet,
  * EditLinksSheet. Profession and Location (profile details pack § 3) show once the profile_details migration is in
  * (the profile then has the columns, null when empty). Location is typed by hand for now; a city search comes later.
  */
@@ -27,6 +27,9 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   const [bio, setBio] = useState(viewer?.bio ?? "");
   const [profession, setProfession] = useState(viewer?.profession ?? "");
   const [location, setLocation] = useState(viewer?.location_name ?? "");
+  // "Show stack and follower counts" (moved here from the ⋯ menu, settings pack Dec 28): off hides all three counts
+  // from everyone. Saved with the rest on Save.
+  const [counts, setCounts] = useState(!!viewer?.show_follow_counts);
   const locationRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +67,7 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
       return;
     }
     Object.assign(changes, { name: name.trim(), handle: h, bio: bio.trim() });
+    if (counts !== !!viewer!.show_follow_counts) changes.show_follow_counts = counts;
     if (hasDetails) Object.assign(changes, { profession: profession.trim() || null, location_name: location.trim() || null });
     setBusy(true);
     setError(null);
@@ -225,6 +229,15 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
             </div>
           </>
         )}
+        <button type="button" role="switch" aria-checked={counts} className={e.switchRow} onClick={() => setCounts(!counts)}>
+          <span className={e.switchText}>
+            <span className={e.switchLabel}>Show stack and follower counts</span>
+            <span className={e.switchSub}>Off hides them from everyone</span>
+          </span>
+          <span className={e.switch} data-on={counts} aria-hidden>
+            <span className={e.knob} />
+          </span>
+        </button>
         {error && (
           <div className={e.error} role="alert">
             {error}
