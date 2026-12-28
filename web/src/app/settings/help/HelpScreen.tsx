@@ -105,7 +105,6 @@ export default function HelpScreen() {
         )}
         <div className={s.stuck}>
           <div className={s.stuckTitle}>Still stuck?</div>
-          <div className={s.stuckSub}>A real person replies within 2 business days.</div>
           <a className={s.stuckButton} href={`mailto:${SUPPORT_EMAIL}`}>
             <SettingsIcon name="mail" size={16} />
             Email us
