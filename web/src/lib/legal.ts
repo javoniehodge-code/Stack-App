@@ -13,7 +13,7 @@ export const LEGAL = {
   /** The monitored address for questions, problems and privacy requests. */
   email: SUPPORT_EMAIL as string | null,
   /** When these versions take effect, as it should read, such as "January 5, 2027". */
-  effective: null as string | null,
+  effective: "January 1, 2027" as string | null,
 };
 
 /**
