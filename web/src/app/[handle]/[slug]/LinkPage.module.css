@@ -130,6 +130,12 @@
     min-height: 44px;
     padding: 0;
   }
+  /* The Join free bar lines up under the card (Javonie, Dec 28), not centred on the page. The bar's box is the
+     window beside the sidebar less 14 each side; the card is 40 into Home's frame (1080 + 80, centred there). */
+  .page[data-wide] [data-join-bar] {
+    margin-left: max(26px, calc((100% + 28px - 1160px) / 2 + 26px));
+    margin-right: auto;
+  }
   /* !important: the logo sets its display inline. */
   .page[data-wide] .topBar [data-logo-home] {
     display: none !important;

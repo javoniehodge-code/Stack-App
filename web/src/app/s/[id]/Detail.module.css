@@ -474,7 +474,8 @@
     height: 100dvh;
     max-width: none;
     margin: 0;
-    padding: 70px 0 24px;
+    /* 8 above the card's top (96), as before the Stack moved (Javonie, Dec 28: lined up with the card). */
+    padding: 88px 0 24px;
     background: none;
     justify-content: flex-start;
   }
