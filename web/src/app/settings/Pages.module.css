@@ -503,11 +503,6 @@ button.row:not(:disabled):hover {
   font-weight: 700;
   color: var(--c-text);
 }
-.stuckSub {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--c-muted);
-}
 .stuckButton {
   display: flex;
   align-items: center;
