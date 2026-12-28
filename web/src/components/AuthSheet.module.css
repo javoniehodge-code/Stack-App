@@ -491,7 +491,7 @@
 }
 .helpLink {
   font-weight: 700;
-  color: var(--c-text-2);
+  color: var(--c-pink);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
