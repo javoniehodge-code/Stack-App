@@ -7,18 +7,11 @@
   background: var(--c-page);
 }
 
-.title {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  margin: 0 0 10px;
-}
-
+/* Full width, lined up with the categories (Javonie, Dec 28). */
 .searchRow {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-right: 4px;
 }
 
 /* Search box (design): a white pill with an ink border and offset shadow. */
@@ -277,16 +270,9 @@
    headings, and the lists without a box. ── */
 :global(:root[data-look="plain"]) .header {
   border-bottom: none;
+  /* With no visible title the search bar is the top of the page, 16 under the safe area (Javonie, Dec 28). */
+  padding-top: calc(var(--safe-top) + 16px);
   padding-bottom: 6px;
-}
-:global(:root[data-look="plain"]) .title {
-  font-family: var(--sans);
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--c-text);
-  margin-bottom: 12px;
 }
 :global(:root[data-look="plain"]) .search {
   height: 44px;
@@ -526,16 +512,9 @@
     padding: 32px 0 0;
     background: none;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] .title {
-    flex: none;
-    height: auto;
-    margin: 0;
-    font-size: 38px;
-  }
   :global(:root[data-look="plain"]) .page[data-wide] .searchRow {
     position: relative;
     flex: 1;
-    padding-right: 0;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .search {
     height: 50px;

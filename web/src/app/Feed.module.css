@@ -169,6 +169,17 @@
     gap: 18px;
     background: none;
   }
+  /* An empty feed ("Nothing here yet") sits in the middle of the space under the tabs, down to the bottom of the
+     window (Javonie, Dec 28): the page fills the window and the empty block's row takes what's left. */
+  :global(:root[data-look="plain"]) .page[data-wide]:has(> .empty) {
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    grid-template-rows: auto 1fr;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide]:has(> .plOnly):has(> .empty) {
+    grid-template-rows: auto auto 1fr;
+  }
 }
 /* The categories fill the rest of the frame, at least 280 wide, two tiles across that widen as they get room (Javonie,
    Dec 24); 1240 is the first width with room for 600 + 40 + 280. */
