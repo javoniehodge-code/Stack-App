@@ -388,19 +388,22 @@ export default function NotificationsScreen({ start: given }: { start: InboxStar
 
   return (
     <main className={`${shell.screen} ${s.page}`} data-wide>
-      <header className={s.header}>
-        <h1 className={s.title}>Inbox</h1>
-        {unread > 0 && (
-          <button className={s.markAll} onClick={markAll} disabled={marking}>
-            Mark all read
-          </button>
-        )}
-      </header>
+      {/* No visible title (Javonie, Dec 28, as on Explore): the first date heading is the top of the page; the heading
+          stays for screen readers. */}
+      <h1 className="sr-only">Inbox</h1>
 
       <div className={s.scroll}>
-        {sections.map((sec) => (
+        {sections.map((sec, i) => (
           <section key={sec.label} aria-label={sec.label} className={s.section}>
-            <h2 className={s.sectionLabel}>{sec.label}</h2>
+            {/* Each date heading sits in a grey band (Javonie, Dec 28); Mark all read is on the first one's right. */}
+            <div className={s.sectionHead}>
+              <h2 className={s.sectionLabel}>{sec.label}</h2>
+              {i === 0 && unread > 0 && (
+                <button className={s.markAll} onClick={markAll} disabled={marking}>
+                  Mark all read
+                </button>
+              )}
+            </div>
             {sec.rows.map((row) => {
               const n = row.items[0];
               const parent = n.comment?.parent_id;

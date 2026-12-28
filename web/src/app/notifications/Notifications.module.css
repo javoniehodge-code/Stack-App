@@ -1,14 +1,10 @@
-/* Inbox, Dec 14 handoff: a large title, date headings, items on the page with faint lines between them. */
-.header {
-  flex-shrink: 0;
+/* Inbox, Dec 14 handoff: date headings, items on the page with faint lines between them. No visible title (Dec 28). */
+/* A date heading's band: the label, and on the first one Mark all read on the right. */
+.sectionHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.title {
-  margin: 0;
-  line-height: 1.15;
+  gap: 12px;
 }
 
 .markAll {
@@ -500,33 +496,31 @@ button.item:active,
 :global(:root[data-look="plain"]) .plTime {
   display: inline;
 }
-:global(:root[data-look="plain"]) .header,
 :global(:root[data-look="plain"]) .swipeContent {
   background: var(--c-page);
 }
-:global(:root[data-look="plain"]) .header {
-  padding: calc(var(--safe-top) + 22px) 20px 4px;
-}
-:global(:root[data-look="plain"]) .title {
-  font-family: var(--sans);
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--c-text);
-}
 :global(:root[data-look="plain"]) .markAll {
+  padding: 0;
   color: var(--c-pink);
 }
-/* Date headings: small spaced capitals. */
-:global(:root[data-look="plain"]) .sectionLabel {
+/* Date headings (Javonie, Dec 28, option C): bold, in a grey band across the page. With no visible title, the first
+   band is the top of the page, 16 under the safe area. */
+:global(:root[data-look="plain"]) .sectionHead {
   margin: 22px 0 4px;
-  padding: 0 20px;
+  padding: 9px 20px;
+  background: var(--c-soft);
+}
+:global(:root[data-look="plain"]) .section:first-child .sectionHead {
+  margin-top: calc(var(--safe-top) + 16px);
+}
+:global(:root[data-look="plain"]) .sectionLabel {
+  margin: 0;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--c-muted);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
 }
 /* Rows: 38px pastel avatars, a hairline inset 20px from each edge. */
 :global(:root[data-look="plain"]) .item {
@@ -719,11 +713,12 @@ button.item:active,
     margin-left: calc(max(0px, (100% - 1160px) / 2) + 40px);
     margin-right: auto;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] .header {
-    padding: 40px 0 8px;
+  /* The bands are rounded in the column, the first 32 from the top, as Explore's search bar (Dec 28). */
+  :global(:root[data-look="plain"]) .page[data-wide] .sectionHead {
+    border-radius: 10px;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] .title {
-    font-size: 38px;
+  :global(:root[data-look="plain"]) .page[data-wide] .section:first-child .sectionHead {
+    margin-top: 32px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .scroll {
     padding-bottom: 48px;
