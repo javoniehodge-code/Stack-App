@@ -255,11 +255,12 @@ const undated = await page.evaluate(() => ({
 check("DT-4. A Stack with no dates has no date column, range, times or Add to calendar, and its numbers are as before (20px)", undated.gutters === 0 && undated.numW === 20, JSON.stringify(undated));
 
 // DT-6 + DT-3 (Finalize's preview): editing the published Stack keeps the dates through a draft save and publishing;
-// Duplicate copies a pick's date.
+// a new item added under Jazz with + (Dec 28; it replaced Duplicate) has no date.
 await pageA.goto(APP + `/create?edit=${sid}`);
 await pageA.getByText("Jazz at Dizzy's").first().waitFor({ timeout: 15000 });
 await pageA.getByText("Jazz at Dizzy's").first().click();
-await pageA.getByRole("button", { name: "Duplicate item" }).click();
+await pageA.locator("[data-pick-card]").getByRole("button", { name: "Add an item", exact: true }).click();
+await pageA.keyboard.type("Late set");
 await pageA.getByRole("button", { name: "Done", exact: true }).first().click();
 await pageA.getByRole("button", { name: "Finalize" }).click();
 await pageA.locator("[data-preview-card]").waitFor({ timeout: 15000 });
@@ -282,11 +283,11 @@ await pageA.getByText(/Your Stack is live|Published|Saved/).first().waitFor({ ti
 await pageA.waitForTimeout(800);
 const after = JSON.parse(sql(`select sections from public.stacks where id = '${sid}'`)).flatMap((s) => s.lines);
 check(
-  "DT-6. Opening the published Stack to edit keeps every date (and its saved draft has them); Duplicate copies Jazz's date and times; Finalize's preview shows them (the copy continues the dotted run); publishing the edit keeps them all",
-  pvRange === RANGE && JSON.stringify(pv.slice(0, 3).map((r) => [r.col, r.time])) === JSON.stringify([want[0], want[1], ["|", "7:30 – 9:00 PM"]]) &&
-    draftWhen.join() === "2026-12-19,2026-12-19,2026-12-19,2026-12-20,2026-12-20,,,2026-12-21" &&
-    after.length === 8 && after[2].text === "Jazz at Dizzy's" && after[2].when?.date === "2026-12-19" && after[2].when?.start === "19:30" && after[2].when?.end === "21:00" &&
-    after.map((l) => l.when?.date ?? null).join() === "2026-12-19,2026-12-19,2026-12-19,2026-12-20,2026-12-20,,,2026-12-21",
+  "DT-6. Opening the published Stack to edit keeps every date (and its saved draft has them); a new item added under Jazz with + has none; Finalize's preview shows them; publishing the edit keeps them all",
+  pvRange === RANGE && JSON.stringify(pv.slice(0, 2).map((r) => [r.col, r.time])) === JSON.stringify([want[0], want[1]]) &&
+    draftWhen.join() === "2026-12-19,2026-12-19,,2026-12-20,2026-12-20,,,2026-12-21" &&
+    after.length === 8 && after[2].text === "Late set" && !after[2].when &&
+    after.map((l) => l.when?.date ?? null).join() === "2026-12-19,2026-12-19,,2026-12-20,2026-12-20,,,2026-12-21",
   JSON.stringify({ pvRange, pv: pv.map((r) => [r.col, r.time]), draftWhen, after: after.map((l) => [l.text, l.when]) }),
 );
 

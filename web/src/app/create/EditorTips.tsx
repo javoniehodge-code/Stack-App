@@ -33,7 +33,7 @@ const TIPS: Tip[] = [
   // Javonie, Dec 28: no List, Date, Bold or Redo tips; Order is now Move.
   {
     name: "Enter",
-    text: "Press Enter to start a new item",
+    text: "Press Enter after your last item to start a new one",
     icon: icon(<path d="M19 5v6a3 3 0 0 1-3 3H6M10 10l-4 4 4 4" />),
   },
   {
@@ -76,14 +76,19 @@ const TIPS: Tip[] = [
       </>,
     ),
   },
+  // Javonie, Dec 28: the open item's + replaced Duplicate.
   {
-    name: "Duplicate",
-    // Javonie, Dec 28: Duplicate is how to put an item between two others.
-    text: "Duplicate an item to add one right below it",
+    name: "Add",
+    text: "Tap + to add an item below the one you're on",
+    icon: icon(<path d="M12 5v14M5 12h14" />),
+  },
+  // Javonie, Dec 28: Sec and + add above from the very start of an item's name.
+  {
+    name: "Above",
+    text: "Put the cursor at the start of an item, then tap Sec or + to add one above it",
     icon: icon(
       <>
-        <rect x="8" y="8" width="12" height="12" rx="2.5" />
-        <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+        <path d="M12 3v18M9 3h6M9 21h6" />
       </>,
     ),
   },

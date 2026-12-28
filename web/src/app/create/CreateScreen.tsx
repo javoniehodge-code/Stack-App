@@ -917,7 +917,7 @@ export default function CreateScreen({
   useEffect(() => {
     if (!listMenu) return;
     const away = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest?.("[role=menu][aria-label='List type'], [aria-haspopup=menu]")) setListMenu(false);
+      if (!(e.target as HTMLElement).closest?.("[role=menu][aria-label='Style'], [aria-haspopup=menu]")) setListMenu(false);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setListMenu(false);
     document.addEventListener("pointerdown", away, true);
@@ -1680,34 +1680,30 @@ export default function CreateScreen({
     // No "deleted" toast (owner, Dec 13: it stayed too long); the toolbar's Undo brings it back.
   }
   /**
-   * The open pick's Duplicate (owner, Dec 12): a copy right below it (heading, subheading, links, tags, format; a new
-   * id), opened with the caret at the end of its heading. One step: Undo removes the copy. At the item limit, nothing.
+   * The open item's + (Javonie, Dec 28; it replaced Duplicate): a blank item of the same type right below it, or right
+   * above it with the caret at the very start of its name (as Sec does for a section). On an empty item (already a
+   * blank one) or at the item limit, nothing.
    */
-  function duplicateLine(l: Line) {
+  function addNear(secId: string, l: Line) {
+    if (isEmpty(l)) return;
+    if (!l.text.trim() || !caretAtStart(l.id)) return addLine(secId, l.id, l.format === "bullet" ? "bullet" : "num");
     if (lineCount(prune(work, null)) >= MAX_ITEMS) return toast(FULL_ITEMS);
-    if (tagFor === l.id) setTagFor(null);
-    if (dateFor === l.id) setDateFor(null);
-    const copy: Line = {
-      ...l,
-      id: crypto.randomUUID(),
-      tags: [...l.tags],
-      legacyUrls: l.legacyUrls && [...l.legacyUrls],
-      textLinks: l.textLinks.map((w) => ({ ...w })),
-      mentions: l.mentions.map((m) => ({ ...m })),
-      ...(l.when ? { when: { ...l.when } } : {}),
-    };
-    focusId.current = copy.id;
-    edit((w) => ({
-      ...w,
-      sections: w.sections.map((sec) => {
-        const i = sec.lines.findIndex((x) => x.id === l.id);
-        if (i < 0) return sec;
-        const lines = [...sec.lines];
-        lines.splice(i + 1, 0, copy);
-        return { ...sec, lines };
-      }),
-    }));
-    setSel({ kind: "line", id: copy.id });
+    const fresh = newLine(l.format === "bullet" ? "bullet" : "num");
+    focusId.current = fresh.id;
+    edit((w0) => {
+      const w = prune(w0, secId);
+      return {
+        ...w,
+        sections: w.sections.map((sec) => {
+          const k = sec.lines.findIndex((x) => x.id === l.id);
+          if (k < 0) return sec;
+          const lines = [...sec.lines];
+          lines.splice(k, 0, fresh);
+          return { ...sec, lines };
+        }),
+      };
+    });
+    setSel({ kind: "line", id: fresh.id });
   }
   /** An open heading's trash: the heading goes, its picks join the section above (or are ungrouped); Undo brings it back. */
   function trashHeading(sec: Sec) {
@@ -2942,7 +2938,7 @@ export default function CreateScreen({
     pick(type);
   };
   const listMenuEl = listMenu && showTools && (
-    <div className={s.listMenu} role="menu" aria-label="List type" onMouseDown={keep}>
+    <div className={s.listMenu} role="menu" aria-label="Style" onMouseDown={keep}>
       {(["num", "bullet"] as const).map((type) => (
         <button key={type} className={s.listItem} role="menuitemradio" aria-checked={listFormat === type} onMouseDown={keep} onClick={() => chooseList(type)}>
           {(type === "num" ? FORMATS[1] : FORMATS[2])[2]}
@@ -2986,13 +2982,14 @@ export default function CreateScreen({
           data-on={listFormat ? "" : undefined}
           aria-haspopup="menu"
           aria-expanded={listMenu}
-          aria-label={`List type: ${listShown === "bullet" ? "Bulleted" : "Numbered"}`}
+          aria-label={`Style: ${listShown === "bullet" ? "Bulleted" : "Numbered"}`}
           onMouseDown={keep}
           onClick={() => (setDateFor(null), setHistMenu(false), setListMenu((o) => !o))}
         >
           {(listShown === "bullet" ? FORMATS[2] : FORMATS[1])[2]}
+          {/* Javonie, Dec 28: Style (was List): "list" is where people save things; what's in a Stack are items. */}
           <span className={s.toolLabel}>
-            List
+            Style
             <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d={listMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
             </svg>
@@ -3839,16 +3836,15 @@ export default function CreateScreen({
                               <div className={s.lineTools} data-list>
                                 <div className={s.toolRow}>
                                   <button
-                                    className={s.dupBtn}
-                                    aria-disabled={fullItems || undefined}
-                                    aria-label="Duplicate item"
-                                    title={fullItems ? FULL_ITEMS : "Duplicate item"}
+                                    className={s.addNearBtn}
+                                    aria-disabled={fullItems || isEmpty(l) || undefined}
+                                    aria-label="Add an item"
+                                    title={fullItems ? FULL_ITEMS : "Add an item below (or above, from the start of the name)"}
                                     onMouseDown={keep}
-                                    onClick={() => duplicateLine(l)}
+                                    onClick={() => addNear(sec.id, l)}
                                   >
-                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                      <rect x="8" y="8" width="12" height="12" rx="2.5" />
-                                      <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                                      <path d="M12 5v14M5 12h14" />
                                     </svg>
                                   </button>
                                   <span className={s.charCount} data-full={hc.full || sc.full || undefined}>

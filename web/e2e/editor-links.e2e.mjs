@@ -280,14 +280,10 @@ check(
   JSON.stringify({ lb3, chip3, saved: linksOf(did, 1) }),
 );
 
-// LB-7: Duplicate copies the links.
-await page.getByRole("button", { name: "Duplicate item" }).click();
-await until(page, did, (ls) => ls.length === 3);
-check("LB-7. Duplicate copies the pick's links (both)", JSON.stringify(linksOf(did, 2)) === JSON.stringify(linksOf(did, 1)) && linksOf(did, 2).length === 2, JSON.stringify(linksOf(did, 2)));
-await page.getByRole("button", { name: "Delete item" }).click();
-await until(page, did, (ls) => ls.length === 2);
+// (LB-7, Duplicate copies the links, went with Duplicate on Dec 28: the open item's + adds a blank item instead.)
+await page.getByRole("button", { name: "Done", exact: true }).first().click();
 
-// LB-10: emoji: a link after "🎉 Go". (Deleting the copy closed it: nothing is open.)
+// LB-10: emoji: a link after "🎉 Go". (Done closed the item: nothing is open.)
 await page.getByRole("button", { name: "Add item" }).click();
 await heading().click();
 await page.keyboard.insertText("🎉 Go");
