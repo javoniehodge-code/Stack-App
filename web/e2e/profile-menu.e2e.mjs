@@ -325,6 +325,20 @@ await more().waitFor();
   );
 }
 
+// S-9: signed out, Help center and Terms still open (someone who can't sign in can get help); account settings ask
+// to sign in.
+{
+  const out = await browser.newContext(phone);
+  const pg = await out.newPage();
+  const seen = {};
+  for (const [path, sign] of [["/settings/help", "Still stuck?"], ["/settings/terms", "Placeholder."], ["/settings/account", "Sign in to change your settings"], ["/settings", "Sign in to change your settings"]]) {
+    await pg.goto(APP + path);
+    seen[path] = await pg.getByText(sign, { exact: false }).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  }
+  await out.close();
+  check("S-9. Signed out: Help center and Terms open; Settings and Account and sign-in ask to sign in", Object.values(seen).every(Boolean), JSON.stringify(seen));
+}
+
 await browser.close();
 cleanup();
 const failed = results.filter((ok) => !ok).length;

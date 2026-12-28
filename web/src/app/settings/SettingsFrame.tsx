@@ -20,6 +20,8 @@ export const PAGES = {
   help: { href: "/settings/help", title: "Help center" },
   terms: { href: "/settings/terms", title: "Terms and privacy policy" },
 } as const;
+/** The pages that need no account. */
+const PUBLIC: string[] = [PAGES.help.href, PAGES.terms.href];
 const anyPending = Object.values(PAGES).some((pg) => "pending" in pg && pg.pending);
 
 const subscribeLook = (onChange: () => void) => {
@@ -41,6 +43,14 @@ export default function SettingsFrame({ children }: { children: React.ReactNode 
   const { viewer, requireAuth } = useAuth();
   const root = path === "/settings";
 
+  // Help center and Terms open signed out too (Javonie, Dec 28): someone who can't sign in can still get help.
+  if (!viewer && PUBLIC.includes(path)) {
+    return (
+      <main className={`${shell.screen} ${s.frame}`} data-wide data-alone>
+        <div className={s.pane}>{children}</div>
+      </main>
+    );
+  }
   if (!viewer) {
     return (
       <main className={`${shell.screen} ${p.gate}`} data-wide data-gate>
