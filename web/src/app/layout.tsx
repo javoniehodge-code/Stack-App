@@ -4,6 +4,7 @@ import AppFrame from "@/components/AppFrame";
 import ActionResumers from "@/components/ActionResumers";
 import AppProviders from "@/components/AppProviders";
 import FreshAfterChanges from "@/components/FreshAfterChanges";
+import KeepAccountPrompt from "@/components/KeepAccountPrompt";
 import TabBar from "@/components/TabBar";
 import { linkMeta, siteUrl, TAGLINE } from "@/lib/linkMeta";
 import { LOOK_SCRIPT, THEME_COLORS } from "@/lib/look";
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <AppProviders initialViewer={viewer}>
             <ActionResumers />
             <FreshAfterChanges />
+            <KeepAccountPrompt />
             {children}
             <TabBar />
           </AppProviders>

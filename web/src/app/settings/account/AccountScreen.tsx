@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { LinkRow, RowIcon } from "../parts";
 import PageTop from "../PageTop";
 import s from "../Pages.module.css";
-import { DELETE_PENDING } from "../SettingsFrame";
+import DeleteAccountSheet from "./DeleteAccountSheet";
 
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 72;
@@ -41,6 +41,7 @@ export default function AccountScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!viewer) return;
@@ -208,9 +209,10 @@ export default function AccountScreen() {
         <p className={s.note}>Both open this same account. Signing in with either never creates a second profile.</p>
         <div className={s.section}>Delete account</div>
         <div className={s.group}>
-          <LinkRow icon="trash" label="Delete account" sub="Hidden right away, erased after 30 days" pending={DELETE_PENDING} danger />
+          <LinkRow icon="trash" label="Delete account" sub="Hidden right away, erased after 30 days" danger onClick={() => setDeleting(true)} />
         </div>
       </div>
+      {deleting && <DeleteAccountSheet onClose={() => setDeleting(false)} />}
     </>
   );
 }
