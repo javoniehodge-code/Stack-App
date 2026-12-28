@@ -73,6 +73,10 @@
   background: var(--c-card);
   border: 1px solid var(--c-border);
 }
+/* A second group right under another (Notifications: News from Tundra). */
+.groupGap {
+  margin-top: 12px;
+}
 .group > * + * {
   border-top: 1px solid var(--c-border);
 }
@@ -231,6 +235,14 @@ button.row:not(:disabled):hover {
 }
 .logOut:disabled {
   opacity: 0.6;
+}
+
+/* The line under a page's title (Notifications). */
+.intro {
+  margin: 4px 4px 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-muted);
 }
 
 .note {
