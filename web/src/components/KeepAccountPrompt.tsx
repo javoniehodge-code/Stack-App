@@ -42,9 +42,23 @@ export default function KeepAccountPrompt() {
 
   async function keep() {
     setBusy(true);
-    const { error } = await createClient().rpc("cancel_account_deletion");
+    const sb = createClient();
+    const { data, error } = await sb.rpc("cancel_account_deletion");
+    if (error) {
+      setBusy(false);
+      return toast("Couldn't keep your account. Try again.");
+    }
+    if (data !== true) {
+      // The erase already has this account (its 30 days are up), so it can't be kept any more.
+      await sb.auth.signOut();
+      setBusy(false);
+      setFound(null);
+      toast("This account is already being erased, so it can't be kept.");
+      router.push("/");
+      router.refresh();
+      return;
+    }
     setBusy(false);
-    if (error) return toast("Couldn't keep your account. Try again.");
     setFound(null);
     toast("Welcome back. Your account is kept.");
     router.refresh();

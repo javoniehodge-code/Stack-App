@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   try {
     const result = await eraseDue(admin);
-    console.log(JSON.stringify({ erased: result.erased.length, failed: result.failed }));
+    console.log(JSON.stringify({ erased: result.erased.length, kept: result.skipped.length, failed: result.failed }));
     return Response.json({ erased: result.erased.length, failed: result.failed.length });
   } catch (e) {
     console.error(String(e));

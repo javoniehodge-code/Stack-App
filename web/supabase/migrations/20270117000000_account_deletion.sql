@@ -10,9 +10,17 @@
 --   username (and past usernames), Stacks, drafts, lists, comments, likes, saves, reposts, follows, blocks.
 --   What stays: items other people saved keep their copied text in those people's lists (bucket_items.stack_id is
 --   set null), and remixes stay with whoever made them (stacks.forked_from_id is set null).
--- * deleting_at changes only through these functions (a trigger keeps it on every other write, as hidden_at is kept).
+-- * Keep my account and the erase can't both win (Javonie's review, Dec 28). Before touching an account the erase job
+--   claims it (claim_account_for_erase sets profiles.erasing_at), and Keep my account only cancels an account that
+--   isn't claimed. Both are one UPDATE on the profile row, so the row lock decides: whichever commits first wins and
+--   the other sees its change. A claimed account can't be kept (the app says so and signs out); a cancelled one is
+--   never claimed. If the job can't remove the photo it releases its claim; a claim left by a job that stopped
+--   halfway can be taken again after an hour. Test: supabase/tests/account_erase_race.sh.
+-- * deleting_at and erasing_at change only through these functions (a trigger keeps them on every other write, as
+--   hidden_at is kept).
 
 alter table public.profiles add column if not exists deleting_at timestamptz;
+alter table public.profiles add column if not exists erasing_at timestamptz;
 
 create or replace function private.keep_deleting_at()
 returns trigger
@@ -26,8 +34,10 @@ begin
   end if;
   if tg_op = 'INSERT' then
     new.deleting_at := null;
+    new.erasing_at := null;
   else
     new.deleting_at := old.deleting_at;
+    new.erasing_at := old.erasing_at;
   end if;
   return new;
 end;
@@ -82,19 +92,24 @@ $$;
 revoke all on function public.request_account_deletion(text) from public, anon;
 grant execute on function public.request_account_deletion(text) to authenticated;
 
--- Keep my account: stops the deletion.
+-- Keep my account: stops the deletion, unless the erase has already claimed the account. True when it's kept.
+drop function if exists public.cancel_account_deletion();
 create or replace function public.cancel_account_deletion()
-returns void
+returns boolean
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  kept boolean;
 begin
   if auth.uid() is null then
     raise exception 'sign in first' using errcode = '42501';
   end if;
   perform set_config('stack.account_deletion', 'on', true);
-  update profiles set deleting_at = null where id = auth.uid();
+  update profiles set deleting_at = null where id = auth.uid() and erasing_at is null;
+  get diagnostics kept = row_count;
+  return kept or exists (select 1 from profiles where id = auth.uid() and deleting_at is null);
 end;
 $$;
 revoke all on function public.cancel_account_deletion() from public, anon;
@@ -125,3 +140,42 @@ as $$
 $$;
 revoke all on function public.accounts_due_for_erase() from public, anon, authenticated;
 grant execute on function public.accounts_due_for_erase() to service_role;
+
+-- For the erase job: claims one account before anything is removed. True only if it is still being deleted, its 30
+-- days are up, and no other run holds it (a claim older than an hour is from a run that stopped and can be retaken).
+create or replace function public.claim_account_for_erase(p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  claimed boolean;
+begin
+  perform set_config('stack.account_deletion', 'on', true);
+  update profiles set erasing_at = now()
+   where id = p_id
+     and deleting_at is not null and deleting_at < now() - interval '30 days'
+     and (erasing_at is null or erasing_at < now() - interval '1 hour');
+  get diagnostics claimed = row_count;
+  return claimed;
+end;
+$$;
+revoke all on function public.claim_account_for_erase(uuid) from public, anon, authenticated;
+grant execute on function public.claim_account_for_erase(uuid) to service_role;
+
+-- For the erase job: gives a claim back when nothing was removed (the photo couldn't be), so the account can still be
+-- kept until the next run.
+create or replace function public.release_account_erase(p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform set_config('stack.account_deletion', 'on', true);
+  update profiles set erasing_at = null where id = p_id;
+end;
+$$;
+revoke all on function public.release_account_erase(uuid) from public, anon, authenticated;
+grant execute on function public.release_account_erase(uuid) to service_role;
