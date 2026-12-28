@@ -151,7 +151,7 @@ await settle();
 r1.undone = await rows();
 check(
   "RM-1 (E-9). One list button shows the open pick's type (Numbered ⌄, highlighted); it opens a menu under the toolbar (plain look: 1px border, 16px corners, no offset shadow) with Numbered (checked) and Bulleted; Bulleted turns the pick and the list above it to bullets and closes the menu; one Undo puts them back",
-  r1.button.name === "Style: Numbered" && r1.button.on && r1.button.text === "List" /* "List ⌄" since Dec 13; its name still says Numbered */ && r1.expanded === "true" &&
+  r1.button.name === "Style: Numbered" && r1.button.on && r1.button.text === "Style" /* "Style ⌄" (List until Dec 28); its name still says Numbered */ && r1.expanded === "true" &&
     r1.menu.border === "1px solid" && r1.menu.radius === "16px" && !r1.menu.shadow && r1.menu.below && r1.menu.items.join("|") === "Numbered:true|Bulleted:false" &&
     r1.after.rows.slice(0, 2).join("|") === "• Fuunji|• [Nagi]" && r1.after.menu === 0 && r1.after.name === "Style: Bulleted" &&
     r1.undone.slice(0, 2).join("|") === "Fuunji|[Nagi]",

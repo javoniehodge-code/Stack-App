@@ -196,7 +196,7 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(300);
 check(
   "DB-1. The toolbar reads Sec, Style, Move, Link, Date, Tags, Tips, Undo with Redo in Undo's ⌄ menu, on one row at 390 and 320 wide (the list button says \"Style: Numbered\" to screen readers)",
-  b390.labels.join("|") === "Sec|List|Move|Link|Date|Tags|Tips|Undo|More: Redo" && b390.fits && b320.fits && b390.list === "Style: Numbered",
+  b390.labels.join("|") === "Sec|Style|Move|Link|Date|Tags|Tips|Undo|More: Redo" && b390.fits && b320.fits && b390.list === "Style: Numbered",
   JSON.stringify({ b390, b320 }),
 );
 
