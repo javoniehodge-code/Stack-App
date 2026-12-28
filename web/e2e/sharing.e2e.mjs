@@ -406,13 +406,8 @@ try {
   const sp = await context(ren);
   await sp.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: APP });
   await go(sp, "/profile");
-  // Plain has a Share button at the top; party's Share profile is in the ⋯ menu.
-  const openShare = async () => {
-    const direct = sp.getByRole("button", { name: "Share profile" }).filter({ visible: true });
-    if (await direct.count()) return direct.first().click();
-    await sp.getByRole("button", { name: "Profile menu" }).click();
-    await sp.getByText("Share profile", { exact: true }).filter({ visible: true }).first().click();
-  };
+  // The round Share button at the top of your profile.
+  const openShare = () => sp.getByRole("button", { name: "Share profile" }).filter({ visible: true }).first().click();
   await openShare();
   const sheet = sp.locator("[data-link-share]");
   await sheet.waitFor();

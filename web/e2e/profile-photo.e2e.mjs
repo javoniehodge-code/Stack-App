@@ -162,8 +162,7 @@ const photoSheet = (pg) => pg.getByRole("dialog", { name: "Profile photo" });
 const cropper = (pg) => pg.getByRole("dialog", { name: "Move and scale" });
 async function openEdit(pg) {
   await pg.goto(APP + "/profile");
-  await pg.getByRole("button", { name: "Profile menu" }).click();
-  await pg.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: /Edit profile/ }).click();
+  await pg.getByRole("button", { name: "Edit profile" }).click();
   await editSheet(pg).waitFor();
 }
 const pickFile = (pg, file, which = "Choose from library") => photoSheet(pg).getByText(which).locator("input[type=file]").setInputFiles(join(dir, file));
@@ -447,8 +446,7 @@ const ph14 = {};
   await editSheet(page).getByRole("button", { name: "Cancel" }).click();
   await editSheet(page).waitFor({ state: "detached" });
   // Sign out and back in.
-  await page.goto(APP + "/profile");
-  await page.getByRole("button", { name: "Profile menu" }).click();
+  await page.goto(APP + "/settings");
   await page.getByRole("button", { name: "Log out" }).click();
   await page.getByRole("button", { name: "Sign in / Create account" }).waitFor({ timeout: 10000 }).catch(() => page.goto(APP + "/profile"));
   ph14.signedOutKept = await page.evaluate(() => localStorage.getItem("stack.photoSaves"));
@@ -663,8 +661,7 @@ ph7.without = await shareImages(page, `/${handleB}/photo-b-${RUN}`);
 // The profile share card: Save image, the avatar's middle (x 160, y 50 in its 320-wide layout, ×3).
 async function profileCard(pg, handle) {
   await pg.goto(`${APP}/profile`);
-  await pg.getByRole("button", { name: "Profile menu" }).click();
-  await pg.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: /Share profile/ }).click();
+  await pg.locator("main").getByRole("button", { name: "Share profile" }).click();
   const dl = pg.waitForEvent("download");
   await pg.getByRole("dialog", { name: "Share profile" }).getByRole("button", { name: "Save image" }).click();
   const file = await (await dl).path();

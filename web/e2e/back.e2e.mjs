@@ -465,10 +465,6 @@ const refreshTwice = async (ready) => {
     await pg.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" }).click();
     await pg.waitForURL((u) => u.pathname === "/profile", { timeout: 15000 });
     await pg.getByRole("tablist", { name: "Profile" }).waitFor();
-    await pg.getByRole("button", { name: "Profile menu" }).click();
-    await pg.getByRole("dialog", { name: "Profile menu" }).waitFor();
-    await pg.keyboard.press("Escape");
-    await pg.getByRole("dialog", { name: "Profile menu" }).waitFor({ state: "detached" });
     await pg.getByRole("tab", { name: "Stacks" }).click();
     await pg.getByRole("menu").waitFor();
     await pg.keyboard.press("Escape");
