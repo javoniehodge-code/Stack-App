@@ -223,7 +223,7 @@ export function Switch({ on }: { on: boolean }) {
   );
 }
 
-/** A row of choices, one picked (settings pack: Activity emails Off · Daily · Weekly). */
+/** A row of choices, one picked (Settings › Appearance: System · Light · Dark). */
 export function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className={s.segmented} role="radiogroup" aria-labelledby={label}>

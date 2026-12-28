@@ -84,7 +84,6 @@ const row = (cols) => sql(`select ${cols} from public.notification_settings wher
 
 const pane = page.locator('[class*="pane"]');
 const switches = () => pane.locator('[role="switch"]').evaluateAll((els) => els.map((e) => `${e.textContent.trim()}:${e.getAttribute("aria-checked")}`));
-const chosen = () => pane.locator('[role="radio"][aria-checked="true"]').textContent();
 const ready = async () => {
   await pane.getByText("Comments", { exact: true }).waitFor();
   await page.waitForTimeout(300);
@@ -105,7 +104,6 @@ const ready = async () => {
 // N-2: nothing saved yet shows the pack's defaults.
 {
   const st = await switches();
-  const em = await chosen();
   const want = [
     "Push notificationsOn iPhone, add Tundra to your Home Screen first:false",
     "Comments:true",
@@ -116,7 +114,8 @@ const ready = async () => {
     "Reposts:false",
     "News from TundraNew features, now and then:false",
   ];
-  check("N-2. With nothing saved: push off, Weekly, Comments/New followers/Remixes/Likes on, Saves/Reposts off, News off", JSON.stringify(st) === JSON.stringify(want) && em === "Weekly" && row("count(*)") === "0", JSON.stringify({ st, em }));
+  const emails = await pane.getByText(/Activity emails/).count();
+  check("N-2. With nothing saved: push off, Comments/New followers/Remixes/Likes on, Saves/Reposts off, News off; no Activity emails", JSON.stringify(st) === JSON.stringify(want) && emails === 0 && row("count(*)") === "0", JSON.stringify({ st, emails }));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications-390.png`, fullPage: true });
 }
 
@@ -124,15 +123,15 @@ const ready = async () => {
 {
   await pane.getByRole("switch", { name: "Saves" }).click();
   await page.waitForTimeout(700);
-  const r1 = row("push||','||activity_email||','||saves||','||comments||','||reposts");
-  await pane.getByRole("radio", { name: "Daily" }).click();
+  const r1 = row("push||','||saves||','||comments||','||reposts");
+  await pane.getByRole("switch", { name: /Push notifications/ }).click();
   await page.waitForTimeout(700);
-  const r2 = row("activity_email||','||saves");
+  const r2 = row("push||','||saves");
   await page.reload();
   await ready();
   const saves = await pane.getByRole("switch", { name: "Saves" }).getAttribute("aria-checked");
-  const em = await chosen();
-  check("N-3. Each change saves at once (only that setting) and is still there after a reload", r1 === "false,weekly,true,true,false" && r2 === "daily,true" && saves === "true" && em === "Daily", JSON.stringify({ r1, r2, saves, em }));
+  const push = await pane.getByRole("switch", { name: /Push notifications/ }).getAttribute("aria-checked");
+  check("N-3. Each change saves at once (only that setting) and is still there after a reload", r1 === "false,true,true,false" && r2 === "true,true" && saves === "true" && push === "true", JSON.stringify({ r1, r2, saves, push }));
 }
 
 // N-4: a failed save puts the switch back and says so.
@@ -154,16 +153,17 @@ const ready = async () => {
   await page.route("**/rest/v1/notification_settings*", async (r) => {
     if (r.request().method() === "GET") return r.fallback();
     const i = ++n;
-    sent.push(JSON.parse(r.request().postData() || "{}").activity_email);
+    sent.push(JSON.parse(r.request().postData() || "{}").reposts);
     if (i === 1) await new Promise((res) => setTimeout(res, 1500));
     await r.fallback();
   });
-  for (const pick of ["Off", "Weekly", "Off", "Weekly"]) await pane.getByRole("radio", { name: pick }).click();
+  // Off → on (slow) → off → on → off: the first save (on) must not land last.
+  for (let i = 0; i < 4; i++) await pane.getByRole("switch", { name: "Reposts" }).click();
   await page.waitForTimeout(3000);
   await page.unroute("**/rest/v1/notification_settings*");
-  const db = row("activity_email");
-  const shown = await chosen();
-  check("N-5. Quick changes to one setting with a slow first reply: the database ends on the last choice (Weekly), as shown", db === "weekly" && shown === "Weekly", JSON.stringify({ db, shown, sent }));
+  const db = row("reposts");
+  const shown = await pane.getByRole("switch", { name: "Reposts" }).getAttribute("aria-checked");
+  check("N-5. Quick changes to one setting with a slow first reply: the database ends on the last choice (off), as shown", sent[0] === true && db === "f" && shown === "false", JSON.stringify({ db, shown, sent }));
 }
 
 // N-6: only you can read or write your row.
