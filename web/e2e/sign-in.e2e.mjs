@@ -309,6 +309,7 @@ const providersOf = (email) =>
   await page.getByLabel("Display name").fill("Slow Tester");
   await page.getByLabel("Username").fill(handle);
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   const progress = page.getByRole("button", { name: "Creating account…" });
   await progress.waitFor();
@@ -348,6 +349,7 @@ const providersOf = (email) =>
   await page.getByLabel("Display name").fill("Retry Tester");
   await page.getByLabel("Username").fill(handle);
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByText("Couldn’t create your account").waitFor();
   check(
@@ -510,6 +512,7 @@ const providersOf = (email) =>
   await page.getByLabel("Display name").fill("Gmail Tester");
   await page.getByLabel("Username").fill(handle);
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   const uid = sql(`select id from auth.users where email = '${saved}'`);
@@ -577,6 +580,7 @@ const providersOf = (email) =>
   await page.getByLabel("Display name").fill("Work Tester");
   await page.getByLabel("Username").fill(`w${RUN}`);
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await logout(page);
@@ -658,6 +662,7 @@ const providersOf = (email) =>
     await page.getByLabel("Display name").fill("Google Tester");
     await page.getByLabel("Username").fill(`goog${RUN}`);
     await page.getByText("✓ Available").waitFor();
+    await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
     await card(page).getByRole("button", { name: "Like", exact: true, pressed: true }).waitFor({ timeout: 10000 }).catch(() => {});
@@ -821,6 +826,7 @@ const providersOf = (email) =>
     await page.getByLabel("Display name").fill("Comment Tester");
     await page.getByLabel("Username").fill(`gc${RUN}`);
     await page.getByText("✓ Available").waitFor();
+    await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
     await page.getByRole("button", { name: "Create account", exact: true }).click();
     // The sign-in sheet closes; the comments sheet (also a dialog, since Dec 4) opens again with the typed comment.
     await page.locator("[aria-labelledby=auth-title]").waitFor({ state: "detached" });

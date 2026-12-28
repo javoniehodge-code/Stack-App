@@ -6,7 +6,7 @@
 begin read only;
 with checks as (
   select
-    to_regprocedure('public.create_profile(text,text)') is not null                    as has_create_profile,
+    (to_regprocedure('public.create_profile(text,text)') is not null or to_regprocedure('public.create_profile(text,text,text)') is not null) as has_create_profile,
     to_regprocedure('public.handle_available(text)') is not null                        as has_handle_available,
     exists (select 1 from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'reject_old_signup')   as has_guard,
     exists (select 1 from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'on_auth_user_created') as has_old_trigger,

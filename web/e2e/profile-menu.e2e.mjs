@@ -78,6 +78,7 @@ async function signUp(page, tag) {
   await page.getByLabel("Display name").fill(`Menu ${tag.toUpperCase()}`);
   await page.getByLabel("Username").fill(`m${RUN}${tag}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   return sql(`select id from auth.users where email = '${email}'`);
@@ -154,7 +155,7 @@ await more().waitFor();
     ["Account and sign-in", "/settings/account", "Account email"],
     ["Blocked accounts", "/settings/blocked", `@${handleB}`],
     ["Help center", "/settings/help", "Still stuck?"],
-    ["Terms and privacy policy", "/settings/terms", "Placeholder."],
+    ["Terms and privacy policy", "/settings/terms", "Tundra Terms of Service"],
   ]) {
     await openSettings();
     await page.getByRole("link", { name: new RegExp(row) }).first().click();
@@ -331,7 +332,7 @@ await more().waitFor();
   const out = await browser.newContext(phone);
   const pg = await out.newPage();
   const seen = {};
-  for (const [path, sign] of [["/settings/help", "Still stuck?"], ["/settings/terms", "Placeholder."], ["/settings/account", "Sign in to change your settings"], ["/settings", "Sign in to change your settings"]]) {
+  for (const [path, sign] of [["/settings/help", "Still stuck?"], ["/settings/terms", "Tundra Terms of Service"], ["/settings/account", "Sign in to change your settings"], ["/settings", "Sign in to change your settings"]]) {
     await pg.goto(APP + path);
     seen[path] = await pg.getByText(sign, { exact: false }).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   }

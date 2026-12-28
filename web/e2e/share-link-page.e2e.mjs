@@ -89,6 +89,7 @@ async function signUp(page, tag, name) {
   await page.getByLabel("Display name").fill(name);
   await page.getByLabel("Username").fill(`l${RUN}${tag}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   return sql(`select id from auth.users where email = '${email}'`);
@@ -263,6 +264,7 @@ async function createInSheet(pg, tag, name) {
   await pg.getByLabel("Display name").fill(name);
   await pg.getByLabel("Username").fill(`l${RUN}${tag}`.slice(0, 30));
   await pg.getByText("✓ Available").waitFor();
+  await pg.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await pg.getByRole("button", { name: "Create account", exact: true }).click();
   return email;
 }
@@ -337,6 +339,7 @@ async function createInSheet(pg, tag, name) {
   await out.getByLabel("Display name").fill("Visitor B");
   await out.getByLabel("Username").fill(`l${RUN}b`.slice(0, 30));
   await out.getByText("✓ Available").waitFor();
+  await out.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await out.getByRole("button", { name: "Create account", exact: true }).click();
   r.choosing = await out.getByRole("status").filter({ hasText: "Tap picks" }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
   r.stackPage = (await out.getByText("made with stack.").count()) === 0;

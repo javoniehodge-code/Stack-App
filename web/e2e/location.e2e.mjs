@@ -73,6 +73,7 @@ async function signUp(page, label) {
   await page.getByLabel("Display name").fill(`Loc ${label}`);
   await page.getByLabel("Username").fill(`t${RUN}${label}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   return sql(`select id from auth.users where email = '${email}'`);

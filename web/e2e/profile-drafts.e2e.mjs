@@ -89,6 +89,7 @@ async function signUp(page, tag) {
   await page.getByLabel("Display name").fill(`Drafts ${tag.toUpperCase()}`);
   await page.getByLabel("Username").fill(`d${RUN}${tag}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   return sql(`select id from auth.users where email = '${email}'`);
@@ -219,6 +220,7 @@ d2.dbAfter = draftRow(DF);
   await p2.getByLabel("Display name").fill("Drafts B");
   await p2.getByLabel("Username").fill(`d${RUN}b`.slice(0, 30));
   await p2.getByText("✓ Available").waitFor();
+  await p2.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await p2.getByRole("button", { name: "Create account", exact: true }).click();
   await p2.getByRole("dialog").waitFor({ state: "detached" });
   const res = await p2.goto(APP + `/drafts/${DF}?from=drafts`);

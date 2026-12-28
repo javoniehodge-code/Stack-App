@@ -530,27 +530,6 @@ button.row:not(:disabled):hover {
   text-decoration: none;
 }
 
-/* Terms and privacy */
-.docTitle {
-  margin: 22px 0 4px;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--c-text);
-}
-.docDate {
-  font-size: 13px;
-  color: var(--c-muted);
-}
-.placeholder {
-  margin-top: 16px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: var(--set-clock-bg);
-  color: var(--c-text);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-
 /* Desktop (01-desktop): the list on the left, the chosen page on the right, in the same frame as Explore. */
 @media (min-width: 900px) {
   .frame {

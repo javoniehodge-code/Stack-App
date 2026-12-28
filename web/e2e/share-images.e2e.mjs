@@ -79,6 +79,7 @@ async function signUp(page, tag, name) {
   await page.getByLabel("Display name").fill(name);
   await page.getByLabel("Username").fill(`s${RUN}${tag}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   return sql(`select id from auth.users where email = '${email}'`);
@@ -280,6 +281,7 @@ check("S-3. Etsy Finds: every pick on exactly one image, in order, whole picks o
   const longHandle = `long.username_${RUN}`.padEnd(30, "x").slice(0, 30);
   await pl.getByLabel("Username").fill(longHandle);
   await pl.getByText("✓ Available").waitFor();
+  await pl.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await pl.getByRole("button", { name: "Create account", exact: true }).click();
   await pl.getByRole("dialog").waitFor({ state: "detached" });
   const uidL = sql(`select id from auth.users where email = '${emailL}'`);

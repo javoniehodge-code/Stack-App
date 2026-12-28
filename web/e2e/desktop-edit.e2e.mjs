@@ -112,6 +112,7 @@ async function signUp(page, tag) {
   await page.getByLabel("Display name").fill(`Editor ${tag.toUpperCase()}`);
   await page.getByLabel("Username").fill(`de${RUN}${tag}`.slice(0, 30));
   await page.getByText("✓ Available").waitFor();
+  await page.getByRole("checkbox", { name: /I agree to Tundra/ }).check();
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .click();
