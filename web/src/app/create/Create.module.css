@@ -464,9 +464,9 @@
   color: var(--warn);
 }
 
-/* The open pick's Duplicate: an icon at the far left of its bottom row, centred under the pick's number (owner,
-   Dec 12). The row starts 32px in (the number's 20px and the 12px gap), so it reaches back: centre at −22px. */
-.dupBtn {
+/* The open item's + (Javonie, Dec 28; Duplicate's old place): an icon at the far left of its bottom row, centred under
+   the item's number. The row starts 32px in (the number's 20px and the 12px gap), so it reaches back: centre at −22px. */
+.addNearBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -477,7 +477,7 @@
   border-radius: 10px;
   color: var(--text);
 }
-.dupBtn[aria-disabled] {
+.addNearBtn[aria-disabled] {
   opacity: 0.35;
 }
 .lineDone {
@@ -2429,7 +2429,7 @@ button.tagChip {
 :global(:root[data-look="plain"]) .pickTrash:hover {
   background: var(--c-soft);
 }
-:global(:root[data-look="plain"][data-scheme="light"]) .dupBtn {
+:global(:root[data-look="plain"][data-scheme="light"]) .addNearBtn {
   color: var(--c-pink);
 }
 /* Tags: one fill for every group (the pack's grey pill), with the look's text colour. In the picker a chosen
@@ -2534,7 +2534,8 @@ button.tagChip {
 :global(:root[data-look="plain"][data-scheme="dark"]) .pm .toolBold[data-bold="off"] {
   color: #5f586d;
 }
-/* Tips (editor tips pack): a pink lightbulb with the label in ink when on; both light grey when off; no shaded box. */
+/* Tips (Javonie, Dec 28): a pink lightbulb with the label in ink while the Tips box or menu shows; in ink like the
+   other tools otherwise; no shaded box. */
 :global(:root[data-look="plain"]) .pm .toolTips {
   color: var(--c-text);
   background: none;
@@ -2543,11 +2544,23 @@ button.tagChip {
 :global(:root[data-look="plain"]) .pm .toolTips[data-tips="on"] svg {
   color: var(--c-pink);
 }
-:global(:root[data-look="plain"]) .pm .toolTips[data-tips="off"] {
-  color: #b9b3c4;
+/* The Tips menu: under the Tips button, over the page (CreateScreen places it). */
+.tipsMenu {
+  position: absolute;
+  z-index: 13;
 }
-:global(:root[data-look="plain"][data-scheme="dark"]) .pm .toolTips[data-tips="off"] {
-  color: #5f586d;
+/* The Tips box (Javonie, Dec 28): 300 wide, 40 to the right of the editor's 600 column, level with the toolbar
+   (header row 2). Narrower than 1320 there's no room, and the Tips button opens the menu instead. */
+@media (min-width: 1320px) {
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .tipsBox {
+    position: absolute;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    top: 18px;
+    left: calc(100% + 40px);
+    width: 300px;
+    max-height: calc(100dvh - 120px);
+  }
 }
 /* The open pick: a card with an ink edge in white, a light edge in black, no shadow. */
 :global(:root[data-look="plain"]) .pickCard {

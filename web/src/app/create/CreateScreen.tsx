@@ -64,8 +64,8 @@ import bt from "@/components/BucketTools.module.css";
 import { Grip } from "@/components/BucketTools";
 import { stackPath } from "@/lib/links";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
-import { retireTip, type TipId, useEditorTips } from "@/lib/editorTips";
-import EditorHint, { type ContextHint } from "./EditorHint";
+import { useEditorTips } from "@/lib/editorTips";
+import EditorTips from "./EditorTips";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 type Step = EditorStep;
@@ -767,16 +767,11 @@ export default function CreateScreen({
   const back = useBack();
   const leave = useLeave();
   const { viewer, requireAuth } = useAuth();
-  // Editor tips (editor tips pack, Dec 17): the hint line under what's being edited, and the toolbar's Tips button.
-  const tipsUid = viewer?.id ?? null;
-  const [tipsOn, setTipsOn] = useEditorTips(tipsUid);
-  /** Someone did what a hint says: that hint stops showing for them. */
-  const retire = (id: TipId) => retireTip(tipsUid, id);
+  // Tips (Javonie, Dec 28): the box beside the editor on a wide window, open until closed (kept), or the Tips button's
+  // menu on a phone or a narrower window.
+  const [tipsBoxOpen, setTipsBoxOpen] = useEditorTips(viewer?.id ?? null);
+  const [tipsMenu, setTipsMenu] = useState(false);
   const toast = useToast();
-  const switchTips = (on: boolean) => {
-    setTipsOn(on);
-    toast(on ? "Tips on" : "Tips off");
-  };
   // A guest draft (guest create): kept on this device until it's moved into an account (adopt). Signed in from the
   // start with none here, it's an ordinary new Stack.
   const [guest, setGuest] = useState(() => guestable && (!viewer || !!guestId));
@@ -908,6 +903,9 @@ export default function CreateScreen({
   // toolbar under it, also with nothing open; Finalize stays in the footer, as on the phone. A phone keeps one or the
   // other, as before.
   const desk = useMediaQuery("(min-width: 900px)");
+  // Room for the Tips box beside the 600 column (300 wide, 40 from it, 20 from the window's edge); narrower, the Tips
+  // button opens the menu instead (Javonie, Dec 28).
+  const wideTips = useMediaQuery("(min-width: 1320px)");
   // The list type menu under the toolbar's Numbered ⌄ (Dec 10 handoff § 3), and Reorder mode (§ 4): every pick and
   // heading a row with ↑ ↓, nothing to type, a bar with Undo, Redo and Done at the bottom.
   const [listMenu, setListMenu] = useState(false);
@@ -919,7 +917,7 @@ export default function CreateScreen({
   useEffect(() => {
     if (!listMenu) return;
     const away = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest?.("[role=menu][aria-label='List type'], [aria-haspopup=menu]")) setListMenu(false);
+      if (!(e.target as HTMLElement).closest?.("[role=menu][aria-label='Style'], [aria-haspopup=menu]")) setListMenu(false);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setListMenu(false);
     document.addEventListener("pointerdown", away, true);
@@ -1314,7 +1312,6 @@ export default function CreateScreen({
     restore(snap);
   }
   function redo() {
-    retire("redo");
     const h = hist.current;
     const snap = nextStep(h.future);
     if (!snap) return histChanged();
@@ -1527,8 +1524,6 @@ export default function CreateScreen({
     const w = work;
     const newSection = type === "section";
     if (newSection && headedCount(w) >= MAX_SECTIONS) return toast(FULL_SECTIONS);
-    if (newSection) retire("sec");
-    else retire("list");
     const line = selLine;
     if (line) {
       // With the caret at the very start of a named pick, the new heading goes above it, the pick and the rest of its
@@ -1625,7 +1620,6 @@ export default function CreateScreen({
    */
   function enterLine(secId: string, l: Line, field: "text" | "sub") {
     if (isEmpty(l)) return closeSel();
-    retire(field === "text" ? "ctx-name" : "ctx-note");
     if (field === "text") return void caretTo(`${l.id}-sub`);
     const lines = work.sections.find((x) => x.id === secId)?.lines ?? [];
     const next = lines[lines.findIndex((x) => x.id === l.id) + 1];
@@ -1686,35 +1680,30 @@ export default function CreateScreen({
     // No "deleted" toast (owner, Dec 13: it stayed too long); the toolbar's Undo brings it back.
   }
   /**
-   * The open pick's Duplicate (owner, Dec 12): a copy right below it (heading, subheading, links, tags, format; a new
-   * id), opened with the caret at the end of its heading. One step: Undo removes the copy. At the item limit, nothing.
+   * The open item's + (Javonie, Dec 28; it replaced Duplicate): a blank item of the same type right below it, or right
+   * above it with the caret at the very start of its name (as Sec does for a section). On an empty item (already a
+   * blank one) or at the item limit, nothing.
    */
-  function duplicateLine(l: Line) {
+  function addNear(secId: string, l: Line) {
+    if (isEmpty(l)) return;
+    if (!l.text.trim() || !caretAtStart(l.id)) return addLine(secId, l.id, l.format === "bullet" ? "bullet" : "num");
     if (lineCount(prune(work, null)) >= MAX_ITEMS) return toast(FULL_ITEMS);
-    if (tagFor === l.id) setTagFor(null);
-    if (dateFor === l.id) setDateFor(null);
-    const copy: Line = {
-      ...l,
-      id: crypto.randomUUID(),
-      tags: [...l.tags],
-      legacyUrls: l.legacyUrls && [...l.legacyUrls],
-      textLinks: l.textLinks.map((w) => ({ ...w })),
-      mentions: l.mentions.map((m) => ({ ...m })),
-      ...(l.when ? { when: { ...l.when } } : {}),
-    };
-    retire("copy");
-    focusId.current = copy.id;
-    edit((w) => ({
-      ...w,
-      sections: w.sections.map((sec) => {
-        const i = sec.lines.findIndex((x) => x.id === l.id);
-        if (i < 0) return sec;
-        const lines = [...sec.lines];
-        lines.splice(i + 1, 0, copy);
-        return { ...sec, lines };
-      }),
-    }));
-    setSel({ kind: "line", id: copy.id });
+    const fresh = newLine(l.format === "bullet" ? "bullet" : "num");
+    focusId.current = fresh.id;
+    edit((w0) => {
+      const w = prune(w0, secId);
+      return {
+        ...w,
+        sections: w.sections.map((sec) => {
+          const k = sec.lines.findIndex((x) => x.id === l.id);
+          if (k < 0) return sec;
+          const lines = [...sec.lines];
+          lines.splice(k, 0, fresh);
+          return { ...sec, lines };
+        }),
+      };
+    });
+    setSel({ kind: "line", id: fresh.id });
   }
   /** An open heading's trash: the heading goes, its picks join the section above (or are ungrouped); Undo brings it back. */
   function trashHeading(sec: Sec) {
@@ -1847,7 +1836,6 @@ export default function CreateScreen({
 
   /** Return on a heading: into its first pick, or a new one when it has none (02 › 1.2). */
   function enterSec(sec: Sec) {
-    retire("ctx-sec");
     const first = sec.lines[0];
     if (first) return goToLine(first.id);
     addLine(sec.id, null, prevFormat(sec), true);
@@ -1858,7 +1846,6 @@ export default function CreateScreen({
    * the stack's first line can also move up above the first heading.
    */
   function moveLine(id: string, dir: -1 | 1) {
-    retire("order");
     focusId.current = id;
     edit((w) => {
       const secs = w.sections.map((x) => ({ ...x, lines: [...x.lines] }));
@@ -2134,7 +2121,6 @@ export default function CreateScreen({
     setTimeout(() => (swallowClick.current = false), 400);
     if (!d) return;
     if (drop && d.to !== d.from) {
-      retire("order");
       edit((w) => reorderRows(w, d.id, d.to));
     }
   }
@@ -2254,7 +2240,6 @@ export default function CreateScreen({
    */
   /** The toolbar's Reorder: closes what's open and switches the form to Reorder mode (Dec 10 handoff § 4). */
   function startReorder() {
-    retire("order");
     (document.activeElement as HTMLElement | null)?.blur?.();
     setListMenu(false);
     select(null);
@@ -2313,7 +2298,6 @@ export default function CreateScreen({
     const text = l[field];
     let start = c ? Math.min(c.start, text.length) : text.length;
     let end = c ? Math.min(c.end, text.length) : start;
-    if (start === end) retire("rename");
     const i = linkAt(l.textLinks, fieldKey(field), start, end);
     if (i >= 0) return openLinkSheet(l.id, i);
     if (linkCount(l) >= MAX_TEXT_LINKS) return toast(FULL_LINKS);
@@ -2383,7 +2367,6 @@ export default function CreateScreen({
 
   /** A pick's date changed in the Date panel or its chip (null: removed). One Undo step each. */
   function setWhen(lineId: string, w: When | null) {
-    if (w) retire("date");
     mapLine(lineId, (x) => {
       const { when: _old, ...rest } = x;
       void _old;
@@ -2404,7 +2387,6 @@ export default function CreateScreen({
     if (has) return mapLine(l.id, (x) => ({ ...x, tags: x.tags.filter((y) => y !== has) }));
     const price = oneOf(l.tags, t);
     if (!price && l.tags.length >= MAX_TAGS) return;
-    retire("tags");
     // Kept in picker order (owner, Dec 11): the feed shows the first.
     mapLine(l.id, (x) => ({ ...x, tags: sortTags(price ? x.tags.map((y) => (y === price ? t : y)) : [...x.tags, t]) }));
   }
@@ -2783,6 +2765,54 @@ export default function CreateScreen({
     guard();
   };
 
+  const showTools = step === "build" && !reorder && (desk || !!sel || toolsOpen);
+  // The Tips menu (phones, and windows too narrow for the box): under the Tips button, its pointer on the button; it
+  // goes with the toolbar, and tapping outside it (or Escape) closes it.
+  const tipsBtnRef = useRef<HTMLButtonElement>(null);
+  const tipsMenuRef = useRef<HTMLDivElement>(null);
+  const [tipsAt, setTipsAt] = useState<{ left: number; top: number; width: number; maxHeight: number; caret: number } | null>(null);
+  const menuOn = tipsMenu && showTools && !wideTips;
+  useEffect(() => {
+    if (!menuOn) return;
+    const place = () => {
+      const b = tipsBtnRef.current;
+      const head = b?.closest("header");
+      if (!b || !head) return;
+      const h = head.getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      const width = Math.min(320, h.width - 16);
+      const mid = r.left + r.width / 2 - h.left;
+      const left = Math.max(8, Math.min(h.width - width - 8, mid - 40));
+      // No lower than what's visible under the toolbar (the keyboard and landscape shrink it); the tips scroll inside.
+      const vv = window.visualViewport;
+      const seen = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      setTipsAt({ left, top: r.bottom - h.top + 12, width, maxHeight: Math.max(120, seen - r.bottom - 12 - 8), caret: mid - left });
+    };
+    place();
+    const outside = (e: PointerEvent) => {
+      const n = e.target as Node;
+      if (!tipsMenuRef.current?.contains(n) && !tipsBtnRef.current?.contains(n)) setTipsMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setTipsMenu(false);
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("scroll", place);
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("scroll", place);
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [menuOn]);
+  useEffect(() => {
+    if (!showTools || wideTips) setTipsMenu(false);
+  }, [showTools, wideTips]);
+  /** The Tips box or menu is showing. */
+  const tipsShown = wideTips ? step === "build" && tipsBoxOpen : menuOn;
+
   // Signed out, a new Stack is a guest draft (guestable); anything else (a draft's or an edit's address) asks to sign in.
   if (!viewer && !guest) {
     return (
@@ -2865,7 +2895,6 @@ export default function CreateScreen({
   // While writing, the page gets room to scroll the line up above the keyboard; the footer steps aside while the
   // caret is in the picks.
   const writing = step === "build" && !!sel;
-  const showTools = step === "build" && !reorder && (desk || !!sel || toolsOpen);
   const fullSections = headedCount(work) >= MAX_SECTIONS;
   const fullItems = lineCount(prune(work, null)) >= MAX_ITEMS;
   const titleCount = counter("", work.title.trim().length, MAX_TITLE);
@@ -2909,7 +2938,7 @@ export default function CreateScreen({
     pick(type);
   };
   const listMenuEl = listMenu && showTools && (
-    <div className={s.listMenu} role="menu" aria-label="List type" onMouseDown={keep}>
+    <div className={s.listMenu} role="menu" aria-label="Style" onMouseDown={keep}>
       {(["num", "bullet"] as const).map((type) => (
         <button key={type} className={s.listItem} role="menuitemradio" aria-checked={listFormat === type} onMouseDown={keep} onClick={() => chooseList(type)}>
           {(type === "num" ? FORMATS[1] : FORMATS[2])[2]}
@@ -2931,9 +2960,6 @@ export default function CreateScreen({
     </div>
   );
   // At the top, in place of Exit / Save draft, while a pick or heading is open or it's been opened (Dec 10 handoff § 1).
-  /** The hint line under what's open (editor tips pack): only with tips on, and not while reordering. */
-  const hint = (contexts: Record<string, ContextHint | null>) =>
-    tipsOn && !reorder ? <EditorHint uid={tipsUid} contexts={contexts} onOff={() => switchTips(false)} /> : null;
   const toolbar = (
     <div className={s.toolbar} onMouseDown={keep}>
       <div className={s.toolbarRow} role="toolbar" aria-label="Format">
@@ -2956,13 +2982,14 @@ export default function CreateScreen({
           data-on={listFormat ? "" : undefined}
           aria-haspopup="menu"
           aria-expanded={listMenu}
-          aria-label={`List type: ${listShown === "bullet" ? "Bulleted" : "Numbered"}`}
+          aria-label={`Style: ${listShown === "bullet" ? "Bulleted" : "Numbered"}`}
           onMouseDown={keep}
           onClick={() => (setDateFor(null), setHistMenu(false), setListMenu((o) => !o))}
         >
           {(listShown === "bullet" ? FORMATS[2] : FORMATS[1])[2]}
+          {/* Javonie, Dec 28: Style (was List): "list" is where people save things; what's in a Stack are items. */}
           <span className={s.toolLabel}>
-            List
+            Style
             <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d={listMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
             </svg>
@@ -2973,7 +3000,8 @@ export default function CreateScreen({
             <path d="M8 4v16M4 8l4-4 4 4" />
             <path d="M16 20V4M12 16l4 4 4-4" />
           </svg>
-          <span className={s.toolLabel}>Order</span>
+          {/* Javonie, Dec 28: Move (was Order). */}
+          <span className={s.toolLabel}>Move</span>
         </button>
         <span className={s.toolDivider} />
         <button
@@ -3022,16 +3050,20 @@ export default function CreateScreen({
             </span>
           </button>
         )}
-        {/* Tips (editor tips pack, Dec 17): turns the hint line on and off. A pink lightbulb when on, grey when off;
-            never a shaded box. */}
+        {/* Tips (Javonie, Dec 28): opens and closes the Tips box beside the editor (wide windows) or the Tips menu.
+            A pink lightbulb while they show; never a shaded box. */}
         <button
+          ref={tipsBtnRef}
           className={`${s.tool} ${s.toolTips}`}
-          data-tips={tipsOn ? "on" : "off"}
-          aria-pressed={tipsOn}
+          data-tips={tipsShown ? "on" : "off"}
+          aria-expanded={tipsShown}
+          aria-controls={tipsShown ? "editor-tips" : undefined}
           aria-label="Tips"
-          title={tipsOn ? "Turn off tips" : "Turn on tips"}
+          title={tipsShown ? "Close tips" : "Show tips"}
           onMouseDown={keep}
-          onClick={() => switchTips(!tipsOn)}
+          onClick={() =>
+            wideTips ? setTipsBoxOpen(!tipsBoxOpen) : (setListMenu(false), setHistMenu(false), setTagFor(null), setDateFor(null), setTipsMenu((o) => !o))
+          }
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M9 18h6M10 21.5h4" />
@@ -3290,6 +3322,20 @@ export default function CreateScreen({
       <header className={s.header} data-tools={showTools || undefined}>
         {showTools && listMenuEl}
         {showTools && histMenuEl}
+        {menuOn && (
+          <EditorTips
+            id="editor-tips"
+            as="menu"
+            phone={!desk}
+            panelRef={tipsMenuRef}
+            className={s.tipsMenu}
+            style={tipsAt ? { left: tipsAt.left, top: tipsAt.top, width: tipsAt.width, maxHeight: tipsAt.maxHeight } : { visibility: "hidden" }}
+            caret={tipsAt?.caret}
+            onClose={() => setTipsMenu(false)}
+          />
+        )}
+        {/* The Tips box (wide windows): beside the editor's column, level with the toolbar, until it's closed. */}
+        {wideTips && step === "build" && tipsBoxOpen && <EditorTips id="editor-tips" as="box" phone={false} className={s.tipsBox} onClose={() => setTipsBoxOpen(false)} />}
         {/* The tags panel drops down from the toolbar, over the page (§ 8). */}
         {showTools && selLine && tagFor === selLine.id && <div className={s.tagsDrop}>{tagsPanel(selLine)}</div>}
         {/* The Date panel drops down the same way (10h). */}
@@ -3311,7 +3357,7 @@ export default function CreateScreen({
               </button>
             </div>
             {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
-            <button className={s.openTools} onClick={() => (retire("open"), setToolsOpen(true))} aria-label="Show toolbar" title="Show toolbar" hidden={reorder || desk}>
+            <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder || desk}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect x="3" y="7" width="18" height="10" rx="3" />
                 <path d="M7 12h2M11 12h2M15 12h2" />
@@ -3552,7 +3598,6 @@ export default function CreateScreen({
                           </div>
                         </div>
                       )}
-                      {sec.headed && secSel && hint({ [sec.id]: { id: "ctx-sec", does: sec.lines.length ? "go to the first item" : "add the first item" } })}
 
                       {sec.lines.map((l) => {
                         if (l.format === "num") num++;
@@ -3791,16 +3836,15 @@ export default function CreateScreen({
                               <div className={s.lineTools} data-list>
                                 <div className={s.toolRow}>
                                   <button
-                                    className={s.dupBtn}
-                                    aria-disabled={fullItems || undefined}
-                                    aria-label="Duplicate item"
-                                    title={fullItems ? FULL_ITEMS : "Duplicate item"}
+                                    className={s.addNearBtn}
+                                    aria-disabled={fullItems || isEmpty(l) || undefined}
+                                    aria-label="Add an item"
+                                    title={fullItems ? FULL_ITEMS : "Add an item below (or above, from the start of the name)"}
                                     onMouseDown={keep}
-                                    onClick={() => duplicateLine(l)}
+                                    onClick={() => addNear(sec.id, l)}
                                   >
-                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                      <rect x="8" y="8" width="12" height="12" rx="2.5" />
-                                      <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                                      <path d="M12 5v14M5 12h14" />
                                     </svg>
                                   </button>
                                   <span className={s.charCount} data-full={hc.full || sc.full || undefined}>
@@ -3812,12 +3856,6 @@ export default function CreateScreen({
                                 </div>
                               </div>
                             </div>
-                            {hint({
-                              // Enter from a named item goes to its note (an empty one closes instead: no hint there);
-                              // from the note, to the next item, or a new one after the section's last.
-                              [l.id]: l.text.trim() ? { id: "ctx-name", does: "add a note" } : null,
-                              [`${l.id}-sub`]: { id: "ctx-note", does: sec.lines.at(-1)?.id === l.id ? "start a new item" : "go to the next item" },
-                            })}
                           </div>
                         );
                       })}

@@ -1,4 +1,4 @@
-// Dates in the editor (docs/party-mode-build-plan.md › 10h, PR B; checks DB-1 to DB-6): the toolbar (Sec, List, Order,
+// Dates in the editor (docs/party-mode-build-plan.md › 10h, PR B; checks DB-1 to DB-6): the toolbar (Sec, Style, Move,
 // Link, Date, Tags, Undo with Redo in its menu) on one row; the Date panel (quick days, the calendar, a time and an end,
 // Remove date); the chip on an open pick and the line on a closed one; Undo and Redo; and the dates through a reload
 // and publishing.
@@ -185,7 +185,7 @@ const bar = async () =>
   toolbar().evaluate((el) => ({
     labels: [...el.querySelectorAll("button")].map((b) => (b.querySelector("[class*=toolLabel]")?.textContent ?? "").replace(/\s+/g, " ").trim() || b.getAttribute("aria-label")),
     fits: el.scrollWidth <= el.clientWidth + 1,
-    list: el.querySelector("[aria-haspopup=menu][aria-label^='List type']")?.getAttribute("aria-label"),
+    list: el.querySelector("[aria-haspopup=menu][aria-label^='Style']")?.getAttribute("aria-label"),
   }));
 const b390 = await bar();
 await page.setViewportSize({ width: 320, height: 700 });
@@ -195,8 +195,8 @@ await shot(page, "db-toolbar-320");
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(300);
 check(
-  "DB-1. The toolbar reads Sec, List, Order, Link, Date, Tags, Tips, Undo with Redo in Undo's ⌄ menu, on one row at 390 and 320 wide (the list button says \"List type: Numbered\" to screen readers)",
-  b390.labels.join("|") === "Sec|List|Order|Link|Date|Tags|Tips|Undo|More: Redo" && b390.fits && b320.fits && b390.list === "List type: Numbered",
+  "DB-1. The toolbar reads Sec, Style, Move, Link, Date, Tags, Tips, Undo with Redo in Undo's ⌄ menu, on one row at 390 and 320 wide (the list button says \"Style: Numbered\" to screen readers)",
+  b390.labels.join("|") === "Sec|Style|Move|Link|Date|Tags|Tips|Undo|More: Redo" && b390.fits && b320.fits && b390.list === "Style: Numbered",
   JSON.stringify({ b390, b320 }),
 );
 
