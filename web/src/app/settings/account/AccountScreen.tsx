@@ -3,12 +3,12 @@
 import type { UserIdentity } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
-import shell from "@/components/AppShell.module.css";
 import { GoogleIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
-import p from "../../profile/Profile.module.css";
-import SettingsHeader from "../SettingsHeader";
-import s from "../Settings.module.css";
+import { LinkRow, RowIcon } from "../parts";
+import PageTop from "../PageTop";
+import s from "../Pages.module.css";
+import { DELETE_PENDING } from "../SettingsFrame";
 
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 72;
@@ -29,7 +29,7 @@ const CONNECT_RESULT: Record<string, string> = {
  * sets or changes the password used with the account email.
  */
 export default function AccountScreen() {
-  const { viewer, requireAuth } = useAuth();
+  const { viewer } = useAuth();
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [google, setGoogle] = useState<UserIdentity | null | undefined>(undefined);
@@ -63,17 +63,6 @@ export default function AccountScreen() {
     if (result === "connected") toast(msg);
     else if (msg) toast(msg, { label: "OK", run: () => {} });
   }, [toast]);
-
-  if (!viewer) {
-    return (
-      <main className={`${shell.screen} ${p.gate}`}>
-        <h1 className={p.gateTitle}>Sign in to see your account</h1>
-        <button className={p.gateButton} onClick={() => requireAuth(null, "Sign in to change your settings.")}>
-          Sign in / Create account
-        </button>
-      </main>
-    );
-  }
 
   async function connectGoogle() {
     if (busy) return;
@@ -123,44 +112,45 @@ export default function AccountScreen() {
   const googleEmail = typeof google?.identity_data?.email === "string" ? google.identity_data.email : "";
 
   return (
-    <main className={shell.screen}>
-      <SettingsHeader title="Account and sign-in" />
+    <>
+      <PageTop title="Account and sign-in" />
       <div className={s.scroll}>
-        <div className={s.section}>Account email</div>
         <div className={s.group}>
           <div className={s.row}>
-            <span className={s.rowLabel}>{email || " "}</span>
-            {email && <span className={s.verified}>✓ Verified</span>}
+            <RowIcon name="mail" />
+            <span className={s.rowText}>
+              <span className={s.rowLabel}>Account email</span>
+              <span className={s.rowSub}>{email || "\u00a0"}</span>
+            </span>
+            {email && <span className={s.rowOk}>✓ Verified</span>}
           </div>
         </div>
         <div className={s.section}>Ways to sign in</div>
         <div className={s.group}>
           <div className={s.row}>
-            <span className={s.methodIcon} aria-hidden="true">
+            <span className={s.rowIcon} aria-hidden="true">
               <GoogleIcon />
             </span>
-            <span className={s.method}>
-              <span className={s.methodName}>Google</span>
-              <span className={s.methodSub}>{google ? googleEmail || "Connected" : "Sign in with your Google account"}</span>
+            <span className={s.rowText}>
+              <span className={s.rowLabel}>Google</span>
+              <span className={s.rowSub}>{google ? googleEmail || "Connected" : "Sign in with your Google account"}</span>
             </span>
             {google === undefined ? null : google ? (
-              <span className={s.connected}>Connected</span>
+              <span className={s.rowValue}>Connected</span>
             ) : (
-              <button type="button" className={s.connect} onClick={connectGoogle} disabled={busy}>
+              <button type="button" className={s.pill} onClick={connectGoogle} disabled={busy}>
                 {busy ? "Connecting…" : "Connect"}
               </button>
             )}
           </div>
           <div className={s.row}>
-            <span className={s.methodIcon} aria-hidden="true">
-              🔑
-            </span>
-            <span className={s.method}>
-              <span className={s.methodName}>Email and password</span>
-              <span className={s.methodSub}>Sign in with your account email and a password</span>
+            <RowIcon name="key" />
+            <span className={s.rowText}>
+              <span className={s.rowLabel}>Email and password</span>
+              <span className={s.rowSub}>Sign in with your account email and a password</span>
             </span>
             {!editingPassword && (
-              <button type="button" className={s.connect} onClick={() => setEditingPassword(true)}>
+              <button type="button" className={s.pill} onClick={() => setEditingPassword(true)}>
                 Change
               </button>
             )}
@@ -203,7 +193,7 @@ export default function AccountScreen() {
                 <button type="button" className={s.passwordCancel} onClick={closePassword}>
                   Cancel
                 </button>
-                <button type="submit" className={s.connect} disabled={savingPassword} aria-disabled={password.length < PASSWORD_MIN}>
+                <button type="submit" className={s.solid} disabled={savingPassword} aria-disabled={password.length < PASSWORD_MIN}>
                   {savingPassword ? "Saving…" : "Save password"}
                 </button>
               </div>
@@ -216,7 +206,11 @@ export default function AccountScreen() {
           </div>
         )}
         <p className={s.note}>Both open this same account. Signing in with either never creates a second profile.</p>
+        <div className={s.section}>Delete account</div>
+        <div className={s.group}>
+          <LinkRow icon="trash" label="Delete account" sub="Hidden right away, erased after 30 days" pending={DELETE_PENDING} danger />
+        </div>
       </div>
-    </main>
+    </>
   );
 }

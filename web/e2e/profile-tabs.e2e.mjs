@@ -537,7 +537,7 @@ await settle();
   await pg.goBack({ waitUntil: "commit" }); // the sheet goes away while the save is held
   await settle(pg);
   const goneWhileHeld = !(await sheetB().isVisible().catch(() => false));
-  await pg.getByRole("button", { name: "Profile menu" }).click();
+  await pg.goto(APP + "/settings");
   await pg.getByRole("button", { name: "Log out" }).click();
   await pg.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
   await settle(pg);
@@ -605,10 +605,9 @@ await settle();
   b.savedAt = path();
   await back();
   b.save = path();
-  // c. Edit profile from ⋯, then Back: the sheet closes and you're still on your profile.
+  // c. Edit profile, then Back: the sheet closes and you're still on your profile.
   await fromFeed();
-  await page.getByRole("button", { name: "Profile menu" }).click();
-  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByRole("button", { name: "Edit profile", exact: true }).click();
   await page.getByRole("dialog", { name: "Edit profile" }).waitFor();
   await back();
   const c = { closed: !(await sheetOpen("Edit profile")), at: path() };
@@ -678,24 +677,25 @@ await settle();
     JSON.stringify({ avatar, name, handle: handleEl.size }),
   );
 
-  // C-1: the switch is in the ⋯ menu, off for a new account; Edit profile has none.
-  const menu = () => page.getByRole("dialog", { name: "Profile menu" });
-  const sw = () => menu().getByRole("switch", { name: "Show stack and follower counts" });
+  // C-1: the switch is in Edit profile (settings pack, Dec 28), off for a new account; Settings has none.
+  const sheet = () => page.getByRole("dialog", { name: "Edit profile" });
+  const sw = () => sheet().getByRole("switch", { name: /Show stack and follower counts/ });
   const countsShown = async (pg) => /\d+\s*Stacks?\b/.test(await pg.locator("main").first().innerText()) || (await pg.getByText("Followers").count()) > 0;
-  await page.getByRole("button", { name: "Profile menu" }).click();
-  await menu().waitFor();
-  const order = await menu().getByRole("switch").evaluateAll((ss) => ss.map((x) => x.textContent.trim()));
+  const openEdit = async () => {
+    await page.getByRole("button", { name: "Edit profile", exact: true }).click();
+    await sheet().waitFor();
+  };
+  await openEdit();
   const off = (await sw().getAttribute("aria-checked")) === "false";
-  await menu().getByRole("button", { name: /Edit profile/ }).click();
-  await page.getByLabel("Name", { exact: true }).waitFor();
-  const inEdit = await page.getByRole("dialog").getByRole("switch").count();
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await sheet().getByRole("button", { name: "Cancel" }).click();
   await settle();
-  check(
-    "C-1. The ⋯ menu's Privacy group has Show stack and follower counts (off for a new account) and no remix switch (retired Dec 5); Edit profile has no counts switch",
-    JSON.stringify(order) === JSON.stringify(["🔢Show stack and follower counts"]) && off && inEdit === 0,
-    JSON.stringify({ order, off, inEdit }),
-  );
+  await page.goto(APP + "/settings");
+  await page.getByRole("button", { name: "Log out" }).waitFor();
+  const inSettings = await page.getByText("Show stack and follower counts").count();
+  await page.goto(APP + "/profile");
+  await tabs().waitFor();
+  await settle();
+  check("C-1. Edit profile has Show stack and follower counts (off for a new account); Settings doesn't", off && inSettings === 0, JSON.stringify({ off, inSettings }));
 
   // C-2: off hides all three from the owner and a visitor; on shows them on both, kept after a refresh.
   const ctxV = await browser.newContext(phone);
@@ -710,12 +710,12 @@ await settle();
   check("H-3. Someone else's profile has the same top bar (2 px ink rule) and avatar (64 px, ring and offset shadow)", vAvatar.w === 64 && vAvatar.ring === "3px" && vAvatar.shadow && vBar === "2px", JSON.stringify({ vAvatar, vBar }));
   const offOwner = await countsShown(page), offVisitor = await countsShown(visitor);
   await shot(visitor, "p1c-visitor-off");
-  await page.getByRole("button", { name: "Profile menu" }).click();
-  await menu().waitFor();
+  await openEdit();
   await sw().click();
+  await sheet().getByRole("button", { name: "Save", exact: true }).click();
+  await sheet().waitFor({ state: "detached" });
   await settle();
   const saved = sql(`select show_follow_counts from public.profiles where id = '${uid}'`);
-  await page.keyboard.press("Escape");
   await page.reload();
   await tabs().waitFor();
   await settle();
@@ -733,17 +733,17 @@ await settle();
     JSON.stringify({ offOwner, offVisitor, saved, onOwner, onVisitor, list }),
   );
 
-  // C-3: a failed save puts the switch back and says so inside the menu.
+  // C-3: a failed save keeps Edit profile open with the switch as you set it and an error; nothing changes.
   await page.route("**/rest/v1/profiles*", (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
-  await page.getByRole("button", { name: "Profile menu" }).click();
-  await menu().waitFor();
+  await openEdit();
   await sw().click();
+  await sheet().getByRole("button", { name: "Save", exact: true }).click();
   await settle();
-  const back = (await sw().getAttribute("aria-checked")) === "true";
-  const said = await menu().getByText("Couldn't save. Try again.").isVisible();
+  const kept = (await sheet().isVisible()) && (await sw().getAttribute("aria-checked")) === "false";
+  const said = await sheet().getByRole("alert").isVisible().catch(() => false);
   await page.unroute("**/rest/v1/profiles*");
-  await page.keyboard.press("Escape");
-  check("C-3. A failed save puts the switch back (still on) and says Couldn't save. Try again. inside the menu", back && said && sql(`select show_follow_counts from public.profiles where id = '${uid}'`) === "t", JSON.stringify({ back, said }));
+  await sheet().getByRole("button", { name: "Cancel" }).click();
+  check("C-3. A failed save keeps Edit profile open (the switch as you set it) with an error, and the saved value stays on", kept && said && sql(`select show_follow_counts from public.profiles where id = '${uid}'`) === "t", JSON.stringify({ kept, said }));
   // Back to the default for the checks after this.
   psql(`update public.profiles set show_follow_counts = false where id = '${uid}'`, false);
 }

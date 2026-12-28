@@ -293,7 +293,6 @@ for (const [name, open] of [
     "connect",
     () => page.locator("main").getByRole("button", { name: "Connect" }).click(),
   ],
-  ["menu", () => page.getByRole("button", { name: "Profile menu" }).click()],
   [
     "share",
     () =>
@@ -316,7 +315,7 @@ for (const [name, open] of [
   }
 }
 check(
-  "D-8. At 1440 an open sheet (Edit profile, Connect, ⋯, Share profile) covers the whole window: the sidebar and the page beside it can't be clicked; the sheet stays at most 440 wide, centred",
+  "D-8. At 1440 an open sheet (Edit profile, Connect, Share profile) covers the whole window: the sidebar and the page beside it can't be clicked; the sheet stays at most 440 wide, centred",
   Object.values(d8).every(
     (m) =>
       m.sidebar &&

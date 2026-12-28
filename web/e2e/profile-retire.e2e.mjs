@@ -123,12 +123,7 @@ for (const path of ["/", "/profile", "/profile?tab=drafts", "/settings", "/setti
   await page.waitForTimeout(1200);
   ms1[path] = { links: await page.locator('a[href^="/settings/stacks"]').count(), words: await page.getByText(/Manage stack/i).count() };
 }
-await page.goto(APP + "/profile");
-await page.getByRole("button", { name: "Profile menu" }).click();
-await page.waitForTimeout(400);
-ms1.menu = { links: await page.locator('a[href^="/settings/stacks"]').count(), words: await page.getByText(/Manage stack/i).count() };
-await page.keyboard.press("Escape");
-check("MS-1. No Manage stacks row or link anywhere: the feed, Profile (Stacks, Drafts, ⋯), Settings and Account", Object.values(ms1).every((x) => x.links === 0 && x.words === 0), JSON.stringify(ms1));
+check("MS-1. No Manage stacks row or link anywhere: the feed, Profile (Stacks, Drafts), Settings and Account", Object.values(ms1).every((x) => x.links === 0 && x.words === 0), JSON.stringify(ms1));
 
 // MS-2: old links open the matching profile list in their place; signed out, the profile's sign-in.
 const ms2 = {};

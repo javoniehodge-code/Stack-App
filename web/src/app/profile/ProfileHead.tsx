@@ -29,7 +29,7 @@ export function ProfileHero({ profile, stackCount, followers, following, childre
           <h1 className={p.heroName}>{profile.name}</h1>
           <div className={p.heroHandle}>@{profile.handle}</div>
           {/* Stack, follower and following counts: hidden from everyone, the owner included, unless they turned on
-              "Show stack and follower counts" in the ⋯ menu (P1c). */}
+              "Show stack and follower counts" in Edit profile (P1c). */}
           {profile.show_follow_counts && (
             <div className={p.heroStats}>
               <span>

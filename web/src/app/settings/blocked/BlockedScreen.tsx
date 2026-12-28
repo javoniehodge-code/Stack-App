@@ -3,11 +3,10 @@
 import { useRouter } from "@/lib/router";
 import { useEffect, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
-import shell from "@/components/AppShell.module.css";
 import { type BlockedAccount, fetchMyBlocks, unblockUser } from "@/lib/blocks";
 import { createClient } from "@/lib/supabase/client";
-import SettingsHeader from "../SettingsHeader";
-import s from "../Settings.module.css";
+import PageTop from "../PageTop";
+import s from "../Pages.module.css";
 import Avatar from "@/components/Avatar";
 
 export default function BlockedScreen() {
@@ -33,26 +32,27 @@ export default function BlockedScreen() {
   }
 
   return (
-    <main className={shell.screen}>
-      <SettingsHeader title="Blocked accounts" />
-      <div className={s.scroll} style={{ paddingTop: 12 }}>
-        {viewer && people === null && <div className={s.empty}>Loading…</div>}
-        {(!viewer || people?.length === 0) && (
-          <div className={s.empty}>You haven&apos;t blocked anyone. Block someone from the share menu on their profile.</div>
-        )}
-        {people?.map((person) => (
-          <div key={person.id} className={s.person}>
-            <Avatar className={s.personAvatar} name={person.name} photo={person.photo} />
-            <span className={s.personNames}>
-              <span className={s.personName}>{person.name}</span>
-              <span className={s.personHandle}>@{person.handle}</span>
-            </span>
-            <button className={s.unblock} disabled={busy === person.id} onClick={() => unblock(person)}>
-              Unblock
-            </button>
-          </div>
-        ))}
+    <>
+      <PageTop title="Blocked accounts" />
+      <div className={s.scroll}>
+        <div className={s.group}>
+          {people === null && <div className={s.empty}>Loading…</div>}
+          {people?.length === 0 && <div className={s.empty}>You haven&apos;t blocked anyone.</div>}
+          {people?.map((person) => (
+            <div key={person.id} className={s.row}>
+              <Avatar className={s.avatar} name={person.name} photo={person.photo} />
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>{person.name}</span>
+                <span className={s.rowSub}>@{person.handle}</span>
+              </span>
+              <button type="button" className={s.pill} disabled={busy === person.id} onClick={() => unblock(person)}>
+                Unblock
+              </button>
+            </div>
+          ))}
+        </div>
+        <p className={s.note}>They can&apos;t see your Stacks or find your profile, and you won&apos;t see theirs.</p>
       </div>
-    </main>
+    </>
   );
 }

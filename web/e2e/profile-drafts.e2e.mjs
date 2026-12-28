@@ -431,9 +431,8 @@ const loggedOut = async () => {
 {
   const p2 = await ctx.newPage();
   d7.switchFail = await delayed(page, `X3 ${RUN}`, "fail", async () => {
-    await p2.goto(APP + "/profile");
-    await p2.getByRole("button", { name: "Profile menu" }).click();
-    await p2.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: "Log out" }).click();
+    await p2.goto(APP + "/settings");
+    await p2.getByRole("button", { name: "Log out" }).click();
     await loggedOut();
     d7.uidC = await signUp(p2, "c");
     await page.waitForTimeout(1500);
@@ -443,9 +442,8 @@ const loggedOut = async () => {
   const Y = crypto.randomUUID();
   psql(`insert into public.drafts (id, owner_id, content, step) values ('${Y}', '${d7.uidC}', '{"v":2,"title":"Y1 ${RUN}","sections":[]}', 'build')`, false);
   d7.logoutOk = await delayed(page, `Y1 ${RUN}`, "ok", async () => {
-    await p2.goto(APP + "/profile");
-    await p2.getByRole("button", { name: "Profile menu" }).click();
-    await p2.getByRole("dialog", { name: "Profile menu" }).getByRole("button", { name: "Log out" }).click();
+    await p2.goto(APP + "/settings");
+    await p2.getByRole("button", { name: "Log out" }).click();
     await loggedOut();
     await page.waitForTimeout(1500);
   });

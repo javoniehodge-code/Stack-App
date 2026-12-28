@@ -191,61 +191,6 @@
     /* The menu's own gap between rows. */
     gap: 6px;
   }
-  .sideMe {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 4px;
-    border-radius: 14px;
-    color: var(--c-text);
-    text-decoration: none;
-    /* A button since Dec 27 (it opens your settings menu): drawn exactly as the link it was. */
-    border: 0;
-    background: none;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .sideMe:hover,
-  .sideMe[aria-expanded="true"] {
-    background: var(--c-soft);
-  }
-  .sideAvatar {
-    flex: none;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--c-lilac, var(--c-soft));
-    color: var(--c-text);
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .sideWho {
-    display: none;
-    min-width: 0;
-    flex-direction: column;
-  }
-  .sideName {
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .sideHandle {
-    font-size: 13px;
-    line-height: 1.3;
-    color: var(--c-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   /* Theme, Join free and Sign in are rows like the menu's (Javonie, Dec 24): buttons drawn as .sideLink, as wide as
      the sidebar. Join free keeps its highlight: the solid fill, as before. */
   .sideFoot > .sideLink {
@@ -294,13 +239,6 @@
     height: auto;
     overflow: visible;
     clip-path: none;
-  }
-  .sideWho {
-    display: flex;
-  }
-  /* You, under Theme, at the sidebar's left like the rows. */
-  .sideMe {
-    align-self: stretch;
   }
 }
 

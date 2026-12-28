@@ -245,8 +245,7 @@ try {
   for (let i = 0; i < 50 && !seen.aHeld; i++) await pageO.waitForTimeout(100);
   // A logs out in another tab; this Home stays open and follows.
   const tab2 = await ctxO.newPage();
-  await tab2.goto(APP + "/profile");
-  await tab2.getByRole("button", { name: "Profile menu" }).click();
+  await tab2.goto(APP + "/settings");
   await tab2.getByRole("button", { name: "Log out" }).click();
   await row(pageO).waitFor({ state: "detached", timeout: 10000 });
   hm9.signedOutHere = true;

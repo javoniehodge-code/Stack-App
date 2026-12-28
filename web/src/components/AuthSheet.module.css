@@ -481,3 +481,18 @@
     padding-inline: calc((100% - 440px) / 2);
   }
 }
+
+/* Trouble signing in? Get help (opens the Help center, which works signed out). */
+.help {
+  margin: 14px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--c-muted);
+}
+.helpLink {
+  font-weight: 700;
+  color: var(--c-pink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

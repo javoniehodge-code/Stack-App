@@ -502,16 +502,11 @@ await capture(page, "03b-profile-scrolled", async () => {
   await go(page, "/profile");
   await page.mouse.wheel(0, 700);
 });
-await capture(page, "profile-menu", async () => {
-  await go(page, "/profile");
-  await tap(page, "button", "Profile menu");
-  await page.getByRole("dialog").or(page.getByRole("menu")).first().waitFor();
-});
+await capture(page, "settings", () => go(page, "/settings"));
 await capture(page, "12-edit-profile", async () => {
   await go(page, "/profile");
-  // Plain: Edit profile is a button on the profile (pack 03), no longer in ⋯.
-  if (LOOK !== "plain") await tap(page, "button", "Profile menu");
-  await page.getByRole("button", { name: "Edit profile" }).or(page.getByRole("menuitem", { name: "Edit profile" })).first().click();
+  // Edit profile is a button on the profile (pack 03).
+  await page.getByRole("button", { name: "Edit profile" }).first().click();
   await page.getByLabel(/Display name|Name/).first().waitFor();
 });
 // The bio field focused (pack 12: the active row's pink underline), then the photo sheet over it.
@@ -675,12 +670,6 @@ if (process.env.LOOK === "plain") {
     await page.screenshot({ path: `${SHOTS}/extras/profile-private.png` });
     await page.getByRole("tab", { name: "Stacks" }).click();
     await page.getByRole("tab", { name: "🔒 Private" }).waitFor({ state: "detached" });
-    await page.getByRole("button", { name: "Profile menu" }).click();
-    const menu = page.getByRole("dialog", { name: "Profile menu" });
-    await menu.waitFor();
-    if (await menu.getByRole("button", { name: "Edit profile" }).count()) barProblems.push("plain ⋯ menu still has Edit profile");
-    await page.keyboard.press("Escape");
-    await menu.waitFor({ state: "detached" });
     await page.getByRole("button", { name: "Connect" }).click();
     await page.getByRole("dialog", { name: "Connect" }).waitFor();
     await page.waitForTimeout(400);
