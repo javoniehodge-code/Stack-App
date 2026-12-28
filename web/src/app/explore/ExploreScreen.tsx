@@ -248,7 +248,8 @@ export default function ExploreScreen({
   return (
     <main className={`${shell.screen} ${s.page}`} data-wide>
       <header className={s.header}>
-        <h1 className={s.title}>Explore</h1>
+        {/* No visible title (Javonie, Dec 28): the search bar is the top of the page; the heading stays for screen readers. */}
+        <h1 className="sr-only">Explore</h1>
         <div className={s.searchRow}>
           {(input.length > 0 || showResults) && (
             <button className={s.back} onClick={back} aria-label="Back to Explore">
