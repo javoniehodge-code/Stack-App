@@ -163,8 +163,14 @@ const measure = () =>
     const dialog = document.querySelector(
       "[role=dialog][aria-labelledby=comments-title]",
     );
+    const card = box(document.querySelector("main[data-wide] article"));
     return {
       width: Math.round(main.width),
+      cardWidth: Math.round(card.width),
+      // Javonie, Dec 28: the opened Stack sits where the feed's first card does (Home's frame: 40 from its left, top 96).
+      atFeedSpot:
+        Math.abs(card.left - (main.left + 40)) <= 1 &&
+        Math.abs(card.top - 96) <= 1,
       centred: Math.abs(main.left - sideW - (innerWidth - main.right)) <= 2,
       docked: !!region && box(region).width > 0,
       dockedRight: !!region && box(region).left > title.left + 300,
@@ -190,7 +196,7 @@ check(
   JSON.stringify(s1),
 );
 
-// S-2: 900-1099: a 600 column centred beside the sidebar; the comment button opens the sheet over the whole window.
+// S-2: 900-1099: a 600 column at the feed card's spot (Home's frame, Javonie Dec 28); the comment button opens the sheet over the whole window.
 await at(1024, 768);
 const s2 = await measure();
 await page
@@ -212,9 +218,9 @@ await page.mouse.click(5, 400);
 await page.waitForTimeout(400);
 const s2c = await measure();
 check(
-  "S-2. At 1024 the Stack is a 600 column centred beside the sidebar; comments open in the sheet over the whole window, and close on a click outside",
-  s2.width === 600 &&
-    s2.centred &&
+  "S-2. At 1024 the Stack is a 600 column at the feed's first card's spot; comments open in the sheet over the whole window, and close on a click outside",
+  s2.cardWidth === 600 &&
+    s2.atFeedSpot &&
     !s2.docked &&
     s2b.dialog &&
     cover &&
