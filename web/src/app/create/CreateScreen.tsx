@@ -2774,7 +2774,7 @@ export default function CreateScreen({
   // goes with the toolbar, and tapping outside it (or Escape) closes it.
   const tipsBtnRef = useRef<HTMLButtonElement>(null);
   const tipsMenuRef = useRef<HTMLDivElement>(null);
-  const [tipsAt, setTipsAt] = useState<{ left: number; top: number; width: number; caret: number } | null>(null);
+  const [tipsAt, setTipsAt] = useState<{ left: number; top: number; width: number; maxHeight: number; caret: number } | null>(null);
   const menuOn = tipsMenu && showTools && !wideTips;
   useEffect(() => {
     if (!menuOn) return;
@@ -2787,7 +2787,10 @@ export default function CreateScreen({
       const width = Math.min(320, h.width - 16);
       const mid = r.left + r.width / 2 - h.left;
       const left = Math.max(8, Math.min(h.width - width - 8, mid - 40));
-      setTipsAt({ left, top: r.bottom - h.top + 12, width, caret: mid - left });
+      // No lower than what's visible under the toolbar (the keyboard and landscape shrink it); the tips scroll inside.
+      const vv = window.visualViewport;
+      const seen = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      setTipsAt({ left, top: r.bottom - h.top + 12, width, maxHeight: Math.max(120, seen - r.bottom - 12 - 8), caret: mid - left });
     };
     place();
     const outside = (e: PointerEvent) => {
@@ -2796,10 +2799,14 @@ export default function CreateScreen({
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setTipsMenu(false);
     window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("scroll", place);
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", esc);
     return () => {
       window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("scroll", place);
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("keydown", esc);
     };
@@ -3324,7 +3331,7 @@ export default function CreateScreen({
             phone={!desk}
             panelRef={tipsMenuRef}
             className={s.tipsMenu}
-            style={tipsAt ? { left: tipsAt.left, top: tipsAt.top, width: tipsAt.width } : { visibility: "hidden" }}
+            style={tipsAt ? { left: tipsAt.left, top: tipsAt.top, width: tipsAt.width, maxHeight: tipsAt.maxHeight } : { visibility: "hidden" }}
             caret={tipsAt?.caret}
             onClose={() => setTipsMenu(false)}
           />

@@ -117,6 +117,19 @@ const r = await menu(q).boundingBox();
 ok(r && r.x >= 0 && r.x + r.width <= 320, "P-12. menu fits at 320");
 await q.context().close();
 
+// Short windows (as with the iPhone keyboard open, or landscape): the menu stops above the bottom and scrolls inside.
+for (const vp of [{ width: 390, height: 420 }, { width: 844, height: 390 }]) {
+  const k = await editor(vp, true);
+  await tipsBtn(k).click();
+  await k.waitForTimeout(300);
+  const m = await menu(k).boundingBox();
+  const last = menu(k).getByText("Drafts save on their own");
+  await last.scrollIntoViewIfNeeded();
+  const lb = await last.boundingBox();
+  ok(m && m.y + m.height <= vp.height && lb && lb.y + lb.height <= vp.height, `P-13. ${vp.width}x${vp.height}: menu fits above the bottom; the last line scrolls into view`);
+  await k.context().close();
+}
+
 // ── Narrow desktop (1200): no room for the box, so the menu ──
 const n = await editor({ width: 1200, height: 860 }, false);
 ok((await box(n).count()) === 0, "N-1. no box at 1200");

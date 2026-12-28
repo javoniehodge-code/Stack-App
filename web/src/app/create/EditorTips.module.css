@@ -6,9 +6,16 @@
   border-radius: 22px;
   border: 1px solid var(--c-border);
   background: var(--c-card);
+  display: flex;
+  flex-direction: column;
   color: var(--c-text);
+  overflow: hidden;
+}
+.body {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .tips[data-as="menu"] {
   overflow: visible;
