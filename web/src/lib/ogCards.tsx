@@ -8,7 +8,7 @@ import { initials, themeHex } from "@/lib/format";
 import { emojiImage } from "@/lib/ogEmoji";
 import { TAGLINE } from "@/lib/linkMeta";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
-import { GAP_SCALE, MARK } from "@/lib/tundraMark";
+import { GAP_SCALE, ICON_SCALE, notesSvg } from "@/lib/tundraMark";
 
 /**
  * Link previews (link previews pack, Dec 21): what a texted or posted Tundra link shows. A white card on a colour,
@@ -39,18 +39,17 @@ export async function cardResponse(el: ReactNode) {
   return new ImageResponse(el as React.ReactElement, { ...OG_CARD, fonts: await loadFonts(), emoji: "twemoji" });
 }
 
-// The gold bookmark with its white star, from the same paths as the app's logo (lib/tundraMark.ts).
-const BOOKMARK = `data:image/svg+xml;base64,${Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path d="${MARK.left.d}" fill="${MARK.left.fill}"/><path d="${MARK.right.d}" fill="${MARK.right.fill}"/><path d="${MARK.star.d}" fill="${MARK.star.fill}" stroke="${MARK.star.fill}" stroke-width="${MARK.star.stroke}" stroke-linejoin="round"/></svg>`,
-).toString("base64")}`;
+// The two notes, from the same shapes as the app's logo (lib/tundraMark.ts). One logo per picture, so one mask id.
+const NOTES_IMG = `data:image/svg+xml;base64,${Buffer.from(notesSvg("tundra-notes-gap")).toString("base64")}`;
 
-/** "Tundra" with the bookmark: word and icon sizes, the gap GAP_SCALE of the word's size (as TundraLogo). */
-function Logo({ word, icon }: { word: number; icon: number }) {
+/** "Tundra" with the notes: the word's size; the symbol ICON_SCALE and the gap GAP_SCALE of the word's size (as TundraLogo). */
+function Logo({ word }: { word: number }) {
+  const icon = Math.round(word * ICON_SCALE);
   return (
     <div style={{ display: "flex", alignItems: "center", fontSize: word, fontWeight: 800, letterSpacing: "-0.03em", color: C.ink }}>
       <span>Tundra</span>
       {/* eslint-disable-next-line @next/next/no-img-element -- next/og draws plain img */}
-      <img src={BOOKMARK} width={icon} height={icon} style={{ marginLeft: word * GAP_SCALE }} alt="" />
+      <img src={NOTES_IMG} width={icon} height={icon} style={{ marginLeft: word * GAP_SCALE }} alt="" />
     </div>
   );
 }
@@ -81,7 +80,7 @@ function Frame({ bg, children, centred = false }: { bg: string; children: ReactN
         {children}
         {!centred && (
           <div style={{ display: "flex", position: "absolute", right: 52, bottom: 40 }}>
-            <Logo word={34} icon={42} />
+            <Logo word={34} />
           </div>
         )}
       </div>
@@ -261,7 +260,7 @@ export async function defaultCard() {
   const srcs = await Promise.all(DEFAULT_TILES.map(([e]) => emojiImage(e)));
   return cardResponse(
     <Frame bg={C.gold} centred>
-      <Logo word={92} icon={115} />
+      <Logo word={92} />
       <div style={{ display: "flex", marginTop: 22, fontSize: 40, fontWeight: 600, letterSpacing: "-0.01em", color: C.line }}>{TAGLINE}</div>
       <div style={{ display: "flex", marginTop: 46 }}>
         {DEFAULT_TILES.map(([, color], i) => (

@@ -1,34 +1,64 @@
 /**
- * The Tundra bookmark (brand pack, Dec 21: gold, folded in two flat halves, with a white star), drawn on a 30 × 30 grid.
- * One source for the logo component (components/TundraLogo.tsx), the share images (canvas, so it stays sharp at any
- * export size) and the app icons. The mark never changes colour between white and black.
+ * The Tundra symbol (logo pack, Dec 29): two notes on a 24 × 24 grid, the pink front note with two white lines and the
+ * gold back note tilted 10° behind it. A transparent gap separates them (the back note is cut by `GAP`), so the symbol
+ * works on any background. The same colours in white and black. One source for the logo component
+ * (components/TundraLogo.tsx), the share images (canvas, so it stays sharp at any export size) and the link previews.
  */
-export const MARK = {
-  left: { d: "M8 4h14a1.5 1.5 0 0 1 1.5 1.5V26l-8.5-5.2L6.5 26V5.5A1.5 1.5 0 0 1 8 4z", fill: "#f6bf3f" },
-  right: { d: "M15 4h7a1.5 1.5 0 0 1 1.5 1.5V26L15 20.8z", fill: "#eaa922" },
-  star: { d: "M15 8.3l1.4 2.9 3.1.4-2.3 2.2.6 3.1L15 15.4l-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z", fill: "#ffffff", stroke: 0.9 },
+export const NOTES = {
+  /** The back note is hidden inside this rounded rectangle, which leaves the gap around the front note. */
+  gap: { x: 1.6, y: 5, w: 16.2, h: 17.4, r: 4.2 },
+  back: { x: 8.6, y: 1.9, w: 13.4, h: 14.6, r: 3.3, rotate: 10, cx: 15.3, cy: 9.2, fill: "#f6c45d" },
+  front: { x: 2.6, y: 6, w: 14.2, h: 15.4, r: 3.3, fill: "#e0257f" },
+  lines: { d: "M6.300 11.500h6.800M6.300 15.900h4.200", stroke: "#fff", width: 2.2 },
 } as const;
 
-/** Logo proportions: the icon is 1.25 × the word's font size, 0.25 × away from it. */
-export const ICON_SCALE = 1.25;
+/** Logo proportions: the symbol is 1.15 × the word's font size, 0.25 × away from it. */
+export const ICON_SCALE = 1.15;
 export const GAP_SCALE = 0.25;
 
-/** The bookmark, `px` square, with its top-left corner at (x, y). */
+/** The symbol as an SVG file; `id` names its mask, so give each copy on a page its own. */
+export function notesSvg(id: string) {
+  const { gap, back, front, lines } = NOTES;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">` +
+    `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">` +
+    `<rect width="24" height="24" fill="#fff"/>` +
+    `<rect x="${gap.x}" y="${gap.y}" width="${gap.w}" height="${gap.h}" rx="${gap.r}" fill="#000"/></mask>` +
+    `<g mask="url(#${id})"><rect x="${back.x}" y="${back.y}" width="${back.w}" height="${back.h}" rx="${back.r}" transform="rotate(${back.rotate} ${back.cx} ${back.cy})" fill="${back.fill}"/></g>` +
+    `<rect x="${front.x}" y="${front.y}" width="${front.w}" height="${front.h}" rx="${front.r}" fill="${front.fill}"/>` +
+    `<path d="${lines.d}" fill="none" stroke="${lines.stroke}" stroke-width="${lines.width}" stroke-linecap="round"/>` +
+    `</svg>`
+  );
+}
+
+/** A rounded rectangle as path data (canvas Path2D), the same shape as an SVG rect with rx. */
+function roundRect({ x, y, w, h, r }: { x: number; y: number; w: number; h: number; r: number }) {
+  return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 -${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1 -${r} -${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r} -${r}z`;
+}
+
+/** The symbol, `px` square, with its top-left corner at (x, y). */
 export function drawMark(c: CanvasRenderingContext2D, x: number, y: number, px: number) {
+  const { gap, back, front, lines } = NOTES;
   c.save();
   c.translate(x, y);
-  c.scale(px / 30, px / 30);
-  c.fillStyle = MARK.left.fill;
-  c.fill(new Path2D(MARK.left.d));
-  c.fillStyle = MARK.right.fill;
-  c.fill(new Path2D(MARK.right.d));
-  const star = new Path2D(MARK.star.d);
-  c.fillStyle = MARK.star.fill;
-  c.fill(star);
-  c.strokeStyle = MARK.star.fill;
-  c.lineWidth = MARK.star.stroke;
-  c.lineJoin = "round";
-  c.stroke(star);
+  c.scale(px / 24, px / 24);
+  // The back note, outside the gap only: clip to the square minus the gap's rounded rectangle.
+  c.save();
+  const outside = new Path2D("M0 0h24v24h-24z");
+  outside.addPath(new Path2D(roundRect(gap)));
+  c.clip(outside, "evenodd");
+  c.translate(back.cx, back.cy);
+  c.rotate((back.rotate * Math.PI) / 180);
+  c.translate(-back.cx, -back.cy);
+  c.fillStyle = back.fill;
+  c.fill(new Path2D(roundRect(back)));
+  c.restore();
+  c.fillStyle = front.fill;
+  c.fill(new Path2D(roundRect(front)));
+  c.strokeStyle = lines.stroke;
+  c.lineWidth = lines.width;
+  c.lineCap = "round";
+  c.stroke(new Path2D(lines.d));
   c.restore();
 }
 
@@ -42,7 +72,7 @@ export function logoWidth(c: CanvasRenderingContext2D, sans: string, size: numbe
   return w + size * GAP_SCALE + size * ICON_SCALE;
 }
 
-/** The logo ("Tundra" + the bookmark on its right) with its left edge at x, centred on `mid`. Returns its width. */
+/** The logo ("Tundra" + the notes on its right) with its left edge at x, centred on `mid`. Returns its width. */
 export function drawLogo(c: CanvasRenderingContext2D, sans: string, x: number, mid: number, size: number, color: string) {
   c.save();
   c.font = `800 ${size}px ${sans}`;
