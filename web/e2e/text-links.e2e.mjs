@@ -1,6 +1,6 @@
 // Links in the text, published (docs/party-mode-build-plan.md › 10d, PR A; checks WL-2 to WL-6). Two kinds (owner,
-// Dec 13): a link on words (the words as they are, a blue underline and a blue ↗) and a link in the text (its name or
-// domain in blue with ↗, never broken across rows). A pick's own links sit in the text at the end of its subheading;
+// Dec 13): a link on words (the words as they are, a blue underline) and a link in the text (its name, or its site and
+// path, in blue, never broken across rows). No ↗ since Javonie, Dec 29. A pick's own links sit in the text at the end of its subheading;
 // an older line's typed address sits in place; no pills; no pink.
 //
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -185,32 +185,32 @@ await shot(page, "wl-stack-page");
 const sp = await picksOf(page, "[class*=pmCard]");
 const p1 = sp[0], p2 = sp[1], p3 = sp[2], p4 = sp[3];
 check(
-  "WL-2. On the Stack page a link on words shows in place: Registration as it is with a blue underline and a blue ↗ (new tab), then the rest of the subheading; nothing under the pick",
-  p1.sub === "Registration↗ – Monday 7:00 pm" && p1.subLinks.length === 1 && p1.subLinks[0].text === "Registration" && p1.subLinks[0].href === "https://runclubnj.com/register" &&
-    p1.subLinks[0].kind === "word-link" && !p1.subLinks[0].blue && p1.subLinks[0].arrowBlue && p1.subLinks[0].underline && p1.subLinks[0].arrow && p1.subLinks[0].newTab && p1.headLinks.length === 0 && p1.pills === 0,
+  "WL-2. On the Stack page a link on words shows in place: Registration as it is with a blue underline, no ↗ (new tab), then the rest of the subheading; nothing under the pick",
+  p1.sub === "Registration – Monday 7:00 pm" && p1.subLinks.length === 1 && p1.subLinks[0].text === "Registration" && p1.subLinks[0].href === "https://runclubnj.com/register" &&
+    p1.subLinks[0].kind === "word-link" && !p1.subLinks[0].blue && !p1.subLinks[0].arrow && p1.subLinks[0].underline && !p1.subLinks[0].arrow && p1.subLinks[0].newTab && p1.headLinks.length === 0 && p1.pills === 0,
   JSON.stringify(p1),
 );
 check(
-  "WL-3. A pick's link sits in line at the end of its subheading on its domain (blue, underlined, ↗, new tab); its name is plain; no pills under any pick",
-  p2.headLinks.length === 0 && p2.head === "Hoboken Harriers" && p2.sub === "Saturday long runs hobokenharriers.org↗" && p2.subLinks.length === 1 && p2.subLinks[0].href === "https://hobokenharriers.org" &&
-    p2.subLinks[0].kind === "inline-link" && p2.subLinks[0].blue && p2.subLinks[0].arrowBlue && p2.subLinks[0].underline && p2.subLinks[0].newTab && sp.every((p) => p.pills === 0),
+  "WL-3. A pick's link sits in line at the end of its subheading on its site and path (blue, underlined, no ↗, new tab); its name is plain; no pills under any pick",
+  p2.headLinks.length === 0 && p2.head === "Hoboken Harriers" && p2.sub === "Saturday long runs hobokenharriers.org" && p2.subLinks.length === 1 && p2.subLinks[0].href === "https://hobokenharriers.org" &&
+    p2.subLinks[0].kind === "inline-link" && p2.subLinks[0].blue && !p2.subLinks[0].arrow && p2.subLinks[0].underline && p2.subLinks[0].newTab && sp.every((p) => p.pills === 0),
   JSON.stringify(p2),
 );
 check(
   "WL-4. Existing picks: two older links sit at the end of the subheading, Menu then Map; an older line's typed address shows in place on its domain; the database is unchanged",
-  p3.headLinks.length === 0 && p3.sub === "From before Menu↗ Map↗" && p3.subLinks.map((k) => k.href).join() === "https://old.example/menu,https://maps.example/old" &&
-    p4.head === "Visit legacy.example↗ today" && p4.headLinks.length === 1 && p4.headLinks[0].href === "https://www.legacy.example/menu" && p4.headLinks[0].kind === "inline-link" &&
+  p3.headLinks.length === 0 && p3.sub === "From before Menu Map" && p3.subLinks.map((k) => k.href).join() === "https://old.example/menu,https://maps.example/old" &&
+    p4.head === "Visit legacy.example/menu today" && p4.headLinks.length === 1 && p4.headLinks[0].href === "https://www.legacy.example/menu" && p4.headLinks[0].kind === "inline-link" &&
     sql(`select sections::text from public.stacks where id = '${sid}'`) === saved,
   JSON.stringify({ p3, p4 }),
 );
 
 const [p5, p6, p7, p8] = sp.slice(4);
 check(
-  "WL-6. The owner's cases (Dec 13): words linked in a heading look like a linked name (as they are, blue underline, blue ↗); a link next to a heading shows its short address on the same row; one too long for the row goes to the next row whole; a link after the subheading's words sits next to them",
-  p5.head === "PR Run Club↗" && p5.headLinks[0]?.kind === "word-link" && !p5.headLinks[0].blue && p5.headLinks[0].arrowBlue && p5.headLinks[0].href === "https://prrunclub.com" &&
-    p6.head === "PR Run Club prrunclub.com↗" && p6.headLinks[0]?.kind === "inline-link" && p6.headLinks[0].blue && p6.headLinks[0].row === 0 && p6.headLinks[0].whole &&
+  "WL-6. The owner's cases (Dec 13): words linked in a heading look like a linked name (as they are, blue underline, no ↗); a link next to a heading shows its short address on the same row; one too long for the row goes to the next row whole; a link after the subheading's words sits next to them",
+  p5.head === "PR Run Club" && p5.headLinks[0]?.kind === "word-link" && !p5.headLinks[0].blue && !p5.headLinks[0].arrow && p5.headLinks[0].href === "https://prrunclub.com" &&
+    p6.head === "PR Run Club prrunclub.com/join" && p6.headLinks[0]?.kind === "inline-link" && p6.headLinks[0].blue && p6.headLinks[0].row === 0 && p6.headLinks[0].whole &&
     p7.headLinks[0]?.text === "Saturday long run sign-up" && p7.headLinks[0].row >= 1 && p7.headLinks[0].whole &&
-    p8.sub === "Join us next Monday, registration link is here prrunclub.com↗" && p8.subLinks[0]?.kind === "inline-link" && p8.subLinks[0].whole,
+    p8.sub === "Join us next Monday, registration link is here prrunclub.com/register" && p8.subLinks[0]?.kind === "inline-link" && p8.subLinks[0].whole,
   JSON.stringify({ p5, p6, p7, p8 }),
 );
 
@@ -248,11 +248,11 @@ await pageA.locator("[data-share-measure]").first().waitFor({ state: "attached",
 const img = await picksOf(pageA, "[data-share-measure]:has([data-piece])");
 await pageA.keyboard.press("Escape");
 check(
-  "WL-2c. The link page and the share images show the links in place the same way (the words with a blue ↗; the pick's link at the end of its subheading), with no pills",
-  lp[0]?.subLinks[0]?.text === "Registration" && lp[0].subLinks[0].arrowBlue && lp[1]?.subLinks[0]?.href === "https://hobokenharriers.org" && lp.every((p) => p.pills === 0) &&
+  "WL-2c. The link page and the share images show the links in place the same way (the words underlined, no ↗; the pick's link at the end of its subheading), with no pills",
+  lp[0]?.subLinks[0]?.text === "Registration" && !lp[0].subLinks[0].arrow && lp[1]?.subLinks[0]?.href === "https://hobokenharriers.org" && lp.every((p) => p.pills === 0) &&
     // The image's painter draws the underline under each .word-link / .inline-link itself (ShareImages.ts), so the
     // measuring column carries the class, not a CSS underline.
-    img[0]?.subLinks[0]?.text === "Registration" && img[0].subLinks[0].kind === "word-link" && img[0].subLinks[0].arrowBlue && img.every((p) => p.pills === 0),
+    img[0]?.subLinks[0]?.text === "Registration" && img[0].subLinks[0].kind === "word-link" && !img[0].subLinks[0].arrow && img.every((p) => p.pills === 0),
   JSON.stringify({ lp: lp.slice(0, 2), img: img.slice(0, 1) }),
 );
 
@@ -278,7 +278,7 @@ const icon = await pageA.locator("[role=toolbar][aria-label=Format] button[class
 );
 check(
   "WL-2d. Finalize's preview shows the link in place; back in the editor the toolbar's Link icon is ink like the other tools (plain look) and editing the heading keeps the link",
-  pv[0]?.subLinks[0]?.text === "Registration" && pv[0].subLinks[0].arrowBlue && icon && kept.text === "Run Club Meetup 5K" && kept.textLinks?.[0]?.words === "Registration" && kept.textLinks[0].url === "https://runclubnj.com/register",
+  pv[0]?.subLinks[0]?.text === "Registration" && !pv[0].subLinks[0].arrow && icon && kept.text === "Run Club Meetup 5K" && kept.textLinks?.[0]?.words === "Registration" && kept.textLinks[0].url === "https://runclubnj.com/register",
   JSON.stringify({ pv: pv[0], icon, kept }),
 );
 
@@ -317,15 +317,15 @@ await pageA.getByText("Party night").waitFor({ timeout: 15000 });
 const again7 = await picksOf(pageA, "[class*=pmCard]");
 await shot(pageA, "wl-emoji");
 const looks7 = (v) =>
-  v[0]?.head === "🎉 Go prrunclub.com↗" && v[0].headLinks[0]?.href === "https://prrunclub.com/go" &&
-  v[1]?.sub === "🎉🎉 Party prrunclub.com↗ 🥳 time↗" && v[1].subLinks.map((k) => k.href).join() === "https://prrunclub.com/party,https://prrunclub.com/time" && v[1].subLinks[1].kind === "word-link";
+  v[0]?.head === "🎉 Go prrunclub.com/go" && v[0].headLinks[0]?.href === "https://prrunclub.com/go" &&
+  v[1]?.sub === "🎉🎉 Party prrunclub.com/party 🥳 time" && v[1].subLinks.map((k) => k.href).join() === "https://prrunclub.com/party,https://prrunclub.com/time" && v[1].subLinks[1].kind === "word-link";
 check(
   "WL-7. Positions after emoji: a link after \"🎉 Go\" stays after it, and among several emoji (\"🎉🎉 Party 🥳 time\") a link after Party and a link on time stay put: in Finalize's preview, saved as published (at 5, 10 and 14), on the Stack page and after a reload",
   looks7(pv7) && live7 && JSON.stringify(pub7.map((l) => (l.textLinks ?? []).map((k) => k.at))) === "[[5],[10,14]]" && looks7(shown7) && looks7(again7),
   JSON.stringify({ preview: pv7.slice(0, 2).map((p) => [p.head, p.sub]), live7, saved: pub7.map((l) => l.textLinks), shown: shown7.map((p) => [p.head, p.sub]), again: again7.map((p) => [p.head, p.sub]) }),
 );
 
-// WL-5: links are the original blue: no link and no ↗ on these pages is pink.
+// WL-5: links are the original blue: no link on these pages is pink.
 const pinks = async (pg) =>
   pg.evaluate(() => {
     const cv = document.createElement("canvas").getContext("2d");
@@ -334,7 +334,7 @@ const pinks = async (pg) =>
     return [...document.querySelectorAll("a.word-link, a.inline-link, a.word-link *, a.inline-link *")].filter((el) => px(getComputedStyle(el).color).every((v, i) => Math.abs(v - pink[i]) <= 3)).length;
   });
 const pinkCount = { page: await pinks(page), out: await pinks(out) };
-check("WL-5. Links are the original blue: no link or ↗ on the Stack page or the link page is pink", Object.values(pinkCount).every((n) => n === 0), JSON.stringify(pinkCount));
+check("WL-5. Links are the original blue: no link on the Stack page or the link page is pink", Object.values(pinkCount).every((n) => n === 0), JSON.stringify(pinkCount));
 check("WL-0. No page errors", errors.length === 0, errors.join(" | "));
 
 await browser.close();
