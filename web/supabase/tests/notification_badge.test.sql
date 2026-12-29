@@ -1,4 +1,4 @@
--- Regression tests for 20270122000000_notification_badge.sql: the Notifications switches decide the Inbox badge.
+-- Regression tests for 20270123000000_notification_badge.sql: the Notifications switches decide the Inbox badge.
 -- Run only on a disposable test database that has it applied (never on live). Everything runs in one transaction and
 -- is rolled back.
 --   psql "host=/tmp port=55433 dbname=<test db> user=postgres" -v ON_ERROR_STOP=1 -f web/supabase/tests/notification_badge.test.sql

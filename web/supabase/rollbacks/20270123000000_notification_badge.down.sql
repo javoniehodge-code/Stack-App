@@ -1,4 +1,4 @@
--- Undoes 20270122000000_notification_badge: the badge counts every unread notice again and the push column comes back
+-- Undoes 20270123000000_notification_badge: the badge counts every unread notice again and the push column comes back
 -- (everyone off, as before). Saves and Reposts default off again.
 alter table public.notification_settings add column if not exists push boolean not null default false;
 alter table public.notification_settings alter column saves set default false;

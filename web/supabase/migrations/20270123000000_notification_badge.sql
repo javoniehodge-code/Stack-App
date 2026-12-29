@@ -9,7 +9,7 @@
 -- * News from Tundra is hidden in Settings until there's news to send (Javonie, Dec 29); its column and saved
 --   choices stay.
 --
--- Rollback: supabase/rollbacks/20270122000000_notification_badge.down.sql
+-- Rollback: supabase/rollbacks/20270123000000_notification_badge.down.sql
 
 alter table public.notification_settings alter column saves set default true;
 alter table public.notification_settings alter column reposts set default true;
