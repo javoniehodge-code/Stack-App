@@ -65,7 +65,12 @@ export type FlatLine = {
 
 /** A run of a heading or subheading: plain, bold, or linked (`href`). */
 /** A piece of a heading or subheading: words, words with a link on them, or (`inline`) a link in the text on its name or domain. */
-export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean; typed?: boolean; mention?: { id: string; handle: string } };
+/**
+ * Where a shown link comes from (linkedParts): `link`, its place in the `links` given; or `typed`, an address typed
+ * or pasted at `at` in the words. The editor's link menu acts on exactly that one (Javonie, Dec 29).
+ */
+export type LinkSrc = { link: number } | { typed: { at: number; raw: string } };
+export type TextPart = { text: string; bold?: boolean; href?: string; inline?: boolean; typed?: boolean; mention?: { id: string; handle: string }; src?: LinkSrc };
 
 /**
  * A heading's or subheading's text with its links (docs/party-mode-build-plan.md › 10d). A link on words sits on them
@@ -85,15 +90,15 @@ export function placeAt(text: string, at: number): number {
 }
 
 export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" | "url" | "name">[], mentions: Mention[] = [], typed = false): TextPart[] {
-  const ok = links.filter((l) => /^https?:\/\//i.test(l.url));
-  const placed: { from: number; to: number; href: string; typed?: boolean; mention?: { id: string; handle: string } }[] = [];
+  const ok = links.map((l, i) => ({ ...l, i })).filter((l) => /^https?:\/\//i.test(l.url));
+  const placed: { from: number; to: number; href: string; typed?: boolean; mention?: { id: string; handle: string }; src?: LinkSrc }[] = [];
   for (const l of ok) {
     if (!l.words) continue;
     const words = l.words;
     let from = text.slice(l.at, l.at + words.length) === words ? l.at : text.indexOf(words);
     // Another place for the same words when this one is taken (two links on the same words).
     while (from >= 0 && placed.some((p) => from < p.to && from + words.length > p.from)) from = text.indexOf(words, from + 1);
-    if (from >= 0) placed.push({ from, to: from + words.length, href: l.url });
+    if (from >= 0) placed.push({ from, to: from + words.length, href: l.url, src: { link: l.i } });
   }
   // @mentions (20261220000000_stack_mentions) that are still whole, outside linked words.
   for (const m of mentions) {
@@ -109,7 +114,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
     for (const { at, raw } of typedLinks(text)) {
       const to = at + raw.length;
       if (placed.some((p) => at < p.to && to > p.from)) continue;
-      placed.push({ from: at, to, href: /^https?:/i.test(raw) ? raw : `https://${raw}`, typed: true });
+      placed.push({ from: at, to, href: /^https?:/i.test(raw) ? raw : `https://${raw}`, typed: true, src: { typed: { at, raw } } });
     }
   const inText = ok
     .filter((l) => !l.words)
@@ -117,7 +122,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
       let at = placeAt(text, l.at);
       const inside = placed.find((p) => at > p.from && at < p.to);
       if (inside) at = inside.to;
-      return { at, href: l.url, label: l.name?.trim() || linkShort(l.url) };
+      return { at, href: l.url, label: l.name?.trim() || linkShort(l.url), src: { link: l.i } as LinkSrc };
     });
   const cuts = [...new Set([0, text.length, ...placed.flatMap((p) => [p.from, p.to]), ...inText.map((l) => l.at)])].sort((a, b) => a - b);
   const out: TextPart[] = [];
@@ -132,7 +137,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
   };
   for (let c = 0; c < cuts.length; c++) {
     const at = cuts[c];
-    for (const l of inText.filter((x) => x.at === at)) push({ text: l.label, href: l.href, inline: true });
+    for (const l of inText.filter((x) => x.at === at)) push({ text: l.label, href: l.href, inline: true, src: l.src });
     const next = cuts[c + 1];
     if (next === undefined || next === at) continue;
     const link = placed.find((p) => p.from === at);
@@ -140,9 +145,9 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
       link?.mention
         ? { text: text.slice(at, link.to), mention: link.mention }
         : link?.typed
-          ? { text: linkShort(link.href), href: link.href, inline: true, typed: true }
+          ? { text: linkShort(link.href), href: link.href, inline: true, typed: true, src: link.src }
           : link
-            ? { text: text.slice(at, link.to), href: link.href }
+            ? { text: text.slice(at, link.to), href: link.href, src: link.src }
             : { text: text.slice(at, next) },
     );
   }

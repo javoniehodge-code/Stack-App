@@ -17,6 +17,7 @@ import {
   linkDomain,
   linkShort,
   pickParts,
+  type LinkSrc,
   oneLine,
   plainText,
   tagInfo,
@@ -54,7 +55,7 @@ import { cleanWhen, isoDay, whenLabel, type When } from "@/lib/dates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guestDraft";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
-import { countedLength, dbLength, isTypedLink, isWebAddress, linkAt, longLinks, moveLinks, trimField, typedLinks, typedUrls, urlEnd, MAX_LINK_WORDS } from "@/lib/linkEdits";
+import { countedLength, dbLength, isTypedLink, isWebAddress, linkAt, longLinks, moveLinks, trimField, typedUrls, urlEnd, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import { insertMention, moveMentions, partialAt, readMentions, trimMentions } from "@/lib/mentions";
 import { MentionList, useMentionSearch, type Person } from "@/components/Mentions";
 import type { Draft, DraftLine, EditTarget, Mention, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
@@ -2404,24 +2405,28 @@ export default function CreateScreen({
 
   // ── The link menu (Javonie, Dec 29) ──
   /**
-   * Opens it for a closed item's link: the `nth` link to `href` in its heading (`field` "text") or subheading, made
-   * with Link (on words or in the text) or typed or pasted there. It sits under `anchor` (the pencil, or on a phone
-   * the link), inside the item's row.
+   * Opens it for a closed item's link, the very one shown (`src` from linkedParts: one of the heading's
+   * (`field` "text") or subheading's links made with Link, by its place among them, or an address typed or pasted
+   * there). It sits under `anchor` (the pencil, or on a phone the link), inside the item's row.
    */
-  function openLinkMenu(l: Line, field: "text" | "sub", href: string, nth: number, anchor: HTMLElement) {
+  function openLinkMenu(l: Line, field: "text" | "sub", href: string, src: LinkSrc, anchor: HTMLElement) {
     const row = anchor.closest<HTMLElement>("[data-row-id]");
     if (!row) return;
-    // Its links to that address in the order they show: by place, made with Link or typed.
-    const key = fieldKey(field);
-    const made = l.textLinks.flatMap((k, i) => (k.in === key && k.url === href ? [{ at: k.at, index: i as number | null, typed: undefined as { at: number; raw: string } | undefined }] : []));
-    const typed = typedLinks(l[field]).flatMap((t) => ((/^https?:/i.test(t.raw) ? t.raw : `https://${t.raw}`) === href ? [{ at: t.at, index: null, typed: t }] : []));
-    const found = [...made, ...typed].sort((x, y) => x.at - y.at);
-    const k = found[nth] ?? found[0];
-    if (!k) return;
+    let index: number | null = null;
+    let typed: { at: number; raw: string } | undefined;
+    if ("link" in src) {
+      // The same list the row was drawn from (its field's links, in order).
+      const mine = l.textLinks.filter((k) => k.in === fieldKey(field));
+      index = l.textLinks.indexOf(mine[src.link]);
+      if (index < 0) return;
+    } else {
+      if (l[field].slice(src.typed.at, src.typed.at + src.typed.raw.length) !== src.typed.raw) return;
+      typed = src.typed;
+    }
     const r = row.getBoundingClientRect();
     const a = anchor.getBoundingClientRect();
     const w = Math.min(LINK_MENU_W, r.width);
-    setLinkMenu({ lineId: l.id, field, href, index: k.index, typed: k.typed, top: Math.round(a.bottom - r.top + 6), left: Math.round(Math.max(0, Math.min(a.left - r.left - 8, r.width - w))) });
+    setLinkMenu({ lineId: l.id, field, href, index, typed, top: Math.round(a.bottom - r.top + 6), left: Math.round(Math.max(0, Math.min(a.left - r.left - 8, r.width - w))) });
   }
   function linkMenuOpen() {
     if (!linkMenu) return;
@@ -3769,7 +3774,7 @@ export default function CreateScreen({
                                       bold={false}
                                       inert
                                       liveLinks
-                                      onEdit={reorder ? undefined : (href, nth, el) => openLinkMenu(l, "text", href, nth, el)}
+                                      onEdit={reorder ? undefined : (href, src, el) => openLinkMenu(l, "text", href, src, el)}
                                     />
                                   ) : isEmpty(l) ? (
                                     "Empty line \u2014 tap to write"
@@ -3795,7 +3800,7 @@ export default function CreateScreen({
                                       bold={false}
                                       inert
                                       liveLinks
-                                      onEdit={reorder ? undefined : (href, nth, el) => openLinkMenu(l, "sub", href, nth, el)}
+                                      onEdit={reorder ? undefined : (href, src, el) => openLinkMenu(l, "sub", href, src, el)}
                                     />
                                   </div>
                                 )}

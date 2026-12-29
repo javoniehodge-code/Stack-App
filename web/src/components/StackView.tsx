@@ -1,7 +1,7 @@
 import { TagLabel } from "@/components/TagLabel";
 import type { DateMark, When } from "@/lib/dates";
 import { Fragment } from "react";
-import { linkDomain, richParts, tagInfo, type TextPart } from "@/lib/format";
+import { linkDomain, richParts, tagInfo, type LinkSrc, type TextPart } from "@/lib/format";
 import { mentionParts } from "@/lib/mentions";
 import MentionLink from "./MentionLink";
 import type { LineFormat, Mention } from "@/lib/types";
@@ -68,8 +68,8 @@ const pencil = (
 /**
  * A heading or subheading with its links in place (owner, Dec 13): links are underlined (no ↗, Javonie Dec 29) and
  * open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
- * `onEdit` (the editor's closed items): each link gets a pencil that calls it with the link's address and which
- * link to that address it is (0 for the first). On a phone (no pointer to rest on a link) there's no pencil: tapping
+ * `onEdit` (the editor's closed items): each link gets a pencil that calls it with the link's address and where it
+ * comes from (`TextPart.src`, so a repeated address is still that one). On a phone (no pointer to rest on a link) there's no pencil: tapping
  * the link calls it instead, and the menu it opens has Open at the top (Javonie, Dec 29).
  */
 export function LinkedText({
@@ -85,10 +85,9 @@ export function LinkedText({
   bold?: boolean;
   inert?: boolean;
   liveLinks?: boolean;
-  onEdit?: (href: string, nth: number, button: HTMLElement) => void;
+  onEdit?: (href: string, src: LinkSrc, button: HTMLElement) => void;
 }) {
   if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
-  const seen = new Map<string, number>();
   return (
     <>
       {parts.map((p, i) =>
@@ -101,11 +100,10 @@ export function LinkedText({
           <span key={i} className={p.inline ? "inline-link" : "word-link"}>
             {p.text}
           </span>
-        ) : p.href && onEdit ? (
+        ) : p.href && p.src && onEdit ? (
           (() => {
             const href = p.href;
-            const nth = seen.get(href) ?? 0;
-            seen.set(href, nth + 1);
+            const src = p.src;
             return (
               <span key={i} className="link-edit-wrap">
                 <a
@@ -118,7 +116,7 @@ export function LinkedText({
                     e.stopPropagation();
                     if (!window.matchMedia("(hover: none)").matches) return;
                     e.preventDefault();
-                    onEdit(href, nth, e.currentTarget);
+                    onEdit(href, src, e.currentTarget);
                   }}
                 >
                   {p.text}
@@ -132,7 +130,7 @@ export function LinkedText({
                   onPointerDown={stopTap}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onEdit(href, nth, e.currentTarget);
+                    onEdit(href, src, e.currentTarget);
                   }}
                 >
                   {pencil}

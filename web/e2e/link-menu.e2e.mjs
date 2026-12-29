@@ -141,6 +141,77 @@ async function run(name, vp, phone, dark) {
   await shot("5-tips");
   await ctx.close();
 }
+// A repeated address (review, Dec 29): the pasted address made into linked words with Link, then the same address
+// pasted again later. The menu of the second must act on the second, not the linked words.
+async function repeated(name, vp, phone) {
+  const ctx = await b.newContext({ viewport: vp, hasTouch: phone, isMobile: phone });
+  const p = await ctx.newPage();
+  await p.goto(APP + "/new", { waitUntil: "networkidle" });
+  await p.evaluate(() => localStorage.clear());
+  await p.reload({ waitUntil: "networkidle" });
+  await p.waitForTimeout(800);
+  await p.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+  await p.locator("textarea").first().click();
+  await p.keyboard.type("Repeated link");
+  await p.getByRole("button", { name: /Add item/ }).click();
+  const head = p.getByRole("textbox", { name: "Item heading" });
+  const sub = p.getByRole("textbox", { name: "Item subheading" });
+  await head.waitFor();
+  await head.fill("Run This Down");
+  const U = "https://www.instagram.com/runthisdown";
+  await sub.fill(`See ${U} for guides`);
+  // Select the pasted address and link it with Link (the same address): linked words over it.
+  await sub.evaluate((el, n) => {
+    el.focus();
+    el.setSelectionRange(4, 4 + n);
+  }, U.length);
+  await p.waitForTimeout(150);
+  await p.getByRole("button", { name: "Link", exact: true }).click();
+  await p.locator("#ls-url").fill(U);
+  await p.getByRole("button", { name: "Add", exact: true }).click();
+  await p.waitForTimeout(200);
+  // Then the same address again, later.
+  await sub.evaluate((el) => {
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  });
+  await p.keyboard.type(` and again ${U} today`);
+  await p.locator("button", { hasText: /^Done$/ }).last().click();
+  await p.waitForTimeout(400);
+  const row = p.locator("[data-row-id]").first();
+  const links = row.locator("[class*=subView] a");
+  ok((await links.count()) === 2, `${name}: repeated: two links shown (${await links.count()})`);
+  const open = async (i) => {
+    if (phone) await links.nth(i).tap();
+    else {
+      await links.nth(i).hover();
+      await row.locator("[class*=subView] .link-edit").nth(i).click();
+    }
+    await p.locator("[data-link-menu]").waitFor({ timeout: 3000 });
+  };
+  // Edit on the second opens the typed address, not the linked words.
+  await open(1);
+  await p.locator("[data-link-menu]").getByRole("menuitem", { name: "Edit link" }).click();
+  await p.locator("#ls-url").waitFor();
+  ok((await p.locator("#ls-url").inputValue()) === U && !(await p.locator("#ls-name").count()) && (await p.locator("[data-link-preview]").innerText()).includes("instagram.com/runthisdown"), `${name}: repeated: Edit on the second opens that address`);
+  await p.getByRole("button", { name: "Cancel" }).click();
+  // Remove on the second takes out the second; the linked words stay.
+  await open(1);
+  await p.locator("[data-link-menu]").getByRole("menuitem", { name: "Remove link" }).click();
+  await p.waitForTimeout(300);
+  const t = (await row.locator("[class*=subView]").innerText()).replace(/\s+/g, " ");
+  ok(t === `See ${U} for guides and again today` && (await links.count()) === 1, `${name}: repeated: Remove on the second removes only it (${JSON.stringify(t)})`);
+  // Remove on the first (the linked words) unlinks them and keeps the words.
+  await open(0);
+  await p.locator("[data-link-menu]").getByRole("menuitem", { name: "Remove link" }).click();
+  await p.waitForTimeout(300);
+  const t2 = (await row.locator("[class*=subView]").innerText()).replace(/\s+/g, " ");
+  // The words stay; once unlinked they're a typed address again, shown on its label.
+  ok(t2 === "See instagram.com/runthisdown for guides and again today", `${name}: repeated: Remove on the linked words unlinks them (${JSON.stringify(t2)})`);
+  await ctx.close();
+}
+await repeated("phone-390", { width: 390, height: 844 }, true);
+await repeated("desktop-1440", { width: 1440, height: 900 }, false);
 await run("phone-390", { width: 390, height: 844 }, true, false);
 await run("desktop-1440", { width: 1440, height: 900 }, false, false);
 await run("desktop-1440-dark", { width: 1440, height: 900 }, false, true);
