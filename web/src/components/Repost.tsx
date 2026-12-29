@@ -44,12 +44,15 @@ export function RepostButton({
   className,
   size = 16,
   count,
+  named,
   glyph,
 }: {
   stack: Stack;
   className: string;
   size?: number;
   count: (n: number) => React.ReactNode;
+  /** The button's spoken name with the count shown beside it ("Repost, 3"). */
+  named: (word: string, n: number) => string;
   glyph?: (color: string, on: boolean) => React.ReactNode;
 }) {
   const e = useEngagement(stack);
@@ -72,7 +75,7 @@ export function RepostButton({
         className={className}
         style={{ color }}
         aria-pressed={e.reposted}
-        aria-label={e.reposted ? "Reposted" : "Repost"}
+        aria-label={named(e.reposted ? "Reposted" : "Repost", e.reposts)}
         onClick={() => {
           if (viewer?.id === stack.author.id) return toast("You can't repost your own stack.");
           requireAuth(() => setOpen(true), "Sign in to repost stacks to your profile.", `repost:${stack.id}`);
