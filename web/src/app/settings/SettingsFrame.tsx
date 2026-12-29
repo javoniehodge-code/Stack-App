@@ -19,6 +19,7 @@ export const PAGES = {
   notifications: { href: "/settings/notifications", title: "Notifications" },
   blocked: { href: "/settings/blocked", title: "Blocked accounts" },
   help: { href: "/settings/help", title: "Help center" },
+  feedback: { href: "/settings/feedback", title: "Give feedback" },
   terms: { href: "/settings/terms", title: "Terms and privacy policy" },
 } as const;
 /** The pages that need no account. */
@@ -212,7 +213,7 @@ function SettingsMenu({ path }: { path: string }) {
         </div>
         <div className={s.section}>Privacy</div>
         <div className={s.group}>
-          <SwitchRow icon="remix" label="Allow others to remix your Stacks" on={remix} onToggle={toggleRemix} />
+          <SwitchRow icon="remix" label="Allow others to remix your Stacks" on={remix} onToggle={toggleRemix} switchOnly />
           {row("blocked", "blocked")}
         </div>
         <div className={s.section} id="appearance">
@@ -222,8 +223,9 @@ function SettingsMenu({ path }: { path: string }) {
         <div className={s.section}>Support</div>
         <div className={s.group}>
           {row("help", "help")}
-          {/* Give feedback (feedback pack, Dec 29): the same form as the Feedback buttons; signed in only. */}
-          {feedback.can && <LinkRow icon="feedback" label="Give feedback" onClick={feedback.open} />}
+          {/* Give feedback (feedback pack, Dec 29): the same form as the Feedback buttons, as its own Settings page
+              (Javonie, Dec 29); everywhere else it's still a pop-up. Signed in only. */}
+          {feedback.can && row("feedback", "feedback")}
           {row("terms", "doc")}
         </div>
         {reviewer && (
@@ -239,7 +241,6 @@ function SettingsMenu({ path }: { path: string }) {
           <SettingsIcon name="logout" />
           Log out
         </button>
-        {feedback.sheet}
       </div>
     </>
   );

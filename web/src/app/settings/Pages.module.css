@@ -170,6 +170,16 @@ button.row:not(:disabled):hover {
   background: var(--set-off);
   transition: background-color 0.15s ease;
 }
+.row[data-switch-only] {
+  cursor: default;
+}
+/* The switch as its own button (a row where only the switch toggles). */
+.switchButton {
+  cursor: pointer;
+}
+.switchButton:disabled {
+  cursor: default;
+}
 .switch[data-on="true"] {
   background: var(--c-pink-fill);
 }
