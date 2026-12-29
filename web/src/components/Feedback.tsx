@@ -59,6 +59,19 @@ type State = "idle" | "sending" | "failed" | "limited" | "sent";
 
 /** The form: one screen (heading, three choices, then the choice's question, the text box and the contact box). */
 function FeedbackSheet({ onClose }: { onClose: () => void }) {
+  return <FeedbackForm onClose={onClose} />;
+}
+
+/**
+ * Settings › Give feedback (Javonie, Dec 29): the same form as a page of Settings, not a pop-up. No ✕; Done after
+ * sending starts a fresh form.
+ */
+export function FeedbackPage() {
+  const [round, setRound] = useState(0);
+  return <FeedbackForm key={round} page onClose={() => setRound((r) => r + 1)} />;
+}
+
+function FeedbackForm({ onClose, page }: { onClose: () => void; page?: boolean }) {
   const [kind, setKind] = useState<FeedbackKind | null>(null);
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState(false);
@@ -87,6 +100,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const vv = window.visualViewport;
     const el = scrim.current;
+    if (page) return;
     if (!vv || !el) return;
     const fit = () => {
       const up = vv.height < window.innerHeight - 80;
@@ -100,7 +114,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
       vv.removeEventListener("resize", fit);
       vv.removeEventListener("scroll", fit);
     };
-  }, []);
+  }, [page]);
 
   // Tab and Shift+Tab wrap inside the form over what Tab can reach (only the picked choice of the three is a stop, as in
   // any radio group), so focus never slips out to the page behind.
@@ -139,7 +153,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
     (e.currentTarget.parentElement?.querySelector(`[data-kind="${next.key}"]`) as HTMLElement | null)?.focus();
   };
 
-  const x = (
+  const x = page ? null : (
     <button type="button" className={f.close} onClick={onClose} aria-label="Close" disabled={state === "sending"}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
         <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
@@ -147,113 +161,122 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
     </button>
   );
 
+  const body =
+    state === "sent" ? (
+      <div className={f.done}>
+        <div className={f.doneTop}>{x}</div>
+        <div className={f.doneMark} aria-hidden>
+          <FeedbackIcon size={38} width={1.9} />
+        </div>
+        <h2 id="feedback-title" className={f.doneTitle} role="status">
+          Thanks for helping us improve Tundra.
+        </h2>
+        <button type="button" className={f.send} onClick={onClose} autoFocus>
+          Done
+        </button>
+      </div>
+    ) : (
+      <>
+        <div className={f.head}>
+          <h2 id="feedback-title" className={f.title}>
+            What would you like to share?
+          </h2>
+          {x}
+        </div>
+        <div className={f.kinds} role="radiogroup" aria-labelledby="feedback-title">
+          {FEEDBACK_KINDS.map((k, i) => (
+            <button
+              key={k.key}
+              type="button"
+              role="radio"
+              data-kind={k.key}
+              aria-checked={kind === k.key}
+              tabIndex={kind ? (kind === k.key ? 0 : -1) : i === 0 ? 0 : -1}
+              className={f.kind}
+              onClick={() => setKind(k.key)}
+              onKeyDown={(e) => onKindKey(e, i)}
+            >
+              <span className={f.kindEmoji} aria-hidden>
+                {k.emoji}
+              </span>
+              {k.label}
+            </button>
+          ))}
+        </div>
+        {q && (
+          <>
+            <label className={f.question} htmlFor="feedback-message">
+              {q.question}
+            </label>
+            <textarea
+              ref={text}
+              id="feedback-message"
+              className={f.message}
+              value={message}
+              maxLength={FEEDBACK_MAX}
+              required
+              aria-required="true"
+              onChange={(e) => {
+                setMessage(e.target.value.slice(0, FEEDBACK_MAX));
+                if (state === "failed") setState("idle");
+              }}
+            />
+            <label className={f.check}>
+              <input type="checkbox" checked={contact} onChange={(e) => setContact(e.target.checked)} aria-describedby={contact && email ? "feedback-contact-note" : undefined} />
+              <span className={f.box} aria-hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              You can contact me about this.
+            </label>
+            {contact && email && (
+              <div id="feedback-contact-note" className={f.note}>
+                We&apos;ll use {email}, only about this message.
+              </div>
+            )}
+          </>
+        )}
+        {/* Too many sends lately (the server's limit): not a connection problem, so no Try again (Javonie, Dec 29). */}
+        {state === "limited" && (
+          <div className={f.error} role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7.5V12l3 2" />
+            </svg>
+            <span>
+              To protect Tundra from spam from bots, we limit how much feedback can be sent. Please try again later. Your message is still here.
+            </span>
+          </div>
+        )}
+        {state === "failed" && (
+          <div className={f.error} role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7.5v5.5" />
+              <circle cx="12" cy="16.5" r="0.6" fill="currentColor" />
+            </svg>
+            <span>
+              <strong>That didn&apos;t send.</strong> Your message is still here.
+            </span>
+          </div>
+        )}
+        <button type="button" className={f.send} disabled={!ready || state === "limited"} onClick={() => void send()}>
+          {state === "sending" ? "Sending…" : state === "failed" ? "Try again" : "Send feedback"}
+        </button>
+      </>
+    );
+
+  if (page)
+    return (
+      <div className={f.page} data-feedback-page={state}>
+        {body}
+      </div>
+    );
   return (
     <div ref={scrim} className={f.scrim} onClick={state === "sending" ? undefined : onClose}>
       <div className={f.sheet} onClick={(e) => e.stopPropagation()} onKeyDown={onTab} role="dialog" aria-modal="true" aria-labelledby="feedback-title" data-feedback-sheet={state}>
-        {state === "sent" ? (
-          <div className={f.done}>
-            <div className={f.doneTop}>{x}</div>
-            <div className={f.doneMark} aria-hidden>
-              <FeedbackIcon size={38} width={1.9} />
-            </div>
-            <h2 id="feedback-title" className={f.doneTitle} role="status">
-              Thanks for helping us improve Tundra.
-            </h2>
-            <button type="button" className={f.send} onClick={onClose} autoFocus>
-              Done
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className={f.head}>
-              <h2 id="feedback-title" className={f.title}>
-                What would you like to share?
-              </h2>
-              {x}
-            </div>
-            <div className={f.kinds} role="radiogroup" aria-labelledby="feedback-title">
-              {FEEDBACK_KINDS.map((k, i) => (
-                <button
-                  key={k.key}
-                  type="button"
-                  role="radio"
-                  data-kind={k.key}
-                  aria-checked={kind === k.key}
-                  tabIndex={kind ? (kind === k.key ? 0 : -1) : i === 0 ? 0 : -1}
-                  className={f.kind}
-                  onClick={() => setKind(k.key)}
-                  onKeyDown={(e) => onKindKey(e, i)}
-                >
-                  <span className={f.kindEmoji} aria-hidden>
-                    {k.emoji}
-                  </span>
-                  {k.label}
-                </button>
-              ))}
-            </div>
-            {q && (
-              <>
-                <label className={f.question} htmlFor="feedback-message">
-                  {q.question}
-                </label>
-                <textarea
-                  ref={text}
-                  id="feedback-message"
-                  className={f.message}
-                  value={message}
-                  maxLength={FEEDBACK_MAX}
-                  required
-                  aria-required="true"
-                  onChange={(e) => {
-                    setMessage(e.target.value.slice(0, FEEDBACK_MAX));
-                    if (state === "failed") setState("idle");
-                  }}
-                />
-                <label className={f.check}>
-                  <input type="checkbox" checked={contact} onChange={(e) => setContact(e.target.checked)} aria-describedby={contact && email ? "feedback-contact-note" : undefined} />
-                  <span className={f.box} aria-hidden>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  </span>
-                  You can contact me about this.
-                </label>
-                {contact && email && (
-                  <div id="feedback-contact-note" className={f.note}>
-                    We&apos;ll use {email}, only about this message.
-                  </div>
-                )}
-              </>
-            )}
-            {/* Too many sends lately (the server's limit): not a connection problem, so no Try again (Javonie, Dec 29). */}
-            {state === "limited" && (
-              <div className={f.error} role="alert">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7.5V12l3 2" />
-                </svg>
-                <span>
-                  To protect Tundra from spam from bots, we limit how much feedback can be sent. Please try again later. Your message is still here.
-                </span>
-              </div>
-            )}
-            {state === "failed" && (
-              <div className={f.error} role="alert">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7.5v5.5" />
-                  <circle cx="12" cy="16.5" r="0.6" fill="currentColor" />
-                </svg>
-                <span>
-                  <strong>That didn&apos;t send.</strong> Your message is still here.
-                </span>
-              </div>
-            )}
-            <button type="button" className={f.send} disabled={!ready || state === "limited"} onClick={() => void send()}>
-              {state === "sending" ? "Sending…" : state === "failed" ? "Try again" : "Send feedback"}
-            </button>
-          </>
-        )}
+        {body}
       </div>
     </div>
   );

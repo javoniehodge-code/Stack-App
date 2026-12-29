@@ -11,11 +11,12 @@ import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
 import type { Profile } from "@/lib/types";
 import { discardPhoto, keepUnsettled, setPhoto, settlePhotoSaves, uploadPhoto } from "@/lib/photo";
+import { SettingsIcon } from "../settings/parts";
 import { PhotoMenu } from "./PhotoPicker";
 import e from "./EditProfile.module.css";
 
 /**
- * Edits the photo, name, username, bio, profession and location, and whether your counts show (with Sign out). Links have their own sheet,
+ * Edits the photo, name, username, bio, profession and location, and whether your counts show (with Log out). Links have their own sheet,
  * EditLinksSheet. Profession and Location (profile details pack § 3) show once the profile_details migration is in
  * (the profile then has the columns, null when empty). Location is typed by hand for now; a city search comes later.
  */
@@ -244,8 +245,10 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
             {error}
           </div>
         )}
+        {/* The same pink Log out as Settings (Javonie, Dec 29). */}
         <button type="button" className={e.signOut} onClick={signOut}>
-          Sign out
+          <SettingsIcon name="logout" />
+          Log out
         </button>
         {menu && (
           <PhotoMenu

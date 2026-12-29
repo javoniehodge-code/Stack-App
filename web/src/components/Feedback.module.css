@@ -286,3 +286,14 @@
     font-size: 16px;
   }
 }
+
+/* Settings › Give feedback: the same form as a page of Settings (Javonie, Dec 29), with the page's own title above. */
+.page {
+  color: var(--c-text);
+}
+.page .title {
+  font-size: 16px;
+}
+.page .done {
+  padding-top: 8px;
+}

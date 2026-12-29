@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { useFeedback } from "@/components/Feedback";
@@ -19,6 +19,7 @@ export const PAGES = {
   notifications: { href: "/settings/notifications", title: "Notifications" },
   blocked: { href: "/settings/blocked", title: "Blocked accounts" },
   help: { href: "/settings/help", title: "Help center" },
+  feedback: { href: "/settings/feedback", title: "Give feedback" },
   terms: { href: "/settings/terms", title: "Terms and privacy policy" },
 } as const;
 /** The pages that need no account. */
@@ -67,8 +68,78 @@ export default function SettingsFrame({ children }: { children: React.ReactNode 
       <div className={s.menu}>
         <SettingsMenu path={root ? PAGES.account.href : path} />
       </div>
-      <div className={s.pane}>{children}</div>
+      <Pane path={path}>{children}</Pane>
     </main>
+  );
+}
+
+const DESKTOP = "(min-width: 900px)";
+
+/**
+ * The open setting's panel (settings desktop pack). On desktop only its content scrolls, under a title that stays put:
+ * a thin line shows under the title once the content has scrolled, a fade at the bottom while there's more, and the
+ * content takes keyboard focus (arrow keys, Page Down) while it can scroll. Each setting opens at its top, since each
+ * page brings its own scroll area. On a phone the page scrolls as before and none of this applies.
+ */
+function Pane({ path, children }: { path: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState({ scrolled: false, more: false });
+
+  useEffect(() => {
+    const pane = ref.current;
+    if (!pane) return;
+    const wide = window.matchMedia(DESKTOP);
+    let body: HTMLElement | null = null;
+    const sizes = new ResizeObserver(() => measure());
+    function measure() {
+      const found = pane!.querySelector<HTMLElement>(`:scope > .${s.scroll}`);
+      if (found !== body) {
+        sizes.disconnect();
+        body = found;
+        if (body) {
+          sizes.observe(body);
+          for (const child of body.children) sizes.observe(child);
+        }
+      }
+      const scrolls = !!body && wide.matches && body.scrollHeight > body.clientHeight + 1;
+      if (body) {
+        if (scrolls) {
+          body.tabIndex = 0;
+          body.setAttribute("role", "region");
+          body.setAttribute("aria-label", pane!.querySelector("h2")?.innerText || "Setting");
+        } else {
+          body.removeAttribute("tabindex");
+          body.removeAttribute("role");
+          body.removeAttribute("aria-label");
+        }
+      }
+      const scrolled = scrolls && body!.scrollTop > 0;
+      const more = scrolls && body!.scrollTop + body!.clientHeight < body!.scrollHeight - 1;
+      setState((v) => (v.scrolled === scrolled && v.more === more ? v : { scrolled, more }));
+    }
+    // A page's content changes after it loads (blocked accounts, a Help answer opening, Terms / Privacy).
+    const changes = new MutationObserver(() => {
+      body = null;
+      measure();
+    });
+    changes.observe(pane, { childList: true, subtree: true });
+    pane.addEventListener("scroll", measure, true);
+    window.addEventListener("resize", measure);
+    wide.addEventListener("change", measure);
+    measure();
+    return () => {
+      sizes.disconnect();
+      changes.disconnect();
+      pane.removeEventListener("scroll", measure, true);
+      window.removeEventListener("resize", measure);
+      wide.removeEventListener("change", measure);
+    };
+  }, [path]);
+
+  return (
+    <div ref={ref} className={s.pane} data-scrolled={state.scrolled || undefined} data-more={state.more || undefined}>
+      {children}
+    </div>
   );
 }
 
@@ -142,7 +213,7 @@ function SettingsMenu({ path }: { path: string }) {
         </div>
         <div className={s.section}>Privacy</div>
         <div className={s.group}>
-          <SwitchRow icon="remix" label="Allow others to remix your Stacks" on={remix} onToggle={toggleRemix} />
+          <SwitchRow icon="remix" label="Allow others to remix your Stacks" on={remix} onToggle={toggleRemix} switchOnly />
           {row("blocked", "blocked")}
         </div>
         <div className={s.section} id="appearance">
@@ -152,8 +223,9 @@ function SettingsMenu({ path }: { path: string }) {
         <div className={s.section}>Support</div>
         <div className={s.group}>
           {row("help", "help")}
-          {/* Give feedback (feedback pack, Dec 29): the same form as the Feedback buttons; signed in only. */}
-          {feedback.can && <LinkRow icon="feedback" label="Give feedback" onClick={feedback.open} />}
+          {/* Give feedback (feedback pack, Dec 29): the same form as the Feedback buttons, as its own Settings page
+              (Javonie, Dec 29); everywhere else it's still a pop-up. Signed in only. */}
+          {feedback.can && row("feedback", "feedback")}
           {row("terms", "doc")}
         </div>
         {reviewer && (
@@ -169,7 +241,6 @@ function SettingsMenu({ path }: { path: string }) {
           <SettingsIcon name="logout" />
           Log out
         </button>
-        {feedback.sheet}
       </div>
     </>
   );

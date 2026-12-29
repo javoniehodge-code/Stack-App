@@ -173,7 +173,10 @@ export function LinkRow({
   );
 }
 
-/** A row with an on/off switch at its end; the whole row is the switch. */
+/**
+ * A row with an on/off switch at its end; the whole row is the switch, unless `switchOnly`: then only the switch itself
+ * turns it on or off, and the rest of the row is just words (Settings › Allow others to remix, Javonie Dec 29).
+ */
 export function SwitchRow({
   icon,
   label,
@@ -181,6 +184,7 @@ export function SwitchRow({
   on,
   onToggle,
   disabled,
+  switchOnly,
 }: {
   icon?: IconName;
   label: string;
@@ -188,7 +192,21 @@ export function SwitchRow({
   on: boolean;
   onToggle: () => void;
   disabled?: boolean;
+  switchOnly?: boolean;
 }) {
+  if (switchOnly)
+    return (
+      <div className={s.row} data-switch-only>
+        {icon && <RowIcon name={icon} />}
+        <span className={s.rowText}>
+          <span className={s.rowLabel}>{label}</span>
+          {sub && <span className={s.rowSub}>{sub}</span>}
+        </span>
+        <button type="button" role="switch" aria-checked={on} aria-label={label} className={`${s.switch} ${s.switchButton}`} data-on={on} onClick={onToggle} disabled={disabled}>
+          <span className={s.knob} />
+        </button>
+      </div>
+    );
   return (
     <button type="button" role="switch" aria-checked={on} className={s.row} onClick={onToggle} disabled={disabled}>
       {icon && <RowIcon name={icon} />}

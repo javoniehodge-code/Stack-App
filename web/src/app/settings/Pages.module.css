@@ -44,6 +44,18 @@
   font-weight: 700;
   color: var(--c-text);
 }
+/* A page whose desktop title differs (Terms): the phone's words on a phone, the list's name on desktop. */
+.wideTitle {
+  display: none;
+}
+/* Beside the title on desktop, under it on a phone (Terms / Privacy): the row gap stands in for the header's bottom
+   padding, so the switch sits where it did when it opened the page's content. */
+.top[data-side] {
+  padding-bottom: 0;
+}
+.side {
+  grid-column: 1 / -1;
+}
 
 .scroll {
   padding: 0 16px var(--tabbar-space);
@@ -158,6 +170,16 @@ button.row:not(:disabled):hover {
   background: var(--set-off);
   transition: background-color 0.15s ease;
 }
+.row[data-switch-only] {
+  cursor: default;
+}
+/* The switch as its own button (a row where only the switch toggles). */
+.switchButton {
+  cursor: pointer;
+}
+.switchButton:disabled {
+  cursor: default;
+}
 .switch[data-on="true"] {
   background: var(--c-pink-fill);
 }
@@ -200,6 +222,11 @@ button.row:not(:disabled):hover {
 }
 .logOut:disabled {
   opacity: 0.6;
+}
+
+/* Terms and privacy: the text under the Terms / Privacy switch. */
+.legal {
+  margin-top: 18px;
 }
 
 /* The line under a page's title (Notifications). */
@@ -521,6 +548,12 @@ button.row:not(:disabled):hover {
   .back {
     display: none;
   }
+  .frame:not([data-alone]) .phoneTitle {
+    display: none;
+  }
+  .frame:not([data-alone]) .wideTitle {
+    display: inline;
+  }
   .title {
     text-align: left;
     font-size: 28px;
@@ -534,14 +567,212 @@ button.row:not(:disabled):hover {
   .scroll {
     padding: 0;
   }
-  .row[data-current] {
-    background: var(--c-soft);
-  }
   .row {
     min-height: 58px;
   }
   .rowLabel {
     font-size: 16px;
     font-weight: 600;
+  }
+  .row[data-current] {
+    background: var(--c-soft);
+  }
+
+  /* ── The list joined to its panel (settings desktop pack, Dec 29) ──
+     The open setting is a solid row; the panel wears the same colour as a 2px outline, and a 2px line runs from the
+     row's middle to the panel's edge. The list column holds the rows plus the gap the line crosses, so the line ends
+     exactly where the panel starts and is hidden with its row when the list scrolls. Settings never makes the page
+     scroll: the panel grows with its content until it's 24px from the window's bottom, then only its content scrolls. */
+  .frame:not([data-alone]) {
+    --set-open: #17131f;
+    --set-on-open: #ffffff;
+    /* The list's title row: 32 above, 46 tall, 12 below, so the list and the panel start at 90. */
+    --set-head: 90px;
+    --set-tall: calc(100vh - var(--set-head) - 24px);
+    --set-tall: calc(100dvh - var(--set-head) - 24px);
+    /* Rows reach 12 past the list's words on each side; the line crosses the 26 after them. */
+    --set-bleed: 12px;
+    --set-reach: 26px;
+    grid-template-columns: calc(292px + 2 * var(--set-bleed) + var(--set-reach)) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 0;
+    align-items: stretch;
+    align-content: start;
+    padding: 0 40px 24px calc(40px - var(--set-bleed));
+  }
+  :global(:root[data-scheme="dark"]) .frame:not([data-alone]) {
+    --set-open: #f4f1f8;
+    --set-on-open: #17131f;
+  }
+  .frame:not([data-alone]) .menu {
+    display: contents;
+  }
+  .frame:not([data-alone]) .top[data-menu] {
+    grid-area: 1 / 1;
+    padding: 32px 0 0 var(--set-bleed);
+  }
+  .frame:not([data-alone]) .top[data-menu] .title {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  /* The list */
+  .frame:not([data-alone]) .menu .scroll {
+    grid-area: 2 / 1;
+    max-height: var(--set-tall);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px var(--set-reach) 0 0;
+  }
+  .menu .section,
+  .menu .segmented,
+  .menu .logOut {
+    margin-inline: var(--set-bleed);
+  }
+  .menu .section {
+    padding-inline: 2px;
+  }
+  .menu .logOut {
+    width: calc(100% - 2 * var(--set-bleed));
+  }
+  .menu .group {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .menu .group > * + * {
+    border-top: 0;
+  }
+  .menu .row {
+    position: relative;
+    min-height: 48px;
+    padding: 8px 14px;
+    border-radius: 15px;
+  }
+  .menu .rowIcon {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+  }
+  .menu .chevron {
+    display: none;
+  }
+  .menu .rowLabel {
+    font-size: 15px;
+    font-weight: 500;
+    color: inherit;
+  }
+  .menu .row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  /* The open setting: 52 tall, taking 2px from the space above and below so nothing else moves when it changes. */
+  .menu .row[data-current] {
+    min-height: 52px;
+    margin-block: -2px;
+    background: var(--set-open);
+    color: var(--set-on-open);
+  }
+  .menu .row[data-current] .rowLabel {
+    font-weight: 700;
+  }
+  .menu .row[data-current]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: var(--set-reach);
+    height: 2px;
+    margin-top: -1px;
+    background: var(--set-open);
+    pointer-events: none;
+  }
+
+  /* The panel */
+  .frame:not([data-alone]) .pane {
+    grid-area: 2 / 2;
+    position: relative;
+    max-height: var(--set-tall);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 2px solid var(--set-open);
+    border-radius: 26px;
+  }
+  .frame:not([data-alone]) .pane > .top {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 72px;
+    padding: 22px 28px 10px;
+    transition: box-shadow 0.15s ease;
+  }
+  .frame:not([data-alone]) .pane[data-scrolled] > .top {
+    box-shadow: 0 1px 0 var(--c-border);
+  }
+  .frame:not([data-alone]) .pane > .top > span:empty {
+    display: none;
+  }
+  .frame:not([data-alone]) .pane .title {
+    font-size: 22px;
+    line-height: 30px;
+    margin: 0;
+  }
+  .frame:not([data-alone]) .pane > .scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 28px 28px;
+  }
+  .frame:not([data-alone]) .pane > .scroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+    border-radius: 0;
+  }
+  /* A soft fade at the bottom while there's more to read. */
+  .frame:not([data-alone]) .pane::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    background: linear-gradient(to bottom, transparent, var(--bg));
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+  }
+  .frame:not([data-alone]) .pane[data-more]::after {
+    opacity: 1;
+  }
+  .side {
+    flex: none;
+  }
+  .frame:not([data-alone]) .legal {
+    margin-top: 0;
+  }
+  .frame:not([data-alone]) .side .segmented {
+    padding: 4px;
+  }
+  .frame:not([data-alone]) .side .segment {
+    flex: none;
+    min-width: 96px;
+    height: 32px;
+    padding: 0 18px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .frame:not([data-alone]) .pane > .top,
+  .frame:not([data-alone]) .pane::after {
+    transition: none;
   }
 }

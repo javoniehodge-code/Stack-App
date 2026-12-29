@@ -128,10 +128,18 @@
 }
 
 .signOut {
+  /* Log out's pink, the same as Settings (Pages.module.css .frame). */
+  --set-pink-text: #c4186b;
+  --set-pink-bg: #fde3ef;
   display: block;
   width: 100%;
   padding: 13px;
   text-align: center;
+}
+
+:global(:root[data-scheme="dark"]) .signOut {
+  --set-pink-text: #ff7ab5;
+  --set-pink-bg: rgba(255, 122, 181, 0.16);
 }
 
 /* ── Plain look (plan PR 17, pack 12): the page fill, Cancel · title · a pink Save pill, an 84px photo with a pink
@@ -263,10 +271,19 @@
   color: var(--c-danger);
 }
 :global(:root[data-look="plain"]) .signOut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0;
   margin-top: 22px;
-  font-size: 13.5px;
+  border-radius: 999px;
+  background: var(--set-pink-bg);
+  color: var(--set-pink-text);
+  font-size: 15px;
   font-weight: 700;
-  color: var(--c-danger);
+  cursor: pointer;
 }
 
 /* Profession and Location (profile details pack § 3): the username row's layout with an emoji on the left; Location
