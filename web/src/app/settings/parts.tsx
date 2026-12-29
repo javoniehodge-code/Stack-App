@@ -73,12 +73,6 @@ const paths: Record<string, ReactNode> = {
       <path d="M7 7l1 13h8l1-13" />
     </>
   ),
-  phone: (
-    <>
-      <rect x="7" y="3" width="10" height="18" rx="2.5" />
-      <path d="M11 18h2" />
-    </>
-  ),
   flag: (
     <>
       <path d="M6 21V4" />

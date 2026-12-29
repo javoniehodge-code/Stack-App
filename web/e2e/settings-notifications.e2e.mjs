@@ -1,6 +1,6 @@
-// Settings › Notifications (settings PR 3, Dec 28): the row keeps its clock and opens the page; the pack's defaults
-// with nothing saved; each change saves at once and only that setting; a failed save goes back; quick changes to one
-// setting with a slow first reply still leave the database on the last choice; only you can read or write your row.
+// Settings › Notifications (settings PR 3, Dec 28; badge switches Dec 29): the row keeps its clock and opens the page;
+// every type on with nothing saved, no push and no News; each change saves at once and only that setting; a failed save goes back; quick changes to one
+// setting with a slow first reply still leave the database on the last choice; only you can read or write your row; a switched-off type doesn't add to the Inbox badge but stays in the list.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the account it creates (notif.<run>@stack.test) and removes it.
 //
@@ -102,21 +102,12 @@ const ready = async () => {
   check("N-1. The Notifications row keeps its clock and opens its page", clock === 1, `clock ${clock}`);
 }
 
-// N-2: nothing saved yet shows the pack's defaults.
+// N-2: nothing saved yet: every type on; no push (web app) and News from Tundra hidden (Javonie, Dec 29).
 {
   const st = await switches();
-  const want = [
-    "Push notificationsOn iPhone, add Tundra to your Home Screen first:false",
-    "Comments:true",
-    "New followers:true",
-    "Remixes:true",
-    "Likes:true",
-    "Saves:false",
-    "Reposts:false",
-    "News from TundraNew features, now and then:false",
-  ];
-  const emails = await pane.getByText(/Activity emails/).count();
-  check("N-2. With nothing saved: push off, Comments/New followers/Remixes/Likes on, Saves/Reposts off, News off; no Activity emails", JSON.stringify(st) === JSON.stringify(want) && emails === 0 && row("count(*)") === "0", JSON.stringify({ st, emails }));
+  const want = ["Comments:true", "New followers:true", "Remixes:true", "Likes:true", "Saves:true", "Reposts:true"];
+  const gone = await pane.getByText(/Activity emails|Push|News from Tundra/).count();
+  check("N-2. With nothing saved: all 6 types on; no Push, News from Tundra or Activity emails", JSON.stringify(st) === JSON.stringify(want) && gone === 0 && row("count(*)") === "0", JSON.stringify({ st, gone }));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notifications-390.png`, fullPage: true });
 }
 
@@ -124,15 +115,14 @@ const ready = async () => {
 {
   await pane.getByRole("switch", { name: "Saves" }).click();
   await page.waitForTimeout(700);
-  const r1 = row("push||','||saves||','||comments||','||reposts");
-  await pane.getByRole("switch", { name: /Push notifications/ }).click();
+  const r1 = row("saves||','||comments||','||reposts");
+  await pane.getByRole("switch", { name: "Saves" }).click();
   await page.waitForTimeout(700);
-  const r2 = row("push||','||saves");
+  const r2 = row("saves");
   await page.reload();
   await ready();
   const saves = await pane.getByRole("switch", { name: "Saves" }).getAttribute("aria-checked");
-  const push = await pane.getByRole("switch", { name: /Push notifications/ }).getAttribute("aria-checked");
-  check("N-3. Each change saves at once (only that setting) and is still there after a reload", r1 === "false,true,true,false" && r2 === "true,true" && saves === "true" && push === "true", JSON.stringify({ r1, r2, saves, push }));
+  check("N-3. Each change saves at once (only that setting) and is still there after a reload", r1 === "false,true,true" && r2 === "true" && saves === "true", JSON.stringify({ r1, r2, saves }));
 }
 
 // N-4: a failed save puts the switch back and says so.
@@ -158,18 +148,21 @@ const ready = async () => {
     if (i === 1) await new Promise((res) => setTimeout(res, 1500));
     await r.fallback();
   });
-  // Off → on (slow) → off → on → off: the first save (on) must not land last.
+  // On → off (slow) → on → off → on: the first save (off) must not land last.
   for (let i = 0; i < 4; i++) await pane.getByRole("switch", { name: "Reposts" }).click();
   await page.waitForTimeout(3000);
   await page.unroute("**/rest/v1/notification_settings*");
   const db = row("reposts");
   const shown = await pane.getByRole("switch", { name: "Reposts" }).getAttribute("aria-checked");
-  check("N-5. Quick changes to one setting with a slow first reply: the database ends on the last choice (off), as shown", sent[0] === true && db === "f" && shown === "false", JSON.stringify({ db, shown, sent }));
+  check("N-5. Quick changes to one setting with a slow first reply: the database ends on the last choice (on), as shown", sent[0] === false && db === "t" && shown === "true", JSON.stringify({ db, shown, sent }));
 }
+
+const tokens = JSON.parse(Buffer.from(((await ctx.cookies()).find((c) => c.name.endsWith("-auth-token"))?.value || "").replace(/^base64-/, ""), "base64url").toString() || "{}");
+const badge = async () =>
+  (await fetch(`${API}/rest/v1/rpc/inbox_badge_count`, { method: "POST", headers: { apikey: ANON, authorization: `Bearer ${tokens.access_token}`, "content-type": "application/json" }, body: "{}" })).json();
 
 // N-6: only you can read or write your row.
 {
-  const tokens = JSON.parse(Buffer.from(((await ctx.cookies()).find((c) => c.name.endsWith("-auth-token"))?.value || "").replace(/^base64-/, ""), "base64url").toString() || "{}");
   const signedOut = await fetch(`${API}/rest/v1/notification_settings?user_id=eq.${uid}`, { headers: { apikey: ANON } });
   const other = sql(`select id from public.profiles where id <> '${uid}' limit 1`);
   const forge = await fetch(`${API}/rest/v1/notification_settings`, {
@@ -179,6 +172,25 @@ const ready = async () => {
   });
   const otherRow = sql(`select count(*) from public.notification_settings where user_id = '${other}' and saves`);
   check("N-6. Signed out can't read anyone's settings, and you can't write someone else's", signedOut.status >= 400 && forge.status >= 400 && otherRow === "0", JSON.stringify({ signedOut: signedOut.status, forge: forge.status }));
+}
+
+// N-8: with New followers off, new followers stay in the Inbox list but don't add to the badge; replies follow
+// Comments. Other types still count.
+{
+  const other = sql(`select id from public.profiles where id <> '${uid}' limit 1`);
+  const stack = sql(`select id from public.stacks limit 1`);
+  psql(`insert into public.notifications (recipient_id, actor_id, type) values ('${uid}', '${other}', 'follow')`, false);
+  psql(`insert into public.notifications (recipient_id, actor_id, type, stack_id) values ('${uid}', '${other}', 'reply', '${stack}'), ('${uid}', '${other}', 'like', '${stack}')`, false);
+  const before = await badge();
+  await pane.getByRole("switch", { name: "New followers" }).click();
+  await pane.getByRole("switch", { name: "Comments" }).click();
+  await page.waitForTimeout(800);
+  const offBoth = await badge();
+  const listed = sql(`select count(*) from public.notifications where recipient_id = '${uid}' and read_at is null`);
+  await pane.getByRole("switch", { name: "New followers" }).click();
+  await page.waitForTimeout(800);
+  const followsBack = await badge();
+  check("N-8. A switched-off type leaves the badge but stays unread in the Inbox; replies follow Comments", before === 3 && offBoth === 1 && listed === "3" && followsBack === 2, JSON.stringify({ before, offBoth, listed, followsBack }));
 }
 
 // N-7: Back returns to Settings; signed out, the page asks to sign in.
