@@ -143,7 +143,7 @@ await more().waitFor();
   const remixOn = (await page.getByRole("switch", { name: /remix/ }).getAttribute("aria-checked")) === "true";
   check(
     "S-2. Settings lists ACCOUNT (Account and sign-in, Notifications), PRIVACY (remix switch, on by default; Blocked accounts), APPEARANCE, SUPPORT (Help center, Terms and privacy policy), Log out and the Not built yet key; no Reports inbox or counts switch",
-    settingsList.replace(/\s+/g, " ") === expected && remixOn && !/Reports inbox|follower counts/.test(text),
+    settingsList.replace(/\s+/g, " ") === expected && remixOn && !/Reports inbox|Team inbox|follower counts/.test(text),
     JSON.stringify({ settingsList, remixOn }),
   );
 }

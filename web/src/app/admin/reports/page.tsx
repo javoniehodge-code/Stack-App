@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
-import { CASE_STATUSES, type CaseSummary } from "@/lib/reports";
-import { requireReviewer } from "./guard";
+import { type CaseSummary } from "@/lib/reports";
+import { inboxCounts, requireReviewer } from "./guard";
 import Inbox from "./Inbox";
 
-export const metadata: Metadata = { title: "Reports", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Team inbox",
+  robots: { index: false, follow: false },
+};
 export const dynamic = "force-dynamic";
 
-/** The reports inbox (reviewers only): open cases by default (New and In review), or one status. */
+const FILTERS = ["resolved", "dismissed"];
+
+/**
+ * The Team inbox's Reports side (reviewers only): Open (New and In review) by default, or Resolved, or Dismissed.
+ * Older links with ?status=new or ?status=in_review still open the Open list, where both show.
+ */
 export default async function ReportsPage({ searchParams }: PageProps<"/admin/reports">) {
   const { sb } = await requireReviewer();
   const { status } = await searchParams;
-  const pick = CASE_STATUSES.some((x) => x.key === status) ? (status as string) : null;
-  const { data, error } = await sb.rpc("mod_cases", { p_status: pick });
-  return <Inbox cases={(data as CaseSummary[] | null) ?? []} status={pick} failed={!!error} />;
+  const pick = typeof status === "string" && FILTERS.includes(status) ? status : null;
+  const [{ data, error }, counts] = await Promise.all([sb.rpc("mod_cases", { p_status: pick }), inboxCounts(sb)]);
+  return <Inbox cases={(data as CaseSummary[] | null) ?? []} status={pick} failed={!!error} counts={counts} />;
 }

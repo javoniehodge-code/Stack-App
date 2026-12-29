@@ -35,6 +35,12 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   feedback: FEEDBACK_PATHS,
+  inbox: (
+    <>
+      <path d="M4 13.5l2.4-7.2A2 2 0 0 1 8.3 5h7.4a2 2 0 0 1 1.9 1.3l2.4 7.2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z" />
+      <path d="M4 13.5h4.5l1.2 2h4.6l1.2-2H20" />
+    </>
+  ),
   help: (
     <>
       <circle cx="12" cy="12" r="8.5" />

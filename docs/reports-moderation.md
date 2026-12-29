@@ -36,3 +36,10 @@ The person needs a Stack account first.
 - `web/supabase/tests/reports_moderation.test.sql` (database: permissions, duplicates, rate limit, hide/restore,
   edited/deleted, hidden accounts).
 - `web/e2e/reports.e2e.mjs` (browser: report flows, Not found for non-reviewers, inbox, hide/restore).
+
+## Team inbox (Dec 29)
+- Reports and Feedback are one page, "Team inbox" (pack: docs/packs/team-inbox). /admin/reports and /admin/feedback are
+  its two sides; Settings has one "Team inbox" row. Hiding now also moves the report to Resolved, in one
+  database step (mod_hide_and_resolve: both or neither); "Keep it up" moves it
+  to Dismissed. Migration 20270121000000_team_inbox is read-only (list message/reason, Stack colour, author photo,
+  counts); tests: `web/supabase/tests/team_inbox.test.sql`.
