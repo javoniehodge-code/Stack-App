@@ -9,24 +9,20 @@ import { useRouter } from "@/lib/router";
 import { LOOK_EVENT, schemePref, setScheme, type SchemePref } from "@/lib/look";
 import { createClient } from "@/lib/supabase/client";
 import p from "../profile/Profile.module.css";
-import { LinkRow, Pending, Segmented, SettingsIcon, SwitchRow } from "./parts";
+import { LinkRow, Segmented, SettingsIcon, SwitchRow } from "./parts";
 import PageTop from "./PageTop";
 import s from "./Pages.module.css";
 
-/**
- * The Settings pages (settings pack). Each one's "not built yet" clock comes off when it works. Notifications opens and
- * saves your choices, but keeps its clock until push and email really send (Javonie, Dec 28).
- */
+/** The Settings pages (settings pack). */
 export const PAGES = {
   account: { href: "/settings/account", title: "Account and sign-in" },
-  notifications: { href: "/settings/notifications", title: "Notifications", pending: true },
+  notifications: { href: "/settings/notifications", title: "Notifications" },
   blocked: { href: "/settings/blocked", title: "Blocked accounts" },
   help: { href: "/settings/help", title: "Help center" },
   terms: { href: "/settings/terms", title: "Terms and privacy policy" },
 } as const;
 /** The pages that need no account. */
 const PUBLIC: string[] = [PAGES.help.href, PAGES.terms.href];
-const anyPending = Object.values(PAGES).some((pg) => "pending" in pg && pg.pending);
 
 const subscribeLook = (onChange: () => void) => {
   window.addEventListener(LOOK_EVENT, onChange);
@@ -132,8 +128,7 @@ function SettingsMenu({ path }: { path: string }) {
 
   const row = (key: keyof typeof PAGES, icon: Parameters<typeof LinkRow>[0]["icon"]) => {
     const pg = PAGES[key];
-    const pending = "pending" in pg && pg.pending;
-    return <LinkRow href={pg.href} icon={icon} label={pg.title} pending={pending} current={path.startsWith(pg.href)} />;
+    return <LinkRow href={pg.href} icon={icon} label={pg.title} current={path.startsWith(pg.href)} />;
   };
 
   return (
@@ -175,12 +170,6 @@ function SettingsMenu({ path }: { path: string }) {
           Log out
         </button>
         {feedback.sheet}
-        {anyPending && (
-          <div className={s.key}>
-            <Pending />
-            Not built yet
-          </div>
-        )}
       </div>
     </>
   );

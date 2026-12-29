@@ -73,12 +73,6 @@ const paths: Record<string, ReactNode> = {
       <path d="M7 7l1 13h8l1-13" />
     </>
   ),
-  phone: (
-    <>
-      <rect x="7" y="3" width="10" height="18" rx="2.5" />
-      <path d="M11 18h2" />
-    </>
-  ),
   flag: (
     <>
       <path d="M6 21V4" />
@@ -116,19 +110,6 @@ export function SettingsIcon({ name, size = 18 }: { name: IconName; size?: numbe
   );
 }
 
-/** The yellow clock: "not built yet" (settings pack). */
-export function Pending() {
-  return (
-    <span className={s.pending} title="Not built yet">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 2" />
-      </svg>
-      <span className={s.srOnly}>Not built yet</span>
-    </span>
-  );
-}
-
 export function Chevron() {
   return (
     <svg className={s.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -146,14 +127,13 @@ export function RowIcon({ name, danger }: { name: IconName; danger?: boolean }) 
   );
 }
 
-/** A row that opens a page: icon, words (and a second line), an optional clock or value, then ›. */
+/** A row that opens a page: icon, words (and a second line), an optional value, then ›. */
 export function LinkRow({
   href,
   icon,
   label,
   sub,
   value,
-  pending,
   current,
   danger,
   onClick,
@@ -163,7 +143,6 @@ export function LinkRow({
   label: string;
   sub?: string;
   value?: string;
-  pending?: boolean;
   current?: boolean;
   danger?: boolean;
   onClick?: () => void;
@@ -178,7 +157,6 @@ export function LinkRow({
         {sub && <span className={s.rowSub}>{sub}</span>}
       </span>
       {value && <span className={s.rowValue}>{value}</span>}
-      {pending && <Pending />}
       <Chevron />
     </>
   );

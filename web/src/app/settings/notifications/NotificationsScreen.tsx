@@ -3,20 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { createClient } from "@/lib/supabase/client";
+import { notifyChanged } from "@/lib/notifications";
 import PageTop from "../PageTop";
 import { SwitchRow } from "../parts";
 import s from "../Pages.module.css";
 
-/** One person's notification settings (public.notification_settings). No row yet means these defaults (pack). */
+/**
+ * One person's notification settings (public.notification_settings). No row yet means every type on. News from Tundra
+ * is hidden until there's news to send (Javonie, Dec 29); its column stays.
+ */
 const DEFAULTS = {
-  push: false,
-  news: false,
   comments: true,
   follows: true,
   remixes: true,
   likes: true,
-  saves: false,
-  reposts: false,
+  saves: true,
+  reposts: true,
 };
 type Prefs = typeof DEFAULTS;
 type Key = keyof Prefs;
@@ -32,8 +34,8 @@ const TYPES: { key: Key; label: string }[] = [
 ];
 
 /**
- * Notifications (settings pack 4). These only decide what also reaches your phone or email; everything still shows
- * in the Inbox. Each change saves at once, like the remix switch, and goes back with a toast if it couldn't.
+ * Notifications (settings pack 4). Each type decides whether new ones add to the badge on the Inbox icon
+ * (inbox_badge_count); everything still shows in the Inbox list. No push: Tundra is a web app (Javonie, Dec 29). Each change saves at once, like the remix switch, and goes back with a toast if it couldn't.
  */
 export default function NotificationsScreen() {
   const toast = useToast();
@@ -90,6 +92,7 @@ export default function NotificationsScreen() {
           break;
         }
         saved.current[key] = v;
+        notifyChanged(); // the Inbox badge counts again with this choice
       }
     } finally {
       running.current.delete(key);
@@ -100,31 +103,18 @@ export default function NotificationsScreen() {
     <>
       <PageTop title="Notifications" />
       <div className={s.scroll}>
-        <p className={s.intro}>Everything always shows in your Inbox. These only decide what also reaches your phone or email.</p>
+        <p className={s.intro}>Everything always shows in your Inbox. These decide what adds to the badge on your Inbox icon.</p>
         {value === null ? (
           <div className={s.group}>
             <div className={s.empty}>Loading…</div>
           </div>
         ) : (
           <>
-            <div className={s.section}>Push</div>
-            <div className={s.group}>
-              <SwitchRow
-                icon="phone"
-                label="Push notifications"
-                sub="On iPhone, add Tundra to your Home Screen first"
-                on={value.push}
-                onToggle={() => change("push", !value.push)}
-              />
-            </div>
             <div className={s.section}>Notify me about</div>
             <div className={s.group}>
               {TYPES.map((t) => (
                 <SwitchRow key={t.key} label={t.label} on={value[t.key] as boolean} onToggle={() => change(t.key, !value[t.key])} />
               ))}
-            </div>
-            <div className={`${s.group} ${s.groupGap}`}>
-              <SwitchRow label="News from Tundra" sub="New features, now and then" on={value.news} onToggle={() => change("news", !value.news)} />
             </div>
             <p className={s.note}>Sign-in codes and account and safety emails are always sent.</p>
           </>
