@@ -15,7 +15,9 @@ import { LinkedText, TagChips } from "@/components/StackView";
 import {
   firstTextLink,
   linkDomain,
+  linkShort,
   pickParts,
+  type LinkSrc,
   oneLine,
   plainText,
   tagInfo,
@@ -53,7 +55,7 @@ import { cleanWhen, isoDay, whenLabel, type When } from "@/lib/dates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guestDraft";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
-import { countedLength, dbLength, isWebAddress, linkAt, longLinks, moveLinks, trimField, typedUrls, MAX_LINK_WORDS } from "@/lib/linkEdits";
+import { countedLength, dbLength, isTypedLink, isWebAddress, linkAt, longLinks, moveLinks, trimField, typedUrls, urlEnd, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import { insertMention, moveMentions, partialAt, readMentions, trimMentions } from "@/lib/mentions";
 import { MentionList, useMentionSearch, type Person } from "@/components/Mentions";
 import type { Draft, DraftLine, EditTarget, Mention, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
@@ -205,7 +207,26 @@ type Pick = ListFormat | "section";
 type SaveState = "idle" | "saving" | "saved" | "error" | "over";
 /** The Add link / Edit link sheet for a pick: `index` is the link being edited, or null to add one. */
 /** The link sheet: adding a link (`index` null) on `words`, or in the text at `at`; or editing a pick's link `index`. */
-type LinkSheet = { lineId: string; index: number | null; field: "text" | "sub"; at: number; words?: string; url: string; name: string; reselect: boolean };
+type LinkSheet = {
+  lineId: string;
+  index: number | null;
+  field: "text" | "sub";
+  at: number;
+  words?: string;
+  url: string;
+  name: string;
+  reselect: boolean;
+  /** Editing a web address typed or pasted into the words (Javonie, Dec 29): saving rewrites it there. */
+  typed?: { at: number; raw: string };
+};
+/**
+ * The link menu (Javonie, Dec 29, like Apple Notes): a closed item's link pencil (on a phone, tapping the link) shows
+ * its full address, then Open, Edit, Copy and Remove. `index`: one of the item's links; `typed`: an address typed or
+ * pasted in the words. `top`/`left`: where it sits in the item's row.
+ */
+type LinkMenu = { lineId: string; field: "text" | "sub"; href: string; index: number | null; typed?: { at: number; raw: string }; top: number; left: number };
+/** The link menu's width (narrower on a narrow card). */
+const LINK_MENU_W = 260;
 /** Where the caret (or selection) was last in an open pick's heading or subheading. */
 type Caret = { id: string; field: "text" | "sub"; start: number; end: number };
 const fieldKey = (f: "text" | "sub") => (f === "text" ? "text" : "note");
@@ -281,7 +302,7 @@ const uid = () => `k${nextId++}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const newLine = (format: ListFormat = "num"): Line => ({ id: crypto.randomUUID(), text: "", sub: "", format, tags: [], textLinks: [], mentions: [] });
 const isEmpty = (l: Line) => !l.text.trim() && !l.sub.trim() && !l.textLinks.length && !l.tags.length;
-const linkLabel = (k: { url: string; name?: string }) => k.name?.trim() || linkDomain(k.url);
+const linkLabel = (k: { url: string; name?: string }) => k.name?.trim() || linkShort(k.url);
 /** A pick's links for Undo's "is this typing?": which links, not where (typing that moves a link is part of it). */
 const linksKey = (l: Line) => JSON.stringify(l.textLinks.map((k) => [k.in, k.url, k.name ?? "", !!k.words]));
 /** An older pick's separate links → links in the text at the end of its subheading (owner, Dec 13), up to 3 in all. */
@@ -949,6 +970,23 @@ export default function CreateScreen({
   // The description shows a light box while it's being edited on the Build step.
   const [descFocus, setDescFocus] = useState(false);
   const [linkSheet, setLinkSheet] = useState<LinkSheet | null>(null);
+  const [linkMenu, setLinkMenu] = useState<LinkMenu | null>(null);
+  // It closes on a tap anywhere else, or Escape.
+  useEffect(() => {
+    if (!linkMenu) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest?.("[data-link-menu]")) setLinkMenu(null);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setLinkMenu(null);
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [linkMenu]);
+  // Another item opened (or none): its menu goes.
+  useEffect(() => setLinkMenu(null), [sel]);
   // The caret in the open pick's text (10e): Link adds or edits at it, and is lit on a link.
   const [caret, setCaretState] = useState<Caret | null>(null);
   // The same place again (each key also fires select): no second render of the whole editor (Dec 24).
@@ -2324,7 +2362,24 @@ export default function CreateScreen({
     if (!ls) return;
     const name = oneLine(ls.name).trim().slice(0, MAX_LINK_NAME);
     const v = ls.url.trim();
-    if (!v) return ls.index !== null ? removeLink() : closeLinkSheet();
+    if (!v) return ls.index !== null || ls.typed ? removeLink() : closeLinkSheet();
+    if (ls.typed) {
+      // A typed or pasted address is rewritten in the words, as typed in the sheet.
+      const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === ls.lineId);
+      // As typed when that's a link in the words ("www.…", "https://…"); "instagram.com/x" gets its https://.
+      const typed = urlEnd(v.replace(/\s+/g, ""));
+      const raw = isTypedLink(typed) ? typed : `https://${typed}`;
+      if (!isTypedLink(raw) || !isWebAddress(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)) return toast("That doesn't look like a link.");
+      if (l && l[ls.field].slice(ls.typed.at, ls.typed.at + ls.typed.raw.length) === ls.typed.raw) {
+        const text = l[ls.field];
+        writeText(ls.lineId, ls.field, text.slice(0, ls.typed.at) + raw + text.slice(ls.typed.at + ls.typed.raw.length), ls.typed.at + raw.length);
+      }
+      if (ls.reselect) {
+        focusId.current = ls.field === "text" ? ls.lineId : `${ls.lineId}-sub`;
+        focusAt.current = ls.typed.at + raw.length;
+      }
+      return setLinkSheet(null);
+    }
     const url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
     // Something that isn't a link stays in the field, so it can be fixed.
     if (!isWebAddress(url)) return toast("That doesn't look like a link.");
@@ -2339,9 +2394,82 @@ export default function CreateScreen({
 
   function removeLink() {
     if (!linkSheet) return;
+    if (linkSheet.typed) {
+      removeTyped(linkSheet.lineId, linkSheet.field, linkSheet.typed);
+      return setLinkSheet(null);
+    }
     const i = linkSheet.index;
     mapLine(linkSheet.lineId, (l) => ({ ...l, textLinks: l.textLinks.filter((_, k) => k !== i) }));
     closeLinkSheet();
+  }
+
+  // ── The link menu (Javonie, Dec 29) ──
+  /**
+   * Opens it for a closed item's link, the very one shown (`src` from linkedParts: one of the heading's
+   * (`field` "text") or subheading's links made with Link, by its place among them, or an address typed or pasted
+   * there). It sits under `anchor` (the pencil, or on a phone the link), inside the item's row.
+   */
+  function openLinkMenu(l: Line, field: "text" | "sub", href: string, src: LinkSrc, anchor: HTMLElement) {
+    const row = anchor.closest<HTMLElement>("[data-row-id]");
+    if (!row) return;
+    let index: number | null = null;
+    let typed: { at: number; raw: string } | undefined;
+    if ("link" in src) {
+      // The same list the row was drawn from (its field's links, in order).
+      const mine = l.textLinks.filter((k) => k.in === fieldKey(field));
+      index = l.textLinks.indexOf(mine[src.link]);
+      if (index < 0) return;
+    } else {
+      if (l[field].slice(src.typed.at, src.typed.at + src.typed.raw.length) !== src.typed.raw) return;
+      typed = src.typed;
+    }
+    const r = row.getBoundingClientRect();
+    const a = anchor.getBoundingClientRect();
+    const w = Math.min(LINK_MENU_W, r.width);
+    setLinkMenu({ lineId: l.id, field, href, index, typed, top: Math.round(a.bottom - r.top + 6), left: Math.round(Math.max(0, Math.min(a.left - r.left - 8, r.width - w))) });
+  }
+  function linkMenuOpen() {
+    if (!linkMenu) return;
+    window.open(linkMenu.href, "_blank", "noopener,noreferrer");
+    setLinkMenu(null);
+  }
+  function linkMenuEdit() {
+    const m = linkMenu;
+    if (!m) return;
+    setLinkMenu(null);
+    if (m.index !== null) return openLinkSheet(m.lineId, m.index);
+    if (!m.typed) return;
+    focusId.current = "ls-url";
+    setLinkSheet({ lineId: m.lineId, index: null, field: m.field, at: m.typed.at, url: m.typed.raw, name: "", reselect: sel?.kind === "line" && sel.id === m.lineId, typed: m.typed });
+  }
+  async function linkMenuCopy() {
+    const m = linkMenu;
+    if (!m) return;
+    setLinkMenu(null);
+    try {
+      await navigator.clipboard.writeText(m.href);
+      toast("Link copied");
+    } catch {
+      toast("Couldn't copy the link");
+    }
+  }
+  function linkMenuRemove() {
+    const m = linkMenu;
+    if (!m) return;
+    setLinkMenu(null);
+    if (m.typed) return removeTyped(m.lineId, m.field, m.typed);
+    if (m.index !== null) mapLine(m.lineId, (l) => ({ ...l, textLinks: l.textLinks.filter((_, k) => k !== m.index) }));
+  }
+  /** Takes a typed or pasted address out of the words, with one space next to it. */
+  function removeTyped(lineId: string, field: "text" | "sub", t: { at: number; raw: string }) {
+    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === lineId);
+    if (!l || l[field].slice(t.at, t.at + t.raw.length) !== t.raw) return;
+    const v = l[field];
+    let a = t.at;
+    let b = t.at + t.raw.length;
+    if (v[b] === " ") b++;
+    else if (a > 0 && v[a - 1] === " ") a--;
+    writeText(lineId, field, v.slice(0, a) + v.slice(b), a);
   }
 
   /** Opens the tags tray for a pick. */
@@ -2759,6 +2887,7 @@ export default function CreateScreen({
     else if (discarding) setDiscarding(false);
     else if (sheet) setSheet(false);
     else if (linkSheet) closeLinkSheet();
+    else if (linkMenu) setLinkMenu(null);
     else if (step === "review" && finTab) closeFin();
     else if (step === "review") setStep("build");
     else return exit();
@@ -3616,6 +3745,10 @@ export default function CreateScreen({
                               role="button"
                               tabIndex={0}
                               onPointerDown={(e) => startPress(e, l.id)}
+                              onClickCapture={(e) => {
+                                // A link let go after holding the item to move it doesn't open.
+                                if ((swallowClick.current || reorder) && (e.target as HTMLElement).closest("a")) e.preventDefault();
+                              }}
                               onClick={() => !swallowClick.current && !reorder && select({ kind: "line", id: l.id })}
                               onKeyDown={(e) => {
                                 // Alt+↑ / Alt+↓ moves the pick one place (V4), keeping it focused.
@@ -3628,7 +3761,8 @@ export default function CreateScreen({
                             >
                               {marker(l, n2)}
                               <div className={s.lineBody}>
-                                {/* Closed, its links show as on the Stack page (10e), not tappable here: a tap opens the pick. */}
+                                {/* Closed, its links show as on the Stack page (10e) and open in a new tab, each with a pencil for its
+                                    menu (on a phone the tap opens the menu; Javonie, Dec 29); a tap anywhere else opens the item. */}
                                 <div className={s.head} data-empty={!l.text.trim() || undefined}>
                                   {l.text.trim() ? (
                                     <LinkedText
@@ -3639,6 +3773,8 @@ export default function CreateScreen({
                                       text={l.text}
                                       bold={false}
                                       inert
+                                      liveLinks
+                                      onEdit={reorder ? undefined : (href, src, el) => openLinkMenu(l, "text", href, src, el)}
                                     />
                                   ) : isEmpty(l) ? (
                                     "Empty line \u2014 tap to write"
@@ -3663,6 +3799,8 @@ export default function CreateScreen({
                                       text={l.sub}
                                       bold={false}
                                       inert
+                                      liveLinks
+                                      onEdit={reorder ? undefined : (href, src, el) => openLinkMenu(l, "sub", href, src, el)}
                                     />
                                   </div>
                                 )}
@@ -3679,6 +3817,47 @@ export default function CreateScreen({
                                 <span className={s.orderGrip}>
                                   <Grip />
                                 </span>
+                              )}
+                              {linkMenu?.lineId === l.id && (
+                                <div
+                                  className={s.linkMenu}
+                                  data-link-menu
+                                  role="menu"
+                                  aria-label="Link"
+                                  style={{ top: linkMenu.top, left: linkMenu.left, width: `min(${LINK_MENU_W}px, 100%)` }}
+                                  // Its taps stay in it (the row under it would open the item, or start a hold).
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className={s.linkMenuUrl}>{linkMenu.href.replace(/^https?:\/\//i, "")}</div>
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuOpen}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                                    </svg>
+                                    <span>Open link</span>
+                                  </button>
+                                  <div className={s.linkMenuRule} />
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuEdit}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <path d="M4 20h4L19 9l-4-4L4 16z" />
+                                    </svg>
+                                    <span>Edit link</span>
+                                  </button>
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuCopy}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <rect x="9" y="9" width="11" height="11" rx="2" />
+                                      <path d="M5 15V5a1 1 0 0 1 1-1h9" />
+                                    </svg>
+                                    <span>Copy link</span>
+                                  </button>
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuRemove}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <circle cx="12" cy="12" r="8.5" />
+                                      <path d="M9 9l6 6M15 9l-6 6" />
+                                    </svg>
+                                    <span>Remove link</span>
+                                  </button>
+                                </div>
                               )}
                             </div>
                           );
@@ -4125,9 +4304,9 @@ export default function CreateScreen({
             <div className={s.grabber} />
             <div className={s.lsHead}>
               <span id="link-title" className={s.sheetTitle}>
-                {linkSheet.index !== null ? "Edit link" : linkSheet.words ? "Link these words" : "Add link"}
+                {linkSheet.index !== null || linkSheet.typed ? "Edit link" : linkSheet.words ? "Link these words" : "Add link"}
               </span>
-              {linkSheet.index !== null && (
+              {(linkSheet.index !== null || linkSheet.typed) && (
                 <button className={s.lsRemove} onClick={removeLink}>
                   Remove link
                 </button>
@@ -4159,7 +4338,7 @@ export default function CreateScreen({
               }}
               placeholder="Paste a link"
             />
-            {!linkSheet.words && (
+            {!linkSheet.words && !linkSheet.typed && (
               <>
                 <label className={s.lsLabel} htmlFor="ls-name">
                   Name <span className={s.lsOptional}>(optional)</span>
@@ -4196,18 +4375,15 @@ export default function CreateScreen({
             <div className={s.lsPreview} data-link-preview>
               <span>Shows as</span>
               <span className={linkSheet.words ? "word-link" : "inline-link"}>
-                {linkSheet.words ?? (linkSheet.name.trim() || (linkSheet.url.trim() ? linkDomain(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com"))}
-                <span className="link-arrow" aria-hidden>
-                  ↗
-                </span>
+                {linkSheet.words ?? (linkSheet.name.trim() || (linkSheet.url.trim() ? linkShort(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com"))}
               </span>
             </div>
             <div className={s.lsButtons}>
               <button className={s.lsCancel} onClick={closeLinkSheet}>
                 Cancel
               </button>
-              <button className={s.lsSubmit} aria-disabled={!(linkSheet.url.trim() || linkSheet.index !== null) || undefined} onClick={submitLinkSheet}>
-                {linkSheet.index === null ? "Add" : "Save"}
+              <button className={s.lsSubmit} aria-disabled={!(linkSheet.url.trim() || linkSheet.index !== null || linkSheet.typed) || undefined} onClick={submitLinkSheet}>
+                {linkSheet.index === null && !linkSheet.typed ? "Add" : "Save"}
               </button>
             </div>
           </div>

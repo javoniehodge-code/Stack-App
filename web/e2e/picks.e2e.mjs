@@ -214,8 +214,8 @@ await page.getByLabel("Link", { exact: true }).fill("elhuequito.com.mx/menu");
 await page.getByRole("button", { name: "Add", exact: true }).click();
 await until(page, id, (ls) => ls.length === 2 && ls[1].textLinks?.[0]?.url === "https://elhuequito.com.mx/menu");
 check(
-  "5. Enter adds a numbered pick; Link at the caret stores https:// and its chip under the heading shows the domain (Dec 13: links sit in the text)",
-  lines(id)[1]?.format === "num" && (await page.locator("[data-link-chips=text]").innerText()).trim() === "elhuequito.com.mx",
+  "5. Enter adds a numbered pick; Link at the caret stores https:// and its chip under the heading shows the site and path (Dec 13: links sit in the text; path since Dec 29)",
+  lines(id)[1]?.format === "num" && (await page.locator("[data-link-chips=text]").innerText()).trim() === "elhuequito.com.mx/menu",
 );
 
 // 5b. A second link with a name, and a third; a fourth is refused with the reason; a link can be removed from its chip.
@@ -599,9 +599,9 @@ await page.reload();
 await page.getByText("Noodles menu").first().waitFor({ timeout: 10000 }).catch(() => {});
 const closed15 = (await page.locator("[data-row-id]").first().innerText()).replace(/\s+/g, " ").trim();
 check(
-  "15. Writing https://… mid-heading and www.… in the subheading leaves both in the words as typed (no chips, no separate links); after a reload the closed pick shows them as links on their domains where they are",
+  "15. Writing https://… mid-heading and www.… in the subheading leaves both in the words as typed (no chips, no separate links); after a reload the closed pick shows them as links on their site and path where they are (Dec 29)",
   midway && t15.text === "Noodles menu https://fuunji.jp/menu and more" && t15.note === "Map www.example.com/map" && !t15.textLinks &&
-    closed15.includes("Noodles menu fuunji.jp↗ and more") && closed15.includes("Map example.com↗"),
+    closed15.includes("Noodles menu fuunji.jp/menu and more") && closed15.includes("Map example.com/map"),
   JSON.stringify({ t15, closed15 }),
 );
 
@@ -658,16 +658,17 @@ check(
   JSON.stringify(saved16),
 );
 check(
-  "16b. After a refresh (and another save) the words are unchanged; closed, the pick reads \"Read example.com↗. Great book\" and \"(see example.com↗)\"; opened, the addresses are in the boxes (no chips)",
-  want16(refreshed16) && pills16 === 0 && closed16.includes("Read example.com↗. Great book") && closed16.includes("(see example.com↗)"),
+  "16b. After a refresh (and another save) the words are unchanged; closed, the pick reads \"Read example.com/wiki/It_(novel). Great book\" and \"(see example.com/notes)\" (Dec 29); opened, the addresses are in the boxes (no chips)",
+  want16(refreshed16) && pills16 === 0 && closed16.includes("Read example.com/wiki/It_(novel). Great book") && closed16.includes("(see example.com/notes)"),
   JSON.stringify({ pills16, closed16 }),
 );
 check(
   "16c. Published: the exact destinations, both in blue where they were typed (Dec 13); the closing bracket that belongs to the address is in it, the period and the outer bracket are not",
   want16(pub16) &&
     anchors.map((a) => a.href).join() === `${WIKI},https://example.com/notes` &&
-    anchors.every((a) => blue(a.color) && !a.href.endsWith(".") && a.text === "example.com↗") &&
-    (await page.getByText("Read example.com↗. Great book").isVisible()),
+    anchors.map((a) => a.text).join() === "example.com/wiki/It_(novel),example.com/notes" &&
+    anchors.every((a) => blue(a.color) && !a.href.endsWith(".")) &&
+    (await page.getByText("Read example.com/wiki/It_(novel). Great book").isVisible()),
   JSON.stringify(anchors),
 );
 

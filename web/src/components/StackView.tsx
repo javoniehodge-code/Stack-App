@@ -1,7 +1,7 @@
 import { TagLabel } from "@/components/TagLabel";
 import type { DateMark, When } from "@/lib/dates";
 import { Fragment } from "react";
-import { linkDomain, richParts, tagInfo, type TextPart } from "@/lib/format";
+import { linkDomain, richParts, tagInfo, type LinkSrc, type TextPart } from "@/lib/format";
 import { mentionParts } from "@/lib/mentions";
 import MentionLink from "./MentionLink";
 import type { LineFormat, Mention } from "@/lib/types";
@@ -58,11 +58,35 @@ export function RichText({ text }: { text: string }) {
 
 const stopTap = (e: React.SyntheticEvent) => e.stopPropagation();
 
+/** The pencil beside a link in the editor's closed items (Javonie, Dec 29). */
+const pencil = (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 20h4L19 9l-4-4L4 16z" />
+  </svg>
+);
+
 /**
- * A heading or subheading with its links in place (owner, Dec 13): links on words are pink, underlined, with a small
- * ↗, and open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
+ * A heading or subheading with its links in place (owner, Dec 13): links are underlined (no ↗, Javonie Dec 29) and
+ * open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
+ * `onEdit` (the editor's closed items): each link gets a pencil that calls it with the link's address and where it
+ * comes from (`TextPart.src`, so a repeated address is still that one). On a phone (no pointer to rest on a link) there's no pencil: tapping
+ * the link calls it instead, and the menu it opens has Open at the top (Javonie, Dec 29).
  */
-export function LinkedText({ parts, text, bold = true, inert = false }: { parts?: TextPart[]; text: string; bold?: boolean; inert?: boolean }) {
+export function LinkedText({
+  parts,
+  text,
+  bold = true,
+  inert = false,
+  liveLinks = false,
+  onEdit,
+}: {
+  parts?: TextPart[];
+  text: string;
+  bold?: boolean;
+  inert?: boolean;
+  liveLinks?: boolean;
+  onEdit?: (href: string, src: LinkSrc, button: HTMLElement) => void;
+}) {
   if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
   return (
     <>
@@ -70,20 +94,53 @@ export function LinkedText({ parts, text, bold = true, inert = false }: { parts?
         // An @mention: a profile link (the editor's closed picks: the words, as typed).
         p.mention ? (
           inert ? <Fragment key={i}>{p.text}</Fragment> : <MentionLink key={i} id={p.mention.id} handle={p.mention.handle} />
-        ) : p.href && inert ? (
-          // The editor's closed picks (10e): the links' look, not links (a tap there opens the pick).
+        ) : p.href && inert && !liveLinks ? (
+          // Inert: the links' look, not links (a tap there does what the rest of the row does). The editor's closed
+          // items pass `liveLinks`: their links open (Javonie, Dec 29), their @mentions stay words.
           <span key={i} className={p.inline ? "inline-link" : "word-link"}>
             {p.text}
-            <span className="link-arrow" aria-hidden>
-              ↗
-            </span>
           </span>
+        ) : p.href && p.src && onEdit ? (
+          (() => {
+            const href = p.href;
+            const src = p.src;
+            return (
+              <span key={i} className="link-edit-wrap">
+                <a
+                  className={p.inline ? "inline-link" : "word-link"}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  title={href}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!window.matchMedia("(hover: none)").matches) return;
+                    e.preventDefault();
+                    onEdit(href, src, e.currentTarget);
+                  }}
+                >
+                  {p.text}
+                </a>
+                <button
+                  type="button"
+                  className="link-edit"
+                  aria-label={`Edit link ${p.text}`}
+                  title="Edit link"
+                  aria-haspopup="menu"
+                  onPointerDown={stopTap}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(href, src, e.currentTarget);
+                  }}
+                >
+                  {pencil}
+                </button>
+              </span>
+            );
+          })()
         ) : p.href ? (
           <a key={i} className={p.inline ? "inline-link" : "word-link"} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
             {p.text}
-            <span className="link-arrow" aria-hidden>
-              ↗
-            </span>
           </a>
         ) : p.bold ? (
           <strong key={i}>{p.text}</strong>

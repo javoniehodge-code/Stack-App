@@ -241,7 +241,7 @@ await shot("v5-finalize");
   const tags = clean((await card().locator("[class*=pmTags]").first().innerText().catch(() => "")));
   check(
     "V5-3. The card shows the Centro heading, numbers 1–7 running across sections, the subheading, the link and the pick's first tag (no You say, Dec 4), in order",
-    nums.join() === "1,2,3,4,5,6,7" && secs.join() === "Centro" && sub === "Trompo al pastor orinoco.mx↗" && link.includes("orinoco.mx") && !/say/i.test(tags) && tags === "$",
+    nums.join() === "1,2,3,4,5,6,7" && secs.join() === "Centro" && sub === "Trompo al pastor orinoco.mx" && link.includes("orinoco.mx") && !/say/i.test(tags) && tags === "$",
     JSON.stringify({ nums, secs, sub, link, tags }),
   );
   await seeAll().click();

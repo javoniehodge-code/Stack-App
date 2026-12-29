@@ -271,6 +271,7 @@
 
 /* ── Lines ── */
 .line {
+  position: relative;
   display: flex;
   gap: 12px;
   padding: 12px 0 13px;
@@ -2815,4 +2816,32 @@ button.tagChip {
   :global(:root[data-look="plain"]) .pm[data-full] .scrim {
     padding-inline: max(0px, calc((100% - 600px) / 2));
   }
+}
+
+/* The link menu (Javonie, Dec 29): under a closed item's link pencil (on a phone, the link), inside its row. Its
+   full address on top, then Open link, a rule, Edit / Copy / Remove (like the Undo ⌄ menu). */
+.linkMenu {
+  position: absolute;
+  z-index: 14;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--c-card);
+  border: var(--border-w) solid var(--c-border);
+  box-shadow: var(--card-shadow);
+}
+.linkMenuUrl {
+  padding: 8px 10px 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--c-text-2);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.linkMenuRule {
+  height: 1px;
+  margin: 3px 8px;
+  background: var(--c-border);
 }

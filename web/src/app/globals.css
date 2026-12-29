@@ -202,9 +202,9 @@ textarea::placeholder {
   white-space: nowrap;
 }
 
-/* Links in a pick's text (owner, Dec 13; StackView's LinkedText on every surface). Two kinds:
-   - a link on words someone chose: the words as they are, with a blue underline and a blue ↗;
-   - a link in the text: its name or domain in blue, underlined, with ↗. It never breaks: when it doesn't fit on the
+/* Links in a pick's text (owner, Dec 13; StackView's LinkedText on every surface; no ↗ since Javonie, Dec 29). Two kinds:
+   - a link on words someone chose: the words as they are, with a blue underline;
+   - a link in the text: its name or site and path in blue, underlined. It never breaks: when it doesn't fit on the
      row it goes to the next row whole (and only a name longer than a row wraps). */
 .word-link {
   color: inherit;
@@ -223,13 +223,44 @@ textarea::placeholder {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
-.link-arrow {
-  display: inline-block;
-  margin-left: 2px;
-  color: var(--link);
-  font-size: 0.85em;
-  font-weight: 700;
-  text-decoration: none;
+/* The editor's closed items (Javonie, Dec 29): a pencil beside each link opens its menu. With a mouse it shows only
+   while the pointer (or the keyboard) is on the link, floating above its end so no words move. */
+.link-edit-wrap {
+  position: relative;
+}
+.link-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--c-border);
+  background: var(--c-card);
+  color: var(--c-text-2);
+  box-shadow: var(--card-shadow);
+  vertical-align: middle;
+  cursor: pointer;
+}
+@media (hover: none) {
+  .link-edit {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .link-edit {
+    position: absolute;
+    right: -6px;
+    bottom: 100%;
+    z-index: 3;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .link-edit-wrap:hover .link-edit,
+  .link-edit-wrap:focus-within .link-edit {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 /* An @mention in a Stack (lib/mentions.ts): the person's @username, bold, in the accent colour like comment mentions (owner, Dec 14), linked to their profile (no ↗: it stays in
    the app). */

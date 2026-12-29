@@ -194,7 +194,7 @@ const lb1 = await addLink("prrunclub.com");
 await until(page, did, (ls) => ls[0]?.textLinks?.length === 1);
 check(
   "LB-1a. Selecting \"PR Run Club\" and tapping Link opens \"Link these words\" showing the words; Add saves a link on them",
-  lb1.title === "Link these words" && lb1.shows === "Shows as PR Run Club↗" && sameAll(linksOf(did, 0), [{ in: "text", at: 0, words: "PR Run Club", url: "https://prrunclub.com" }]),
+  lb1.title === "Link these words" && lb1.shows === "Shows as PR Run Club" && sameAll(linksOf(did, 0), [{ in: "text", at: 0, words: "PR Run Club", url: "https://prrunclub.com" }]),
   JSON.stringify({ lb1, saved: linksOf(did, 0) }),
 );
 
@@ -264,8 +264,8 @@ await page.keyboard.type(" today");
 await until(page, did, (ls) => ls[1]?.text === "PR Run Club today");
 const stays = linksOf(did, 1)[0];
 check(
-  "LB-2a. With only a caret, Link opens Add link (Name optional) showing the domain; Add puts a link in the text there, shown as a chip under the heading; typing at its place goes after it",
-  lb2.title === "Add link" && lb2.shows === "Shows as prrunclub.com↗" && chip2 === "prrunclub.com" && stays?.at === 11 && !stays.words && stays.url === "https://www.prrunclub.com/join",
+  "LB-2a. With only a caret, Link opens Add link (Name optional) showing the site and path (Dec 29); Add puts a link in the text there, shown as a chip under the heading; typing at its place goes after it",
+  lb2.title === "Add link" && lb2.shows === "Shows as prrunclub.com/join" && chip2 === "prrunclub.com/join" && stays?.at === 11 && !stays.words && stays.url === "https://www.prrunclub.com/join",
   JSON.stringify({ lb2, chip2, stays }),
 );
 
@@ -277,7 +277,7 @@ await until(page, did, (ls) => ls[1]?.textLinks?.length === 2);
 const chip3 = (await page.locator("[data-link-chips=sub]").innerText().catch(() => "")).trim();
 check(
   "LB-3. In the subheading, Link at the end with the name Registration: a chip \"Registration\" under the subheading, saved after \"here\"",
-  lb3.shows === "Shows as Registration↗" && chip3 === "Registration" && same(linksOf(did, 1)[1], { in: "note", at: 46, url: "https://prrunclub.com/register", name: "Registration" }),
+  lb3.shows === "Shows as Registration" && chip3 === "Registration" && same(linksOf(did, 1)[1], { in: "note", at: 46, url: "https://prrunclub.com/register", name: "Registration" }),
   JSON.stringify({ lb3, chip3, saved: linksOf(did, 1) }),
 );
 
@@ -306,11 +306,12 @@ await until(page, did, (ls) => ls[3]?.note === "Search www.goog then go");
 const typed = lines(did)[3];
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 const closed9 = await closedRow(3);
+const goog9 = await page.locator("[data-row-id]").nth(3).locator("a").allInnerTexts();
 check(
-  "LB-9. A typed address stays in the box as typed (heading and subheading), saved in the words with no separate link; closed, the pick reads \"Menu at fuunji.jp↗ today\", and the unfinished \"www.goog\" stays plain",
+  "LB-9. A typed address stays in the box as typed (heading and subheading), saved in the words with no separate link; closed, the pick reads \"Menu at fuunji.jp/menu today\" (site and path, no ↗; Dec 29), and the unfinished \"www.goog\" stays plain",
   inBox.head === "Menu at https://fuunji.jp/menu today" && inBox.sub === "Search www.goog then go" && typed.text === "Menu at https://fuunji.jp/menu today" && !typed.textLinks &&
-    closed9.includes("Menu at fuunji.jp↗ today") && closed9.includes("Search www.goog then go") && !closed9.includes("goog↗"),
-  JSON.stringify({ inBox, typed, closed9 }),
+    closed9.includes("Menu at fuunji.jp/menu today") && closed9.includes("Search www.goog then go") && JSON.stringify(goog9) === JSON.stringify(["fuunji.jp/menu"]),
+  JSON.stringify({ inBox, typed, closed9, goog9 }),
 );
 
 // LB-1b/2b: closed, after a reload.
@@ -319,12 +320,13 @@ await page.getByText("Menu at").first().waitFor({ timeout: 15000 });
 const rows = [await closedRow(0), await closedRow(1), await closedRow(2), await closedRow(3)];
 await shot(page, "lb-closed");
 check(
-  "LB-1b. After a reload, closed picks show their links as on the Stack page: the linked words with ↗; \"PR Run Club prrunclub.com↗ today\" with \"Join us … here Registration↗\"; \"🎉 Go prrunclub.com↗\" (LB-10); \"Menu at fuunji.jp↗ today\"",
-  rows[0].includes("The PR Ruun Club↗ 5K") && rows[1].includes("PR Run Club prrunclub.com↗ today") && rows[1].includes("registration link is here Registration↗") &&
-    rows[2].includes("🎉 Go prrunclub.com↗") && rows[3].includes("Menu at fuunji.jp↗ today") && emoji?.at === 5,
+  "LB-1b. After a reload, closed picks show their links as on the Stack page (no ↗, site and path; Dec 29): the linked words; \"PR Run Club prrunclub.com/join today\" with \"Join us … here Registration\"; \"🎉 Go prrunclub.com/go\" (LB-10); \"Menu at fuunji.jp/menu today\"",
+  rows[0].includes("The PR Ruun Club 5K") && rows[1].includes("PR Run Club prrunclub.com/join today") && rows[1].includes("registration link is here Registration") &&
+    rows[2].includes("🎉 Go prrunclub.com/go") && rows[3].includes("Menu at fuunji.jp/menu today") && !rows.join(" ").includes("↗") && emoji?.at === 5,
   JSON.stringify({ rows, emoji }),
 );
-const noLinksInEditor = (await page.locator("[data-row-id] a").count()) === 0;
+// Closed items' links are real links that open (Javonie, Dec 29): one per link above.
+const editorLinks = await page.locator("[data-row-id] a").evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("target")]));
 
 // Published: the same, and the positions kept (LB-10).
 await page.getByRole("button", { name: "Finalize" }).click();
@@ -337,10 +339,18 @@ await page.getByText("Menu at").first().waitFor({ timeout: 15000 });
 const heads = await page.locator("[class*=pmCard] [class*=pmLineBody]").evaluateAll((rs) => rs.map((r) => r.textContent.replace(/\s+/g, " ").trim()));
 await shot(page, "lb-published");
 check(
-  "LB-1c. Published, the links are where they were: positions unchanged (🎉 Go at 5), the links shown in place, nothing in the editor's closed picks was a real link",
-  noLinksInEditor && pub[2]?.textLinks?.[0]?.at === 5 && pub[0]?.textLinks?.[0]?.words === "PR Ruun Club" &&
-    heads[0]?.includes("The PR Ruun Club↗ 5K") && heads[1]?.includes("PR Run Club prrunclub.com↗ today") && heads[2]?.includes("🎉 Go prrunclub.com↗") && heads[3]?.includes("Menu at fuunji.jp↗ today"),
-  JSON.stringify({ noLinksInEditor, pub: pub.map((l) => [l.text, l.textLinks]), heads }),
+  "LB-1c. Published, the links are where they were: positions unchanged (🎉 Go at 5), the links shown in place; the editor's closed picks had them as real links opening in a new tab (Dec 29)",
+  JSON.stringify(editorLinks) ===
+    JSON.stringify([
+      ["PR Ruun Club", "https://prrunclub.com/join", "_blank"],
+      ["prrunclub.com/join", "https://www.prrunclub.com/join", "_blank"],
+      ["Registration", "https://prrunclub.com/register", "_blank"],
+      ["prrunclub.com/go", "https://prrunclub.com/go", "_blank"],
+      ["fuunji.jp/menu", "https://fuunji.jp/menu", "_blank"],
+    ]) &&
+    pub[2]?.textLinks?.[0]?.at === 5 && pub[0]?.textLinks?.[0]?.words === "PR Ruun Club" &&
+    heads[0]?.includes("The PR Ruun Club 5K") && heads[1]?.includes("PR Run Club prrunclub.com/join today") && heads[2]?.includes("🎉 Go prrunclub.com/go") && heads[3]?.includes("Menu at fuunji.jp/menu today"),
+  JSON.stringify({ editorLinks, pub: pub.map((l) => [l.text, l.textLinks]), heads }),
 );
 
 // LB-11: linked words stretched past the database's 80 characters while typing: the text and the link are kept, the
@@ -376,7 +386,8 @@ check(
 );
 // Shortened to exactly 80 characters as the database counts them, one an emoji (81 in JavaScript's count).
 await page.getByRole("button", { name: "Edit", exact: true }).click();
-await page.locator("[data-row-id]").first().click();
+// Its heading (the subheading is all linked words, and a closed item's link opens instead; Dec 29).
+await page.locator("[data-row-id]").first().getByText("Long link").click();
 await caretAt(subheading(), 9);
 for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
 await page.keyboard.insertText("🎉");
