@@ -55,7 +55,7 @@ export function FeedbackButton({ tone = "grey", className }: { tone?: "stack" | 
   );
 }
 
-type State = "idle" | "sending" | "failed" | "sent";
+type State = "idle" | "sending" | "failed" | "limited" | "sent";
 
 /** The form: one screen (heading, three choices, then the choice's question, the text box and the contact box). */
 function FeedbackSheet({ onClose }: { onClose: () => void }) {
@@ -126,7 +126,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
     const res = await sendFeedback(kind, message, contact);
     sending.current = false;
     if (!live.current) return;
-    setState(res === "received" ? "sent" : "failed");
+    setState(res === "received" ? "sent" : res);
   }
 
   // Arrow keys move between the choices (a radio group).
@@ -225,6 +225,18 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
                 )}
               </>
             )}
+            {/* Too many sends lately (the server's limit): not a connection problem, so no Try again (Javonie, Dec 29). */}
+            {state === "limited" && (
+              <div className={f.error} role="alert">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5V12l3 2" />
+                </svg>
+                <span>
+                  <strong>You&apos;ve sent a lot of feedback lately.</strong> Please try again later. Your message is still here.
+                </span>
+              </div>
+            )}
             {state === "failed" && (
               <div className={f.error} role="alert">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -237,7 +249,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
                 </span>
               </div>
             )}
-            <button type="button" className={f.send} disabled={!ready} onClick={() => void send()}>
+            <button type="button" className={f.send} disabled={!ready || state === "limited"} onClick={() => void send()}>
               {state === "sending" ? "Sending…" : state === "failed" ? "Try again" : "Send feedback"}
             </button>
           </>
