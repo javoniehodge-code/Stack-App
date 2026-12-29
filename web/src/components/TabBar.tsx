@@ -92,7 +92,8 @@ export default function TabBar() {
   if (path.startsWith("/create") || path === "/new" || path.startsWith("/drafts/")) return null;
   // A Stack's page (at /{username}/{slug}, or the older /s/{id}) and a list's page fill the phone's screen: no bar
   // there, but the desktop sidebar stays (desktop pack 07).
-  const fullScreen = isStackPath(path) || isBucketPath(path);
+  // An open report in the Team inbox has its own bottom bar on a phone (Keep it up / Hide; team inbox pack, Dec 29).
+  const fullScreen = isStackPath(path) || isBucketPath(path) || /^\/admin\/reports\/[^/]+$/.test(path);
   // The tab you're on takes you to the top of its screen instead (Dec 4): no reload, no history step, and Profile keeps
   // its tab (Drafts stays Drafts). Explore with search results open still goes back to Explore's start.
   const toTop = (href: string, active: boolean) => (e: React.MouseEvent) => {
@@ -159,7 +160,7 @@ export default function TabBar() {
         <SchemeSwitch row={{ className: styles.sideLink, icon: styles.sideIcon, label: styles.sideLabel }} />
         {viewer ? (
           // Settings pack: the foot's last row is Settings, with a gear, in place of your name.
-          sideLink("/settings", "Settings", <GearIcon />, path.startsWith("/settings"))
+          sideLink("/settings", "Settings", <GearIcon />, path.startsWith("/settings") || path.startsWith("/admin"))
         ) : (
           <>
             <button type="button" className={`${styles.sideLink} ${styles.sideJoin}`} title="Join free" onClick={() => requireAuth(() => router.refresh(), "Create a free account to save your lists and follow people.")}>

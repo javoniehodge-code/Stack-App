@@ -15,3 +15,14 @@ export async function requireReviewer() {
   if (error || data !== true) notFound();
   return { sb, viewerId };
 }
+
+/**
+ * The numbers on the Team inbox's Reports / Feedback switch (open reports, new feedback). Null when they can't be read
+ * (say, before the team inbox migration reaches the database): the switch then shows the words alone.
+ */
+export async function inboxCounts(sb: Awaited<ReturnType<typeof createClient>>) {
+  const { data, error } = await sb.rpc("mod_inbox_counts");
+  if (error || !data || typeof data !== "object") return null;
+  const d = data as { reports?: unknown; feedback?: unknown };
+  return { reports: Number(d.reports) || 0, feedback: Number(d.feedback) || 0 };
+}

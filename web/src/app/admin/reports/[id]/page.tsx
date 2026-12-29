@@ -4,7 +4,7 @@ import type { CaseDetail } from "@/lib/reports";
 import { requireReviewer } from "../guard";
 import CaseScreen from "./CaseScreen";
 
-export const metadata: Metadata = { title: "Report", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Team inbox", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

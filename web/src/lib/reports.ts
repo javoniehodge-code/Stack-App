@@ -53,10 +53,17 @@ export type CaseSummary = {
   reasons: ReportReason[] | null;
   state: TargetState;
   summary: TargetContent | null;
+  /** The most common reason (ties: the newest). Team inbox migration; missing before it's applied. */
+  top_reason?: ReportReason | null;
+  /** The newest report that has a message. Team inbox migration; missing before it's applied. */
+  latest_message?: { reason: ReportReason; details: string } | null;
 };
 
-export type CaseDetail = Omit<CaseSummary, "report_count" | "reasons" | "summary"> & {
-  now: { content: TargetContent; meta: { path?: string; hidden_at?: string | null; handle?: string; stack_title?: string } } | null;
+export type CaseDetail = Omit<CaseSummary, "report_count" | "reasons" | "summary" | "top_reason" | "latest_message"> & {
+  now: {
+    content: TargetContent;
+    meta: { path?: string; hidden_at?: string | null; handle?: string; stack_title?: string; theme_color?: string | null; owner_photo?: string | null };
+  } | null;
   reports: { id: string; reason: ReportReason; details: string | null; created_at: string; reporter: Person; snapshot: { content?: TargetContent }; edited_since: boolean }[];
   notes: { id: string; body: string; created_at: string; author: Person }[];
   actions: { action: string; reason: string | null; detail: Record<string, unknown>; created_at: string; actor: Person }[];
@@ -65,3 +72,27 @@ export type CaseDetail = Omit<CaseSummary, "report_count" | "reasons" | "summary
 
 export const reasonLabel = (r: string) => REPORT_REASONS.find((x) => x.key === r)?.label ?? r;
 export const statusLabel = (s: string) => CASE_STATUSES.find((x) => x.key === s)?.label ?? s;
+
+/** "This Stack was reported for …": each reason as it reads at the end of that sentence. */
+const REASON_PHRASE: Record<ReportReason, string> = {
+  spam: "spam or a scam",
+  harassment: "harassment",
+  inappropriate: "inappropriate content",
+  impersonation: "impersonation",
+  dangerous: "dangerous content",
+  other: "another reason",
+};
+export const reasonPhrase = (r: string) => REASON_PHRASE[r as ReportReason] ?? r;
+
+/** The most common reason among reports (ties: the newest). */
+export function topReason(reports: { reason: ReportReason; created_at: string }[]): ReportReason | null {
+  const tally = new Map<ReportReason, { n: number; last: string }>();
+  for (const r of reports) {
+    const t = tally.get(r.reason) ?? { n: 0, last: "" };
+    tally.set(r.reason, { n: t.n + 1, last: r.created_at > t.last ? r.created_at : t.last });
+  }
+  let best: ReportReason | null = null;
+  let bestT = { n: 0, last: "" };
+  for (const [k, t] of tally) if (t.n > bestT.n || (t.n === bestT.n && t.last > bestT.last)) [best, bestT] = [k, t];
+  return best;
+}

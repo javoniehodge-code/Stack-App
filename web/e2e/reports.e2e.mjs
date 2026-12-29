@@ -209,17 +209,17 @@ try {
   }
   check("RP-4 nothing changed", sql(`select k.status || ',' || (s.hidden_at is null) from private.report_cases k join public.stacks s on s.id = k.target_id where k.id = '${caseId}'`) === "new,true");
   await go(b, "/settings");
-  check("RP-4 no Reports inbox in an ordinary account's Settings", (await b.getByText("Reports inbox").count()) === 0);
+  check("RP-4 no Reports inbox in an ordinary account's Settings", (await b.getByText("Team inbox").count()) === 0);
 
   // RP-5: the reviewer: Settings link, the inbox (three cases), one case with its report and reporter.
   const m = await context(reviewer);
   await go(m, "/settings");
-  await m.getByText("Reports inbox").waitFor({ timeout: 5000 }).catch(() => {});
-  check("RP-5 a reviewer's Settings links to the inbox", await m.getByRole("link", { name: "Reports inbox" }).isVisible());
+  await m.getByText("Team inbox").waitFor({ timeout: 5000 }).catch(() => {});
+  check("RP-5 a reviewer's Settings links to the inbox", await m.getByRole("link", { name: "Team inbox" }).isVisible());
   await go(m, "/profile");
   await m.locator("main").getByRole("link", { name: "Settings" }).click();
   await m.waitForURL(/\/settings$/);
-  await m.getByRole("link", { name: "Reports inbox" }).click();
+  await m.getByRole("link", { name: "Team inbox" }).click();
   await m.waitForURL(/\/admin\/reports$/);
   check("RP-5 your profile's ⋯ opens Settings, whose Admin section opens the inbox", new URL(m.url()).pathname === "/admin/reports");
   await go(m, "/admin/reports");
@@ -227,22 +227,26 @@ try {
   await shot(m, "03-inbox");
   await m.getByText("Quokka spots").click();
   await m.waitForURL(/\/admin\/reports\/[0-9a-f-]{36}$/);
-  check("RP-5 the case shows the reason, details, reporter and account", (await m.getByText("Fake giveaway links").isVisible()) && (await m.getByText("From @reportsreporter").isVisible()) && (await m.getByText("Ana Author @reportsauthor").isVisible()));
+  check("RP-5 the case shows the reason, details, reporter and account", (await m.getByText("“Fake giveaway links”").isVisible()) && (await m.getByText("@reportsreporter", { exact: false }).first().isVisible()) && (await m.getByText("@reportsauthor").first().isVisible()));
   check("RP-5 the case links to the Stack", (await m.getByRole("link", { name: PAGE }).count()) === 1);
 
   // RP-6: status, reviewer, note; Hide needs a reason.
-  await m.getByRole("button", { name: "In review" }).click();
-  await m.waitForFunction(() => document.querySelector('[aria-pressed="true"]')?.textContent === "In review");
-  await m.getByLabel("Reviewer").selectOption(reviewer);
+  const side = m.locator("aside");
+  await side.getByLabel("Status").selectOption("in_review");
   await m.waitForTimeout(800);
-  await m.getByLabel("New note").fill("Same links as last week's spam");
-  await m.getByRole("button", { name: "Add note" }).click();
+  await side.getByLabel("Reviewer").selectOption(reviewer);
+  await m.waitForTimeout(800);
+  await side.getByLabel("Add a note for the team").fill("Same links as last week's spam");
+  await side.getByRole("button", { name: "Add note" }).click();
   await m.getByText("Same links as last week's spam").nth(0).waitFor();
   check("RP-6 status, reviewer and note saved", sql(`select status || ',' || (assignee_id = '${reviewer}') from private.report_cases where id = '${caseId}'`) === "in_review,true" && sql(`select count(*) from private.case_notes where case_id = '${caseId}'`) === "1");
-  check("RP-6 Hide is off without a reason", await m.getByRole("button", { name: "Hide this Stack" }).isDisabled());
-  await m.getByLabel("Reason (required, kept in the history)").fill("Spam: fake giveaway");
-  await m.getByRole("button", { name: "Hide this Stack" }).click();
-  await m.getByRole("button", { name: "Restore this Stack" }).waitFor();
+  await side.getByRole("button", { name: "Hide this Stack" }).click();
+  const pop = m.getByRole("dialog");
+  check("RP-6 Hide is off without a reason", await pop.getByRole("button", { name: "Hide this Stack" }).isDisabled());
+  await pop.getByLabel("Why are you hiding it?").fill("Spam: fake giveaway");
+  await pop.getByRole("button", { name: "Hide this Stack" }).click();
+  await side.getByRole("button", { name: "Bring this Stack back" }).waitFor();
+  check("RP-6 hiding moves the report to Resolved", sql(`select status from private.report_cases where id = '${caseId}'`) === "resolved");
   check("RP-6 the hide is logged with who and why", sql(`select count(*) from private.moderation_actions where case_id = '${caseId}' and action = 'hide' and actor_id = '${reviewer}' and reason = 'Spam: fake giveaway'`) === "1");
   await shot(m, "04-case-hidden");
 
@@ -263,9 +267,10 @@ try {
   await shot(own, "05-author-hidden-note");
 
   // RP-8: Restore brings it back for everyone.
-  await m.getByLabel("Reason (required, kept in the history)").fill("Seller verified");
-  await m.getByRole("button", { name: "Restore this Stack" }).click();
-  await m.getByRole("button", { name: "Hide this Stack" }).waitFor();
+  await side.getByRole("button", { name: "Bring this Stack back" }).click();
+  await pop.getByLabel("Why are you bringing it back?").fill("Seller verified");
+  await pop.getByRole("button", { name: "Bring this Stack back" }).click();
+  await side.getByRole("button", { name: "Hide this Stack" }).waitFor();
   const r3 = await go(out, PAGE);
   check("RP-8 restored: open again signed out", r3.status() === 200 && (await out.getByText("Quokka spots").count()) > 0, r3.status());
   check("RP-8 the restore is logged", sql(`select string_agg(action, ',' order by id) from private.moderation_actions where case_id = '${caseId}' and action in ('hide', 'restore')`) === "hide,restore");

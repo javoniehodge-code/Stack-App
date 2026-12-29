@@ -163,8 +163,8 @@ function SettingsMenu({ path }: { path: string }) {
           <>
             <div className={s.section}>Admin</div>
             <div className={s.group}>
-              <LinkRow href="/admin/reports" icon="flag" label="Reports inbox" />
-              <LinkRow href="/admin/feedback" icon="feedback" label="Feedback inbox" />
+              {/* Team inbox pack (Dec 29): Reports and Feedback are one page now. */}
+              <LinkRow href="/admin/reports" icon="inbox" label="Team inbox" />
             </div>
           </>
         )}
