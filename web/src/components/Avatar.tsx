@@ -34,18 +34,21 @@ export default function Avatar({
   full?: boolean;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
+  // A photo whose small copy won't load (one saved before small copies, Dec 29) shows the full photo instead.
+  const [noSmall, setNoSmall] = useState<string | null>(null);
   const show = photo && failed !== photo ? photo : null;
+  const useFull = full || noSmall === show;
   return (
     <span className={className} style={style} aria-hidden={hidden || undefined} data-photo={show ? "" : undefined}>
       {show ? (
         // eslint-disable-next-line @next/next/no-img-element -- a small public JPEG from storage
         <img
-          src={photoUrl(full ? show : smallPath(show))}
+          src={photoUrl(useFull ? show : smallPath(show))}
           alt={alt}
           crossOrigin="anonymous"
           draggable={false}
           fetchPriority={full ? "high" : undefined}
-          onError={() => setFailed(show)}
+          onError={() => (useFull ? setFailed(show) : setNoSmall(show))}
           style={IMG}
         />
       ) : (
