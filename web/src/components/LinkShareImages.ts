@@ -218,11 +218,13 @@ export function drawProfileImage(p: Palette, f: Fonts, who: ProfileImageWho, sta
     }
   }
 
-  // Counts: 3 equal parts in a bordered box.
+  // Counts (like the page since Dec 29): one 44 tall pill with fully rounded ends, three equal parts split by thin
+  // dividers, each count on one line ("2 Followers"), the number bold in ink and the word grey. The old box was 51
+  // tall: the 7 left over stays under the pill, so nothing below it moves.
   if (who.counts) {
     y += 12;
-    const H = 51;
-    roundRect(c, PPAD + 0.5, y + 0.5, inner - 1, H - 1, 16);
+    const H = 44;
+    roundRect(c, PPAD + 0.5, y + 0.5, inner - 1, H - 1, (H - 1) / 2);
     c.strokeStyle = p.border;
     c.lineWidth = 1;
     c.stroke();
@@ -238,16 +240,25 @@ export function drawProfileImage(p: Palette, f: Fonts, who: ProfileImageWho, sta
       [who.counts.followers, who.counts.followers === 1 ? "Follower" : "Followers"],
       [who.counts.following, "Following"],
     ];
+    c.textAlign = "left";
     parts.forEach(([n, label], k) => {
-      const mx = PPAD + third * k + third / 2;
+      const num = fmtCount(n);
+      c.font = `700 14px ${f.sans}`;
+      const wn = c.measureText(`${num} `).width;
+      c.font = `400 14px ${f.sans}`;
+      const room = third - 8;
+      const word = ellipsize(c, label, Math.max(0, room - wn));
+      const w = wn + c.measureText(word).width;
+      const x0 = PPAD + third * k + (third - w) / 2;
       c.fillStyle = p.text;
-      c.font = `800 16px ${f.sans}`;
-      c.fillText(fmtCount(n), mx, y + 19.5);
+      c.font = `700 14px ${f.sans}`;
+      c.fillText(num, x0, y + H / 2 + 0.5);
       c.fillStyle = p.muted;
-      c.font = `400 10.5px ${f.sans}`;
-      c.fillText(label, mx, y + 36);
+      c.font = `400 14px ${f.sans}`;
+      c.fillText(word, x0 + wn, y + H / 2 + 0.5);
     });
-    y += H;
+    c.textAlign = "center";
+    y += 51;
   }
 
   // Follow and Connect: drawn, side by side.
