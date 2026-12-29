@@ -137,7 +137,7 @@ async function run(name, vp, phone, dark) {
   if (!(await p.locator("[role=region][aria-label=Tips]").count())) await tipsBtn.click().catch(() => {});
   await p.waitForTimeout(300);
   const tips = await p.locator("[role=dialog][aria-label=Tips], [role=region][aria-label=Tips]").first().innerText().catch(() => "");
-  ok(tips.includes(phone ? "then tap a link to open, edit" : "click the pencil"), `${name}: Tips has the link tip`);
+  ok(tips.includes(phone ? "Tap a link to open or edit it" : "Hover over a link, then click the pencil"), `${name}: Tips has the link tip`);
   await shot("5-tips");
   await ctx.close();
 }
