@@ -115,7 +115,7 @@ for (const [t, v] of [["Pub one", "public"], ["Pub two", "public"], ["Link only"
     false,
   );
 psql(`insert into public.blocks (blocker_id, blocked_id) values ('${uid}', '${uidB}')`, false);
-// A shows their counts (off by default since P1c), so the share card and header counts below can be checked.
+// A shows their counts (on by default since Dec 29), so the share card and header counts below can be checked.
 psql(`update public.profiles set show_follow_counts = true where id = '${uid}'`, false);
 await page.goto(APP + "/profile");
 await more().waitFor();
