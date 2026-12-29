@@ -233,7 +233,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
                   <path d="M12 7.5V12l3 2" />
                 </svg>
                 <span>
-                  <strong>You&apos;ve sent a lot of feedback lately.</strong> Please try again later. Your message is still here.
+                  To protect Tundra from spam from bots, we limit how much feedback can be sent. Please try again later. Your message is still here.
                 </span>
               </div>
             )}

@@ -19,10 +19,12 @@
   white-space: nowrap;
   cursor: pointer;
 }
-/* On a Stack: the Stack's own colour with dark ink, light and dark alike, as Share had (Javonie, Dec 24). */
+/* On a Stack, beside the coloured Share: a ring in the Stack's own colour around the plain word (Javonie, Dec 29,
+   option C), so the two don't clash. */
 .button[data-tone="stack"] {
-  background: var(--stack);
-  color: var(--c-on-stack);
+  background: transparent;
+  color: var(--c-text);
+  box-shadow: inset 0 0 0 2px var(--stack);
 }
 
 .scrim {
