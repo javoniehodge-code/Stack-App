@@ -8,7 +8,7 @@ import { photoUrl, smallPath } from "@/lib/photo";
  * A person's avatar (9c): their photo, or their initials when they have none (or it won't load).
  * `className` is the circle; the photo fills it. `alt` names the person where the photo stands alone;
  * next to their name it stays empty, so screen readers don't hear the name twice. Loaded with CORS so the share
- * images can draw it. Little circles load the photo's small copy; `full` (the profile's big photo, Edit profile) loads
+ * images can draw it. Little circles load the photo's small copy; `full` (the profile's big photo, Edit profile, the share image) loads
  * the full one, first, since it's the largest thing on the profile.
  */
 export default function Avatar({
