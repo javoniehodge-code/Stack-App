@@ -80,23 +80,25 @@ export function StackBarButtons({
   const e = useEngagement(stack);
   const a = useStackActions();
   const count = (n: number) => (compact && !n ? null : fmtCount(n));
+  // Screen readers hear the number shown beside the icon too: "Like, 12".
+  const named = (word: string, n: number) => (compact && !n ? word : `${word}, ${fmtCount(n)}`);
   return (
     <>
       <button ref={commentButton} type="button" className={s.barItem} onClick={comments.onOpen} aria-expanded={comments.open} aria-label={comments.count ? plural(comments.count, "comment") : "Add a comment"}>
         <BarIcon kind="comment" size={compact ? 16 : 18} />
         {count(comments.count)}
       </button>
-      <button type="button" className={s.barItem} data-on={e.liked || undefined} onClick={() => a.toggleLike(stack.id, e)} aria-pressed={e.liked} aria-label="Like">
+      <button type="button" className={s.barItem} data-on={e.liked || undefined} onClick={() => a.toggleLike(stack.id, e)} aria-pressed={e.liked} aria-label={named("Like", e.likes)}>
         <BarIcon kind="like" on={e.liked} size={compact ? 16 : 18} />
         {count(e.likes)}
       </button>
       {likesOnly ? null : (
         <>
-      <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={onSave ?? (() => a.toggleSave(stack.id, e))} aria-pressed={e.saved} aria-label="Save">
+      <button type="button" className={s.barItem} data-on={e.saved || undefined} onClick={onSave ?? (() => a.toggleSave(stack.id, e))} aria-pressed={e.saved} aria-label={named("Save", e.saves)}>
         <BarIcon kind="save" on={e.saved} size={compact ? 16 : 18} />
         {count(e.saves)}
       </button>
-      <RepostButton stack={stack} className={s.barItem} count={count} glyph={(_color, on) => <BarIcon kind="repost" on={on} size={compact ? 16 : 18} />} />
+      <RepostButton stack={stack} className={s.barItem} count={count} named={named} glyph={(_color, on) => <BarIcon kind="repost" on={on} size={compact ? 16 : 18} />} />
       <ShareButton stack={stack} className={s.barShare} size={compact ? 16 : 18} onPrivate={onPrivateShare} />
         </>
       )}

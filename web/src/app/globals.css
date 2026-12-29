@@ -24,7 +24,7 @@
   --c-on-solid: #ffffff;
   /* Pink as text or an icon; as a fill (Follow back, Save, send) and the text on it; as a tint (a selected tool) */
   --c-pink: #e0257f;
-  --c-pink-fill: #e0257f;
+  --c-pink-fill: #d81f79;
   --c-on-pink: #ffffff;
   --c-pink-tint: rgba(224, 37, 127, 0.14);
   --c-link: #1a73e8;

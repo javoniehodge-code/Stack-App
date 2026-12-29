@@ -153,7 +153,7 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
                 <img src={crop.url} alt="" className={e.avatarImg} />
               </span>
             ) : (
-              <Avatar className={e.avatar} name={name || handle} photo={crop === null ? null : viewer.photo} />
+              <Avatar className={e.avatar} name={name || handle} photo={crop === null ? null : viewer.photo} full />
             )}
             <span className={e.camera} aria-hidden>
               <span className={e.plShow}>
