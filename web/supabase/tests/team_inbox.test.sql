@@ -112,10 +112,91 @@ begin
 end $$;
 reset role;
 
+-- 6. Hide + Resolved is one step (Javonie, Dec 29). Each block below stands for one API request: a request that fails
+--    is rolled back whole, as PostgREST does. A test-only trigger makes the move to Resolved fail, so the failure lands
+--    between hiding and resolving.
+insert into public.stacks (id, author_id, title, status, sections) values
+  ('7e000000-0000-4000-8000-00000000005b', '7e000000-0000-4000-8000-0000000000a1', 'Ti Stack Two', 'published', '[{"label":null,"lines":[{"text":"One"}]}]'),
+  ('7e000000-0000-4000-8000-00000000005c', '7e000000-0000-4000-8000-0000000000a1', 'Ti Stack Three', 'published', '[{"label":null,"lines":[{"text":"One"}]}]');
+set local role authenticated;
+select pg_temp.as_user('7e000000-0000-4000-8000-0000000000b1');
+select public.submit_report('stack', '7e000000-0000-4000-8000-00000000005b', 'spam', 'Two');
+select public.submit_report('stack', '7e000000-0000-4000-8000-00000000005c', 'spam', 'Three');
+reset role;
+create function pg_temp.no_resolve() returns trigger language plpgsql as $$
+begin
+  if new.status = 'resolved' and old.status <> 'resolved' then raise exception 'test: resolving fails'; end if;
+  return new;
+end $$;
+create trigger ti_no_resolve before update on private.report_cases for each row execute function pg_temp.no_resolve();
+create function pg_temp.case_of(t uuid) returns uuid language sql security definer as $$ select id from private.report_cases where target_id = t $$;
+grant execute on function pg_temp.case_of(uuid) to authenticated;
+create function pg_temp.hidden(t uuid) returns boolean language sql security definer as $$ select hidden_at is not null from public.stacks where id = t $$;
+grant execute on function pg_temp.hidden(uuid) to authenticated;
+create function pg_temp.status(t uuid) returns text language sql security definer as $$ select status from private.report_cases where target_id = t $$;
+grant execute on function pg_temp.status(uuid) to authenticated;
+create function pg_temp.hides(t uuid) returns bigint language sql security definer as $$
+  select count(*) from private.moderation_actions where target_id = t and action = 'hide' $$;
+grant execute on function pg_temp.hides(uuid) to authenticated;
+
+set local role authenticated;
+select pg_temp.as_user('7e000000-0000-4000-8000-0000000000f1');
+-- 6a. The old way, two requests: the first (hide) goes through, the second (resolve) fails, and the Stack is left
+--     hidden with its report still open. This is the problem the combined step removes.
+do $$ begin perform public.mod_set_hidden(pg_temp.case_of('7e000000-0000-4000-8000-00000000005b'), true, 'Spam links'); end $$;
+do $$ begin
+  perform public.mod_set_status(pg_temp.case_of('7e000000-0000-4000-8000-00000000005b'), 'resolved');
+  raise exception 'FAIL 6a: resolving should have failed';
+exception when others then
+  if sqlerrm <> 'test: resolving fails' then raise; end if;
+end $$;
+do $$ begin
+  if not pg_temp.hidden('7e000000-0000-4000-8000-00000000005b') or pg_temp.status('7e000000-0000-4000-8000-00000000005b') = 'resolved' then
+    raise exception 'FAIL 6a: the failure injection did not land between the steps'; end if;
+end $$;
+-- 6b. The combined step: the same failure undoes the hide too. Nothing changes and nothing is logged.
+do $$ begin
+  perform public.mod_hide_and_resolve(pg_temp.case_of('7e000000-0000-4000-8000-00000000005c'), 'Spam links');
+  raise exception 'FAIL 6b: the combined step should have failed';
+exception when others then
+  if sqlerrm <> 'test: resolving fails' then raise; end if;
+end $$;
+do $$ begin
+  if pg_temp.hidden('7e000000-0000-4000-8000-00000000005c') then raise exception 'FAIL 6b: hidden although resolving failed'; end if;
+  if pg_temp.status('7e000000-0000-4000-8000-00000000005c') <> 'new' then raise exception 'FAIL 6b: status %', pg_temp.status('7e000000-0000-4000-8000-00000000005c'); end if;
+  if pg_temp.hides('7e000000-0000-4000-8000-00000000005c') <> 0 then raise exception 'FAIL 6b: a hide was logged'; end if;
+end $$;
+reset role;
+drop trigger ti_no_resolve on private.report_cases;
+
+-- 6c. Without the failure: hidden and Resolved together, both in the history, with the reason.
+set local role authenticated;
+select pg_temp.as_user('7e000000-0000-4000-8000-0000000000f1');
+select public.mod_hide_and_resolve(pg_temp.case_of('7e000000-0000-4000-8000-00000000005c'), 'Spam links');
+do $$ begin
+  if not pg_temp.hidden('7e000000-0000-4000-8000-00000000005c') or pg_temp.status('7e000000-0000-4000-8000-00000000005c') <> 'resolved' then
+    raise exception 'FAIL 6c: not hidden and resolved'; end if;
+  if pg_temp.hides('7e000000-0000-4000-8000-00000000005c') <> 1 then raise exception 'FAIL 6c: hide not logged once'; end if;
+end $$;
+-- 6d. A missing reason is refused, and nothing changes.
+do $$ begin
+  if not pg_temp.refused($q$select public.mod_hide_and_resolve(pg_temp.case_of('7e000000-0000-4000-8000-00000000005a'), ' ')$q$) then
+    raise exception 'FAIL 6d: no reason accepted'; end if;
+  if pg_temp.hidden('7e000000-0000-4000-8000-00000000005a') then raise exception 'FAIL 6d: hidden without a reason'; end if;
+end $$;
+-- 6e. Not a reviewer: refused.
+select pg_temp.as_user('7e000000-0000-4000-8000-0000000000b1');
+do $$ begin
+  if not pg_temp.refused($q$select public.mod_hide_and_resolve(pg_temp.case_of('7e000000-0000-4000-8000-00000000005a'), 'Not mine to hide')$q$) then
+    raise exception 'FAIL 6e: a non-reviewer hid it'; end if;
+end $$;
+reset role;
+
 -- 5. Still nobody can call target_now through the API.
 do $$ begin
   if has_function_privilege('authenticated', 'private.target_now(text, uuid)', 'execute') then raise exception 'FAIL 5: target_now open'; end if;
   if has_function_privilege('anon', 'public.mod_inbox_counts()', 'execute') then raise exception 'FAIL 5: anon can call counts'; end if;
+  if has_function_privilege('anon', 'public.mod_hide_and_resolve(uuid, text)', 'execute') then raise exception 'FAIL 5: anon can hide'; end if;
 end $$;
 
 select 'team_inbox: all checks passed' as result;

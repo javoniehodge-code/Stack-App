@@ -39,6 +39,7 @@ The person needs a Stack account first.
 
 ## Team inbox (Dec 29)
 - Reports and Feedback are one page, "Team inbox" (pack: docs/packs/team-inbox). /admin/reports and /admin/feedback are
-  its two sides; Settings has one "Team inbox" row. Hiding now also moves the report to Resolved; "Keep it up" moves it
+  its two sides; Settings has one "Team inbox" row. Hiding now also moves the report to Resolved, in one
+  database step (mod_hide_and_resolve: both or neither); "Keep it up" moves it
   to Dismissed. Migration 20270121000000_team_inbox is read-only (list message/reason, Stack colour, author photo,
   counts); tests: `web/supabase/tests/team_inbox.test.sql`.

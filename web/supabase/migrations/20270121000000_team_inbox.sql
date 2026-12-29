@@ -1,11 +1,12 @@
--- Team inbox (team inbox pack, Dec 29): Reports and Feedback on one admin page. Read-only additions, nothing else:
+-- Team inbox (team inbox pack, Dec 29): Reports and Feedback on one admin page. Read-only additions, plus one combined hide step:
 --   * target_now's meta also carries the Stack's colour and the author's photo, so the open report can show the
 --     reported Stack as it looks in the app. Only meta: case_state's "edited since report" compares content, so no
 --     case changes state.
 --   * mod_cases also returns each case's most common reason (ties: the newest) and the newest report that has a
 --     message (its reason and text), for the list rows.
 --   * mod_inbox_counts: the open reports and new feedback, for the Reports / Feedback switch.
--- No data, permission, report rule or write function changes. Reviewers only, as before (private.require_moderator).
+--   * mod_hide_and_resolve: hiding and moving the report to Resolved as one step (the only write; it adds no new rule).
+-- No data, permission or report rule changes, and no existing function changes how it writes. Reviewers only, as before (private.require_moderator).
 
 create or replace function private.target_now(p_type text, p_id uuid)
 returns jsonb
@@ -110,3 +111,21 @@ end;
 $$;
 revoke execute on function public.mod_inbox_counts() from public, anon;
 grant execute on function public.mod_inbox_counts() to authenticated;
+
+-- Hide a case's target and move the case to Resolved, in one transaction (Javonie, Dec 29): both happen or neither
+-- does, so a failure (or the page closing) can never leave it hidden with the report still open. It reuses the existing
+-- functions, so the same checks, reason rule and history entries apply ("hide", then "status ... -> resolved").
+create or replace function public.mod_hide_and_resolve(p_case uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = private, public
+as $$
+begin
+  perform private.require_moderator();
+  perform public.mod_set_hidden(p_case, true, p_reason);
+  perform public.mod_set_status(p_case, 'resolved');
+end;
+$$;
+revoke execute on function public.mod_hide_and_resolve(uuid, text) from public, anon;
+grant execute on function public.mod_hide_and_resolve(uuid, text) to authenticated;

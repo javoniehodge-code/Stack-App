@@ -88,23 +88,22 @@ export default function CaseScreen({ c, me }: { c: CaseDetail; me: string }) {
   const content = c.now?.content ?? newestFirst.find((r) => r.snapshot.content)?.snapshot.content ?? null;
   const said = allSaid ? saidOrder : saidOrder.slice(0, SAID_SHOWN);
 
-  async function run(key: string, steps: [string, Record<string, unknown>][]) {
+  // One database call per action, so an action never lands halfway (hiding and resolving are one call too).
+  async function run(key: string, fn: string, args: Record<string, unknown>) {
     setBusy(key);
     setError(null);
-    for (const [fn, args] of steps) {
-      const { error: err } = await createClient().rpc(fn, args);
-      if (err) {
-        setBusy(null);
-        setError("That didn't work. Try again.");
-        return false;
-      }
+    const { error: err } = await createClient().rpc(fn, args);
+    if (err) {
+      setBusy(null);
+      setError("That didn't work. Try again.");
+      return false;
     }
     setBusy(null);
     router.refresh();
     return true;
   }
 
-  const keepUp = () => void run("keep", [["mod_set_status", { p_case: c.id, p_status: "dismissed" }]]);
+  const keepUp = () => void run("keep", "mod_set_status", { p_case: c.id, p_status: "dismissed" });
 
   // The decision, for the desktop column and the phone's bottom bar.
   const decide = (dock: boolean) => {
@@ -164,7 +163,7 @@ export default function CaseScreen({ c, me }: { c: CaseDetail; me: string }) {
             className={t.select}
             value={c.status}
             disabled={!!busy}
-            onChange={(e) => void run("status", [["mod_set_status", { p_case: c.id, p_status: e.target.value as CaseStatus }]])}
+            onChange={(e) => void run("status", "mod_set_status", { p_case: c.id, p_status: e.target.value as CaseStatus })}
           >
             {CASE_STATUSES.map((s) => (
               <option key={s.key} value={s.key}>
@@ -182,7 +181,7 @@ export default function CaseScreen({ c, me }: { c: CaseDetail; me: string }) {
             className={t.select}
             value={c.assignee?.id ?? ""}
             disabled={!!busy}
-            onChange={(e) => void run("assign", [["mod_assign", { p_case: c.id, p_user: e.target.value || null }]])}
+            onChange={(e) => void run("assign", "mod_assign", { p_case: c.id, p_user: e.target.value || null })}
           >
             <option value="">No one</option>
             {c.reviewers.map((r) => (
@@ -333,19 +332,13 @@ export default function CaseScreen({ c, me }: { c: CaseDetail; me: string }) {
                 onClose={() => close()}
                 onDone={() => close()}
                 send={async (why) => {
-                  const steps: [string, Record<string, unknown>][] = [
-                    [
-                      "mod_set_hidden",
-                      {
-                        p_case: c.id,
-                        p_hidden: dialog === "hide",
-                        p_reason: why,
-                      },
-                    ],
-                  ];
-                  // After hiding, the report moves to Resolved (both steps show in the history).
-                  if (dialog === "hide" && c.status !== "resolved") steps.push(["mod_set_status", { p_case: c.id, p_status: "resolved" }]);
-                  return run("hide", steps);
+                  // Hiding and moving the report to Resolved are one database step (mod_hide_and_resolve): both
+                  // happen or neither does. Bringing it back only shows it again; the status stays as it is.
+                  return run(
+                    "hide",
+                    dialog === "hide" ? "mod_hide_and_resolve" : "mod_set_hidden",
+                    dialog === "hide" ? { p_case: c.id, p_reason: why } : { p_case: c.id, p_hidden: false, p_reason: why },
+                  );
                 }}
               />
             )}
@@ -364,11 +357,11 @@ function Chevron() {
   );
 }
 
-function Notes({ c, busy, run }: { c: CaseDetail; busy: string | null; run: (key: string, steps: [string, Record<string, unknown>][]) => Promise<boolean> }) {
+function Notes({ c, busy, run }: { c: CaseDetail; busy: string | null; run: (key: string, fn: string, args: Record<string, unknown>) => Promise<boolean> }) {
   const [note, setNote] = useState("");
   const add = async () => {
     if (!note.trim() || busy) return;
-    if (await run("note", [["mod_add_note", { p_case: c.id, p_body: note.trim() }]])) setNote("");
+    if (await run("note", "mod_add_note", { p_case: c.id, p_body: note.trim() })) setNote("");
   };
   return (
     <div className={t.box}>
