@@ -33,7 +33,7 @@ export function ProfileHero({ profile, stackCount, followers, following, childre
           {profile.show_follow_counts && (
             <div className={p.heroStats}>
               <span>
-                <strong>{stackCount}</strong> {stackCount === 1 ? "Stack" : "Stacks"}
+                <strong>{fmtCount(stackCount)}</strong> {stackCount === 1 ? "Stack" : "Stacks"}
               </span>
               <Link href={`/u/${profile.handle}/followers`} className={p.statLink}>
                 <strong>{fmtCount(followers)}</strong> {followers === 1 ? "Follower" : "Followers"}
