@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import { ProfileShareSheet } from "@/components/ProfileShare";
+import { FeedbackButton } from "@/components/Feedback";
 import { ShareIcon } from "@/components/icons";
 import type { Profile, Stack } from "@/lib/types";
 import m from "./ProfileMenu.module.css";
@@ -17,6 +18,8 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
   const shareButton = useRef<HTMLButtonElement>(null);
   return (
     <>
+      {/* Give feedback (feedback pack, Dec 29): left of Share; Share and ⋯ stay where they are. */}
+      <FeedbackButton className={m.plFeedback} />
       {/* Plain look (pack 03): Share profile as its own round button beside ⋯. */}
       <button ref={shareButton} type="button" className={m.plShare} data-bar="share" aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
         <ShareIcon size={18} color="currentColor" />

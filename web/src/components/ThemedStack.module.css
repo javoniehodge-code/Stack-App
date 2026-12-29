@@ -532,7 +532,12 @@
 }
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plTopRight {
   display: flex;
+  align-items: center;
   margin-left: auto;
+}
+/* Give feedback, left of Share, 8px apart (as Share is from ⋯). */
+.plTopFeedback {
+  margin-right: 8px;
 }
 .plTopShare {
   width: 38px;

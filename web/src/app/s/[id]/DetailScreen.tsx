@@ -18,6 +18,7 @@ import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
 import { flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
 import { usePullToClose } from "@/lib/usePullToClose";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { FeedbackButton } from "@/components/Feedback";
 import { ShareButton } from "@/components/Share";
 import { RemixMark } from "@/components/RemixMark";
 import Link from "next/link";
@@ -372,8 +373,10 @@ export default function DetailScreen({
                 Back
               </button>
             )}
-            {/* Plain look only (pack 04): Share up here, beside ⋯. */}
+            {/* Plain look only (pack 04): Share up here, beside ⋯, with Give feedback to its left (feedback pack, Dec 29;
+                Javonie: Share stays where it was). */}
             <span className={t.plTopRight}>
+              <FeedbackButton tone="stack" className={t.plTopFeedback} />
               <ShareButton stack={stack} className={t.plTopShare} size={17} onPrivate={onPrivateShare} />
             </span>
             {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's, Report. */}

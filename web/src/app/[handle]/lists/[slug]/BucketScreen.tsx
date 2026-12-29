@@ -19,6 +19,7 @@ import { shortDate, stackTheme } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import Avatar from "@/components/Avatar";
+import { FeedbackButton } from "@/components/Feedback";
 import { ShareIcon } from "@/components/icons";
 import LinkShareSheet from "@/components/LinkShareSheet";
 import { drawBucketImages, readFonts, readPalette } from "@/components/LinkShareImages";
@@ -562,6 +563,8 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               </button>
               {!mine && !bucket.unsorted && (
                 <span className={b.topRight}>
+                  {/* Give feedback (feedback pack, Dec 29; Javonie: on lists too, left of Share). */}
+                  <FeedbackButton />
                   <button type="button" className={`${b.plMore} ${b.plShare}`} onClick={(e) => share(e)} aria-label="Share">
                     <ShareIcon size={18} />
                   </button>
@@ -569,6 +572,8 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               )}
               {mine && (
                 <span className={b.topRight}>
+                  {/* Give feedback (feedback pack, Dec 29; Javonie: on lists too, left of Share). */}
+                  <FeedbackButton />
                   {/* Share beside ⋯, as on a Stack (Javonie, Dec 15). */}
                   {!bucket.unsorted && (
                     <button type="button" className={`${b.plMore} ${b.plShare}`} onClick={(e) => share(e)} aria-label="Share">

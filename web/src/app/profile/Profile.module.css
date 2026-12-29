@@ -902,6 +902,14 @@
   :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
     margin-right: calc(44px + 10px);
   }
+  /* Give feedback (feedback pack, Dec 29): left of Share on the same line, 40 tall, centred with Share and ⋯. */
+  :global(:root[data-look="plain"]) .page[data-wide] [data-feedback-button] {
+    grid-column: act;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    margin: 19px calc(44px + 10px + 44px + 10px) -1px 0;
+  }
 
   /* Under the head, across the full width. */
   :global(:root[data-look="plain"]) .page[data-wide] .plPrivate {
@@ -991,5 +999,8 @@
   }
   :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
     margin-right: calc(40px + 8px);
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] [data-feedback-button] {
+    margin-right: calc(40px + 8px + 40px + 8px);
   }
 }
