@@ -98,6 +98,9 @@ end $$;
 select pg_temp.as_user('4e900000-0000-4000-8000-0000000000c1');
 select public.submit_report('stack', '4e900000-0000-4000-8000-000000000051', 'inappropriate');
 reset role;
+-- Real reports come in at different moments; in one test transaction they'd share now(), and the order of a tie
+-- isn't fixed. C's report comes a second after B's, as it would in real life.
+update private.reports set created_at = created_at + interval '1 second' where reporter_id = '4e900000-0000-4000-8000-0000000000c1';
 do $$ begin
   if (select count(*) from private.report_cases where target_id = '4e900000-0000-4000-8000-000000000051') <> 1
      or (select count(*) from private.reports where target_id = '4e900000-0000-4000-8000-000000000051') <> 2

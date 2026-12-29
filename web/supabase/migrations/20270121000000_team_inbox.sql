@@ -5,6 +5,8 @@
 --   * mod_cases also returns each case's most common reason (ties: the newest) and the newest report that has a
 --     message (its reason and text), for the list rows.
 --   * mod_inbox_counts: the open reports and new feedback, for the Reports / Feedback switch.
+--   * mod_case lists reports, notes and history in a fixed order even when two share a time (ties by id), so the
+--     page never swaps them between loads.
 --   * mod_hide_and_resolve: hiding and moving the report to Resolved as one step (the only write; it adds no new rule).
 -- No data, permission or report rule changes, and no existing function changes how it writes. Reviewers only, as before (private.require_moderator).
 
@@ -111,6 +113,46 @@ end;
 $$;
 revoke execute on function public.mod_inbox_counts() from public, anon;
 grant execute on function public.mod_inbox_counts() to authenticated;
+
+-- One open report. As before, with every list in a fixed order (ties by id).
+create or replace function public.mod_case(p_case uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = private, public
+as $$
+declare
+  k    private.report_cases;
+  now_ jsonb;
+begin
+  perform private.require_moderator();
+  select * into k from private.report_cases where id = p_case;
+  if k.id is null then
+    raise exception 'case not found' using errcode = 'P0002';
+  end if;
+  now_ := private.target_now(k.target_type, k.target_id);
+  return jsonb_build_object(
+    'id', k.id, 'target_type', k.target_type, 'target_id', k.target_id, 'status', k.status,
+    'assignee', private.person(k.assignee_id), 'owner', private.person(k.target_owner_id),
+    'created_at', k.created_at, 'last_report_at', k.last_report_at,
+    'state', private.case_state(k, now_),
+    'now', now_,
+    'reports', coalesce((select jsonb_agg(jsonb_build_object(
+                  'id', r.id, 'reason', r.reason, 'details', r.details, 'created_at', r.created_at,
+                  'reporter', private.person(r.reporter_id), 'snapshot', r.snapshot,
+                  'edited_since', now_ is not null and r.snapshot -> 'content' is distinct from now_ -> 'content')
+                order by r.created_at, r.id) from private.reports r where r.case_id = k.id), '[]'::jsonb),
+    'notes', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'body', n.body, 'created_at', n.created_at, 'author', private.person(n.author_id))
+                order by n.created_at, n.id) from private.case_notes n where n.case_id = k.id), '[]'::jsonb),
+    'actions', coalesce((select jsonb_agg(jsonb_build_object('action', a.action, 'reason', a.reason, 'detail', a.detail, 'created_at', a.created_at, 'actor', private.person(a.actor_id))
+                order by a.created_at, a.id) from private.moderation_actions a where a.case_id = k.id), '[]'::jsonb),
+    'reviewers', coalesce((select jsonb_agg(private.person(m.user_id) order by p.handle, m.user_id) from private.moderators m join public.profiles p on p.id = m.user_id), '[]'::jsonb)
+  );
+end;
+$$;
+revoke execute on function public.mod_case(uuid) from public, anon;
+grant execute on function public.mod_case(uuid) to authenticated;
 
 -- Hide a case's target and move the case to Resolved, in one transaction (Javonie, Dec 29): both happen or neither
 -- does, so a failure (or the page closing) can never leave it hidden with the report still open. It reuses the existing
