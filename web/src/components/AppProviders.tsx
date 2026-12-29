@@ -227,15 +227,80 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
     [router, where],
   );
 
+  // Signed in or out is the server's answer: every page reads it from the session cookie on each request, while the
+  // app's viewer came from the first page load. When a session ends without this tab doing it (Log out on another
+  // site that shares the accounts, such as a preview; an expired or revoked session, whose cookie the server then
+  // clears), the pages turned signed out but the app stayed signed in: Sign in buttons did nothing (requireAuth thought
+  // you were signed in) and Inbox couldn't load (Dec 29). So the viewer follows the server's answer whenever the
+  // layout is read again, and the tab's own session is compared with the viewer on every page change, when the tab
+  // comes back into view, and on every session change; a difference makes the app read the server's answer again.
+  const serverViewerId = useRef(initialViewer?.id ?? null);
   useEffect(() => {
-    const { data } = createClient().auth.onAuthStateChange((event) => {
+    const id = initialViewer?.id ?? null;
+    if (id === serverViewerId.current) return;
+    serverViewerId.current = id;
+    setViewer(initialViewer);
+    if (!id) resetStore();
+  }, [initialViewer]);
+
+  const shownId = useRef(viewerId);
+  useEffect(() => {
+    shownId.current = viewerId;
+  }, [viewerId]);
+  // The last difference acted on, so a difference the server doesn't settle (a session with no profile yet) is asked
+  // about once, not on every check.
+  const settling = useRef<string | null>(null);
+  const reconcile = useCallback(
+    (sessionId: string | null) => {
+      // A sign-in under way signs the app in itself when it finishes.
+      if (attempt.current) return;
+      const shown = shownId.current;
+      if (sessionId === shown) {
+        settling.current = null;
+        return;
+      }
+      const key = `${shown}>${sessionId}`;
+      if (settling.current === key) return;
+      settling.current = key;
+      if (!sessionId) {
+        setViewer(null);
+        resetStore();
+      }
+      router.refresh();
+    },
+    [router],
+  );
+  const check = useCallback(() => {
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => reconcile(data.session?.user.id ?? null))
+      .catch(() => {});
+  }, [reconcile]);
+
+  useEffect(() => {
+    const { data } = createClient().auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         setViewer(null);
         resetStore();
       }
+      // Later, so a sign-in that just saved its session has opened its attempt's completion first.
+      setTimeout(() => reconcile(session?.user.id ?? null), 0);
     });
-    return () => data.subscription.unsubscribe();
-  }, []);
+    const onShow = () => document.visibilityState === "visible" && check();
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      data.subscription.unsubscribe();
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [check, reconcile]);
+  // Each page is the server's answer for that moment (its proxy may just have cleared an ended session).
+  useEffect(() => {
+    check();
+  }, [pathname, check]);
 
   /** Opens the sign-in sheet for a new attempt, replacing any open one. */
   const openAttempt = useCallback((message: string, action: (() => void) | null, resume: string | null, notice = "", googleStep = false) => {
