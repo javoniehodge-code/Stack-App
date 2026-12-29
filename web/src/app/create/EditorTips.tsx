@@ -71,8 +71,8 @@ const TIPS: Tip[] = [
   // Javonie, Dec 29: the link menu.
   {
     name: "Links",
-    text: "Double-tap a link to open, edit, copy or remove it",
-    desktopText: "Double-click a link to open, edit, copy or remove it",
+    text: "Close an item, then tap a link to open, edit, copy or remove it",
+    desktopText: "Close an item, then point at a link and click the pencil to edit, copy or remove it",
     icon: icon(
       <>
         <path d="M14 4h6v6M20 4l-9 9" />

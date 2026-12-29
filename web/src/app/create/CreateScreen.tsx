@@ -219,9 +219,9 @@ type LinkSheet = {
   typed?: { at: number; raw: string };
 };
 /**
- * The link menu (Javonie, Dec 29, like Apple Notes): double-tapping a link in the open item (on its words, a typed or
- * pasted address, or its chip) shows its full address, then Open, Edit, Copy and Remove. `index`: one of the item's
- * links; `typed`: an address in the words. `top`/`left`: where it sits in the item's card.
+ * The link menu (Javonie, Dec 29, like Apple Notes): a closed item's link pencil (on a phone, tapping the link) shows
+ * its full address, then Open, Edit, Copy and Remove. `index`: one of the item's links; `typed`: an address typed or
+ * pasted in the words. `top`/`left`: where it sits in the item's row.
  */
 type LinkMenu = { lineId: string; field: "text" | "sub"; href: string; index: number | null; typed?: { at: number; raw: string }; top: number; left: number };
 /** The link menu's width (narrower on a narrow card). */
@@ -986,8 +986,6 @@ export default function CreateScreen({
   }, [linkMenu]);
   // Another item opened (or none): its menu goes.
   useEffect(() => setLinkMenu(null), [sel]);
-  // The last tap in an open item's words, to tell a double tap (an iPhone's taps don't always say so).
-  const lastTap = useRef<{ key: string; t: number; x: number; y: number } | null>(null);
   // The caret in the open pick's text (10e): Link adds or edits at it, and is lit on a link.
   const [caret, setCaretState] = useState<Caret | null>(null);
   // The same place again (each key also fires select): no second render of the whole editor (Dec 24).
@@ -2375,8 +2373,10 @@ export default function CreateScreen({
         const text = l[ls.field];
         writeText(ls.lineId, ls.field, text.slice(0, ls.typed.at) + raw + text.slice(ls.typed.at + ls.typed.raw.length), ls.typed.at + raw.length);
       }
-      focusId.current = ls.field === "text" ? ls.lineId : `${ls.lineId}-sub`;
-      focusAt.current = ls.typed.at + raw.length;
+      if (ls.reselect) {
+        focusId.current = ls.field === "text" ? ls.lineId : `${ls.lineId}-sub`;
+        focusAt.current = ls.typed.at + raw.length;
+      }
       return setLinkSheet(null);
     }
     const url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
@@ -2403,37 +2403,26 @@ export default function CreateScreen({
   }
 
   // ── The link menu (Javonie, Dec 29) ──
-  /** Opens it for a link, under `anchor` (the words' box or the chip) at the tap's `x`, inside the item's card. */
-  function openLinkMenu(m: Omit<LinkMenu, "top" | "left">, anchor: HTMLElement, x: number) {
-    const card = anchor.closest<HTMLElement>("[data-pick-card]");
-    if (!card) return;
-    const c = card.getBoundingClientRect();
+  /**
+   * Opens it for a closed item's link: the `nth` link to `href` in its heading (`field` "text") or subheading, made
+   * with Link (on words or in the text) or typed or pasted there. It sits under `anchor` (the pencil, or on a phone
+   * the link), inside the item's row.
+   */
+  function openLinkMenu(l: Line, field: "text" | "sub", href: string, nth: number, anchor: HTMLElement) {
+    const row = anchor.closest<HTMLElement>("[data-row-id]");
+    if (!row) return;
+    // Its links to that address in the order they show: by place, made with Link or typed.
+    const key = fieldKey(field);
+    const made = l.textLinks.flatMap((k, i) => (k.in === key && k.url === href ? [{ at: k.at, index: i as number | null, typed: undefined as { at: number; raw: string } | undefined }] : []));
+    const typed = typedLinks(l[field]).flatMap((t) => ((/^https?:/i.test(t.raw) ? t.raw : `https://${t.raw}`) === href ? [{ at: t.at, index: null, typed: t }] : []));
+    const found = [...made, ...typed].sort((x, y) => x.at - y.at);
+    const k = found[nth] ?? found[0];
+    if (!k) return;
+    const r = row.getBoundingClientRect();
     const a = anchor.getBoundingClientRect();
-    const w = Math.min(LINK_MENU_W, c.width);
-    setLinkMenu({ ...m, top: Math.round(a.bottom - c.top + 6), left: Math.round(Math.max(0, Math.min(x - c.left - 24, c.width - w))) });
+    const w = Math.min(LINK_MENU_W, r.width);
+    setLinkMenu({ lineId: l.id, field, href, index: k.index, typed: k.typed, top: Math.round(a.bottom - r.top + 6), left: Math.round(Math.max(0, Math.min(a.left - r.left - 8, r.width - w))) });
   }
-  /** A link at a place in an item's words: linked words, or an address typed or pasted there. */
-  function linkHere(l: Line, field: "text" | "sub", start: number, end: number): Omit<LinkMenu, "top" | "left"> | null {
-    const i = linkAt(l.textLinks, fieldKey(field), start, end);
-    if (i >= 0) return { lineId: l.id, field, href: l.textLinks[i].url, index: i };
-    const t = typedLinks(l[field]).find((k) => (start === end ? start >= k.at && start <= k.at + k.raw.length : start < k.at + k.raw.length && end > k.at));
-    if (!t) return null;
-    return { lineId: l.id, field, href: /^https?:/i.test(t.raw) ? t.raw : `https://${t.raw}`, index: null, typed: t };
-  }
-  /** A tap in an open item's heading or subheading: the second of a double tap on a link opens its menu. */
-  const tapWords = (l: Line, field: "text" | "sub") => (e: React.MouseEvent<HTMLTextAreaElement>) => {
-    const key = `${l.id}:${field}`;
-    const p = lastTap.current;
-    const double = e.detail >= 2 || (!!p && p.key === key && e.timeStamp - p.t < 450 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 30);
-    lastTap.current = double ? null : { key, t: e.timeStamp, x: e.clientX, y: e.clientY };
-    if (!double) return;
-    const el = e.currentTarget;
-    const m = linkHere(l, field, el.selectionStart, el.selectionEnd);
-    if (!m) return;
-    // The keyboard (and an iPhone's own Copy/Look Up bar) out of the way of the menu.
-    el.blur();
-    openLinkMenu(m, el, e.clientX);
-  };
   function linkMenuOpen() {
     if (!linkMenu) return;
     window.open(linkMenu.href, "_blank", "noopener,noreferrer");
@@ -2446,7 +2435,7 @@ export default function CreateScreen({
     if (m.index !== null) return openLinkSheet(m.lineId, m.index);
     if (!m.typed) return;
     focusId.current = "ls-url";
-    setLinkSheet({ lineId: m.lineId, index: null, field: m.field, at: m.typed.at, url: m.typed.raw, name: "", reselect: true, typed: m.typed });
+    setLinkSheet({ lineId: m.lineId, index: null, field: m.field, at: m.typed.at, url: m.typed.raw, name: "", reselect: sel?.kind === "line" && sel.id === m.lineId, typed: m.typed });
   }
   async function linkMenuCopy() {
     const m = linkMenu;
@@ -3767,8 +3756,8 @@ export default function CreateScreen({
                             >
                               {marker(l, n2)}
                               <div className={s.lineBody}>
-                                {/* Closed, its links show as on the Stack page (10e) and open in a new tab (Javonie, Dec 29); a tap
-                                    anywhere else opens the item. */}
+                                {/* Closed, its links show as on the Stack page (10e) and open in a new tab, each with a pencil for its
+                                    menu (on a phone the tap opens the menu; Javonie, Dec 29); a tap anywhere else opens the item. */}
                                 <div className={s.head} data-empty={!l.text.trim() || undefined}>
                                   {l.text.trim() ? (
                                     <LinkedText
@@ -3780,6 +3769,7 @@ export default function CreateScreen({
                                       bold={false}
                                       inert
                                       liveLinks
+                                      onEdit={reorder ? undefined : (href, nth, el) => openLinkMenu(l, "text", href, nth, el)}
                                     />
                                   ) : isEmpty(l) ? (
                                     "Empty line \u2014 tap to write"
@@ -3805,6 +3795,7 @@ export default function CreateScreen({
                                       bold={false}
                                       inert
                                       liveLinks
+                                      onEdit={reorder ? undefined : (href, nth, el) => openLinkMenu(l, "sub", href, nth, el)}
                                     />
                                   </div>
                                 )}
@@ -3821,6 +3812,47 @@ export default function CreateScreen({
                                 <span className={s.orderGrip}>
                                   <Grip />
                                 </span>
+                              )}
+                              {linkMenu?.lineId === l.id && (
+                                <div
+                                  className={s.linkMenu}
+                                  data-link-menu
+                                  role="menu"
+                                  aria-label="Link"
+                                  style={{ top: linkMenu.top, left: linkMenu.left, width: `min(${LINK_MENU_W}px, 100%)` }}
+                                  // Its taps stay in it (the row under it would open the item, or start a hold).
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className={s.linkMenuUrl}>{linkMenu.href.replace(/^https?:\/\//i, "")}</div>
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuOpen}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                                    </svg>
+                                    <span>Open link</span>
+                                  </button>
+                                  <div className={s.linkMenuRule} />
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuEdit}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <path d="M4 20h4L19 9l-4-4L4 16z" />
+                                    </svg>
+                                    <span>Edit link</span>
+                                  </button>
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuCopy}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <rect x="9" y="9" width="11" height="11" rx="2" />
+                                      <path d="M5 15V5a1 1 0 0 1 1-1h9" />
+                                    </svg>
+                                    <span>Copy link</span>
+                                  </button>
+                                  <button className={s.listItem} role="menuitem" onClick={linkMenuRemove}>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                      <circle cx="12" cy="12" r="8.5" />
+                                      <path d="M9 9l6 6M15 9l-6 6" />
+                                    </svg>
+                                    <span>Remove link</span>
+                                  </button>
+                                </div>
                               )}
                             </div>
                           );
@@ -3881,22 +3913,13 @@ export default function CreateScreen({
                           trackMention(`${l.id}:${field}`, e.currentTarget);
                         };
                         const untrack = (field: "text" | "sub") => () => setMq((q) => (q?.key === `${l.id}:${field}` ? null : q));
-                        // A chip under a box for each link in its text (owner, Dec 13); tapping it opens its link menu
-                        // (Javonie, Dec 29; was straight to Edit link).
+                        // A chip under a box for each link in its text (owner, Dec 13); tapping it edits the link.
                         const chips = (field: "text" | "sub") => {
                           const mine = l.textLinks.map((k, i) => [k, i] as const).filter(([k]) => k.in === fieldKey(field) && !k.words);
                           return mine.length ? (
                             <div className={s.pills} data-link-chips={field}>
                               {mine.map(([k, i]) => (
-                                <button
-                                  key={i}
-                                  className={s.visit}
-                                  onMouseDown={keep}
-                                  onClick={(e) => openLinkMenu({ lineId: l.id, field, href: k.url, index: i }, e.currentTarget, e.clientX || e.currentTarget.getBoundingClientRect().left + 24)}
-                                  aria-label={`Link ${linkLabel(k)}`}
-                                  aria-haspopup="menu"
-                                  title={k.url}
-                                >
+                                <button key={i} className={s.visit} onMouseDown={keep} onClick={() => openLinkSheet(l.id, i)} aria-label={`Edit link ${linkLabel(k)}`}>
                                   {linkIcon(11)}
                                   {linkLabel(k)}
                                 </button>
@@ -3937,7 +3960,6 @@ export default function CreateScreen({
                                     onSelect={track("text")}
                                     onFocus={track("text")}
                                     onKeyDown={keys("text")}
-                                    onClick={tapWords(l, "text")}
                                     onBlur={untrack("text")}
                                     placeholder="Item (required)"
                                     aria-label="Item heading"
@@ -3954,7 +3976,6 @@ export default function CreateScreen({
                                     onSelect={track("sub")}
                                     onFocus={track("sub")}
                                     onKeyDown={keys("sub")}
-                                    onClick={tapWords(l, "sub")}
                                     onBlur={untrack("sub")}
                                     placeholder="Add a short reason or useful context (optional)"
                                     aria-label="Item subheading"
@@ -3986,38 +4007,6 @@ export default function CreateScreen({
                                   ))}
                                 </div>
                               </div>
-                              {linkMenu?.lineId === l.id && (
-                                <div className={s.linkMenu} data-link-menu role="menu" aria-label="Link" style={{ top: linkMenu.top, left: linkMenu.left, width: `min(${LINK_MENU_W}px, 100%)` }}>
-                                  <div className={s.linkMenuUrl}>{linkMenu.href.replace(/^https?:\/\//i, "")}</div>
-                                  <button className={s.listItem} role="menuitem" onClick={linkMenuOpen}>
-                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-                                    </svg>
-                                    <span>Open link</span>
-                                  </button>
-                                  <div className={s.linkMenuRule} />
-                                  <button className={s.listItem} role="menuitem" onClick={linkMenuEdit}>
-                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                      <path d="M4 20h4L19 9l-4-4L4 16z" />
-                                    </svg>
-                                    <span>Edit link</span>
-                                  </button>
-                                  <button className={s.listItem} role="menuitem" onClick={linkMenuCopy}>
-                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                      <rect x="9" y="9" width="11" height="11" rx="2" />
-                                      <path d="M5 15V5a1 1 0 0 1 1-1h9" />
-                                    </svg>
-                                    <span>Copy link</span>
-                                  </button>
-                                  <button className={s.listItem} role="menuitem" onClick={linkMenuRemove}>
-                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                                      <circle cx="12" cy="12" r="8.5" />
-                                      <path d="M9 9l6 6M15 9l-6 6" />
-                                    </svg>
-                                    <span>Remove link</span>
-                                  </button>
-                                </div>
-                              )}
                               <div className={s.lineTools} data-list>
                                 <div className={s.toolRow}>
                                   <button
@@ -4382,9 +4371,6 @@ export default function CreateScreen({
               <span>Shows as</span>
               <span className={linkSheet.words ? "word-link" : "inline-link"}>
                 {linkSheet.words ?? (linkSheet.name.trim() || (linkSheet.url.trim() ? linkShort(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com"))}
-                <span className="link-arrow" aria-hidden>
-                  ↗
-                </span>
               </span>
             </div>
             <div className={s.lsButtons}>

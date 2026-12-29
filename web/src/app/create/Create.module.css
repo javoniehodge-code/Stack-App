@@ -271,6 +271,7 @@
 
 /* ── Lines ── */
 .line {
+  position: relative;
   display: flex;
   gap: 12px;
   padding: 12px 0 13px;
@@ -2817,8 +2818,8 @@ button.tagChip {
   }
 }
 
-/* The link menu (Javonie, Dec 29): under the link that was double-tapped, inside the open item's card. Its full
-   address on top, then Open link, a rule, Edit / Copy / Remove (like the Undo ⌄ menu). */
+/* The link menu (Javonie, Dec 29): under a closed item's link pencil (on a phone, the link), inside its row. Its
+   full address on top, then Open link, a rule, Edit / Copy / Remove (like the Undo ⌄ menu). */
 .linkMenu {
   position: absolute;
   z-index: 14;

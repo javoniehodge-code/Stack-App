@@ -58,12 +58,37 @@ export function RichText({ text }: { text: string }) {
 
 const stopTap = (e: React.SyntheticEvent) => e.stopPropagation();
 
+/** The pencil beside a link in the editor's closed items (Javonie, Dec 29). */
+const pencil = (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 20h4L19 9l-4-4L4 16z" />
+  </svg>
+);
+
 /**
- * A heading or subheading with its links in place (owner, Dec 13): links on words are pink, underlined, with a small
- * ↗, and open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
+ * A heading or subheading with its links in place (owner, Dec 13): links are underlined (no ↗, Javonie Dec 29) and
+ * open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
+ * `onEdit` (the editor's closed items): each link gets a pencil that calls it with the link's address and which
+ * link to that address it is (0 for the first). On a phone (no pointer to rest on a link) there's no pencil: tapping
+ * the link calls it instead, and the menu it opens has Open at the top (Javonie, Dec 29).
  */
-export function LinkedText({ parts, text, bold = true, inert = false, liveLinks = false }: { parts?: TextPart[]; text: string; bold?: boolean; inert?: boolean; liveLinks?: boolean }) {
+export function LinkedText({
+  parts,
+  text,
+  bold = true,
+  inert = false,
+  liveLinks = false,
+  onEdit,
+}: {
+  parts?: TextPart[];
+  text: string;
+  bold?: boolean;
+  inert?: boolean;
+  liveLinks?: boolean;
+  onEdit?: (href: string, nth: number, button: HTMLElement) => void;
+}) {
   if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
+  const seen = new Map<string, number>();
   return (
     <>
       {parts.map((p, i) =>
@@ -75,16 +100,49 @@ export function LinkedText({ parts, text, bold = true, inert = false, liveLinks 
           // items pass `liveLinks`: their links open (Javonie, Dec 29), their @mentions stay words.
           <span key={i} className={p.inline ? "inline-link" : "word-link"}>
             {p.text}
-            <span className="link-arrow" aria-hidden>
-              ↗
-            </span>
           </span>
+        ) : p.href && onEdit ? (
+          (() => {
+            const href = p.href;
+            const nth = seen.get(href) ?? 0;
+            seen.set(href, nth + 1);
+            return (
+              <span key={i} className="link-edit-wrap">
+                <a
+                  className={p.inline ? "inline-link" : "word-link"}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  title={href}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!window.matchMedia("(hover: none)").matches) return;
+                    e.preventDefault();
+                    onEdit(href, nth, e.currentTarget);
+                  }}
+                >
+                  {p.text}
+                </a>
+                <button
+                  type="button"
+                  className="link-edit"
+                  aria-label={`Edit link ${p.text}`}
+                  title="Edit link"
+                  aria-haspopup="menu"
+                  onPointerDown={stopTap}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(href, nth, e.currentTarget);
+                  }}
+                >
+                  {pencil}
+                </button>
+              </span>
+            );
+          })()
         ) : p.href ? (
           <a key={i} className={p.inline ? "inline-link" : "word-link"} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
             {p.text}
-            <span className="link-arrow" aria-hidden>
-              ↗
-            </span>
           </a>
         ) : p.bold ? (
           <strong key={i}>{p.text}</strong>
