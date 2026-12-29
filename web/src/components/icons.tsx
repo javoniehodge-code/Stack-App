@@ -27,6 +27,24 @@ export function ShareIcon({ size = 16 }: P) {
   );
 }
 
+/** Give feedback's symbol (feedback pack, Dec 29): a speech bubble with a smile. */
+export const FEEDBACK_PATHS = (
+  <>
+    <path d="M12 3.5c5 0 9 3.3 9 7.7s-4 7.7-9 7.7c-1 0-2-.1-2.9-.4L5 20.7c-.6.3-1.2-.2-1-.8l.9-3C3.7 15.4 3 13.4 3 11.2c0-4.4 4-7.7 9-7.7z" />
+    <circle cx="9" cy="9.8" r="1.25" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="9.8" r="1.25" fill="currentColor" stroke="none" />
+    <path d="M8.8 12.8c.8 1.1 1.9 1.7 3.2 1.7s2.4-.6 3.2-1.7" />
+  </>
+);
+
+export function FeedbackIcon({ size = 18, width = 2 }: P & { width?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ display: "block", flex: "none" }}>
+      {FEEDBACK_PATHS}
+    </svg>
+  );
+}
+
 export function BackIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted-72)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

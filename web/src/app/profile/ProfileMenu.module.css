@@ -109,6 +109,14 @@
   margin-left: auto;
   margin-right: 8px;
 }
+:global(:root[data-look="plain"]) .plFeedback {
+  /* Give feedback (feedback pack, Dec 29) right before Share, 8px apart, as Share is from ⋯. */
+  margin-left: auto;
+  margin-right: 8px;
+}
+:global(:root[data-look="plain"]) .plFeedback + .plShare {
+  margin-left: 0;
+}
 :global(:root[data-look="plain"]) .more svg {
   width: 18px;
   height: 18px;

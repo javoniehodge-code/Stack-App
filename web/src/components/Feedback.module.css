@@ -1,0 +1,286 @@
+/* Give feedback (feedback pack, Dec 29; pictures 01-05). The button, and the form: a sheet from the bottom on a phone,
+   a 480 card in the middle on desktop (the app's sheet and pop-up, as Delete account's). */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  padding: 0 16px 0 13px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* On a Stack: the Stack's own colour with dark ink, light and dark alike, as Share had (Javonie, Dec 24). */
+.button[data-tone="stack"] {
+  background: var(--stack);
+  color: var(--c-on-stack);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--c-dim);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.sheet {
+  width: 100%;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-card);
+  color: var(--c-text);
+  border-radius: 28px 28px 0 0;
+  padding: 22px 18px calc(20px + var(--safe-bottom, 0px));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.title {
+  margin: 0;
+  font-size: 19.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 86px;
+  padding: 10px 6px;
+  border: 1.5px solid var(--c-border);
+  border-radius: 14px;
+  background: var(--c-card);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.kind[aria-checked="true"] {
+  border: 2px solid var(--c-pink);
+  padding: 9.5px 5.5px;
+  background: var(--c-pink-tint);
+}
+.kindEmoji {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.question {
+  display: block;
+  margin: 18px 2px 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.message {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 12px 14px;
+  border: 1.5px solid var(--c-border);
+  border-radius: 14px;
+  background: var(--c-card);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.message:focus-visible {
+  outline: 2px solid var(--c-pink);
+  outline-offset: -1px;
+}
+
+.check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.check input {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--c-icon);
+  border-radius: 6px;
+  color: transparent;
+}
+.check input:checked + .box {
+  background: var(--c-pink-fill);
+  border-color: var(--c-pink-fill);
+  color: var(--c-on-pink);
+}
+.check input:focus-visible + .box {
+  outline: 2px solid var(--c-pink);
+  outline-offset: 2px;
+}
+.note {
+  margin: 6px 0 0 32px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fdf1c7;
+  color: #5c4708;
+  font-size: 13.5px;
+}
+:global(:root[data-scheme="dark"]) .error {
+  background: #3d3412;
+  color: #f6e3a1;
+}
+.error svg {
+  flex: none;
+}
+
+.send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 50px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.send:disabled {
+  background: var(--c-soft);
+  color: var(--c-muted);
+  cursor: default;
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.doneTop {
+  align-self: flex-end;
+}
+.doneMark {
+  width: 80px;
+  height: 80px;
+  display: grid;
+  place-items: center;
+  margin: 6px 0 18px;
+  border-radius: 50%;
+  background: var(--c-pink-tint);
+  color: var(--c-pink);
+}
+.doneTitle {
+  margin: 0 12px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.done .send {
+  margin-top: 26px;
+}
+
+/* Desktop: the 480 pop-up in the middle of the window. */
+@media (min-width: 900px) {
+  .scrim {
+    justify-content: center;
+    align-items: center;
+  }
+  .sheet {
+    width: 480px;
+    border-radius: 28px;
+    padding: 26px 28px 28px;
+  }
+  /* The pop-up's type, as picture 05. */
+  .title {
+    font-size: 22px;
+  }
+  .kind {
+    min-height: 94px;
+    font-size: 15px;
+  }
+  .kindEmoji {
+    font-size: 26px;
+  }
+  .question {
+    font-size: 15.5px;
+  }
+  .message {
+    min-height: 120px;
+  }
+  .check {
+    font-size: 15.5px;
+  }
+  .note {
+    font-size: 13.5px;
+  }
+  .send {
+    height: 50px;
+    font-size: 16px;
+  }
+}

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
+import { useFeedback } from "@/components/Feedback";
 import { useRouter } from "@/lib/router";
 import { LOOK_EVENT, schemePref, setScheme, type SchemePref } from "@/lib/look";
 import { createClient } from "@/lib/supabase/client";
@@ -80,6 +81,7 @@ function SettingsMenu({ path }: { path: string }) {
   const toast = useToast();
   const { viewer, setViewer } = useAuth();
   const [reviewer, setReviewer] = useState(false);
+  const feedback = useFeedback();
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const remix = viewer?.allow_remix !== false;
@@ -153,6 +155,8 @@ function SettingsMenu({ path }: { path: string }) {
         <div className={s.section}>Support</div>
         <div className={s.group}>
           {row("help", "help")}
+          {/* Give feedback (feedback pack, Dec 29): the same form as the Feedback buttons; signed in only. */}
+          {feedback.can && <LinkRow icon="feedback" label="Give feedback" onClick={feedback.open} />}
           {row("terms", "doc")}
         </div>
         {reviewer && (
@@ -160,6 +164,7 @@ function SettingsMenu({ path }: { path: string }) {
             <div className={s.section}>Admin</div>
             <div className={s.group}>
               <LinkRow href="/admin/reports" icon="flag" label="Reports inbox" />
+              <LinkRow href="/admin/feedback" icon="feedback" label="Feedback inbox" />
             </div>
           </>
         )}
@@ -167,6 +172,7 @@ function SettingsMenu({ path }: { path: string }) {
           <SettingsIcon name="logout" />
           Log out
         </button>
+        {feedback.sheet}
         {anyPending && (
           <div className={s.key}>
             <Pending />

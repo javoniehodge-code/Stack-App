@@ -534,17 +534,6 @@
   display: flex;
   margin-left: auto;
 }
-.plTopShare {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  /* Filled with the Stack's own colour, the strip's (Javonie, Dec 24), dark ink icon in light and dark. */
-  background: var(--stack);
-  color: var(--c-on-stack);
-  --muted-66: var(--c-on-stack);
-}
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmCardWrap {
   padding: 0;
 }
@@ -767,9 +756,6 @@
   width: 100%;
   --muted-66: var(--c-text);
   color: var(--c-text);
-}
-:global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBar button[aria-label="Share"] {
-  display: none;
 }
 .plRemix {
   margin-left: auto;

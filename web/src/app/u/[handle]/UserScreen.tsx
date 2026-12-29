@@ -18,6 +18,7 @@ import { ProfileBar, ProfileHero } from "@/app/profile/ProfileHead";
 import { ConnectTab } from "@/app/profile/ProfileTabs";
 import { PlainConnect, PlainTabs } from "@/app/profile/PlainProfile";
 import m from "@/app/profile/ProfileMenu.module.css";
+import { FeedbackButton } from "@/components/Feedback";
 import { ShareIcon } from "@/components/icons";
 import p from "@/app/profile/Profile.module.css";
 import { BucketGrid } from "@/components/BucketTiles";
@@ -135,6 +136,8 @@ export default function UserScreen({
         <ProfileBar
           right={
             <>
+              {/* Give feedback (feedback pack, Dec 29): left of Share; Share and ⋯ stay where they are. */}
+              <FeedbackButton className={m.plFeedback} />
               <button
                 ref={shareButton}
                 type="button"

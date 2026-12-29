@@ -303,3 +303,8 @@
   cursor: pointer;
   font-weight: 700;
 }
+
+/* The feedback inbox's task tags (feedback pack, Dec 29): five across. */
+.tags {
+  grid-template-columns: repeat(5, 1fr);
+}

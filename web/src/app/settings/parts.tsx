@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FEEDBACK_PATHS } from "@/components/icons";
 import s from "./Pages.module.css";
 
 /** Settings icons (settings pack): 18px line icons, drawn in the row's current colour. */
@@ -33,6 +34,7 @@ const paths: Record<string, ReactNode> = {
       <path d="M6 6l12 12" />
     </>
   ),
+  feedback: FEEDBACK_PATHS,
   help: (
     <>
       <circle cx="12" cy="12" r="8.5" />

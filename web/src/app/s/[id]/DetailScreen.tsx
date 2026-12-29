@@ -18,7 +18,7 @@ import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
 import { flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
 import { usePullToClose } from "@/lib/usePullToClose";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { ShareButton } from "@/components/Share";
+import { FeedbackButton } from "@/components/Feedback";
 import { RemixMark } from "@/components/RemixMark";
 import Link from "next/link";
 import { stackPath } from "@/lib/links";
@@ -372,9 +372,9 @@ export default function DetailScreen({
                 Back
               </button>
             )}
-            {/* Plain look only (pack 04): Share up here, beside ⋯. */}
+            {/* Give feedback (feedback pack, Dec 29) where Share was, in the Stack's colour; Share is in the bar below. */}
             <span className={t.plTopRight}>
-              <ShareButton stack={stack} className={t.plTopShare} size={17} onPrivate={onPrivateShare} />
+              <FeedbackButton tone="stack" />
             </span>
             {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's, Report. */}
             <button ref={moreButton} type="button" className={s.more} aria-label={mine ? "Edit, visibility and delete" : "More options"} aria-haspopup="dialog" onClick={() => (mine ? vis.openWithEdit(stack) : setMoreOpen(true))}>
