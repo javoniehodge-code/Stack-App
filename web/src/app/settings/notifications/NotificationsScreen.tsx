@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { createClient } from "@/lib/supabase/client";
+import { notifyChanged } from "@/lib/notifications";
 import PageTop from "../PageTop";
 import { SwitchRow } from "../parts";
 import s from "../Pages.module.css";
@@ -91,6 +92,7 @@ export default function NotificationsScreen() {
           break;
         }
         saved.current[key] = v;
+        notifyChanged(); // the Inbox badge counts again with this choice
       }
     } finally {
       running.current.delete(key);

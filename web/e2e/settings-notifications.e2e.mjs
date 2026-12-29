@@ -181,16 +181,26 @@ const badge = async () =>
   const stack = sql(`select id from public.stacks limit 1`);
   psql(`insert into public.notifications (recipient_id, actor_id, type) values ('${uid}', '${other}', 'follow')`, false);
   psql(`insert into public.notifications (recipient_id, actor_id, type, stack_id) values ('${uid}', '${other}', 'reply', '${stack}'), ('${uid}', '${other}', 'like', '${stack}')`, false);
+  await page.reload();
+  await ready();
+  const inboxLabel = () => page.locator('[aria-label^="Inbox"]').first().getAttribute("aria-label");
   const before = await badge();
+  const shownBefore = await inboxLabel();
   await pane.getByRole("switch", { name: "New followers" }).click();
   await pane.getByRole("switch", { name: "Comments" }).click();
   await page.waitForTimeout(800);
   const offBoth = await badge();
+  const shownOff = await inboxLabel(); // no reload or focus: the save itself refreshes the badge (Javonie's review)
   const listed = sql(`select count(*) from public.notifications where recipient_id = '${uid}' and read_at is null`);
   await pane.getByRole("switch", { name: "New followers" }).click();
   await page.waitForTimeout(800);
   const followsBack = await badge();
-  check("N-8. A switched-off type leaves the badge but stays unread in the Inbox; replies follow Comments", before === 3 && offBoth === 1 && listed === "3" && followsBack === 2, JSON.stringify({ before, offBoth, listed, followsBack }));
+  const shownBack = await inboxLabel();
+  check(
+    "N-8. A switched-off type leaves the badge at once but stays unread in the Inbox; replies follow Comments",
+    before === 3 && offBoth === 1 && listed === "3" && followsBack === 2 && shownBefore === "Inbox, 3 unread" && shownOff === "Inbox, 1 unread" && shownBack === "Inbox, 2 unread",
+    JSON.stringify({ before, offBoth, listed, followsBack, shownBefore, shownOff, shownBack }),
+  );
 }
 
 // N-7: Back returns to Settings; signed out, the page asks to sign in.
