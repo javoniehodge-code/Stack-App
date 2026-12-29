@@ -122,7 +122,8 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
   }
 
   async function signOut() {
-    await createClient().auth.signOut();
+    // This device and site only, like Settings › Log out (Javonie, Dec 29).
+    await createClient().auth.signOut({ scope: "local" });
     close(() => {
       router.push("/");
       router.refresh();

@@ -118,7 +118,9 @@ function SettingsMenu({ path }: { path: string }) {
     if (busy) return;
     setBusy(true);
     const sb = createClient();
-    const { error } = await sb.auth.signOut();
+    // This device and site only (Javonie, Dec 29): previews share accounts with the live site, and a Log out
+    // everywhere signed out the open www.tundra-app.com tabs too.
+    const { error } = await sb.auth.signOut({ scope: "local" });
     // A failed sign-out request still ends the session on this device, so only a session that's still here failed.
     const still = error ? (await sb.auth.getSession()).data.session : null;
     setBusy(false);
