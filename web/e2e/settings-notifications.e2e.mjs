@@ -1,4 +1,4 @@
-// Settings › Notifications (settings PR 3, Dec 28; badge switches Dec 29): the row keeps its clock and opens the page;
+// Settings › Notifications (settings PR 3, Dec 28; badge switches Dec 29): the row has no clock and opens the page;
 // every type on with nothing saved, no push and no News; each change saves at once and only that setting; a failed save goes back; quick changes to one
 // setting with a slow first reply still leave the database on the last choice; only you can read or write your row; a switched-off type doesn't add to the Inbox badge but stays in the list.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
@@ -90,7 +90,7 @@ const ready = async () => {
   await page.waitForTimeout(300);
 };
 
-// N-1: the row keeps its "not built yet" clock and opens the page.
+// N-1: the row has no "not built yet" clock any more (Dec 29: the switches work) and opens the page.
 {
   await page.goto(APP + "/settings");
   await page.getByRole("button", { name: "Log out" }).waitFor();
@@ -99,7 +99,7 @@ const ready = async () => {
   await link.click();
   await page.waitForURL(/\/settings\/notifications/);
   await ready();
-  check("N-1. The Notifications row keeps its clock and opens its page", clock === 1, `clock ${clock}`);
+  check("N-1. The Notifications row has no clock and opens its page", clock === 0, `clock ${clock}`);
 }
 
 // N-2: nothing saved yet: every type on; no push (web app) and News from Tundra hidden (Javonie, Dec 29).

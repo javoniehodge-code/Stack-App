@@ -137,22 +137,23 @@ await more().waitFor();
 {
   await openSettings();
   const text = clean(await page.locator("main").innerText());
-  // Each clock reads "Not built yet" too; the key at the bottom is the last one.
-  const expected = "Settings ACCOUNT Account and sign-in Notifications PRIVACY Allow others to remix your Stacks Blocked accounts APPEARANCE System Light Dark SUPPORT Help center Terms and privacy policy Log out Not built yet";
-  const settingsList = text.slice(0, text.lastIndexOf("Not built yet") + "Not built yet".length).replace(/(?: Not built yet)+(?= [A-Z])/g, "").replace(/(?: Not built yet)+$/, " Not built yet");
+  // No "Not built yet" clocks or key since Notifications works (Dec 29).
+  const expected = "Settings ACCOUNT Account and sign-in Notifications PRIVACY Allow others to remix your Stacks Blocked accounts APPEARANCE System Light Dark SUPPORT Help center Give feedback Terms and privacy policy Log out";
+  const settingsList = text.slice(0, text.lastIndexOf("Log out") + "Log out".length);
   const remixOn = (await page.getByRole("switch", { name: /remix/ }).getAttribute("aria-checked")) === "true";
   check(
-    "S-2. Settings lists ACCOUNT (Account and sign-in, Notifications), PRIVACY (remix switch, on by default; Blocked accounts), APPEARANCE, SUPPORT (Help center, Terms and privacy policy), Log out and the Not built yet key; no Reports inbox or counts switch",
-    settingsList.replace(/\s+/g, " ") === expected && remixOn && !/Reports inbox|Team inbox|follower counts/.test(text),
+    "S-2. Settings lists ACCOUNT (Account and sign-in, Notifications), PRIVACY (remix switch, on by default; Blocked accounts), APPEARANCE, SUPPORT (Help center, Give feedback, Terms and privacy policy) and Log out, with no Not built yet clock or key; no Reports inbox or counts switch",
+    settingsList.replace(/\s+/g, " ") === expected && !/Not built yet/.test(text) && remixOn && !/Reports inbox|Team inbox|follower counts/.test(text),
     JSON.stringify({ settingsList, remixOn }),
   );
 }
 
-// S-3: each row opens its page; Notifications (clock) doesn't open yet.
+// S-3: each row opens its page.
 {
   const opened = {};
   for (const [row, path, sign] of [
     ["Account and sign-in", "/settings/account", "Account email"],
+    ["Notifications", "/settings/notifications", "Notify me about"],
     ["Blocked accounts", "/settings/blocked", `@${handleB}`],
     ["Help center", "/settings/help", "Still stuck?"],
     ["Terms and privacy policy", "/settings/terms", "Tundra Terms of Service"],
@@ -162,9 +163,7 @@ await more().waitFor();
     await page.waitForURL((u) => u.pathname === path, { timeout: 10000 }).catch(() => {});
     opened[row] = new URL(page.url()).pathname === path && (await page.getByText(sign, { exact: false }).first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
   }
-  await openSettings();
-  const notif = await page.getByRole("button", { name: /Notifications/ }).isDisabled();
-  check("S-3. Account and sign-in, Blocked accounts (shows who you blocked), Help center and Terms open their pages; Notifications doesn't open yet", Object.values(opened).every(Boolean) && notif, JSON.stringify({ opened, notif }));
+  check("S-3. Account and sign-in, Notifications, Blocked accounts (shows who you blocked), Help center and Terms open their pages", Object.values(opened).every(Boolean), JSON.stringify({ opened }));
 }
 
 // S-4: the remix switch saves at once; a failed save puts it back.
