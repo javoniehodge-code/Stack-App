@@ -66,6 +66,8 @@ const person = (tag, name, bio = "") => {
 };
 const ren = person("ren", "Renata Díaz", "Bars, tacos and museums. Three trips a year, one long list.");
 const vis = person("vis", "Vic Ortega", "");
+// Renata starts with her counts hidden (counts show by default since Dec 29), for the hidden checks below.
+write(`update public.profiles set show_follow_counts = false where id = '${ren}'`);
 const handle = (id) => sql(`select handle from public.profiles where id = '${id}'`);
 const pick = (text, note) => ({ id: crypto.randomUUID(), text, note, link: null, format: "num" });
 const stack = (author, title, emoji, color, ago, picks, visibility = "public", category = null) =>

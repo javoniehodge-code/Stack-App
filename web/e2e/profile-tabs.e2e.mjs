@@ -678,7 +678,7 @@ await settle();
     JSON.stringify({ avatar, name, handle: handleEl.size }),
   );
 
-  // C-1: the switch is in Edit profile (settings pack, Dec 28), off for a new account; Settings has none.
+  // C-1: the switch is in Edit profile (settings pack, Dec 28), on for a new account (Dec 29); Settings has none.
   const sheet = () => page.getByRole("dialog", { name: "Edit profile" });
   const sw = () => sheet().getByRole("switch", { name: /Show stack and follower counts/ });
   const countsShown = async (pg) => /\d+\s*Stacks?\b/.test(await pg.locator("main").first().innerText()) || (await pg.getByText("Followers").count()) > 0;
@@ -687,7 +687,7 @@ await settle();
     await sheet().waitFor();
   };
   await openEdit();
-  const off = (await sw().getAttribute("aria-checked")) === "false";
+  const on = (await sw().getAttribute("aria-checked")) === "true";
   await sheet().getByRole("button", { name: "Cancel" }).click();
   await settle();
   await page.goto(APP + "/settings");
@@ -696,7 +696,12 @@ await settle();
   await page.goto(APP + "/profile");
   await tabs().waitFor();
   await settle();
-  check("C-1. Edit profile has Show stack and follower counts (off for a new account); Settings doesn't", off && inSettings === 0, JSON.stringify({ off, inSettings }));
+  check("C-1. Edit profile has Show stack and follower counts (on for a new account); Settings doesn't", on && inSettings === 0, JSON.stringify({ on, inSettings }));
+  // Start C-2 from off, so switching it on in Edit profile can be checked.
+  psql(`update public.profiles set show_follow_counts = false where id = '${uid}'`, false);
+  await page.reload();
+  await tabs().waitFor();
+  await settle();
 
   // C-2: off hides all three from the owner and a visitor; on shows them on both, kept after a refresh.
   const ctxV = await browser.newContext(phone);
