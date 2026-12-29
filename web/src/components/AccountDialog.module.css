@@ -104,8 +104,8 @@
 }
 .primary {
   margin-top: 16px;
-  background: #e0257f;
-  color: #ffffff;
+  background: var(--c-pink-fill);
+  color: var(--c-on-pink);
 }
 .primary:disabled {
   opacity: 0.45;

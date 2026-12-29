@@ -125,7 +125,8 @@
     height: 48px;
     padding: 0 14px;
     border-radius: 14px;
-    color: var(--c-icon, var(--c-muted));
+    /* The app's darker grey (Dec 29): the lighter icon grey was too faint to read as text. */
+    color: var(--c-muted);
     font-size: 16px;
     font-weight: 500;
     text-decoration: none;
