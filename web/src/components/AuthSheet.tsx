@@ -2,7 +2,7 @@
 
 import { createClient as createSupabaseClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
-import { normalizeHandle, handleProblem } from "@/lib/handles";
+import { NAME_MAX, normalizeHandle, handleProblem } from "@/lib/handles";
 import { useRouter } from "@/lib/router";
 import { useBackClose } from "@/lib/useBackClose";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -29,7 +29,6 @@ const RESEND_AFTER_MS = 30_000;
 const MAX_TRIES = 5;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 72;
-const NAME_MAX = 40;
 /** What can take focus, for keeping Tab inside a sheet (also the profile menu's). */
 export const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -515,7 +514,7 @@ export default function AuthSheet({
       if (!isCurrent()) return revoke();
       if (error) {
         if (error.hint === "handle_taken" || error.hint === "handle_reserved" || error.hint === "handle_invalid") setAvail({ handle, free: false });
-        else if (error.hint === "name") setFormError("Use 1–50 characters for your name.");
+        else if (error.hint === "name") setFormError(`Use 1–${NAME_MAX} characters for your name.`);
         else if (error.hint === "terms") setFormError("The Terms changed while you were signing up. Reload the page and try again.");
         else setFormError("Couldn’t create your account. Check your connection and try again.");
         return;

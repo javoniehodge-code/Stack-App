@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import Avatar from "@/components/Avatar";
 import sheet from "@/components/Sheet.module.css";
-import { handleProblem, normalizeHandle } from "@/lib/handles";
+import { NAME_MAX, handleProblem, normalizeHandle } from "@/lib/handles";
 import { fetchProfile } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
@@ -171,7 +171,7 @@ export default function EditProfileSheet({ onClose }: { onClose: () => void }) {
         <label className={e.label} htmlFor="ep-name">
           Name
         </label>
-        <input id="ep-name" className={e.input} value={name} maxLength={50} placeholder="Your name" onChange={(ev) => setName(ev.target.value)} />
+        <input id="ep-name" className={e.input} value={name} maxLength={NAME_MAX} placeholder="Your name" onChange={(ev) => setName(ev.target.value)} />
         <label className={e.label} htmlFor="ep-handle">
           Username
         </label>

@@ -1,13 +1,19 @@
-// Username rules, shared by profile setup and Edit profile. The database enforces the same rules
-// (profiles_handle_check and handle_is_reserved() in supabase/migrations/20261125000000_email_code_sign_in.sql).
+// Name and username rules, shared by profile setup and Edit profile. The database enforces the same rules
+// (profiles_name_check, profiles_handle_check and handle_is_reserved(); latest in 20270124000000_profile_rules.sql).
+// e2e/rules-align.test.mjs checks the two agree.
+
+/** A profile name's most characters (signup and Edit profile; the database's profiles_name_check). */
+export const NAME_MAX = 40;
 
 /** Names the app uses for its own pages. Keep in sync with handle_is_reserved() in the database. */
 export const RESERVED_HANDLES = [
   "explore", "me", "new", "drafts", "inbox", "settings", "help", "terms", "privacy", "buckets", "login",
   "signup", "api", "admin", "about", "support", "stack",
   "s", "u", "create", "profile", "notifications", "auth",
+  // app/dev: a @dev Stack named like one of its pages (card-counts, share-image…) could never be opened
+  "dev",
   // the app's files at the top level (a username can contain a dot)
-  "favicon.ico", "robots.txt", "sitemap.xml", "manifest.json", "manifest.webmanifest", "icon.png", "apple-icon.png",
+  "favicon.ico", "robots.txt", "sitemap.xml", "manifest.json", "manifest.webmanifest", "icon.png", "apple-icon.png", "icon.svg",
 ];
 
 export const HANDLE_MAX = 30;
