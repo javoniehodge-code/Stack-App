@@ -117,7 +117,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
       let at = placeAt(text, l.at);
       const inside = placed.find((p) => at > p.from && at < p.to);
       if (inside) at = inside.to;
-      return { at, href: l.url, label: l.name?.trim() || linkDomain(l.url) };
+      return { at, href: l.url, label: l.name?.trim() || linkShort(l.url) };
     });
   const cuts = [...new Set([0, text.length, ...placed.flatMap((p) => [p.from, p.to]), ...inText.map((l) => l.at)])].sort((a, b) => a - b);
   const out: TextPart[] = [];
@@ -140,7 +140,7 @@ export function linkedParts(text: string, links: Pick<TextLink, "at" | "words" |
       link?.mention
         ? { text: text.slice(at, link.to), mention: link.mention }
         : link?.typed
-          ? { text: linkDomain(link.href), href: link.href, inline: true, typed: true }
+          ? { text: linkShort(link.href), href: link.href, inline: true, typed: true }
           : link
             ? { text: text.slice(at, link.to), href: link.href }
             : { text: text.slice(at, next) },
@@ -169,7 +169,7 @@ function urlParts(text: string, names?: Record<string, string> | null): TextPart
     if (!u) continue;
     plain(text.slice(last, m.index));
     const href = /^https?:/i.test(u) ? u : `https://${u}`;
-    out.push({ text: names?.[href]?.trim() || linkDomain(href), href, inline: true });
+    out.push({ text: names?.[href]?.trim() || linkShort(href), href, inline: true });
     last = m.index + u.length;
   }
   plain(text.slice(last));
@@ -194,6 +194,34 @@ export function richParts(t: string): { text: string; bold: boolean }[] {
 
 /** The domain of a web address, for its pill ("fuunji.jp"). */
 export const linkDomain = (url: string) => url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[/?#]/)[0];
+
+/** Share and tracking bits of a web address that say nothing about where it goes (left out of its label). */
+const TRACKING = /^(utm_.*|igsh|igshid|si|fbclid|gclid|mc_cid|mc_eid|ref|ref_src|feature|share_id|_r)$/i;
+/** How long a link's label gets before it's cut with "…". */
+export const LINK_LABEL_MAX = 32;
+
+/**
+ * What an unnamed link shows (Javonie, Dec 29: two Instagram links must look different): its site and the start of
+ * where on it, "instagram.com/runthisdown" or "youtube.com/watch?v=dQw4w9WgXcQ", cut with "…" past 32 characters.
+ * Share and tracking bits ("?igsh=…", "utm_…") are left out. A link's name, when it has one, still shows instead.
+ */
+export function linkShort(url: string): string {
+  const host = linkDomain(url);
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+  } catch {
+    return host;
+  }
+  let path = u.pathname.replace(/\/+$/, "");
+  try {
+    path = decodeURI(path);
+  } catch {}
+  const query = [...u.searchParams].filter(([k]) => !TRACKING.test(k)).map(([k, v]) => (v ? `${k}=${v}` : k)).join("&");
+  const full = `${host}${path}${query ? `?${query}` : ""}`;
+  const chars = [...full];
+  return chars.length > LINK_LABEL_MAX ? `${chars.slice(0, LINK_LABEL_MAX - 1).join("")}…` : full;
+}
 
 // A web address typed into a line: "https://…", "www.…" or a bare domain like "fuunji.jp/menu".
 const URL_RE = /((?:https?:\/\/|www\.)[^\s*]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|co|jp|world|app|dev|me|ly|tv|uk)\b(?:\/[^\s*]*)?)/gi;
@@ -269,7 +297,7 @@ function withLinks(parts: TextPart[], links: { url: string; name?: string }[]): 
   const out = [...parts];
   for (const k of links) {
     if (out.length) out.push({ text: " " });
-    out.push({ text: k.name?.trim() || linkDomain(k.url), href: k.url, inline: true });
+    out.push({ text: k.name?.trim() || linkShort(k.url), href: k.url, inline: true });
   }
   return out;
 }
@@ -291,7 +319,7 @@ export function flatten(stack: Pick<Stack, "sections" | "style" | "bold_heads">)
           section: sec.label,
           text: ln.text,
           link: links[0]?.url ?? null,
-          linkLabel: links[0] ? links[0].name?.trim() || linkDomain(links[0].url) : "",
+          linkLabel: links[0] ? links[0].name?.trim() || linkShort(links[0].url) : "",
           head: ln.text,
           note: ln.note?.trim() ?? "",
           headParts: pickParts(ln.text, textLinksIn(ln.textLinks, "text"), readMentions(ln.mentions, "text")),
@@ -311,7 +339,7 @@ export function flatten(stack: Pick<Stack, "sections" | "style" | "bold_heads">)
         section: sec.label,
         text: plainText(ln.text),
         link: ln.link,
-        linkLabel: ln.link ? ln.linkName?.trim() || linkDomain(ln.link) : "",
+        linkLabel: ln.link ? ln.linkName?.trim() || linkShort(ln.link) : "",
         // Older lines without a format may be written as "Name — details"; others keep any detail as the note. Typed
         // web addresses stay in place, as links on their names or domains (owner, Dec 13; were pills).
         ...(() => {

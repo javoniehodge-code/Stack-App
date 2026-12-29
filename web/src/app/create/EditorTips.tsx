@@ -25,6 +25,8 @@ const icon = (paths: React.ReactNode) => (
 type Tip = {
   name: string;
   text: string;
+  /** Its words on a desktop window, when they differ (click, not tap). */
+  desktopText?: string;
   icon: React.ReactNode;
   phoneOnly?: boolean;
 };
@@ -63,6 +65,18 @@ const TIPS: Tip[] = [
       <>
         <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
         <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+      </>,
+    ),
+  },
+  // Javonie, Dec 29: the link menu.
+  {
+    name: "Links",
+    text: "Double-tap a link to open, edit, copy or remove it",
+    desktopText: "Double-click a link to open, edit, copy or remove it",
+    icon: icon(
+      <>
+        <path d="M14 4h6v6M20 4l-9 9" />
+        <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
       </>,
     ),
   },
@@ -192,7 +206,7 @@ export default function EditorTips({
               <span className={t.icon}>{x.icon}</span>
               <span className={t.words}>
                 <span className={t.name}>{x.name}</span>
-                <span className={t.text}>{x.text}</span>
+                <span className={t.text}>{(!phone && x.desktopText) || x.text}</span>
               </span>
             </li>
           ))}

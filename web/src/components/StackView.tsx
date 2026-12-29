@@ -62,7 +62,7 @@ const stopTap = (e: React.SyntheticEvent) => e.stopPropagation();
  * A heading or subheading with its links in place (owner, Dec 13): links on words are pink, underlined, with a small
  * ↗, and open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
  */
-export function LinkedText({ parts, text, bold = true, inert = false }: { parts?: TextPart[]; text: string; bold?: boolean; inert?: boolean }) {
+export function LinkedText({ parts, text, bold = true, inert = false, liveLinks = false }: { parts?: TextPart[]; text: string; bold?: boolean; inert?: boolean; liveLinks?: boolean }) {
   if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
   return (
     <>
@@ -70,8 +70,9 @@ export function LinkedText({ parts, text, bold = true, inert = false }: { parts?
         // An @mention: a profile link (the editor's closed picks: the words, as typed).
         p.mention ? (
           inert ? <Fragment key={i}>{p.text}</Fragment> : <MentionLink key={i} id={p.mention.id} handle={p.mention.handle} />
-        ) : p.href && inert ? (
-          // The editor's closed picks (10e): the links' look, not links (a tap there opens the pick).
+        ) : p.href && inert && !liveLinks ? (
+          // Inert: the links' look, not links (a tap there does what the rest of the row does). The editor's closed
+          // items pass `liveLinks`: their links open (Javonie, Dec 29), their @mentions stay words.
           <span key={i} className={p.inline ? "inline-link" : "word-link"}>
             {p.text}
             <span className="link-arrow" aria-hidden>
