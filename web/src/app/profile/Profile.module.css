@@ -438,29 +438,43 @@
   line-height: 1.45;
   color: var(--c-text);
 }
+/* The counts (Javonie, Dec 29): one 44 tall pill, the height of the buttons, with fully rounded ends; each count on
+   one line ("2 Followers"), the number bold in ink and the word grey; the thin border and two dividers kept. */
 :global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .heroStats {
   order: 5;
   align-self: stretch;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  box-sizing: border-box;
+  height: 44px;
   gap: 0;
   margin-top: 12px;
-  padding: 10px 0;
+  padding: 0;
   border: 1px solid var(--c-border);
-  border-radius: 20px;
-  font-size: 12px;
-  line-height: 1.25;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
   color: var(--c-muted);
+}
+:global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .heroStats > * {
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The narrowest phones: a little smaller, so "1.2K Followers" keeps clear of the dividers. */
+@media (max-width: 359px) {
+  :global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .heroStats {
+    font-size: 13px;
+  }
 }
 :global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .heroStats > * + * {
   border-left: 1px solid var(--c-border);
 }
 :global(:root[data-look="plain"]) :is(.ownPage, .visitorPage) .heroStats strong {
-  display: block;
-  margin-bottom: 1px;
-  font-size: 18px;
   font-weight: 700;
-  line-height: 1.1;
   color: var(--c-text);
 }
 /* 💼 Profession · 📍 Location under the bio (profile details pack § 2): centred, 16 apart, emoji 14, text 13 / 600.
@@ -753,8 +767,9 @@
 }
 
 /* ---- Desktop (desktop pack 02, 03; Dec 23). From 900px wide a profile (yours, someone else's, the signed-out link
-   page) is one 1080 column, centred: the photo beside the name, handle, bio and details; the counts (when shown) with
-   Edit profile / Follow, Connect, share and ⋯ under them on the right; then, across the full width, "Only you see this",
+   page) is one 1080 column, centred: share and ⋯ at the top right, on Back's line; the photo beside the name, handle,
+   bio and details; on the right, 340 wide and centred against them, the counts (when shown) with Edit profile /
+   Follow and Connect under them (Javonie, Dec 29); then, across the full width, "Only you see this",
    the pills and the tiles, four across (three in a narrower window). Same elements as the phone, only placed on a grid:
    the bar, scroll area and head wrappers step aside (display: contents) so their pieces can be placed. Below 900 none
    of this applies. ---- */
@@ -762,7 +777,7 @@
   :global(:root[data-look="plain"]) .page[data-wide] {
     --wide-gap: 40px;
     display: grid;
-    grid-template-columns: [av] auto [info] minmax(0, 1fr) [act] auto [share] auto [more] auto [end];
+    grid-template-columns: [av] auto [info] minmax(0, 1fr) [act] auto [end];
     align-content: start;
     width: 100%;
     max-width: calc(1080px + 2 * var(--wide-gap));
@@ -837,63 +852,55 @@
     margin-top: 10px;
     font-size: 14px;
   }
-  /* Rows 2-5 start 32 under Back (or the link page's top row) and end 32 above what follows. */
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroName, .heroStats, .plActions, [data-bar]) {
+  /* Rows 2-5 start 32 under Back (or the link page's top row) and end 28 above what follows. */
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroName) {
     margin-top: 32px;
   }
-  /* ...and leave 28 under the head, whichever side ends lower. */
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroDetails, .plActions, [data-bar]) {
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroDetails) {
     margin-bottom: 28px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .heroDetails:not(:last-child) {
     margin-bottom: 0;
   }
-  /* The right: the counts on top (only when shown), then the buttons in one row. */
-  :global(:root[data-look="plain"]) .page[data-wide] .heroStats {
-    grid-column: act / end;
+  /* The right, 340 wide (Javonie, Dec 29): the counts on top (only when shown), 12 above the two buttons, equal
+     width. Both are centred on rows 2-5, as the photo is, each with the other's height (12 + 44) as margin on the
+     side facing it, so together they sit centred against the photo and bio. The 32 / 28 match the photo's. */
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroStats, .plActions) {
+    grid-column: act;
     grid-row: 2 / span 4;
-    align-self: start;
+    align-self: center;
     box-sizing: border-box;
-    height: 66px;
-    margin-left: var(--wide-gap);
-    padding: 0;
-    align-items: center;
-    border-radius: 22px;
-    font-size: 12.5px;
+    width: 340px;
+    margin: 32px 0 28px var(--wide-gap);
   }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroStats strong {
-    font-size: 19px;
+  :global(:root[data-look="plain"]) .page[data-wide] .heroStats {
+    margin-bottom: calc(28px + 12px + 44px);
   }
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.plActions, [data-bar]) {
-    grid-row: 2 / span 4;
-    align-self: start;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide]:has(.heroStats) :is(.plActions, [data-bar]) {
-    margin-top: calc(32px + 66px + 14px);
+  :global(:root[data-look="plain"]) .page[data-wide]:has(.heroStats) .plActions {
+    margin-top: calc(32px + 44px + 12px);
   }
   :global(:root[data-look="plain"]) .page[data-wide] .plActions {
-    grid-column: act;
     gap: 10px;
-    margin-left: var(--wide-gap);
     padding: 0;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .plActions > * {
-    flex: none;
-    width: 140px;
+    flex: 1 1 0;
+    min-width: 0;
     height: 44px;
     font-size: 14.5px;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
-    grid-column: share;
-    margin-left: 10px;
+  /* Share and ⋯: top right, on Back's line (centred on its 38px), not pushing the head down. */
+  :global(:root[data-look="plain"]) .page[data-wide] :is([data-bar="share"], [data-bar="more"]) {
+    grid-column: act;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
     width: 44px;
     height: 44px;
+    margin: 17px 0 -3px;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="more"] {
-    grid-column: more;
-    margin-left: 10px;
-    width: 44px;
-    height: 44px;
+  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
+    margin-right: calc(44px + 10px);
   }
 
   /* Under the head, across the full width. */
@@ -977,12 +984,12 @@
   :global(:root[data-look="plain"]) .page[data-wide] .plActions {
     gap: 8px;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] .plActions > * {
-    width: 112px;
-  }
   :global(:root[data-look="plain"]) .page[data-wide] :is([data-bar="share"], [data-bar="more"]) {
     width: 40px;
     height: 40px;
-    margin-left: 8px;
+    margin: 19px 0 -1px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
+    margin-right: calc(40px + 8px);
   }
 }
