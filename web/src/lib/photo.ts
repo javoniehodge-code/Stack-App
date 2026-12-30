@@ -8,6 +8,12 @@ export const MAX_PICK = 10 * 1024 * 1024;
 /** The saved crop is a square this many pixels wide. */
 export const PHOTO_SIZE = 400;
 
+/**
+ * Photos saved while small copies existed (Dec 29-30, PR 295) have one beside them, `{id}/{uuid}-small.jpg`. Nothing
+ * loads it any more, but removing a photo removes it too, so it never stays readable after the photo is gone.
+ */
+const smallPath = (path: string) => path.replace(/\.jpg$/, "-small.jpg");
+
 /** Where anyone, signed out too, reads a stored photo. Each upload has a new name, so it never goes stale. */
 export const photoUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/${AVATARS}/${path}`;
 
@@ -150,21 +156,26 @@ function writeTrash(list: string[]) {
   } catch {}
 }
 
-/** Whether Storage confirms `path` is gone: it reports removing it, or your folder's listing no longer has it. */
+/**
+ * Whether Storage confirms `path` and any small copy beside it are gone: each reported removed, or your folder's
+ * listing no longer has it.
+ */
 async function removeConfirmed(sb: SupabaseClient, path: string) {
-  const res = await sb.storage.from(AVATARS).remove([path]).then(
+  const both = [path, smallPath(path)];
+  const res = await sb.storage.from(AVATARS).remove(both).then(
     (r) => r,
     () => null,
   );
   if (!res || res.error) return false;
-  if ((res.data ?? []).some((o) => o.name === path)) return true;
-  // Nothing reported removed: it's gone only if the folder (readable by you alone) doesn't list it.
+  const left = both.filter((x) => !(res.data ?? []).some((o) => o.name === x));
+  if (!left.length) return true;
+  // Not reported removed: gone only if the folder (readable by you alone) doesn't list it.
   const [folder, file] = path.split("/");
-  const listed = await sb.storage.from(AVATARS).list(folder, { search: file }).then(
+  const listed = await sb.storage.from(AVATARS).list(folder, { search: file.replace(/\.jpg$/, "") }).then(
     (r) => r,
     () => null,
   );
-  return !!listed && !listed.error && !(listed.data ?? []).some((o) => o.name === file);
+  return !!listed && !listed.error && !left.some((x) => (listed.data ?? []).some((o) => `${folder}/${o.name}` === x));
 }
 
 /** Removes a photo the database has said is unused, keeping it on the list until Storage confirms it's gone. */
