@@ -342,7 +342,7 @@ export function CardBand({
           <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
         </span>
       </span>
-      {remix && <RemixMark originalId={remix} />}
+      {remix && <RemixMark originalId={remix} iconOnPhone={!!commission} />}
       {commission && <CommissionTag commission={commission} preview={commissionPreview} />}
       {follow && (
         <button

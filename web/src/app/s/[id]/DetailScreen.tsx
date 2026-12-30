@@ -289,7 +289,7 @@ export default function DetailScreen({
       {/* A remix keeps its mark (10i), before follow, as on the band. */}
       {stack.forked_from_id && (
         <span className={t.plRemix}>
-          <RemixMark originalId={stack.forked_from_id} />
+          <RemixMark originalId={stack.forked_from_id} iconOnPhone={!!commission} />
         </span>
       )}
       {commission && (
