@@ -24,7 +24,7 @@ export function ProfileHero({ profile, stackCount, followers, following, childre
   return (
     <div className={p.hero}>
       <div className={p.heroTop}>
-        <Avatar className={p.heroAvatar} name={profile.name} photo={profile.photo} alt={profile.name} full />
+        <Avatar className={p.heroAvatar} name={profile.name} photo={profile.photo} alt={profile.name} />
         <div className={p.heroNames}>
           <h1 className={p.heroName}>{profile.name}</h1>
           <div className={p.heroHandle}>@{profile.handle}</div>

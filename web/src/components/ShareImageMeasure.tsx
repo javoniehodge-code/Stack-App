@@ -35,7 +35,7 @@ export default function ShareImageMeasure({ headRef, picksRef, stack, lines, col
           </div>
         )}
         <div className={s.who}>
-          <Avatar className={s.avatar} name={name} photo={stack.author.photo} full />
+          <Avatar className={s.avatar} name={name} photo={stack.author.photo} />
           <span className={s.name}>{name}</span>
           {when && <span className={s.when}>· {when}</span>}
         </div>
