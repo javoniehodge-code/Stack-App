@@ -1,21 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "./supabase/env";
 
-/**
- * Profile photos (9c): a public `avatars` bucket; each person writes only in their own folder, `{id}/{uuid}.jpg`, with
- * a small copy beside it, `{id}/{uuid}-small.jpg` (Dec 29): the little circles on cards, comments and the Inbox load
- * that one, so they don't download the full photo.
- */
+/** Profile photos (9c): a public `avatars` bucket; each person writes only in their own folder, `{id}/{uuid}.jpg`. */
 export const AVATARS = "avatars";
 /** The largest file you can pick; the saved crop is a small JPEG. */
 export const MAX_PICK = 10 * 1024 * 1024;
 /** The saved crop is a square this many pixels wide. */
 export const PHOTO_SIZE = 400;
-/** The small copy's width: sharp up to about 42 px circles on a 3x phone screen. */
-export const SMALL_SIZE = 128;
 
-/** Where a photo's small copy is stored. */
-export const smallPath = (path: string) => path.replace(/\.jpg$/, "-small.jpg");
+/**
+ * Photos saved while small copies existed (Dec 29-30, PR 295) have one beside them, `{id}/{uuid}-small.jpg`. Nothing
+ * loads it any more, but removing a photo removes it too, so it never stays readable after the photo is gone.
+ */
+const smallPath = (path: string) => path.replace(/\.jpg$/, "-small.jpg");
 
 /** Where anyone, signed out too, reads a stored photo. Each upload has a new name, so it never goes stale. */
 export const photoUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/${AVATARS}/${path}`;
@@ -48,34 +45,11 @@ export function cropToJpeg(img: HTMLImageElement, frame: number, place: { left: 
   return new Promise((resolve, reject) => cv.toBlob((b) => (b ? resolve(b) : reject(new Error("crop"))), "image/jpeg", 0.88));
 }
 
-/** Shrinks a saved crop to the small copy's size. */
-async function shrink(blob: Blob): Promise<Blob> {
-  const bmp = await createImageBitmap(blob);
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = SMALL_SIZE;
-  const cx = cv.getContext("2d")!;
-  cx.imageSmoothingQuality = "high";
-  cx.drawImage(bmp, 0, 0, SMALL_SIZE, SMALL_SIZE);
-  bmp.close();
-  return new Promise((resolve, reject) => cv.toBlob((b) => (b ? resolve(b) : reject(new Error("shrink"))), "image/jpeg", 0.85));
-}
-
-/** Uploads a crop and its small copy to your folder and returns the crop's path. Both go up, or neither stays. */
+/** Uploads a crop to your folder and returns its path. */
 export async function uploadPhoto(sb: SupabaseClient, userId: string, blob: Blob): Promise<string> {
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const small = await shrink(blob);
-  const opts = { contentType: "image/jpeg", cacheControl: "31536000", upsert: false };
-  const bucket = sb.storage.from(AVATARS);
-  const { error } = await bucket.upload(path, blob, opts);
+  const { error } = await sb.storage.from(AVATARS).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
   if (error) throw error;
-  const second = await bucket.upload(smallPath(path), small, opts).then(
-    (r) => r.error,
-    (e) => e,
-  );
-  if (second) {
-    await discardPhoto(sb, path);
-    throw second;
-  }
   return path;
 }
 
@@ -183,8 +157,8 @@ function writeTrash(list: string[]) {
 }
 
 /**
- * Whether Storage confirms `path` and its small copy are gone: each reported removed, or your folder's listing no
- * longer has it.
+ * Whether Storage confirms `path` and any small copy beside it are gone: each reported removed, or your folder's
+ * listing no longer has it.
  */
 async function removeConfirmed(sb: SupabaseClient, path: string) {
   const both = [path, smallPath(path)];
