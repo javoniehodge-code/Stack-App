@@ -3,6 +3,7 @@ import { dateRange, timeText } from "@/lib/dates";
 import { stackDates, timeAgo, type FlatLine } from "@/lib/format";
 import type { Stack } from "@/lib/types";
 import Avatar from "./Avatar";
+import { stackCommission } from "@/lib/commission";
 import { darkenedStackColour } from "./ShareImages";
 import { DescriptionText, LinkedText, PickHead } from "./StackView";
 import { sortTags } from "./ThemedStack";
@@ -38,6 +39,13 @@ export default function ShareImageMeasure({ headRef, picksRef, stack, lines, col
           <Avatar className={s.avatar} name={name} photo={stack.author.photo} />
           <span className={s.name}>{name}</span>
           {when && <span className={s.when}>· {when}</span>}
+          {/* "Earns commission" (commission pack): the row's right end. The coin is a ring and "$", which the image draws. */}
+          {stackCommission(stack) && (
+            <span className={s.commission}>
+              <span className={s.coin}>$</span>
+              Earns commission
+            </span>
+          )}
         </div>
       </div>
       <div ref={picksRef} className={`${s.root} ${s.picks}`} style={vars} aria-hidden data-share-measure>

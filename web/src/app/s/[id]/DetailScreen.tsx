@@ -20,6 +20,8 @@ import { usePullToClose } from "@/lib/usePullToClose";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { FeedbackButton } from "@/components/Feedback";
 import { ShareButton } from "@/components/Share";
+import { CommissionTag } from "@/components/Commission";
+import { stackCommission } from "@/lib/commission";
 import { RemixMark } from "@/components/RemixMark";
 import Link from "next/link";
 import { stackPath } from "@/lib/links";
@@ -246,6 +248,8 @@ export default function DetailScreen({
   const color = stack.theme_color ?? suggestColor(stack.title);
   // The cards' band (Dec 12): the creator and the count in one pill, and on someone else's Stack you don't follow yet a
   // small "+" on the right (gone once you follow). The creator row under the band is gone.
+  // "Earns commission" (commission pack): at the right end of the creator's row, after the remix button.
+  const commission = stackCommission(stack);
   const band = (
     <CardBand
       emoji={emoji}
@@ -255,6 +259,7 @@ export default function DetailScreen({
       href={a.authorHref(stack.author)}
       follow={mine ? null : { following: isFollowing, onToggle: () => a.toggleFollow(stack.author, isFollowing) }}
       remix={stack.forked_from_id}
+      commission={commission}
     />
   );
 
@@ -285,6 +290,11 @@ export default function DetailScreen({
       {stack.forked_from_id && (
         <span className={t.plRemix}>
           <RemixMark originalId={stack.forked_from_id} />
+        </span>
+      )}
+      {commission && (
+        <span className={t.plCommission}>
+          <CommissionTag commission={commission} />
         </span>
       )}
       {/* Follow (Javonie, Dec 21): a small pink "+" on the creator's photo while you don't follow them; once you do,

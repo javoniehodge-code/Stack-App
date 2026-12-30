@@ -781,6 +781,15 @@
   flex-shrink: 0;
   display: flex;
 }
+/* "Earns commission" (commission pack): the row's right end, after the remix button when there is one. */
+.plCommission {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+}
+.plRemix + .plCommission {
+  margin-left: 0;
+}
 /* The bar's drawn icons take the bar's ink, so they read in black too (as on the cards). */
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBar [data-bar-icon] {
   stroke: currentColor;

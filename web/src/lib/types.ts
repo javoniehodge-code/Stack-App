@@ -108,6 +108,13 @@ export type StackRow = {
   categories?: string[];
   /** The editor menu's Bold: false makes every item heading regular for readers. Missing (bold) before the bold_heads migration. */
   bold_heads?: boolean;
+  /** "Do you earn from any of these links?" (20270125000000_earns_commission): true, false, or null/missing (not asked
+   *  yet). With the links it was answered for (lib/commission.ts linkKey), so Finalize asks again only after a change. */
+  earns_commission?: boolean | null;
+  commission_links?: string[] | null;
+  /** A remix: its links that came from the original, and the original's answer (kept once the original is gone). */
+  origin_links?: string[];
+  origin_earns?: boolean;
   /** The readable name in its address, /{username}/{slug}: set at first publish, never changed (D-1). */
   slug?: string | null;
   updated_at?: string;
@@ -200,6 +207,9 @@ export type Draft = {
   categories?: string[];
   /** The editor menu's Bold: whether item headings are bold (on unless turned off; Javonie, Dec 27). */
   boldHeads?: boolean;
+  /** "Do you earn from any of these links?": the answer (null: not asked yet) and the links it was given for. */
+  earns?: boolean | null;
+  earnsLinks?: string[] | null;
 };
 
 /** The published stack being edited in the create screen, and its live content. */

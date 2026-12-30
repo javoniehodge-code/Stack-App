@@ -1,0 +1,84 @@
+/* "Earns commission" (commission pack, Javonie Dec 30): the tag and its two dialogs. The dialogs use the app's sheet /
+   centred card (AccountDialog.module.css); these are their buttons, and the tag. */
+
+/* The tag: "Earns commission" with a small coin, 27px tall, fully round, 12.5px bold. It never shortens, wraps or
+   hides; the creator's name beside it shortens instead. */
+.tag {
+  position: relative;
+  flex-shrink: 0;
+  height: 27px;
+  padding: 0 10px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-radius: 999px;
+  background: #fff0c9;
+  color: #5f3f00;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+:global(:root[data-scheme="dark"]) .tag {
+  background: rgba(246, 196, 93, 0.18);
+  color: #ffd98a;
+}
+/* A tap area of at least 44px, bigger than it looks. */
+.tag::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.tag:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+/* In Finalize's preview it only shows. */
+span.tag {
+  cursor: default;
+}
+.tag svg {
+  flex-shrink: 0;
+}
+
+/* The dialogs' buttons: No and "Yes, I do" side by side; Got it alone. */
+.row {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+.no,
+.yes,
+.ok {
+  flex: 1;
+  height: 48px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.no {
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+.yes,
+.ok {
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+}
+.ok {
+  display: block;
+  width: 100%;
+  margin-top: 22px;
+}

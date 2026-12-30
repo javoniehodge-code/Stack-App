@@ -57,7 +57,7 @@ async function remixOf(id: string): Promise<{ draft: string } | Draft | null> {
     (tags ?? []).map((t) => t.tag as string),
   );
   const theme = live.theme ?? stackTheme({ title: live.title });
-  return withPickIds({ ...live, id: null, sections: freshIds(live.sections), forkedFromId: id, visibility: "public", theme });
+  return withPickIds({ ...live, id: null, sections: freshIds(live.sections), forkedFromId: id, visibility: "public", theme, earns: null, earnsLinks: null });
 }
 
 async function duplicateOf(id: string): Promise<Draft | null> {
@@ -74,7 +74,7 @@ async function duplicateOf(id: string): Promise<Draft | null> {
   // The theme it shows, worked out from the original title before that changes (a Stack without a stored theme shows
   // the one its title suggests, and "(copy)" could suggest another).
   const theme = live.theme ?? stackTheme({ title: live.title });
-  return withPickIds({ ...live, id: null, title: copyTitle(live.title), sections, forkedFromId: null, theme });
+  return withPickIds({ ...live, id: null, title: copyTitle(live.title), sections, forkedFromId: null, theme, earns: null, earnsLinks: null });
 }
 
 /**

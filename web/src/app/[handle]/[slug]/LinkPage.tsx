@@ -1,5 +1,6 @@
 "use client";
 
+import { stackCommission } from "@/lib/commission";
 import { useRouter } from "@/lib/router";
 import { useEffect } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
@@ -84,7 +85,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
       <article className={s.card} data-link-card>
         {/* The cards' band (owner, Dec 12): the creator (their profile; not in the share sheet's preview) and the count,
             and on a remix its yellow "Remix" pill (Javonie, Dec 21: signed out too, as on the feed card). */}
-        <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={preview ? undefined : profilePath(stack.author.handle)} remix={stack.forked_from_id} />
+        <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={preview ? undefined : profilePath(stack.author.handle)} remix={stack.forked_from_id} commission={stackCommission(stack)} />
         <div className={`${s.body} ${sc.text}`}>
           {/* The author opens their profile, and "made with stack." the feed (owner, Dec 7); not in the share sheet's
               preview, which stays put. */}

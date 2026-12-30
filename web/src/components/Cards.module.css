@@ -1606,3 +1606,9 @@
     padding-inline: calc((100% - 440px) / 2);
   }
 }
+
+/* "Earns commission" (commission pack): with the tag in the row, the creator's photo and the picks count always show;
+   only the name shortens (to its first letters and "…"). */
+:global(:root[data-look="plain"]) [data-card-band]:has([data-commission-tag]) .bandWho {
+  min-width: 112px;
+}
