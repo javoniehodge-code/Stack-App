@@ -240,27 +240,11 @@
   background: none;
   cursor: pointer;
 }
-.noMatch,
-.listEmpty {
+.noMatch {
   padding: 40px 20px;
   text-align: center;
   font-size: 13px;
   color: var(--muted-66);
-}
-
-/* Private & Invite Only (#03): "Only you see this list" on a soft pill above the tiles. */
-.listNote {
-  margin: 16px 20px 0;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--c-soft);
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--c-text-2);
-}
-.listNote + .tileGrid,
-.listNote + .rowList {
-  padding-top: 14px;
 }
 
 /* P6: the hint under your Stacks (02 §1.4), and Move mode's yellow bar (screenshot 08). */
@@ -321,20 +305,6 @@
   white-space: nowrap;
 }
 
-/* P7: Select mode's sticky bar (Cancel · N selected · Select all; screenshots 10, 11, 16) and the red Delete bar that
-   takes the navigation's place (48 px; disabled until something is picked). */
-.selectBar {
-  position: sticky;
-  top: var(--safe-top);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  background: var(--c-page);
-  border-bottom: 1px solid var(--line);
-}
-.selectCancel,
 .selectAll {
   flex-shrink: 0;
   height: 34px;
@@ -346,41 +316,11 @@
   color: var(--c-text);
   cursor: pointer;
 }
-.selectCancel {
-  background: var(--c-card);
-}
 .selectAll {
   background: var(--c-pink-tint);
 }
 .selectAll:disabled {
   opacity: 0.5;
-}
-.selectCount {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--c-text);
-}
-.selectBar + .searchWrap {
-  padding-top: 14px;
-}
-.deleteBar {
-  display: block;
-  width: 100%;
-  text-align: center;
-  height: 48px;
-  border-radius: 999px;
-  background: oklch(55% 0.21 25);
-  color: var(--c-on-solid);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.deleteBar:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* ---- Plain look, your profile (pack 03, plan PR 11; Sizes). Party never shows the pl* pieces. ---- */
@@ -513,7 +453,8 @@
   order: 4;
   align-self: stretch;
 }
-/* Edit profile and Connect (42 tall, 8px apart). */
+/* Edit profile and Connect (profile tabs pack, Dec 31: 34 tall on a phone, all the same grey; Follow solid). Their tap
+   area stays 44px tall (::before) without overlapping the tabs below. */
 .plActions {
   display: flex;
   gap: 8px;
@@ -525,7 +466,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
+  position: relative;
+  height: 34px;
   border-radius: 999px;
   font-size: 13.5px;
   font-weight: 700;
@@ -533,8 +475,8 @@
   cursor: pointer;
 }
 .plPrimary {
-  background: var(--c-solid);
-  color: var(--c-on-solid);
+  background: var(--c-soft);
+  color: var(--c-text);
 }
 .plSecondary {
   background: var(--c-soft);
@@ -550,116 +492,6 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--c-text);
-}
-/* Only you see this: a dashed box, 10px padding, four 14-corner tiles 6px apart. */
-.plPrivate {
-  margin: 12px 20px 0;
-  padding: 10px;
-  border: 1px dashed var(--c-border);
-  border-radius: 20px;
-}
-.plPrivateHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2px 4px 8px;
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
-.plPrivateHead span:last-child {
-  font-size: 11px;
-  letter-spacing: 0;
-}
-.plPrivateTiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-.plPrivateTile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px 4px 9px;
-  border: 1px solid var(--c-border);
-  border-radius: 14px;
-  background: var(--c-card);
-  color: var(--c-text);
-  cursor: pointer;
-}
-.plPrivateTile[aria-pressed="true"] {
-  border-color: var(--c-text);
-}
-.plPrivateEmoji {
-  font-size: 17px;
-  line-height: 1;
-}
-.plPrivateLabel {
-  margin-top: 2px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.plPrivateSub {
-  font-size: 10.5px;
-  line-height: 1.2;
-  color: var(--c-muted);
-  white-space: nowrap;
-}
-/* Stacks / Reposts (and the open tile): a segmented switch, 4px inner padding, the selected pill solid. */
-/* The hint sits on the pills' right while it fits, and moves below them on narrow phones (320, and 375 with
-   "Not published"), never clipped. */
-.plTabsWrap {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 14px 20px 0;
-}
-.plTabsHint {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-muted);
-  white-space: nowrap;
-}
-.plTabs {
-  display: inline-flex;
-  flex-shrink: 0;
-  max-width: 100%;
-  gap: 0;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--c-soft);
-}
-/* Pack 15–17: pills 32 tall, 14px side padding, 12px labels, in a 38px bar. */
-.plTab {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--c-muted);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.plTab[aria-selected="true"] {
-  background: var(--c-solid);
-  color: var(--c-on-solid);
-}
-.plMenuAnchor {
-  position: absolute;
-  left: 20px;
-  top: calc(100% + 8px);
-  z-index: 30;
 }
 :global(:root[data-look="plain"]) .ownPage .tileGrid {
   gap: 10px;
@@ -677,34 +509,7 @@
 .plCaret[data-open] {
   transform: rotate(180deg);
 }
-.plTab {
-  display: inline-flex;
-  align-items: center;
-}
-/* The magnifier beside the pills (Javonie, Dec 15): a 38px soft circle on the pills' row; with it there, the hint
-   goes on its own line below. It opens the search bar, which stays hidden in plain until then. */
-.plSearchButton {
-  margin-left: auto;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--c-soft);
-  color: var(--c-text);
-  cursor: pointer;
-}
-.plSearchButton[aria-pressed="true"] {
-  background: var(--c-solid);
-  color: var(--c-on-solid);
-}
-.plTabsHint[data-below] {
-  order: 3;
-  flex-basis: 100%;
-  text-align: right;
-}
+
 :global(:root[data-look="plain"]) .ownPage [data-pl-closed] {
   display: none;
 }
@@ -717,7 +522,7 @@
   stroke: var(--c-muted);
 }
 /* Pack 15–17: no notes or hints under the pills; the pill row's hint ("Only you", "Not published") says it. */
-:global(:root[data-look="plain"]) .ownPage .listNote,
+
 :global(:root[data-look="plain"]) .ownPage .listHint {
   display: none;
 }
@@ -744,14 +549,15 @@
   height: 21px;
 }
 .plFollow {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
+  height: 34px;
   border-radius: 999px;
-  background: var(--c-pink-fill);
-  color: var(--c-on-pink);
+  background: var(--c-solid);
+  color: var(--c-on-solid);
   font-size: 13.5px;
   font-weight: 700;
   line-height: 1;
@@ -760,6 +566,16 @@
 .plFollow[data-following] {
   background: var(--c-soft);
   color: var(--c-text);
+}
+:is(.plPrimary, .plSecondary, .plFollow)::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+/* The tabs sit under the buttons (profile tabs pack). */
+.ownPage [data-profile-tabs],
+.visitorPage [data-profile-tabs] {
+  margin-top: 14px;
 }
 /* The name sits under the photo, as on your own profile (the party Follow pill beside it is hidden here). */
 /* Their Stacks: no rule above the grid, 12px under the pills, as on your own profile. */
@@ -913,55 +729,6 @@
     margin: 19px calc(44px + 10px + 44px + 10px) -1px 0;
   }
 
-  /* Under the head, across the full width. */
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivate {
-    margin: 8px 0 0;
-    padding: 12px 14px 14px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateHead {
-    padding: 2px 4px 10px;
-  }
-  /* A tile is one row on a desktop (pack 02): emoji, name, and its count on the right. */
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateTiles {
-    gap: 10px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateTile {
-    flex-direction: row;
-    gap: 12px;
-    height: 56px;
-    padding: 0 16px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateEmoji {
-    font-size: 22px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateLabel {
-    margin-top: 0;
-    font-size: 15px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivateSub {
-    margin-left: auto;
-    font-size: 13px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.plPrivateTile, .plTab):hover:not([aria-pressed="true"], [aria-selected="true"]) {
-    background: var(--c-soft);
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plTabsWrap {
-    padding: 0;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plPrivate + .plTabsWrap {
-    padding-top: 28px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plMenuAnchor {
-    left: 0;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plTab {
-    height: 36px;
-    padding: 0 18px;
-    font-size: 13.5px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plTabsHint {
-    font-size: 13.5px;
-  }
 
   /* The tiles: four across in the 1080 column, three when the window is narrower. */
   :global(:root[data-look="plain"]) .page[data-wide] :is(.tileGrid, [class*="userGrid"], [class*="Buckets-module"][class*="grid"]) {
@@ -1005,4 +772,98 @@
   :global(:root[data-look="plain"]) .page[data-wide] [data-feedback-button] {
     margin-right: calc(40px + 8px + 40px + 8px);
   }
+}
+
+/* Select's dark bar (profile tabs pack, Dec 31): how many, then the actions; in place of the bottom bar on a phone. */
+.selectDock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  box-shadow: var(--c-bar-shadow);
+}
+.selectDockCount {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.selectDockActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.selectDockAction,
+.selectDockDelete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-on-solid) 16%, transparent);
+  color: var(--c-on-solid);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.selectDockAction {
+  padding: 0 16px;
+}
+.selectDockDelete {
+  width: 44px;
+}
+.selectDockAction:disabled,
+.selectDockDelete:disabled {
+  opacity: 0.5;
+}
+
+/* Profile tabs pack: the page scrolls as one column, so an empty tab can fill the space below the tabs. */
+.tabsScroll {
+  display: flex;
+  flex-direction: column;
+}
+.tabsScroll > * {
+  flex-shrink: 0;
+}
+.tabPanel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.tabPanel > * {
+  flex-shrink: 0;
+}
+
+/* Lists couldn't be read, or are still loading. */
+.listsNote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 160px;
+  padding: 40px 20px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.listsRetry {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }

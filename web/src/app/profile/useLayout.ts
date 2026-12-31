@@ -30,7 +30,7 @@ function subscribe(onChange: () => void) {
  * Show as list / grid on your profile (P5b, P8; 02 §1.4, Q11): remembered on this device, per tab (Stacks, Drafts)
  * and per account, so another account on the same phone starts on the grid. Grid until the page has loaded.
  */
-export function useLayout(account: string, tab: "mine" | "drafts") {
+export function useLayout(account: string, tab: "mine" | "drafts" | "saved") {
   const key = keyFor(account, tab);
   const layout = useSyncExternalStore(
     subscribe,

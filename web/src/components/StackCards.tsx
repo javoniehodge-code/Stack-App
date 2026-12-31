@@ -854,6 +854,7 @@ export function Tile({
   plMeta,
   plAction,
   plDraft = false,
+  plBar,
 }: {
   emoji: string;
   color: string;
@@ -886,6 +887,8 @@ export function Tile({
   plAction?: string;
   /** Plain look only: a draft's dashed outline (pack 16). */
   plDraft?: boolean;
+  /** Plain look only: a list's progress bar under its counts, 0 to 1 (profile tabs pack, Dec 31). */
+  plBar?: number;
 }) {
   const keys = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -982,6 +985,11 @@ export function Tile({
       </div>
       {plMeta && <div className={s.plTileMeta}>{plMeta}</div>}
       {plAction && <div className={s.plTileAction}>{plAction}</div>}
+      {plBar !== undefined && (
+        <div className={s.plTileBar} aria-hidden>
+          <span style={{ width: `${Math.round(plBar * 100)}%`, background: color }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -989,7 +997,7 @@ export function Tile({
 /** "📌 Pinned" or a dashed "Draft" on a tile's band. */
 export const TileBadge = ({ kind }: { kind: "pinned" | "draft" | "private" | "unlisted" }) => (
   <span className={s.gridBadge} data-kind={kind}>
-    {kind === "pinned" ? "📌 Pinned" : kind === "draft" ? "Draft" : kind === "private" ? "🔒 Private" : `🔗 ${VIS.unlisted.label}`}
+    {kind === "pinned" ? "📌 Pinned" : kind === "draft" ? "Draft" : kind === "private" ? "🔒 Private" : "🔗 Anyone with the link"}
   </span>
 );
 
@@ -1071,9 +1079,9 @@ export function GridCard({
           </button>
         ) : pinned ? (
           <TileBadge kind="pinned" />
-        ) : mine && visibility !== "public" ? (
-          // Plain look only (pack 17): "🔒 Private" on the tile.
-          <TileBadge kind={visibility === "private" ? "private" : "unlisted"} />
+        ) : mine && visibility === "unlisted" ? (
+          // Your Private list holds Invite Only Stacks too: they say "Anyone with the link" (profile tabs pack, Dec 31).
+          <TileBadge kind="unlisted" />
         ) : undefined
       }
     />

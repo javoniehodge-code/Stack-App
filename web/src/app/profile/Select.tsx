@@ -10,37 +10,45 @@ import type { LeaveModes } from "./MyStacks";
 import { DeleteConfirm, deleteCopy } from "./StackActions";
 import p from "./Profile.module.css";
 
-type Kind = "stacks" | "drafts";
-const noun = (kind: Kind, n: number) => (kind === "stacks" ? (n === 1 ? "stack" : "stacks") : n === 1 ? "draft" : "drafts");
+export type SelectKind = "stacks" | "drafts" | "lists" | "saved" | "reposts";
+const NOUNS: Record<SelectKind, [string, string]> = { stacks: ["stack", "stacks"], drafts: ["draft", "drafts"], lists: ["list", "lists"], saved: ["stack", "stacks"], reposts: ["repost", "reposts"] };
+const noun = (kind: SelectKind, n: number) => NOUNS[kind][n === 1 ? 0 : 1];
+
+/** One of the dark bar's buttons other than Delete: Make private, Make public, Remove, Undo repost. Resolves true once
+ *  done (Select then ends); false keeps the selection to try again. */
+export type SelectAction = { label: string; icon?: React.ReactNode; run: (ids: string[]) => Promise<boolean> };
 
 /**
- * Select mode (P7; 02 §1.6, screenshots 10–13, 16) for the list on screen: your Stacks (Public, or Private & Invite
- * Only) or your drafts. A sticky bar (Cancel · "N selected" · Select all), the red Delete bar in place of the
- * navigation, and the confirm. Deleting is all or nothing on the server (delete_stacks / delete_drafts) for exactly
- * the confirmed set; each confirm has a request id, kept for a retry of the same set (a lost answer then gets the first
- * result instead of deleting again). A failure keeps the selection. Back, Cancel, switching tabs or lists end it.
+ * Select (profile tabs pack, Dec 31; was P7) for the list on screen: each item gets a circle, tapping one selects it,
+ * and once something is selected a dark bar shows how many and the actions, in place of the bottom bar on a phone.
+ * Cancel is on the second row (it steps back over Select's history entry through `leaveRef`); Back or changing tabs
+ * end it too. Deleting keeps today's confirm and is all or nothing on the server (delete_stacks / delete_drafts with a
+ * request id kept for a retry of the same set; delete_buckets). A failure keeps the selection.
  *
- * `shown`: the ids on screen (the search's matches, if any): Select all covers them, including ones below the fold.
- * `all`: every id in the list: anything no longer in it (deleted or moved elsewhere) drops out of the selection.
+ * `shown`: the ids on screen (the search's matches, if any). `all`: every id in the list: anything no longer in it
+ * (deleted or moved elsewhere) drops out of the selection.
  */
 export function SelectMode({
   kind,
   list,
-  shown,
   all,
   onEnded,
   onDeleted,
   leaveRef,
+  actions = [],
+  canDelete = true,
   children,
 }: {
-  kind: Kind;
+  kind: SelectKind;
   /** Stacks only: the list on screen, checked by the server. */
   list?: "public" | "hidden";
-  shown: string[];
+  shown?: string[];
   all: string[];
   onEnded: () => void;
-  onDeleted: (ids: string[]) => void;
+  onDeleted?: (ids: string[]) => void;
   leaveRef: React.RefObject<LeaveModes | null>;
+  actions?: SelectAction[];
+  canDelete?: boolean;
   children: (selected: Set<string>, toggle: (id: string) => void) => React.ReactNode;
 }) {
   const router = useRouter();
@@ -48,6 +56,7 @@ export function SelectMode({
   const { viewer } = useAuth();
   const close = useBackClose("selectMode", onEnded);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [busy, setBusy] = useState(false);
   // Only what's still in the list counts (a Stack deleted or moved to the other list elsewhere drops out).
   const inList = new Set(all);
   const selected = new Set([...picked].filter((id) => inList.has(id)));
@@ -58,8 +67,6 @@ export function SelectMode({
       else next.add(id);
       return next;
     });
-  const allOn = shown.length > 0 && shown.every((id) => selected.has(id));
-  const toggleAll = () => setPicked(() => (allOn ? new Set([...selected].filter((id) => !shown.includes(id))) : new Set([...selected, ...shown])));
 
   // The confirmed set and its request id. A retry of the same set (after a failure) reuses the id.
   const [confirm, setConfirm] = useState<{ ids: string[]; request: string } | null>(null);
@@ -96,13 +103,15 @@ export function SelectMode({
     const { error } =
       kind === "stacks"
         ? await sb.rpc("delete_stacks", { p_ids: c.ids, p_list: list, p_request: c.request })
-        : await sb.rpc("delete_drafts", { p_ids: c.ids, p_request: c.request });
+        : kind === "lists"
+          ? await sb.rpc("delete_buckets", { p_ids: c.ids })
+          : await sb.rpc("delete_drafts", { p_ids: c.ids, p_request: c.request });
     if (me === null || owner.current !== me) return true;
     if (!error) {
       lastRequest.current = null;
       done.current = true;
-      onDeleted(c.ids);
-      toast(c.ids.length === 1 ? (kind === "stacks" ? "Stack deleted" : "Draft deleted") : `${c.ids.length} ${noun(kind, c.ids.length)} deleted`);
+      onDeleted?.(c.ids);
+      toast(c.ids.length === 1 ? `${noun(kind, 1)[0].toUpperCase()}${noun(kind, 1).slice(1)} deleted` : `${c.ids.length} ${noun(kind, c.ids.length)} deleted`);
       return true;
     }
     if (error.code === "P0002") {
@@ -116,32 +125,49 @@ export function SelectMode({
     return true;
   }
 
+  async function act(a: SelectAction) {
+    if (!n || busy) return;
+    setBusy(true);
+    const ok = await a.run([...selected]);
+    setBusy(false);
+    if (ok) close();
+  }
+
+  // The dark bar, once something is selected; the bottom bar stays until then.
   useReplaceNav(
-    <button type="button" className={p.deleteBar} disabled={!n} onClick={openConfirm}>
-      {n ? `Delete ${n} ${noun(kind, n)}` : `Select ${noun(kind, 2)} to delete`}
-    </button>,
+    n ? (
+      <div className={p.selectDock} role="region" aria-label={`${n} selected`}>
+        <span className={p.selectDockCount} aria-live="polite">
+          {n} selected
+        </span>
+        <span className={p.selectDockActions}>
+          {actions.map((a) => (
+            <button key={a.label} type="button" className={p.selectDockAction} disabled={busy} onClick={() => void act(a)}>
+              {a.icon}
+              {a.label}
+            </button>
+          ))}
+          {canDelete && (
+            <button type="button" className={p.selectDockDelete} aria-label={`Delete ${n} ${noun(kind, n)}`} disabled={busy} onClick={openConfirm}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13" />
+              </svg>
+            </button>
+          )}
+        </span>
+      </div>
+    ) : null,
   );
 
   return (
     <>
-      <div className={p.selectBar} role="region" aria-label={`Select ${noun(kind, 2)}`}>
-        <button type="button" className={p.selectCancel} onClick={() => close()}>
-          Cancel
-        </button>
-        <span className={p.selectCount} aria-live="polite">
-          {n ? `${n} selected` : `Select ${noun(kind, 2)}`}
-        </span>
-        <button type="button" className={p.selectAll} onClick={toggleAll} disabled={!shown.length}>
-          {allOn ? "Deselect all" : "Select all"}
-        </button>
-      </div>
       {children(selected, toggle)}
       {confirm && (
         <DeleteConfirm
-          copy={deleteCopy({ kind, count: confirm.ids.length })}
+          copy={deleteCopy({ kind: kind === "lists" ? "lists" : kind === "drafts" ? "drafts" : "stacks", count: confirm.ids.length })}
           onClose={() => {
             setConfirm(null);
-            // Deleted: Select mode ends too (stepping back over its entry), and the lists reload.
+            // Deleted: Select ends too (stepping back over its entry), and the lists reload.
             // (A tick later: this runs inside the confirm's own Back.)
             if (done.current) setTimeout(() => close(() => router.refresh()), 0);
           }}

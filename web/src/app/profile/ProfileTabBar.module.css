@@ -1,0 +1,268 @@
+/* Profile tabs pack (Dec 31; pictures 01-09). Phone sizes first; desktop (from 900px) below. */
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--c-divider);
+  margin: 0 20px;
+}
+.tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* A tap area of at least 44px, without changing the 38px look. */
+.tab::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+.tab[aria-selected="true"] {
+  color: var(--c-text);
+  font-weight: 700;
+}
+.tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--c-text);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.tabIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.tabWord {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The second row (your own profile). */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px 4px;
+}
+.rowRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.segments {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  min-width: 0;
+}
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segment[aria-pressed="true"] {
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+}
+.round {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c-text);
+  cursor: pointer;
+}
+.round:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.round[aria-pressed="true"] {
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+}
+.cancel {
+  height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Nothing there yet: centred both ways in the space below the tabs. */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 220px;
+  padding: 32px 20px;
+  text-align: center;
+}
+.emptyCircle {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 2.5px solid var(--c-text);
+  color: var(--c-text);
+}
+.emptyText {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+/* Before your first Stack or list. */
+.first {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px 32px;
+  text-align: center;
+  color: var(--c-text);
+}
+.firstArt {
+  display: block;
+  width: 225px;
+  margin-bottom: 14px;
+  color: var(--c-text);
+}
+.firstArt :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.firstHeading {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.firstLine {
+  margin: 6px 0 18px;
+  font-size: 15.5px;
+  color: var(--c-muted);
+}
+.firstButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-gradient);
+  color: var(--c-on-gradient);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The one-time line on Saved and Drafts. */
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 20px 0;
+  padding: 9px 8px 9px 14px;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.noteText {
+  flex: 1;
+  min-width: 0;
+}
+.noteClose {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .tabs {
+    margin: 0;
+  }
+  .tab {
+    height: 72px;
+    gap: 10px;
+    font-size: 18.5px;
+  }
+  .tab::before {
+    inset: 0;
+  }
+  .tabIcon svg {
+    width: 23px;
+    height: 23px;
+  }
+  .emptyCircle {
+    width: 112px;
+    height: 112px;
+  }
+  .emptyCircle svg {
+    width: 48px;
+    height: 48px;
+  }
+  .firstArt {
+    width: 274px;
+  }
+}
