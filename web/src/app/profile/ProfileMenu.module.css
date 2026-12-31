@@ -117,6 +117,14 @@
 :global(:root[data-look="plain"]) .plFeedback + .plShare {
   margin-left: 0;
 }
+/* Profile tabs pack (Dec 31): on a phone Feedback is centred in the top row, out of the flow, so Share keeps its own
+   place on the right. */
+@media (max-width: 899px) {
+  :global(:root[data-look="plain"]) .plFeedback[data-centred] + .plShare {
+    margin-left: auto;
+  }
+}
+
 :global(:root[data-look="plain"]) .more svg {
   width: 18px;
   height: 18px;

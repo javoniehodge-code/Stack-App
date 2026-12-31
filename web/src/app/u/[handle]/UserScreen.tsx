@@ -136,8 +136,9 @@ export default function UserScreen({
         <ProfileBar
           right={
             <>
-              {/* Give feedback (feedback pack, Dec 29): left of Share; Share and ⋯ stay where they are. */}
-              <FeedbackButton className={m.plFeedback} />
+              {/* Give feedback (feedback pack, Dec 29): centred in the top row on a phone (profile tabs pack, Dec 31); Share
+                  and ⋯ stay where they are. */}
+              <FeedbackButton className={m.plFeedback} centred="phone" />
               <button
                 ref={shareButton}
                 type="button"

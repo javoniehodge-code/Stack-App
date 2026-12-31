@@ -18,8 +18,9 @@ export default function ProfileMenu({ profile, publicStacks, follow }: { profile
   const shareButton = useRef<HTMLButtonElement>(null);
   return (
     <>
-      {/* Give feedback (feedback pack, Dec 29): left of Share; Share and ⋯ stay where they are. */}
-      <FeedbackButton className={m.plFeedback} />
+      {/* Give feedback (feedback pack, Dec 29): centred in the top row on a phone (profile tabs pack, Dec 31); Share and
+          ⋯ stay where they are. */}
+      <FeedbackButton className={m.plFeedback} centred="phone" />
       {/* Plain look (pack 03): Share profile as its own round button beside ⋯. */}
       <button ref={shareButton} type="button" className={m.plShare} data-bar="share" aria-label="Share profile" aria-haspopup="dialog" onClick={() => setSharing(true)}>
         <ShareIcon size={18} color="currentColor" />

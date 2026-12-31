@@ -74,6 +74,8 @@
 }
 
 .barRow {
+  /* Holds the centred Feedback button (profile tabs pack, Dec 31). */
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
