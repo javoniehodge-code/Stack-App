@@ -5,6 +5,9 @@ import { SearchIcon } from "@/components/icons";
 import { LIST_CHARACTER, STACK_CHARACTER } from "./characters";
 import t from "./ProfileTabBar.module.css";
 
+/** From this width a profile is two boxes, the profile on the left and the tabs on the right (profile tabs pack). */
+export const BOXES = "(min-width: 900px)";
+
 /**
  * The profile's tabs and what sits under them (profile tabs pack, Dec 31): your own profile has Stacks, Lists, Saved
  * and Drafts; anyone else's has Stacks, Lists and Reposts. Each tab is an address (?tab=), so links and Back work.

@@ -112,6 +112,9 @@ export default function UserScreen({
 
   return (
     <main className={`${shell.screen} ${p.page} ${p.visitorPage}`} data-link-page={link} data-wide>
+      {/* On a desktop: the profile in a box on the left, the tabs in a box on the right (profile tabs pack). On a phone
+          both boxes step aside and it's one column. */}
+      <div className={p.profileBox}>
       {link ? (
         // Signed out: Share left of Sign in, as on the Stack link page (Javonie, Dec 21); it opens the same share sheet.
         // In the share sheet's Link preview it is drawn only: it can't open a sheet inside the sheet.
@@ -170,6 +173,7 @@ export default function UserScreen({
                 }}
               >
                 <ShareIcon size={18} color="currentColor" />
+                <span className={m.boxLabel}>Share</span>
               </button>
               <VisitorMenu
                 buttonRef={more}
@@ -191,7 +195,6 @@ export default function UserScreen({
           </button>
         </ProfileBar>
       )}
-      <div className={`${p.scroll} ${p.tabsScroll}`}>
         <ProfileHero profile={profile} stackCount={stacks.length} followers={followers} following={counts.following} />
         {/* Follow (solid; soft "Following" once followed) and Connect ▾ under the counts, then the tabs; Connect is a
             sheet, not a tab. */}
@@ -203,6 +206,8 @@ export default function UserScreen({
             <PlainConnect profile={profile} />
           </div>
         </div>
+      </div>
+      <div className={`${p.scroll} ${p.tabsScroll} ${p.tabsBox}`}>
         <TabBar tabs={TABS} selected={tab} onSelect={pickTab} />
         <div className={p.tabPanel} id="profile-tab-panel" role="tabpanel" aria-labelledby={`profile-tab-${tab}`} {...swipe}>
           {tab === "lists" ? (

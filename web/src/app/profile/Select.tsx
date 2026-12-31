@@ -4,6 +4,8 @@ import { useRouter } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useToast } from "@/components/AppProviders";
 import { useReplaceNav } from "@/lib/navSlot";
+import { useMediaQuery } from "@/lib/useMediaQuery";
+import { BOXES } from "./ProfileTabBar";
 import { createClient } from "@/lib/supabase/client";
 import { useBackClose } from "@/lib/useBackClose";
 import type { LeaveModes } from "./MyStacks";
@@ -133,9 +135,10 @@ export function SelectMode({
     if (ok) close();
   }
 
-  // The dark bar, once something is selected; the bottom bar stays until then.
-  useReplaceNav(
-    n ? (
+  // The dark bar, once something is selected; the bottom bar stays until then. On a desktop it sits at the bottom of
+  // the right box instead (profile tabs pack).
+  const wide = useMediaQuery(BOXES);
+  const dock = n ? (
       <div className={p.selectDock} role="region" aria-label={`${n} selected`}>
         <span className={p.selectDockCount} aria-live="polite">
           {n} selected
@@ -156,12 +159,13 @@ export function SelectMode({
           )}
         </span>
       </div>
-    ) : null,
-  );
+    ) : null;
+  useReplaceNav(wide ? null : dock);
 
   return (
     <>
       {children(selected, toggle)}
+      {wide && dock && <div className={p.selectDockWide}>{dock}</div>}
       {confirm && (
         <DeleteConfirm
           copy={deleteCopy({ kind: kind === "lists" ? "lists" : kind === "drafts" ? "drafts" : "stacks", count: confirm.ids.length })}

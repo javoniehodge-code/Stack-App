@@ -577,200 +577,157 @@
 .visitorPage [data-profile-tabs] {
   margin-top: 14px;
 }
-/* The name sits under the photo, as on your own profile (the party Follow pill beside it is hidden here). */
-/* Their Stacks: no rule above the grid, 12px under the pills, as on your own profile. */
-:global(:root[data-look="plain"]) .visitorPage [class*="userGrid"] {
-  border-top: 0;
-  padding-top: 12px;
+
+/* The two boxes (profile tabs pack, Dec 31). On a phone they step aside, so the page is one column as before. */
+.profileBox {
+  display: contents;
+}
+.selectDockWide {
+  display: none;
 }
 
-/* ---- Desktop (desktop pack 02, 03; Dec 23). From 900px wide a profile (yours, someone else's, the signed-out link
-   page) is one 1080 column, centred: share and ⋯ at the top right, on Back's line; the photo beside the name, handle,
-   bio and details; on the right, 340 wide and centred against them, the counts (when shown) with Edit profile /
-   Follow and Connect under them (Javonie, Dec 29); then, across the full width, "Only you see this",
-   the pills and the tiles, four across (three in a narrower window). Same elements as the phone, only placed on a grid:
-   the bar, scroll area and head wrappers step aside (display: contents) so their pieces can be placed. Below 900 none
-   of this applies. ---- */
+/* ---- Desktop (profile tabs pack, Dec 31). From 900px wide a profile (yours, someone else's, the signed-out link page)
+   is two boxes on a soft grey page, 24px of grey all round and between them. Left, 320 wide and only as tall as what it
+   holds: Back and Feedback (or the link page's top row), the photo, name, handle, bio, counts, Follow / Edit profile
+   and Connect, then Share and More / Settings, all centred; it scrolls on its own when taller than the window. Right,
+   the rest of the window: the tabs along its top edge, staying put while what's under them scrolls inside it.
+   This grey and these boxes are only for profiles. ---- */
 @media (min-width: 900px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
-    --wide-gap: 40px;
+    --box: #fff;
     display: grid;
-    grid-template-columns: [av] auto [info] minmax(0, 1fr) [act] auto [end];
-    align-content: start;
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+    box-sizing: border-box;
     width: 100%;
-    max-width: calc(1080px + 2 * var(--wide-gap));
-    margin-inline: auto;
-    padding: 0 var(--wide-gap) var(--tabbar-space);
+    height: 100dvh;
+    padding: 24px;
+    background: #f4f3f5;
   }
-  :global(:root[data-look="plain"]) .page[data-wide][data-link-page] {
-    padding-bottom: 0;
+  :global(:root[data-look="plain"][data-scheme="dark"]) .page[data-wide] {
+    --box: #1a1720;
+    background: #0f0d13;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.bar, .barRow, .scroll, .hero, .heroTop, .heroNames, .plOnly) {
-    display: contents;
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.profileBox, .tabsBox) {
+    --c-page: var(--box);
+    box-sizing: border-box;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 24px;
+    background: var(--box);
   }
-  /* Everything not placed below runs the full width, in page order, under the head. */
-  :global(:root[data-look="plain"]) .page[data-wide] > *,
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.barRow, .scroll, .hero, .plOnly) > * {
+
+  /* Left: a two-column grid, so Back and Feedback, then Share and More, share a row; the rest spans both. */
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    column-gap: 12px;
+    padding: 16px 16px 20px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox > * {
     grid-column: 1 / -1;
   }
-  /* The signed-out link page's logo and Sign in row spans the column too, with no side padding of its own. */
-  :global(:root[data-look="plain"]) .page[data-wide] > header:not(.bar) {
-    padding: 24px 0 0;
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.bar, .barRow) {
+    display: contents;
   }
-  /* The sidebar has the logo (and the way home) on a desktop. */
-  :global(:root[data-look="plain"]) .page[data-wide] > header:not(.bar) [data-logo-home] {
-    display: none !important; /* over the logo's own inline style */
-  }
-  /* The link page's Join free bar floats over the page, centred on it, not on the whole window. */
-  :global(:root[data-look="plain"]) .page[data-wide] [class*="joinWrap"] {
-    left: var(--side-w);
-  }
-
-  /* Back (no sidebar yet): alone on the top row. */
   :global(:root[data-look="plain"]) .page[data-wide] .plBack {
-    grid-column: av;
+    grid-column: 1;
     grid-row: 1;
     justify-self: start;
-    margin-top: 20px;
   }
-  /* The head: rows 2 to 5. */
-  :global(:root[data-look="plain"]) .page[data-wide] .heroAvatar {
-    grid-column: av;
-    grid-row: 2 / span 4;
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox [data-feedback-button] {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
     align-self: center;
-    width: 116px;
-    height: 116px;
-    margin: 0 32px 0 0;
-    font-size: 38px;
+    margin: 0;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroName, .heroHandle, .heroBio, .heroDetails) {
-    grid-column: info;
-    justify-self: start;
-    text-align: left;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroName {
-    grid-row: 2;
-    margin-top: 0;
-    font-size: 30px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroHandle {
-    grid-row: 3;
-    margin-top: 2px;
-    font-size: 15px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroBio {
-    grid-row: 4;
-    margin-top: 10px;
-    font-size: 15.5px;
-    max-width: 560px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroDetails {
-    grid-row: 5;
-    justify-content: flex-start;
-    margin-top: 10px;
-    font-size: 14px;
-  }
-  /* Rows 2-5 start 32 under Back (or the link page's top row) and end 28 above what follows. */
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroName) {
-    margin-top: 32px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroAvatar, .heroDetails) {
-    margin-bottom: 28px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroDetails:not(:last-child) {
-    margin-bottom: 0;
-  }
-  /* The right, 340 wide (Javonie, Dec 29): the counts on top (only when shown), 12 above the two buttons, equal
-     width. Both are centred on rows 2-5, as the photo is, each with the other's height (12 + 44) as margin on the
-     side facing it, so together they sit centred against the photo and bio. The 32 / 28 match the photo's. */
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.heroStats, .plActions) {
-    grid-column: act;
-    grid-row: 2 / span 4;
-    align-self: center;
-    box-sizing: border-box;
-    width: 340px;
-    margin: 32px 0 28px var(--wide-gap);
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroStats {
-    margin-bottom: calc(28px + 12px + 44px);
-  }
-  :global(:root[data-look="plain"]) .page[data-wide]:has(.heroStats) .plActions {
-    margin-top: calc(32px + 44px + 12px);
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plActions {
-    gap: 10px;
+  /* The signed-out link page: its top row (Back when there's history, Share and Sign in) in place of Back and
+     Feedback. The sidebar has the logo (and the way home). */
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox > header:not(.bar) {
+    grid-row: 1;
     padding: 0;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] .plActions > * {
-    flex: 1 1 0;
-    min-width: 0;
-    height: 44px;
-    font-size: 14.5px;
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox > header:not(.bar) [data-logo-home] {
+    display: none !important; /* over the logo's own inline style */
   }
-  /* Share and ⋯: top right, on Back's line (centred on its 38px), not pushing the head down. */
-  :global(:root[data-look="plain"]) .page[data-wide] :is([data-bar="share"], [data-bar="more"]) {
-    grid-column: act;
-    grid-row: 1;
-    justify-self: end;
-    align-self: start;
-    width: 44px;
-    height: 44px;
-    margin: 17px 0 -3px;
+  :global(:root[data-look="plain"]) .page[data-wide] .hero {
+    grid-row: 2;
+    padding: 8px 0 0;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
-    margin-right: calc(44px + 10px);
+  :global(:root[data-look="plain"]) .page[data-wide] .plOnly {
+    grid-row: 3;
   }
-  /* Give feedback (feedback pack, Dec 29): left of Share on the same line, 40 tall, centred with Share and ⋯. */
-  :global(:root[data-look="plain"]) .page[data-wide] [data-feedback-button] {
-    grid-column: act;
-    grid-row: 1;
-    justify-self: end;
-    align-self: start;
-    margin: 19px calc(44px + 10px + 44px + 10px) -1px 0;
+  :global(:root[data-look="plain"]) .page[data-wide] .plActions {
+    gap: 12px;
+    padding: 14px 0 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.plPrimary, .plSecondary, .plFollow) {
+    height: 38px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] :is(.plPrimary, .plSecondary, .plFollow)::before {
+    content: none;
+  }
+  /* Share and More (Settings on your own profile): under Follow and Connect, 12px below them. */
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox [data-bar="share"] {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox [data-bar="more"] {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox :is([data-bar="share"], [data-bar="more"]) {
+    width: auto;
+    height: 38px;
+    margin: 12px 0 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .profileBox > :not(.bar, .hero, .plOnly, header) {
+    grid-row: 5;
   }
 
-
-  /* The tiles: four across in the 1080 column, three when the window is narrower. */
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.tileGrid, [class*="userGrid"], [class*="Buckets-module"][class*="grid"]) {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  /* Right: the tabs are its top edge and stay put. */
+  :global(:root[data-look="plain"]) .page[data-wide] .tabsBox {
+    height: calc(100dvh - 48px);
+    padding-bottom: 0;
+  }
+  /* The link page: room under the last row for the floating Join free bar. */
+  :global(:root[data-look="plain"]) .page[data-wide][data-link-page] .tabsBox {
+    padding-bottom: 96px;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .tabsBox [data-profile-tabs] {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-top: 0;
+    background: var(--box);
+  }
+  :global(:root[data-look="plain"]) .page[data-wide] .tabsBox .moveBar {
+    top: 84px;
+  }
+  /* Three Stacks across, two when the box is narrower. */
+  :global(:root[data-look="plain"]) .page[data-wide] .tileGrid {
+    grid-template-columns: repeat(auto-fill, minmax(max(180px, calc((100% - 28px) / 3)), 1fr));
     gap: 14px;
-    padding: 16px 0 40px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] :is(.rowList, .searchWrap) {
-    padding-left: 0;
-    padding-right: 0;
+    padding: 14px 16px 24px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] [class*="gridCard"]:hover {
     border-color: var(--c-muted);
   }
-}
-/* 900-1279 (the sidebar shows icons only): a smaller photo and buttons, so the name and bio keep room beside them. */
-@media (min-width: 900px) and (max-width: 1279px) {
-  :global(:root[data-look="plain"]) .page[data-wide] {
-    --wide-gap: 28px;
+  /* Select's dark bar, at the bottom of the right box. */
+  :global(:root[data-look="plain"]) .page[data-wide] .selectDockWide {
+    display: block;
+    position: sticky;
+    bottom: 16px;
+    z-index: 3;
+    margin: auto 16px 16px;
   }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroAvatar {
-    width: 96px;
-    height: 96px;
-    margin-right: 24px;
-    font-size: 32px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .heroName {
-    font-size: 26px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] .plActions {
-    gap: 8px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] :is([data-bar="share"], [data-bar="more"]) {
-    width: 40px;
-    height: 40px;
-    margin: 19px 0 -1px;
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] [data-bar="share"] {
-    margin-right: calc(40px + 8px);
-  }
-  :global(:root[data-look="plain"]) .page[data-wide] [data-feedback-button] {
-    margin-right: calc(40px + 8px + 40px + 8px);
+  /* The link page's Join free bar floats over the page, centred on it, not on the whole window. */
+  :global(:root[data-look="plain"]) .page[data-wide] [class*="joinWrap"] {
+    left: var(--side-w);
   }
 }
 

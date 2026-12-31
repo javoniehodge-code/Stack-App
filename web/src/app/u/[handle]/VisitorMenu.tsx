@@ -20,6 +20,7 @@ export default function VisitorMenu({ onShare, onReport, onBlock, buttonRef }: {
           <circle cx="12" cy="12" r="2" />
           <circle cx="19" cy="12" r="2" />
         </svg>
+        <span className={m.boxLabel}>More</span>
       </button>
       {open && <Menu onClose={() => setOpen(false)} onShare={onShare} onReport={onReport} onBlock={onBlock} />}
     </>

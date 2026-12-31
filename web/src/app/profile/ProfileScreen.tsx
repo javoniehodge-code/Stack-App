@@ -407,6 +407,9 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
 
   return (
     <main className={`${shell.screen} ${p.page} ${p.ownPage}`} data-wide>
+      {/* On a desktop: the profile in a box on the left, the tabs in a box on the right (profile tabs pack). On a phone
+          both boxes step aside and it's one column. */}
+      <div className={p.profileBox}>
       {/* The share card shows the Public count only (your Invite Only and Private Stacks aren't counted). */}
       <ProfileBar right={<ProfileMenu profile={viewer} publicStacks={lists.public} follow={data.counts} />}>
         <button onClick={() => back()} className={`${t.pmEdit} ${p.plBack}`} aria-label="Back">
@@ -417,11 +420,12 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
         </button>
       </ProfileBar>
       {accountHidden && <HiddenNote what="account" />}
-      <div className={`${p.scroll} ${p.tabsScroll}`}>
         <ProfileHero profile={viewer} stackCount={lists.public.length} followers={data.counts.followers} following={data.counts.following} />
         <div className={p.plOnly}>
           <PlainActions profile={viewer} onEdit={() => setEditing("profile")} onEditLinks={() => setEditing("links")} />
         </div>
+      </div>
+      <div className={`${p.scroll} ${p.tabsScroll} ${p.tabsBox}`}>
         <TabBar tabs={TABS} selected={tab} onSelect={pickTab} />
         <div className={p.tabPanel} id="profile-tab-panel" role="tabpanel" aria-labelledby={`profile-tab-${tab}`} {...swipe}>
           {row}
