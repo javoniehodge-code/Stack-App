@@ -997,7 +997,7 @@ export function Tile({
 /** "📌 Pinned" or a dashed "Draft" on a tile's band. */
 export const TileBadge = ({ kind }: { kind: "pinned" | "draft" | "private" | "unlisted" }) => (
   <span className={s.gridBadge} data-kind={kind}>
-    {kind === "pinned" ? "📌 Pinned" : kind === "draft" ? "Draft" : kind === "private" ? "🔒 Private" : "🔗 Anyone with the link"}
+    {kind === "pinned" ? "📌 Pinned" : kind === "draft" ? "Draft" : kind === "private" ? "🔒 Private" : `🔗 ${VIS.unlisted.label}`}
   </span>
 );
 
@@ -1061,7 +1061,9 @@ export function GridCard({
       selected={selected}
       plMeta={plMeta}
       badge={
-        saved ? (
+        // In Select the check circle takes the corner, in place of the bookmark or tag, so a tap picks the tile, never
+        // unsaves it (Javonie, Dec 31).
+        selected !== undefined ? undefined : saved ? (
           <button
             type="button"
             className={s.gridBookmark}
@@ -1079,9 +1081,9 @@ export function GridCard({
           </button>
         ) : pinned ? (
           <TileBadge kind="pinned" />
-        ) : mine && visibility === "unlisted" ? (
-          // Your Private list holds Invite Only Stacks too: they say "Anyone with the link" (profile tabs pack, Dec 31).
-          <TileBadge kind="unlisted" />
+        ) : mine && visibility !== "public" ? (
+          // Your Private list holds Private and Invite Only Stacks: each tile says which (Javonie, Dec 31).
+          <TileBadge kind={visibility === "private" ? "private" : "unlisted"} />
         ) : undefined
       }
     />

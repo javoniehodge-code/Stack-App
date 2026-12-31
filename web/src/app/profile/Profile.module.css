@@ -706,7 +706,7 @@
     background: var(--box);
   }
   :global(:root[data-look="plain"]) .page[data-wide] .tabsBox .moveBar {
-    top: 84px;
+    top: 62px;
   }
   /* Three Stacks across, two when the box is narrower. */
   :global(:root[data-look="plain"]) .page[data-wide] .tileGrid {

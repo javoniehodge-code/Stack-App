@@ -57,6 +57,19 @@ export function SelectMode({
   const toast = useToast();
   const { viewer } = useAuth();
   const close = useBackClose("selectMode", onEnded);
+  // An action can empty the list (the last repost undone): this then unmounts before the action's reply, so Select
+  // ends from here, not from Back's step (no one is listening for it any more).
+  const alive = useRef(true);
+  const ended = useRef(onEnded);
+  useEffect(() => {
+    ended.current = onEnded;
+  }, [onEnded]);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   // Only what's still in the list counts (a Stack deleted or moved to the other list elsewhere drops out).
@@ -131,6 +144,10 @@ export function SelectMode({
     if (!n || busy) return;
     setBusy(true);
     const ok = await a.run([...selected]);
+    if (!alive.current) {
+      if (ok) close(ended.current);
+      return;
+    }
     setBusy(false);
     if (ok) close();
   }

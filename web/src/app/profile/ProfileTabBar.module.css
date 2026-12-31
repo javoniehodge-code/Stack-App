@@ -242,17 +242,18 @@
   .tabs {
     margin: 0;
   }
+  /* About 70% of the pack's 72 / 23 / 18.5 (Javonie, Dec 31: the desktop row was too large). */
   .tab {
-    height: 72px;
-    gap: 10px;
-    font-size: 18.5px;
+    height: 50px;
+    gap: 7px;
+    font-size: 13px;
   }
   .tab::before {
     inset: 0;
   }
   .tabIcon svg {
-    width: 23px;
-    height: 23px;
+    width: 16px;
+    height: 16px;
   }
   .emptyCircle {
     width: 112px;
