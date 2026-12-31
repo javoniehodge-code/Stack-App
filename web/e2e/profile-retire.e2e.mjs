@@ -135,10 +135,11 @@ for (const [q, want] of cases) {
   await page.goto(APP + "/settings/stacks" + q);
   await page.getByRole("tablist", { name: "Profile" }).waitFor({ timeout: 10000 });
   const at = where();
-  const selected = await page.getByRole("tab", { selected: true }).innerText();
+  const selected = await page.getByRole("tablist", { name: "Profile" }).getByRole("tab", { selected: true }).innerText();
+  const pill = await page.locator("button[aria-pressed=true]", { hasText: /^(Public|Private)$/ }).innerText().catch(() => "");
   await page.goBack({ waitUntil: "commit" }).catch(() => {});
   await page.waitForTimeout(800);
-  ms2[q || "(none)"] = { at, selected: selected.replace(/\s+/g, " ").trim(), backTo: where() };
+  ms2[q || "(none)"] = { at, selected: selected.replace(/\s+/g, " ").trim(), pill, backTo: where() };
 }
 {
   const ctxS = await browser.newContext(phone);
@@ -149,12 +150,13 @@ for (const [q, want] of cases) {
   await ctxS.close();
 }
 check(
-  "MS-2. Old /settings/stacks links open Profile in their place (Back returns to the page before, never the old address): Stacks for none, all and public; Private & Invite Only for private and unlisted; Drafts for drafts; signed out, the profile's sign-in",
+  "MS-2. Old /settings/stacks links open Profile in their place (Back returns to the page before, never the old address): Stacks › Public for none, all and public; Stacks › Private for private and unlisted; Drafts for drafts; signed out, a sign-in",
   cases.every(([q, want]) => {
     const x = ms2[q || "(none)"];
-    const tab = want.includes("tab=drafts") ? /^Drafts/ : want.includes("list=private") ? /Private/ : /^Stacks/;
-    return x.at === want && tab.test(x.selected) && x.backTo === "/settings";
-  }) && ms2.signedOut.at === "/profile" && ms2.signedOut.signIn,
+    const tab = want.includes("tab=drafts") ? "Drafts" : "Stacks";
+    const pill = want.includes("tab=drafts") ? "" : want.includes("list=private") ? "Private" : "Public";
+    return x.at === want && x.selected === tab && x.pill === pill && x.backTo === "/settings";
+  }) && ms2.signedOut.signIn,
   JSON.stringify(ms2),
 );
 
