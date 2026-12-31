@@ -296,13 +296,14 @@ try {
     await go(p, "/profile?tab=saved");
     await p.waitForTimeout(1200);
     await openTile(p, M[1]);
-    await p.keyboard.press("ArrowRight");
+    // Another Stack of the list, from the box (whichever side of this one it is in Saved's order).
+    await p.locator('section[aria-labelledby="browse-heading"] button[class*=row]:not([aria-current])').first().click();
     await p.waitForURL((u) => u.pathname !== path(M[1]), { timeout: 8000 }).catch(() => {});
     await p.waitForTimeout(1000);
     const there = new URL(p.url()).pathname;
     await p.locator('main button[aria-label^="Like"]').first().click();
     await p.waitForTimeout(800);
-    await p.keyboard.press("ArrowLeft");
+    await p.locator('section[aria-labelledby="browse-heading"] button[class*=row]', { hasText: "Maya 2" }).click();
     await p.waitForURL((u) => u.pathname === path(M[1]), { timeout: 8000 }).catch(() => {});
     await p.waitForTimeout(1500);
     const head = await p.locator("#browse-heading").innerText().catch(() => "");
