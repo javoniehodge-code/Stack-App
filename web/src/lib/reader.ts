@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect } from "react";
 import type { BrowseRow } from "./browseRow";
+import { type BucketTile, bucketPath } from "./buckets";
 import { stackPath } from "./links";
 import type { Stack } from "./types";
 
@@ -26,6 +27,39 @@ export type ReaderSequence = {
   /** The feed: reads the next page when the list nears its end (the rows after these; [] at the end; throws on failure). */
   more?: () => Promise<BrowseRow[]>;
 };
+
+/**
+ * The same for lists (Dec 31): a list opened from a row of lists (a profile's Lists tab, Home's row) carries that row.
+ * `keep` says which of the owner's lists it holds (its tab), so the row can be read again after a change.
+ */
+export type ListSequence = {
+  ownerId: string;
+  handle: string;
+  /** The lists as shown when one was opened, in their order. */
+  tiles: BucketTile[];
+  keep: (t: BucketTile) => boolean;
+  heading: string;
+  origin: string;
+};
+
+/** A list's key in a row: its id, or "unsorted" (Unsorted has none). */
+export const listKey = (t: { id: string | null }) => t.id ?? "unsorted";
+
+let pendingList: { key: string; seq: ListSequence; at: number } | null = null;
+
+/** Opens the list `tile` from a row of lists, with the row as its sequence. */
+export function openListInReader(router: { push: (href: string) => void }, tile: BucketTile, seq: ListSequence) {
+  pendingList = { key: listKey(tile), seq, at: Date.now() };
+  router.push(bucketPath(seq.handle, tile.slug));
+}
+
+/** The row a list was just opened from, once (and only soon after). */
+export function takeListSequence(key: string): ListSequence | null {
+  const p = pendingList;
+  pendingList = null;
+  if (!p || p.key !== key || Date.now() - p.at > 15000 || !p.seq.tiles.some((t) => listKey(t) === key)) return null;
+  return p.seq;
+}
 
 let pending: { id: string; seq: ReaderSequence; at: number } | null = null;
 let lastRead: { origin: string; id: string } | null = null;

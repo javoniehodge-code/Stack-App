@@ -250,7 +250,7 @@ export default function FeedScreen({
           until you have one. */}
       {viewer && home.tiles.length > 0 && (
         <div className={s.plOnly}>
-          <PlainBucketRow tiles={home.tiles} handle={viewer.handle} />
+          <PlainBucketRow tiles={home.tiles} handle={viewer.handle} ownerId={viewer.id} />
         </div>
       )}
       <div className={s.stacksHead}>

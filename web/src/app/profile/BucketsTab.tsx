@@ -1,5 +1,6 @@
 "use client";
 
+import { type ListSequence, openListInReader } from "@/lib/reader";
 import { useCallback, useEffect, useState } from "react";
 import BackOverlay from "@/components/BackOverlay";
 import BucketEditor from "@/components/BucketEditor";
@@ -38,7 +39,7 @@ export type BucketTiles = ReturnType<typeof useBucketTiles>;
  * Lists on a profile (profile tabs pack, Dec 31): as tiles like the Stacks', each with its counts ("5 left · 3 done")
  * and a progress bar. Tapping one opens it; in Select, tapping selects it (Unsorted can't be selected).
  */
-export function ListTiles({ tiles, handle, selected, onToggle }: { tiles: BucketTile[]; handle: string; selected?: Set<string>; onToggle?: (id: string) => void }) {
+export function ListTiles({ tiles, handle, selected, onToggle, browse }: { tiles: BucketTile[]; handle: string; selected?: Set<string>; onToggle?: (id: string) => void; browse?: Omit<ListSequence, "tiles" | "handle"> }) {
   const router = useRouter();
   return (
     <div className={p.tileGrid}>
@@ -59,7 +60,7 @@ export function ListTiles({ tiles, handle, selected, onToggle }: { tiles: Bucket
             plBar={total ? t.done_count / total : 0}
             selected={selected && t.id ? selected.has(t.id) : undefined}
             dim={!!onToggle && !t.id}
-            onOpen={() => (canPick ? onToggle!(t.id!) : onToggle ? undefined : router.push(bucketPath(handle, t.slug)))}
+            onOpen={() => (canPick ? onToggle!(t.id!) : onToggle ? undefined : browse ? openListInReader(router, t, { ...browse, handle, tiles }) : router.push(bucketPath(handle, t.slug)))}
           />
         );
       })}

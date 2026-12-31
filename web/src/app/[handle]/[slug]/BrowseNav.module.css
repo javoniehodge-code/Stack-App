@@ -103,6 +103,12 @@
     display: none;
   }
 }
+/* An open list's box shows from 1100 (no comments beside it), so its arrows stop there. */
+@media (min-width: 1100px) {
+  .arrows[data-noun="list"] {
+    display: none;
+  }
+}
 
 /* ── Wide desktop (pack 02, 05): the top box beside the Stack. ── */
 .box {

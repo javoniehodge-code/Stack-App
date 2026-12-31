@@ -3,7 +3,8 @@
 import { useAuth } from "@/components/AppProviders";
 import type { Stack } from "@/lib/types";
 import DetailScreen from "../../s/[id]/DetailScreen";
-import { BrowseArrows, BrowseBox, BrowseTabs } from "./BrowseNav";
+import { BrowseArrows, BrowseTabs } from "./BrowseNav";
+import { StackBox } from "./StackBox";
 import { useBrowse } from "./useBrowse";
 
 /**
@@ -13,7 +14,7 @@ import { useBrowse } from "./useBrowse";
 export default function StackReader({ opened, followingIds, openComposer, fromCreate, openChoose }: { opened: Stack; followingIds: string[]; openComposer: boolean; fromCreate: boolean; openChoose: boolean }) {
   const { viewer } = useAuth();
   const b = useBrowse(opened, viewer?.id ?? null);
-  const { current, show } = b;
+  const { current } = b;
   return (
     <DetailScreen
       key={current.id}
@@ -25,7 +26,7 @@ export default function StackReader({ opened, followingIds, openComposer, fromCr
       reader={{
         onDeleted: b.onDeleted,
         nav: b.nav ? <BrowseSteps b={b} /> : null,
-        aside: b.nav && b.seq ? <BrowseBox seq={b.seq} rows={b.rows} cur={b.cur} onOpen={(r) => show(r, b.rows.findIndex((x) => x.id === r.id) < b.i ? -1 : 1)} /> : null,
+        aside: b.nav && b.seq ? <StackBox b={b} /> : null,
       }}
     />
   );

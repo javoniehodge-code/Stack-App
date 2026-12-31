@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBack, useToast } from "@/components/AppProviders";
 import { profilePath, stackPath } from "@/lib/links";
 import { PROFILE_STALE } from "@/lib/navFlags";
 import { fetchStacksByIds, fetchVisitorStacks } from "@/lib/queries";
 import { type BrowseRow, type ReaderSequence, rowOf, setLastRead, takeSequence } from "@/lib/reader";
 import { createClient } from "@/lib/supabase/client";
+import { useArrowKeys, useTopOnChange } from "./browseKeys";
 import type { Stack } from "@/lib/types";
 
 // The Stacks this close to the one shown, on either side, are read ahead so moving to them is instant.
@@ -36,8 +37,6 @@ export function useBrowse(opened: Stack, viewerId: string | null, off = false) {
   useEffect(() => {
     wantNow.current = want;
   }, [want]);
-  // The Stack first shown (the page's own scroll applies); every other one starts at its top.
-  const first = useRef(opened.id);
   const reading = useRef(new Set<string>());
   const more = useRef<"idle" | "loading" | "done">("idle");
 
@@ -145,24 +144,7 @@ export function useBrowse(opened: Stack, viewerId: string | null, off = false) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seq, rows.length, i]);
 
-  // Another Stack shown: at its top, at once. Any glide still going is stopped first (on a phone it would carry on
-  // over the new Stack).
-  useLayoutEffect(() => {
-    if (cur === first.current) return;
-    first.current = "";
-    const html = document.documentElement;
-    const before = html.style.overflow;
-    html.style.overflow = "hidden";
-    window.scrollTo(0, 0);
-    const f = requestAnimationFrame(() => {
-      html.style.overflow = before;
-      window.scrollTo(0, 0);
-    });
-    return () => {
-      cancelAnimationFrame(f);
-      html.style.overflow = before;
-    };
-  }, [cur]);
+  useTopOnChange(cur);
 
   const show = (row: BrowseRow | undefined, dir: 1 | -1 = 1) => {
     if (!row || row.id === cur) return;
@@ -171,24 +153,8 @@ export function useBrowse(opened: Stack, viewerId: string | null, off = false) {
       setCur(row.id);
     } else setWant({ id: row.id, dir });
   };
-  const go = useRef({ prev: () => {}, next: () => {} });
-  useEffect(() => {
-    go.current = { prev: () => show(prevRow, -1), next: () => show(nextRow, 1) };
-  });
-
-  // ← → on a keyboard, when nothing else wants them (a text box, a sheet or menu).
-  useEffect(() => {
-    if (!seq) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (document.documentElement.style.overflow === "hidden" || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      const el = e.target as HTMLElement | null;
-      if (el?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
-      if (e.key === "ArrowRight") go.current.next();
-      else if (e.key === "ArrowLeft") go.current.prev();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [seq]);
+  // ← → on a keyboard.
+  useArrowKeys(!!seq, () => show(prevRow, -1), () => show(nextRow, 1));
 
   // The Stack shown owns the address (replacing it: no extra Back steps), so Share, copy link and a reload mean it;
   // Back to the list brings its card into view.
