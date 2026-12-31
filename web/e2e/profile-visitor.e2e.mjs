@@ -237,7 +237,7 @@ async function closed(dlg, how) {
   return { how, shut, at: where(page), steps: (await idx()) - i8, focus: await focusOnMore() };
 }
 await openFrom(/Share profile/);
-vp8.shareOpen = await shareDlg().isVisible();
+vp8.shareOpen = await shareDlg().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
 await page.goBack({ waitUntil: "commit" }).catch(() => {});
 vp8.shareBack = await closed(shareDlg, "back");
 await openFrom(/Share profile/);
@@ -249,7 +249,7 @@ await shareDlg().waitFor();
 await shareDlg().getByRole("button", { name: "Close", exact: true }).click();
 vp8.shareBackdrop = await closed(shareDlg, "close");
 await openFrom(/Block/);
-vp8.blockOpen = await blockDlg().isVisible();
+vp8.blockOpen = await blockDlg().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
 await page.goBack({ waitUntil: "commit" }).catch(() => {});
 vp8.blockBack = await closed(blockDlg, "back");
 await openFrom(/Block/);
