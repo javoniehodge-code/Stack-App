@@ -194,8 +194,6 @@ try {
     await p.locator('section[aria-labelledby="browse-heading"] button[aria-label^="Next Stack"]').click();
     await p.waitForURL((u) => u.pathname === path(M[1]));
     await p.waitForTimeout(800);
-    const ch2 = await character(p);
-    check("BR-9. A new character each Stack opened, never the same twice in a row", !!ch1 && !!ch2 && ch1.name !== ch2.name, { ch1, ch2 });
     await p.locator("body").click({ position: { x: 700, y: 20 } });
     await p.keyboard.press("ArrowRight");
     await p.waitForURL((u) => u.pathname === path(M[2]));
@@ -207,6 +205,8 @@ try {
     await p.waitForTimeout(800);
     const kept = await p.locator('textarea[aria-label="Comment"]').inputValue();
     check("BR-11. A comment typed and not sent is kept for when you come back to that Stack", kept === "Half a thought", kept);
+    const ch2 = await character(p);
+    check("BR-9. Each Stack keeps its own character: back on Maya 1, the same one", !!ch1 && ch2?.name === ch1.name, { ch1, ch2 });
     await shot(p, "03-desktop");
     // A Stack made private while browsing (Maya 5, not read yet) leaves the list once it's near.
     write(`update public.stacks set visibility = 'private' where id = '${M[4]}'`);
