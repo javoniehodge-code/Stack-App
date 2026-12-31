@@ -37,17 +37,19 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   // The link page (sharing pack § 4): signed out, or the share screen's Link tab (?preview=link, also for the owner).
   const link = preview === "link" ? "preview" : !viewerId ? "out" : undefined;
   if (profile.id === viewerId && !link) redirect("/profile");
-  // Their Public buckets (bucket_tiles gives a visitor only those, and none between people who block each other).
-  // Their reposts: the Reposts pill (pack 22).
+  // Their public lists (bucket_tiles gives a visitor only those, and none between people who block each other) and
+  // their reposts.
   const [stacks, counts, following, buckets, reposts] = await Promise.all([
     // The link page lists only Public Stacks, also in the owner's preview.
     // A list that can't be read shows "Couldn't load" with Try again (null), never "No stacks yet".
     fetchVisitorStacks(sb, link ? null : viewerId, profile.id).catch(() => null),
     fetchFollowCounts(sb, profile.id),
     followingP,
+    // Their public lists only (bucket_tiles), and the link page shows only what anyone signed out can see.
     fetchBucketTiles(sb, profile.id),
-    link ? Promise.resolve([]) : fetchUserReposts(sb, viewerId, profile.id).catch(() => null),
+    fetchUserReposts(sb, link ? null : viewerId, profile.id).catch(() => null),
   ]);
-  // Buckets are never listed on a profile, and the link page has no Reposts.
-  return <UserScreen profile={profile} stacks={stacks ?? []} stacksFailed={stacks === null} repostsFailed={!link && reposts === null} counts={counts} following={following.includes(profile.id)} buckets={link ? [] : buckets} reposts={link ? [] : (reposts ?? [])} link={link} />;
+  // The link page has the same three tabs (profile tabs pack; Javonie, Dec 31). Only public lists, also in the owner's
+  // own preview (where bucket_tiles would give them all of theirs).
+  return <UserScreen profile={profile} stacks={stacks ?? []} stacksFailed={stacks === null} repostsFailed={reposts === null} counts={counts} following={following.includes(profile.id)} buckets={buckets.filter((b) => b.visibility === "public" && !b.unsorted)} reposts={reposts ?? []} link={link} />;
 }

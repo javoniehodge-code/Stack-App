@@ -519,16 +519,6 @@
   color: var(--muted-66);
 }
 
-/* ── Someone's profile: their stacks and reposts as a two-column grid of square tiles (GridCard) ── */
-.userGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-  padding: 14px 20px 28px;
-  background: var(--c-page);
-  border-top: 1px solid var(--line);
-}
-
 .followSmall {
   font-size: 12px;
   font-weight: 700;
@@ -1605,4 +1595,28 @@
     max-width: none;
     padding-inline: calc((100% - 440px) / 2);
   }
+}
+
+/* A list's progress bar on its profile tile (profile tabs pack, Dec 31). */
+.plTileBar {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plTileBar {
+  display: block;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  overflow: hidden;
+}
+:global(:root[data-look="plain"]) .plTileBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+/* Select's circle sits top right on a profile tile, clear of the emoji (profile tabs pack, Dec 31). */
+:global(:root[data-look="plain"]) .gridCard .tileCheck {
+  top: 14px;
+  left: auto;
+  right: 14px;
 }

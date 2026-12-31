@@ -117,6 +117,14 @@
 :global(:root[data-look="plain"]) .plFeedback + .plShare {
   margin-left: 0;
 }
+/* Profile tabs pack (Dec 31): on a phone Feedback is centred in the top row, out of the flow, so Share keeps its own
+   place on the right. */
+@media (max-width: 899px) {
+  :global(:root[data-look="plain"]) .plFeedback[data-centred] + .plShare {
+    margin-left: auto;
+  }
+}
+
 :global(:root[data-look="plain"]) .more svg {
   width: 18px;
   height: 18px;
@@ -128,5 +136,34 @@
   .scrim {
     max-width: none;
     padding-inline: calc((100% - 440px) / 2);
+  }
+}
+
+/* Share and ⋯ carry words only in the desktop profile box (profile tabs pack): "Share", and "More" or a gear and
+   "Settings" on your own profile. */
+.boxLabel,
+.gear {
+  display: none;
+}
+@media (min-width: 900px) {
+  :global(:root[data-look="plain"] main[data-wide]) :is(.plShare, .more) {
+    gap: 7px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  :global(:root[data-look="plain"] main[data-wide]) .boxLabel {
+    display: inline;
+  }
+  :global(:root[data-look="plain"] main[data-wide]) :is(.plShare, .more) svg {
+    width: 16px;
+    height: 16px;
+  }
+  :global(:root[data-look="plain"] main[data-wide]) .dots {
+    display: none;
+  }
+  :global(:root[data-look="plain"] main[data-wide]) .gear {
+    display: block;
   }
 }

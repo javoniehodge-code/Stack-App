@@ -1,4 +1,4 @@
-// Profile v2, P8 (docs/profile-v2-plan.md): the Drafts tab (DR-1 to DR-7): tiles newest first, a tap opens Build (a
+// Profile v2, P8 (docs/profile-v2-plan.md), with the profile tabs pack's second row (Select is its round button): the Drafts tab (DR-1 to DR-7): tiles newest first, a tap opens Build (a
 // refresh keeps the saved step), Exit returns to Drafts, edit drafts open in edit mode and return to Drafts, and the
 // draft hold sheet (Edit, Delete draft).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
@@ -168,17 +168,16 @@ d1.badges = await page.locator("[data-tile-id]").getByText("Draft", { exact: tru
 d1.untitled = await tile("Night market").getByText("Untitled Stack").isVisible();
 d1.metas = { DE: (await tile(`Live edit ${RUN}`).innerText()).includes("Edited just now"), DF: (await tile(`Final ${RUN}`).innerText()).includes("Edited 1d ago"), DU: (await tile("Night market").innerText()).includes("Edited 3d ago") };
 d1.hint = await page.getByText("Tap a draft to keep editing · press and hold for options").isVisible();
-await page.getByRole("tab", { name: "Drafts" }).click();
-await page.getByRole("menuitem", { name: "Select drafts" }).click();
+await page.getByRole("button", { name: "Select", exact: true }).click();
 await settle();
-d1.hintSelecting = await page.getByText("Tap a draft to keep editing · press and hold for options").count();
-await page.getByRole("button", { name: "Cancel" }).click();
+d1.hintSelecting = await page.getByText("Tap a draft to keep editing · press and hold for options").isVisible();
+await page.getByRole("button", { name: "Cancel", exact: true }).click();
 await settle();
 await shot("dr-1");
 check(
-  "DR-1. Drafts: the edit draft (as an ordinary draft), the Finalize draft and the untitled one, newest edited first, each with the dashed Draft badge and Edited …; Untitled Stack; the hint under them, not while selecting",
+  "DR-1. Drafts: the edit draft (as an ordinary draft), the Finalize draft and the untitled one, newest edited first, each with the dashed Draft badge and Edited …; Untitled Stack; no hint under them (the plain look hides it), selecting or not",
   d1.titles.length === 3 && d1.titles[0].includes(`Live edit ${RUN}`) && d1.titles[1].includes(`Final ${RUN}`) && d1.titles[2].includes("Untitled Stack") &&
-    d1.badges === 3 && d1.untitled && d1.metas.DE && d1.metas.DF && d1.metas.DU && d1.hint && d1.hintSelecting === 0,
+    d1.badges === 3 && d1.untitled && d1.metas.DE && d1.metas.DF && d1.metas.DU && !d1.hint && !d1.hintSelecting,
   JSON.stringify(d1),
 );
 

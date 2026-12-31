@@ -114,7 +114,25 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
     router.replace("/profile?tab=lists");
     return null;
   }
-  const vis = BUCKET_VISIBILITY[bucket.visibility];
+  // Public or Private, from the ⋯ menu (profile tabs pack, Dec 31): shown at once, put back if saving fails.
+  const [visibility, setVisibilityShown] = useState(bucket.visibility);
+  const savingVis = useRef(false);
+  async function setVisibility(next: typeof visibility) {
+    if (savingVis.current || next === visibility || !bucket.id) return;
+    savingVis.current = true;
+    const before = visibility;
+    setVisibilityShown(next);
+    const { error } = await createClient().rpc("set_buckets_visibility", { p_ids: [bucket.id], p_visibility: next });
+    savingVis.current = false;
+    if (error) {
+      setVisibilityShown(before);
+      toast("Couldn't save that. Try again.");
+      return;
+    }
+    toast(BUCKET_VISIBILITY[next].toast);
+    router.refresh();
+  }
+  const vis = BUCKET_VISIBILITY[visibility];
   const stackIds = [...new Set(items.map((i) => i.stack_id).filter((id): id is string => !!id))];
   const stackCount = stackIds.length;
   // Each item's Stack, for its tile in the item sheet and its tag when sources are on. Read for the Stacks you can open.
@@ -563,8 +581,9 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               </button>
               {!mine && !bucket.unsorted && (
                 <span className={b.topRight}>
-                  {/* Give feedback (feedback pack, Dec 29; Javonie: on lists too, left of Share). */}
-                  <FeedbackButton />
+                  {/* Give feedback (feedback pack, Dec 29; Javonie: on lists too), centred in the top row (profile tabs pack,
+                      Dec 31). */}
+                  <FeedbackButton centred="always" />
                   <button type="button" className={`${b.plMore} ${b.plShare}`} onClick={(e) => share(e)} aria-label="Share">
                     <ShareIcon size={18} />
                   </button>
@@ -572,8 +591,9 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               )}
               {mine && (
                 <span className={b.topRight}>
-                  {/* Give feedback (feedback pack, Dec 29; Javonie: on lists too, left of Share). */}
-                  <FeedbackButton />
+                  {/* Give feedback (feedback pack, Dec 29; Javonie: on lists too), centred in the top row (profile tabs pack,
+                      Dec 31). */}
+                  <FeedbackButton centred="always" />
                   {/* Share beside ⋯, as on a Stack (Javonie, Dec 15). */}
                   {!bucket.unsorted && (
                     <button type="button" className={`${b.plMore} ${b.plShare}`} onClick={(e) => share(e)} aria-label="Share">
@@ -610,8 +630,9 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
             <h1 className={b.name}>{bucket.name}</h1>
             {/* Plain look (pack 13): who sees it and what's in it, under the title. */}
             <div className={b.plInfo}>
-              {/* Unsorted is the owner's only; every other bucket opens for anyone with its link (Javonie, Dec 15). */}
-              {mine ? (bucket.unsorted ? "🔒 Only you · " : "🔗 Anyone with the link · ") : ""}
+              {/* Unsorted is the owner's only; every other list opens for anyone with its link (Javonie, Dec 15), and a
+                  public one is on the owner's profile too (profile tabs pack, Dec 31). */}
+              {mine ? (bucket.unsorted ? "🔒 Only you · " : vis.info) : ""}
               {total === 1 ? "1 item" : `${total} items`}
               {stackCount > 0 && ` from ${stackCount === 1 ? "1 Stack" : `${stackCount} Stacks`}`}
             </div>
@@ -766,6 +787,8 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               close={close}
               onEdit={() => setEditing(true)}
               onSources={(on) => void setSources(on)}
+              visibility={visibility}
+              onVisibility={(v) => void setVisibility(v)}
               onShare={() => share()}
               onDelete={deleteBucket}
             />

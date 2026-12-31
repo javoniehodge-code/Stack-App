@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/components/AppProviders";
 import { FOCUSABLE } from "@/components/AuthSheet";
@@ -41,18 +41,62 @@ export function useFeedback() {
  * the Stack's own colour and dark ink, where Share was; on profiles and lists it's grey, left of Share. Nothing when
  * signed out.
  */
-export function FeedbackButton({ tone = "grey", className }: { tone?: "stack" | "grey"; className?: string }) {
+export function FeedbackButton({ tone = "grey", className, centred }: { tone?: "stack" | "grey"; className?: string; centred?: "always" | "phone" }) {
   const fb = useFeedback();
+  const ref = useRef<HTMLButtonElement>(null);
+  useCentredFit(ref, !!centred && fb.can);
   if (!fb.can) return null;
   return (
     <>
-      <button type="button" className={`${f.button} ${className ?? ""}`} data-tone={tone} aria-haspopup="dialog" onClick={fb.open} data-feedback-button>
+      <button
+        ref={ref}
+        type="button"
+        className={`${f.button} ${className ?? ""}`}
+        data-tone={tone}
+        data-centred={centred}
+        aria-label="Feedback"
+        aria-haspopup="dialog"
+        onClick={fb.open}
+        data-feedback-button
+      >
         <FeedbackIcon size={19} />
-        Feedback
+        <span className={f.word}>Feedback</span>
       </button>
       {fb.sheet}
     </>
   );
+}
+
+/**
+ * Centred in its top row (profile tabs pack, Dec 31): the row's other buttons stay where they are. When the word would
+ * reach one of them (a 375 phone with larger text), only the symbol shows (`data-compact`).
+ */
+function useCentredFit(ref: React.RefObject<HTMLButtonElement | null>, on: boolean) {
+  useLayoutEffect(() => {
+    const btn = ref.current;
+    const row = btn?.offsetParent as HTMLElement | null;
+    if (!on || !btn || !row) return;
+    const fit = () => {
+      btn.removeAttribute("data-compact");
+      // Not centred at this width (a "phone" one on desktop): nothing to fit.
+      if (getComputedStyle(btn).position !== "absolute") return;
+      const r = btn.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      let room = Infinity;
+      for (const el of row.querySelectorAll<HTMLElement>("button, a")) {
+        if (el === btn || btn.contains(el)) continue;
+        const o = el.getBoundingClientRect();
+        if (!o.width || o.bottom <= r.top || o.top >= r.bottom) continue;
+        room = Math.min(room, o.right <= cx ? cx - o.right : o.left >= cx ? o.left - cx : 0);
+      }
+      // 8px clear of its neighbours, as the row's own buttons are from each other.
+      if (r.width / 2 + 8 > room) btn.setAttribute("data-compact", "");
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [ref, on]);
 }
 
 type State = "idle" | "sending" | "failed" | "limited" | "sent";

@@ -194,7 +194,8 @@ check(
   JSON.stringify(d1),
 );
 
-// D-2: 900-1023: an icon sidebar (76), no bottom bar, the photo beside the name, three tiles a row.
+// D-2: 900-1023: an icon sidebar (76), no bottom bar; the profile tabs pack's boxes (photo above the name in the left
+// box), two tiles a row in the right box.
 const d2 = {
   w900: await at(900),
   w1000: await at(1000, 768),
@@ -202,21 +203,20 @@ const d2 = {
 };
 await shot(page, "d2-1000");
 check(
-  "D-2. From 900 to 1023 the sidebar is 76 wide with icons only, the bottom bar is gone, the photo sits beside the name and the tiles run three a row",
+  "D-2. From 900 to 1023 the sidebar is 76 wide with icons only, the bottom bar is gone, the photo sits above the name (left box) and the tiles run two a row (three once the box has room, at 1023)",
   [d2.w900, d2.w1000, d2.w1023].every(
     (m) =>
       !m.bar &&
       m.side === 76 &&
       !m.sideLabel &&
-      m.beside &&
-      m.perRow === 3 &&
+      !m.beside &&
       m.scrollX <= 0,
-  ),
+  ) && d2.w900.perRow === 2 && d2.w1000.perRow === 2 && d2.w1023.perRow === 3,
   JSON.stringify(d2),
 );
 
-// D-3: 1024 and up (Javonie, Dec 23: the words fit on a laptop): the 240 sidebar with names (Profile current); from 1280
-// 1080 content centred beside it, four tiles a row (three at 1024).
+// D-3: 1024 and up (Javonie, Dec 23: the words fit on a laptop): the 240 sidebar with names (Profile current); the boxes
+// fill the space beside it, three tiles a row once the right box has room (two at 1024).
 const d3 = {
   w1024: await at(1024, 768),
   w1280: await at(1280),
@@ -228,27 +228,28 @@ await shot(page, "d3-1440");
 const centred = (m, w) =>
   Math.abs(m.main.left - (240 + (w - 240 - m.main.width) / 2)) <= 1;
 check(
-  "D-3. From 1024 the sidebar is 240 wide with names (Profile current); from 1280 the profile is 1080 wide centred beside it and the tiles run four a row",
+  "D-3. From 1024 the sidebar is 240 wide with names (Profile current); the page fills the space beside it and the tiles run two a row at 1024, three from 1280",
   [d3.w1024, d3.w1280, d3.w1440, d3.w1920].every(
     (m) =>
-      !m.bar && m.side === 240 && m.sideLabel && m.beside && m.scrollX <= 0,
+      !m.bar && m.side === 240 && m.sideLabel && !m.beside && m.scrollX <= 0,
   ) &&
-    d3.w1024.perRow === 3 &&
-    [d3.w1280, d3.w1440, d3.w1920].every((m) => m.perRow === 4) &&
-    d3.w1440.main.width === 1160 &&
+    d3.w1024.perRow === 2 &&
+    [d3.w1280, d3.w1440, d3.w1920].every((m) => m.perRow === 3) &&
+    d3.w1440.main.width === 1200 &&
     centred(d3.w1440, 1440) &&
     centred(d3.w1920, 1920),
   JSON.stringify(d3),
 );
 
-// D-4: the same controls work on a desktop: the Lists tile opens as the third pill, Edit profile opens its sheet, the
+// D-4: the same controls work on a desktop (and after a tab, a sheet and Back, the sidebar's Profile still goes there:
+// Dec 31 it stayed on Explore): the Lists tab opens Lists, Edit profile opens its sheet, the
 // sidebar's Explore and Profile links go where the bar's do.
-await page.getByRole("button", { name: /^Lists/ }).click();
+await page.getByRole("tablist", { name: "Profile" }).getByRole("tab", { name: "Lists", exact: true }).click();
 await page.waitForTimeout(400);
 const d4 = {
   url: new URL(page.url()).search,
   pill: await page
-    .getByRole("tab", { name: "✅ Lists" })
+    .getByRole("tablist", { name: "Profile" }).getByRole("tab", { name: "Lists", exact: true })
     .getAttribute("aria-selected"),
 };
 await page.getByRole("button", { name: "Edit profile" }).click();
@@ -337,10 +338,10 @@ await page
   .getByRole("navigation", { name: "Main menu" })
   .getByRole("link", { name: "Profile" })
   .click();
-await page.waitForURL("**/profile**");
+await page.waitForURL((u) => u.pathname === "/profile", { waitUntil: "commit", timeout: 10000 }).catch(() => {});
 d4.profile = new URL(page.url()).pathname;
 check(
-  "D-4. On a desktop the Lists tile opens Lists as the third pill (?tab=lists), Edit profile opens its sheet, and the sidebar's Explore and Profile go there",
+  "D-4. On a desktop the Lists tab opens Lists (?tab=lists), Edit profile opens its sheet, and the sidebar's Explore and Profile go there",
   d4.url.includes("tab=lists") &&
     d4.pill === "true" &&
     d4.edit >= 1 &&
@@ -401,15 +402,15 @@ const d6 = await pageB.evaluate(() => {
       [...side.querySelectorAll("button")].some(
         (b) => b.textContent.trim() === "Join free",
       ),
-    followRight: !!follow && box(follow).left > name.right,
+    followUnder: !!follow && box(follow).top > name.bottom,
     joinCentred:
       !!join &&
       Math.abs(join.left + join.width / 2 - (main.left + main.width / 2)) <= 2,
   };
 });
 check(
-  "D-6. Signed out at 1440: the sidebar offers Sign in and Join free, Follow sits right of the name, and the Join free bar is centred over the profile",
-  d6.signIn && d6.joinFree && d6.followRight && d6.joinCentred,
+  "D-6. Signed out at 1440: the sidebar offers Sign in and Join free, Follow sits under the name (left box), and the Join free bar is centred over the profile",
+  d6.signIn && d6.joinFree && d6.followUnder && d6.joinCentred,
   JSON.stringify(d6),
 );
 

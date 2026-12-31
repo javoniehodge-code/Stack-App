@@ -322,11 +322,9 @@ const ownMeta = async (n) => {
   return m;
 };
 const metaS2 = await ownMeta("S2"), metaS3 = await ownMeta("S3");
-// The browser writes oklch(85% …) as oklch(0.85 …).
-const norm = (c) => c.replace(/(\d+)%/g, (_, n) => String(n / 100));
 check(
-  "PS-6. The browser's theme colour and the page's background are the Stack's shown (S2's, then S3's)",
-  metaS2 !== metaS3 && colorS2.meta === metaS2 && colorS3.meta === metaS3 && norm(colorS2.bg).includes(norm(COLORS.S2)) && norm(colorS3.bg).includes(norm(COLORS.S3)),
+  "PS-6. The browser's theme colour matches the Stack shown, as when it's opened on its own (the plain look keeps the page white, so no Stack colour behind it)",
+  colorS2.meta === metaS2 && colorS3.meta === metaS3 && !colorS2.bg && !colorS3.bg,
   { colorS2, colorS3, metaS2, metaS3 },
 );
 await section(page).getByRole("button", { name: "Like" }).click();
@@ -334,18 +332,20 @@ await page.waitForTimeout(800);
 const likedS3 = sql(`select count(*) from public.likes where user_id = '${uidV}' and stack_id = '${sidOf("S3")}'`) === "1";
 const likedOthers = sql(`select count(*) from public.likes where user_id = '${uidV}' and stack_id <> '${sidOf("S3")}'`) === "0";
 await section(page).getByRole("button", { name: "Share" }).click();
-await page.getByRole("tab", { name: /Link/ }).click();
-const shareSrc = await page.getByTitle("Link page preview").getAttribute("src");
-await page.keyboard.press("Escape");
-await page.getByTitle("Link page preview").waitFor({ state: "detached" }).catch(() => {});
+// The share sheet's image is S3's (the Link tab and its preview went in the profile share pack, Dec 22).
+const shareDlg = page.getByRole("dialog").last();
+await shareDlg.getByRole("img").first().waitFor({ timeout: 15000 }).catch(() => {});
+const shareSrc = (await shareDlg.getByRole("img").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? "").join(" | ")).catch(() => "")) ?? "";
+await shareDlg.getByRole("button", { name: "Close", exact: true }).click();
+await page.locator("[data-share-close]").waitFor({ state: "detached" }).catch(() => {});
 await settle(page, 400);
 // S3 is long: scrolled into it, its bar slides away to wait at its end (SP-5).
 await page.evaluate(() => window.scrollBy(0, 500));
 await settle(page);
 const dockAttached = await section(page).locator("[class*=pmDock]").evaluate((el) => el.hasAttribute("data-attached"));
 check(
-  "PS-4. The bar is S3's: a like saves to S3 (nothing else), Share shows S3's address, and scrolled into S3 its bar slides away to wait at its end",
-  likedS3 && likedOthers && shareSrc === `${pathOf("S3")}?preview=link` && dockAttached,
+  "PS-4. The bar is S3's: a like saves to S3 (nothing else), Share shows S3's image, and scrolled into S3 its bar slides away to wait at its end",
+  likedS3 && likedOthers && shareSrc.includes(`S3 ${RUN}`) && dockAttached,
   { likedS3, likedOthers, shareSrc, dockAttached },
 );
 await toEnd(page);

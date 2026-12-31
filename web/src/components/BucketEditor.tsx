@@ -186,15 +186,6 @@ export default function BucketEditor({
     close(gone);
   }
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(window.location.origin + bucketPath(handle, bucket!.slug));
-      toast("Link copied");
-    } catch {
-      toast("Couldn't copy the link");
-    }
-  }
-
   const itemRows = (group: "todo" | "done", list: BucketItem[]) =>
     list.map((item, i) => (
       <li key={item.id} className={b.editRow}>
@@ -255,7 +246,7 @@ export default function BucketEditor({
           ))}
         </div>
 
-        {/* Every bucket is private (Javonie, Dec 15): no "Who can see this bucket?" choice. */}
+        {/* Public or Private is chosen in the list's ⋯ menu (profile tabs pack, Dec 31); editing keeps it. */}
         {editing && (
           <>
             <div className={b.sheetLabel}>Items · {todo.length + done.length}</div>
@@ -277,14 +268,6 @@ export default function BucketEditor({
             {removed.length > 0 && (
               <div className={b.removedNote} role="status">
                 {removed.length} removed · saved when you tap Save
-              </div>
-            )}
-            {visibility !== "private" && (
-              <div className={b.sheetLink}>
-                <span className={b.sheetLinkText}>{bucketPath(handle, bucket.slug)}</span>
-                <button type="button" className={b.sheetCopy} onClick={copy}>
-                  Copy link
-                </button>
               </div>
             )}
           </>

@@ -854,6 +854,7 @@ export function Tile({
   plMeta,
   plAction,
   plDraft = false,
+  plBar,
 }: {
   emoji: string;
   color: string;
@@ -886,6 +887,8 @@ export function Tile({
   plAction?: string;
   /** Plain look only: a draft's dashed outline (pack 16). */
   plDraft?: boolean;
+  /** Plain look only: a list's progress bar under its counts, 0 to 1 (profile tabs pack, Dec 31). */
+  plBar?: number;
 }) {
   const keys = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -982,6 +985,11 @@ export function Tile({
       </div>
       {plMeta && <div className={s.plTileMeta}>{plMeta}</div>}
       {plAction && <div className={s.plTileAction}>{plAction}</div>}
+      {plBar !== undefined && (
+        <div className={s.plTileBar} aria-hidden>
+          <span style={{ width: `${Math.round(plBar * 100)}%`, background: color }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1053,7 +1061,9 @@ export function GridCard({
       selected={selected}
       plMeta={plMeta}
       badge={
-        saved ? (
+        // In Select the check circle takes the corner, in place of the bookmark or tag, so a tap picks the tile, never
+        // unsaves it (Javonie, Dec 31).
+        selected !== undefined ? undefined : saved ? (
           <button
             type="button"
             className={s.gridBookmark}
@@ -1072,7 +1082,7 @@ export function GridCard({
         ) : pinned ? (
           <TileBadge kind="pinned" />
         ) : mine && visibility !== "public" ? (
-          // Plain look only (pack 17): "🔒 Private" on the tile.
+          // Your Private list holds Private and Invite Only Stacks: each tile says which (Javonie, Dec 31).
           <TileBadge kind={visibility === "private" ? "private" : "unlisted"} />
         ) : undefined
       }

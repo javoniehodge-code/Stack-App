@@ -195,17 +195,19 @@ function MoveIcon() {
 }
 
 /** What to confirm: one Stack ("Delete “{title}”?"), or several Stacks or drafts (02 §1.7, 01 › Copy). */
-export function deleteCopy(what: { stack: Stack } | { kind: "stacks" | "drafts"; count: number }) {
+export function deleteCopy(what: { stack: Stack } | { kind: "stacks" | "drafts" | "lists"; count: number }) {
   if ("stack" in what)
     return { title: `Delete “${what.stack.title}”?`, text: "This removes it from your profile, feeds and search, and shared links stop working. This can’t be undone.", button: "Delete stack" };
   const n = what.count;
-  const noun = what.kind === "stacks" ? (n === 1 ? "stack" : "stacks") : n === 1 ? "draft" : "drafts";
+  const noun = what.kind === "stacks" ? (n === 1 ? "stack" : "stacks") : what.kind === "lists" ? (n === 1 ? "list" : "lists") : n === 1 ? "draft" : "drafts";
   return {
     title: `Delete ${n} ${noun}?`,
     text:
       what.kind === "drafts"
         ? "Drafts can’t be recovered after deleting."
-        : `This removes ${n === 1 ? "it" : "them"} from your profile, feeds and search, and shared links stop working. This can’t be undone.`,
+        : what.kind === "lists"
+          ? `${n === 1 ? "Its" : "Their"} items will be removed, and shared links stop working. This can’t be undone.`
+          : `This removes ${n === 1 ? "it" : "them"} from your profile, feeds and search, and shared links stop working. This can’t be undone.`,
     button: `Delete ${n} ${noun}`,
   };
 }

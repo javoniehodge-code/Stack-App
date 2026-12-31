@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Stack } from "@/lib/types";
 import { useBackClose } from "@/lib/useBackClose";
 import { matchesQuery, NoMatch, SEARCH_FROM, SearchBox } from "./ProfileSearch";
-import { SelectMode } from "./Select";
+import { type SelectAction, SelectMode } from "./Select";
 import { DeleteConfirm, deleteCopy, HoldSheet } from "./StackActions";
 import { useHold } from "./useHold";
 import type { Layout } from "./useLayout";
@@ -51,7 +51,10 @@ export default function MyStacks({
   selecting = false,
   onSelectEnd = () => {},
   plSearchClosed = false,
+  selectActions,
 }: {
+  /** Select's Make private / Make public (profile tabs pack); Delete is always there. */
+  selectActions?: SelectAction[];
   stacks: Stack[];
   list: StackList;
   layout: Layout;
@@ -252,7 +255,6 @@ export default function MyStacks({
 
   return (
     <>
-      {list === "hidden" && <div className={p.listNote}>🔒 Only you see this list. Invite Only stacks open for anyone with the link.</div>}
       {moving && (
         <MoveBar
           onDone={saveOrder}
@@ -275,6 +277,7 @@ export default function MyStacks({
           onEnded={onSelectEnd}
           onDeleted={(ids) => ids.forEach(onDeleted)}
           leaveRef={leaveRef}
+          actions={selectActions}
         >
           {(selected, toggle) => (
             <>
@@ -324,7 +327,8 @@ export default function MyStacks({
         </div>
         )
       )}
-      {shown.length === 0 && (rows.length > 0 ? <NoMatch query={query} /> : <div className={p.listEmpty}>{list === "public" ? "No stacks yet." : "No Private or Invite Only stacks."}</div>)}
+      {/* An empty list shows the profile's "No Public Stacks Yet" instead (profile tabs pack), so only a search can be empty here. */}
+      {shown.length === 0 && rows.length > 0 && <NoMatch query={query} />}
       {!moving && !selecting && rows.length > 0 && <div className={p.listHint}>Press and hold a stack for Move, Pin, Share, Duplicate, Delete</div>}
       <div className={p.srOnly} aria-live="polite">
         {said}

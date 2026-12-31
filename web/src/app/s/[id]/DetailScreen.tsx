@@ -373,10 +373,10 @@ export default function DetailScreen({
                 Back
               </button>
             )}
-            {/* Plain look only (pack 04): Share up here, beside ⋯, with Give feedback to its left (feedback pack, Dec 29;
-                Javonie: Share stays where it was). */}
+            {/* Plain look only (pack 04): Share up here, beside ⋯. Give feedback (feedback pack, Dec 29) is centred in this
+                row, over the Stack (profile tabs pack, Dec 31); Share stays where it was. */}
             <span className={t.plTopRight}>
-              <FeedbackButton tone="stack" className={t.plTopFeedback} />
+              <FeedbackButton tone="stack" className={t.plTopFeedback} centred="always" />
               <ShareButton stack={stack} className={t.plTopShare} size={17} onPrivate={onPrivateShare} />
             </span>
             {/* ⋯: on your own Stack, Edit stack, who can see it, and Delete; on anyone else's, Report. */}
