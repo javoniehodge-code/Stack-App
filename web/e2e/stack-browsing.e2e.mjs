@@ -227,6 +227,28 @@ try {
     await shot(p, "04-narrower");
   }
 
+  // BR-19: Next pressed while the next Stack is still being read ahead, and that read then fails: an error and Next
+  // works again (not left waiting).
+  {
+    const p = await open(me, { viewport: { width: 1440, height: 900 } });
+    let held;
+    const caught = new Promise((resolve) => (held = resolve));
+    const ahead = (u) => u.pathname.endsWith("/rest/v1/stacks") && u.search.includes("id=in.") && u.search.includes(M[1]);
+    await p.route(ahead, (r) => held(r));
+    await go(p, path(M[0])).catch(() => {});
+    const req = await Promise.race([caught, new Promise((r) => setTimeout(() => r(null), 8000))]);
+    await p.locator('section[aria-labelledby="browse-heading"] button[aria-label^="Next Stack"]').click();
+    await p.waitForTimeout(300);
+    // A server error (500): the client gives up on it at once (it only retries network drops, 503 and 520).
+    await req?.fulfill({ status: 500, contentType: "application/json", body: '{"message":"test failure"}' });
+    const toast = await p.getByText("Couldn't load that Stack. Try again.").first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+    const stayed = new URL(p.url()).pathname === path(M[0]);
+    await p.unroute(ahead);
+    await p.locator('section[aria-labelledby="browse-heading"] button[aria-label^="Next Stack"]').click();
+    const moved = await p.waitForURL((u) => u.pathname === path(M[1]), { timeout: 8000 }).then(() => true, () => false);
+    check("BR-19. Next during a read-ahead that then fails: \"Couldn't load that Stack\", and Next works again", !!req && toast && stayed && moved, { held: !!req, toast, stayed, moved });
+  }
+
   // BR-14: a shared link with nobody's list: the creator's public Stacks. BR-15: one Stack only: nothing to move to.
   {
     const p = await open(me, { viewport: { width: 1440, height: 900 } }, "dark");

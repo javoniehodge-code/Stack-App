@@ -31,6 +31,11 @@ export function useBrowse(opened: Stack, viewerId: string | null, off = false) {
   const [loaded, setLoaded] = useState<ReadonlyMap<string, Stack>>(() => new Map([[opened.id, opened]]));
   // A Stack asked for that isn't read yet: shown as soon as it is.
   const [want, setWant] = useState<{ id: string; dir: 1 | -1 } | null>(null);
+  // The same, for a read that ends later: it may have started before Next was pressed.
+  const wantNow = useRef(want);
+  useEffect(() => {
+    wantNow.current = want;
+  }, [want]);
   // The Stack first shown (the page's own scroll applies); every other one starts at its top.
   const first = useRef(opened.id);
   const reading = useRef(new Set<string>());
@@ -111,7 +116,10 @@ export function useBrowse(opened: Stack, viewerId: string | null, off = false) {
       },
       () => {
         ids.forEach((id) => reading.current.delete(id));
-        if (want && ids.includes(want.id)) {
+        // The one asked for now (not when this read began): Next may have been pressed while it was on its way.
+        const w = wantNow.current;
+        if (w && ids.includes(w.id)) {
+          wantNow.current = null;
           setWant(null);
           toast("Couldn't load that Stack. Try again.");
         }
