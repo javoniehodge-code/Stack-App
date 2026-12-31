@@ -710,7 +710,7 @@
   }
   /* Three Stacks across, two when the box is narrower. */
   :global(:root[data-look="plain"]) .page[data-wide] .tileGrid {
-    grid-template-columns: repeat(auto-fill, minmax(max(180px, calc((100% - 28px) / 3)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(160px, calc((100% - 28px) / 3)), 1fr));
     gap: 14px;
     padding: 14px 16px 24px;
   }

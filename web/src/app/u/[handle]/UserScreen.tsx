@@ -1,5 +1,6 @@
 "use client";
 
+import { pushAddress } from "@/lib/pushAddress";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/router";
 import { useRef, useState } from "react";
@@ -97,7 +98,7 @@ export default function UserScreen({
     const url = new URL(window.location.href);
     if (k === "stacks") url.searchParams.delete("tab");
     else url.searchParams.set("tab", k);
-    window.history.pushState(null, "", url.pathname + url.search + url.hash);
+    pushAddress(url.pathname + url.search + url.hash);
   };
   const swipe = useTabSwipe(TAB_KEYS, tab, pickTab);
   const [sharing, setSharing] = useState(false);

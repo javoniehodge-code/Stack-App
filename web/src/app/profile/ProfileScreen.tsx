@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { pushAddress } from "@/lib/pushAddress";
 import { useRouter } from "@/lib/router";
 import ReadFailed from "@/components/ReadFailed";
 import { useEffect, useRef, useState } from "react";
@@ -93,8 +94,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   }, [router]);
   const [editing, setEditing] = useState<null | "profile" | "links">(null);
   // The tab (?tab=) is its own address, so links and Back work; the second-row choice (?list=) and the search (?q=)
-  // replace the current entry, so they never add steps to Back. Null history state: Next then records the new address
-  // as its own and updates useSearchParams without asking the server again.
+  // replace the current entry, so they never add steps to Back. Neither asks the server again (see pushAddress).
   const params = useSearchParams();
   const { tab, sub } = readPlace(params);
   const query = params.get("q") ?? "";
@@ -107,7 +107,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
       else url.searchParams.delete(k);
     }
     const to = url.pathname + url.search + url.hash;
-    if (push) window.history.pushState(null, "", to);
+    if (push) pushAddress(to);
     else window.history.replaceState(null, "", to);
   };
   // Move mode (P6) and Select register here while on; changing tabs or lists ends them first, stepping back over their
