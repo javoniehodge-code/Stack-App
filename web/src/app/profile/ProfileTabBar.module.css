@@ -251,11 +251,12 @@
   .tabs {
     margin: 0;
   }
-  /* About 70% of the pack's 72 / 23 / 18.5 (Javonie, Dec 31: the desktop row was too large). */
+  /* About 70% of the pack's 72 height (Javonie, Dec 31: the desktop row was too large), with the words a bit larger
+     in it (Javonie, later Dec 31). */
   .tab {
     height: 50px;
     gap: 7px;
-    font-size: 13px;
+    font-size: 16px;
   }
   .tab::before {
     inset: 0;
