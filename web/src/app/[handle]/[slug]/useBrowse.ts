@@ -23,13 +23,21 @@ const MORE_AT = 3;
  * see: public Stacks, and their own. Stacks are read with their comment count only, never their comments.
  * `off`: no list at all (the share sheet's Link preview).
  */
-export function useBrowse(opened: Stack, viewerId: string | null, off = false) {
+export function useBrowse(page: Stack, viewerId: string | null, off = false) {
   const back = useBack();
   const toast = useToast();
+  // The Stack this page was opened on. The server's copy (`page`) can later be another one: a refresh after a change
+  // (a like, a comment) reads whichever Stack the address shows by then. That copy replaces the kept one; the list stays.
+  const [opened] = useState(page);
+  const [shownPage, setShownPage] = useState(page);
   const [seq, setSeq] = useState<ReaderSequence | null>(null);
   const [rows, setRows] = useState<BrowseRow[]>([]);
   const [cur, setCur] = useState(opened.id);
   const [loaded, setLoaded] = useState<ReadonlyMap<string, Stack>>(() => new Map([[opened.id, opened]]));
+  if (shownPage !== page) {
+    setShownPage(page);
+    setLoaded((m) => new Map(m).set(page.id, page));
+  }
   // A Stack asked for that isn't read yet: shown as soon as it is.
   const [want, setWant] = useState<{ id: string; dir: 1 | -1 } | null>(null);
   // The same, for a read that ends later: it may have started before Next was pressed.

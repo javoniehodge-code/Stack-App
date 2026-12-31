@@ -53,6 +53,14 @@ export function openListInReader(router: { push: (href: string) => void }, tile:
   router.push(bucketPath(seq.handle, tile.slug));
 }
 
+/**
+ * The row kept for the list now on screen, in case its page is built again: a refresh after a change reads the list the
+ * address shows, which the router treats as a new page once you've moved to another list.
+ */
+export function keepListSequence(key: string, seq: ListSequence) {
+  pendingList = { key, seq, at: Date.now() };
+}
+
 /** The row a list was just opened from, once (and only soon after). */
 export function takeListSequence(key: string): ListSequence | null {
   const p = pendingList;

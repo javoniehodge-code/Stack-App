@@ -231,6 +231,35 @@ try {
     const moved = await p.waitForURL((u) => u.pathname === path("list-two"), { timeout: 8000 }).then(() => true, () => false);
     check("LB-11. Next during a read-ahead that then fails: \"Couldn't load that list\", and Next works again", !!req && toast && stayed && moved, { held: !!req, toast, stayed, moved });
   }
+
+  // LB-12: changes made on a list reached with Next are there when you come back to it.
+  {
+    const p = await open(owner, { viewport: { width: 1440, height: 900 } });
+    await openTab(p);
+    await openTile(p, "List one", "list-one");
+    const step = async (dir, slug) => {
+      await p.locator(`section[aria-labelledby="browse-heading"] button[aria-label^="${dir} list"]`).click();
+      await p.waitForURL((u) => u.pathname === path(slug), { timeout: 8000 }).catch(() => {});
+      await p.waitForTimeout(1000);
+    };
+    await step("Next", "list-two");
+    await p.locator('button[aria-label="Done: Item 1 of list 2"]').click();
+    await p.waitForTimeout(800);
+    await p.getByText("Item 2 of list 2", { exact: true }).click();
+    await p.getByRole("button", { name: "Edit", exact: true }).click();
+    await p.getByLabel("Heading").fill("Edited on list two");
+    await p.getByRole("button", { name: "Save", exact: true }).click();
+    await p.waitForTimeout(800);
+    await p.keyboard.press("Escape");
+    await p.waitForTimeout(600);
+    await step("Next", "list-three");
+    await step("Previous", "list-two");
+    await p.waitForTimeout(800);
+    const ticked = await p.locator('button[aria-label="Done: Item 1 of list 2"]').getAttribute("aria-pressed").catch(() => null);
+    const edited = await p.getByText("Edited on list two", { exact: true }).count();
+    const head = await heading(p);
+    check("LB-12. Back on a list reached with Next: the item ticked and the text edited there are both still shown, and the row is still the tab's", ticked === "true" && edited > 0 && head === "Your public lists", { ticked, edited, head });
+  }
 } finally {
   await browser.close();
   cleanup();

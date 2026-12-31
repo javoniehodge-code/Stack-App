@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/AppProviders";
 import { type BucketPage, type BucketTile, bucketPath, fetchBucketPage, fetchBucketTiles } from "@/lib/buckets";
 import { profilePath } from "@/lib/links";
-import { type ListSequence, listKey, setLastRead, takeListSequence } from "@/lib/reader";
+import { keepListSequence, type ListSequence, listKey, setLastRead, takeListSequence } from "@/lib/reader";
 import { createClient } from "@/lib/supabase/client";
 import { useArrowKeys, useTopOnChange } from "../../[slug]/browseKeys";
 
@@ -18,19 +18,22 @@ const READ_AHEAD = 1;
  * it, so Back still goes straight to where you came from). Someone else's list is only listed while it's public.
  * `off`: no row at all (the share sheet's Link preview).
  */
-export function useListBrowse(opened: BucketPage, off = false) {
+export function useListBrowse(page: BucketPage, off = false) {
   const toast = useToast();
+  // The list this page was opened on. The server's copy (`page`) can later be another one: a refresh after a change
+  // reads whichever list the address shows by then.
+  const [opened] = useState(page);
   const openedKey = listKey(opened.bucket);
   const mine = opened.mine;
   const [seq, setSeq] = useState<ListSequence | null>(null);
   const [tiles, setTiles] = useState<BucketTile[]>([]);
   const [cur, setCur] = useState(openedKey);
   const [loaded, setLoaded] = useState<ReadonlyMap<string, BucketPage>>(() => new Map([[openedKey, opened]]));
-  // The opened list read again by the server (a refresh after a change): the new copy replaces the old.
-  const [shownOpened, setShownOpened] = useState(opened);
-  if (shownOpened !== opened) {
-    setShownOpened(opened);
-    setLoaded((m) => new Map(m).set(openedKey, opened));
+  // A list read again by the server (a refresh after a change): the new copy replaces the kept one. The row stays.
+  const [shownPage, setShownPage] = useState(page);
+  if (shownPage !== page) {
+    setShownPage(page);
+    setLoaded((m) => new Map(m).set(listKey(page.bucket), page));
   }
   // A list asked for that isn't read yet: shown as soon as it is.
   const [want, setWant] = useState<{ key: string; dir: 1 | -1 } | null>(null);
@@ -133,6 +136,7 @@ export function useListBrowse(opened: BucketPage, off = false) {
 
   useTopOnChange(cur);
 
+
   const show = (t: BucketTile | undefined, dir: 1 | -1 = 1) => {
     if (!t || listKey(t) === cur) return;
     if (loaded.has(listKey(t))) {
@@ -154,7 +158,9 @@ export function useListBrowse(opened: BucketPage, off = false) {
     // Next's own history state is kept, so its router still treats this as the page it opened.
     if (window.location.pathname !== path) window.history.replaceState(window.history.state, "", path);
     setLastRead(seq.origin, listKey(current.bucket));
-  }, [seq, current]);
+    // Built again for this list (a refresh after a change), the page picks up the same row.
+    keepListSequence(listKey(current.bucket), { ...seq, tiles });
+  }, [seq, current, tiles]);
 
   /** The row read again (a list renamed, made, or changed elsewhere), and the list shown, unless it's the opened one. */
   const reread = async () => {
@@ -173,6 +179,29 @@ export function useListBrowse(opened: BucketPage, off = false) {
       if (p) setLoaded((m) => new Map(m).set(key, p));
     } catch {}
   };
+
+  // Back on a list shown before (or the opened one, after others): its kept copy is from before any ticks or edits made
+  // on it then, so it's read again, and the row's counts with it. What's on screen shows at once and is replaced when
+  // the fresh copy comes.
+  const seen = useRef(new Set([openedKey]));
+  useEffect(() => {
+    if (!seen.current.has(cur)) {
+      seen.current.add(cur);
+      return;
+    }
+    let live = true;
+    const shown = loaded.get(cur);
+    if (shown)
+      fetchBucketPage(createClient(), shown.owner.handle, shown.bucket.slug).then(
+        (p) => live && p && setLoaded((m) => new Map(m).set(cur, p)),
+        () => {},
+      );
+    void reread();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time a list is shown again
+  }, [cur]);
 
   return { seq, tiles, cur, current, isOpened: cur === openedKey, i, prev, next, show, open, reread, reloadCurrent, nav: !!seq && tiles.length > 1 };
 }

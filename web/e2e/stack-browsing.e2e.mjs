@@ -288,6 +288,26 @@ try {
     check("BR-16b. Phone, signed out: 💬 opens the comments sheet with a sign-in character", !!sheet && ["secret", "bouncer", "popcorn", "key", "doorway"].includes(sheet.name), sheet);
     await shot(ph, "07-signed-out-phone");
   }
+
+  // BR-20: a change on a Stack moved to (a like) refreshes the page from the server; the list it came from stays.
+  {
+    write(`insert into public.saves (user_id, stack_id) values ('${me}', '${M[0]}'), ('${me}', '${M[1]}'), ('${me}', '${M[2]}') on conflict do nothing`);
+    const p = await open(me, { viewport: { width: 1440, height: 900 } });
+    await go(p, "/profile?tab=saved");
+    await p.waitForTimeout(1200);
+    await openTile(p, M[1]);
+    await p.keyboard.press("ArrowRight");
+    await p.waitForURL((u) => u.pathname !== path(M[1]), { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(1000);
+    const there = new URL(p.url()).pathname;
+    await p.locator('main button[aria-label^="Like"]').first().click();
+    await p.waitForTimeout(800);
+    await p.keyboard.press("ArrowLeft");
+    await p.waitForURL((u) => u.pathname === path(M[1]), { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(1500);
+    const head = await p.locator("#browse-heading").innerText().catch(() => "");
+    check("BR-20. Like a Stack moved to, move on: the box still shows the list it came from (\"Saved\")", head === "Saved" && there !== path(M[1]), { head, there });
+  }
 } finally {
   await browser.close();
   cleanup();
