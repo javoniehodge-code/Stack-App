@@ -33,6 +33,7 @@ import s from "./Cards.module.css";
 import { stackPath } from "@/lib/links";
 import { useBrowseOpen } from "@/lib/reader";
 import Avatar from "@/components/Avatar";
+import CommentCharacter from "@/components/CommentCharacter";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
@@ -491,6 +492,7 @@ function useCardComments(stack: Stack) {
       {(close) => (
         <FeedCommentsSheet
           title={stack.title}
+          stackId={stack.id}
           comments={comments ?? []}
           loadState={comments ? null : (loadState ?? "loading")}
           onRetry={() => void ensureLoaded()}
@@ -586,6 +588,7 @@ function FeedCardBody({ stack, match = null }: { stack: Stack; following?: boole
  */
 function FeedCommentsSheet({
   title,
+  stackId,
   comments,
   loadState = null,
   onRetry,
@@ -601,6 +604,7 @@ function FeedCommentsSheet({
   onReport,
 }: {
   title: string;
+  stackId: string;
   /** Still reading the comments, or couldn't (Try again calls onRetry). */
   loadState?: "loading" | "failed" | null;
   onRetry?: () => void;
@@ -670,10 +674,7 @@ function FeedCommentsSheet({
               </button>
             </div>
           ) : comments.length === 0 ? (
-            <div className={s.fcEmpty}>
-              <div className={s.fcEmptyTitle}>No comments yet</div>
-              <div className={s.fcEmptyText}>Share a tip, a favorite, or what you&apos;d add.</div>
-            </div>
+            <CommentCharacter stackId={stackId} signedOut={viewer ? undefined : { hasComments: false }} />
           ) : (
             thread(comments).map((row) => {
               if (row.deleted !== undefined) return <DeletedLine key={`deleted-${row.deleted}`} />;
