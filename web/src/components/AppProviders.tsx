@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type Dispatch, type SetStateAction, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type Dispatch, type SetStateAction, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useRouter } from "@/lib/router";
 import { clearPending, savePending, takePending, type PendingSignIn } from "@/lib/pendingSignIn";
@@ -82,7 +82,9 @@ export type ToastIcon = { emoji: string; color: string };
 const ToastContext = createContext<(msg: string, action?: ToastAction, icon?: ToastIcon, ms?: number) => void>(() => {});
 const BackContext = createContext<(fallback?: unknown) => void>(() => {});
 const LeaveContext = createContext<(skip: string | string[], fallback: string) => void>(() => {});
-const WhereContext = createContext<() => { behind: number }>(() => ({ behind: 0 }));
+type Where = { behind: number; at: (k: number) => string | null };
+const WhereContext = createContext<() => Where>(() => ({ behind: 0, at: () => null }));
+const JumpContext = createContext<(steps: number) => void>(() => {});
 
 export const useAuth = () => useContext(AuthContext)!;
 export const useToast = () => useContext(ToastContext);
@@ -111,6 +113,28 @@ export function useCanGoBack() {
     return () => clearTimeout(t);
   }, [where, pathname]);
   return can;
+}
+
+/** How many pages back the viewer entered this section (pages at or under `section`), when they did so from `page`. */
+function stepsToPage(w: Where, section: string, page: string) {
+  for (let k = 0; k <= w.behind; k++) {
+    const path = w.at(k);
+    if (path === page) return k;
+    if (path !== section && !path?.startsWith(`${section}/`)) return null;
+  }
+  return null;
+}
+const noChanges = () => () => {};
+/**
+ * Back to `page` when this section was opened from it, however many of the section's pages were opened since; null when
+ * it was opened from anywhere else (and on the server). Settings from your profile: its list on desktop has this Back.
+ */
+export function useBackOut(section: string, page: string) {
+  const where = useContext(WhereContext);
+  const jump = useContext(JumpContext);
+  // While the section is first drawn the browser is still on `page` (0 steps), so the answer is right from the start.
+  const from = useSyncExternalStore(noChanges, () => stepsToPage(where(), section, page) !== null, () => false);
+  return from ? () => jump(stepsToPage(where(), section, page) ?? 0) : null;
 }
 
 export default function AppProviders({ initialViewer, children }: { initialViewer: Profile | null; children: React.ReactNode }) {
@@ -203,6 +227,11 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
     watch.observe(document.head, { subtree: true, childList: true, attributes: true, attributeFilter: ["content"] });
     return () => watch.disconnect();
   }, []);
+  const jump = useCallback((steps: number) => {
+    if (steps < 1) return;
+    track.current.jump = steps;
+    window.history.go(-steps);
+  }, []);
   const back = useCallback(
     (fallback?: unknown) => {
       if (where().behind > 0) router.back();
@@ -219,12 +248,11 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
       if (w.behind >= steps) {
         // The page landed on shows what was just saved. Both skipped pages are left behind: the position moves back
         // two, and the next new page replaces them.
-        track.current.jump = steps;
         window.addEventListener("popstate", () => setTimeout(() => router.refresh(), 0), { once: true });
-        window.history.go(-steps);
+        jump(steps);
       } else router.replace(fallback);
     },
-    [router, where],
+    [router, where, jump],
   );
 
   // Signed in or out is the server's answer: every page reads it from the session cookie on each request, while the
@@ -405,6 +433,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
       <ToastContext.Provider value={showToast}>
         <BackContext.Provider value={back}>
         <WhereContext.Provider value={where}>
+        <JumpContext.Provider value={jump}>
         <LeaveContext.Provider value={leave}>
           {children}
           {toast && (
@@ -443,6 +472,7 @@ export default function AppProviders({ initialViewer, children }: { initialViewe
             />
           )}
         </LeaveContext.Provider>
+        </JumpContext.Provider>
         </WhereContext.Provider>
         </BackContext.Provider>
       </ToastContext.Provider>

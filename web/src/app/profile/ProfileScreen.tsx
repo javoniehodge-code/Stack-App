@@ -269,6 +269,9 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
               <>
                 {searchable && <SearchButton open={searchOpen} onClick={openSearch} />}
                 {viewButton(stacksLayout, setStacksLayout, stacks.length === 0)}
+                <RoundButton label="Create a Stack" gradient onClick={() => router.push("/new")}>
+                  <PlusIcon />
+                </RoundButton>
                 {selectButton("stacks", stacks.length === 0)}
               </>
             )
