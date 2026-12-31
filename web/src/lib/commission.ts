@@ -2,8 +2,8 @@ import { textLinks } from "./format";
 import type { Section, Stack } from "./types";
 
 /**
- * "Earns commission" (commission pack, Javonie Dec 30; migration 20270125000000_earns_commission). A creator answers
- * "Do you earn from any of these links?" on Finalize, and readers see a small tag on the Stack. A remix whose links
+ * "Earns commission" (commission pack, Javonie Dec 30; migration 20270125000000_earns_commission). A creator turns on
+ * "I earn from links in this Stack" on Finalize (the only place; no pop-up), and readers see a small tag on the Stack. A remix whose links
  * came from a tagged Stack shows it too, naming the original creator. Saved picks get no note (Javonie Dec 30).
  */
 
@@ -42,17 +42,6 @@ export function stackLinkKeys(sections: { lines: LinkLine[] }[] | Section[]): st
     }
   }
   return [...keys].sort();
-}
-
-/**
- * Whether Finalize asks "Do you earn from any of these links?": only for a Stack with links; once per Stack, and again
- * only after a link was added or changed since a No. Never after a Yes.
- */
-export function shouldAskCommission(earns: boolean | null | undefined, answered: string[] | null | undefined, keys: string[]): boolean {
-  if (!keys.length || earns === true) return false;
-  if (earns == null) return true;
-  const was = new Set(answered ?? []);
-  return keys.some((k) => !was.has(k));
 }
 
 /** What a Stack's tag says: whether its creator earns (`own`) and whether links copied from a tagged original are still

@@ -67,8 +67,8 @@ import { Grip } from "@/components/BucketTools";
 import { stackPath } from "@/lib/links";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 import { useEditorTips } from "@/lib/editorTips";
-import { CoinIcon, CommissionQuestion } from "@/components/Commission";
-import { shouldAskCommission, stackLinkKeys } from "@/lib/commission";
+import { CoinIcon } from "@/components/Commission";
+import { stackLinkKeys } from "@/lib/commission";
 import EditorTips from "./EditorTips";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
@@ -115,10 +115,8 @@ type Work = {
   /** The menu's Bold (Javonie, Dec 27): item headings bold (the default) or not. Only item headings: the title,
    *  description and section headings stay as they are. */
   boldHeads: boolean;
-  /** Finalize's "Do you earn from any of these links?" (commission pack): null until answered, with the links it was
-   *  answered for (lib/commission.ts), so it's asked again only after a link was added or changed. */
-  earns: boolean | null;
-  earnsLinks: string[] | null;
+  /** Finalize's "I earn from links in this Stack" (commission pack): off unless turned on. */
+  earns: boolean;
 };
 type Sel = { kind: "line" | "sec"; id: string } | null;
 /** Where a removed pick was, so Undo can put it back there. */
@@ -572,8 +570,7 @@ function fromDraft(d: Draft): Work {
     isPlace: typeof d.isPlace === "boolean" ? d.isPlace : null,
     categories: (d.categories ?? []).filter((c) => CATEGORIES.some((x) => x.name === c)).slice(0, MAX_CATEGORIES),
     boldHeads: d.boldHeads !== false,
-    earns: typeof d.earns === "boolean" ? d.earns : null,
-    earnsLinks: d.earnsLinks ?? null,
+    earns: d.earns === true,
   };
 }
 
@@ -714,7 +711,6 @@ function draftContent(w: Work, style: Draft["style"]) {
     categories: w.categories,
     boldHeads: w.boldHeads,
     earns: w.earns,
-    earnsLinks: w.earnsLinks,
   };
 }
 
@@ -813,8 +809,6 @@ export default function CreateScreen({
   const [adoptFailed, setAdoptFailed] = useState(false);
   // Discard's confirmation, while it shows.
   const [discarding, setDiscarding] = useState(false);
-  // Finalize's "Do you earn from any of these links?" (commission pack), open over Build.
-  const [askEarns, setAskEarns] = useState(false);
   // Build opens with one empty numbered pick (not open since Dec 10), below the title and description when there are no picks yet
   // (AC-1.1). It lives only on screen: an empty pick isn't content, so no draft is saved until something is typed.
   const [opening] = useState(() => {
@@ -2892,9 +2886,8 @@ export default function CreateScreen({
     }
   }
 
-  // The Stack's links (lib/commission.ts) and the commission answer, given for them: Finalize's question and its switch.
+  // The Stack's links (lib/commission.ts): Finalize's "I earn from links" switch shows only when there are some.
   const linkKeys = useMemo(() => stackLinkKeys(sectionsArg(work)), [work]);
-  const setEarns = (earns: boolean) => edit((w) => ({ ...w, earns, earnsLinks: stackLinkKeys(sectionsArg(w)) }), false);
 
   // Back (Q8): what's on top goes first. Each case but leaving puts the guard back.
   onBack.current = () => {
@@ -2904,7 +2897,6 @@ export default function CreateScreen({
     if (publishFailed) setPublishFailed(null);
     else if (conflict) setConflict(null);
     else if (discarding) setDiscarding(false);
-    else if (askEarns) setAskEarns(false);
     else if (sheet) setSheet(false);
     else if (linkSheet) closeLinkSheet();
     else if (linkMenu) setLinkMenu(null);
@@ -4105,11 +4097,8 @@ export default function CreateScreen({
                 aria-disabled={!n}
                 onClick={() => {
                   if (!n) return toast("Add an item first.");
-                  clearSel();
-                  // "Do you earn from any of these links?" (commission pack): asked once per Stack with links, and again
-                  // only after a link was added or changed since a No.
-                  if (shouldAskCommission(work.earns, work.earnsLinks, linkKeys)) return setAskEarns(true);
                   setStep("review");
+                  clearSel();
                 }}
               >
                 Finalize
@@ -4141,26 +4130,29 @@ export default function CreateScreen({
                 sections={sectionsArg(prune(work, null))}
                 style={initial.style}
                 boldHeads={work.boldHeads}
-                earns={work.earns === true}
+                earns={work.earns}
               />
               <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 
               {/* The settings bar (V6, screenshots 14–22): sticky at the bottom of the scroll, centred under a short card.
                 Its panel rises out of it, sharing its border, over the dimmed card. */}
               <div className={s.fzDock} data-open={finTab ? "" : undefined}>
-                {/* "I earn from links in this Stack" (commission pack), to change the answer; only with links. */}
+                {/* "I earn from links in this Stack" (commission pack, pictures 1-2): the only place it's set; only with links. */}
                 {linkKeys.length > 0 && (
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={work.earns === true}
+                    aria-checked={work.earns}
                     className={s.fzEarn}
-                    onClick={() => setEarns(work.earns !== true)}
+                    onClick={() => edit((w) => ({ ...w, earns: !w.earns }), false)}
                     inert={!!finTab}
                   >
                     <CoinIcon size={20} />
-                    <span className={s.fzEarnLabel}>I earn from links in this Stack</span>
-                    <span className={s.fzEarnSwitch} data-on={work.earns === true || undefined} aria-hidden>
+                    <span className={s.fzEarnText}>
+                      <span className={s.fzEarnLabel}>I earn from links in this Stack</span>
+                      <span className={s.fzEarnSub}>{work.earns ? "Readers will see “Earns commission”" : "Like a commission when someone buys"}</span>
+                    </span>
+                    <span className={s.fzEarnSwitch} data-on={work.earns || undefined} aria-hidden>
                       <span />
                     </span>
                   </button>
@@ -4496,17 +4488,6 @@ export default function CreateScreen({
       )}
 
       {/* Exit from a guest draft (guest create): keep it on this device for next time, or discard it. */}
-      {askEarns && (
-        <CommissionQuestion
-          onClose={() => setAskEarns(false)}
-          onAnswer={(earns) => {
-            setEarns(earns);
-            setAskEarns(false);
-            setStep("review");
-          }}
-        />
-      )}
-
       {discarding && (
         <div className={s.scrim} onClick={() => setDiscarding(false)}>
           <div className={s.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="guest-exit-title" aria-describedby="guest-exit-text">

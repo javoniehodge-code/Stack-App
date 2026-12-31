@@ -70,25 +70,6 @@ export function CommissionDialog({ title, text, onClose, children }: { title: st
 }
 
 /**
- * Finalize's question, asked once per Stack with links (lib/commission.ts shouldAskCommission). No and "Yes, I do" both
- * go on to Finalize; closing it without answering goes back to editing.
- */
-export function CommissionQuestion({ onAnswer, onClose }: { onAnswer: (earns: boolean) => void; onClose: () => void }) {
-  return (
-    <CommissionDialog title="Do you earn from any of these links?" text="For example, a commission when someone buys. We'll add a small tag so readers know." onClose={onClose}>
-      <div className={c.row}>
-        <button type="button" className={c.no} onClick={() => onAnswer(false)}>
-          No
-        </button>
-        <button type="button" className={c.yes} onClick={() => onAnswer(true)}>
-          Yes, I do
-        </button>
-      </div>
-    </CommissionDialog>
-  );
-}
-
-/**
  * The "Earns commission" tag, at the right end of the creator's row. Tapping it explains it, naming the creator (and,
  * on a remix with the original's links, the original creator, read when it opens: "the original creator" once that
  * Stack or account is gone or can't be opened). The tap never opens the Stack. `preview` (Finalize) only shows it.

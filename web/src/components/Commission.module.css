@@ -1,5 +1,5 @@
-/* "Earns commission" (commission pack, Javonie Dec 30): the tag and its two dialogs. The dialogs use the app's sheet /
-   centred card (AccountDialog.module.css); these are their buttons, and the tag. */
+/* "Earns commission" (commission pack, Javonie Dec 30): the tag and its explainer, which uses the app's sheet / centred
+   card (AccountDialog.module.css). */
 
 /* The tag: "Earns commission" with a small coin, fully round, grey and small (Javonie Dec 30: smaller, grey; the pack
    had 27px gold). It never shortens, wraps or hides; the creator's name beside it shortens instead. */
@@ -45,43 +45,20 @@ span.tag {
   flex-shrink: 0;
 }
 
-/* The dialogs' buttons: No and "Yes, I do" side by side; Got it alone. */
-.row {
-  display: flex;
-  gap: 10px;
-  margin-top: 22px;
-}
-.no,
-.yes,
-.ok {
-  flex: 1;
-  height: 48px;
-  border: none;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  text-align: center;
-  cursor: pointer;
-}
-.no {
-  background: var(--c-soft);
-  color: var(--c-text);
-}
-.yes,
-.ok {
-  background: var(--c-solid);
-  color: var(--c-on-solid);
-}
-.no,
-.yes,
+/* The explainer's Got it: full width, centred, the app's solid button. */
 .ok {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-/* Got it: the same button as "Yes, I do", alone in its row. */
-.ok {
   width: 100%;
+  height: 48px;
   margin-top: 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }

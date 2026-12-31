@@ -25,14 +25,14 @@ begin
   perform set_config('request.jwt.claim.sub', 'ea4e0000-0000-4000-8000-0000000000a1', true);
   insert into public.drafts (id, content) values ('ea4e0000-0000-4000-8000-000000000001', '{}'), ('ea4e0000-0000-4000-8000-000000000002', '{}');
 
-  -- 1. Publishing: not asked yet when left out; yes is kept with the links it was given for.
+  -- 1. Publishing: off when left out; on is kept.
   a := public.publish_draft('ea4e0000-0000-4000-8000-000000000001', 'One', pg_temp.picks(array['https://www.runshop.com/x/', 'https://trailgear.com']), null,
                             'numbered', '', 'public', '', '🎨', '#f6c45d', false, '{}', p_earns_commission => true);
   b := public.publish_draft('ea4e0000-0000-4000-8000-000000000002', 'Two', pg_temp.picks(array['https://lucasrun.com']), null,
                             'numbered', '', 'public', '', '🎨', '#f6c45d', false, '{}');
   s := pg_temp.st(a);
-  assert s.earns_commission and s.commission_links = array['runshop.com/x', 'trailgear.com'], 'publish keeps yes and its links';
-  assert (pg_temp.st(b)).earns_commission is null and (pg_temp.st(b)).commission_links is null, 'left out: not asked yet';
+  assert s.earns_commission, 'publish keeps on';
+  assert (pg_temp.st(b)).earns_commission = false, 'left out: off';
 
   -- 2. Editing: the answer changes alone without moving the Updated date; left out it stays.
   select edited_at into v from public.stacks where id = a;
@@ -57,7 +57,7 @@ begin
                             'numbered', '', 'public', '', '🎨', '#f6c45d', false, '{}');
   s := pg_temp.st(r);
   assert s.forked_from_id = a and s.origin_links = array['runshop.com/x'] and s.origin_earns, 'remix keeps the original''s links and answer';
-  assert s.earns_commission is null, 'the remixer is not asked yet';
+  assert s.earns_commission = false, 'the remixer starts off';
 
   -- 5. The original's later answer follows to the remix.
   perform set_config('request.jwt.claim.sub', 'ea4e0000-0000-4000-8000-0000000000a1', true);

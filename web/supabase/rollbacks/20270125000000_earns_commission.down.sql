@@ -251,5 +251,4 @@ drop function if exists public.stack_link_keys(jsonb);
 drop function if exists public.link_key(text);
 alter table public.stacks drop column if exists origin_earns;
 alter table public.stacks drop column if exists origin_links;
-alter table public.stacks drop column if exists commission_links;
 alter table public.stacks drop column if exists earns_commission;

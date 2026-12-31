@@ -39,9 +39,8 @@ export type DraftContent = {
   categories?: string[];
   /** The editor menu's Bold (missing: on). */
   boldHeads?: boolean;
-  /** "Do you earn from any of these links?" (missing: not asked yet) and the links it was answered for. */
-  earns?: boolean | null;
-  earnsLinks?: string[] | null;
+  /** Finalize's "I earn from links in this Stack" (missing: off). */
+  earns?: boolean;
 };
 
 export type DraftRecord = {
@@ -145,8 +144,7 @@ export function stackToDraft(
     is_place?: boolean;
     categories?: string[];
     bold_heads?: boolean;
-    earns_commission?: boolean | null;
-    commission_links?: string[] | null;
+    earns_commission?: boolean;
   },
   tags: string[],
 ): Draft {
@@ -167,8 +165,7 @@ export function stackToDraft(
     isPlace: typeof d.is_place === "boolean" ? d.is_place : null,
     categories: d.categories ?? [],
     boldHeads: d.bold_heads !== false,
-    earns: typeof d.earns_commission === "boolean" ? d.earns_commission : null,
-    earnsLinks: Array.isArray(d.commission_links) ? d.commission_links : null,
+    earns: d.earns_commission === true,
   };
 }
 
@@ -182,8 +179,8 @@ export const DRAFT_VERSION = 2;
  */
 export function editDraftToDraft(r: DraftRecord, live: Draft): Draft {
   const read = recordToDraft(r);
-  // Saved before the commission answer was kept on drafts: the published Stack's answer.
-  const answer = r.content && "earns" in r.content ? {} : { earns: live.earns ?? null, earnsLinks: live.earnsLinks ?? null };
+  // Saved before the commission switch was kept on drafts: the published Stack's setting.
+  const answer = r.content && "earns" in r.content ? {} : { earns: live.earns === true };
   const d = { ...read, ...answer, tags: live.tags };
   if ((r.content?.v ?? 0) >= DRAFT_VERSION) return d;
   return { ...d, theme: live.theme ?? null, isPlace: live.isPlace ?? null, location: live.location, categories: live.categories ?? [] };
@@ -223,8 +220,7 @@ export function recordToDraft(r: DraftRecord): Draft {
     isPlace: typeof c.isPlace === "boolean" ? c.isPlace : null,
     categories: categories20(asArray<unknown>(c.categories).filter((t): t is string => typeof t === "string")),
     boldHeads: c.boldHeads !== false,
-    earns: typeof c.earns === "boolean" ? c.earns : null,
-    earnsLinks: asArray<unknown>(c.earnsLinks).filter((t): t is string => typeof t === "string"),
+    earns: c.earns === true,
   };
 }
 

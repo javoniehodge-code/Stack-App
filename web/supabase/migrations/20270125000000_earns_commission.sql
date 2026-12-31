@@ -1,19 +1,16 @@
--- "Earns commission" (commission pack, Javonie Dec 30): a creator says whether they earn from the links in a Stack, and
--- readers see a small tag. Nobody's links are changed, added to or tracked.
---   1. stacks.earns_commission: true, false, or null (not asked yet: every Stack there is starts that way, no tag).
---      stacks.commission_links: the Stack's links (as link_key gives them) when it was last answered, so the editor
---      asks again only after a link was added or changed.
+-- "Earns commission" (commission pack, Javonie Dec 30): a creator turns on "I earn from links in this Stack" on
+-- Finalize, and readers see a small tag. Nobody's links are changed, added to or tracked.
+--   1. stacks.earns_commission: on or off; every Stack there is starts off (no tag).
 --   2. A remix (Javonie Dec 30): stacks.origin_links are the remix's links that were also in the original when it was
 --      published, kept as the remix is edited only while they're still in it (never added to). stacks.origin_earns is
 --      the original's answer, following its later changes while it's there and kept once it's deleted.
 --   3. publish_draft and publish_stack_edit take p_earns_commission. Only they write stacks (no direct writes), and
 --      each checks the Stack is the caller's, so only the owner sets it. Left out (an older app version), a new Stack
---      is not asked yet and an edit keeps the answer. Like the theme, it doesn't mark the Stack "Updated".
+--      is off and an edit keeps the setting. Like the theme, it doesn't mark the Stack "Updated".
 --
 -- Rollback: supabase/rollbacks/20270125000000_earns_commission.down.sql.
 
-alter table public.stacks add column if not exists earns_commission boolean;
-alter table public.stacks add column if not exists commission_links text[];
+alter table public.stacks add column if not exists earns_commission boolean not null default false;
 alter table public.stacks add column if not exists origin_links text[] not null default '{}';
 alter table public.stacks add column if not exists origin_earns boolean not null default false;
 
@@ -65,9 +62,9 @@ set search_path = ''
 as $$
 begin
   update public.stacks
-     set origin_earns = coalesce(new.earns_commission, false)
+     set origin_earns = new.earns_commission
    where forked_from_id = new.id
-     and origin_earns is distinct from coalesce(new.earns_commission, false);
+     and origin_earns is distinct from new.earns_commission;
   return null;
 end;
 $$;
@@ -177,12 +174,12 @@ begin
 
   insert into stacks (id, author_id, title, description, sections, status, forked_from_id, style, visibility, location,
                       theme_emoji, theme_color, is_place, categories, description_mentions, bold_heads,
-                      earns_commission, commission_links, origin_links, origin_earns)
+                      earns_commission, origin_links, origin_earns)
   values (p_id, uid, btrim(p_title), descr, coalesce(p_sections, '[]'::jsonb), 'published', forked,
           coalesce(p_style, 'numbered'), coalesce(p_visibility, 'public'), loc,
           p_theme_emoji, p_theme_color, place, cats, coalesce(p_description_mentions, '[]'::jsonb),
           coalesce(p_bold_heads, true),
-          p_earns_commission, case when p_earns_commission is not null then keys end,
+          coalesce(p_earns_commission, false),
           case when orig.id is not null
                then array(select k from unnest(keys) k where k = any (public.stack_link_keys(orig.sections)) order by k)
                else '{}' end,
@@ -244,8 +241,6 @@ declare
   seen    text;
   dm      jsonb;
   keys    text[] := public.stack_link_keys(coalesce(p_sections, '[]'::jsonb));
-  earns   boolean;
-  answered text[];
   origin  text[];
 begin
   if uid is null then
@@ -291,9 +286,7 @@ begin
     loc := '';
   end if;
 
-  -- The answer: left out (an older app version), it stays as it was, with the links it was given for.
-  earns := coalesce(p_earns_commission, st.earns_commission);
-  answered := case when p_earns_commission is not null then keys else st.commission_links end;
+  -- The switch: left out (an older app version), it stays as it was.
   -- A remix's links from the original: only those still in it.
   origin := array(select k from unnest(st.origin_links) k where k = any (keys) order by k);
 
@@ -313,8 +306,7 @@ begin
            location = loc,
            categories = cats,
            bold_heads = coalesce(p_bold_heads, st.bold_heads),
-           earns_commission = earns,
-           commission_links = answered,
+           earns_commission = coalesce(p_earns_commission, st.earns_commission),
            origin_links = origin,
            visibility = p_visibility,
            title = btrim(p_title),
@@ -331,8 +323,7 @@ begin
            location = loc,
            categories = cats,
            bold_heads = coalesce(p_bold_heads, st.bold_heads),
-           earns_commission = earns,
-           commission_links = answered,
+           earns_commission = coalesce(p_earns_commission, st.earns_commission),
            origin_links = origin,
            visibility = p_visibility
      where id = p_id
