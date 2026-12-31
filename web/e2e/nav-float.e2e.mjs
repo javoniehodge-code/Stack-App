@@ -201,35 +201,7 @@ check(
 );
 await ctxB.close();
 
-// NV-5: with Stacks ▾ or Drafts ▾ open, a tap over the bar closes the menu (the bar sits below the menu layer), stays
-// on Profile and removes the menu's history entry; afterwards the bar navigates as usual. (NV-4 then checks Select.)
-const nv5 = {};
-const idx = () => page.evaluate(() => navigation.currentEntry?.index ?? -1);
-for (const [name, tabName, q] of [["stacks", /Stacks/, ""], ["drafts", /^Drafts/, "?tab=drafts"]]) {
-  await page.goto(APP + "/profile" + q);
-  await page.getByRole("tablist", { name: "Profile" }).waitFor();
-  await page.waitForTimeout(600);
-  const i0 = await idx();
-  await page.getByRole("tab", { name: tabName }).click();
-  const menu = page.getByRole("menu").first();
-  await menu.waitFor();
-  const opened = await idx();
-  // Where Explore sits on the bar (the bar is under the menu's backdrop now).
-  const b = await nav().getByRole("link", { name: "Explore" }).boundingBox();
-  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-  const closed = await menu.waitFor({ state: "detached", timeout: 3000 }).then(() => true).catch(() => false);
-  await page.waitForTimeout(600);
-  nv5[name] = { opened: opened - i0, closed, at: new URL(page.url()).pathname, steps: (await idx()) - i0 };
-  // Then the bar works as usual.
-  await nav().getByRole("link", { name: "Explore" }).click();
-  await page.waitForURL("**/explore", { timeout: 10000 }).catch(() => {});
-  nv5[name].navigates = new URL(page.url()).pathname === "/explore";
-}
-check(
-  "NV-5. With Stacks ▾ or Drafts ▾ open, a tap over the bottom bar closes the menu, stays on Profile and leaves no menu history step; then the bar navigates as usual",
-  ["stacks", "drafts"].every((k) => nv5[k].opened === 1 && nv5[k].closed && nv5[k].at === "/profile" && nv5[k].steps === 0 && nv5[k].navigates),
-  JSON.stringify(nv5),
-);
+// NV-5 (a tap over the bar closing Stacks ▾ or Drafts ▾) went with those menus in the profile tabs pack (Dec 31).
 
 // NV-4: a toast sits above the bar; Select mode's Delete bar takes its place and deletes.
 const nv4 = {};
@@ -243,24 +215,20 @@ await toastEl.waitFor({ timeout: 5000 });
 nv4.toast = { bottom: Math.round((await toastEl.boundingBox()).y + (await toastEl.boundingBox()).height), barTop: Math.round((await nav().boundingBox()).y) };
 await shot("nv-4-toast");
 await page.waitForTimeout(2200);
-await page.getByRole("tab", { name: /Stacks/ }).click();
-await page.getByRole("menuitem", { name: "Select stacks" }).click();
-const deleteBar = page.getByRole("button", { name: /^Select stacks to delete$|^Delete \d+ stacks?$/ });
-await deleteBar.waitFor();
-nv4.select = await page.evaluate(() => {
-  const b = [...document.querySelectorAll("button")].find((x) => /Select stacks to delete/.test(x.textContent));
-  const wrap = b.parentElement;
-  return { navGone: !document.querySelector("nav[aria-label=Main]"), wrap: getComputedStyle(wrap).position, pointer: getComputedStyle(b).pointerEvents };
-});
+// Select (the second row's round button): once a Stack is picked, the dark bar takes the bottom bar's place.
+await page.getByRole("button", { name: "Select", exact: true }).click();
 await page.locator("[data-tile-id]", { hasText: `Nav 12 ${RUN}` }).first().click();
-await deleteBar.click();
+const dock = page.getByRole("region", { name: /selected$/ });
+await dock.waitFor();
+nv4.select = await dock.evaluate((el) => ({ navGone: !document.querySelector("nav[aria-label=Main]"), wrap: getComputedStyle(el.parentElement).position, pointer: getComputedStyle(el).pointerEvents }));
+await dock.getByRole("button", { name: /^Delete 1 stack$/ }).click();
 await page.getByRole("alertdialog").getByRole("button", { name: "Delete 1 stack" }).click();
 nv4.deleted = await page.getByText("Stack deleted").waitFor({ timeout: 6000 }).then(() => true).catch(() => false);
 nv4.db = sql(`select count(*) from public.stacks where title = 'Nav 12 ${RUN}'`);
 await page.waitForTimeout(800);
 nv4.navBack = (await nav().count()) > 0;
 check(
-  "NV-4. A toast sits above the bar; Select mode's Delete bar takes the bar's place (floating, tappable) and deletes; the bar comes back",
+  "NV-4. A toast sits above the bar; Select mode's dark bar takes the bar's place (floating, tappable) and deletes; the bar comes back",
   nv4.toast.bottom <= nv4.toast.barTop && nv4.select.navGone && nv4.select.wrap === "fixed" && nv4.select.pointer === "auto" && nv4.deleted && nv4.db === "0" && nv4.navBack,
   JSON.stringify(nv4),
 );

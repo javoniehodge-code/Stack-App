@@ -456,8 +456,7 @@ psql(`insert into public.stacks (author_id, title, sections, status, visibility,
 await page.goto(APP + "/profile");
 await page.getByRole("tablist", { name: "Profile" }).waitFor();
 await page.waitForTimeout(600);
-await page.getByRole("tab", { name: /^Stacks/ }).click();
-await page.getByRole("menuitem", { name: "Show as list" }).click();
+await page.getByRole("button", { name: "Show as list", exact: true }).click();
 await page.waitForTimeout(600);
 const du10 = await page.locator("[data-tile-id]", { hasText: LONG }).first().evaluate((el) => {
   const t = el.querySelector("[class*=tileRowTitle]");
@@ -465,8 +464,7 @@ const du10 = await page.locator("[data-tile-id]", { hasText: LONG }).first().eva
   return { text: t.textContent.trim(), whiteSpace: cs.whiteSpace, cut: t.scrollWidth > t.clientWidth + 1, height: Math.round(t.getBoundingClientRect().height), line: Math.round(parseFloat(cs.lineHeight)) };
 });
 await shot("du-10-list");
-await page.getByRole("tab", { name: /^Stacks/ }).click();
-await page.getByRole("menuitem", { name: "Show as grid" }).click().catch(() => {});
+await page.getByRole("button", { name: "Show as grid", exact: true }).click().catch(() => {});
 check(
   "DU-10. In the profile's list view a long title wraps onto more lines, all of it shown (not cut short with …)",
   du10.text === LONG && du10.whiteSpace !== "nowrap" && !du10.cut && du10.height >= du10.line * 2 - 1,
