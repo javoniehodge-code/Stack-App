@@ -462,12 +462,6 @@ button.item:active,
   margin-bottom: 6px;
 }
 
-.stateText {
-  font-size: 13px;
-  color: var(--c-text-2);
-  line-height: 1.5;
-}
-
 .retry {
   margin-top: 12px;
   font-size: 13px;
@@ -701,6 +695,46 @@ button.item:active,
 .page {
   /* Phone: nothing extra. */
 }
+
+/* Empty Inbox (pack, Dec 31): the bell character and two lines, centred with no box around them. On a phone, in the
+   space above the floating bar (its room less its gap above, as the signed-out prompt does); beside the sidebar on
+   desktop. Auto margins centre it and still let a short screen scroll, so the bar never covers it. */
+.page[data-empty] .scroll {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--tabbar-space) - 24px);
+}
+.empty {
+  margin: auto 0;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.emptyArt {
+  display: block;
+  width: 258px;
+  height: auto;
+  color: var(--c-text);
+  margin-bottom: 22px;
+}
+.emptyTitle {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--c-text);
+  margin: 0 0 8px;
+}
+.emptyText {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--c-muted);
+  max-width: 260px;
+  margin: 0;
+}
 .hoverRemove {
   display: none;
 }
@@ -714,6 +748,18 @@ button.item:active,
     margin-right: auto;
   }
   /* The bands are rounded in the column, the first 32 from the top, as Explore's search bar (Dec 28). */
+  /* Empty: the whole space beside the sidebar, not the list's column, and centred in the full window height. */
+  :global(:root[data-look="plain"]) .page[data-wide][data-empty] {
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  :global(:root[data-look="plain"]) .page[data-wide][data-empty] .scroll {
+    padding-bottom: 0;
+  }
+  .emptyArt {
+    width: 306px;
+  }
   :global(:root[data-look="plain"]) .page[data-wide] .sectionHead {
     border-radius: 10px;
   }

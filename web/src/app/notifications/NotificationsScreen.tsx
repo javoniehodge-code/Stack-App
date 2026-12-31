@@ -33,6 +33,7 @@ import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
 import p from "../profile/Profile.module.css";
+import BellCharacter from "./BellCharacter";
 import s from "./Notifications.module.css";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
@@ -386,8 +387,12 @@ export default function NotificationsScreen({ start: given }: { start: InboxStar
     setUnread(0);
   }
 
+  // Nothing at all, read or unread, once loading has finished without an error (empty Inbox pack, Dec 31): the bell
+  // character takes the page. It goes as soon as the list has anything.
+  const empty = !list.loading && !list.error && list.items.length === 0;
+
   return (
-    <main className={`${shell.screen} ${s.page}`} data-wide>
+    <main className={`${shell.screen} ${s.page}`} data-wide data-empty={empty || undefined}>
       {/* No visible title (Javonie, Dec 28, as on Explore): the first date heading is the top of the page; the heading
           stays for screen readers. */}
       <h1 className="sr-only">Inbox</h1>
@@ -461,10 +466,11 @@ export default function NotificationsScreen({ start: given }: { start: InboxStar
             </button>
           </div>
         )}
-        {!list.loading && !list.error && list.items.length === 0 && (
-          <div className={s.state}>
-            <div className={s.stateTitle}>No activity yet</div>
-            <div className={s.stateText}>Likes, saves, reposts, remixes and comments on your Stacks will appear here.</div>
+        {empty && (
+          <div className={s.empty}>
+            <BellCharacter className={s.emptyArt} />
+            <h2 className={s.emptyTitle}>Nothing yet, but I&rsquo;m watching</h2>
+            <p className={s.emptyText}>Likes, comments and new followers will show up here.</p>
           </div>
         )}
         {!list.done && !list.error && list.items.length > 0 && <div ref={sentinelRef} className={s.sentinel} />}
