@@ -247,6 +247,8 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
   );
   const cancel = <CancelButton onClick={() => leaveModes(() => setSelecting(null))} />;
   const endSelect = () => setSelecting(null);
+  // A tab emptied inside Select mode (its last items deleted, unsaved or moved) keeps Select mounted until it closes
+  // itself, stepping back over its own and the confirm's history entries; the empty screen shows after that.
 
   // What the open tab shows: its second row (none before your first Stack or list) and its content.
   let row: React.ReactNode = null;
@@ -274,7 +276,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
         />
       );
       body =
-        stacks.length === 0 ? (
+        stacks.length === 0 && selecting !== "stacks" ? (
           <EmptyTab icon="stacks" text={list === "public" ? "No Public Stacks Yet" : "No Private Stacks Yet"} />
         ) : (
           // Keyed by list: a new list starts with its own (empty) search.
@@ -326,7 +328,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
         />
       );
       body =
-        shownLists.length === 0 ? (
+        shownLists.length === 0 && selecting !== "lists" ? (
           <EmptyTab icon="lists" text={listsPrivate ? "No Private Lists Yet" : "No Public Lists Yet"} />
         ) : selecting === "lists" ? (
           <SelectMode kind="lists" all={ids} onEnded={endSelect} onDeleted={() => void loadLists()} leaveRef={leaveRef} actions={[listVisibility(listsPrivate ? "public" : "private")]}>
@@ -356,7 +358,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     );
     body = failed(savedSub) ? (
       <ReadFailed what={savedSub === "saved" ? "your saved stacks" : "your reposts"} />
-    ) : rows.length === 0 ? (
+    ) : rows.length === 0 && selecting !== savedSub ? (
       <EmptyTab icon={savedSub === "saved" ? "saved" : "reposts"} text={savedSub === "saved" ? "No Saves Yet" : "No Reposts Yet"} />
     ) : savedSub === "saved" ? (
       <Saved
@@ -391,7 +393,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
     );
     body = failed("drafts") ? (
       <ReadFailed what="your drafts" />
-    ) : drafts.length === 0 ? (
+    ) : drafts.length === 0 && selecting !== "drafts" ? (
       <EmptyTab icon="drafts" text="No Drafts Yet" />
     ) : (
       <Drafts
