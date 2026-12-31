@@ -236,20 +236,10 @@
 :global(:root[data-look="plain"]) .sheetTitleRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   height: 40px;
   border-bottom: none;
-}
-:global(:root[data-look="plain"]) .plSheetMeta {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--c-muted);
 }
 :global(:root[data-look="plain"]) .sheetTitle {
   flex-shrink: 0;
@@ -258,8 +248,9 @@
   font-weight: 500;
   color: var(--c-muted);
 }
+/* "N Comments", centred, at the small size in the sheet; larger in the box beside the Stack (Javonie, Dec 31). */
 :global(:root[data-look="plain"]) .sheetTitle {
-  font-size: 18px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--c-text);
 }
@@ -499,6 +490,9 @@
   }
   :global(:root[data-look="plain"]) .scrim[data-docked] .grabber {
     display: none;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .sheetTitle {
+    font-size: 18px;
   }
   :global(:root[data-look="plain"]) .scrim[data-docked] .commentList {
     padding-inline: 0;

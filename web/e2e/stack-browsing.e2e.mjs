@@ -201,7 +201,7 @@ try {
     await p.waitForURL((u) => u.pathname === path(M[2]));
     await p.waitForTimeout(800);
     const title = await p.locator("#comments-title").innerText();
-    check("BR-10. → opens the next Stack; its comments show (\"Comments · 2\")", title.replace(/\s+/g, " ") === "Comments · 2" && !(await p.locator("[data-comment-character]").count()), title);
+    check("BR-10. → opens the next Stack; its comments show (\"2 Comments\")", title.replace(/\s+/g, " ") === "2 Comments" && !(await p.locator("[data-comment-character]").count()), title);
     await p.locator('section[aria-labelledby="browse-heading"] button', { hasText: "Maya 1" }).click();
     await p.waitForURL((u) => u.pathname === path(M[0]));
     await p.waitForTimeout(800);

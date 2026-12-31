@@ -159,11 +159,13 @@
   background: var(--c-card);
   color: var(--c-text);
 }
+/* "N Comments", centred, at the small size in the sheet; larger in the box beside the Stack (Javonie, Dec 31). */
 .commentsTitle {
   margin: 0;
   flex-shrink: 0;
-  font-size: 18px;
+  font-size: 13.5px;
   font-weight: 700;
+  text-align: center;
 }
 .commentsBody {
   flex: 1 1 auto;
@@ -255,5 +257,8 @@
     padding: 16px 20px;
     border: 1px solid var(--c-border);
     border-radius: 20px;
+  }
+  .side .commentsTitle {
+    font-size: 18px;
   }
 }

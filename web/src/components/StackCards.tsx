@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
 import { CommentReportButton, HiddenNote, useReport } from "./ReportSheet";
-import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackDates, stackDays, stackTheme, suggestColor, tagInfo, timeAgo } from "@/lib/format";
+import { commentsHeading, type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackDates, stackDays, stackTheme, suggestColor, tagInfo, timeAgo } from "@/lib/format";
 import { useCommentLikes } from "@/lib/commentLikes";
 import type { PickMatch } from "@/lib/searchMatch";
 import { BAR_PATHS } from "@/lib/barIcons";
@@ -653,11 +653,7 @@ function FeedCommentsSheet({
           <div className={s.fcGrabber} />
           <div className={s.fcTitleRow}>
             <span id="feed-comments-title" className={s.fcTitle}>
-              Comments
-            </span>
-            {/* Pack 18: no Done (pull down or tap outside); the count and the Stack's name instead. */}
-            <span className={s.plFcMeta}>
-              {comments.length} · {title}
+              {commentsHeading(comments.length)}
             </span>
           </div>
         </div>

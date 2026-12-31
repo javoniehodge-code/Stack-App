@@ -16,7 +16,7 @@ import { useSwipe } from "@/components/BucketTools";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
-import { flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
+import { commentsHeading, flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
 import { usePullToClose } from "@/lib/usePullToClose";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { FeedbackButton } from "@/components/Feedback";
@@ -447,17 +447,8 @@ export default function DetailScreen({
               <div className={s.grabber} />
               <div className={s.sheetTitleRow}>
                 <span id="comments-title" className={s.sheetTitle}>
-                  Comments
-                  {/* Beside the Stack (desktop pack 07, Javonie): "Comments · N", no Stack name; 0 is shown as 0. */}
-                  {/* Browsing pack 02: no number while there are none. */}
-                  {docked && (read ? comments.length : (stack.comment_count ?? 0)) > 0 && ` · ${read ? comments.length : (stack.comment_count ?? 0)}`}
+                  {commentsHeading(read ? comments.length : (stack.comment_count ?? 0))}
                 </span>
-                {/* Pack 18: no Hide (pull down or tap outside); the count and the Stack's name instead. */}
-                {!docked && (
-                  <span className={s.plSheetMeta}>
-                    {read ? comments.length : (stack.comment_count ?? 0)} · {stack.title}
-                  </span>
-                )}
               </div>
             </div>
             <div className={s.commentList}>

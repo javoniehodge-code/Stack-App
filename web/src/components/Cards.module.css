@@ -1379,21 +1379,11 @@
   margin-bottom: 8px;
 }
 :global(:root[data-look="plain"]) .fcTitleRow {
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   height: 40px;
   padding-bottom: 0;
   border-bottom: none;
-}
-:global(:root[data-look="plain"]) .plFcMeta {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--c-muted);
 }
 :global(:root[data-look="plain"]) .fcTitle {
   flex-shrink: 0;
@@ -1427,8 +1417,9 @@
 :global(:root[data-look="plain"]) .plFcLikeOn {
   color: var(--c-pink);
 }
+/* "N Comments", centred, at the small size (Javonie, Dec 31). */
 :global(:root[data-look="plain"]) .fcTitle {
-  font-size: 18px;
+  font-size: 13.5px;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .fcList {

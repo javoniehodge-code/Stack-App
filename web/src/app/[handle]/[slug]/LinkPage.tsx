@@ -12,7 +12,7 @@ import { ShareButton } from "@/components/Share";
 import { ShareIcon } from "@/components/icons";
 import cards from "@/components/Cards.module.css";
 import sc from "@/components/ShareCard.module.css";
-import { flatten, fmtCount, plural, stackDates, stackDays, stackTheme } from "@/lib/format";
+import { commentsHeading, flatten, fmtCount, plural, stackDates, stackDays, stackTheme } from "@/lib/format";
 import { profilePath, stackPath } from "@/lib/links";
 import type { Stack } from "@/lib/types";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -75,7 +75,7 @@ function LinkStack({ stack, preview, b }: { stack: Stack; preview: boolean; b: R
     <div className={s.comments} role={close ? "dialog" : "region"} aria-modal={close ? "true" : undefined} aria-labelledby="link-comments-title" onClick={(e) => e.stopPropagation()}>
       {close && <div className={s.grabber} />}
       <h2 id="link-comments-title" className={s.commentsTitle}>
-        Comments{comments > 0 && ` · ${comments}`}
+        {commentsHeading(comments)}
       </h2>
       <div className={s.commentsBody}>
         <CommentCharacter stackId={stack.id} signedOut={{ hasComments: comments > 0 }} />
