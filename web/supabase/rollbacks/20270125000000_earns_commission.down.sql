@@ -247,8 +247,9 @@ grant execute on function public.publish_stack_edit(uuid, timestamptz, text, tex
 
 drop trigger if exists stacks_commission_to_remixes on public.stacks;
 drop function if exists public.stacks_commission_to_remixes();
+drop function if exists public.inherited_commission(text[], boolean, uuid, jsonb);
 drop function if exists public.stack_link_keys(jsonb);
 drop function if exists public.link_key(text);
-alter table public.stacks drop column if exists origin_earns;
+alter table public.stacks drop column if exists origin_earners;
 alter table public.stacks drop column if exists origin_links;
 alter table public.stacks drop column if exists earns_commission;

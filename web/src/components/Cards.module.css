@@ -1612,3 +1612,26 @@
 :global(:root[data-look="plain"]) [data-card-band]:has([data-commission-tag]) .bandWho {
   min-width: 112px;
 }
+/* Under 360px wide (Javonie Dec 31) the row has no room for the whole tag, so it gets its own line under the creator. */
+.bandCommission {
+  display: flex;
+  flex-shrink: 0;
+}
+@media (max-width: 359px) {
+  :global(:root[data-look="plain"]) [data-card-band]:has([data-commission-tag]) {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 6px;
+    height: auto;
+    min-height: 72px;
+    padding-bottom: 10px;
+  }
+  :global(:root[data-look="plain"]) [data-card-band] .bandCommission {
+    flex-basis: 100%;
+  }
+  /* The remix mark stays beside the picks count, as on wider phones. */
+  :global(:root[data-look="plain"]) [data-card-band]:has([data-commission-tag]) .bandWho {
+    margin-right: 0;
+    max-width: calc(100% - 31px);
+  }
+}

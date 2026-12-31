@@ -343,7 +343,11 @@ export function CardBand({
         </span>
       </span>
       {remix && <RemixMark originalId={remix} iconOnPhone={!!commission} />}
-      {commission && <CommissionTag commission={commission} preview={commissionPreview} />}
+      {commission && (
+        <span className={s.bandCommission}>
+          <CommissionTag commission={commission} preview={commissionPreview} />
+        </span>
+      )}
       {follow && (
         <button
           type="button"
@@ -1176,7 +1180,7 @@ export function FeedCardPreview({
         color={color}
         count={lines.length}
         author={{ name, handle, photo }}
-        commission={earns && stackLinkKeys(sections).length ? { name, own: true, origin: false, originId: null } : null}
+        commission={earns && stackLinkKeys(sections).length ? { name, own: true, origin: false, earners: [] } : null}
         commissionPreview
       />
       <div className={s.pmFeedBody}>

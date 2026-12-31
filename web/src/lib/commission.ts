@@ -44,31 +44,38 @@ export function stackLinkKeys(sections: { lines: LinkLine[] }[] | Section[]): st
   return [...keys].sort();
 }
 
-/** What a Stack's tag says: whether its creator earns (`own`) and whether links copied from a tagged original are still
- *  in it (`originId`: the original, or null once it's gone; `origin` true either way). Null: no tag. */
-export type Commission = { name: string; own: boolean; origin: boolean; originId: string | null };
+/** What a Stack's tag says: whether its creator earns (`own`) and whether links an earlier creator earns from (through
+ *  a remix, or a remix of a remix) are still in it (`origin`; `earners`: those creators' profile ids, nearest first).
+ *  Null: no tag. */
+export type Commission = { name: string; own: boolean; origin: boolean; earners: string[] };
 
 /** The tag for a published Stack, or null. A Stack with no links shows none, whatever its answer. */
-export function stackCommission(stack: Pick<Stack, "sections" | "author" | "forked_from_id" | "earns_commission" | "origin_links" | "origin_earns">): Commission | null {
-  const own = stack.earns_commission === true && stackLinkKeys(stack.sections).length > 0;
-  const origin = stack.origin_earns === true && (stack.origin_links?.length ?? 0) > 0;
+export function stackCommission(stack: Pick<Stack, "sections" | "author" | "earns_commission" | "origin_earners">): Commission | null {
+  const keys = stackLinkKeys(stack.sections);
+  const own = stack.earns_commission === true && keys.length > 0;
+  // Earlier creators, nearest first, for the links of theirs still in this Stack.
+  const earners: string[] = [];
+  for (const k of keys) for (const id of stack.origin_earners?.[k] ?? []) if (!earners.includes(id)) earners.push(id);
+  const origin = earners.length > 0;
   if (!own && !origin) return null;
-  return { name: stack.author.name || stack.author.handle, own, origin, originId: origin ? stack.forked_from_id : null };
+  return { name: stack.author.name || stack.author.handle, own, origin, earners };
 }
 
-/** The explainer's words, with the original creator's name once it's read (null: "The original creator"). */
-export function commissionWords(c: Commission, originName: string | null): { title: string; body: string } {
-  const other = originName ?? "the original creator";
+/** "A", "A and B", "A, B and C" (or "or"). */
+function joinNames(names: string[], word: "and" | "or"): string {
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${word} ${names[names.length - 1]}`;
+}
+
+/** The explainer's words, with the earlier creators' names once read (any that can't be read: "the original creator"). */
+export function commissionWords(c: Commission, earlierNames: (string | null)[]): { title: string; body: string } {
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (c.own && c.origin) {
-    return {
-      title: `${c.name} and ${other} earn from some of these links`,
-      body: `If you buy something through a link in this Stack, ${c.name} or ${other} may get a commission.`,
-    };
-  }
-  const who = c.own ? c.name : other;
+  let earlier = earlierNames.filter((n): n is string => !!n && n !== c.name);
+  if (c.origin && earlier.length === 0 && !(c.own && earlierNames.some((n) => n === c.name))) earlier = ["the original creator"];
+  const who = [...(c.own ? [c.name] : []), ...(c.origin ? earlier : [])];
+  if (who.length === 0) who.push(c.name);
+  const verb = who.length > 1 ? "earn" : "earns";
   return {
-    title: `${cap(who)} earns from some of these links`,
-    body: `If you buy something through a link in this Stack, ${who} may get a commission.`,
+    title: `${cap(joinNames(who, "and"))} ${verb} from some of these links`,
+    body: `If you buy something through a link in this Stack, ${joinNames(who, "or")} may get a commission.`,
   };
 }

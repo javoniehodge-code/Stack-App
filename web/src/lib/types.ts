@@ -110,9 +110,10 @@ export type StackRow = {
   bold_heads?: boolean;
   /** Finalize's "I earn from links in this Stack" (20270125000000_earns_commission). Missing (off) before it. */
   earns_commission?: boolean;
-  /** A remix: its links that came from the original, and the original's answer (kept once the original is gone). */
+  /** A remix: its links that came from the original at publish, and for each one an earlier creator earns from
+   *  (through every remix in between), those creators' profile ids, nearest first (kept once an earlier Stack is gone). */
   origin_links?: string[];
-  origin_earns?: boolean;
+  origin_earners?: Record<string, string[]>;
   /** The readable name in its address, /{username}/{slug}: set at first publish, never changed (D-1). */
   slug?: string | null;
   updated_at?: string;

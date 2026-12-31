@@ -71,32 +71,34 @@ export function CommissionDialog({ title, text, onClose, children }: { title: st
 
 /**
  * The "Earns commission" tag, at the right end of the creator's row. Tapping it explains it, naming the creator (and,
- * on a remix with the original's links, the original creator, read when it opens: "the original creator" once that
- * Stack or account is gone or can't be opened). The tap never opens the Stack. `preview` (Finalize) only shows it.
+ * when links an earlier creator earns from came in through a remix, those creators, read when it opens: "the original
+ * creator" once an account is gone). The tap never opens the Stack. `preview` (Finalize) only shows it.
  */
 export function CommissionTag({ commission, preview = false }: { commission: Commission; preview?: boolean }) {
   const [open, setOpen] = useState(false);
-  // The original creator's name: undefined until read, null when it can't be.
-  const originId = commission.originId;
-  const [origin, setOrigin] = useState<string | null | undefined>(commission.origin && originId ? undefined : null);
+  // The earlier creators' names (remixes): undefined until read; null for any that can't be.
+  const ids = commission.earners.join(",");
+  const [earlier, setEarlier] = useState<(string | null)[] | undefined>(commission.origin && ids ? undefined : []);
   useEffect(() => {
-    if (!open || origin !== undefined || !originId) return;
+    if (!open || earlier !== undefined || !ids) return;
     let live = true;
+    const list = ids.split(",");
     createClient()
-      .from("stacks")
-      .select("author:profiles!author_id(name, handle)")
-      .eq("id", originId)
-      .eq("status", "published")
-      .maybeSingle()
+      .from("profiles")
+      .select("id, name, handle")
+      .in("id", list)
       .then(({ data }) => {
         if (!live) return;
-        const a = (Array.isArray(data?.author) ? data?.author[0] : data?.author) as { name?: string; handle: string } | undefined;
-        setOrigin(a ? a.name || a.handle : null);
+        const rows = (data ?? []) as { id: string; name?: string | null; handle: string }[];
+        setEarlier(list.map((id) => {
+          const p = rows.find((r) => r.id === id);
+          return p ? p.name || p.handle : null;
+        }));
       });
     return () => {
       live = false;
     };
-  }, [open, origin, originId]);
+  }, [open, earlier, ids]);
 
   const label = (
     <>
@@ -110,7 +112,7 @@ export function CommissionTag({ commission, preview = false }: { commission: Com
         {label}
       </span>
     );
-  const words = origin === undefined ? null : commissionWords(commission, origin);
+  const words = earlier === undefined ? null : commissionWords(commission, earlier);
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <>
