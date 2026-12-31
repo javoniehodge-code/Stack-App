@@ -1,31 +1,27 @@
 /* "Earns commission" (commission pack, Javonie Dec 30): the tag and its two dialogs. The dialogs use the app's sheet /
    centred card (AccountDialog.module.css); these are their buttons, and the tag. */
 
-/* The tag: "Earns commission" with a small coin, 27px tall, fully round, 12.5px bold. It never shortens, wraps or
-   hides; the creator's name beside it shortens instead. */
+/* The tag: "Earns commission" with a small coin, fully round, grey and small (Javonie Dec 30: smaller, grey; the pack
+   had 27px gold). It never shortens, wraps or hides; the creator's name beside it shortens instead. */
 .tag {
   position: relative;
   flex-shrink: 0;
-  height: 27px;
-  padding: 0 10px 0 8px;
+  height: 22px;
+  padding: 0 8px 0 6px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   border: none;
   border-radius: 999px;
-  background: #fff0c9;
-  color: #5f3f00;
+  background: var(--c-soft);
+  color: var(--c-muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-}
-:global(:root[data-scheme="dark"]) .tag {
-  background: rgba(246, 196, 93, 0.18);
-  color: #ffd98a;
 }
 /* A tap area of at least 44px, bigger than it looks. */
 .tag::after {
@@ -77,8 +73,15 @@ span.tag {
   background: var(--c-solid);
   color: var(--c-on-solid);
 }
+.no,
+.yes,
 .ok {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Got it: the same button as "Yes, I do", alone in its row. */
+.ok {
   width: 100%;
   margin-top: 22px;
 }

@@ -119,7 +119,7 @@ export function CommissionTag({ commission, preview = false }: { commission: Com
 
   const label = (
     <>
-      <CoinIcon />
+      <CoinIcon size={11} />
       Earns commission
     </>
   );

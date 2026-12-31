@@ -114,33 +114,32 @@
 .commission {
   margin-left: auto;
   flex-shrink: 0;
-  height: 20px;
-  padding: 0 8px 0 6px;
+  height: 17px;
+  padding: 0 6px 0 5px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  border-radius: 10px;
-  background: #fff0c9;
-  color: #5f3f00;
-  font-size: 10px;
+  gap: 3px;
+  border-radius: 8.5px;
+  background: rgba(27, 22, 38, 0.05);
+  color: var(--si-muted);
+  font-size: 9px;
   font-weight: 700;
-  line-height: 12px;
+  line-height: 11px;
   white-space: nowrap;
 }
 .coin {
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
-  border: 1.2px solid currentColor;
+  width: 9px;
+  height: 9px;
+  border-radius: 4.5px;
+  border: 1.1px solid currentColor;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 6.5px;
+  font-size: 6px;
   line-height: 1;
 }
 :global(:root[data-scheme="dark"]) .commission {
-  background: rgba(246, 196, 93, 0.18);
-  color: #ffd98a;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* ---- The picks' column: each piece apart from the next, so a piece's ink never reaches its neighbour's ---- */
