@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "@/lib/router";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useBack } from "@/components/AppProviders";
 import { JoinBar, LinkTop } from "@/components/LinkChrome";
 import lc from "@/components/LinkChrome.module.css";
@@ -15,6 +15,11 @@ import sc from "@/components/ShareCard.module.css";
 import { flatten, fmtCount, plural, stackDates, stackDays, stackTheme } from "@/lib/format";
 import { profilePath, stackPath } from "@/lib/links";
 import type { Stack } from "@/lib/types";
+import { useMediaQuery } from "@/lib/useMediaQuery";
+import BackOverlay from "@/components/BackOverlay";
+import CommentCharacter from "@/components/CommentCharacter";
+import { BrowseArrows, BrowseBox, BrowseTabs } from "./BrowseNav";
+import { useBrowse } from "./useBrowse";
 import s from "./LinkPage.module.css";
 
 /**
@@ -26,7 +31,13 @@ import s from "./LinkPage.module.css";
  * on Stack · Join free" bar (it replaced "Save these picks to your bucket list" and Back). Signed in, the same
  * link shows the normal Stack page. `preview`: the share sheet's Link tab (?preview=link), where the button does nothing.
  */
-export default function LinkPage({ stack, preview = false }: { stack: Stack; preview?: boolean }) {
+export default function LinkPage({ stack: opened, preview = false }: { stack: Stack; preview?: boolean }) {
+  // Moving between Stacks (Stack browsing pack, signed out too); not in the share sheet's preview.
+  const b = useBrowse(opened, null, preview);
+  return <LinkStack key={b.current.id} stack={b.current} preview={preview} b={b} />;
+}
+
+function LinkStack({ stack, preview, b }: { stack: Stack; preview: boolean; b: ReturnType<typeof useBrowse> }) {
   const router = useRouter();
   const { requireAuth } = useAuth();
   const back = useBack();
@@ -51,11 +62,33 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
   // The activity row: signed out, each part asks to sign in; signed in that way, the Stack page shows (💬: with its
   // comments open; ♡ 🔖 ↻: as it is, nothing done for you). Back from Google, the page is the Stack page and
   // `comment:{id}` opens its comments. In the share sheet's preview it does nothing.
-  const seeComments = () => !preview && requireAuth(() => router.replace(`${stackPath(stack)}?comment=1`), "Sign in or create a free account to see the comments.", `comment:${stack.id}`);
+  const signIn = () => !preview && requireAuth(() => router.replace(`${stackPath(stack)}?comment=1`), "Sign in or create a free account to see the comments.", `comment:${stack.id}`);
+  // Browsing pack, signed out: the comment section (a sheet on a phone and narrower windows, the box beside the Stack on
+  // a wide desktop) shows a character and Sign in in place of the comments, which are never sent here. 💬 opens the
+  // sheet, or beside the Stack, moves to its Sign in.
+  const docked = useMediaQuery("(min-width: 1252px)");
+  const [sheet, setSheet] = useState(false);
+  const commentButton = useRef<HTMLButtonElement>(null);
+  const signInButton = useRef<HTMLButtonElement>(null);
+  const seeComments = () => !preview && (docked ? signInButton.current?.focus() : setSheet(true));
+  const commentsBox = (close?: (then?: () => void) => void) => (
+    <div className={s.comments} role={close ? "dialog" : "region"} aria-modal={close ? "true" : undefined} aria-labelledby="link-comments-title" onClick={(e) => e.stopPropagation()}>
+      {close && <div className={s.grabber} />}
+      <h2 id="link-comments-title" className={s.commentsTitle}>
+        Comments{comments > 0 && ` · ${comments}`}
+      </h2>
+      <div className={s.commentsBody}>
+        <CommentCharacter stackId={stack.id} signedOut={{ hasComments: comments > 0 }} />
+      </div>
+      <button ref={close ? undefined : signInButton} type="button" className={s.commentsSignIn} onClick={() => (close ? close(signIn) : signIn())}>
+        Sign in
+      </button>
+    </div>
+  );
   const engage = () => !preview && requireAuth(() => router.refresh(), "Sign in or create a free account to like, save and repost Stacks.");
 
   return (
-    <main data-link-page={preview ? "preview" : "out"} data-wide={preview ? undefined : ""} className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
+    <main data-link-page={preview ? "preview" : "out"} data-wide={preview ? undefined : ""} data-browse={b.nav ? "" : undefined} className={s.page} style={{ background: theme.color, "--stack": theme.color } as React.CSSProperties}>
       {/* The top bar of every link page (Javonie, Dec 16: all link pages follow the profile's): logo and Sign in, with
           Share to its left (Javonie, Dec 17: the feed has it signed out, so the expanded Stack does too) and Back before
           the logo (Javonie, Dec 17), as on the Stack page: where the viewer came from, or the feed. */}
@@ -92,7 +125,7 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
           <CardPicks lines={lines} />
         </div>
         <div className={s.activity}>
-          <button type="button" className={cards.barItem} onClick={seeComments} aria-label={comments ? plural(comments, "comment") : "Comments"} tabIndex={preview ? -1 : undefined}>
+          <button ref={commentButton} type="button" className={cards.barItem} onClick={seeComments} aria-label={comments ? plural(comments, "comment") : "Comments"} tabIndex={preview ? -1 : undefined}>
             <BarIcon kind="comment" size={18} />
             {fmtCount(comments)}
           </button>
@@ -111,6 +144,27 @@ export default function LinkPage({ stack, preview = false }: { stack: Stack; pre
         </div>
       </article>
       {/* The profile page's floating bar (Javonie, Dec 16), in place of "Save these picks to your bucket list". */}
+      {!preview && docked && (
+        <aside className={s.side}>
+          {b.nav && b.seq && <BrowseBox seq={b.seq} rows={b.rows} cur={b.cur} onOpen={(r) => b.show(r, b.rows.findIndex((x) => x.id === r.id) < b.i ? -1 : 1)} />}
+          {commentsBox()}
+        </aside>
+      )}
+      {sheet && !docked && (
+        <BackOverlay name="linkComments" onClosed={() => setSheet(false)} returnTo={commentButton}>
+          {(close) => (
+            <div className={s.scrim} onClick={() => close()}>
+              {commentsBox(close)}
+            </div>
+          )}
+        </BackOverlay>
+      )}
+      {b.nav && (
+        <>
+          <BrowseTabs prev={b.prevRow} next={b.nextRow} onPrev={() => b.show(b.prevRow, -1)} onNext={() => b.show(b.nextRow, 1)} />
+          <BrowseArrows prev={b.prevRow} next={b.nextRow} onPrev={() => b.show(b.prevRow, -1)} onNext={() => b.show(b.nextRow, 1)} />
+        </>
+      )}
       <div className={lc.room} />
       <JoinBar what="Stacks" preview={preview} />
     </main>

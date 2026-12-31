@@ -149,3 +149,111 @@
     border-top: 6px solid var(--stack);
   }
 }
+
+/* ── Browsing pack, signed out: the comment section with a character and Sign in in place of the comments. A sheet on a
+   phone and in narrower windows (from 💬); on a wide desktop the second box beside the Stack, under the list's box. ── */
+.comments {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--c-card);
+  color: var(--c-text);
+}
+.commentsTitle {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.commentsBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Full width, black (reversed in dark), where "Add a comment" would be. */
+.commentsSignIn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.grabber {
+  flex-shrink: 0;
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 12px;
+  border-radius: 999px;
+  background: var(--c-border);
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--c-dim);
+}
+.scrim .comments {
+  height: 58%;
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 10px 22px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 30px 30px 0 0;
+}
+.side {
+  display: none;
+}
+/* In narrower desktop windows the Stack sits between its two round arrows, the Join free bar under it. */
+@media (min-width: 900px) and (max-width: 1251px) {
+  .page[data-wide][data-browse] {
+    justify-content: center;
+  }
+  .page[data-wide][data-browse] [data-join-bar] {
+    margin-inline: auto;
+  }
+}
+/* Wide desktop: the right side beside the Stack, as signed in (600 + 32 + 300 to 400), sticky while it scrolls. */
+@media (min-width: 1252px) {
+  .page[data-wide] {
+    grid-template-columns: minmax(0, 600px) minmax(300px, 400px);
+    column-gap: 32px;
+    overflow: clip;
+  }
+  .page[data-wide] > :not(.side) {
+    grid-column: 1;
+  }
+  .side {
+    grid-column: 2;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100vh;
+    height: 100dvh;
+    /* 8 above the card's top (96), as the signed-in comments; the page's own padding is 36. */
+    margin-top: -36px;
+    padding: 88px 0 24px;
+  }
+  .side .comments {
+    flex: 1 1 auto;
+    padding: 16px 20px;
+    border: 1px solid var(--c-border);
+    border-radius: 20px;
+  }
+}

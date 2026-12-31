@@ -8,7 +8,7 @@ import BackOverlay from "@/components/BackOverlay";
 import { ShareSheet } from "@/components/Share";
 import { GridCard } from "@/components/StackCards";
 import { deleteOwnStack, useVisibilityEditor } from "@/components/Visibility";
-import { openInReader } from "@/lib/reader";
+import { openInReader, rowOf } from "@/lib/reader";
 import { useVisibilityLookup } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import type { Stack } from "@/lib/types";
@@ -320,7 +320,7 @@ export default function MyStacks({
                 onMore={() => setHold(st)}
                 pressProps={bind(st.id)}
                 // Opened with this list as its sequence: scrolling on reads the next one (Task 9b).
-                onOpen={() => !swallowed() && openInReader(router, st, { ids: shown.map((x) => x.id), next: "Next in your Stacks", end: "That's all your Stacks", profile: "/profile" })}
+                onOpen={() => !swallowed() && openInReader(router, st, { rows: shown.map(rowOf), heading: list === "public" ? `More from ${viewer?.name ?? "you"}` : "Your private Stacks", creator: false, origin: "/profile" })}
               />
             );
           })}

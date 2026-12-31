@@ -12,6 +12,7 @@ import shell from "@/components/AppShell.module.css";
 import { categoryStyle, findCategory, plural, timeAgo } from "@/lib/format";
 import { backOnExplore, leaveExplore, rememberAllCats, visit } from "@/lib/exploreVisit";
 import CategoryTile from "@/components/CategoryTile";
+import { BrowseList, openInReader, rowOf } from "@/lib/reader";
 import { exploreList, recentRow, type ExploreList, type Recent } from "@/lib/explore";
 import { matchedPick, queryWords } from "@/lib/searchMatch";
 import { type ExploreBatch, fetchCategoryStacks, fetchRecentStacks, searchStacks } from "@/lib/queries";
@@ -37,11 +38,18 @@ const MORE_PREVIEW = ["Music", "Nature", "Travel"];
 const CATS_SHOWN = 10;
 
 /** Recently added (pack 01): rows with the theme tile, title, "creator · category" and how long ago; dividers between. */
-function RecentList({ recent }: { recent: Recent[] }) {
+function RecentList({ recent, heading }: { recent: Recent[]; heading: string }) {
+  const router = useRouter();
+  // Opened with this list as its sequence (Stack browsing pack); a new-tab click stays a link.
+  const open = (e: React.MouseEvent, r: Recent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    openInReader(router, { id: r.id }, { rows: recent.map((x) => x.row), heading, creator: true, origin: "/explore" }, r.href);
+  };
   return (
     <div className={s.recentList}>
       {recent.map((r) => (
-        <Link key={r.id} href={r.href} className={s.recentStack}>
+        <Link key={r.id} href={r.href} className={s.recentStack} onClick={(e) => open(e, r)}>
           <span className={s.recentSig} style={{ background: r.color }} aria-hidden>
             <ThemeEmoji e={r.emoji} />
           </span>
@@ -356,7 +364,7 @@ export default function ExploreScreen({
                   See all
                 </button>
               </div>
-              <RecentList recent={recent} />
+              <RecentList recent={recent} heading="Recently added" />
             </section>
           )}
         </div>
@@ -380,11 +388,22 @@ export default function ExploreScreen({
               {/* "20+ stacks" while Load more has more to read. */}
               {!urlList && <div className={s.resultCount}>{more.done ? plural(allResults.length, "stack") : `${allResults.length}+ stacks`}</div>}
               {urlList === "recent" ? (
-                <RecentList recent={allResults.map(recentRow)} />
+                <RecentList recent={allResults.map(recentRow)} heading="Recently added" />
               ) : (
-                allResults.map((st) => (
-                  <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} match={searchWords ? matchedPick(st, searchWords) : null} />
-                ))
+                <BrowseList.Provider
+                  value={(st) =>
+                    openInReader(router, st, {
+                      rows: allResults.map(rowOf),
+                      heading: urlCat || (urlQuery ? `Results for “${urlQuery}”` : "Explore"),
+                      creator: true,
+                      origin: "/explore",
+                    })
+                  }
+                >
+                  {allResults.map((st) => (
+                    <FeedCard key={st.id} stack={st} following={following.includes(st.author.id)} match={searchWords ? matchedPick(st, searchWords) : null} />
+                  ))}
+                </BrowseList.Provider>
               )}
               {more.failed ? (
                 <ReadFailed what="more" onRetry={loadMore} />

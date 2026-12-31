@@ -31,18 +31,28 @@ import { sortTags, themed } from "./ThemedStack";
 import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
 import { stackPath } from "@/lib/links";
+import { useBrowseOpen } from "@/lib/reader";
 import Avatar from "@/components/Avatar";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+/** Show all on a card: a plain click opens it like the card (with its list); a new-tab click stays a link. */
+const openInList = (e: React.MouseEvent, open: () => void) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  open();
+};
 
 /** Props for a clickable card that opens the stack. */
 function useOpen(stack: Stack) {
   const router = useRouter();
-  const open = () => router.push(stackPath(stack));
+  // In a list (the feed, Explore's results: Stack browsing pack), it opens with the list as its sequence.
+  const inList = useBrowseOpen();
+  const open = () => (inList ? inList(stack) : router.push(stackPath(stack)));
   return {
     role: "link",
     tabIndex: 0,
+    "data-tile-id": stack.id,
     onClick: open,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.target === e.currentTarget && e.key === "Enter") open();
@@ -561,7 +571,7 @@ function FeedCardBody({ stack, match = null }: { stack: Stack; following?: boole
         <div className={s.barGroup}>
           <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact />
         </div>
-        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`}>
+        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`} onClick={(e) => openInList(e, open.onClick)}>
           <ShowAllLabel count={lines.length} />
         </Link>
       </div>
@@ -819,7 +829,7 @@ export function TrendingCard({ stack, rank }: { stack: Stack; rank?: number }) {
         <div className={s.barGroup}>
           <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact likesOnly />
         </div>
-        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`}>
+        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`} onClick={(e) => openInList(e, open.onClick)}>
           <ShowAllLabel />
         </Link>
       </div>
