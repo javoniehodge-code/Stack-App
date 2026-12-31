@@ -115,6 +115,15 @@
   opacity: 0.4;
   cursor: default;
 }
+/* Create a list: black with a white + (light with a dark + in dark mode), Javonie Dec 31; Select stays grey. */
+.round[data-solid] {
+  background: #17131f;
+  color: #fff;
+}
+:global(:root[data-scheme="dark"]) .round[data-solid] {
+  background: #f4f1f8;
+  color: #17131f;
+}
 .round[aria-pressed="true"] {
   background: var(--c-solid);
   color: var(--c-on-solid);

@@ -316,7 +316,7 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
               cancel
             ) : (
               <>
-                <RoundButton buttonRef={createButton} label="Create a list" onClick={() => setNewList(true)}>
+                <RoundButton buttonRef={createButton} label="Create a list" solid onClick={() => setNewList(true)}>
                   <PlusIcon />
                 </RoundButton>
                 {selectButton("lists", ids.length === 0)}

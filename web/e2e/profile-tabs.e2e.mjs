@@ -277,6 +277,17 @@ psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.
 // TP-6: Lists: public and private lists apart, the progress bar, Make public from Private.
 {
   await open("/profile?tab=lists");
+  // Create a list: black with a white + (light with a dark + in dark mode); Select stays grey (Javonie, Dec 31).
+  const colours = async () => page.evaluate(() => {
+    const c = (n) => { const el = document.querySelector(`button[aria-label="${n}"]`); const st = getComputedStyle(el); return [st.backgroundColor, st.color, Math.round(el.getBoundingClientRect().width)]; };
+    return { create: c("Create a list"), select: c("Select") };
+  });
+  const light = await colours();
+  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "dark"));
+  const dark = await colours();
+  await shot(page, "tp-6-create-dark");
+  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "light"));
+  const plusOk = light.create[0] === "rgb(23, 19, 31)" && light.create[1] === "rgb(255, 255, 255)" && dark.create[0] === "rgb(244, 241, 248)" && dark.create[1] === "rgb(23, 19, 31)" && light.create[2] === light.select[2] && light.select[0] !== light.create[0];
   const pub = (await seen(listPub)) && !(await seen(listPriv));
   const barW = await page.locator("[class*=plTileBar] > span").first().evaluate((el) => el.style.width || getComputedStyle(el).width);
   await segment("Private").click();
@@ -293,9 +304,9 @@ psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.
   const vis = sql(`select visibility from public.buckets where owner_id = '${uid}' and name = '${listPriv}'`);
   await shot(page, "tp-6-lists");
   check(
-    "TP-6. Lists › Public shows the public list (with its progress bar) and not the private one, Private the other way round; Select › Make public makes the private list public",
-    pub && /50%/.test(barW) && priv && offered && vis === "public",
-    JSON.stringify({ pub, barW, priv, offered, vis }),
+    "TP-6. Create a list is black with a white + (light with a dark + in dark mode), as big as the grey Select; Lists › Public shows the public list (with its progress bar) and not the private one, Private the other way round; Select › Make public makes the private list public",
+    pub && /50%/.test(barW) && priv && offered && vis === "public" && plusOk,
+    JSON.stringify({ light, dark, pub, barW, priv, offered, vis }),
   );
   psql(`update public.buckets set visibility = 'private' where owner_id = '${uid}' and name = '${listPriv}'`, false);
 }
