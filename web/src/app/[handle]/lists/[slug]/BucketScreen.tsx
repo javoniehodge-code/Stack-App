@@ -24,7 +24,10 @@ import { ShareIcon } from "@/components/icons";
 import LinkShareSheet from "@/components/LinkShareSheet";
 import { drawBucketImages, readFonts, readPalette } from "@/components/LinkShareImages";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
-import YourLists from "@/components/YourLists";
+import { listKey } from "@/lib/reader";
+import { BrowseArrows, BrowseTabs } from "../../[slug]/BrowseNav";
+import ListsBox from "./ListsBox";
+import { useListBrowse } from "./useListBrowse";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /**
@@ -40,11 +43,26 @@ const removedHere = new Set<string>();
 
 export default function BucketScreen({ page, readAt }: { page: BucketPage | null; readAt?: number }) {
   if (!page) return <NotAvailable />;
-  // Keyed by the bucket only: a refresh brings new data into the same screen (an open Edit sheet stays open).
-  return <Bucket key={`${page.owner.id}:${page.bucket.id ?? "unsorted"}`} page={page} readAt={readAt} />;
+  return <BrowsingBucket page={page} readAt={readAt} />;
 }
 
-function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
+/**
+ * The list on screen, with the lists around it (Dec 31, as Stacks): a tab on each side on a phone, the row's box beside
+ * the list on a wide desktop, round arrows in between, and ← → on a keyboard (useListBrowse). Another list shown is a
+ * new screen (Select, Reorder and the like start over). What's typed in Add is saved as the item when you tap away to
+ * move, as it is on any tap away; ← → wait while a text box has the keyboard.
+ */
+function BrowsingBucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
+  const b = useListBrowse(page);
+  const router = useRouter();
+  const cur = b.current;
+  // The opened list is read again by the server; one moved to, by the browser.
+  const refresh = b.isOpened ? () => router.refresh() : () => void b.reloadCurrent();
+  // Keyed by the bucket only: a refresh brings new data into the same screen (an open Edit sheet stays open).
+  return <Bucket key={`${cur.owner.id}:${listKey(cur.bucket)}`} page={cur} readAt={b.isOpened ? readAt : undefined} browse={b} refresh={refresh} />;
+}
+
+function Bucket({ page, readAt, browse, refresh }: { page: BucketPage; readAt?: number; browse: ReturnType<typeof useListBrowse>; refresh: () => void }) {
   const back = useBack();
   const toast = useToast();
   const { bucket, owner, mine } = page;
@@ -130,7 +148,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
       return;
     }
     toast(BUCKET_VISIBILITY[next].toast);
-    router.refresh();
+    refresh();
   }
   const vis = BUCKET_VISIBILITY[visibility];
   const stackIds = [...new Set(items.map((i) => i.stack_id).filter((id): id is string => !!id))];
@@ -445,7 +463,6 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
     setListsRead((n) => n + 1);
   }
   const hover = useMediaQuery("(min-width: 900px) and (hover: hover)");
-  const side = useMediaQuery("(min-width: 1100px)");
 
   // Swipe (§ 7): for the owner, outside Select, Reorder and Add, while no sheet is open.
   const pageRef = useRef<HTMLElement>(null);
@@ -567,7 +584,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
   };
 
   return (
-    <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined} data-wide>
+    <main ref={pageRef} className={`${shell.screen} ${b.page}`} style={{ "--tile": color } as React.CSSProperties} data-selecting={mode === "select" || undefined} data-wide data-list-page>
       <header className={b.band} style={{ background: color }}>
         <div className={b.top}>
           {mode === "select" ? (
@@ -724,7 +741,13 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
           onFinish={() => setMode("normal")}
         />
       )}
-      {side && mine && <YourLists ownerId={owner.id} handle={owner.handle} openId={bucket.id} open={{ left: todo.length, done: done.length }} read={listsRead} />}
+      <ListsBox b={browse} live={{ left: todo.length, done: done.length }} read={listsRead} mine={mine} />
+      {browse.nav && (
+        <>
+          <BrowseTabs noun="list" prev={browse.prev && { title: browse.prev.name }} next={browse.next && { title: browse.next.name }} onPrev={() => browse.show(browse.prev, -1)} onNext={() => browse.show(browse.next, 1)} />
+          <BrowseArrows noun="list" prev={browse.prev && { title: browse.prev.name }} next={browse.next && { title: browse.next.name }} onPrev={() => browse.show(browse.prev, -1)} onNext={() => browse.show(browse.next, 1)} />
+        </>
+      )}
       {sheetFor?.kind === "item" && sheetItem && (
         <BackOverlay name="bucketItem" onClosed={() => setSheetFor(null)} returnTo={opener}>
           {(close) => (
@@ -807,7 +830,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
             setEditing(false);
             if (edited.current) {
               edited.current = false;
-              router.refresh();
+              refresh();
             }
           }}
           returnTo={opener}
@@ -820,7 +843,7 @@ function Bucket({ page, readAt }: { page: BucketPage; readAt?: number }) {
               close={close}
               onSaved={(closed) => {
                 // A Save that finished after its sheet closed: show what it committed now. Otherwise when the sheet closes.
-                if (closed) router.refresh();
+                if (closed) refresh();
                 else edited.current = true;
               }}
             />

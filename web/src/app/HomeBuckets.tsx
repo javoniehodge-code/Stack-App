@@ -1,5 +1,7 @@
 "use client";
 
+import { openListInReader } from "@/lib/reader";
+import { useRouter } from "@/lib/router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { type BucketTile, bucketPath, fetchBucketTiles, tileColor, tileCounts, UNSORTED_EMOJI } from "@/lib/buckets";
@@ -53,7 +55,14 @@ export function useHomeBuckets(viewerId: string | null, initial: BucketTile[], i
  * Plain look (pack 01; Javonie, Dec 15): your buckets as one row of cards above the feed (emoji square, name,
  * "4 left · 6 done", a bar in the bucket's colour), scrolling sideways. Home shows it only once you have a bucket.
  */
-export function PlainBucketRow({ tiles, handle }: { tiles: BucketTile[]; handle: string }) {
+export function PlainBucketRow({ tiles, handle, ownerId }: { tiles: BucketTile[]; handle: string; ownerId: string }) {
+  const router = useRouter();
+  // A plain click opens the list with the row beside it, to move between them (Dec 31); a new tab is a plain link.
+  const open = (e: React.MouseEvent, t: BucketTile) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openListInReader(router, t, { ownerId, handle, tiles, keep: () => true, heading: "Your lists", origin: "/" });
+  };
   return (
     <div className={h.plRow} role="list" aria-label="Your lists">
       {tiles.map((t) => {
@@ -65,6 +74,7 @@ export function PlainBucketRow({ tiles, handle }: { tiles: BucketTile[]; handle:
             key={t.id ?? "unsorted"}
             role="listitem"
             href={bucketPath(handle, t.slug)}
+            onClick={(e) => open(e, t)}
             className={h.plCard}
             style={{ "--tile": color } as React.CSSProperties}
             aria-label={`${t.name}: ${t.left_count} left, ${t.done_count} done`}

@@ -960,7 +960,7 @@ ul[data-reorder] > .row {
     background: var(--c-soft);
   }
 }
-/* From 1100 wide your lists sit on the right of the list (YourLists), 32 apart, as the Stack page's comments do: the
+/* From 1100 wide your lists sit on the right of the list (ListsBox), 32 apart, as the Stack page's comments do: the
    600 + 32 + 300 together centre in the space beside the sidebar. */
 @media (min-width: 1100px) {
   .page[data-wide]:has(> aside) {

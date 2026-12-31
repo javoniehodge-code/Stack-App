@@ -338,7 +338,11 @@ export default function ProfileScreen({ data }: { data: Data | null }) {
             {(selected, toggle) => <ListTiles tiles={shownLists} handle={viewer.handle} selected={selected} onToggle={toggle} />}
           </SelectMode>
         ) : (
-          <ListTiles tiles={shownLists} handle={viewer.handle} />
+          <ListTiles
+            tiles={shownLists}
+            handle={viewer.handle}
+            browse={{ ownerId: viewer.id, heading: listsPrivate ? "Your private lists" : "Your public lists", keep: listsPrivate ? (x) => x.visibility !== "public" : (x) => x.visibility === "public" && !x.unsorted, origin: "/profile" }}
+          />
         );
     }
   } else if (tab === "saved") {

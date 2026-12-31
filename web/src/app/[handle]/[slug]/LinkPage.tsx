@@ -18,7 +18,8 @@ import type { Stack } from "@/lib/types";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import BackOverlay from "@/components/BackOverlay";
 import CommentCharacter from "@/components/CommentCharacter";
-import { BrowseArrows, BrowseBox, BrowseTabs } from "./BrowseNav";
+import { BrowseArrows, BrowseTabs } from "./BrowseNav";
+import { StackBox } from "./StackBox";
 import { useBrowse } from "./useBrowse";
 import s from "./LinkPage.module.css";
 
@@ -146,7 +147,7 @@ function LinkStack({ stack, preview, b }: { stack: Stack; preview: boolean; b: R
       {/* The profile page's floating bar (Javonie, Dec 16), in place of "Save these picks to your bucket list". */}
       {!preview && docked && (
         <aside className={s.side}>
-          {b.nav && b.seq && <BrowseBox seq={b.seq} rows={b.rows} cur={b.cur} onOpen={(r) => b.show(r, b.rows.findIndex((x) => x.id === r.id) < b.i ? -1 : 1)} />}
+          {b.nav && b.seq && <StackBox b={b} />}
           {commentsBox()}
         </aside>
       )}

@@ -13,7 +13,12 @@ import { profilePath } from "@/lib/links";
 import { useIsFollowing } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { useStackActions } from "@/lib/useStackActions";
+import { listKey } from "@/lib/reader";
+import { BrowseArrows, BrowseTabs } from "../../[slug]/BrowseNav";
 import s from "./BucketLinkPage.module.css";
+import ListsBox from "./ListsBox";
+import { useListBrowse } from "./useListBrowse";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 /**
@@ -25,6 +30,15 @@ import { ThemeEmoji } from "@/components/ThemeEmoji";
  * bar at the bottom. In the preview nothing does anything.
  */
 export default function BucketLinkPage({ page, preview }: { page: BucketPage; preview: boolean }) {
+  // The owner's other public lists, as on a Stack's link page (Dec 31); none in the share sheet's preview.
+  const b = useListBrowse(page, preview);
+  const cur = b.current;
+  // Room for the box (from 1100): the page opens up beside the sidebar instead of staying a phone column.
+  const wide = useMediaQuery("(min-width: 1100px)") && b.nav;
+  return <LinkList key={listKey(cur.bucket)} page={cur} preview={preview} b={b} wide={wide} />;
+}
+
+function LinkList({ page, preview, b, wide }: { page: BucketPage; preview: boolean; b: ReturnType<typeof useListBrowse>; wide: boolean }) {
   const a = useStackActions();
   const { viewer } = useAuth();
   const { bucket, owner } = page;
@@ -83,9 +97,10 @@ export default function BucketLinkPage({ page, preview }: { page: BucketPage; pr
   );
 
   return (
-    <main className={s.page} data-link-page={preview ? "preview" : "out"} style={{ "--bucket": color } as React.CSSProperties}>
+    <main className={s.page} data-link-page={preview ? "preview" : "out"} data-wide={wide || undefined} data-list-browse={wide || undefined} style={{ "--bucket": color } as React.CSSProperties}>
       <LinkTop preview={preview} />
-      <div className={s.body}>
+      <div className={s.body} data-browse-edge>
+        <ListsBox b={b} live={{ left: todo.length, done: done.length }} read={0} mine={false} />
         <div className={s.owner}>
           <a href={preview ? undefined : profilePath(owner.handle)} className={s.ownerLink} tabIndex={preview ? -1 : undefined}>
             <Avatar className={s.ownerPhoto} name={owner.name} photo={owner.photo ?? null} alt="" />
@@ -136,6 +151,12 @@ export default function BucketLinkPage({ page, preview }: { page: BucketPage; pr
         <div className={lc.room} />
       </div>
       <JoinBar what="list" preview={preview} />
+      {b.nav && (
+        <>
+          <BrowseTabs noun="list" prev={b.prev && { title: b.prev.name }} next={b.next && { title: b.next.name }} onPrev={() => b.show(b.prev, -1)} onNext={() => b.show(b.next, 1)} />
+          <BrowseArrows noun="list" prev={b.prev && { title: b.prev.name }} next={b.next && { title: b.next.name }} onPrev={() => b.show(b.prev, -1)} onNext={() => b.show(b.next, 1)} />
+        </>
+      )}
       {sheetItem && (
         <BackOverlay name="bucketItem" onClosed={() => setSheetItem(null)} returnTo={opener}>
           {(close) => (

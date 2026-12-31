@@ -213,7 +213,7 @@ export default function UserScreen({
         <div className={p.tabPanel} id="profile-tab-panel" role="tabpanel" aria-labelledby={`profile-tab-${tab}`} {...swipe}>
           {tab === "lists" ? (
             buckets.length ? (
-              <ListTiles tiles={buckets} handle={profile.handle} />
+              <ListTiles tiles={buckets} handle={profile.handle} browse={{ ownerId: profile.id, heading: `More from ${profile.name}`, keep: (x) => x.visibility === "public", origin: profilePath(profile.handle) }} />
             ) : (
               <EmptyTab icon="lists" text="No Lists Yet" />
             )
