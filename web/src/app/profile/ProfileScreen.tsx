@@ -7,7 +7,7 @@ import ReadFailed from "@/components/ReadFailed";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useToast } from "@/components/AppProviders";
 import { PROFILE_STALE } from "@/lib/navFlags";
-import { openInReader, useLastReadInView } from "@/lib/reader";
+import { openInReader, rowOf, useLastReadInView } from "@/lib/reader";
 import shell from "@/components/AppShell.module.css";
 import { plural, stackTheme, timeAgo } from "@/lib/format";
 import { setEngagement, setVisibility, useEngagementLookup } from "@/lib/store";
@@ -575,7 +575,7 @@ function Reposts({
   // The sequence: the reposts still shown (one undone in this session has gone).
   const rows = reposts.filter((st) => engagementOf(st).reposted);
   const ids = rows.map((st) => st.id);
-  const open = (st: Stack) => openInReader(router, st, { ids, next: "Next in your Reposts", end: "That's all your Reposts", profile: "/profile" });
+  const open = (st: Stack) => openInReader(router, st, { rows: rows.map(rowOf), heading: "Your Reposts", creator: true, origin: "/profile" });
   const grid = (selected?: Set<string>, toggle?: (id: string) => void) => (
     <div className={layout === "list" ? p.rowList : p.tileGrid}>
       {rows.map((st) => (
@@ -622,7 +622,6 @@ function Saved({
   const searching = rows.length >= SEARCH_FROM;
   const shown = searching ? rows.filter((st) => matchesQuery(st, query)) : rows;
   const router = useRouter();
-  const ids = shown.map((st) => st.id);
   const grid = (selected?: Set<string>, toggle?: (id: string) => void) =>
     shown.length > 0 && (
       <div className={layout === "list" ? p.rowList : p.tileGrid}>
@@ -633,7 +632,7 @@ function Saved({
             saved
             row={layout === "list"}
             selected={selected ? selected.has(st.id) : undefined}
-            onOpen={toggle ? () => toggle(st.id) : () => openInReader(router, st, { ids, next: "Next in Saved", end: "That's everything in Saved", profile: "/profile" })}
+            onOpen={toggle ? () => toggle(st.id) : () => openInReader(router, st, { rows: shown.map(rowOf), heading: "Saved", creator: true, origin: "/profile" })}
           />
         ))}
       </div>

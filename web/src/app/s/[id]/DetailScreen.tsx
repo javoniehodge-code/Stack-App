@@ -4,6 +4,7 @@ import { useRouter } from "@/lib/router";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useBack, useResume, useToast } from "@/components/AppProviders";
 import CommentBody from "@/components/CommentBody";
+import CommentCharacter from "@/components/CommentCharacter";
 import { dateLabel, metaLabel, type ViewLine } from "@/components/StackView";
 import { themed as t, ThemedStack, type ThemedSection } from "@/components/ThemedStack";
 import { useVisibilityEditor } from "@/components/Visibility";
@@ -15,7 +16,7 @@ import { useSwipe } from "@/components/BucketTools";
 import shell from "@/components/AppShell.module.css";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "@/components/CommentDelete";
-import { flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
+import { commentsHeading, flatten, initials, suggestColor, suggestEmoji, timeAgo } from "@/lib/format";
 import { usePullToClose } from "@/lib/usePullToClose";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { FeedbackButton } from "@/components/Feedback";
@@ -53,9 +54,9 @@ export default function DetailScreen({
   fromCreate?: boolean;
   /** Opened as ?choose=picks (the link page's bucket-list button, after sign-in): start choosing picks. */
   openChoose?: boolean;
-  /** One Stack of several on the page (Task 9b, from a profile): deleting it takes it out of the sequence, and the
-   * page holds still while its comments are open. `after`: under the card (the way to the next Stack). */
-  reader?: { onDeleted: (id: string) => void; after?: React.ReactNode };
+  /** One Stack of a list (Stack browsing pack): deleting it takes it out of the list. `nav`: the side tabs and arrows;
+   * `aside`: the list's box, above the comments beside the Stack on a wide desktop. */
+  reader?: { onDeleted: (id: string) => void; nav?: React.ReactNode; aside?: React.ReactNode };
 }) {
   const back = useBack();
   const { viewer, requireAuth } = useAuth();
@@ -86,7 +87,15 @@ export default function DetailScreen({
   // Pull the comments sheet down to close it (Javonie, Dec 15); a tap outside closes it too.
   const commentSheet = useRef<HTMLDivElement>(null);
   usePullToClose(commentSheet, sheetOpen && !docked, () => setSheetOpen(false));
-  const [draft, setDraft] = useState("");
+  // What's typed and not sent is kept for this Stack, so moving to another Stack and back keeps it (browsing pack).
+  const [draft, setDraftState] = useState(() => drafts.get(stack.id) ?? "");
+  const setDraft = (v: string | ((d: string) => string)) =>
+    setDraftState((d) => {
+      const next = typeof v === "function" ? v(d) : v;
+      if (next) drafts.set(stack.id, next);
+      else drafts.delete(stack.id);
+      return next;
+    });
   const [replyTo, setReplyTo] = useState<{ id: string; handle: string } | null>(null);
   const [posting, setPosting] = useState(false);
   const mentions = useMentions(draft, setDraft);
@@ -101,18 +110,6 @@ export default function DetailScreen({
     router.replace("/profile");
     router.refresh();
   });
-
-  // In the reader the page doesn't scroll while the comments are open (owner, Dec 7: close them to move on).
-  const lock = !!reader && sheetOpen && !docked;
-  useEffect(() => {
-    if (!lock) return;
-    const html = document.documentElement;
-    const before = html.style.overflow;
-    html.style.overflow = "hidden";
-    return () => {
-      html.style.overflow = before;
-    };
-  }, [lock]);
 
   // Arriving from a comment notification: open the sheet, then scroll to the comment and highlight it briefly.
   // From the inbox's Reply (#reply-<id>, Dec 14): the same, with a reply to that comment started and the box focused.
@@ -348,7 +345,7 @@ export default function DetailScreen({
   );
 
   return (
-    <main ref={mainRef} className={`${shell.screen} ${s.page}`} data-wide>
+    <main ref={mainRef} className={`${shell.screen} ${s.page}`} data-wide data-browse={reader?.nav ? "" : undefined}>
       {mine && stack.hidden_at && <HiddenNote what="Stack" />}
       <ThemedStack
         emoji={emoji}
@@ -403,8 +400,6 @@ export default function DetailScreen({
         bookmarkColor={bk.bookmarkColor}
         // Add to calendar (10g): the pick's event as an .ics, with the Stack's own address in it.
         calendar={(ln) => ln.when && downloadEvent({ title: ln.head, note: ln.note, when: ln.when, url: `${window.location.origin}${stackPath(stack)}`, uid: `${ln.id ?? ln.num}.${stack.id}@stack` })}
-        reader={!!reader}
-        after={reader?.after}
         head={head}
         byline={byline}
         onBookmark={(ln) => ln.id && bk.openPick(ln.id)}
@@ -438,6 +433,8 @@ export default function DetailScreen({
 
       {(sheetOpen || docked) && (
         <div className={s.scrim} data-docked={docked || undefined} onClick={docked ? undefined : () => setSheetOpen(false)}>
+          {/* Beside the Stack (browsing pack 02): the list's Stacks above the comments. */}
+          {docked && reader?.aside}
           <div
             ref={commentSheet}
             className={s.sheet}
@@ -450,16 +447,8 @@ export default function DetailScreen({
               <div className={s.grabber} />
               <div className={s.sheetTitleRow}>
                 <span id="comments-title" className={s.sheetTitle}>
-                  Comments
-                  {/* Beside the Stack (desktop pack 07, Javonie): "Comments · N", no Stack name; 0 is shown as 0. */}
-                  {docked && ` · ${read ? comments.length : (stack.comment_count ?? 0)}`}
+                  {commentsHeading(read ? comments.length : (stack.comment_count ?? 0))}
                 </span>
-                {/* Pack 18: no Hide (pull down or tap outside); the count and the Stack's name instead. */}
-                {!docked && (
-                  <span className={s.plSheetMeta}>
-                    {read ? comments.length : (stack.comment_count ?? 0)} · {stack.title}
-                  </span>
-                )}
               </div>
             </div>
             <div className={s.commentList}>
@@ -529,12 +518,8 @@ export default function DetailScreen({
                 );
               })}
               {del.undoBar}
-              {read && comments.length === 0 && (
-                <div className={s.noComments}>
-                  <div className={s.noCommentsTitle}>No comments yet</div>
-                  <div className={s.noCommentsText}>Share a tip, a favorite, or what you&apos;d add.</div>
-                </div>
-              )}
+              {/* No comments yet (Stack browsing pack): one of six characters, only once they're read (never a flash). */}
+              {read && comments.length === 0 && <CommentCharacter stackId={stack.id} />}
             </div>
             <form className={s.composer} onSubmit={post}>
               {replyTo && (
@@ -578,6 +563,7 @@ export default function DetailScreen({
           </div>
         </div>
       )}
+      {reader?.nav}
       {vis.sheet}
       {bk.sheets}
       {moreOpen && (
@@ -589,6 +575,9 @@ export default function DetailScreen({
     </main>
   );
 }
+
+/** Comments typed and not sent, by Stack, for this visit (browsing pack: kept for when you come back to it). */
+const drafts = new Map<string, string>();
 
 /** The bookmark on a swiped pick's action (stack-page pack 05, 06). */
 function BookmarkGlyph({ filled = false }: { filled?: boolean }) {

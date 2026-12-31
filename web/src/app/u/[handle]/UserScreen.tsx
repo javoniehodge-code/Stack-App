@@ -14,7 +14,7 @@ import { useIsFollowing } from "@/lib/store";
 import type { Profile, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import { profilePath } from "@/lib/links";
-import { openInReader, useLastReadInView } from "@/lib/reader";
+import { openInReader, rowOf, useLastReadInView } from "@/lib/reader";
 import { ProfileBar, ProfileHero } from "@/app/profile/ProfileHead";
 import { PlainConnect } from "@/app/profile/PlainProfile";
 import { ListTiles } from "@/app/profile/BucketsTab";
@@ -228,10 +228,10 @@ export default function UserScreen({
                     onOpen={() =>
                       link !== "preview" &&
                       openInReader(router, st, {
-                        ids: reposts.map((x) => x.id),
-                        next: `Next in @${profile.handle}'s Reposts`,
-                        end: `That's all of @${profile.handle}'s Reposts`,
-                        profile: profilePath(profile.handle),
+                        rows: reposts.map(rowOf),
+                        heading: `${profile.name}’s Reposts`,
+                        creator: true,
+                        origin: profilePath(profile.handle),
                       })
                     }
                   />
@@ -253,10 +253,10 @@ export default function UserScreen({
                   onOpen={() =>
                     link !== "preview" &&
                     openInReader(router, st, {
-                      ids: stacks.map((x) => x.id),
-                      next: `Next from @${profile.handle}`,
-                      end: `That's everything from @${profile.handle}`,
-                      profile: profilePath(profile.handle),
+                      rows: stacks.map(rowOf),
+                      heading: `More from ${profile.name}`,
+                      creator: false,
+                      origin: profilePath(profile.handle),
                     })
                   }
                 />
