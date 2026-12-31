@@ -157,9 +157,9 @@ export function Segments<K extends string>({ options, selected, onSelect, label 
 }
 
 /** A round button on the second row's right side: the search, View, Create or Select. */
-export function RoundButton({ label, onClick, disabled, pressed, buttonRef, solid, children }: { label: string; onClick: () => void; disabled?: boolean; pressed?: boolean; buttonRef?: React.Ref<HTMLButtonElement>; solid?: boolean; children: React.ReactNode }) {
+export function RoundButton({ label, onClick, disabled, pressed, buttonRef, solid, gradient, children }: { label: string; onClick: () => void; disabled?: boolean; pressed?: boolean; buttonRef?: React.Ref<HTMLButtonElement>; solid?: boolean; gradient?: boolean; children: React.ReactNode }) {
   return (
-    <button ref={buttonRef} type="button" className={t.round} data-solid={solid || undefined} aria-label={label} onClick={onClick} disabled={disabled} aria-pressed={pressed}>
+    <button ref={buttonRef} type="button" className={t.round} data-solid={solid || undefined} data-gradient={gradient || undefined} aria-label={label} onClick={onClick} disabled={disabled} aria-pressed={pressed}>
       {children}
     </button>
   );

@@ -615,6 +615,15 @@ button.row:not(:disabled):hover {
     font-size: 28px;
     margin-bottom: 12px;
   }
+  /* Opened from your profile: Back left of "Settings", in the same row height, so nothing below moves. */
+  .frame:not([data-alone]) .top[data-back] {
+    display: flex;
+    gap: 12px;
+  }
+  .top[data-back] .back {
+    display: flex;
+    margin-bottom: 12px;
+  }
 
   /* The list */
   .frame:not([data-alone]) .menu .scroll {

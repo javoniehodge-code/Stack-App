@@ -1,7 +1,7 @@
-// Profile tabs pack (Dec 31; TP-1 to TP-20): your profile's Stacks, Lists, Saved and Drafts tabs and their second rows,
+// Profile tabs pack (Dec 31; TP-1 to TP-22): your profile's Stacks, Lists, Saved and Drafts tabs and their second rows,
 // tab addresses and old links, swipe, Select with its dark bar (Make private / Make public, Remove, Undo repost, Delete),
 // the one-time lock notes, empty tabs and first-time screens, someone else's Stacks, Lists and Reposts with Follow, the
-// signed-out profile, what others can't open, and the desktop boxes. Replaces the six-tab pill bar checks (P2, P3, P9).
+// signed-out profile, what others can't open, the desktop boxes, and Back in Settings opened from your profile. Replaces the six-tab pill bar checks (P2, P3, P9).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
 // Stacks, lists, saves, reposts and drafts, and removes them at the end.
@@ -611,6 +611,85 @@ psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.
   const o = await pdo.evaluate(() => ({ boxes: getComputedStyle(document.querySelector("[class*=profileBox]")).display === "grid", signIn: [...document.querySelectorAll("[class*=profileBox] a, [class*=profileBox] button")].some((b) => b.textContent.trim() === "Sign in") }));
   await shot(pdo, "tp-20-desktop-signed-out");
   check("TP-20. On a desktop, a visitor and a signed-out reader get the same boxes (More under Follow; Sign in in the profile box) and the three tabs", v.boxes && v.more === "More" && v.tabs === "Stacks,Lists,Reposts" && o.boxes && o.signIn, JSON.stringify({ v, o }));
+
+  // TP-21: Create a Stack's round + on your Stacks tab, only while the sidebar shows its words.
+  const plus = pd.getByRole("button", { name: "Create a Stack", exact: true });
+  const shownAt = {};
+  for (const w of [390, 1000, 1023, 1024, 1440]) {
+    await pd.setViewportSize({ width: w, height: 900 });
+    await open("/profile", pd);
+    shownAt[w] = await plus.isVisible();
+    await shot(pd, `tp-21-${w}`);
+  }
+  await pd.setViewportSize({ width: 1024, height: 900 });
+  await settle(pd);
+  const look = await pd.evaluate(() => {
+    const at = (n) => document.querySelector(`button[aria-label="${n}"]`);
+    const c = (el) => [getComputedStyle(el).backgroundImage, getComputedStyle(el).color].join(" ");
+    const b = at("Create a Stack"), sel = at("Select").getBoundingClientRect(), r = b.getBoundingClientRect();
+    const row = b.closest("[class*=row]:not([class*=rowRight])"), box = document.querySelector("[class*=tabsBox]");
+    return { same: c(b) === c(document.querySelector('[data-sidebar] a[href="/new"]')), beside: sel.left > r.right && sel.left - r.right < 20 && sel.top === r.top, size: r.width === sel.width && r.height === sel.height, fits: row.scrollWidth <= row.clientWidth && sel.right <= box.getBoundingClientRect().right };
+  });
+  await pd.evaluate(() => document.documentElement.setAttribute("data-scheme", "dark"));
+  await shot(pd, "tp-21-dark");
+  await pd.evaluate(() => document.documentElement.setAttribute("data-scheme", "light"));
+  await segment("Private", pd).click();
+  await settle(pd);
+  const onPrivate = await plus.isVisible();
+  await pd.getByRole("button", { name: "Select", exact: true }).click();
+  await settle(pd);
+  const inSelect = await plus.isVisible();
+  await pd.getByRole("button", { name: "Cancel" }).click();
+  await settle(pd);
+  await plus.click();
+  await pd.waitForURL((u) => u.pathname === "/new", { timeout: 15000 }).catch(() => {});
+  const opened = new URL(pd.url()).pathname;
+  const visitorHas = await pdb.getByRole("button", { name: "Create a Stack", exact: true }).count();
+  check(
+    "TP-21. From 1024 wide (the sidebar with its words) your Stacks tab has a round Create a Stack left of Select, in the sidebar button's colours and Select's size, under Public and Private, gone in Select, opening the editor; none on narrower screens or for a visitor",
+    !shownAt[390] && !shownAt[1000] && !shownAt[1023] && shownAt[1024] && shownAt[1440] && Object.values(look).every(Boolean) && onPrivate && !inSelect && opened === "/new" && visitorHas === 0,
+    JSON.stringify({ shownAt, look, onPrivate, inSelect, opened, visitorHas }),
+  );
+
+  // TP-22: on a desktop, Settings opened from your profile has Back beside its title, straight to the profile.
+  await pd.setViewportSize(desk.viewport);
+  const listBack = pd.locator("main").getByRole("button", { name: "Back", exact: true });
+  const title = pd.getByRole("heading", { name: "Settings", exact: true });
+  const panelTop = () => pd.locator("[class*=pane]").first().evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const settingsFrom = async (path) => {
+    await pd.goto(APP + path);
+    await settle(pd);
+    await pd.locator("[data-sidebar]").getByRole("link", { name: "Settings" }).click();
+    await title.waitFor();
+    await settle(pd);
+    return { back: await listBack.isVisible(), top: await panelTop() };
+  };
+  const fromExplore = await settingsFrom("/explore");
+  await open("/profile?tab=lists", pd);
+  await pd.locator('[data-bar="more"]').click();
+  await title.waitFor();
+  await settle(pd);
+  const fromProfile = { back: await listBack.isVisible(), top: await panelTop() };
+  const mid = (l) => l.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+  const level = Math.abs((await mid(listBack)) - (await mid(title))) <= 1;
+  await shot(pd, "tp-22-settings");
+  await pd.locator("main").getByRole("link", { name: "Notifications" }).click();
+  await pd.waitForURL("**/settings/notifications");
+  await pd.locator("main").getByRole("link", { name: "Help center" }).click();
+  await pd.waitForURL("**/settings/help");
+  await settle(pd);
+  await pd.reload();
+  await settle(pd);
+  const deeper = await listBack.isVisible();
+  await listBack.click();
+  await pd.waitForURL((u) => u.pathname === "/profile", { timeout: 15000 }).catch(() => {});
+  await settle(pd);
+  const landed = new URL(pd.url()).pathname + new URL(pd.url()).search;
+  check(
+    "TP-22. On a desktop, Settings opened from your profile has Back beside its title without moving the panel; after opening two settings (and a reload) it goes straight back to the profile tab you left; opened from Explore there's no Back",
+    !fromExplore.back && fromProfile.back && fromExplore.top === fromProfile.top && level && deeper && landed === "/profile?tab=lists",
+    JSON.stringify({ fromExplore, fromProfile, level, deeper, landed }),
+  );
   await ctxD.close();
   await ctxDB.close();
   await ctxDO.close();

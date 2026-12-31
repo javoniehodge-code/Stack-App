@@ -205,39 +205,42 @@ check(
   JSON.stringify(s4),
 );
 
-// SEL-5: a failed delete keeps everything; after a lost answer (the server deleted, the reply never came) the list
-// refreshes, the two deleted drop out of the selection and nothing more is deleted.
+// SEL-5: a failed delete, tried again and failing again, keeps everything (Select closed by itself on the second try
+// until Dec 31); after a lost answer (the server deleted, the reply never came) the list refreshes, the two deleted drop
+// out of the selection, Select stays on, nothing more is deleted, and Cancel leaves no extra Back step.
 await openProfile();
-const s5 = {};
+const s5 = { i0: await index() };
 await startSelect();
 await tile("S9").click();
 await tile("S10").click();
+const tryDelete = async () => {
+  await deleteBar().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 stacks" }).click();
+  const said = await toast("Couldn't delete. Try again.");
+  await page.getByRole("alertdialog").waitFor({ state: "detached" });
+  // The refresh after the attempt lands, and the toast goes before the next one.
+  await page.waitForTimeout(2500);
+  return { said, left: left(), count: await count(), cancel: await cancelButton().count() };
+};
 await page.route("**/rest/v1/rpc/delete_stacks", (r) => r.fulfill({ status: 500, body: "{}" }));
-await deleteBar().click();
-await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 stacks" }).click();
-s5.failToast = await toast("Couldn't delete. Try again.");
-await settle();
-s5.kept = { left: left() === all15, count: await count(), bar: await cancelButton().count() };
+s5.first = await tryDelete();
+s5.again = await tryDelete();
 await page.unroute("**/rest/v1/rpc/delete_stacks");
 await page.route("**/rest/v1/rpc/delete_stacks", async (r) => {
   await r.fetch();
   await r.abort("connectionreset");
 });
-await deleteBar().click();
-await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 stacks" }).click();
-s5.lostToast = await toast("Couldn't delete. Try again.");
-await settle();
-s5.lost = { left: left(), count: await count() };
+s5.lost = await tryDelete();
 await shot("sel-5-lost");
 await page.unroute("**/rest/v1/rpc/delete_stacks");
-// Select may or may not still be on here (a known gap, written up in PR 303): only the data is checked after this.
-if (await cancelButton().count()) await cancelButton().click();
+if (s5.lost.cancel) await cancelButton().click();
 await settle();
-s5.after = { left: left(), ...(await endChecks()) };
+s5.after = { left: left(), ...(await endChecks()), i: await index() };
+const kept5 = (x) => x.said && x.left === all15 && x.count === "2 selected" && x.cancel === 1;
 check(
-  "SEL-5. A failed delete deletes nothing, says Couldn't delete. Try again. and keeps 2 selected; after a lost answer (deleted on the server) the two drop out of the list and the selection, and nothing more is deleted",
-  s5.failToast && s5.kept.left && s5.kept.count === "2 selected" && s5.kept.bar === 1 && s5.lostToast && s5.lost.left === "IO,P1,P2,S1,S11,S12,S2,S3,S4,S5,S6,S7,S8" && s5.lost.count === "none" &&
-    s5.after.left === s5.lost.left && ended({ ...s5.after, i: true }),
+  "SEL-5. A failed delete deletes nothing, says Couldn't delete. Try again. and keeps 2 selected, also when it's tried again and fails again; after a lost answer (deleted on the server) the two drop out of the list, Select stays on with none selected, nothing more is deleted, and Cancel ends Select with no extra Back step",
+  kept5(s5.first) && kept5(s5.again) && s5.lost.said && s5.lost.left === "IO,P1,P2,S1,S11,S12,S2,S3,S4,S5,S6,S7,S8" && s5.lost.count === "none" && s5.lost.cancel === 1 &&
+    s5.after.left === s5.lost.left && ended({ ...s5.after, i: s5.after.i === s5.i0 }),
   JSON.stringify(s5),
 );
 

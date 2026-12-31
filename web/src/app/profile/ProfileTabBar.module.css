@@ -124,6 +124,17 @@
   background: #f4f1f8;
   color: #17131f;
 }
+/* Create a Stack: the sidebar's Create button's colours, and only while the sidebar shows its words (from 1024). */
+.round[data-gradient] {
+  display: none;
+  background: var(--c-gradient);
+  color: var(--c-on-gradient);
+}
+@media (min-width: 1024px) {
+  .round[data-gradient] {
+    display: grid;
+  }
+}
 .round[aria-pressed="true"] {
   background: var(--c-solid);
   color: var(--c-on-solid);
