@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { usePullToClose } from "@/lib/usePullToClose";
 import { ShareIcon } from "@/components/icons";
+import { VisIcon } from "@/components/Visibility";
+import { BUCKET_VISIBILITY, type BucketVisibility } from "@/lib/buckets";
 import sheet from "./Sheet.module.css";
 import bs from "./BucketSheet.module.css";
 import s from "./BucketMenu.module.css";
@@ -12,6 +14,7 @@ import { ThemeEmoji } from "@/components/ThemeEmoji";
  * The open bucket's ⋯ menu for its owner (bucket tools § 8, picture 07), in both looks: titled with the bucket's tile
  * and name; Edit list, Show where picks came from (a switch, saved per bucket), Share and Delete list, which asks
  * first ("Delete {bucket}? Its N items will be removed. This can't be undone."). Unsorted has only the switch.
+ * Public or Private (profile tabs pack, Dec 31) comes after Edit list, as "Who can see this stack?" does on a Stack.
  */
 export default function BucketMenu({
   name,
@@ -26,7 +29,11 @@ export default function BucketMenu({
   onSources,
   onShare,
   onDelete,
+  visibility,
+  onVisibility,
 }: {
+  visibility: BucketVisibility;
+  onVisibility: (v: BucketVisibility) => void;
   name: string;
   emoji: string;
   color: string;
@@ -103,6 +110,25 @@ export default function BucketMenu({
                     <span className={s.sub}>Name, emoji and colour</span>
                   </span>
                 </button>
+              )}
+              {!unsorted && (
+                <div className={s.vis} role="radiogroup" aria-labelledby="bucket-vis-title">
+                  <div id="bucket-vis-title" className={s.visTitle}>
+                    Who can see this list?
+                  </div>
+                  {(["public", "private"] as const).map((k) => (
+                    <button key={k} type="button" role="radio" aria-checked={visibility === k} className={s.row} onClick={() => onVisibility(k)}>
+                      <span className={s.icon}>
+                        <VisIcon value={k} size={20} color="currentColor" />
+                      </span>
+                      <span className={s.text}>
+                        <span className={s.label}>{BUCKET_VISIBILITY[k].label}</span>
+                        <span className={s.sub}>{BUCKET_VISIBILITY[k].hint}</span>
+                      </span>
+                      <span className={s.radio} aria-hidden />
+                    </button>
+                  ))}
+                </div>
               )}
               <button type="button" role="switch" aria-checked={sources} aria-busy={saving || undefined} aria-disabled={saving || undefined} className={s.row} onClick={() => !saving && onSources(!sources)}>
                 <span className={s.icon}>
