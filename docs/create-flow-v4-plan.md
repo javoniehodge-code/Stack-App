@@ -461,14 +461,14 @@ Acceptance is AC-12.1–12.2, new and edited success paths, and all previously a
 **Checks (written before coding):**
 
 - B-1: Build with content, Back: "Draft saved", Profile › Drafts lists it with everything typed (the latest change too). Back again goes to where you were before the editor (not into it).
-- B-2: Build with nothing in it, Back: leaves with no draft, to the feed (as Exit).
+- B-2: Build with nothing in it, Back: leaves with no draft, to the screen the editor was opened from (as Exit; Javonie, Dec 31, was the feed). Opened directly: the feed.
 - B-3: editing a published Stack, Build: Back is Exit for an edit. With no change it returns to where Edit was opened; with a change: "Changes saved as a draft", back to where Edit was opened, the edit saved (Manage stacks › Drafts lists "Unsaved edits to a published stack"), and the live Stack unchanged.
 - B-4: Finalize, Back: Build, with the title, picks and Finalize choices kept and the draft's address in the address bar. Back again exits as B-1.
 - B-5: Finalize with the Theme panel open, Back: the panel closes and Finalize stays; a choice made in it is kept. Back again: Build.
 - B-6: Build with the Location, Link or Title sheet open, Back: the sheet closes with nothing saved, and Build stays.
 - B-7: the conflict dialog: Back is Cancel and keep editing; Couldn't publish (save, draft or edit): Back is Keep editing; Publish status unknown: Back does nothing and the sheet stays.
 - B-8: Back while a publish is in flight does nothing; it finishes on the Published screen, with one Stack.
-- B-9: Published screen: Back goes to where you were before the editor, as before. After Start another, Back on its empty Build is Exit (the feed), and Back again is the published Stack's page.
+- B-9: Published screen: Back goes to where you were before the editor, as before. After Start another, Back on its empty Build is Exit: the published Stack's page.
 - B-10: after a refresh on Finalize, Back still goes to Build; Exit's button behaves as B-1 and B-2.
 - Real phones (Android back gesture and button, iPhone swipe back): pending with the phone checklist.
 

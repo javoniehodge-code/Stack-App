@@ -147,16 +147,30 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   );
 }
 
-// B-2: Build with nothing in it, Back: no draft, the feed.
+// B-2: Build with nothing in it, Back or Exit: no draft, the screen the editor was opened from (the same profile tab, or
+// Explore); opened directly with nothing behind it, the feed.
 {
-  await page.goto(APP + "/profile");
   const before = drafts();
-  await page.goto(APP + "/new");
-  await page.getByLabel("Title", { exact: true }).waitFor();
-  await settle();
-  await back();
-  await page.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
-  check("B-2. Build with nothing in it, Back: leaves with no draft, to the feed (as Exit)", path() === "/" && drafts() === before, JSON.stringify({ at: path(), drafts: drafts(), before }));
+  const from = {};
+  for (const [name, start, how] of [["profile", "/profile?tab=lists", "back"], ["explore", "/explore", "exit"]]) {
+    await page.goto(APP + start);
+    await page.getByRole("link", { name: "Create a stack" }).first().click();
+    await page.getByLabel("Title", { exact: true }).waitFor();
+    await settle();
+    if (how === "back") await back();
+    else await page.getByRole("button", { name: "Exit" }).click();
+    await page.waitForURL((u) => u.pathname + u.search === start, { timeout: 10000 }).catch(() => {});
+    from[name] = path() === start;
+  }
+  const direct = await ctx.newPage();
+  await direct.goto(APP + "/new");
+  await direct.getByLabel("Title", { exact: true }).waitFor();
+  await direct.waitForTimeout(800);
+  await direct.getByRole("button", { name: "Exit" }).click();
+  await direct.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+  const feed = new URL(direct.url()).pathname === "/";
+  await direct.close();
+  check("B-2. Build with nothing in it, Back or Exit: leaves with no draft, to the screen it was opened from (Profile › Lists, Explore); opened directly, to the feed", from.profile && from.explore && feed && drafts() === before, JSON.stringify({ from, feed, drafts: drafts(), before }));
 }
 
 // B-4, B-5: Finalize → Build → Exit; a panel closes first and keeps its choice.
@@ -293,13 +307,12 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   await page.getByRole("button", { name: "Start another stack" }).click();
   await page.getByLabel("Title", { exact: true }).waitFor();
   await settle();
-  // Back on that empty Build is Exit (B-2): the feed. Back again: the published Stack's page.
+  // Back on that empty Build is Exit (B-2): the published Stack's page, where it was opened from.
   await back();
-  await page.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
-  const feed = path() === "/";
-  await back();
+  await page.waitForURL((u) => u.pathname === stackAddr, { timeout: 10000 }).catch(() => {});
+  await settle();
   const onStack = path() === stackAddr && (await page.getByText(T, { exact: true }).first().isVisible().catch(() => false));
-  check("B-9b. After Start another stack, Back on its empty Build goes to the feed (as Exit), and Back again to the published Stack's page", feed && onStack, JSON.stringify({ stackAddr, feed, at: path() }));
+  check("B-9b. After Start another stack, Back on its empty Build goes to the published Stack's page", onStack, JSON.stringify({ stackAddr, at: path() }));
 }
 
 // B-3: editing a published Stack.

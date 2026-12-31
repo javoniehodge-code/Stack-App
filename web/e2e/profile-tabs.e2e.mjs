@@ -644,11 +644,22 @@ psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.
   await plus.click();
   await pd.waitForURL((u) => u.pathname === "/new", { timeout: 15000 }).catch(() => {});
   const opened = new URL(pd.url()).pathname;
+  // Changing your mind: Exit returns to the same place, from the + and from the sidebar's button.
+  const exits = [];
+  for (const again of [true, false]) {
+    await pd.getByLabel("Title", { exact: true }).waitFor();
+    await settle(pd);
+    await pd.getByRole("button", { name: "Exit" }).click();
+    await pd.waitForURL((u) => u.pathname !== "/new", { timeout: 15000 }).catch(() => {});
+    await settle(pd);
+    exits.push(new URL(pd.url()).pathname + new URL(pd.url()).search);
+    if (again) await pd.locator('[data-sidebar] a[href="/new"]').click();
+  }
   const visitorHas = await pdb.getByRole("button", { name: "Create a Stack", exact: true }).count();
   check(
-    "TP-21. From 1024 wide (the sidebar with its words) your Stacks tab has a round Create a Stack left of Select, in the sidebar button's colours and Select's size, under Public and Private, gone in Select, opening the editor; none on narrower screens or for a visitor",
-    !shownAt[390] && !shownAt[1000] && !shownAt[1023] && shownAt[1024] && shownAt[1440] && Object.values(look).every(Boolean) && onPrivate && !inSelect && opened === "/new" && visitorHas === 0,
-    JSON.stringify({ shownAt, look, onPrivate, inSelect, opened, visitorHas }),
+    "TP-21. From 1024 wide (the sidebar with its words) your Stacks tab has a round Create a Stack left of Select, in the sidebar button's colours and Select's size, under Public and Private, gone in Select, opening the editor (and Exit from there, or from the sidebar's button, returns to the same tab); none on narrower screens or for a visitor",
+    !shownAt[390] && !shownAt[1000] && !shownAt[1023] && shownAt[1024] && shownAt[1440] && Object.values(look).every(Boolean) && onPrivate && !inSelect && opened === "/new" && exits.every((x) => x === "/profile?list=private") && visitorHas === 0,
+    JSON.stringify({ shownAt, look, onPrivate, inSelect, opened, exits, visitorHas }),
   );
 
   // TP-22: on a desktop, Settings opened from your profile has Back beside its title, straight to the profile.

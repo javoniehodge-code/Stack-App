@@ -2592,9 +2592,9 @@ export default function CreateScreen({
     if (!hasContent(work)) {
       dirty.current = false;
       if (saved.current) queue.current.then(() => createClient().from("drafts").delete().eq("id", idRef.current));
-      // Replacing the editor's entry: Back from there goes to where the viewer was before, not into the editor.
       if (guest) clearGuestDraft(idRef.current);
-      return router.replace("/");
+      // Back to the screen the editor was opened from (Javonie, Dec 31; was always the feed); opened directly, the feed.
+      return leave([], "/");
     }
     // A guest draft: keep it on this device, or discard it (the sheet; the editor stays until they choose).
     if (guest) {
@@ -2625,7 +2625,7 @@ export default function CreateScreen({
       confirmed.current = version.current;
       toast("Draft discarded");
     }
-    unguard(() => router.replace("/"));
+    unguard(() => leave([], "/"));
   }
 
   function saveDraft() {
