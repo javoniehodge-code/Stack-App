@@ -137,7 +137,7 @@ const build = async (p, title, item) => {
 /** Finalize, then Publish (a category and "No" for the place question, as other suites do). */
 const toFinalize = async (p) => {
   await p.getByRole("button", { name: "Finalize" }).click();
-  await p.getByText("2/2 · Finalize").waitFor();
+  await p.locator("[data-finalize]").waitFor();
 };
 const readyToPublish = async (p) => {
   const catTab = p.locator("[data-fz-tab=category]");
@@ -251,7 +251,7 @@ try {
   await until(() => sql(`select count(*) from public.drafts where id = '${gId}' and owner_id = '${neu}'`) === "1");
   await g.waitForTimeout(800);
   check("3h. The account is made and its agreement recorded (version and time)", sql(`select count(*) from public.profiles where id = '${neu}'`) === "1" && recordOf(neu) === "2026-12-beta-1|true", recordOf(neu));
-  check("3i. The same draft moved into the account; back on Finalize", (await g.getByText("2/2 · Finalize").isVisible()) && new URL(g.url()).pathname === `/drafts/${gId}`, g.url());
+  check("3i. The same draft moved into the account; back on Finalize", (await g.locator("[data-finalize]").isVisible()) && new URL(g.url()).pathname === `/drafts/${gId}`, g.url());
   await publishTap(g);
   await g.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
   check(

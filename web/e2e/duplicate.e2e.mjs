@@ -274,10 +274,10 @@ await page.waitForTimeout(1500);
 du3b.back = { at: where(), drafts: drafts() };
 await openCopy();
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 await page.waitForTimeout(800);
 await page.goBack();
-await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.locator('main[data-step="build"]').waitFor({ timeout: 5000 }).catch(() => {});
 await page.getByRole("button", { name: "Exit" }).click();
 await page.waitForURL((u) => !u.pathname.startsWith("/new"), { timeout: 10000 }).catch(() => {});
 await page.waitForTimeout(1500);
@@ -294,7 +294,7 @@ const stacksBefore = stacksOf();
 try {
 await openCopy();
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 const pub = page.getByRole("button", { name: "Publish", exact: true });
 du11.faded = await pub.getAttribute("aria-disabled");
 await pub.click({ force: true }); // faded (aria-disabled) but still tappable, as on a phone
@@ -304,22 +304,22 @@ du11.published = stacksOf();
 await shot("du-11-exact-copy");
 // A change, then undone: still the same copy.
 await page.goBack();
-await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.locator('main[data-step="build"]').waitFor({ timeout: 5000 }).catch(() => {});
 const copyTitle = await page.getByLabel("Title", { exact: true }).inputValue();
 await page.getByLabel("Title", { exact: true }).fill(copyTitle + " x");
 await page.getByLabel("Title", { exact: true }).fill(copyTitle);
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 du11.undone = await pub.getAttribute("aria-disabled");
 await pub.click({ force: true }); // faded (aria-disabled) but still tappable, as on a phone
 await page.waitForTimeout(1500);
 du11.publishedAfterUndo = stacksOf();
 // A real change turns it on (publishing it is DU-4).
 await page.goBack();
-await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.locator('main[data-step="build"]').waitFor({ timeout: 5000 }).catch(() => {});
 await page.getByLabel("Title", { exact: true }).fill(copyTitle + " week 2");
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 du11.changed = await pub.getAttribute("aria-disabled");
 // That change autosaved a draft; clear it so DU-4 can count drafts (the changed copy's from DU-3 stays).
 await page.waitForTimeout(2000);
@@ -343,7 +343,7 @@ const du4 = {};
 const before = sql(`select title || '|' || line_count || '|' || sections::text from public.stacks where id = '${SID}'`);
 psql(`insert into public.likes (user_id, stack_id) values ('${uidV}', '${SID}')`, false);
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 await shot("du-4-finalize");
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 du4.live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
@@ -420,7 +420,7 @@ du8.draft = linesOf(`select content->'sections' as sections from public.drafts w
 du8.draftTheme = sql(`select coalesce(content->'theme'->>'emoji', 'none') || '|' || coalesce(content->'theme'->>'color', 'none') from public.drafts where id = '${draftId}'`);
 // Publishing.
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 du8.live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
 const COPY = sql(`select id from public.stacks where author_id = '${uidO}' and title = 'Coffee mornings week 2' and status = 'published'`);

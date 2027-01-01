@@ -128,8 +128,8 @@ const titles = () => page.locator("[data-tile-id]").evaluateAll((els) => els.map
 const toast = (text) => page.getByText(text).waitFor({ timeout: 6000 }).then(() => true).catch(() => false);
 const index = () => page.evaluate(() => navigation.currentEntry.index);
 const where = () => new URL(page.url()).pathname + new URL(page.url()).search;
-const stepText = () =>
-  page.getByText(/[12]\/2 · (Build|Finalize)/).first().innerText().then((t) => t.match(/[12]\/2 · (Build|Finalize)/)?.[0] ?? "").catch(() => "");
+// The editor's step (no step labels since the finalize pack): "build" or "review".
+const stepText = () => page.locator("main[data-step]").first().getAttribute("data-step", { timeout: 5000 }).then((t) => t ?? "").catch(() => "");
 async function openDrafts() {
   await page.goto(APP + "/profile?tab=drafts");
   await page.getByRole("tablist", { name: "Profile" }).waitFor();
@@ -185,7 +185,7 @@ check(
 const d2 = { before: draftRow(DF) };
 await tile(`Final ${RUN}`).click();
 await page.waitForURL(`**/drafts/${DF}*`);
-await page.getByText("1/2 · Build").waitFor();
+await page.locator('main[data-step="build"]').waitFor();
 await settle();
 d2.step = await stepText();
 d2.at = where();
@@ -193,10 +193,10 @@ d2.title = await page.getByLabel("Title", { exact: true }).inputValue();
 d2.picks = (await page.getByText("First pick").count()) + (await page.getByText("Second pick").count());
 d2.after = draftRow(DF);
 await page.reload();
-await page.getByText(/^2\/2 · Finalize$/).waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 d2.refresh = { step: await stepText(), at: where() };
 await page.goto(APP + `/drafts/${DF}`);
-await page.getByText(/^2\/2 · Finalize$/).waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 d2.direct = await stepText();
 d2.dbAfter = draftRow(DF);
 {
@@ -228,8 +228,8 @@ d2.dbAfter = draftRow(DF);
 }
 check(
   "DR-2. A tap on a draft saved at Finalize opens Build with its title and picks at /drafts/{id} (nothing added) and writes nothing; a refresh and the typed address reopen it at Finalize; another account gets nothing there",
-  d2.step === "1/2 · Build" && d2.at === `/drafts/${DF}` && d2.title === `Final ${RUN}` && d2.picks === 2 && d2.after === d2.before &&
-    d2.refresh.step === "2/2 · Finalize" && d2.refresh.at === `/drafts/${DF}` && d2.direct === "2/2 · Finalize" && d2.dbAfter === d2.before && d2.other.status === 404 && d2.other.leaked === 0,
+  d2.step === "build" && d2.at === `/drafts/${DF}` && d2.title === `Final ${RUN}` && d2.picks === 2 && d2.after === d2.before &&
+    d2.refresh.step === "review" && d2.refresh.at === `/drafts/${DF}` && d2.direct === "review" && d2.dbAfter === d2.before && d2.other.status === 404 && d2.other.leaked === 0,
   JSON.stringify(d2),
 );
 
@@ -238,7 +238,7 @@ check(
 await openDrafts();
 const d3 = { i: await index() };
 await tile(`Final ${RUN}`).click();
-await page.getByText("1/2 · Build").waitFor();
+await page.locator('main[data-step="build"]').waitFor();
 await page.getByLabel("Title", { exact: true }).fill(`Final two ${RUN}`);
 await settle();
 await exitEditor(page);
@@ -251,7 +251,7 @@ d3.edited = (await tile(`Final two ${RUN}`).innerText()).includes("Edited just n
 d3.i2 = await index();
 d3.db = draftRow(DF).split("|").slice(0, 2).join("|");
 await tile("Night market").click();
-await page.getByText("1/2 · Build").waitFor();
+await page.locator('main[data-step="build"]').waitFor();
 await settle();
 await page.goBack({ waitUntil: "commit" }).catch(() => {});
 d3.backToast = await toast("Draft saved");
@@ -325,7 +325,7 @@ await settle();
 d5.cancel = { gone: (await page.getByRole("dialog").count()) === 0, i: (await index()) === d5.i };
 await hold(`Final two ${RUN}`);
 await sheetOf(`Final two ${RUN}`).getByRole("button", { name: /Edit/ }).click();
-await page.getByText("1/2 · Build").waitFor();
+await page.locator('main[data-step="build"]').waitFor();
 d5.edit = where();
 await openDrafts();
 const iDel = await index();

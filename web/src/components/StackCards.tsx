@@ -161,7 +161,7 @@ function shortName(name: string) {
 
 /** A feed card's picks, in the Stack page's style: section headings, numbers or bullets, heading, subheading, links and
  *  the pick's first tag (handoff, Dec 4: no "___ says"). Shared by the feed card and Finalize's preview of it. */
-function FeedPickRows({ lines }: { lines: FlatLine[] }) {
+function FeedPickRows({ lines, allTags = false }: { lines: FlatLine[]; allTags?: boolean }) {
   // Dates (10g): a Stack with none looks exactly as before.
   const dated = !!stackDates(lines);
   return (
@@ -195,7 +195,7 @@ function FeedPickRows({ lines }: { lines: FlatLine[] }) {
                 {!!l.tags?.length && (
                   <div className={themed.pmTags}>
                     {sortTags(l.tags)
-                      .slice(0, 1)
+                      .slice(0, allTags ? undefined : 1)
                       .map((tag) => (
                         <span key={tag} className={themed.pmTag} data-group={tagInfo(tag).group || "own"}>
                           <TagLabel tag={tag} stars={12} />
@@ -1169,6 +1169,8 @@ export function FeedCardPreview({
   boldHeads = true,
   earns = false,
   carried = false,
+  full = false,
+  still = false,
 }: {
   emoji: string;
   color: string;
@@ -1187,11 +1189,16 @@ export function FeedCardPreview({
   earns?: boolean;
   /** A remix of a tagged Stack: tagged too (commission_carried). */
   carried?: boolean;
+  /** Finalize on desktop (finalize pack): the whole Stack, as readers will see it, in this same card: every section,
+   *  item, link and tag, no height limit, and the Stack page's Select drawn at the bar's end. */
+  full?: boolean;
+  /** Finalize on desktop: only a preview, so Show all does nothing and the keyboard and screen readers skip it. */
+  still?: boolean;
 }) {
   const [all, setAll] = useState(false);
   const lines = flatten({ sections, style, bold_heads: boldHeads });
   const contentRef = useRef<HTMLDivElement>(null);
-  const cut = useLineCap(contentRef, PREVIEW_CAP, !all);
+  const cut = useLineCap(contentRef, PREVIEW_CAP, !all && !full);
   const OFF = "oklch(41.5% 0.035 300)";
   return (
     <article className={`${s.pmFeedCard} ${s.previewFeedCard}`} data-preview-card>
@@ -1204,7 +1211,7 @@ export function FeedCardPreview({
         commissionPreview
       />
       <div className={s.pmFeedBody}>
-        <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : all ? "none" : undefined }}>
+        <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : all || full ? "none" : undefined }}>
           <div ref={contentRef}>
             <div className={s.pmTitle}>{title}</div>
             {description && (
@@ -1214,7 +1221,7 @@ export function FeedCardPreview({
             )}
             <DateRange text={stackDates(lines)} days={stackDays(lines)} />
             <div style={{ height: 16 }} />
-            <FeedPickRows lines={lines} />
+            <FeedPickRows lines={lines} allTags={full} />
           </div>
           {cut && <MoreDots cut={cut} />}
         </div>
@@ -1248,8 +1255,25 @@ export function FeedCardPreview({
             <ShareIcon size={16} color={OFF} />
           </span>
         </div>
-        {(cut || all) && (
-          <button type="button" className={s.showAll} aria-expanded={all} onClick={() => setAll(!all)}>
+        {full && (
+          // The Stack page's Select, drawn only (finalize pack, picture 03).
+          <span className={themed.plSaveAll} aria-hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M8.2 12.3l2.6 2.6 5-5.2" />
+            </svg>
+            Select
+          </span>
+        )}
+        {!full && (cut || all) && (
+          <button
+            type="button"
+            className={s.showAll}
+            aria-expanded={still ? undefined : all}
+            tabIndex={still ? -1 : undefined}
+            aria-hidden={still || undefined}
+            onClick={() => !still && setAll(!all)}
+          >
             {all ? (
               <>
                 Show less

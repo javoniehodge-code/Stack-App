@@ -109,7 +109,14 @@ const tab = (k) => page.locator(`[data-fz-tab=${k}]`);
 const panel = page.locator("#fz-panel");
 const city = () => panel.getByRole("textbox", { name: "City" });
 async function openTab(k) {
-  if ((await tab(k).getAttribute("aria-expanded")) !== "true") await tab(k).click();
+  if ((await tab(k).getAttribute("aria-expanded")) !== "true") {
+    // An open option sheet covers the bottom panel (finalize pack): close it first.
+    if (await page.locator("#fz-panel[role=dialog]").count()) {
+      await page.keyboard.press("Escape");
+      await page.locator("#fz-panel").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+    }
+    await tab(k).click();
+  }
   await settle();
 }
 const closeTab = () => page.keyboard.press("Escape");
@@ -141,9 +148,9 @@ const lf3 = {
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 check("LF-3. Build has no Location: no 📍 chip under the description, no Location in the toolbar, no Location sheet", Object.values(lf3).every((n) => n === 0), JSON.stringify(lf3));
 
-// LF-1 (E-13): four tabs that fit at 375 px; LOCATION not cut; Location reads None.
+// LF-1 (E-13): four tabs that fit at 375 px; Location not cut; Location reads None.
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 const lf1 = await page.evaluate(() => {
   const bar = document.querySelector("[aria-label='Stack settings']");
   const tabs = [...bar.querySelectorAll("[data-fz-tab]")];
@@ -163,8 +170,8 @@ const lf1 = await page.evaluate(() => {
 });
 await shot("lf1-tabs");
 check(
-  "LF-1 (E-13). Finalize has four tabs, Theme · Privacy · Category · Location, that fit at 375 px: labels 10px/700, 0.06em (plain look), on one line, LOCATION not cut; the bar is one rounded box (22px corners); Location reads None",
-  lf1.tabs.join() === "theme,privacy,category,location" && lf1.labels.every((l) => !l.cut && l.oneLine && l.font === "10px/700" && l.spacing === "0.6px") && lf1.labels[3].text === "LOCATION" &&
+  "LF-1 (E-13). Finalize has four tabs, Theme · Privacy · Category · Location, that fit at 375 px: labels 12px/500 in sentence case (finalize pack, Jan 1 2027), on one line, Location not cut; the bar is one rounded box (22px corners); Location reads None",
+  lf1.tabs.join() === "theme,privacy,category,location" && lf1.labels.every((l) => !l.cut && l.oneLine && l.font === "12px/500" && ["normal", "0px"].includes(l.spacing)) && lf1.labels[3].text === "Location" &&
     /None/.test(lf1.location) && lf1.corner === "22px" && lf1.fits,
   JSON.stringify(lf1),
 );
@@ -223,7 +230,7 @@ check("LF-4. The preview card shows 📍 Mexico City at the very bottom, after t
   const c = { v: 2, title: `Long ${RUN}`, description: "", location: "Oaxaca", isPlace: true, sections: [{ label: "", lines }] };
   psql(`insert into public.drafts (id, owner_id, content, step) values ('${longId}', '${uid}', '${JSON.stringify(c).replace(/'/g, "''")}', 'review')`, false);
   await page.goto(APP + `/drafts/${longId}`);
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   await settle(800);
   const cut = await page.evaluate(() => {
     const card = document.querySelector("[data-preview-card]");
@@ -239,7 +246,7 @@ check("LF-4. The preview card shows 📍 Mexico City at the very bottom, after t
 // LF-5: published, the Stack page's line above the title has the category, the picks and the city with its pin (plain
 // look, pack 04: "CATEGORY · N PICKS · 📍 CITY"; the bottom row with the date is hidden there).
 await page.goto(APP + `/drafts/${id}`);
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 await category();
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 });

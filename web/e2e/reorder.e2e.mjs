@@ -365,7 +365,7 @@ async function moveHeadingKey(nth, key) {
   const back = backRows.length === 2 && backRows[0] === "Keep" && /Remove me/.test(backRows[1]);
   await page.getByRole("button", { name: "Done", exact: true }).click().catch(() => {});
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   const order = await page.getByText("Order", { exact: true }).count();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   check(

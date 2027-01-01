@@ -706,17 +706,17 @@ const h18 = page.getByRole("textbox", { name: "Item heading" });
 const placeholder18 = await h18.getAttribute("placeholder");
 // No contact autofill: every field on the page says autocomplete="off".
 const autofill18 = await page.locator("main input:not([type=checkbox]):not([type=radio]), main textarea").evaluateAll((els) => els.filter((e) => e.getAttribute("autocomplete") !== "off").map((e) => e.getAttribute("aria-label") || e.id));
-// The step label is just "1/2 · Build" (plain look; it no longer counts the items).
-const step18 = async () => (await page.locator("[class*=stepLabel]").first().innerText()).trim();
-const empty18 = (await step18()) === "1/2 · Build";
+// No step label at all (finalize pack, Jan 1 2027: the "1/2" and "2/2" labels went).
+const step18 = async () => ((await page.locator("[class*=stepLabel]").count()) || (await page.getByText(/[12]\/2 ·/).count()) ? "label" : "none");
+const empty18 = (await step18()) === "none";
 await h18.fill("First pick");
 await h18.press("Shift+Enter");
 await page.waitForTimeout(300);
 const one18 = (await page.getByRole("textbox", { name: "Item heading" }).count()) === 1 && (await h18.inputValue()) === "First pick";
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 check(
-  "18a. The step reads 1/2 · Build (no item count), the heading says it's required (without the word \"name\", which makes iPhones offer contacts), autofill is off, and Shift+Enter adds nothing",
-  empty18 && placeholder18 === "Item (required)" && autofill18.length === 0 && one18 && (await step18()) === "1/2 · Build",
+  "18a. No step label (finalize pack), the heading says it's required (without the word \"name\", which makes iPhones offer contacts), autofill is off, and Shift+Enter adds nothing",
+  empty18 && placeholder18 === "Item (required)" && autofill18.length === 0 && one18 && (await step18()) === "none",
   `${placeholder18} · autofill on: ${autofill18.join()} · ${one18}`,
 );
 await page.getByRole("button", { name: "Add item" }).click();
@@ -726,7 +726,7 @@ check("18b. A pick with only a subheading says it needs a heading, with no warni
 await page.getByText("Only a reason").click();
 await page.getByRole("textbox", { name: "Item heading" }).fill("Second pick");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
-check("18c. Once it has a heading, the note goes", !(await page.getByText("Needs a heading.").isVisible()) && (await step18()) === "1/2 · Build");
+check("18c. Once it has a heading, the note goes", !(await page.getByText("Needs a heading.").isVisible()) && (await step18()) === "none");
 await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();

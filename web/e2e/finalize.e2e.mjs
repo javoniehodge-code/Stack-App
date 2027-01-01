@@ -79,9 +79,22 @@ async function readyToPublish(page) {
 }
 
 /** Opens one of Finalize's settings panels (V6): theme, privacy or category. */
+/** Closes the open option sheet, if any (it covers the bottom panel). */
+async function closeSheet(pg) {
+  if (await pg.locator("#fz-panel[role=dialog]").count()) {
+    await pg.keyboard.press("Escape");
+    await pg.locator("#fz-panel").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  }
+}
+/** Back to Build with Edit in the bottom panel, closing an open sheet first. */
+async function toEdit(pg) {
+  await closeSheet(pg);
+  await pg.getByRole("button", { name: "Edit", exact: true }).click();
+}
 async function fin(pg, k) {
   const t = pg.locator(`[data-fz-tab=${k}]`);
   await t.waitFor({ timeout: 10000 }).catch(() => {});
+  if ((await t.getAttribute("aria-expanded")) !== "true") await closeSheet(pg);
   if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
   await pg.waitForTimeout(350);
 }
@@ -160,7 +173,7 @@ async function setCity(page, city) {
   await page.locator("#fz-panel").getByRole("textbox", { name: "City" }).fill(city);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await toEdit(page);
   await page.getByRole("button", { name: "Finalize" }).waitFor({ timeout: 10000 });
 }
 
@@ -191,18 +204,20 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "theme");
 await shot(page, "finalize-arrange");
 check(
-  "1. A new Stack starts on 🎨 Sunflower (not guessed from the title); 8 colours and 20 emoji are offered; no place question or City field",
-  (await page.getByRole("button", { name: "Theme emoji 🎨" }).getAttribute("aria-pressed")) === "true" &&
-    (await page.getByRole("button", { name: "Theme colour Sunflower" }).getAttribute("aria-pressed")) === "true" &&
-    (await page.locator("#fz-panel").getByRole("button", { name: /^Theme colour / }).count()) === 8 &&
-    (await page.locator("#fz-panel").getByRole("button", { name: /^Theme emoji / }).count()) === 20 &&
+  "1. A new Stack starts on 🎨 Sunflower (not guessed from the title); 8 colours and 13 emoji are offered, + shows all 20 and − folds them back to 13; no place question or City field",
+  (await page.getByRole("radio", { name: "Art & Design emoji" }).getAttribute("aria-checked")) === "true" &&
+    (await page.getByRole("radio", { name: "Sunflower", exact: true }).getAttribute("aria-checked")) === "true" &&
+    (await page.locator("#fz-panel").getByRole("radiogroup", { name: "Color" }).getByRole("radio").count()) === 8 &&
+    (await page.locator("#fz-panel").getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count()) === 13 &&
+    (await page.locator("#fz-panel").getByRole("button", { name: "More emoji" }).click().then(() => page.locator("#fz-panel").getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count())) === 20 &&
+    (await page.locator("#fz-panel").getByRole("button", { name: "Fewer emoji" }).click().then(() => page.locator("#fz-panel").getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count())) === 13 &&
     !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByLabel("City").count()),
 );
 
 // 2. Picking a theme: the Theme tab shows it, and the draft keeps it through a refresh (and reopens at Finalize).
-await page.getByRole("button", { name: "Theme emoji 📚" }).click();
-await page.getByRole("button", { name: "Theme colour Sky" }).click();
+await page.getByRole("radio", { name: "Books & Writing emoji" }).click();
+await page.getByRole("radio", { name: "Sky", exact: true }).click();
 await untilDraft(id, (c) => c.theme?.emoji === "📚" && c.theme?.color === C3);
 const picked = (await tabValue(page, "theme")) === "📚 Sky";
 await page.reload();
@@ -210,20 +225,20 @@ await fin(page, "theme");
 check(
   "2. A picked emoji and colour show on the Theme tab (📚 Sky), save to the draft, and come back after a refresh at Finalize",
   picked &&
-    (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true" &&
-    (await page.getByRole("button", { name: "Theme colour Sky" }).getAttribute("aria-pressed")) === "true" &&
+    (await page.getByRole("radio", { name: "Books & Writing emoji" }).getAttribute("aria-checked")) === "true" &&
+    (await page.getByRole("radio", { name: "Sky", exact: true }).getAttribute("aria-checked")) === "true" &&
     sql(`select step from public.drafts where id = '${id}'`) === "review",
 );
 
 // 3. The city: set on Build with Location (V3), saved as a place; back on Finalize, the choices are kept.
-await page.getByRole("button", { name: "Edit", exact: true }).click();
+await toEdit(page);
 await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.isPlace === true && c.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "theme");
 check(
   "3. The city set on Build with Location saves as a place with Mexico City, and Finalize keeps the picked theme",
-  content(id).location === "Mexico City" && content(id).isPlace === true && (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true",
+  content(id).location === "Mexico City" && content(id).isPlace === true && (await page.getByRole("radio", { name: "Books & Writing emoji" }).getAttribute("aria-checked")) === "true",
 );
 
 // 4. Categories: up to 2; a third is off and says why (a toast since V6); tapping one removes it.
@@ -243,19 +258,19 @@ check("4b. Tapping a picked category removes it, and it can be picked again", co
 
 // 5. Order: Finalize has no Order card since V4; a pick is moved up on Build (Alt+↑ here), and Finalize keeps it.
 const noOrderCard = !(await page.getByText("Order", { exact: true }).count());
-await page.getByRole("button", { name: "Edit", exact: true }).click();
+await toEdit(page);
 await page.getByText("Los Cocuyos", { exact: true }).click();
 await page.keyboard.press("Alt+ArrowUp");
 await untilDraft(id, (c) => c.sections?.[0]?.lines?.[1]?.text === "Los Cocuyos");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "finalize-cats-order");
 check("5. Finalize has no Order card; a pick moved up on Build keeps its new place in the draft", noOrderCard && content(id).sections[0].lines.map((l) => l.text).join() === "Orinoco,Los Cocuyos,El Huequito");
 
 // 6. Who can see this stack.
 await fin(page, "privacy");
-await page.getByRole("button", { name: /^Invite Only/ }).click();
+await page.getByRole("radio", { name: /^Invite Only/ }).click();
 await untilDraft(id, (c) => c.visibility === "unlisted");
 check("6. Privacy saves the choice", content(id).visibility === "unlisted");
 
@@ -277,6 +292,7 @@ check(
 
 // 8. Publishing keeps every choice on the Stack.
 await readyToPublish(page);
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const r8 = stackRow(id);
@@ -312,6 +328,7 @@ const noAtFirst = true;
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const r9 = stackRow(id9);
@@ -366,6 +383,7 @@ check(
 );
 await page.getByRole("button", { name: "Finalize" }).click();
 await readyToPublish(page);
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 const pub10 = shape(stackRow(id10)?.sections);
@@ -384,8 +402,8 @@ const chip11 = /Mexico City/.test(await page.locator("[data-fz-tab=location]").i
 await fin(page, "theme");
 await shot(page, "edit-finalize");
 const themeFrom =
-  (await page.getByRole("button", { name: "Theme emoji 📚" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("button", { name: "Theme colour Sky" }).getAttribute("aria-pressed")) === "true";
+  (await page.getByRole("radio", { name: "Books & Writing emoji" }).getAttribute("aria-checked")) === "true" &&
+  (await page.getByRole("radio", { name: "Sky", exact: true }).getAttribute("aria-checked")) === "true";
 await fin(page, "category");
 const startsFrom =
   themeFrom &&
@@ -408,13 +426,14 @@ check(
 // 11b. Changing only the Stack's settings (theme and categories on Finalize, the city on Build) saves them, and the
 //      Stack stays "Published" (no Updated date).
 await fin(page, "theme");
-await page.getByRole("button", { name: "Theme emoji 🍜" }).click();
+await page.getByRole("radio", { name: "Food & Drink emoji" }).click();
 await fin(page, "category");
 await page.getByRole("button", { name: "Travel" }).click();
-await page.getByRole("button", { name: "Edit", exact: true }).click();
+await toEdit(page);
 await setCity(page, "Oaxaca");
 await page.getByRole("button", { name: "Finalize" }).click();
 // Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
@@ -435,6 +454,7 @@ await page.getByRole("textbox", { name: "Item heading" }).first().fill("Orinoco 
 await page.getByRole("button", { name: "Done", exact: true }).last().click();
 await page.getByRole("button", { name: "Finalize" }).click();
 // Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
@@ -468,11 +488,12 @@ await page.getByRole("button", { name: "Finalize" }).click();
 const chip12 = /Oaxaca/.test(await page.locator("[data-fz-tab=location]").innerText());
 await fin(page, "theme");
 const theme12 =
-  (await page.getByRole("button", { name: "Theme emoji 🍜" }).getAttribute("aria-pressed")) === "true" &&
-  (await page.getByRole("button", { name: "Theme colour Sky" }).getAttribute("aria-pressed")) === "true";
+  (await page.getByRole("radio", { name: "Food & Drink emoji" }).getAttribute("aria-checked")) === "true" &&
+  (await page.getByRole("radio", { name: "Sky", exact: true }).getAttribute("aria-checked")) === "true";
 await fin(page, "category");
 const inherited = theme12 && chip12 && (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "true";
 // Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
@@ -501,10 +522,11 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "category");
 const noneAfterRefresh =
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "false" &&
-  !(await page.locator("button[class*=catChip][aria-pressed=true]").count()) &&
+  !(await page.locator("button[class*=fzCatRow][aria-pressed=true]").count()) &&
   (await tabValue(page, "category")) === "None" &&
   (await tabValue(page, "theme")).startsWith("🍜");
 // Publishing an edit opens the Published screen (V8); the Stack page is checked directly.
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
 await page.goto(APP + `/s/${id}`);
@@ -527,7 +549,8 @@ await page.getByRole("button", { name: "Edit stack" }).click();
 await page.waitForURL(/\/create\?edit=/, { timeout: 15000 }).catch(() => {});
 await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "theme");
-await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
+await page.getByRole("radio", { name: "Art & Design emoji" }).click();
+await closeSheet(page);
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 const live13 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
 await page.getByRole("button", { name: "Done", exact: true }).click();
@@ -660,7 +683,10 @@ async function editTrip(pg, emoji) {
   await pg.waitForURL(/\/create\?edit=/, { timeout: 15000 }).catch(() => {});
   await pg.getByRole("button", { name: "Finalize" }).click();
   await fin(pg, "theme");
-  await pg.getByRole("button", { name: `Theme emoji ${emoji}` }).click();
+  // 13 emoji show first; + (More emoji) shows all 20 (finalize pack).
+  if (await pg.getByRole("button", { name: "More emoji" }).isVisible().catch(() => false)) await pg.getByRole("button", { name: "More emoji" }).click();
+  await pg.getByRole("radio", { name: `${{ "🎧": "Music", "🌿": "Nature", "✈️": "Travel" }[emoji]} emoji` }).click();
+  await closeSheet(pg);
   await pg.getByRole("button", { name: "Publish", exact: true }).click();
   await pg.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
   await pg.getByRole("button", { name: "Done", exact: true }).click();
@@ -691,7 +717,8 @@ for (const mode of ["Navigation API", "no Navigation API"]) {
   await direct.goto(APP + `/create?edit=${id}`);
   await direct.getByRole("button", { name: "Finalize" }).click();
   await fin(direct, "theme");
-  await direct.getByRole("button", { name: "Theme emoji 🎨" }).click();
+  await direct.getByRole("radio", { name: "Art & Design emoji" }).click();
+  await closeSheet(direct);
   await direct.getByRole("button", { name: "Publish", exact: true }).click();
   await direct.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
   await direct.getByRole("button", { name: "Done", exact: true }).click();

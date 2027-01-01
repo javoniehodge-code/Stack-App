@@ -174,7 +174,7 @@ await page.getByRole("textbox", { name: "Item heading" }).last().press("Enter");
 const id = await page.waitForURL(/\/drafts\//).then(() => draftIdOf(page));
 await untilDraft(id, (c) => (c.sections ?? []).some((s) => s.label === "Roma Norte"));
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "checks-box");
 const list1 = await noList();
 check("1. Finalize lists no problems (no red box since V7) and asks for no category or city", list1 && !(await page.getByLabel("City").count()));
@@ -193,7 +193,7 @@ await page.getByRole("button", { name: "Done", exact: true }).last().click({ tim
 await untilDraft(id, (c) => !(c.sections ?? []).some((s) => s.label === "Roma Norte"));
 await page.getByLabel("Description").fill("x".repeat(150));
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 await shot(page, "checks-city");
 check(
   "4. With those fixed, nothing is left to fix, though it's a place Stack with no city and no category: Publish looks on, Finalize asks nothing about a place, needs no city (Location is an optional tab, ED-F), and categories are optional",
@@ -207,7 +207,7 @@ check(
 await page.waitForTimeout(1500);
 psql(`update public.drafts set content = content || '${JSON.stringify({ location: "M".repeat(85), isPlace: true })}'::jsonb where id = '${id}'`, false);
 await page.reload();
-await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 const t4c = await tapPublish();
 check(
   "4b. A city over 80 characters: Publish stays faded, and a tap says City is 5 over 80 characters. and publishes nothing",
@@ -218,7 +218,7 @@ await page.getByRole("button", { name: "Edit", exact: true }).click();
 await setCity(page, "Mexico City");
 await untilDraft(id, (c) => c.location === "Mexico City");
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 check("5. With the city shortened, Publish looks on (full strength)", (await noList()) && (await publishBtn().getAttribute("aria-disabled")) !== "true" && (await publishBtn().evaluate((el) => getComputedStyle(el).opacity)) === "1");
 
 const sheet = page.getByRole("alertdialog");
@@ -232,9 +232,9 @@ await sheet.waitFor({ timeout: 10000 }).catch(() => {});
 const saveFail = await sheetNow();
 const pill =
   (await page.getByRole("button", { name: /Not saved · Retry/ }).isVisible().catch(() => false)) &&
-  (await page.locator("header").first().innerText().catch(() => "")).trim() === "2/2 · Finalize";
+  !/[12]\/2 ·/.test(await page.locator("header").first().innerText().catch(() => ""));
 check(
-  "5b. A draft save that fails while publishing: Your latest changes couldn't be saved, so nothing was published., Not saved · Retry above Edit and Publish (the top still only 2/2 · Finalize), and no Stack",
+  "5b. A draft save that fails while publishing: Your latest changes couldn't be saved, so nothing was published., Not saved · Retry above Edit and Publish (in Save draft's place at the top; no step label), and no Stack",
   saveFail === "📡 Couldn't publish Your latest changes couldn't be saved, so nothing was published. They're still here. Check your connection and try again. Try again Keep editing" &&
     pill && stackCount() === 0,
   `${saveFail} / pill ${pill}`,
