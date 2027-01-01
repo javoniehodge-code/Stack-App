@@ -73,6 +73,8 @@ import { CoinIcon } from "@/components/Commission";
 import { stackLinkKeys } from "@/lib/commission";
 import EditorTips from "./EditorTips";
 import { usePullToClose } from "@/lib/usePullToClose";
+import { useSheetFocus } from "@/lib/useSheetFocus";
+import { FOCUSABLE } from "@/components/AuthSheet";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 type Step = EditorStep;
@@ -763,6 +765,29 @@ function caretEnd(el: HTMLElement) {
  * Finalize. Drafts save automatically. With `edit`, it edits a published stack instead.
  * `start` is the step the draft was saved at; older drafts at Title or Description open on Build.
  */
+/** A phone's option sheet (Finalize): modal, with the app's sheet focus (useSheetFocus): Tab and Shift+Tab stay inside
+ *  it, Escape closes it, and focus goes back to where it was when it closes. */
+function FinSheet({ box, close, style, children }: { box: React.RefObject<HTMLDivElement | null>; close: () => void; style?: React.CSSProperties; children: React.ReactNode }) {
+  const sheetKeys = useSheetFocus(box, close);
+  // Tab wraps over every control in the sheet, including a category that's shown as full (aria-disabled, still
+  // focusable so it can say why); the shared hook skips those, which would let Tab leave from the last row.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "Tab") return sheetKeys(e);
+    const items = Array.from(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1], now = document.activeElement;
+    if (now === box.current || (e.shiftKey && now === first) || (!e.shiftKey && now === last)) {
+      e.preventDefault();
+      (now === box.current ? (e.shiftKey ? last : first) : e.shiftKey ? last : first).focus();
+    }
+  };
+  return (
+    <div ref={box} id="fz-panel" className={s.fzSheet} role="dialog" aria-modal="true" aria-labelledby="fz-sheet-title" tabIndex={-1} style={style} onKeyDown={onKeyDown}>
+      {children}
+    </div>
+  );
+}
+
 export default function CreateScreen({
   initial,
   start,
@@ -3802,7 +3827,8 @@ export default function CreateScreen({
       desk ? (
         statusLine
       ) : (
-        <header className={`${s.header} ${s.fzHead}`}>
+        // Behind an open option sheet, out of reach of the keyboard and screen readers (the sheet is modal).
+        <header className={`${s.header} ${s.fzHead}`} inert={!!finTab}>
           {statusLine}
           {fzBar()}
         </header>
@@ -4525,7 +4551,7 @@ export default function CreateScreen({
             </>
           ) : (
             <>
-              <div className={s.fzPhoneScroll} style={{ paddingBottom: trayH + 20 }} inert={!!finTab && finTab !== "theme"}>
+              <div className={s.fzPhoneScroll} style={{ paddingBottom: trayH + 20 }} inert={!!finTab}>
                 <div onClickCapture={previewClick}>{previewCard(false)}</div>
                 <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
               </div>
@@ -4561,15 +4587,7 @@ export default function CreateScreen({
                 <>
                   {/* Tapping outside closes the sheet; Theme has no dark overlay, so the Stack is seen changing. */}
                   <div className={s.fzSheetScrim} data-clear={finTab === "theme" || undefined} onClick={closeFin} aria-hidden />
-                  <div
-                    ref={finPanelRef}
-                    id="fz-panel"
-                    className={s.fzSheet}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="fz-sheet-title"
-                    style={trayBox ? { left: trayBox.left, right: "auto", width: trayBox.width } : undefined}
-                  >
+                  <FinSheet key={finTab} box={finPanelRef} close={closeFin} style={trayBox ? { left: trayBox.left, right: "auto", width: trayBox.width } : undefined}>
                     <div className={s.grabber} />
                     <div className={s.fzSheetHead}>
                       <span id="fz-sheet-title" className={s.fzSheetTitle}>
@@ -4595,7 +4613,7 @@ export default function CreateScreen({
                         finContent(finTab)
                       )}
                     </div>
-                  </div>
+                  </FinSheet>
                 </>
               )}
             </>

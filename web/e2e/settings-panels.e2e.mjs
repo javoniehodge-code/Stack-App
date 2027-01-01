@@ -489,6 +489,50 @@ await shot("v6-bar");
   );
 }
 
+// V6-15: every option sheet keeps the keyboard inside it (the app's sheet focus): Tab forward and Shift+Tab back go all
+// the way round the sheet and wrap, never reaching the top bar's Edit or Save and exit, the preview's controls or the
+// bottom panel; those are inert while it's open; Escape puts the focus back on the option's tab.
+{
+  const res = {};
+  for (const k of ["theme", "privacy", "category", "location"]) {
+    await closeSheet();
+    await tab(k).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(400);
+    const n = await panel().evaluate((el) => el.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])').length);
+    const walk = async (key) => {
+      const seen = new Set();
+      let outside = 0;
+      for (let i = 0; i < n + 3; i++) {
+        await page.keyboard.press(key);
+        const at = await page.evaluate(() => {
+          const el = document.activeElement;
+          return { inside: !!el?.closest("#fz-panel"), id: el ? [...el.parentElement.children].indexOf(el) + ":" + (el.getAttribute("aria-label") || el.textContent.trim()).slice(0, 30) : "" };
+        });
+        if (!at.inside) outside++;
+        seen.add(at.id);
+      }
+      return { outside, seen: seen.size };
+    };
+    const fwd = await walk("Tab");
+    const back = await walk("Shift+Tab");
+    const inert = await page.evaluate(() => ({
+      header: !!document.querySelector("main header")?.closest("[inert]"),
+      preview: !!document.querySelector("[data-preview-card]")?.closest("[inert]"),
+      tray: !!document.querySelector("[data-fz-tab]")?.closest("[inert]"),
+    }));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+    const returned = await page.evaluate((k) => document.activeElement?.getAttribute("data-fz-tab") === k, k);
+    res[k] = { n, fwd, back, inert, returned };
+  }
+  check(
+    "V6-15. Theme, Privacy, Category and Location each keep the focus inside the sheet: Tab and Shift+Tab go round every control and wrap, never reaching Edit, Save and exit, the preview or the bottom panel (all inert while it's open); Escape returns the focus to the tab",
+    Object.values(res).every((r) => r.n > 1 && r.fwd.outside === 0 && r.back.outside === 0 && r.fwd.seen >= r.n && r.back.seen >= r.n && r.inert.header && r.inert.preview && r.inert.tray && r.returned),
+    JSON.stringify(res),
+  );
+}
+
 await browser.close();
 cleanup();
 const failed = results.filter((r) => !r.ok);
