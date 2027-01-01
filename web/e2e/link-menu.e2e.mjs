@@ -1,7 +1,7 @@
 // Links in the editor (Javonie, Dec 29), in the signed-out editor (no database): labels show site + path (two
 // Instagram links look different), no ↗; a closed item's link opens on a click (desktop) with a pencil that shows
-// only while pointing at the link and opens the link menu (address, Open, Edit, Copy, Remove); on a phone tapping
-// the link opens that menu. Inside the open item, Link-made chips still open Edit link.
+// only while pointing at the link and opens Edit link (Javonie, Jan 1 2027); on a phone tapping the link opens the
+// link menu (address, Open, Edit, Copy, Remove). Inside the open item, Link-made chips still open Edit link.
 //
 //   APP_URL=http://localhost:3000 [OUT=<dir>/] node web/e2e/link-menu.e2e.mjs
 import { createRequire } from "node:module";
@@ -65,28 +65,33 @@ async function run(name, vp, phone, dark) {
     ok(!(await head.count()), `${name}: the item stayed closed`);
     await link.hover();
     await pencil.click();
+    await p.locator("#ls-url").waitFor({ timeout: 3000 }).catch(() => {});
+    ok((await p.locator("#ls-url").inputValue().catch(() => "")) === "https://www.instagram.com/runthisdown?igsh=abc" && !(await menu.count()), `${name}: the pencil opens Edit link, not the menu`);
+    ok(!(await head.count()), `${name}: the item stayed closed with Edit link open`);
+    await p.getByRole("button", { name: "Cancel" }).click();
   } else {
     ok(!(await pencil.isVisible()), `${name}: no pencil on a phone`);
     await link.tap();
+    await menu.waitFor({ timeout: 3000 }).catch(() => {});
+    const mt = (await menu.innerText().catch(() => "")).replace(/\n+/g, " | ");
+    ok(mt.startsWith("www.instagram.com/runthisdown?igsh=abc") && /Open link.*Edit link.*Copy link.*Remove link/.test(mt), `${name}: the menu shows the full address, Open first (${mt})`);
+    ok(!(await head.count()), `${name}: the item stayed closed with the menu open`);
+    await shot("3-menu");
+    await tap(menu.getByRole("menuitem", { name: "Copy link" }));
+    await p.waitForTimeout(300);
+    const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => "?");
+    ok(clip === "https://www.instagram.com/runthisdown?igsh=abc", `${name}: Copy link copies the full address (${clip})`);
   }
-  await menu.waitFor({ timeout: 3000 }).catch(() => {});
-  const mt = (await menu.innerText().catch(() => "")).replace(/\n+/g, " | ");
-  ok(mt.startsWith("www.instagram.com/runthisdown?igsh=abc") && /Open link.*Edit link.*Copy link.*Remove link/.test(mt), `${name}: the menu shows the full address, Open first (${mt})`);
-  ok(!(await head.count()), `${name}: the item stayed closed with the menu open`);
-  await shot("3-menu");
-  await tap(menu.getByRole("menuitem", { name: "Copy link" }));
-  await p.waitForTimeout(300);
-  const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => "?");
-  ok(clip === "https://www.instagram.com/runthisdown?igsh=abc", `${name}: Copy link copies the full address (${clip})`);
   // Second link: Edit rewrites it in the words.
   const link2 = row.locator("a").nth(1);
-  if (phone) await link2.tap();
-  else {
+  if (phone) {
+    await link2.tap();
+    await menu.waitFor({ timeout: 3000 }).catch(() => {});
+    await tap(menu.getByRole("menuitem", { name: "Edit link" }));
+  } else {
     await link2.hover();
     await row.locator(".link-edit").nth(1).click();
   }
-  await menu.waitFor({ timeout: 3000 }).catch(() => {});
-  await tap(menu.getByRole("menuitem", { name: "Edit link" }));
   const url = p.locator("#ls-url");
   await url.waitFor();
   ok((await url.inputValue()) === "https://www.instagram.com/p/C1x2y3z4/", `${name}: Edit link opens with the second address`);
@@ -96,24 +101,24 @@ async function run(name, vp, phone, dark) {
   await p.waitForTimeout(300);
   ok((await row.innerText()).replace(/\s+/g, " ").includes("instagram.com/p/NEW123 for packing"), `${name}: saving rewrites it (${JSON.stringify(await row.innerText())})`);
   ok(!(await head.count()), `${name}: still closed after editing`);
-  // Open link from the menu.
-  if (phone) await row.locator("a").first().tap();
-  else {
+  // Open link from the menu (phone).
+  if (phone) {
+    await row.locator("a").first().tap();
+    await menu.waitFor({ timeout: 3000 }).catch(() => {});
+    const [pop2] = await Promise.all([ctx.waitForEvent("page", { timeout: 4000 }).catch(() => null), tap(menu.getByRole("menuitem", { name: "Open link" }))]);
+    ok(!!pop2 && pop2.url().includes("instagram.com/runthisdown"), `${name}: Open link opens a new tab`);
+    if (pop2) await pop2.close();
+  }
+  // Remove the first (phone: from the menu; desktop: Remove link on Edit link).
+  if (phone) {
+    await row.locator("a").first().tap();
+    await menu.waitFor({ timeout: 3000 }).catch(() => {});
+    await tap(menu.getByRole("menuitem", { name: "Remove link" }));
+  } else {
     await row.locator("a").first().hover();
     await row.locator(".link-edit").first().click();
+    await p.getByRole("button", { name: "Remove link" }).click();
   }
-  await menu.waitFor({ timeout: 3000 }).catch(() => {});
-  const [pop2] = await Promise.all([ctx.waitForEvent("page", { timeout: 4000 }).catch(() => null), tap(menu.getByRole("menuitem", { name: "Open link" }))]);
-  ok(!!pop2 && pop2.url().includes("instagram.com/runthisdown"), `${name}: Open link opens a new tab`);
-  if (pop2) await pop2.close();
-  // Remove the first.
-  if (phone) await row.locator("a").first().tap();
-  else {
-    await row.locator("a").first().hover();
-    await row.locator(".link-edit").first().click();
-  }
-  await menu.waitFor({ timeout: 3000 }).catch(() => {});
-  await tap(menu.getByRole("menuitem", { name: "Remove link" }));
   await p.waitForTimeout(300);
   ok((await row.innerText()).includes("Start with for city guides") && (await row.locator("a").count()) === 1, `${name}: Remove link takes it out (${JSON.stringify(await row.innerText())})`);
   // Tapping elsewhere still opens the item; a Link chip there still opens Edit link.
@@ -123,7 +128,7 @@ async function run(name, vp, phone, dark) {
   await p.keyboard.press("End");
   await p.getByRole("button", { name: "Link", exact: true }).click();
   await p.locator("#ls-url").fill("https://www.runthisdown.com/");
-  await p.getByRole("button", { name: "Add", exact: true }).click();
+  await p.getByRole("button", { name: "Save", exact: true }).click();
   await p.waitForTimeout(300);
   const chip = p.locator("[data-link-chips] button").first();
   ok((await chip.innerText()).includes("runthisdown.com"), `${name}: Link chip label (${await chip.innerText()})`);
@@ -160,15 +165,16 @@ async function repeated(name, vp, phone) {
   await head.fill("Run This Down");
   const U = "https://www.instagram.com/runthisdown";
   await sub.fill(`See ${U} for guides`);
-  // Select the pasted address and link it with Link (the same address): linked words over it.
-  await sub.evaluate((el, n) => {
+  // Link the word "guides" to the same address with Link (selecting the pasted address itself now edits it).
+  await sub.evaluate((el) => {
+    const i = el.value.indexOf("guides");
     el.focus();
-    el.setSelectionRange(4, 4 + n);
-  }, U.length);
+    el.setSelectionRange(i, i + 6);
+  });
   await p.waitForTimeout(150);
   await p.getByRole("button", { name: "Link", exact: true }).click();
   await p.locator("#ls-url").fill(U);
-  await p.getByRole("button", { name: "Add", exact: true }).click();
+  await p.getByRole("button", { name: "Save", exact: true }).click();
   await p.waitForTimeout(200);
   // Then the same address again, later.
   await sub.evaluate((el) => {
@@ -180,34 +186,34 @@ async function repeated(name, vp, phone) {
   await p.waitForTimeout(400);
   const row = p.locator("[data-row-id]").first();
   const links = row.locator("[class*=subView] a");
-  ok((await links.count()) === 2, `${name}: repeated: two links shown (${await links.count()})`);
-  const open = async (i) => {
-    if (phone) await links.nth(i).tap();
-    else {
+  ok((await links.count()) === 3, `${name}: repeated: three links shown (${await links.count()})`);
+  // Phone: the link's menu, then its item; desktop: the pencil opens Edit link (Remove link is on it).
+  const act = async (i, item) => {
+    if (phone) {
+      await links.nth(i).tap();
+      await p.locator("[data-link-menu]").waitFor({ timeout: 3000 });
+      await p.locator("[data-link-menu]").getByRole("menuitem", { name: item }).click();
+    } else {
       await links.nth(i).hover();
       await row.locator("[class*=subView] .link-edit").nth(i).click();
+      if (item === "Remove link") await p.getByRole("button", { name: "Remove link" }).click();
     }
-    await p.locator("[data-link-menu]").waitFor({ timeout: 3000 });
   };
   // Edit on the second opens the typed address, not the linked words.
-  await open(1);
-  await p.locator("[data-link-menu]").getByRole("menuitem", { name: "Edit link" }).click();
+  await act(2, "Edit link");
   await p.locator("#ls-url").waitFor();
-  ok((await p.locator("#ls-url").inputValue()) === U && !(await p.locator("#ls-name").count()) && (await p.locator("[data-link-preview]").innerText()).includes("instagram.com/runthisdown"), `${name}: repeated: Edit on the second opens that address`);
+  ok((await p.locator("#ls-url").inputValue()) === U && (await p.locator("#ls-name").inputValue()) === "", `${name}: repeated: Edit on the second opens that address`);
   await p.getByRole("button", { name: "Cancel" }).click();
   // Remove on the second takes out the second; the linked words stay.
-  await open(1);
-  await p.locator("[data-link-menu]").getByRole("menuitem", { name: "Remove link" }).click();
+  await act(2, "Remove link");
   await p.waitForTimeout(300);
   const t = (await row.locator("[class*=subView]").innerText()).replace(/\s+/g, " ");
-  ok(t === `See ${U} for guides and again today` && (await links.count()) === 1, `${name}: repeated: Remove on the second removes only it (${JSON.stringify(t)})`);
-  // Remove on the first (the linked words) unlinks them and keeps the words.
-  await open(0);
-  await p.locator("[data-link-menu]").getByRole("menuitem", { name: "Remove link" }).click();
+  ok(t === `See instagram.com/runthisdown for guides and again today` && (await links.count()) === 2, `${name}: repeated: Remove on the second removes only it (${JSON.stringify(t)})`);
+  // Remove on "guides" (the linked words) unlinks them and keeps the words.
+  await act(1, "Remove link");
   await p.waitForTimeout(300);
   const t2 = (await row.locator("[class*=subView]").innerText()).replace(/\s+/g, " ");
-  // The words stay; once unlinked they're a typed address again, shown on its label.
-  ok(t2 === "See instagram.com/runthisdown for guides and again today", `${name}: repeated: Remove on the linked words unlinks them (${JSON.stringify(t2)})`);
+  ok(t2 === "See instagram.com/runthisdown for guides and again today" && (await links.count()) === 1, `${name}: repeated: Remove on the linked words unlinks them (${JSON.stringify(t2)})`);
   await ctx.close();
 }
 await repeated("phone-390", { width: 390, height: 844 }, true);

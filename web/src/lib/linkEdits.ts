@@ -243,3 +243,33 @@ export function linkAt(links: TextLink[], field: LinkField, start: number, end: 
     return start === end ? start >= k.at && start <= B : start < B && end > k.at;
   });
 }
+
+/**
+ * A link as pasted into or saved from the link sheet (Javonie, Jan 1 2027): without spaces at its ends, or stray
+ * characters at its end such as "›" or ">" (copied from a search result's breadcrumb) or a full stop. The app never
+ * adds "›" itself. Only the sheet uses this; addresses typed into a pick's words keep `urlEnd` (the database's rule).
+ */
+export function cleanLink(v: string): string {
+  let t = v.replace(/\s+/g, " ").trim();
+  for (;;) {
+    const u = urlEnd(t).replace(/[\s›»>‹«<…|`]+$/u, "");
+    if (u === t) return t;
+    t = u;
+  }
+}
+
+/** A link from the sheet with https:// in front when it has none, or null when it isn't a web address. */
+export function sheetUrl(v: string): string | null {
+  const t = cleanLink(v);
+  if (!t) return null;
+  const url = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  return isWebAddress(url) ? url : null;
+}
+
+/** The web address typed or pasted into a field at a caret or selection (in it or at its edges), if any. */
+export function typedAt(text: string, start: number, end: number): { at: number; raw: string } | undefined {
+  return typedLinks(text).find((k) => {
+    const B = k.at + k.raw.length;
+    return start === end ? start >= k.at && start <= B : start < B && end > k.at;
+  });
+}

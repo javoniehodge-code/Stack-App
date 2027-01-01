@@ -167,13 +167,13 @@ async function addLink(url, name) {
   await linkBtn().click();
   await sheet().waitFor();
   const title = (await sheet().locator("#link-title").innerText()).trim();
-  const preview = async () => (await sheet().locator("[data-link-preview]").innerText()).replace(/\s+/g, " ").trim();
-  await sheet().getByLabel("Link", { exact: true }).fill(url);
-  if (name) await sheet().getByLabel(/Name/).fill(name);
-  const shows = await preview();
-  await sheet().getByRole("button", { name: "Add", exact: true }).click();
+  // The link sheet (Javonie, Jan 1 2027): Name (selected words fill it in) then Link; no "Shows as" line.
+  const startName = await sheet().locator("#ls-name").inputValue();
+  await sheet().locator("#ls-url").fill(url);
+  if (name) await sheet().locator("#ls-name").fill(name);
+  await sheet().getByRole("button", { name: "Save", exact: true }).click();
   await sheet().waitFor({ state: "detached" });
-  return { title, shows };
+  return { title, startName };
 }
 const linksOf = (id, n) => lines(id)[n]?.textLinks ?? [];
 /** The same link, whatever order the database keeps its keys in. */
@@ -193,8 +193,8 @@ await selectRange(heading(), 0, 11);
 const lb1 = await addLink("prrunclub.com");
 await until(page, did, (ls) => ls[0]?.textLinks?.length === 1);
 check(
-  "LB-1a. Selecting \"PR Run Club\" and tapping Link opens \"Link these words\" showing the words; Add saves a link on them",
-  lb1.title === "Link these words" && lb1.shows === "Shows as PR Run Club" && sameAll(linksOf(did, 0), [{ in: "text", at: 0, words: "PR Run Club", url: "https://prrunclub.com" }]),
+  "LB-1a. Selecting \"PR Run Club\" and tapping Link opens \"Add link\" with the words as its Name; Save saves a link on them",
+  lb1.title === "Add link" && lb1.startName === "PR Run Club" && sameAll(linksOf(did, 0), [{ in: "text", at: 0, words: "PR Run Club", url: "https://prrunclub.com" }]),
   JSON.stringify({ lb1, saved: linksOf(did, 0) }),
 );
 
@@ -213,8 +213,8 @@ const lit = await linkBtn().getAttribute("aria-pressed");
 await linkBtn().click();
 await sheet().waitFor();
 const editTitle = (await sheet().locator("#link-title").innerText()).trim();
-const editUrl = await sheet().getByLabel("Link", { exact: true }).inputValue();
-await sheet().getByLabel("Link", { exact: true }).fill("https://prrunclub.com/join");
+const editUrl = await sheet().locator("#ls-url").inputValue();
+await sheet().locator("#ls-url").fill("https://prrunclub.com/join");
 await sheet().getByRole("button", { name: "Save", exact: true }).click();
 await until(page, did, (ls) => ls[0]?.textLinks?.[0]?.url === "https://prrunclub.com/join");
 await caretAt(heading(), 11);
@@ -264,8 +264,8 @@ await page.keyboard.type(" today");
 await until(page, did, (ls) => ls[1]?.text === "PR Run Club today");
 const stays = linksOf(did, 1)[0];
 check(
-  "LB-2a. With only a caret, Link opens Add link (Name optional) showing the site and path (Dec 29); Add puts a link in the text there, shown as a chip under the heading; typing at its place goes after it",
-  lb2.title === "Add link" && lb2.shows === "Shows as prrunclub.com/join" && chip2 === "prrunclub.com/join" && stays?.at === 11 && !stays.words && stays.url === "https://www.prrunclub.com/join",
+  "LB-2a. With only a caret, Link opens Add link with Name empty, and the chip shows the site and path (Dec 29); Save puts a link in the text there, shown as a chip under the heading; typing at its place goes after it",
+  lb2.title === "Add link" && lb2.startName === "" && chip2 === "prrunclub.com/join" && stays?.at === 11 && !stays.words && stays.url === "https://www.prrunclub.com/join",
   JSON.stringify({ lb2, chip2, stays }),
 );
 
@@ -277,7 +277,7 @@ await until(page, did, (ls) => ls[1]?.textLinks?.length === 2);
 const chip3 = (await page.locator("[data-link-chips=sub]").innerText().catch(() => "")).trim();
 check(
   "LB-3. In the subheading, Link at the end with the name Registration: a chip \"Registration\" under the subheading, saved after \"here\"",
-  lb3.shows === "Shows as Registration" && chip3 === "Registration" && same(linksOf(did, 1)[1], { in: "note", at: 46, url: "https://prrunclub.com/register", name: "Registration" }),
+  lb3.startName === "" && chip3 === "Registration" && same(linksOf(did, 1)[1], { in: "note", at: 46, url: "https://prrunclub.com/register", name: "Registration" }),
   JSON.stringify({ lb3, chip3, saved: linksOf(did, 1) }),
 );
 
