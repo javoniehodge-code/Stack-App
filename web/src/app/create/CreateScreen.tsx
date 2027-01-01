@@ -838,16 +838,14 @@ export default function CreateScreen({
   // Finalize on a phone: the panel fixed to the bottom; the Stack scrolls behind it with room to see all of it.
   const [trayEl, trayRef] = useState<HTMLDivElement | null>(null);
   const [trayH, setTrayH] = useState(0);
-  // A sheet isn't as wide as the window (Javonie, Jan 1): in a wide window under 900 it's as wide as the grey column
-  // (the panel it opens from); on a phone, where that column is the whole screen, as wide as the Stack's card.
+  // A sheet is as wide as the panel it opens from (Javonie, Jan 1): the whole screen on a phone, the grey column in a
+  // wider window under 900.
   const [trayBox, setTrayBox] = useState<{ left: number; width: number } | null>(null);
   useEffect(() => {
     if (!trayEl) return;
     const measure = () => {
       setTrayH(trayEl.offsetHeight);
-      const tray = trayEl.getBoundingClientRect();
-      const card = trayEl.parentElement?.querySelector("[data-preview-card]")?.getBoundingClientRect();
-      const r = tray.width >= window.innerWidth - 1 && card?.width ? card : tray;
+      const r = trayEl.getBoundingClientRect();
       setTrayBox({ left: r.left, width: r.width });
     };
     const ro = new ResizeObserver(measure);
