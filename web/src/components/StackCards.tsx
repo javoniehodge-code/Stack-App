@@ -1,6 +1,8 @@
 "use client";
 
 import { TagLabel } from "@/components/TagLabel";
+import { CommissionTag } from "./Commission";
+import { stackCommission, stackLinkKeys, type Commission } from "@/lib/commission";
 import { RemixMark } from "./RemixMark";
 import Link from "next/link";
 import { useRouter } from "@/lib/router";
@@ -305,6 +307,8 @@ export function CardBand({
   href,
   follow,
   remix,
+  commission,
+  commissionPreview = false,
   open,
   rank,
 }: {
@@ -318,6 +322,10 @@ export function CardBand({
   follow?: { following: boolean; onToggle: () => void } | null;
   /** A remix's original (10i): the remix button, before the follow button. */
   remix?: string | null;
+  /** "Earns commission" (commission pack): the tag at the row's right end, after the remix button. `commissionPreview`:
+   *  Finalize's preview, where it only shows. */
+  commission?: Commission | null;
+  commissionPreview?: boolean;
   open?: Record<string, unknown>;
 }) {
   const who = (
@@ -345,7 +353,12 @@ export function CardBand({
           <span className="sr-only"> {count === 1 ? "pick" : "picks"}</span>
         </span>
       </span>
-      {remix && <RemixMark originalId={remix} />}
+      {remix && <RemixMark originalId={remix} iconOnPhone={!!commission} />}
+      {commission && (
+        <span className={s.bandCommission}>
+          <CommissionTag commission={commission} preview={commissionPreview} />
+        </span>
+      )}
       {follow && (
         <button
           type="button"
@@ -540,7 +553,7 @@ function FeedCardBody({ stack, match = null }: { stack: Stack; following?: boole
 
   return (
     <article className={s.pmFeedCard}>
-      <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} remix={stack.forked_from_id} open={open} />
+      <CardBand emoji={theme.emoji} color={theme.color} count={lines.length} author={stack.author} href={authorHref(stack.author)} remix={stack.forked_from_id} commission={stackCommission(stack)} open={open} />
       <div className={s.pmFeedBody}>
         <div {...open} className={s.feedOpen}>
           <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : undefined }}>
@@ -1154,6 +1167,8 @@ export function FeedCardPreview({
   sections,
   style,
   boldHeads = true,
+  earns = false,
+  carried = false,
 }: {
   emoji: string;
   color: string;
@@ -1168,6 +1183,10 @@ export function FeedCardPreview({
   style: Stack["style"];
   /** The editor menu's Bold: false shows the item headings regular, as readers will see them. */
   boldHeads?: boolean;
+  /** Finalize's "I earn from links in this Stack": the tag shows on the preview (when it has links). */
+  earns?: boolean;
+  /** A remix of a tagged Stack: tagged too (commission_carried). */
+  carried?: boolean;
 }) {
   const [all, setAll] = useState(false);
   const lines = flatten({ sections, style, bold_heads: boldHeads });
@@ -1176,7 +1195,14 @@ export function FeedCardPreview({
   const OFF = "oklch(41.5% 0.035 300)";
   return (
     <article className={`${s.pmFeedCard} ${s.previewFeedCard}`} data-preview-card>
-      <CardBand emoji={emoji} color={color} count={lines.length} author={{ name, handle, photo }} />
+      <CardBand
+        emoji={emoji}
+        color={color}
+        count={lines.length}
+        author={{ name, handle, photo }}
+        commission={(earns || carried) && stackLinkKeys(sections).length ? { name, own: earns, carried } : null}
+        commissionPreview
+      />
       <div className={s.pmFeedBody}>
         <div className={s.pmClip} style={{ maxHeight: cut ? cut.height : all ? "none" : undefined }}>
           <div ref={contentRef}>

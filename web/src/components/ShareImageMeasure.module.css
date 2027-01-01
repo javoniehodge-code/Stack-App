@@ -109,6 +109,38 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
+/* "Earns commission" (commission pack): the app's tag at the image's scale (the creator's name is 12 here, 15 in the
+   app), at the row's right end; it never shortens, the name does. */
+.commission {
+  margin-left: auto;
+  flex-shrink: 0;
+  height: 17px;
+  padding: 0 6px 0 5px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 8.5px;
+  background: rgba(27, 22, 38, 0.05);
+  color: var(--si-muted);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 11px;
+  white-space: nowrap;
+}
+.coin {
+  width: 9px;
+  height: 9px;
+  border-radius: 4.5px;
+  border: 1.1px solid currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 6px;
+  line-height: 1;
+}
+:global(:root[data-scheme="dark"]) .commission {
+  background: rgba(255, 255, 255, 0.08);
+}
 
 /* ---- The picks' column: each piece apart from the next, so a piece's ink never reaches its neighbour's ---- */
 .picks [data-piece] {

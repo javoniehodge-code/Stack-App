@@ -758,6 +758,34 @@
   flex-shrink: 0;
   display: flex;
 }
+/* "Earns commission" (commission pack): the row's right end, after the remix button when there is one. */
+.plCommission {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+}
+.plRemix + .plCommission {
+  margin-left: 0;
+}
+/* Under 360px wide (Javonie Dec 31) the tag gets its own line under the creator, so it's whole. */
+@media (max-width: 359px) {
+  :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .plByline:has(.plCommission) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .plByline .plCommission {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  /* The remix mark stays beside the time, as on wider phones. */
+  .plByline:has(.plCommission) .plRemix {
+    margin-left: 0;
+  }
+  /* A long name shortens so the time and the remix mark stay on its line. */
+  .plByline:has(.plCommission) .plWho {
+    max-width: calc(100% - 130px);
+  }
+}
 /* The bar's drawn icons take the bar's ink, so they read in black too (as on the cards). */
 :global(:root[data-look="plain"]) .pmScreen[data-stack-page] .pmBar [data-bar-icon] {
   stroke: currentColor;

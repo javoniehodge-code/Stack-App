@@ -18,8 +18,10 @@ type Original = { id: string; slug?: string | null; title: string; emoji: string
  * original's page); an original the viewer can't open (private, blocked) reads "The original is no longer available."
  * The original is read when the card first opens. Taps never reach the card underneath (the feed card opens its Stack).
  * The card sits in a portal over the page, as the feed card clips what spills out of it.
+ * `iconOnPhone`: under 900px it's a round button with the icon alone (Javonie Dec 30: when the "Earns commission" tag
+ * shares the row, so the creator's name keeps room and the tag stays whole).
  */
-export function RemixMark({ originalId }: { originalId: string }) {
+export function RemixMark({ originalId, iconOnPhone = false }: { originalId: string; iconOnPhone?: boolean }) {
   const [open, setOpen] = useState(false);
   const [original, setOriginal] = useState<Original | null | undefined>(undefined);
   const [place, setPlace] = useState<{ top: number; right: number; width: number; arrow: number } | null>(null);
@@ -104,6 +106,7 @@ export function RemixMark({ originalId }: { originalId: string }) {
         type="button"
         className={m.button}
         data-on={open || undefined}
+        data-icon-phone={iconOnPhone || undefined}
         aria-label="Remixed. See the original"
         aria-expanded={open}
         data-remix-mark
