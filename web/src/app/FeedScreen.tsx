@@ -19,6 +19,7 @@ import s from "./Feed.module.css";
 import { useRouter } from "@/lib/router";
 import { categoryStyle, EXPLORE_CATS } from "@/lib/format";
 import { openFromHome } from "@/lib/exploreVisit";
+import { BrowseList, openInReader, rowOf, useLastReadInView } from "@/lib/reader";
 import CategoryTile from "@/components/CategoryTile";
 
 /** Explore's 20 categories, in Explore's order, for the desktop's right column. */
@@ -203,6 +204,38 @@ export default function FeedScreen({
   }, [feed, tab]);
 
   const shown = feed?.stacks.filter((st) => visOf(st) === "public") ?? [];
+
+  // Back from browsing the feed's Stacks (Stack browsing pack): the card of the last one open comes into view.
+  useLastReadInView(!!restored);
+
+  // A card opened from the feed carries the feed (Stack browsing pack): its Stacks in this order, fixed while browsing,
+  // and the next page read as the reader nears the end. Those pages join the feed kept for Back, so the last Stack
+  // open is there to come back to.
+  const openFromFeed = (st: Stack) => {
+    const which = tab;
+    const f = feeds[which];
+    if (!f) return;
+    let page = f.page;
+    let done = f.done;
+    openInReader(router, st, {
+      rows: shown.map(rowOf),
+      heading: "In your feed",
+      creator: true,
+      origin: "/",
+      more: async () => {
+        if (done) return [];
+        const got = await fetchFeed(createClient(), viewerId, { page: page + 1, following: which === "following" });
+        page += 1;
+        done = got.length < PAGE_SIZE;
+        const kept = place?.feeds[which];
+        if (place && kept) {
+          const seen = new Set(kept.stacks.map((x) => x.id));
+          place = { ...place, feeds: { ...place.feeds, [which]: { ...kept, stacks: [...kept.stacks, ...got.filter((x) => !seen.has(x.id))], page, done } } };
+        }
+        return got.filter((x) => visOf(x) === "public").map(rowOf);
+      },
+    });
+  };
   const empty = feed && !feed.loading && !feed.failed && shown.length === 0;
 
   return (
@@ -217,7 +250,7 @@ export default function FeedScreen({
           until you have one. */}
       {viewer && home.tiles.length > 0 && (
         <div className={s.plOnly}>
-          <PlainBucketRow tiles={home.tiles} handle={viewer.handle} />
+          <PlainBucketRow tiles={home.tiles} handle={viewer.handle} ownerId={viewer.id} />
         </div>
       )}
       <div className={s.stacksHead}>
@@ -240,9 +273,11 @@ export default function FeedScreen({
         </div>
       ) : (
         <div className={cards.feedScroll}>
-          {shown.map((st) => (
-            <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />
-          ))}
+          <BrowseList.Provider value={openFromFeed}>
+            {shown.map((st) => (
+              <FeedCard key={st.id} stack={st} following={followed.has(st.author.id)} />
+            ))}
+          </BrowseList.Provider>
           {feed?.failed && <ReadFailed what="stacks" onRetry={() => load(tab, feed.page + (feed.stacks.length ? 1 : 0))} />}
           {feed && !feed.done && !feed.failed && (
             <div ref={sentinelRef} className={cards.feedLoading}>

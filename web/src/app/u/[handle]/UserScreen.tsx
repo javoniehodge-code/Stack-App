@@ -1,5 +1,7 @@
 "use client";
 
+import { pushAddress } from "@/lib/pushAddress";
+import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/router";
 import { useRef, useState } from "react";
 import { useAuth, useBack, useCanGoBack, useResume } from "@/components/AppProviders";
@@ -7,21 +9,20 @@ import BackOverlay from "@/components/BackOverlay";
 import { ProfileShareSheet } from "@/components/ProfileShare";
 import { GridCard } from "@/components/StackCards";
 import shell from "@/components/AppShell.module.css";
-import cards from "@/components/Cards.module.css";
 import t from "@/components/ThemedStack.module.css";
 import { useIsFollowing } from "@/lib/store";
 import type { Profile, Stack } from "@/lib/types";
 import { useStackActions } from "@/lib/useStackActions";
 import { profilePath } from "@/lib/links";
-import { openInReader, useLastReadInView } from "@/lib/reader";
+import { openInReader, rowOf, useLastReadInView } from "@/lib/reader";
 import { ProfileBar, ProfileHero } from "@/app/profile/ProfileHead";
-import { ConnectTab } from "@/app/profile/ProfileTabs";
-import { PlainConnect, PlainTabs } from "@/app/profile/PlainProfile";
+import { PlainConnect } from "@/app/profile/PlainProfile";
+import { ListTiles } from "@/app/profile/BucketsTab";
+import { EmptyTab, TabBar, type TabDef, useTabSwipe } from "@/app/profile/ProfileTabBar";
 import m from "@/app/profile/ProfileMenu.module.css";
 import { FeedbackButton } from "@/components/Feedback";
 import { ShareIcon } from "@/components/icons";
 import p from "@/app/profile/Profile.module.css";
-import { BucketGrid } from "@/components/BucketTiles";
 import type { BucketTile } from "@/lib/buckets";
 import { JoinBar, LinkTop } from "@/components/LinkChrome";
 import lc from "@/components/LinkChrome.module.css";
@@ -30,20 +31,24 @@ import VisitorMenu from "./VisitorMenu";
 import { useReport } from "@/components/ReportSheet";
 import ReadFailed from "@/components/ReadFailed";
 
-type Tab = "stacks" | "buckets" | "reposts" | "connect";
+type Tab = "stacks" | "lists" | "reposts";
+const TABS: TabDef<Tab>[] = [
+  { key: "stacks", label: "Stacks", icon: "stacks" },
+  { key: "lists", label: "Lists", icon: "lists" },
+  { key: "reposts", label: "Reposts", icon: "reposts" },
+];
+const TAB_KEYS = TABS.map((x) => x.key);
 
 /**
- * Someone else's profile, signed in or out (P9; the owner's visitor view, Dec 3): Back and ⋯ (Share profile, Block)
- * in the bar; the name with a Follow pill beside it, the handle, the counts (only if they show them) and the bio; then
- * Stacks (their Public Stacks, pinned first) and Connect (their links) as equal tabs, with Buckets between them when
- * they have Public buckets (Phase 4, Q-1; never Invite Only or Private ones, and no New bucket). Nothing of the
- * owner's: no ▾ menus, hold sheet, Select, search or Drafts. The plain look adds a Reposts pill (pack 22; Javonie, Dec 15):
- * their reposts of published Stacks, which are public.
+ * Someone else's profile, signed in or out (P9; the owner's visitor view, Dec 3): Back, Feedback, Share and ⋯ (Share
+ * profile, Report, Block) in the bar; the name, handle, counts (only if they show them) and bio; Follow and Connect;
+ * then three tabs (profile tabs pack, Dec 31): Stacks (their Public Stacks, pinned first), Lists (their public lists,
+ * with their progress) and Reposts. Each tab is an address (?tab=), and on a phone a swipe changes tabs. Nothing of the
+ * owner's: no second row, hold sheet, Select, search or Drafts.
  *
  * `link`: the link page (sharing pack § 4, picture 04), for someone signed out ("out") or the share screen's Link tab
- * ("preview"): the logo and Sign in instead of Back and ⋯, the same hero, Follow and Connect, their Stacks only (no
- * Reposts; buckets are never on a profile), and the floating Join free bar; no tab bar. In the preview nothing does
- * anything.
+ * ("preview"): the logo and Sign in instead of Back and ⋯, the same hero, Follow, Connect and tabs (Javonie, Dec 31),
+ * and the floating Join free bar. In the preview nothing does anything.
  */
 export default function UserScreen({
   profile,
@@ -80,8 +85,22 @@ export default function UserScreen({
   // Plain look (pack 22): Share as its own round button beside ⋯; focus returns to it.
   const shareButton = useRef<HTMLButtonElement>(null);
   const [shareFrom, setShareFrom] = useState<"menu" | "button">("menu");
-  const [tab, setTab] = useState<Tab>("stacks");
-  const tabs: { key: Tab; label: string }[] = [{ key: "stacks", label: "Stacks" }, ...(buckets.length ? [{ key: "buckets" as const, label: "Lists" }] : []), { key: "connect", label: "Connect" }];
+  // The tab is its own address (?tab=lists, ?tab=reposts), so links and Back work. In the share sheet's preview it's
+  // kept here instead (the preview can't change the address under the sheet).
+  const params = useSearchParams();
+  const raw = params.get("tab");
+  const fromAddress: Tab = raw === "lists" || raw === "buckets" ? "lists" : raw === "reposts" ? "reposts" : "stacks";
+  const [previewTab, setPreviewTab] = useState<Tab>("stacks");
+  const tab = link === "preview" ? previewTab : fromAddress;
+  const pickTab = (k: Tab) => {
+    if (k === tab) return;
+    if (link === "preview") return setPreviewTab(k);
+    const url = new URL(window.location.href);
+    if (k === "stacks") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", k);
+    pushAddress(url.pathname + url.search + url.hash);
+  };
+  const swipe = useTabSwipe(TAB_KEYS, tab, pickTab);
   const [sharing, setSharing] = useState(false);
   const [blocking, setBlocking] = useState(false);
   // Back from a Google sign-in started by Block: the block confirmation opens.
@@ -94,6 +113,9 @@ export default function UserScreen({
 
   return (
     <main className={`${shell.screen} ${p.page} ${p.visitorPage}`} data-link-page={link} data-wide>
+      {/* On a desktop: the profile in a box on the left, the tabs in a box on the right (profile tabs pack). On a phone
+          both boxes step aside and it's one column. */}
+      <div className={p.profileBox}>
       {link ? (
         // Signed out: Share left of Sign in, as on the Stack link page (Javonie, Dec 21); it opens the same share sheet.
         // In the share sheet's Link preview it is drawn only: it can't open a sheet inside the sheet.
@@ -136,8 +158,9 @@ export default function UserScreen({
         <ProfileBar
           right={
             <>
-              {/* Give feedback (feedback pack, Dec 29): left of Share; Share and ⋯ stay where they are. */}
-              <FeedbackButton className={m.plFeedback} />
+              {/* Give feedback (feedback pack, Dec 29): centred in the top row on a phone (profile tabs pack, Dec 31); Share
+                  and ⋯ stay where they are. */}
+              <FeedbackButton className={m.plFeedback} centred="phone" />
               <button
                 ref={shareButton}
                 type="button"
@@ -151,6 +174,7 @@ export default function UserScreen({
                 }}
               >
                 <ShareIcon size={18} color="currentColor" />
+                <span className={m.boxLabel}>Share</span>
               </button>
               <VisitorMenu
                 buttonRef={more}
@@ -172,10 +196,9 @@ export default function UserScreen({
           </button>
         </ProfileBar>
       )}
-      <div className={p.scroll}>
         <ProfileHero profile={profile} stackCount={stacks.length} followers={followers} following={counts.following} />
-        {/* Plain look (pack 22): a pink Follow (soft "Following" once followed) and Connect ▾ under the counts, then the
-            pills; Connect is a sheet there, not a tab. */}
+        {/* Follow (solid; soft "Following" once followed) and Connect ▾ under the counts, then the tabs; Connect is a
+            sheet, not a tab. */}
         <div className={p.plOnly}>
           <div className={p.plActions}>
             <button type="button" className={p.plFollow} data-following={isFollowing || undefined} aria-pressed={isFollowing} onClick={() => a.toggleFollow(profile, isFollowing)}>
@@ -183,61 +206,68 @@ export default function UserScreen({
             </button>
             <PlainConnect profile={profile} />
           </div>
-          {!link && <PlainTabs tabs={[...tabs.filter((x) => x.key !== "connect"), { key: "reposts" as const, label: "Reposts" }]} selected={tab === "connect" ? "stacks" : tab} onSelect={setTab} />}
         </div>
-        {tab === "connect" ? (
-          <ConnectTab profile={profile} />
-        ) : tab === "buckets" && buckets.length ? (
-          <BucketGrid tiles={buckets} handle={profile.handle} />
-        ) : tab === "reposts" ? (
-          reposts.length > 0 ? (
-            <div className={cards.userGrid}>
-              {reposts.map((st) => (
+      </div>
+      <div className={`${p.scroll} ${p.tabsScroll} ${p.tabsBox}`}>
+        <TabBar tabs={TABS} selected={tab} onSelect={pickTab} />
+        <div className={p.tabPanel} id="profile-tab-panel" role="tabpanel" aria-labelledby={`profile-tab-${tab}`} {...swipe}>
+          {tab === "lists" ? (
+            buckets.length ? (
+              <ListTiles tiles={buckets} handle={profile.handle} browse={{ ownerId: profile.id, heading: `More from ${profile.name}`, keep: (x) => x.visibility === "public", origin: profilePath(profile.handle) }} />
+            ) : (
+              <EmptyTab icon="lists" text="No Lists Yet" />
+            )
+          ) : tab === "reposts" ? (
+            reposts.length > 0 ? (
+              <div className={p.tileGrid}>
+                {reposts.map((st) => (
+                  <GridCard
+                    key={st.id}
+                    stack={st}
+                    repost
+                    onOpen={() =>
+                      link !== "preview" &&
+                      openInReader(router, st, {
+                        rows: reposts.map(rowOf),
+                        heading: `${profile.name}’s Reposts`,
+                        creator: true,
+                        origin: profilePath(profile.handle),
+                      })
+                    }
+                  />
+                ))}
+              </div>
+            ) : repostsFailed ? (
+              <ReadFailed what="reposts" />
+            ) : (
+              <EmptyTab icon="reposts" text="No Reposts Yet" />
+            )
+          ) : stacks.length > 0 ? (
+            <div className={p.tileGrid}>
+              {stacks.map((st) => (
                 <GridCard
                   key={st.id}
                   stack={st}
-                  repost
+                  pinned={!!st.pin}
+                  // Opened with their Stacks as its sequence: scrolling on reads the next one (Task 9b).
                   onOpen={() =>
+                    link !== "preview" &&
                     openInReader(router, st, {
-                      ids: reposts.map((x) => x.id),
-                      next: `Next in @${profile.handle}'s Reposts`,
-                      end: `That's all of @${profile.handle}'s Reposts`,
-                      profile: profilePath(profile.handle),
+                      rows: stacks.map(rowOf),
+                      heading: `More from ${profile.name}`,
+                      creator: false,
+                      origin: profilePath(profile.handle),
                     })
                   }
                 />
               ))}
             </div>
-          ) : repostsFailed ? (
-            <ReadFailed what="reposts" />
+          ) : stacksFailed ? (
+            <ReadFailed what="stacks" />
           ) : (
-            <div className={cards.empty}>No reposts yet.</div>
-          )
-        ) : stacks.length > 0 ? (
-          <div className={cards.userGrid}>
-            {stacks.map((st) => (
-              <GridCard
-                key={st.id}
-                stack={st}
-                pinned={!!st.pin}
-                // Opened with their Stacks as its sequence: scrolling on reads the next one (Task 9b).
-                onOpen={() =>
-                  link !== "preview" &&
-                  openInReader(router, st, {
-                    ids: stacks.map((x) => x.id),
-                    next: `Next from @${profile.handle}`,
-                    end: `That's everything from @${profile.handle}`,
-                    profile: profilePath(profile.handle),
-                  })
-                }
-              />
-            ))}
-          </div>
-        ) : stacksFailed ? (
-          <ReadFailed what="stacks" />
-        ) : (
-          <div className={cards.empty}>No stacks yet.</div>
-        )}
+            <EmptyTab icon="stacks" text="No Stacks Yet" />
+          )}
+        </div>
         {link && <div className={lc.room} />}
       </div>
       {link && <JoinBar what="Stacks" preview={link === "preview"} />}

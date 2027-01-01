@@ -214,16 +214,16 @@ await page.getByRole("tablist", { name: "Profile" }).waitFor();
 await page.waitForTimeout(800);
 await page.evaluate(() => window.scrollTo(0, 700));
 await page.waitForTimeout(200);
-await page.getByRole("tab", { name: /Stacks|Private/ }).click({ force: true });
-await page.getByRole("menuitem", { name: "Select stacks" }).click();
-const selectBar = page.getByRole("region", { name: /^Select stacks$/ });
+await page.getByRole("button", { name: "Select", exact: true }).click({ force: true });
+await page.locator("[data-tile-id]").first().click();
+const selectBar = page.getByRole("region", { name: /selected$/ });
 await selectBar.waitFor();
 await page.evaluate(() => window.scrollTo(0, 1200));
 await page.waitForTimeout(300);
-ps2.selectBarTop = await selectBar.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+ps2.selectBarTop = await selectBar.evaluate((el) => Math.round(innerHeight - el.getBoundingClientRect().bottom));
 ps2.selectScrolled = await page.evaluate(() => Math.round(window.scrollY));
 await shot("ps-5-select-pinned");
-await page.getByRole("button", { name: "Cancel" }).click();
+await page.getByRole("button", { name: "Cancel", exact: true }).click();
 check(
   "PS-2. Scrolled down, Share and the sign-in sheet cover the whole screen, the page behind doesn't scroll while Share is open, and closing it leaves the page where it was",
   ps2.before > 300 && ps2.cover && ps2.cover.top === 0 && ps2.cover.bottom === 0 && ps2.afterWheel === ps2.before && ps2.afterClose === ps2.before && ps2.locked !== "hidden" &&
@@ -262,8 +262,8 @@ for (const p of ["/", "/explore", "/profile", "/notifications", "/settings", `/$
   if (await narrow.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) wide.push(p);
 }
 check(
-  "PS-5. Cream to every edge (no grey beside the column, landscape included); nothing scrolls sideways at 320 px; Select mode's bar stays pinned at the top while Profile scrolls",
-  edges.html === edges.app && edges.body === edges.app && wide.length === 0 && ps2.selectScrolled > 800 && ps2.selectBarTop >= 0 && ps2.selectBarTop <= 2,
+  "PS-5. Cream to every edge (no grey beside the column, landscape included); nothing scrolls sideways at 320 px; Select mode's dark bar stays pinned near the bottom while Profile scrolls",
+  edges.html === edges.app && edges.body === edges.app && wide.length === 0 && ps2.selectScrolled > 800 && ps2.selectBarTop >= 0 && ps2.selectBarTop <= 40,
   JSON.stringify({ edges, wide, selectBarTop: ps2.selectBarTop, selectScrolled: ps2.selectScrolled }),
 );
 

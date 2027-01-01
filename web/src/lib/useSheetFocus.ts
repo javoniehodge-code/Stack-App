@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { FOCUSABLE } from "@/components/AuthSheet";
 
 /**
@@ -9,15 +9,17 @@ import { FOCUSABLE } from "@/components/AuthSheet";
  * what had it before (the tile), unless something else took it meanwhile.
  */
 export function useSheetFocus(box: React.RefObject<HTMLElement | null>, close: () => void) {
+  // What had focus when the sheet first rendered: kept across an effect re-run (React's development double run would
+  // otherwise take the sheet itself for the opener, and focus was lost on closing).
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     box.current?.focus({ preventScroll: true });
     return () => {
       const now = document.activeElement;
       // Back to the opener without scrolling the page (see BackOverlay).
       if (opener?.isConnected && (!now || now === document.body || !now.isConnected)) opener.focus({ preventScroll: true });
     };
-  }, [box]);
+  }, [box, opener]);
   return (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();

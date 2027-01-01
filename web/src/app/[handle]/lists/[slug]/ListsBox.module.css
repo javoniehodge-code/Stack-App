@@ -1,0 +1,38 @@
+/* The lists beside an open list (desktop pack 08): from 1100 wide, 300 wide on the right of the list, 32 apart (the
+   Stack page's comments column). It runs the length of the list and its box stays at the top of the window while the
+   list scrolls. */
+.aside {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .aside {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    /* 32 past the list's 1px edge. */
+    left: calc(100% + 33px);
+    width: 300px;
+  }
+}
+.inner {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 100vh;
+  max-height: 100dvh;
+  padding: 70px 0 24px;
+}
+/* The whole height there is, not half (nothing under it, unlike a Stack's comments). */
+.box {
+  max-height: 100%;
+}
+.newTile {
+  border: 1px dashed var(--c-border);
+  color: var(--c-muted);
+  font-size: 18px;
+}
+.newLabel {
+  color: var(--c-muted);
+}

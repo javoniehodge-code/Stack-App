@@ -1,6 +1,6 @@
 // Profile v2, P9 (docs/profile-v2-plan.md): someone else's profile as the owner's Dec 3 view (VP-1 to VP-9): Back and ⋯,
-// the name with a Follow pill, counts only when shown, Stacks and Connect, Public Stacks pinned first; Share profile and
-// Block; Follow (also from signed out); links or No links yet; the owner's own profile and old addresses unchanged.
+// the name with Follow, counts, Connect, the profile tabs pack's tabs (Stacks, Lists, Reposts), Public Stacks pinned first;
+// Share profile, Report and Block; Follow (also from signed out); links or No links yet; the owner's own profile and old addresses unchanged.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the accounts it creates (visit.<run>.*@stack.test) and their Stacks, and removes them.
 //
@@ -132,12 +132,12 @@ async function visit(pg, handle) {
 }
 const tileTitles = (pg) => pg.locator("[data-tile-id]").evaluateAll((els) => els.map((el) => el.querySelector("[class*=gridTitle]")?.textContent?.trim()));
 const view = async (pg) => ({
-  back: await pg.getByRole("button", { name: "Back" }).isVisible(),
+  back: await pg.getByRole("button", { name: "Back", exact: true }).isVisible(),
   more: await pg.getByRole("button", { name: "More options" }).isVisible(),
   name: await pg.getByRole("heading", { level: 1 }).innerText(),
   follow: await pg.getByRole("button", { name: /^Follow(ing)?$/ }).count(),
-  tabs: await pg.getByRole("tab").allInnerTexts(),
-  halves: await pg.getByRole("tab").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width))),
+  tabs: (await pg.getByRole("tablist", { name: "Profile" }).getByRole("tab").allInnerTexts()).map((t) => t.trim()),
+  halves: await pg.getByRole("tablist", { name: "Profile" }).getByRole("tab").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width))),
   titles: (await tileTitles(pg)).map((t) => t?.replace(` ${RUN}`, "")),
   pinned: await pg.locator("[data-tile-id]").getByText("📌 Pinned").count(),
   search: await pg.getByRole("searchbox").count(),
@@ -147,9 +147,11 @@ const view = async (pg) => ({
   counts: await pg.getByText(/\b\d+ Followers?\b/).count(),
 });
 const order = ["P2", "P5", "P8", "P7", "P6", "P4", "P3", "P1"];
-const visitorOk = (v) =>
-  v.back && v.more && v.name === "Visit O" && v.follow === 1 && JSON.stringify(v.tabs) === '["Stacks","Connect"]' && Math.abs(v.halves[0] - v.halves[1]) <= 2 &&
-  JSON.stringify(v.titles) === JSON.stringify(order) && v.pinned === 2 && v.search === 0 && v.menus === 0 && v.tileMore === 0 && v.hint === 0 && v.counts === 0;
+// Signed in: Back and More options. Signed out: neither (the logo, Share and Sign in instead). The ▾ menu is Connect;
+// counts show by default (Dec 29).
+const visitorOk = (v, signedIn = true) =>
+  v.back === signedIn && v.more === signedIn && v.name === "Visit O" && v.follow === 1 && JSON.stringify(v.tabs) === '["Stacks","Lists","Reposts"]' && Math.max(...v.halves) - Math.min(...v.halves) <= 2 &&
+  JSON.stringify(v.titles) === JSON.stringify(order) && v.pinned === 2 && v.search === 0 && v.menus === 1 && v.tileMore === 0 && v.hint === 0 && v.counts === 1;
 
 // VP-1: as another account and signed out; a tile opens its Stack and Back returns.
 const vp1 = {};
@@ -165,8 +167,8 @@ await page.goBack({ waitUntil: "commit" }).catch(() => {});
 await page.getByRole("tablist", { name: "Profile" }).waitFor();
 vp1.backAt = where(page);
 check(
-  "VP-1. Another account and a signed-out visitor see Back and More options, the name with Follow, tabs Stacks and Connect in equal halves, only the 8 Public Stacks with P2 and P5 pinned first then newest, and no search, ▾ menus, hold ⋯, hint or counts; a tile opens its Stack and Back returns",
-  visitorOk(vp1.signedIn) && visitorOk(vp1.signedOut) && vp1.opened && vp1.backAt === "/" + handleO,
+  "VP-1. Another account sees Back and More options (a signed-out visitor neither); both see the name with Follow, tabs Stacks, Lists and Reposts in equal thirds, only the 8 Public Stacks with P2 and P5 pinned first then newest, the counts, Connect's ▾ menu and no search, hold ⋯ or hint; a tile opens its Stack and Back returns",
+  visitorOk(vp1.signedIn) && visitorOk(vp1.signedOut, false) && vp1.opened && vp1.backAt === "/" + handleO,
   JSON.stringify(vp1),
 );
 
@@ -174,6 +176,7 @@ check(
 const vp2 = {};
 const raw = async (handle) => (await (await ctxS.request.get(APP + "/" + handle)).text());
 const leaks = (html) => ["Secret", "Hidden", "Draftish"].filter((n) => html.includes(`${n} ${RUN}`)).concat([sidOf("Secret"), sidOf("Hidden")].filter((id) => html.includes(id)));
+psql(`update public.profiles set show_follow_counts = false where id in ('${uidO}', '${uidO2}')`, false);
 vp2.leaksOff = leaks(await raw(handleO));
 psql(`update public.profiles set show_follow_counts = true where id in ('${uidO}', '${uidO2}')`, false);
 await visit(pageS, handleO);
@@ -183,14 +186,13 @@ await visit(pageS, handleO2);
 vp2.one = await pageS.locator("strong", { hasText: /^1$/ }).first().evaluate((el) => el.parentElement.textContent.trim()).catch(() => "");
 vp2.leaksOn = leaks(await raw(handleO));
 await visit(pageS, handleO);
-await pageS.getByRole("button", { name: "More options" }).click();
-await pageS.getByRole("dialog", { name: "More options" }).getByRole("button", { name: /Share profile/ }).click();
+await pageS.getByRole("button", { name: "Share profile" }).first().click();
 await pageS.waitForTimeout(800);
-vp2.card = (await pageS.locator("body").innerText()).includes(`@${handleO} · 8 stacks`);
+vp2.card = await pageS.getByRole("dialog", { name: "Share profile" }).isVisible();
 await pageS.keyboard.press("Escape");
 await pageS.goto(APP + "/");
 check(
-  "VP-2. Counts show only when the person turns them on (8 Stacks; 1 Stack for one); no Private, Invite Only or draft title or id reaches the page or its data; the share card counts 8 Public stacks",
+  "VP-2. Counts show only when the person turns them on (8 Stacks; 1 Stack for one); no Private, Invite Only or draft title or id reaches the page or its data; Share profile opens signed out (its image is checked by profile-share)",
   vp2.leaksOff.length === 0 && vp2.leaksOn.length === 0 && vp2.stat === "8 Stacks" && vp2.one === "1 Stack" && vp2.card,
   JSON.stringify(vp2),
 );
@@ -216,7 +218,7 @@ check(
   JSON.stringify(vp7),
 );
 
-// VP-8: Share profile and Block close with Back, Escape, Cancel and the backdrop, staying on the profile with no extra
+// VP-8: Share profile and Block close with Back, Escape, the X and Cancel, staying on the profile with no extra
 // history step, and focus goes back to ⋯.
 const vp8 = {};
 await visit(page, handleO);
@@ -235,7 +237,7 @@ async function closed(dlg, how) {
   return { how, shut, at: where(page), steps: (await idx()) - i8, focus: await focusOnMore() };
 }
 await openFrom(/Share profile/);
-vp8.shareOpen = await shareDlg().isVisible();
+vp8.shareOpen = await shareDlg().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
 await page.goBack({ waitUntil: "commit" }).catch(() => {});
 vp8.shareBack = await closed(shareDlg, "back");
 await openFrom(/Share profile/);
@@ -244,10 +246,10 @@ await page.keyboard.press("Escape");
 vp8.shareEscape = await closed(shareDlg, "escape");
 await openFrom(/Share profile/);
 await shareDlg().waitFor();
-await page.mouse.click(195, 40);
-vp8.shareBackdrop = await closed(shareDlg, "backdrop");
+await shareDlg().getByRole("button", { name: "Close", exact: true }).click();
+vp8.shareBackdrop = await closed(shareDlg, "close");
 await openFrom(/Block/);
-vp8.blockOpen = await blockDlg().isVisible();
+vp8.blockOpen = await blockDlg().waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
 await page.goBack({ waitUntil: "commit" }).catch(() => {});
 vp8.blockBack = await closed(blockDlg, "back");
 await openFrom(/Block/);
@@ -260,8 +262,7 @@ vp8.blockCancel = await closed(blockDlg, "cancel");
 // Signed out too (Share profile needs no sign-in).
 await visit(pageS, handleO);
 const iS = await pageS.evaluate(() => navigation.currentEntry.index);
-await pageS.getByRole("button", { name: "More options" }).click();
-await pageS.getByRole("dialog", { name: "More options" }).getByRole("button", { name: /Share profile/ }).click();
+await pageS.getByRole("button", { name: "Share profile" }).first().click();
 await pageS.getByRole("dialog", { name: "Share profile" }).waitFor();
 await pageS.goBack({ waitUntil: "commit" }).catch(() => {});
 vp8.signedOut = {
@@ -271,7 +272,7 @@ vp8.signedOut = {
 };
 const fine = (x) => x.shut && x.at === "/" + handleO && x.steps === 0 && x.focus;
 check(
-  "VP-8. Share profile and Block close with Back, Escape, the backdrop and Cancel, staying on the profile with no extra history step and focus back on ⋯ (signed out too)",
+  "VP-8. Share profile and Block close with Back, Escape, the X (Share) and Cancel (Block), staying on the profile with no extra history step and focus back on ⋯ (signed out too)",
   vp8.shareOpen && vp8.blockOpen && [vp8.shareBack, vp8.shareEscape, vp8.shareBackdrop, vp8.blockBack, vp8.blockEscape, vp8.blockCancel].every(fine) &&
     vp8.signedOut.shut && vp8.signedOut.at === "/" + handleO && vp8.signedOut.steps === 0,
   JSON.stringify(vp8),
@@ -318,8 +319,8 @@ vp3.asked = await pageS.getByRole("button", { name: "Continue with email" }).isV
   vp3.resumed = { db: sql(`select count(*) from public.follows where follower_id = '${uidS}' and followee_id = '${uidO}'`), text: await pageS.getByRole("button", { name: /^Follow(ing)?$/ }).innerText().catch(() => "") };
 }
 check(
-  "VP-3. Follow is a pink pill; tapping it shows Following (no fill, as on the feed) and adds a follower, kept after a reload; tapping again unfollows; signed out, Follow asks to sign in and then follows",
-  vp3.before.text === "Follow" && vp3.before.bg !== "rgba(0, 0, 0, 0)" && vp3.after.text === "Following" && vp3.after.pressed === "true" && vp3.after.bg === "rgba(0, 0, 0, 0)" &&
+  "VP-3. Follow is solid; tapping it shows a soft grey Following and adds a follower, kept after a reload; tapping again unfollows; signed out, Follow asks to sign in and then follows",
+  vp3.before.text === "Follow" && vp3.before.bg !== "rgba(0, 0, 0, 0)" && vp3.after.text === "Following" && vp3.after.pressed === "true" && vp3.after.bg !== vp3.before.bg && vp3.after.bg !== "rgba(0, 0, 0, 0)" &&
     vp3.before.followers.startsWith("0") && vp3.after.followers.startsWith("1") && vp3.after.db === "1" && vp3.reload === "Following" &&
     vp3.unfollow.text === "Follow" && vp3.unfollow.db === "0" && vp3.asked && vp3.resumed.db === "1" && vp3.resumed.text === "Following",
   JSON.stringify(vp3),
@@ -352,23 +353,23 @@ await page.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() =>
 vp4.home = { at: where(page), steps: (await page.evaluate(() => navigation.currentEntry.index)) - iBlock };
 vp4.db = sql(`select count(*) from public.blocks where blocker_id = '${uidV}' and blocked_id = '${uidO}'`);
 check(
-  "VP-4. More options shows Share profile and Block only; Back, Escape and the backdrop close it on the profile; Block asks Block @handle?, blocks and goes Home in place of the profile (no extra history step)",
-  JSON.stringify(vp4.rows) === JSON.stringify(["Share profile ›", "🚫 Block"]) && vp4.back.gone && vp4.back.at === "/" + handleO && vp4.escape && vp4.backdrop &&
+  "VP-4. More options shows Share profile, Report and Block; Back, Escape and the backdrop close it on the profile; Block asks Block @handle?, blocks and goes Home in place of the profile (no extra history step)",
+  JSON.stringify(vp4.rows) === JSON.stringify(["Share profile ›", "Report", "🚫 Block"]) && vp4.back.gone && vp4.back.at === "/" + handleO && vp4.escape && vp4.backdrop &&
     vp4.confirm.startsWith(`Block @${handleO}?`) && vp4.toast && vp4.db === "1" && vp4.home.at === "/" && vp4.home.steps === 0,
   JSON.stringify(vp4),
 );
 
-// VP-5: Connect lists the links (a new tab); with none, No links yet and no Edit links.
+// VP-5: Connect (a button under Follow now; its sheet) lists the links (a new tab); with none, No links yet and no Edit links.
 const vp5 = {};
 await visit(pageS, handleO);
-await pageS.getByRole("tab", { name: "Connect" }).click();
+await pageS.getByRole("button", { name: /^Connect/ }).click();
 vp5.link = await pageS.getByRole("link", { name: /Instagram/ }).evaluate((a) => ({ href: a.href, target: a.target })).catch(() => null);
 await visit(pageS, handleO2);
-await pageS.getByRole("tab", { name: "Connect" }).click();
+await pageS.getByRole("button", { name: /^Connect/ }).click();
 vp5.none = await pageS.getByText("No links yet").isVisible();
 vp5.edit = await pageS.getByRole("button", { name: "Edit links" }).count();
 check(
-  "VP-5. Connect lists the person's links, opening in a new tab; with no links it says No links yet, without Edit links",
+  "VP-5. Connect opens the person's links, opening in a new tab; with no links it says No links yet, without Edit links",
   vp5.link?.href.includes(`visit${RUN}`) && vp5.link?.target === "_blank" && vp5.none && vp5.edit === 0,
   JSON.stringify(vp5),
 );

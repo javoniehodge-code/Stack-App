@@ -41,8 +41,6 @@ export function ThemedStack({
   pickProps,
   marked,
   select,
-  reader,
-  after,
   calendar,
   head,
   byline,
@@ -77,11 +75,6 @@ export function ThemedStack({
    *  it (pink tint), links don't open, and the head shrinks to the category line and title. */
   /** Select mode: the picks selected, and the saved ones showing a filled check without being selected. */
   select?: { selected: Set<string>; saved?: Set<string>; toggle: (id: string) => void };
-  /** One of several Stacks on the page (Task 9b): the reader sets the page's colour, the wallpaper stays inside this
-   * Stack, and the bar's "top" is this Stack's own top. */
-  reader?: boolean;
-  /** Right under the card (the reader's way to the next Stack). */
-  after?: React.ReactNode;
   /** Add to calendar for a dated pick (10g; the Stack page only): its link under the note, and its stamp. */
   calendar?: (ln: ViewLine) => void;
   /** Plain look only (pack 04, 23): above the title, the emoji tile and "CATEGORY · N PICKS · 📍 CITY". */
@@ -192,13 +185,10 @@ export function ThemedStack({
       className={t.pmScreen}
       style={{ background: color, "--frame": color, "--stack": color } as React.CSSProperties}
       data-bottom={atBottom || undefined}
-      data-reader={reader || undefined}
       data-stack-page={!preview || undefined}
       data-selecting={select ? true : undefined}
     >
-      {/* In the reader the wallpaper stays put on screen only while this Stack is there (sticky in a track as tall as
-          the Stack), not behind the others. */}
-      {reader ? <div className={t.pmWallTrack}>{wall}</div> : wall}
+      {wall}
       {/* Sheets opened from up here (the plain look's Share) are drawn outside the top row too, over the bar. */}
       <div className={t.pmTop}>
         <OverlayHostProvider value={overlays}>{top}</OverlayHostProvider>
@@ -370,7 +360,6 @@ export function ThemedStack({
         {footer && <div className={t.pmEdge} aria-hidden />}
         <div ref={setOverlays} />
       </div>
-      {after}
     </div>
   );
 }

@@ -519,16 +519,6 @@
   color: var(--muted-66);
 }
 
-/* ── Someone's profile: their stacks and reposts as a two-column grid of square tiles (GridCard) ── */
-.userGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-  padding: 14px 20px 28px;
-  background: var(--c-page);
-  border-top: 1px solid var(--line);
-}
-
 .followSmall {
   font-size: 12px;
   font-weight: 700;
@@ -1389,21 +1379,11 @@
   margin-bottom: 8px;
 }
 :global(:root[data-look="plain"]) .fcTitleRow {
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   height: 40px;
   padding-bottom: 0;
   border-bottom: none;
-}
-:global(:root[data-look="plain"]) .plFcMeta {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--c-muted);
 }
 :global(:root[data-look="plain"]) .fcTitle {
   flex-shrink: 0;
@@ -1437,8 +1417,9 @@
 :global(:root[data-look="plain"]) .plFcLikeOn {
   color: var(--c-pink);
 }
+/* "N Comments", centred, at the small size (Javonie, Dec 31). */
 :global(:root[data-look="plain"]) .fcTitle {
-  font-size: 18px;
+  font-size: 13.5px;
   color: var(--c-text);
 }
 :global(:root[data-look="plain"]) .fcList {
@@ -1634,4 +1615,27 @@
     margin-right: 0;
     max-width: calc(100% - 31px);
   }
+}
+/* A list's progress bar on its profile tile (profile tabs pack, Dec 31). */
+.plTileBar {
+  display: none;
+}
+:global(:root[data-look="plain"]) .plTileBar {
+  display: block;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  overflow: hidden;
+}
+:global(:root[data-look="plain"]) .plTileBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+/* Select's circle sits top right on a profile tile, clear of the emoji (profile tabs pack, Dec 31). */
+:global(:root[data-look="plain"]) .gridCard .tileCheck {
+  top: 14px;
+  left: auto;
+  right: 14px;
 }

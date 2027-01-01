@@ -236,20 +236,10 @@
 :global(:root[data-look="plain"]) .sheetTitleRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   height: 40px;
   border-bottom: none;
-}
-:global(:root[data-look="plain"]) .plSheetMeta {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--c-muted);
 }
 :global(:root[data-look="plain"]) .sheetTitle {
   flex-shrink: 0;
@@ -258,8 +248,9 @@
   font-weight: 500;
   color: var(--c-muted);
 }
+/* "N Comments", centred, at the small size in the sheet; larger in the box beside the Stack (Javonie, Dec 31). */
 :global(:root[data-look="plain"]) .sheetTitle {
-  font-size: 18px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--c-text);
 }
@@ -460,8 +451,9 @@
   }
 }
 @media (min-width: 1252px) {
+  /* Browsing pack 02: the right side about 400 wide where it fits, 300 at least (from 1252, as before). */
   .page[data-wide] {
-    grid-template-columns: minmax(0, 600px) 300px;
+    grid-template-columns: minmax(0, 600px) minmax(300px, 400px);
     column-gap: 32px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] > .scrim[data-docked] {
@@ -479,19 +471,28 @@
     padding: 88px 0 24px;
     background: none;
     justify-content: flex-start;
+    gap: 16px;
   }
+  /* Browsing pack 02: the comments are the second outlined box, taking the room the Stacks box leaves; "Add a comment"
+     always at its bottom. */
   :global(:root[data-look="plain"]) .scrim[data-docked] .sheet {
+    flex: 1 1 auto;
     height: auto;
     min-height: 0;
-    max-height: 100%;
-    border-radius: 0;
-    background: transparent;
+    max-height: none;
+    padding: 16px 20px 16px;
+    border: 1px solid var(--c-border);
+    border-radius: 20px;
+    background: var(--c-card);
   }
   :global(:root[data-look="plain"]) .scrim[data-docked] .sheetHead {
     padding: 0;
   }
   :global(:root[data-look="plain"]) .scrim[data-docked] .grabber {
     display: none;
+  }
+  :global(:root[data-look="plain"]) .scrim[data-docked] .sheetTitle {
+    font-size: 18px;
   }
   :global(:root[data-look="plain"]) .scrim[data-docked] .commentList {
     padding-inline: 0;
@@ -522,5 +523,12 @@
   :global(:root[data-look="plain"]) .scrim[data-docked] .post svg {
     width: 14px;
     height: 14px;
+  }
+}
+
+/* Browsing pack 03: in narrower desktop windows the Stack sits between its two round arrows. */
+@media (min-width: 900px) and (max-width: 1251px) {
+  .page[data-wide][data-browse] {
+    justify-content: center;
   }
 }

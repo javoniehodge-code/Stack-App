@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COMMENT_COUNT_FROM, fetchComments, MAX_COMMENT, postComment, thread, threadRoot } from "@/lib/comments";
 import { DeletedLine, useCommentDelete } from "./CommentDelete";
 import { CommentReportButton, HiddenNote, useReport } from "./ReportSheet";
-import { type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackDates, stackDays, stackTheme, suggestColor, tagInfo, timeAgo } from "@/lib/format";
+import { commentsHeading, type FlatLine, flatten, fmtCount, initials, plural, shortDate, stackDates, stackDays, stackTheme, suggestColor, tagInfo, timeAgo } from "@/lib/format";
 import { useCommentLikes } from "@/lib/commentLikes";
 import type { PickMatch } from "@/lib/searchMatch";
 import { BAR_PATHS } from "@/lib/barIcons";
@@ -33,18 +33,29 @@ import { sortTags, themed } from "./ThemedStack";
 import { VIS } from "./Visibility";
 import s from "./Cards.module.css";
 import { stackPath } from "@/lib/links";
+import { useBrowseOpen } from "@/lib/reader";
 import Avatar from "@/components/Avatar";
+import CommentCharacter from "@/components/CommentCharacter";
 import { ThemeEmoji } from "@/components/ThemeEmoji";
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+/** Show all on a card: a plain click opens it like the card (with its list); a new-tab click stays a link. */
+const openInList = (e: React.MouseEvent, open: () => void) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  open();
+};
 
 /** Props for a clickable card that opens the stack. */
 function useOpen(stack: Stack) {
   const router = useRouter();
-  const open = () => router.push(stackPath(stack));
+  // In a list (the feed, Explore's results: Stack browsing pack), it opens with the list as its sequence.
+  const inList = useBrowseOpen();
+  const open = () => (inList ? inList(stack) : router.push(stackPath(stack)));
   return {
     role: "link",
     tabIndex: 0,
+    "data-tile-id": stack.id,
     onClick: open,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.target === e.currentTarget && e.key === "Enter") open();
@@ -494,6 +505,7 @@ function useCardComments(stack: Stack) {
       {(close) => (
         <FeedCommentsSheet
           title={stack.title}
+          stackId={stack.id}
           comments={comments ?? []}
           loadState={comments ? null : (loadState ?? "loading")}
           onRetry={() => void ensureLoaded()}
@@ -574,7 +586,7 @@ function FeedCardBody({ stack, match = null }: { stack: Stack; following?: boole
         <div className={s.barGroup}>
           <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact />
         </div>
-        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`}>
+        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`} onClick={(e) => openInList(e, open.onClick)}>
           <ShowAllLabel count={lines.length} />
         </Link>
       </div>
@@ -589,6 +601,7 @@ function FeedCardBody({ stack, match = null }: { stack: Stack; following?: boole
  */
 function FeedCommentsSheet({
   title,
+  stackId,
   comments,
   loadState = null,
   onRetry,
@@ -604,6 +617,7 @@ function FeedCommentsSheet({
   onReport,
 }: {
   title: string;
+  stackId: string;
   /** Still reading the comments, or couldn't (Try again calls onRetry). */
   loadState?: "loading" | "failed" | null;
   onRetry?: () => void;
@@ -652,11 +666,7 @@ function FeedCommentsSheet({
           <div className={s.fcGrabber} />
           <div className={s.fcTitleRow}>
             <span id="feed-comments-title" className={s.fcTitle}>
-              Comments
-            </span>
-            {/* Pack 18: no Done (pull down or tap outside); the count and the Stack's name instead. */}
-            <span className={s.plFcMeta}>
-              {comments.length} · {title}
+              {commentsHeading(comments.length)}
             </span>
           </div>
         </div>
@@ -673,10 +683,7 @@ function FeedCommentsSheet({
               </button>
             </div>
           ) : comments.length === 0 ? (
-            <div className={s.fcEmpty}>
-              <div className={s.fcEmptyTitle}>No comments yet</div>
-              <div className={s.fcEmptyText}>Share a tip, a favorite, or what you&apos;d add.</div>
-            </div>
+            <CommentCharacter stackId={stackId} signedOut={viewer ? undefined : { hasComments: false }} />
           ) : (
             thread(comments).map((row) => {
               if (row.deleted !== undefined) return <DeletedLine key={`deleted-${row.deleted}`} />;
@@ -832,7 +839,7 @@ export function TrendingCard({ stack, rank }: { stack: Stack; rank?: number }) {
         <div className={s.barGroup}>
           <StackBarButtons stack={stack} comments={comments.bar} commentButton={comments.commentButton} compact likesOnly />
         </div>
-        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`}>
+        <Link href={stackPath(stack)} className={s.showAll} aria-label={`Show all ${lines.length} picks`} onClick={(e) => openInList(e, open.onClick)}>
           <ShowAllLabel />
         </Link>
       </div>
@@ -867,6 +874,7 @@ export function Tile({
   plMeta,
   plAction,
   plDraft = false,
+  plBar,
 }: {
   emoji: string;
   color: string;
@@ -899,6 +907,8 @@ export function Tile({
   plAction?: string;
   /** Plain look only: a draft's dashed outline (pack 16). */
   plDraft?: boolean;
+  /** Plain look only: a list's progress bar under its counts, 0 to 1 (profile tabs pack, Dec 31). */
+  plBar?: number;
 }) {
   const keys = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -995,6 +1005,11 @@ export function Tile({
       </div>
       {plMeta && <div className={s.plTileMeta}>{plMeta}</div>}
       {plAction && <div className={s.plTileAction}>{plAction}</div>}
+      {plBar !== undefined && (
+        <div className={s.plTileBar} aria-hidden>
+          <span style={{ width: `${Math.round(plBar * 100)}%`, background: color }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1066,7 +1081,9 @@ export function GridCard({
       selected={selected}
       plMeta={plMeta}
       badge={
-        saved ? (
+        // In Select the check circle takes the corner, in place of the bookmark or tag, so a tap picks the tile, never
+        // unsaves it (Javonie, Dec 31).
+        selected !== undefined ? undefined : saved ? (
           <button
             type="button"
             className={s.gridBookmark}
@@ -1085,7 +1102,7 @@ export function GridCard({
         ) : pinned ? (
           <TileBadge kind="pinned" />
         ) : mine && visibility !== "public" ? (
-          // Plain look only (pack 17): "🔒 Private" on the tile.
+          // Your Private list holds Private and Invite Only Stacks: each tile says which (Javonie, Dec 31).
           <TileBadge kind={visibility === "private" ? "private" : "unlisted"} />
         ) : undefined
       }

@@ -107,4 +107,16 @@
   :global(main[data-wide]) .join {
     max-width: 600px;
   }
+  /* A signed-out list with the owner's other lists beside it: the bar under the list, not the middle of the page. */
+  :global(main[data-list-browse]) .joinWrap {
+    justify-content: flex-start;
+    padding-left: max(20px, calc((100vw - var(--side-w, 0px) - 892px) / 2));
+  }
+  :global(main[data-list-browse]) .join {
+    max-width: 560px;
+  }
+  :global(main[data-list-browse]) .top {
+    max-width: 560px;
+    margin-left: max(20px, calc((100% - 892px) / 2));
+  }
 }

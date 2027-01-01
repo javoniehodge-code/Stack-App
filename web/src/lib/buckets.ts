@@ -3,7 +3,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { THEME_COLORS } from "./format";
 
-export type BucketVisibility = "public" | "unlisted" | "private";
+/** Public: on its owner's profile. Private: not on it. Either way anyone with its link can open it (profile tabs pack). */
+export type BucketVisibility = "public" | "private";
 
 /** A tile: one of a person's buckets with its counts (bucket_tiles). Unsorted has no id. */
 export type BucketTile = {
@@ -54,12 +55,11 @@ export const UNSORTED_EMOJI = "🗂️";
 export const UNSORTED_COLOR = "oklch(93% 0.03 95)";
 export const MAX_BUCKET_NAME = 40;
 
-/** Who can see it, as the app says it ("Invite Only", never "Unlisted"). */
-export const BUCKET_VISIBILITY: Record<BucketVisibility, { icon: string; label: string; hint: string; foot: string }> = {
-  public: { icon: "🌐", label: "Public", hint: "On your profile. Anyone can open it.", foot: "This is what visitors see. Unsorted stays private." },
-  unlisted: { icon: "🔗", label: "Invite Only", hint: "Not on your profile. Anyone with the link can open it.", foot: "Only people with the link can see this." },
-  // Every bucket is private (Javonie, Dec 15): never on a profile, but anyone with its link can open it.
-  private: { icon: "🔒", label: "Private", hint: "Not on your profile. Anyone with the link can open it.", foot: "Not on your profile. Anyone with the link can open it." },
+/** Who can see a list (profile tabs pack, Dec 31): Public or Private, both open for anyone with the link. Every list
+ * starts private. `info` leads the line under the list's name on its page; `foot` is the note at the bottom. */
+export const BUCKET_VISIBILITY: Record<BucketVisibility, { label: string; hint: string; info: string; foot: string; toast: string }> = {
+  public: { label: "Public", hint: "On your profile. Anyone with the link can open it.", info: "🌐 On your profile · ", foot: "On your profile. Anyone with the link can open it.", toast: "Now public · on your profile" },
+  private: { label: "Private", hint: "Not on your profile. Anyone with the link can open it.", info: "🔗 Anyone with the link · ", foot: "Not on your profile. Anyone with the link can open it.", toast: "Now private · not on your profile" },
 };
 
 /** A bucket's address: /{handle}/lists/{slug} (Unsorted: /{handle}/lists/unsorted, the owner's only). Old /buckets/ links redirect (next.config). */

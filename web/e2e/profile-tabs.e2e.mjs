@@ -1,9 +1,10 @@
-// Profile v2, P2 + P3, P3b, P1c, P4a, P5b, P8 (Drafts ▾) and P12 (docs/profile-v2-plan.md): the header theme and counts switch (H-, C-), the tiles (T-), the menus and search (M-, S-), your profile's six tabs in a
-// sideways-scrolling pill bar, Back (P2-7), (Stacks, Buckets (its tiles; buckets-page.e2e.mjs has the rest), Saved, Reposts, Drafts, Connect), its ‹ › arrows, Reduce
-// Motion, the Connect tab, the Edit links sheet (P3b, EL-1 to EL-15), and a visitor's Connect tab (P9).
+// Profile tabs pack (Dec 31; TP-1 to TP-22): your profile's Stacks, Lists, Saved and Drafts tabs and their second rows,
+// tab addresses and old links, swipe, Select with its dark bar (Make private / Make public, Remove, Undo repost, Delete),
+// the one-time lock notes, empty tabs and first-time screens, someone else's Stacks, Lists and Reposts with Follow, the
+// signed-out profile, what others can't open, the desktop boxes, and Back in Settings opened from your profile. Replaces the six-tab pill bar checks (P2, P3, P9).
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as
 // the other runners (test-target.mjs). It writes only to the accounts it creates (tabs.<run>.*@stack.test) and their
-// Stacks and drafts, and removes them at the end.
+// Stacks, lists, saves, reposts and drafts, and removes them at the end.
 //
 //   APP_URL API_URL MAILPIT_URL ANON_KEY TEST_DB TEST_ENV_TOKEN EXISTING_EMAIL [SHOTS=<dir>]  node web/e2e/profile-tabs.e2e.mjs
 import { execFileSync } from "node:child_process";
@@ -87,1201 +88,626 @@ async function signUp(page, tag) {
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch();
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+const desk = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 };
 const ctx = await browser.newContext(phone);
-const page = await ctx.newPage(); // A, the owner, with links
+const page = await ctx.newPage(); // A, the owner, with a bit of everything
 const uid = await signUp(page, "a");
 const ctxB = await browser.newContext(phone);
-const pageB = await ctxB.newPage(); // B, with no links; visits A
+const pageB = await ctxB.newPage(); // B, with nothing; visits A
 const uidB = await signUp(pageB, "b");
-const handleB = sql(`select handle from public.profiles where id = '${uidB}'`);
 const handle = sql(`select handle from public.profiles where id = '${uid}'`);
+const handleB = sql(`select handle from public.profiles where id = '${uidB}'`);
 const shot = async (pg, name) => SHOTS && (await pg.screenshot({ path: `${SHOTS}/${name}.png` }));
 const settle = (pg = page) => pg.waitForTimeout(700);
-// Until the tab row has stopped moving (a smooth slide can outlast a fixed wait on a busy machine): its scroll
-// position the same for 3 readings in a row, 100 ms apart, within 4 s.
-const settleScroll = async (pg = page) => {
-  await pg.waitForTimeout(150);
-  let last = null, same = 0;
-  for (let i = 0; i < 40 && same < 3; i++) {
-    const now = await tabs(pg).evaluate((el) => el.scrollLeft);
-    same = now === last ? same + 1 : 0;
-    last = now;
-    await pg.waitForTimeout(100);
-  }
-};
 const tabs = (pg = page) => pg.getByRole("tablist", { name: "Profile" });
 const tab = (name, pg = page) => tabs(pg).getByRole("tab", { name, exact: true });
-const right = (pg = page) => pg.getByRole("button", { name: "Show more tabs" });
-const left = (pg = page) => pg.getByRole("button", { name: "Show earlier tabs" });
-const scrollLeft = (pg = page) => tabs(pg).evaluate((el) => Math.round(el.scrollLeft));
-// The gap between the row's ends and its first and last tabs (0 when the row stops flush at that end).
-const gaps = (pg = page) =>
-  tabs(pg).evaluate((el) => {
-    const box = el.getBoundingClientRect(), first = el.firstElementChild.getBoundingClientRect(), last = el.lastElementChild.getBoundingClientRect();
-    return { start: Math.round(first.left - box.left), end: Math.round(box.right - last.right) };
-  });
-// Whether a tab is wholly inside the visible part of the row.
-const inView = (name, pg = page) =>
-  tab(name, pg).evaluate((el) => {
-    const r = el.getBoundingClientRect(), row = el.parentElement.getBoundingClientRect();
-    return r.left >= row.left - 1 && r.right <= row.right + 1;
-  });
-
-// A: one Public Stack, one draft, a website, Instagram and email.
-const line = `{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}`;
-psql(
-  `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color) values ('${uid}', 'Pub one ${RUN}', '[{"label":null,"lines":[${line}]}]', 'published', 'public', 1, '🍜', '#f6c45d')`,
-  false,
-);
-psql(`insert into public.saves (user_id, stack_id) select '${uid}', id from public.stacks where author_id = '${uid}'`, false);
-psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.randomUUID()}', '${uid}', '{"v":1,"title":"Draft one ${RUN}","sections":[{"label":"","lines":[${line}]}]}', 'build')`, false);
-psql(
-  `update public.profiles set links = '[{"type":"website","heading":"Website","url":"example.com/me"}]', socials = '{"instagram":"tacoqueen","email":"me@example.com"}' where id = '${uid}'`,
-  false,
-);
-await page.goto(APP + "/profile");
-await tabs().waitFor();
-await settle();
-
-// P2-1: the six tabs, the pill bar and no Connect ▾ in the header.
-{
-  const names = await tabs().getByRole("tab").allInnerTexts();
-  const bar = await tabs().evaluate((el) => getComputedStyle(el.parentElement).borderTopWidth + " " + getComputedStyle(el.parentElement).borderTopLeftRadius);
-  const sel = await tab("Stacks").evaluate((el) => {
-    const c = getComputedStyle(el);
-    return { h: Math.round(el.getBoundingClientRect().height), bg: c.backgroundColor, fg: c.color, on: el.getAttribute("aria-selected") };
-  });
-  const other = await tab("Saved").evaluate((el) => getComputedStyle(el).backgroundColor);
-  const connectButton = await page.getByRole("button", { name: /^Connect/ }).count();
-  // Dark ink pill with light text: lightness from oklch()/lab() or rgb().
-  const light = (c) => { const m = c.match(/^oklch\(([\d.]+)/); if (m) return +m[1] * (m[1] > 1 ? 0.01 : 1); const l = c.match(/^lab\(([\d.]+)/); if (l) return +l[1] / 100; const r = c.match(/\d+/g).map(Number); return (r[0] + r[1] + r[2]) / 765; };
-  await shot(page, "p2-1-tabs");
-  check(
-    "P2-1. Your tabs read Stacks, Buckets, Saved, Reposts, Drafts, Connect (Drafts with no number) in a pill bar with a 2 px border; the selected tab is a 30 px dark pill with light text; no Connect ▾ in the header",
-    names.join(",") === "Stacks,Lists,Saved,Reposts,Drafts,Connect" && bar.startsWith("2px") && sel.h === 30 && sel.on === "true" && light(sel.bg) < 0.35 && light(sel.fg) > 0.85 && /rgba\(0, 0, 0, 0\)|transparent/.test(other) && connectButton === 0,
-    JSON.stringify({ names, bar, sel, other, connectButton }),
-  );
-}
-
-// P2-2: the arrows at 390 px, and Reduce Motion.
-{
-  const before = { r: await right().isVisible(), l: await left().isVisible().catch(() => false), at: await scrollLeft() };
-  const width = await tabs().evaluate((el) => el.clientWidth);
-  await right().click();
-  const mid = await scrollLeft(); // a smooth slide hasn't finished yet
-  await settleScroll();
-  const after = { at: await scrollLeft(), l: await left().isVisible(), gap: (await gaps()).end };
-  await shot(page, "p2-2-slid");
-  await left().click();
-  await settleScroll();
-  const back = await scrollLeft();
-  const backGap = (await gaps()).start;
-  check(
-    "P2-2. At 390 px only › shows; › slides the row about 60% of its width (smoothly), at most to Connect, flush with the end, and ‹ appears; ‹ slides back, Stacks flush with the start",
-    before.r && !before.l && before.at === 0 && after.l && after.at > 0 && (Math.abs(after.at - Math.round(width * 0.6)) <= 2 || after.at === (await tabs().evaluate((el) => el.scrollWidth - el.clientWidth))) && mid < after.at && back === 0 && after.gap === 0 && backGap === 0,
-    JSON.stringify({ before, width, mid, after, back, backGap }),
-  );
-
-  const ctxR = await browser.newContext({ ...phone, reducedMotion: "reduce", storageState: await ctx.storageState() });
-  const pr = await ctxR.newPage();
-  await pr.goto(APP + "/profile");
-  await tabs(pr).waitFor();
-  await settle(pr);
-  await right(pr).click();
-  const at = await scrollLeft(pr);
-  await settle(pr);
-  const end = await scrollLeft(pr);
-  check("P2-2b. With Reduce Motion, › jumps (the row is already in place right after the tap)", at > 0 && at === end, JSON.stringify({ at, end }));
-  await ctxR.close();
-}
-
-// P2-3: a partly hidden tab slides fully into view when chosen; the same on the left.
-{
-  const hidden = !(await inView("Connect"));
-  await tab("Connect").click();
-  await settleScroll();
-  const shown = (await inView("Connect")) && (await tab("Connect").getAttribute("aria-selected")) === "true" && (await gaps()).end === 0;
-  const leftHidden = !(await inView("Stacks"));
-  await tab("Stacks").click({ force: true }); // under the ‹ zone's fade, as a finger would tap through the label
-  await settleScroll();
-  const leftShown = (await inView("Stacks")) && (await tab("Stacks").getAttribute("aria-selected")) === "true" && (await gaps()).start === 0;
-  check("P2-3. Tapping the partly hidden Connect selects it and brings it into view, flush with the end (no gap after it); the same for Stacks on the left", hidden && shown && leftHidden && leftShown, JSON.stringify({ hidden, shown, leftHidden, leftShown }));
-}
-
-// P2-4: each tab's content, ?tab= addresses, and the bottom navigation staying put.
-{
-  const nav = () => page.getByRole("navigation", { name: "Main" }).evaluate((el) => Math.round(el.getBoundingClientRect().top));
-  const seen = {};
-  const navTops = new Set();
-  for (const [name, text] of [
-    ["Stacks", `Pub one ${RUN}`],
-    ["Lists", "New list"],
-    ["Saved", `Pub one ${RUN}`],
-    ["Reposts", "No reposts yet"],
-    ["Drafts", `Draft one ${RUN}`],
-    ["Connect", "Edit links"],
-  ]) {
-    // Only when switching: tapping the selected Stacks tab opens Stacks ▾ (P5b).
-    if ((await tab(name).getAttribute("aria-selected")) !== "true") await tab(name).click();
-    await settle();
-    seen[name] = await page.getByText(text).first().isVisible();
-    navTops.add(await nav());
-  }
-  await shot(page, "p2-4-buckets-before-url");
-  const urls = {};
-  for (const [q, name] of [["lists", "Lists"], ["connect", "Connect"]]) {
-    await page.goto(APP + `/profile?tab=${q}`);
-    await tabs().waitFor();
-    await settle();
-    urls[q] = (await tab(name).getAttribute("aria-selected")) === "true" && (await inView(name));
-    if (q === "lists") await shot(page, "p2-4-buckets");
-  }
-  check(
-    "P2-4. Each tab shows its content (Buckets: the New bucket tile); ?tab=lists and ?tab=connect open those tabs, in view; the bottom navigation doesn't move",
-    Object.values(seen).every(Boolean) && Object.values(urls).every(Boolean) && navTops.size === 1,
-    JSON.stringify({ seen, urls, navTops: [...navTops] }),
-  );
-}
-
-// P3-1: Connect lists every link, opens them safely, and Edit links opens the sheet.
-{
-  await page.goto(APP + "/profile?tab=connect");
-  await tabs().waitFor();
-  await settle();
-  const rows = await page.locator("main a[href]").evaluateAll((as) =>
-    as
-      .filter((a) => /example\.com|instagram|mailto/.test(a.href))
-      .map((a) => ({ text: a.innerText.replace(/\s+/g, " ").trim(), href: a.getAttribute("href"), target: a.target, rel: a.rel, h: Math.round(a.getBoundingClientRect().height) })),
-  );
-  const message = await page.getByRole("button", { name: /message/i }).count();
-  await shot(page, "p3-1-connect");
-  // Socials, then email, then other links (P3b); the older single link shows as its kind (Website).
-  const want = [
-    ["Instagram", "https://instagram.com/tacoqueen", "_blank"],
-    ["Email", "mailto:me@example.com", ""],
-    ["Website", "https://example.com/me", "_blank"],
-  ];
-  const okRows =
-    rows.length === 3 &&
-    want.every(([t, h, tg], i) => new RegExp(`(^| )${t} `).test(rows[i].text) && rows[i].href === h && rows[i].target === tg && rows[i].text.endsWith("↗") && rows[i].h >= 60 && (tg ? /noopener/.test(rows[i].rel) : true));
-  const subs = rows.map((r) => r.text);
-  await page.getByRole("button", { name: "Edit links" }).click();
-  const sheet = await page.getByRole("dialog", { name: "Edit links" }).isVisible();
-  check(
-    "P3-1. Connect lists Instagram, email, then the website (name, handle or address, ↗; 60 px rows); web links open in a new tab with noopener, email with mailto; Edit links opens the Edit links sheet; no Message button",
-    okRows && subs[0].includes("@tacoqueen") && subs[1].includes("me@example.com") && sheet && message === 0,
-    JSON.stringify({ rows, sheet, message }),
-  );
-
-  // P3-3: a link added in Edit links shows straight away.
-  await page.getByLabel("TikTok username").fill("@tacotok");
-  await page.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("dialog", { name: "Edit links" }).waitFor({ state: "detached" });
-  await settle();
-  const tiktok = await page.locator('main a[href="https://tiktok.com/@tacotok"]').isVisible();
-  check("P3-3. A TikTok handle added in Edit links shows in Connect straight away", tiktok);
-}
-
-// P3-2: no links.
-{
-  await pageB.goto(APP + "/profile?tab=connect");
-  await tabs(pageB).waitFor();
-  await settle(pageB);
-  const none = await pageB.getByText("No links yet").isVisible();
-  const edit = await pageB.getByRole("button", { name: "Edit links" }).isVisible();
-  await shot(pageB, "p3-2-none");
-  check("P3-2. With no links, Connect says No links yet and shows Edit links", none && edit);
-}
-
-// Someone else's profile (P9): the tabs are Stacks and Connect; Connect lists A's links; no Buckets.
-{
-  await pageB.goto(APP + `/u/${handle}`);
-  const connect = pageB.getByRole("tab", { name: "Connect" });
-  await connect.waitFor();
-  await connect.click();
-  await settle(pageB);
-  const listed = await pageB.getByText("tacoqueen").first().isVisible();
-  const names = await pageB.getByRole("tab").allInnerTexts();
-  const buckets = await pageB.getByText("Lists").count();
-  check("V. A visitor's view of A has the tabs Stacks and Connect; Connect lists A's links; no Buckets", listed && JSON.stringify(names) === '["Stacks","Connect"]' && buckets === 0, JSON.stringify({ listed, names, buckets }));
-}
-
-// P3b: the Edit links sheet (EL-1 to EL-15; the Dec 1 handoff's acceptance checks are EL-1 to EL-8), as B.
-{
-  const pg = pageB;
-  const sheetB = () => pg.getByRole("dialog", { name: "Edit links" });
-  const open = async () => {
-    await pg.getByRole("button", { name: "Edit links" }).click();
-    await sheetB().waitFor();
-    await settle(pg);
-  };
-  const addField = () => sheetB().getByLabel("Link address");
-  const typeSelect = () => sheetB().getByLabel("Link type");
-  const free = () => typeSelect().locator("option").evaluateAll((os) => os.map((o) => o.value));
-  const addBtn = () => sheetB().getByRole("button", { name: "＋ Add" });
-  const linksOf = () => sql(`select links::text from public.profiles where id = '${uidB}'`);
-  const socialsOf = () => sql(`select socials::text from public.profiles where id = '${uidB}'`);
-  const connect = () =>
-    pg.locator("main a[href]").evaluateAll((as) => as.filter((a) => a.closest("[class*=card]")).map((a) => a.innerText.replace(/\s+/g, " ").replace(" ↗", "").trim().replace(/^[^\p{L}@]+/u, "")));
-  await pg.goto(APP + "/profile?tab=connect");
+const tabNames = async (pg = page) => (await tabs(pg).getByRole("tab").allInnerTexts()).map((t) => t.trim());
+const selectedTab = async (pg = page) => (await tabs(pg).getByRole("tab", { selected: true }).innerText()).trim();
+const segment = (name, pg = page) => pg.getByRole("button", { name, exact: true }).and(pg.locator("[aria-pressed]"));
+const pressed = async (name, pg = page) => (await segment(name, pg).getAttribute("aria-pressed")) === "true";
+const open = async (path, pg = page) => {
+  await pg.goto(APP + path);
   await tabs(pg).waitFor();
-  await open();
-
-  // EL-1: one LINKS card, in order, like Connect's card.
-  const order = await sheetB().locator("input[aria-label$=' username'], input[aria-label='Contact email']").evaluateAll((is) => is.map((i) => i.getAttribute("aria-label")));
-  const head = await sheetB().evaluate((el) => [...el.querySelectorAll("button, span")].slice(0, 3).map((x) => x.textContent.trim()));
-  const card = await sheetB().locator("[class*=card]").first().evaluate((el) => { const c = getComputedStyle(el); return c.borderTopWidth + " " + c.borderTopLeftRadius + " " + (c.boxShadow !== "none"); });
-  await shot(pg, "el-1-open");
-  check(
-    "EL-1. Edit links: Cancel · Edit links · Save, one LINKS card (2 px border, 20 px radius, shadow) in the order Instagram, TikTok, X, YouTube, Facebook, Email",
-    order.join(",") === "Instagram username,TikTok username,X username,YouTube username,Facebook username,Contact email" && head.join("|") === "Cancel|Edit links|Save" && card === "2px 20px true",
-    JSON.stringify({ order, head, card }),
-  );
-
-  // EL-2: a pasted profile link becomes the handle when the field loses focus.
-  await sheetB().getByLabel("X username").fill("https://x.com/you_stacks");
-  await pg.keyboard.press("Tab");
-  const handleNow = await sheetB().getByLabel("X username").inputValue();
-  check("EL-2. Pasting https://x.com/you_stacks into X and leaving the field shows @you_stacks", handleNow === "you_stacks", handleNow);
-
-  // EL-3: typing guesses the type; Add appends the row, clears the field and removes the type from the dropdown.
-  const startType = await typeSelect().inputValue();
-  await addField().fill("you.substack.com");
-  const guessed = await typeSelect().inputValue();
-  await shot(pg, "el-3-guess");
-  await addBtn().click();
-  const row3 = await sheetB().getByLabel("Newsletter heading").inputValue().catch(() => null);
-  const cleared = await addField().inputValue();
-  const free3 = await free();
-  check(
-    "EL-3. The type starts as Website; typing you.substack.com switches it to Newsletter; ＋ Add adds a Newsletter row, clears the field and Newsletter leaves the dropdown",
-    startType === "website" && guessed === "newsletter" && row3 === "Newsletter" && cleared === "" && !free3.includes("newsletter") && free3.length === 5,
-    JSON.stringify({ startType, guessed, row3, cleared, free3 }),
-  );
-
-  // EL-4: pick Shop, paste, Enter.
-  await typeSelect().selectOption("shop");
-  await addField().fill("etsy.com/shop/you");
-  await addField().press("Enter");
-  const shop = await sheetB().getByLabel("Shop address").inputValue().catch(() => null);
-  check("EL-4. Picking Shop, pasting etsy.com/shop/you and pressing Enter adds a Shop row", shop === "etsy.com/shop/you", String(shop));
-
-  // EL-9: a bad address shows a message and adds nothing.
-  await addField().fill("not a link");
-  const readyBad = await addBtn().getAttribute("aria-disabled");
-  await addBtn().click({ force: true }); // faded (aria-disabled) but still tappable, to explain why
-  const msg = await sheetB().getByText("Paste a web address, like yoursite.com").isVisible();
-  const rowsNow = await sheetB().locator("input[aria-label$=' heading']").count();
-  await addField().fill("");
-  check("EL-9. A bad address leaves ＋ Add faded; tapping it shows Paste a web address, like yoursite.com and adds nothing", readyBad === "true" && msg && rowsNow === 2, JSON.stringify({ readyBad, msg, rowsNow }));
-
-  // EL-5: add Website, rename Newsletter, clear Website, Save.
-  await typeSelect().selectOption("website");
-  await addField().fill("you.com");
-  await addBtn().click();
-  await sheetB().getByLabel("Newsletter heading").fill("The Sunday Stack");
-  await sheetB().getByLabel("Website address").fill("");
-  await shot(pg, "el-5-before-save");
-  await sheetB().getByRole("button", { name: "Save" }).click();
-  await sheetB().waitFor({ state: "detached" });
-  const toasted = await pg.getByText("Links updated").isVisible();
   await settle(pg);
-  const shown5 = await connect();
-  const saved5 = linksOf();
-  await shot(pg, "el-5-connect");
-  check(
-    "EL-5. Renaming Newsletter to The Sunday Stack and clearing Website, Save: Links updated; Connect shows X, The Sunday Stack and Shop, no Website",
-    toasted && JSON.stringify(shown5) === JSON.stringify(["X @you_stacks", "The Sunday Stack you.substack.com", "Shop etsy.com/shop/you"]) &&
-      saved5 === '[{"url": "you.substack.com", "type": "newsletter", "heading": "The Sunday Stack"}, {"url": "etsy.com/shop/you", "type": "shop", "heading": "Shop"}]' &&
-      socialsOf() === '{"x": "you_stacks"}',
-    JSON.stringify({ toasted, shown5, saved5, socials: socialsOf() }),
-  );
+};
+const seen = (text, pg = page) => pg.getByText(text, { exact: true }).first().isVisible().catch(() => false);
+const dock = (pg = page) => pg.getByRole("region", { name: /selected$/ });
 
-  // EL-6: a bad email: inline error and the toast; nothing saved.
-  await open();
-  await sheetB().getByLabel("Contact email").fill("not-an-email");
-  await sheetB().getByRole("button", { name: "Save" }).click();
-  const inline = await sheetB().getByText("Enter an email like you@example.com").isVisible();
-  // On top of the sheet, not just present.
-  const toast6 = await pg.getByText("Check the highlighted links").evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-  }).catch(() => false);
-  const still = await sheetB().isVisible();
-  await shot(pg, "el-6-email");
-  check("EL-6. not-an-email: an inline error and Check the highlighted links; the sheet stays and nothing is saved", inline && toast6 && still && socialsOf() === '{"x": "you_stacks"}', JSON.stringify({ inline, toast6, still }));
+// A: a Public and a Private Stack, a public and a private list (the first with 1 of 2 ticked), B's Stack saved and
+// reposted, and a draft. B gets one Public Stack of their own, for A to save and repost.
+const line = () => `{"id":"${crypto.randomUUID()}","text":"One","link":null,"format":"num"}`;
+const stack = (owner, title, vis) =>
+  psql(
+    `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color) values ('${owner}', '${title}', '[{"label":null,"lines":[${line()}]}]', 'published', '${vis}', 1, '🍜', '#f6c45d') returning id`,
+    false,
+  ).split("\n")[0];
+const pubA = `Pub A ${RUN}`, privA = `Priv A ${RUN}`, pubB = `Pub B ${RUN}`;
+const pubAId = stack(uid, pubA, "public");
+stack(uid, privA, "private");
+const pubBId = stack(uidB, pubB, "public");
+psql(`insert into public.saves (user_id, stack_id) values ('${uid}', '${pubBId}')`, false);
+psql(`insert into public.reposts (user_id, stack_id) values ('${uid}', '${pubBId}')`, false);
+const listPub = `Trip ${RUN}`.slice(0, 40), listPriv = `Gifts ${RUN}`.slice(0, 40);
+const listPubId = psql(`insert into public.buckets (owner_id, name, emoji, color, visibility, slug) values ('${uid}', '${listPub}', '✈️', '#a9c7ff', 'public', 'trip-${RUN}') returning id`, false).split("\n")[0];
+psql(`insert into public.buckets (owner_id, name, emoji, color, slug) values ('${uid}', '${listPriv}', '🎨', '#ff9ecb', 'gifts-${RUN}')`, false);
+psql(`insert into public.bucket_items (owner_id, bucket_id, kind, copy, position, done_at) values ('${uid}', '${listPubId}', 'note', '{"heading":"Museum","note":null,"tags":[],"link":null,"stack_title":null,"author":null}', 0, now()), ('${uid}', '${listPubId}', 'note', '{"heading":"Tacos","note":null,"tags":[],"link":null,"stack_title":null,"author":null}', 1, null)`, false);
+psql(`insert into public.drafts (id, owner_id, content, step) values ('${crypto.randomUUID()}', '${uid}', '{"v":1,"title":"Draft one ${RUN}","sections":[{"label":"","lines":[${line()}]}]}', 'build')`, false);
 
-  // EL-8: Cancel after edits, and Back after edits, change nothing.
-  await sheetB().getByLabel("Newsletter heading").fill("Changed");
-  await sheetB().getByRole("button", { name: "Cancel" }).click();
-  await sheetB().waitFor({ state: "detached" });
-  await settle(pg);
-  const afterCancel = await connect();
-  await open();
-  await sheetB().getByLabel("Shop address").fill("");
-  await pg.goBack({ waitUntil: "commit" });
-  await settle(pg);
-  const closedByBack = !(await sheetB().isVisible().catch(() => false));
-  const at = new URL(pg.url()).pathname + new URL(pg.url()).search;
-  const afterBack = await connect();
-  check(
-    "EL-8. Cancel after edits leaves Connect unchanged; so does Back, which closes the sheet and stays on Connect",
-    JSON.stringify(afterCancel) === JSON.stringify(shown5) && closedByBack && at === "/profile?tab=connect" && JSON.stringify(afterBack) === JSON.stringify(shown5) && linksOf() === saved5,
-    JSON.stringify({ afterCancel, closedByBack, at, afterBack }),
-  );
-
-  // EL-7: all six types: the add box gives way to the note.
-  await open();
-  for (const [type, url] of [["website", "you.com"], ["bookings", "calendly.com/you"], ["podcast", "open.spotify.com/show/you"], ["portfolio", "behance.net/you"]]) {
-    await typeSelect().selectOption(type);
-    await addField().fill(url);
-    await addBtn().click();
-  }
-  const allUsed = await sheetB().getByText("You've added one of each link type.").isVisible();
-  const boxGone = (await typeSelect().count()) === 0;
-  await shot(pg, "el-7-all");
-  await sheetB().getByRole("button", { name: "Cancel" }).click();
-  await sheetB().waitFor({ state: "detached" });
-  check("EL-7. With all six types added, the add box is replaced by You've added one of each link type.", allUsed && boxGone, JSON.stringify({ allUsed, boxGone }));
-
-  // EL-11: a visitor's Connect tab (P9) shows the custom headings.
-  await page.goto(APP + `/u/${handleB}`);
-  await page.getByRole("tab", { name: "Connect" }).click();
-  await page.waitForTimeout(400);
-  const visitor = (await page.locator("main a[target=_blank]").allInnerTexts()).join("\n");
-  check("EL-11. A visitor's Connect tab lists X, The Sunday Stack and Shop", /X[\s\S]*The Sunday Stack[\s\S]*Shop/.test(visitor) && !/Website/.test(visitor), JSON.stringify(visitor));
-
-  // EL-12 (review fix): handles come from the path, never the query or fragment; links without a handle are kept.
-  await pg.goto(APP + "/profile?tab=connect");
-  await tabs(pg).waitFor();
-  await open();
-  const pasted = {};
-  for (const [label, v] of [
-    ["Instagram username", "https://www.instagram.com/you.stacks/?igsh=abc123"],
-    ["TikTok username", "https://www.tiktok.com/@you/video/123?lang=en"],
-    ["YouTube username", "youtube.com/@you/videos#top"],
-    ["Facebook username", "https://facebook.com/profile.php?id=42"],
-  ]) {
-    await sheetB().getByLabel(label).fill(v);
-    await pg.keyboard.press("Tab");
-    pasted[label.split(" ")[0]] = await sheetB().getByLabel(label).inputValue();
-  }
-  check(
-    "EL-12. Pasted profile links keep only the handle from the path (no ?igsh=, ?lang=, #top); a Facebook profile.php?id= link is kept whole",
-    JSON.stringify(pasted) === JSON.stringify({ Instagram: "you.stacks", TikTok: "you", YouTube: "you", Facebook: "https://facebook.com/profile.php?id=42" }),
-    JSON.stringify(pasted),
-  );
-
-  // EL-13 (review fix): custom links keep their destination: query, fragment and an explicit http://.
-  await typeSelect().selectOption("website");
-  await addField().fill("https://you.com/page/?ref=stack#top");
-  await addBtn().click();
-  await typeSelect().selectOption("bookings");
-  await addField().fill("http://calendly.com/you/");
-  await addBtn().click();
-  await sheetB().getByRole("button", { name: "Save" }).click();
-  await sheetB().waitFor({ state: "detached" });
-  await settle(pg);
-  const stored = sql(`select string_agg(l ->> 'url', ' ' order by o) from public.profiles, jsonb_array_elements(links) with ordinality as x(l, o) where id = '${uidB}'`);
-  const hrefs = await pg.locator("main a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => /you\.com|calendly|facebook/.test(h)));
-  check(
-    "EL-13. Saved custom links keep their query, fragment and explicit http:// (stored and linked), and the kept Facebook link opens as typed",
-    stored === "you.substack.com etsy.com/shop/you you.com/page/?ref=stack#top http://calendly.com/you" &&
-      JSON.stringify(hrefs) === JSON.stringify(["https://facebook.com/profile.php?id=42", "https://you.com/page/?ref=stack#top", "http://calendly.com/you"]),
-    JSON.stringify({ stored, hrefs }),
-  );
-
-  // EL-14 (review fix): focus starts in the sheet, Tab and Shift+Tab stay inside, and it returns to Edit links.
-  await pg.getByRole("button", { name: "Edit links" }).focus();
-  await pg.keyboard.press("Enter");
-  await sheetB().waitFor();
-  await settle(pg);
-  const inSheet = () => pg.evaluate(() => !!document.activeElement?.closest("[role=dialog]"));
-  const focusName = () => pg.evaluate(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.textContent?.trim());
-  const first = await focusName();
-  await pg.keyboard.press("Shift+Tab");
-  const wrapped = await focusName();
-  const backInside = await inSheet();
-  await pg.keyboard.press("Tab");
-  const toFirst = await focusName();
-  let stayed = true;
-  for (let i = 0; i < 40; i++) {
-    await pg.keyboard.press("Tab");
-    if (!(await inSheet())) stayed = false;
-  }
-  await pg.keyboard.press("Escape");
-  await sheetB().waitFor({ state: "detached" });
-  await settle(pg);
-  const returned = await focusName();
-  check(
-    "EL-14. Edit links opens with focus on Cancel; Shift+Tab wraps to the last control and Tab back to Cancel; 40 Tabs stay inside; Escape returns focus to Edit links",
-    first === "Cancel" && wrapped === "＋ Add" && backInside && toFirst === "Cancel" && stayed && returned === "Edit links",
-    JSON.stringify({ first, wrapped, backInside, toFirst, stayed, returned }),
-  );
-
-  // EL-15 (review fix): a save that finishes after the sheet has gone and you've logged out changes nothing: you stay
-  // logged out, with no "Links updated" and no extra navigation.
-  let release;
-  const held = new Promise((r) => (release = r));
-  let caught = false;
-  await pg.route("**/rest/v1/profiles*", async (route) => {
-    if (route.request().method() === "PATCH" && !caught) {
-      caught = true;
-      await held;
-    }
-    await route.continue().catch(() => {});
+// TP-1: your four tabs, 38 tall on a phone, Stacks first; no counts; the open one black with a 3px line.
+{
+  await open("/profile");
+  const names = await tabNames();
+  const box = await tab("Stacks").evaluate((el) => {
+    const c = getComputedStyle(el), after = getComputedStyle(el, "::after"), r = el.getBoundingClientRect();
+    // The tap area: what's under a point 3px above and below the tab is still the tab.
+    const hit = (y) => document.elementFromPoint(r.left + r.width / 2, y)?.closest('[role="tab"]') === el;
+    return { h: Math.round(r.height), sel: el.getAttribute("aria-selected"), color: c.color, tapTop: hit(r.top - 2), tapBottom: hit(r.bottom + 2), line: after.height };
   });
-  await open();
-  await sheetB().getByLabel("X username").fill("later");
-  await sheetB().getByRole("button", { name: "Save" }).click();
-  await pg.waitForTimeout(300);
-  await pg.goBack({ waitUntil: "commit" }); // the sheet goes away while the save is held
-  await settle(pg);
-  const goneWhileHeld = !(await sheetB().isVisible().catch(() => false));
-  await pg.goto(APP + "/settings");
-  await pg.getByRole("button", { name: "Log out" }).click();
-  await pg.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
-  await settle(pg);
-  const before = pg.url();
-  release();
-  // Watch for the stale completion's toast while it lands (a toast only stays a couple of seconds).
-  const toast15 = await pg.getByText("Links updated").waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
-  await settle(pg);
-  const after = pg.url();
-  // Still signed out on this page, without reloading: Create asks you to sign in instead of opening the editor.
-  await pg.getByRole("link", { name: "Create a stack" }).click();
-  const signedOut = await pg.getByText("Sign in or create an account to start a stack.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  await pg.unroute("**/rest/v1/profiles*");
+  const other = await tab("Lists").evaluate((el) => getComputedStyle(el).color);
+  const widths = await tabs().getByRole("tab").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  await shot(page, "tp-1-tabs");
   check(
-    "EL-15. A save held until after the sheet closed and you logged out: you stay logged out, no Links updated, and the page doesn't move",
-    caught && goneWhileHeld && !toast15 && before === after && signedOut,
-    JSON.stringify({ caught, goneWhileHeld, toast15, before, after, signedOut }),
+    "TP-1. Your tabs are Stacks, Lists, Saved, Drafts with equal widths, Stacks open first; 38px tall with a taller tap area; the open one darker than the rest; no counts",
+    names.join(",") === "Stacks,Lists,Saved,Drafts" && box.sel === "true" && box.h === 38 && (box.tapTop || box.tapBottom) && box.color !== other && Math.max(...widths) - Math.min(...widths) <= 1 && !names.some((n) => /\d/.test(n)),
+    JSON.stringify({ names, box, other, widths }),
   );
 }
 
-// P2-7 (Back, Q8): Back closes the Edit links and Edit profile sheets and stays on the tab; a Stack opened from a tab
-// comes back to it; switching tabs adds no Back steps.
+// TP-2: each tab is its own address, Back goes to the tab before; old links open the matching place.
 {
-  const path = () => new URL(page.url()).pathname + new URL(page.url()).search;
-  const sheetOpen = (name) => page.getByRole("dialog", { name }).isVisible().catch(() => false);
-  const selected = (name) => tab(name).getAttribute("aria-selected").then((v) => v === "true").catch(() => false);
-  const back = async () => {
-    await page.goBack({ waitUntil: "commit" }).catch(() => {});
-    await settle();
-  };
-  const fromFeed = async (q = "") => {
-    await page.goto(APP + "/");
-    await page.waitForLoadState("networkidle").catch(() => {});
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" }).click();
-    await tabs().waitFor();
-    await settle();
-    if (q) {
-      await tab(q).click();
-      await settle();
-    }
-  };
-
-  // a. Edit links, then Back: the sheet closes on Connect; Back again goes to the feed.
-  await fromFeed("Connect");
-  await page.getByRole("button", { name: "Edit links" }).click();
-  await page.getByRole("dialog", { name: "Edit links" }).waitFor();
-  await back();
-  const a = { closed: !(await sheetOpen("Edit links")), at: path(), connect: await selected("Connect") };
-  await back();
-  a.then = path();
-  // b. Edit links, Cancel, then Back: the feed (no step left behind by the sheet). The same after Save.
-  await fromFeed("Connect");
-  await page.getByRole("button", { name: "Edit links" }).click();
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await tab("Lists").click();
   await settle();
-  await back();
-  const b = { cancel: path() };
-  await fromFeed("Connect");
-  await page.getByRole("button", { name: "Edit links" }).click();
-  await page.getByLabel("X username").fill("@tacox");
-  await page.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("dialog", { name: "Edit links" }).waitFor({ state: "detached" });
-  await settle();
-  b.savedShows = await page.locator('main a[href="https://x.com/tacox"]').isVisible();
-  b.savedAt = path();
-  await back();
-  b.save = path();
-  // c. Edit profile, then Back: the sheet closes and you're still on your profile.
-  await fromFeed();
-  await page.getByRole("button", { name: "Edit profile", exact: true }).click();
-  await page.getByRole("dialog", { name: "Edit profile" }).waitFor();
-  await back();
-  const c = { closed: !(await sheetOpen("Edit profile")), at: path() };
-  // d. Saved › a Stack › Back: Saved again. Then switching tabs four times and one Back: the feed.
-  await fromFeed("Saved");
-  await page.getByText(`Pub one ${RUN}`).first().click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/profile"));
-  await settle();
-  await back();
-  const d = { at: path(), saved: await selected("Saved") };
-  for (const n of ["Lists", "Drafts", "Connect", "Reposts"]) await tab(n).click();
-  await settle();
-  d.address = path();
-  await back();
-  d.then = path();
-  check(
-    "P2-7. Back closes Edit links on Connect (then Back goes to the feed); after Cancel or Save, Back goes to the feed; Back closes Edit profile on your profile; Back from a Stack opened in Saved returns to Saved; switching tabs adds no Back steps",
-    a.closed && a.at === "/profile?tab=connect" && a.connect && a.then === "/" &&
-      b.cancel === "/" && b.savedShows && b.savedAt === "/profile?tab=connect" && b.save === "/" &&
-      c.closed && c.at === "/profile" &&
-      d.at === "/profile?tab=saved" && d.saved && d.address === "/profile?tab=reposts" && d.then === "/",
-    JSON.stringify({ a, b, c, d }),
-  );
-}
-
-// P1c: the header theme (H-1 to H-3) and the counts switch (C-1 to C-3), as A.
-{
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  const style = (sel) =>
-    page.locator(sel).first().evaluate((el) => {
-      const c = getComputedStyle(el);
-      return { font: c.fontFamily.toLowerCase().includes("outfit"), size: c.fontSize, weight: c.fontWeight, color: c.color, bg: c.backgroundColor, border: c.borderBottomWidth, w: Math.round(el.getBoundingClientRect().width), shadow: c.boxShadow, ring: c.borderTopWidth };
-    });
-  const light = (c) => { const m = c.match(/^oklch\(([\d.]+)/); if (m) return +m[1] * (m[1] > 1 ? 0.01 : 1); const l = c.match(/^lab\(([\d.]+)/); if (l) return +l[1] / 100; const r = c.match(/\d+/g).map(Number); return (r[0] + r[1] + r[2]) / 765; };
-  const bar = await style("main > header");
-  const word = await style("[class*=wordmark]");
-  const dot = await style("[class*=wordmarkDot]");
-  const avatar = await style("[class*=heroAvatar]");
-  const name = await style("h1");
-  const handleEl = await style("[class*=heroHandle]");
-  await shot(page, "p1c-header-off");
-  check(
-    "H-1. The top bar is cream with a 2 px ink rule; stack. is Outfit 19/800 with a pink dot",
-    light(bar.bg) > 0.9 && bar.border === "2px" && word.font && word.size === "19px" && word.weight === "800" && /lab\(|oklch\(|rgb\(/.test(dot.color) && dot.color !== word.color,
-    JSON.stringify({ bar, word, dot: dot.color }),
-  );
-  // H-4: the page is the design's cream throughout: behind the header, the tabs and the empty space below the content.
-  const pageBg = await page.evaluate(() => {
-    const at = (x, y) => {
-      let el = document.elementFromPoint(x, y);
-      while (el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") el = el.parentElement;
-      return el ? getComputedStyle(el).backgroundColor : "none";
-    };
-    return { hero: at(370, 100), tabsRow: at(5, 178), empty: at(195, 700), bar: getComputedStyle(document.querySelector("main > header")).backgroundColor };
-  });
-  check(
-    "H-4. The page background is the design's cream everywhere (behind the header, the tab row and the empty space), the same as the top bar",
-    pageBg.hero === pageBg.bar && pageBg.tabsRow === pageBg.bar && pageBg.empty === pageBg.bar,
-    JSON.stringify(pageBg),
-  );
-  check(
-    "H-2. The avatar is a 64 px ink circle with a cream initial, a 3 px cream border, the ring and offset shadow; the name is Outfit 18/800 and the handle 12.5 px",
-    avatar.w === 64 && light(avatar.bg) < 0.3 && light(avatar.color) > 0.9 && avatar.ring === "3px" && /,/.test(avatar.shadow) && avatar.font && name.font && name.size === "18px" && name.weight === "800" && handleEl.size === "12.5px",
-    JSON.stringify({ avatar, name, handle: handleEl.size }),
-  );
-
-  // C-1: the switch is in Edit profile (settings pack, Dec 28), on for a new account (Dec 29); Settings has none.
-  const sheet = () => page.getByRole("dialog", { name: "Edit profile" });
-  const sw = () => sheet().getByRole("switch", { name: /Show stack and follower counts/ });
-  const countsShown = async (pg) => /\d+\s*Stacks?\b/.test(await pg.locator("main").first().innerText()) || (await pg.getByText("Followers").count()) > 0;
-  const openEdit = async () => {
-    await page.getByRole("button", { name: "Edit profile", exact: true }).click();
-    await sheet().waitFor();
-  };
-  await openEdit();
-  const on = (await sw().getAttribute("aria-checked")) === "true";
-  await sheet().getByRole("button", { name: "Cancel" }).click();
-  await settle();
-  await page.goto(APP + "/settings");
-  await page.getByRole("button", { name: "Log out" }).waitFor();
-  const inSettings = await page.getByText("Show stack and follower counts").count();
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  check("C-1. Edit profile has Show stack and follower counts (on for a new account); Settings doesn't", on && inSettings === 0, JSON.stringify({ on, inSettings }));
-  // Start C-2 from off, so switching it on in Edit profile can be checked.
-  psql(`update public.profiles set show_follow_counts = false where id = '${uid}'`, false);
-  await page.reload();
-  await tabs().waitFor();
-  await settle();
-
-  // C-2: off hides all three from the owner and a visitor; on shows them on both, kept after a refresh.
-  const ctxV = await browser.newContext(phone);
-  const visitor = await ctxV.newPage();
-  const visit = async () => {
-    await visitor.goto(APP + `/${handle}`);
-    await visitor.getByRole("heading", { level: 1 }).waitFor();
-  };
-  await visit();
-  const vAvatar = await visitor.locator("[class*=heroAvatar]").first().evaluate((el) => { const c = getComputedStyle(el); return { w: Math.round(el.getBoundingClientRect().width), ring: c.borderTopWidth, shadow: c.boxShadow.includes(",") }; });
-  const vBar = await visitor.locator("main > header").first().evaluate((el) => getComputedStyle(el).borderBottomWidth);
-  check("H-3. Someone else's profile has the same top bar (2 px ink rule) and avatar (64 px, ring and offset shadow)", vAvatar.w === 64 && vAvatar.ring === "3px" && vAvatar.shadow && vBar === "2px", JSON.stringify({ vAvatar, vBar }));
-  const offOwner = await countsShown(page), offVisitor = await countsShown(visitor);
-  await shot(visitor, "p1c-visitor-off");
-  await openEdit();
-  await sw().click();
-  await sheet().getByRole("button", { name: "Save", exact: true }).click();
-  await sheet().waitFor({ state: "detached" });
-  await settle();
-  const saved = sql(`select show_follow_counts from public.profiles where id = '${uid}'`);
-  await page.reload();
-  await tabs().waitFor();
-  await settle();
-  const text = await page.locator("main").first().innerText();
-  const onOwner = /1\s*Stack\b/.test(text) && /0\s*Followers/.test(text) && /0\s*Following/.test(text);
-  await shot(page, "p1c-header-on");
-  await visit();
-  const onVisitor = /1\s*Stack\b/.test(await visitor.locator("main").first().innerText());
-  await visitor.getByRole("link", { name: /Followers/ }).click();
-  const list = await visitor.waitForURL(/\/followers/, { timeout: 10000 }).then(() => true).catch(() => false);
-  await ctxV.close();
-  check(
-    "C-2. Off: no Stacks, Followers or Following for the owner or a visitor. On (saved, kept after a refresh): all three for both, and Followers opens the list",
-    !offOwner && !offVisitor && saved === "t" && onOwner && onVisitor && list,
-    JSON.stringify({ offOwner, offVisitor, saved, onOwner, onVisitor, list }),
-  );
-
-  // C-3: a failed save keeps Edit profile open with the switch as you set it and an error; nothing changes.
-  await page.route("**/rest/v1/profiles*", (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
-  await openEdit();
-  await sw().click();
-  await sheet().getByRole("button", { name: "Save", exact: true }).click();
-  await settle();
-  const kept = (await sheet().isVisible()) && (await sw().getAttribute("aria-checked")) === "false";
-  const said = await sheet().getByRole("alert").isVisible().catch(() => false);
-  await page.unroute("**/rest/v1/profiles*");
-  await sheet().getByRole("button", { name: "Cancel" }).click();
-  check("C-3. A failed save keeps Edit profile open (the switch as you set it) with an error, and the saved value stays on", kept && said && sql(`select show_follow_counts from public.profiles where id = '${uid}'`) === "t", JSON.stringify({ kept, said }));
-  // Back to the default for the checks after this.
-  psql(`update public.profiles set show_follow_counts = false where id = '${uid}'`, false);
-}
-
-// P2-6: keyboard.
-{
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  await tab("Stacks").focus();
-  for (let i = 0; i < 5 && (await page.evaluate(() => document.activeElement?.textContent)) !== "Connect"; i++) await page.keyboard.press("Tab");
-  const reached = (await page.evaluate(() => document.activeElement?.textContent)) === "Connect";
-  await page.keyboard.press("Enter");
-  await settle();
-  const selected = (await tab("Connect").getAttribute("aria-selected")) === "true" && (await inView("Connect"));
-  const labels = (await left().count()) + (await right().count()) >= 1;
-  check("P2-6. Tab reaches Connect, Enter selects it and brings it into view; the arrows have labels", reached && selected && labels, JSON.stringify({ reached, selected, labels }));
-}
-
-// P4a: profile tiles (T-1 to T-5), as A.
-{
-  await page.setViewportSize({ width: 390, height: 844 });
-  const lineOf = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"format":"num"}`;
-  const addStack = (author, title, vis, lines, extra = "") =>
-    psql(
-      `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color${extra ? ", published_at" : ""}) values ('${author}', '${title}', '[{"label":null,"lines":[${lines.map(lineOf).join(",")}]}]', 'published', '${vis}', ${lines.length}, '🍜', '#f6c45d'${extra})`,
-      false,
-    );
-  const tileOf = (title) => page.locator("[class*=gridCard]", { hasText: title }).first();
-  const metaOf = async (title) => (await tileOf(title).locator("[class*=gridMeta]").innerText().catch(() => "")).trim();
-
-  // T-4 (genuine empty) before A has any reposts.
-  await page.goto(APP + "/profile?tab=reposts");
-  await tabs().waitFor();
-  const emptyReposts = await page.getByText("No reposts yet").isVisible();
-
-  addStack(uid, `Secret ${RUN}`, "private", ["Hidden"]);
-  addStack(uid, `Link only ${RUN}`, "unlisted", ["Shared"]);
-  addStack(uid, `Long title that keeps wrapping past two lines here ${RUN}`, "public", ["A link https://example.com/a/really/long/path/overflowing", "Two", "Three", "Four"]);
-  addStack(uidB, `B pick ${RUN}`, "public", ["Uno", "Dos"]);
-  const bId = sql(`select id from public.stacks where title = 'B pick ${RUN}'`);
-  psql(`insert into public.saves (user_id, stack_id) values ('${uid}', '${bId}')`, false);
-  psql(`insert into public.reposts (user_id, stack_id) values ('${uid}', '${bId}')`, false);
-  const themed = crypto.randomUUID(), untitled = crypto.randomUUID();
-  psql(`insert into public.drafts (id, owner_id, content, step) values ('${themed}', '${uid}', '{"v":1,"title":"Gift ideas ${RUN}","theme":{"emoji":"👗","color":"#ff9ecb"},"sections":[{"label":"","lines":[${lineOf("Leatherman")}]}]}', 'build'), ('${untitled}', '${uid}', '{"v":1,"title":"","sections":[{"label":"","lines":[]}]}', 'build')`, false);
-  const pubDate = sql(`select to_char(published_at at time zone 'UTC', 'Mon FMDD') from public.stacks where title = 'Pub one ${RUN}'`);
-
-  // T-1: the tile's shape, on Stacks.
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  const shape = await tileOf(`Pub one ${RUN}`).evaluate((el) => {
-    const r = el.getBoundingClientRect(), c = getComputedStyle(el), band = el.querySelector("[class*=gridStrip]").getBoundingClientRect();
-    return { w: Math.round(r.width), h: Math.round(r.height), radius: c.borderTopLeftRadius, border: c.borderTopWidth, shadow: c.boxShadow !== "none", band: Math.round(band.height) };
-  });
-  const cols = await page.locator("[class*=gridCard]").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
-  const gap = cols.length === 2 ? Math.abs(cols[1] - cols[0]) - shape.w : null;
-  const num = await tileOf(`Pub one ${RUN}`).locator("[class*=gridNum]").first().evaluate((el) => getComputedStyle(el).color);
-  await shot(page, "p4a-stacks");
-  check(
-    "T-1. Tiles are square (radius 20, 2 px border, shadow, a 46 px band), two per row 14 px apart, with pink line numbers",
-    Math.abs(shape.w - shape.h) <= 1 && shape.radius === "20px" && shape.border === "2px" && shape.shadow && shape.band === 46 && cols.length === 2 && gap === 14 && num !== "rgb(0, 0, 0)",
-    JSON.stringify({ shape, cols, gap, num }),
-  );
-
-  // T-2: the meta and badges on each tab.
-  const pink = async (title) => (await tileOf(title).locator("[class*=gridMeta]").getAttribute("data-pink")) !== null;
-  const m = { pub: await metaOf(`Pub one ${RUN}`) };
-  m.pinkPub = await pink(`Pub one ${RUN}`);
-  // Private and Invite Only Stacks are in Stacks ▾ › Private & Invite Only (P5b).
-  await tab("Stacks").click();
-  await page.getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
-  await settle();
-  m.priv = await metaOf(`Secret ${RUN}`);
-  m.link = await metaOf(`Link only ${RUN}`);
-  m.pinkPriv = await pink(`Secret ${RUN}`);
+  const lists = new URL(page.url()).searchParams.get("tab");
   await tab("Saved").click();
   await settle();
-  m.saved = await metaOf(`B pick ${RUN}`);
-  const bookmark = tileOf(`B pick ${RUN}`).getByRole("button", { name: `Unsave B pick ${RUN}` });
-  m.bookmark = await bookmark.isVisible();
-  await bookmark.click();
-  m.toast = await page.getByText("Removed from Saved").waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  const saved = new URL(page.url()).searchParams.get("tab");
+  await page.goBack();
   await settle();
-  m.unsaved = sql(`select count(*) from public.saves where user_id = '${uid}' and stack_id = '${bId}'`) === "0" && new URL(page.url()).pathname === "/profile";
-  // P12: the tile goes (it used to fade, with Save to undo).
-  m.gone = (await tileOf(`B pick ${RUN}`).count()) === 0;
-  psql(`insert into public.saves (user_id, stack_id) values ('${uid}', '${bId}')`, false);
-  await page.reload();
-  await tabs().waitFor();
+  const backTo = await selectedTab();
+  const old = {};
+  await open("/profile?tab=reposts");
+  old.reposts = (await selectedTab()) === "Saved" && (await pressed("Reposts"));
+  await open("/profile?list=private");
+  old.private = (await selectedTab()) === "Stacks" && (await pressed("Private"));
+  await open("/profile?tab=buckets");
+  old.buckets = (await selectedTab()) === "Lists";
+  await open("/profile?tab=connect");
+  old.connect = (await selectedTab()) === "Stacks";
+  check(
+    "TP-2. Tapping Lists and Saved changes the address (?tab=lists, ?tab=saved) and Back returns to Lists; ?tab=reposts opens Saved › Reposts, ?list=private Stacks › Private, ?tab=buckets Lists, ?tab=connect Stacks",
+    lists === "lists" && saved === "saved" && backTo === "Lists" && Object.values(old).every(Boolean),
+    JSON.stringify({ lists, saved, backTo, old }),
+  );
+}
+
+// TP-3: Stacks' second row: Public and Private, then View and Select (and Search, left of View, once there are 7);
+// each shows its own Stacks.
+{
+  await open("/profile");
+  const buttons = {};
+  for (const n of ["Show as list", "Select"]) buttons[n] = await page.getByRole("button", { name: n, exact: true }).isVisible();
+  const fewNoSearch = (await page.getByRole("button", { name: "Search", exact: true }).count()) === 0;
+  const publicShows = (await seen(pubA)) && !(await seen(privA));
+  await segment("Private").click();
   await settle();
-  await shot(page, "p4a-saved");
+  const privateShows = (await seen(privA)) && !(await seen(pubA)) && new URL(page.url()).searchParams.get("list") === "private";
+  await shot(page, "tp-3-private");
+  psql(`insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color) select '${uid}', 'More ' || g || ' ${RUN}', '[{"label":null,"lines":[${line()}]}]', 'published', 'public', 1, '🍜', '#f6c45d' from generate_series(1, 6) g`, false);
+  await open("/profile");
+  const order = await page.evaluate(() => {
+    const x = (n) => document.querySelector(`button[aria-label="${n}"]`)?.getBoundingClientRect().left ?? -1;
+    return x("Search") >= 0 && x("Search") < x("Show as list") && x("Show as list") < x("Select");
+  });
+  check(
+    "TP-3. Stacks has Public and Private (?list=private), then Show as list and Select; Search appears left of View from 7 Stacks; Public shows only the Public Stack, Private only the Private one",
+    Object.values(buttons).every(Boolean) && fewNoSearch && publicShows && privateShows && order,
+    JSON.stringify({ buttons, fewNoSearch, publicShows, privateShows, order }),
+  );
+}
+
+// TP-4: on a phone, a sideways swipe changes tabs; a short or mostly up-and-down one doesn't.
+{
+  await open("/profile");
+  const swipe = (dx, dy) =>
+    page.evaluate(
+      ([dx, dy]) =>
+        new Promise((done) => {
+          const el = document.getElementById("profile-tab-panel");
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width / 2, y = r.top + 120;
+          const t = (cx, cy) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: cy });
+          el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t(x, y)], changedTouches: [t(x, y)] }));
+          setTimeout(() => {
+            el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [t(x + dx, y + dy)] }));
+            setTimeout(done, 400);
+          }, 150);
+        }),
+      [dx, dy],
+    );
+  await swipe(-150, 10);
+  const left = await selectedTab();
+  await swipe(150, 0);
+  const right = await selectedTab();
+  await swipe(-40, 0);
+  const short = await selectedTab();
+  await swipe(-120, 160);
+  const steep = await selectedTab();
+  check("TP-4. Swiping left opens Lists, right goes back to Stacks; a short swipe or a mostly vertical one does nothing", left === "Lists" && right === "Stacks" && short === "Stacks" && steep === "Stacks", JSON.stringify({ left, right, short, steep }));
+}
+
+// TP-5: Select on Stacks: Cancel in place of the buttons, a circle on each, the dark bar with Make private and Delete
+// once something is picked, replacing the bottom bar; Make private moves it; changing tabs ends Select.
+{
+  await open("/profile");
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await settle();
+  const cancel = await page.getByRole("button", { name: "Cancel" }).isVisible();
+  const noButtons = !(await page.getByRole("button", { name: "Search", exact: true }).isVisible().catch(() => false));
+  const circles = await page.locator("[class*=tileCheck]").count();
+  const barBefore = await dock().count();
+  await page.getByText(pubA, { exact: true }).click();
+  await settle();
+  const bar = { text: (await dock().innerText()).replace(/\s+/g, " "), nav: await page.getByRole("navigation", { name: "Main" }).count() };
+  const actions = { priv: await dock().getByRole("button", { name: "Make private" }).isVisible(), del: await dock().getByRole("button", { name: /^Delete 1/ }).isVisible() };
+  await shot(page, "tp-5-select");
+  await dock().getByRole("button", { name: "Make private" }).click();
+  await dock().waitFor({ state: "detached" });
+  await settle();
+  const vis = sql(`select visibility from public.stacks where id = '${pubAId}'`);
+  const ended = await page.getByRole("button", { name: "Select", exact: true }).isVisible();
+  // Changing tabs ends Select.
+  await segment("Private").click();
+  await settle();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await settle();
+  await tab("Lists").click();
+  await settle();
+  await tab("Stacks").click();
+  await settle();
+  const endedByTab = !(await page.getByRole("button", { name: "Cancel" }).isVisible().catch(() => false));
+  // Put it back for the visitor checks.
+  psql(`update public.stacks set visibility = 'public' where id = '${pubAId}'`, false);
+  check(
+    "TP-5. Select shows Cancel in place of Search/View/Select and a circle on each Stack; picking one brings the dark bar (1 selected, Make private, Delete) in place of the bottom bar; Make private makes it private and ends Select; changing tabs ends Select",
+    cancel && noButtons && circles >= 1 && barBefore === 0 && /1 selected/.test(bar.text) && bar.nav === 0 && actions.priv && actions.del && vis === "private" && ended && endedByTab,
+    JSON.stringify({ cancel, noButtons, circles, barBefore, bar, actions, vis, ended, endedByTab }),
+  );
+}
+
+// TP-6: Lists: public and private lists apart, the progress bar, Make public from Private.
+{
+  await open("/profile?tab=lists");
+  // Create a list: black with a white + (light with a dark + in dark mode); Select stays grey (Javonie, Dec 31).
+  const colours = async () => page.evaluate(() => {
+    const c = (n) => { const el = document.querySelector(`button[aria-label="${n}"]`); const st = getComputedStyle(el); return [st.backgroundColor, st.color, Math.round(el.getBoundingClientRect().width)]; };
+    return { create: c("Create a list"), select: c("Select") };
+  });
+  const light = await colours();
+  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "dark"));
+  const dark = await colours();
+  await shot(page, "tp-6-create-dark");
+  await page.evaluate(() => document.documentElement.setAttribute("data-scheme", "light"));
+  const plusOk = light.create[0] === "rgb(23, 19, 31)" && light.create[1] === "rgb(255, 255, 255)" && dark.create[0] === "rgb(244, 241, 248)" && dark.create[1] === "rgb(23, 19, 31)" && light.create[2] === light.select[2] && light.select[0] !== light.create[0];
+  const pub = (await seen(listPub)) && !(await seen(listPriv));
+  const barW = await page.locator("[class*=plTileBar] > span").first().evaluate((el) => el.style.width || getComputedStyle(el).width);
+  await segment("Private").click();
+  await settle();
+  const priv = (await seen(listPriv)) && !(await seen(listPub));
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await settle();
+  await page.getByText(listPriv, { exact: true }).click();
+  const make = dock().getByRole("button", { name: "Make public" });
+  const offered = await make.isVisible();
+  await make.click();
+  await dock().waitFor({ state: "detached" });
+  await settle();
+  const vis = sql(`select visibility from public.buckets where owner_id = '${uid}' and name = '${listPriv}'`);
+  await shot(page, "tp-6-lists");
+  check(
+    "TP-6. Create a list is black with a white + (light with a dark + in dark mode), as big as the grey Select; Lists › Public shows the public list (with its progress bar) and not the private one, Private the other way round; Select › Make public makes the private list public",
+    pub && /50%/.test(barW) && priv && offered && vis === "public" && plusOk,
+    JSON.stringify({ light, dark, pub, barW, priv, offered, vis }),
+  );
+  psql(`update public.buckets set visibility = 'private' where owner_id = '${uid}' and name = '${listPriv}'`, false);
+}
+
+// TP-7: Saved: the one-time lock line, gone for good once closed; Saved and Reposts; Remove and Undo repost.
+{
+  // TP-2 already opened Saved once on this device, so its line was used up then; start again as a first visit.
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("tundra:note:")).forEach((k) => localStorage.removeItem(k)));
+  await open("/profile?tab=saved");
+  const note = page.getByRole("note");
+  const text = await note.innerText().catch(() => "");
+  await note.getByRole("button", { name: "Close" }).click();
+  await settle();
+  await open("/profile?tab=saved");
+  const gone = (await page.getByRole("note").count()) === 0;
+  const savedShows = await seen(pubB);
+  await segment("Reposts").click();
+  await settle();
+  const repostShows = await seen(pubB);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.getByText(pubB, { exact: true }).click();
+  const undo = dock().getByRole("button", { name: "Undo repost" });
+  const undoShown = await undo.isVisible();
+  await undo.click();
+  await dock().waitFor({ state: "detached" });
+  await settle();
+  const reposts = sql(`select count(*) from public.reposts where user_id = '${uid}'`);
+  await segment("Saved").click();
+  await settle();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await settle();
+  // In Select the bookmark gives way to the check circle: a tap on that corner picks the tile, it doesn't unsave it
+  // (Javonie, Dec 31), the same as Reposts.
+  const bookmarks = await page.getByRole("button", { name: /^Unsave / }).count();
+  const card = page.locator("[data-tile-id]", { hasText: pubB }).first();
+  const b = await card.boundingBox();
+  await page.mouse.click(b.x + b.width - 24, b.y + 24);
+  await settle();
+  const corner = { picked: await card.getAttribute("aria-checked"), stillSaved: sql(`select count(*) from public.saves where user_id = '${uid}'`) };
+  await shot(page, "tp-7-saved-select");
+  const remove = dock().getByRole("button", { name: "Remove" });
+  const removeShown = await remove.isVisible();
+  await remove.click();
+  await dock().waitFor({ state: "detached" });
+  await settle();
+  const saves = sql(`select count(*) from public.saves where user_id = '${uid}'`);
+  const empty = await seen("No Saves Yet");
+  check(
+    "TP-7. Saved shows \"Only you see what you save. Your reposts are public.\" once (closed, it stays gone); Saved and Reposts each list B's Stack; in Select a Saved tile's corner picks it (no bookmark to unsave); Undo repost and Remove take them away; then \"No Saves Yet\"",
+    text.includes("Only you see what you save. Your reposts are public.") && gone && bookmarks === 0 && corner.picked === "true" && corner.stillSaved === "1" && savedShows && repostShows && undoShown && reposts === "0" && removeShown && saves === "0" && empty,
+    JSON.stringify({ text, gone, bookmarks, corner, savedShows, repostShows, undoShown, reposts, removeShown, saves, empty }),
+  );
+  // Back for the visitor's Reposts tab.
+  psql(`insert into public.reposts (user_id, stack_id) values ('${uid}', '${pubBId}')`, false);
+}
+
+// TP-8: Drafts: its lock line, the draft, Select › Delete asks first (the confirm stays).
+{
+  await open("/profile?tab=drafts");
+  const text = await page.getByRole("note").innerText().catch(() => "");
+  const draft = await seen(`Draft one ${RUN}`);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.getByText(`Draft one ${RUN}`, { exact: true }).click();
+  const actions = await dock().getByRole("button").allInnerTexts();
+  await dock().getByRole("button", { name: /^Delete 1/ }).click();
+  const confirm = await page.getByRole("alertdialog").isVisible();
+  await page.keyboard.press("Escape");
+  await settle();
+  const kept = sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
+  check("TP-8. Drafts shows \"Only you see your drafts.\" and the draft; its dark bar has only Delete, which asks first", text.includes("Only you see your drafts.") && draft && actions.filter((t) => t.trim()).length === 0 && confirm && kept === "1", JSON.stringify({ text, draft, actions, confirm, kept }));
+}
+
+// TP-9: C, a new account with nothing yet: the first-time screens (character, gradient button, no second row) and the empty tabs.
+{
+  const ctxC = await browser.newContext(phone);
+  const pageC = await ctxC.newPage();
+  await signUp(pageC, "c");
+  await open("/profile", pageC);
+  const stacks = { heading: await seen("I’m feeling a little empty", pageC), button: await pageC.locator("main").getByRole("button", { name: "Create a Stack" }).isVisible(), row: await pageC.getByRole("button", { name: "Select", exact: true }).count(), art: await pageC.locator("main svg").filter({ has: pageC.locator("path") }).count() };
+  const grad = await pageC.locator("main").getByRole("button", { name: "Create a Stack" }).evaluate((el) => getComputedStyle(el).backgroundImage);
+  await shot(pageC, "tp-9-first-stacks");
+  await tab("Lists", pageC).click();
+  await settle(pageC);
+  const lists = (await seen("Got plans for me?", pageC)) && (await pageC.locator("main").getByRole("button", { name: "Create a list" }).isVisible());
+  await tab("Saved", pageC).click();
+  await settle(pageC);
+  const saved = await seen("No Saves Yet", pageC);
+  await segment("Reposts", pageC).click();
+  await settle(pageC);
+  const reposts = await seen("No Reposts Yet", pageC);
+  await tab("Drafts", pageC).click();
+  await settle(pageC);
+  const drafts = await seen("No Drafts Yet", pageC);
+  const dimmed = await pageC.getByRole("button", { name: "Select", exact: true }).isDisabled();
+  await ctxC.close();
+  check(
+    "TP-9. With nothing yet: Stacks shows the first-time screen (\"I’m feeling a little empty\", gradient Create a Stack, no second row), Lists \"Got plans for me?\" with Create a list; Saved, Reposts and Drafts say No Saves / Reposts / Drafts Yet with Select dimmed",
+    stacks.heading && stacks.button && stacks.row === 0 && /gradient/.test(grad) && lists && saved && reposts && drafts && dimmed,
+    JSON.stringify({ stacks, grad, lists, saved, reposts, drafts, dimmed }),
+  );
+}
+
+// TP-10: B visits A: Stacks, Lists, Reposts; only public things; read-only list progress; Follow solid, then Following.
+{
+  await open(`/${handle}`, pageB);
+  const names = await tabNames(pageB);
+  const stacks = (await seen(pubA, pageB)) && !(await seen(privA, pageB));
+  await tab("Lists", pageB).click();
+  await settle(pageB);
+  const lists = (await seen(listPub, pageB)) && !(await seen(listPriv, pageB));
+  await tab("Reposts", pageB).click();
+  await settle(pageB);
+  const reposts = await seen(pubB, pageB);
+  const follow = pageB.getByRole("button", { name: "Follow", exact: true });
+  const solid = await follow.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await follow.click();
+  await pageB.getByRole("button", { name: "Following", exact: true }).waitFor();
+  const grey = await pageB.getByRole("button", { name: "Following", exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
+  await shot(pageB, "tp-10-visitor");
+  // The list page: progress shows, but there's nothing to tick.
+  await pageB.goto(APP + `/${handle}/lists/trip-${RUN}`);
+  await pageB.getByText("Museum").first().waitFor();
+  const ticks = await pageB.getByRole("checkbox").count();
+  check(
+    "TP-10. A visitor sees Stacks, Lists, Reposts; only A's Public Stack and public list; A's repost; Follow is solid and turns grey Following; the public list opens with nothing to tick",
+    names.join(",") === "Stacks,Lists,Reposts" && stacks && lists && reposts && solid !== grey && ticks === 0,
+    JSON.stringify({ names, stacks, lists, reposts, solid, grey, ticks }),
+  );
+}
+
+// TP-11: A visits B: every empty tab says so.
+{
+  await open(`/${handleB}`);
+  const st = (await tab("Stacks").isVisible()) && (await seen(pubB));
+  await tab("Lists").click();
+  await settle();
+  const li = await seen("No Lists Yet");
+  psql(`delete from public.reposts where user_id = '${uidB}'`, false);
   await tab("Reposts").click();
   await settle();
-  m.repost = await metaOf(`B pick ${RUN}`);
-  await shot(page, "p4a-reposts");
-  await tab("Drafts").click();
-  await settle();
-  m.draftMeta = await metaOf(`Gift ideas ${RUN}`);
-  m.draftBadge = (await tileOf(`Gift ideas ${RUN}`).locator("[data-kind]").innerText()).trim();
-  m.draftBand = await tileOf(`Gift ideas ${RUN}`).locator("[class*=gridStrip]").evaluate((el) => el.textContent.includes("👗"));
-  m.untitled = (await tileOf("Untitled Stack").locator("[class*=gridEmpty]").innerText().catch(() => "")).trim();
-  await shot(page, "p4a-drafts");
-  check(
-    "T-2. Meta: the first-published date on Public Stacks, 🔒 Private and 🔗 Invite Only in pink, @handle on Saved and Reposts, Edited … on drafts; Saved's bookmark unsaves without opening, and the tile goes with Removed from Saved; drafts show a dashed Draft badge and their theme",
-    m.pub === pubDate && m.priv === "🔒 Private" && m.link === "🔗 Invite Only" && m.pinkPriv && !m.pinkPub &&
-      m.saved === `@${handleB}` && m.bookmark && m.unsaved && m.toast && m.gone && m.repost === `@${handleB}` &&
-      /^Edited (just now|\d+m ago)$/.test(m.draftMeta) && m.draftBadge === "Draft" && m.draftBand && m.untitled === "No items yet",
-    JSON.stringify({ ...m, pubDate }),
-  );
-
-  // T-3: opening, and long text staying inside.
-  await tileOf(`Gift ideas ${RUN}`).click();
-  const toDraft = await page.waitForURL(new RegExp(`/drafts/${themed}`), { timeout: 10000 }).then(() => true).catch(() => false);
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  await tileOf(`Pub one ${RUN}`).focus();
-  await page.keyboard.press("Enter");
-  const byKey = await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 }).then(() => true).catch(() => false);
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  const long = await tileOf("Long title that keeps wrapping").evaluate((el) => {
-    const title = el.querySelector("[class*=gridTitle]"), line = el.querySelector("[class*=lineClip]");
-    return { titleLines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)), inside: el.scrollWidth <= el.clientWidth + 1, text: line.textContent, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height };
-  });
-  check(
-    "T-3. A draft tile opens the draft in the editor; Enter on a focused tile opens the Stack; a long title stays at 2 lines and long lines (with a web address) stay inside the square tile",
-    toDraft && byKey && long.titleLines <= 2 && long.inside && Math.abs(long.w - long.h) <= 1,
-    JSON.stringify({ toDraft, byKey, long }),
-  );
-
-  // T-4: a failed read says so (never the empty message); a genuinely empty tab says it's empty.
-  let failedRead = false, noEmpty = false;
-  try {
-    psql("revoke select on public.saves from authenticated", false);
-    await page.goto(APP + "/profile?tab=saved");
-    await tabs().waitFor();
-    failedRead = await page.getByText("Couldn't load your saved stacks.").isVisible();
-    noEmpty = !(await page.getByText("Nothing saved yet.").isVisible());
-    await shot(page, "p4a-failed");
-  } finally {
-    psql("grant select on public.saves to authenticated", false);
-  }
-  await page.getByRole("button", { name: "Try again" }).click();
-  const recovered = await tileOf(`B pick ${RUN}`).waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-  check(
-    "T-4. With the saves read failing, Saved says Couldn't load your saved stacks. (not Nothing saved yet.), and Try again loads it once the read works; an empty Reposts says No reposts yet",
-    failedRead && noEmpty && recovered && emptyReposts,
-    JSON.stringify({ failedRead, noEmpty, recovered, emptyReposts }),
-  );
-
-  // T-5: widths: two per row and nothing sideways.
-  const widths = {};
-  for (const w of [320, 430, 1280]) {
-    await page.setViewportSize({ width: w, height: 844 });
-    await page.goto(APP + "/profile");
-    await tabs().waitFor();
-    widths[w] = await page.evaluate(() => {
-      const tiles = [...document.querySelectorAll("[class*=gridCard]")];
-      // Each title is whole (not cut part-way) and its first preview line shows inside the tile.
-      const whole = tiles.every((t) => {
-        const title = t.querySelector("[class*=gridTitle]"), line = t.querySelector("[class*=lineClip]"), box = t.getBoundingClientRect();
-        const lineIn = !line || line.getBoundingClientRect().bottom <= Math.min(box.bottom, t.querySelector("[class*=gridStats]").getBoundingClientRect().top) + 1;
-        // Whole lines (a long title ends in "…" after 2, by design), above the footer.
-        const tr = title.getBoundingClientRect(), lines = tr.height / parseFloat(getComputedStyle(title).lineHeight);
-        return Math.abs(lines - Math.round(lines)) < 0.1 && tr.bottom <= t.querySelector("[class*=gridStats]").getBoundingClientRect().top && lineIn;
-      });
-      return { cols: new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().left))).size, sideways: document.scrollingElement.scrollWidth > innerWidth, inside: tiles.every((t) => t.scrollWidth <= t.clientWidth + 1), whole };
-    });
-    if (w === 320) await shot(page, "p4a-320");
-  }
-  await page.setViewportSize({ width: 390, height: 844 });
-  check("T-5. At 320, 430 and 1280 px: two tiles per row, nothing sideways, text inside every tile, whole titles and the first line showing", Object.values(widths).every((x) => x.cols === 2 && !x.sideways && x.inside && x.whole), JSON.stringify(widths));
+  const re = await seen("No Reposts Yet");
+  await shot(page, "tp-11-empty-visitor");
+  check("TP-11. On B's profile, Lists says \"No Lists Yet\" and Reposts \"No Reposts Yet\"", st && li && re, JSON.stringify({ st, li, re }));
 }
 
-// P5b, P8's Drafts ▾ and P12: the menus (M-1 to M-4) and search (S-1, S-2), as A.
+// TP-12: signed out: the same three tabs, the logo and Sign in, only public things.
 {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const lineOf = (t) => `{"id":"${crypto.randomUUID()}","text":"${t}","link":null,"format":"num"}`;
-  // Five more Public Stacks (7 in all), all saved by A (7 saved with Pub one and B pick).
-  for (const [i, words] of [["1", "Tostones"], ["2", "Mofongo"], ["3", "Churros con chocolate"], ["4", "Arepas"], ["5", "Pupusas"]])
-    psql(
-      `insert into public.stacks (author_id, title, sections, status, visibility, line_count, theme_emoji, theme_color) values ('${uid}', 'Pad ${i} ${RUN}', '[{"label":null,"lines":[${lineOf(words)}]}]', 'published', 'public', 1, '🍜', '#f6c45d')`,
-      false,
-    );
-  psql(`insert into public.saves (user_id, stack_id) select '${uid}', id from public.stacks where author_id = '${uid}' and title like 'Pad % ${RUN}'`, false);
-  const pubId = sql(`select id from public.stacks where title = 'Pub one ${RUN}'`);
-  psql(`insert into public.profile_pins (owner_id, stack_id, position) values ('${uid}', '${pubId}', 1)`, false);
-  const visBefore = sql(`select string_agg(visibility::text, ',' order by id) from public.stacks where author_id = '${uid}'`);
-  const tiles = () => page.locator("[class*=gridCard]");
-  const rows = () => page.locator("[class*=tileRow][role=link]");
-  const titles = async () => (await page.locator("[class*=gridTitle], [class*=tileRowTitle]").allInnerTexts()).map((t) => t.trim());
-  const menuBox = () => page.getByRole("menu");
-  const search = (name) => page.getByRole("searchbox", { name });
-
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-
-  // M-1: ▾ on the selected Stacks tab; tapping it opens the menu; tapping it again, outside, Escape and Back close it.
-  const m1 = {};
-  m1.caret = (await tab("Stacks").locator("svg").count()) === 1 && (await tab("Saved").locator("svg").count()) === 0;
-  await tab("Stacks").click();
-  m1.open = await menuBox().isVisible();
-  m1.expanded = await tab("Stacks").getAttribute("aria-expanded");
-  m1.box = await menuBox().evaluate((el) => {
-    const c = getComputedStyle(el), r = el.getBoundingClientRect(), bar = document.querySelector("[role=tablist]").getBoundingClientRect();
-    return { w: Math.round(r.width), rowH: Math.max(...[...el.querySelectorAll("[role^=menuitem]")].map((x) => Math.round(x.getBoundingClientRect().height))), radius: c.borderTopLeftRadius, border: c.borderTopWidth, shadow: c.boxShadow !== "none", below: r.top >= bar.bottom };
-  });
-  m1.focus = await page.evaluate(() => document.activeElement?.getAttribute("role"));
-  await shot(page, "m-1-stacks-menu");
-  await tab("Stacks").click({ force: true });
-  m1.closedByTab = !(await menuBox().isVisible());
-  await tab("Stacks").click();
-  await page.mouse.click(200, 760);
-  await settle();
-  m1.closedOutside = !(await menuBox().isVisible()) && new URL(page.url()).pathname === "/profile";
-  await tab("Stacks").click();
-  await page.keyboard.press("Escape");
-  m1.closedEscape = !(await menuBox().isVisible());
-  await settle();
-  await tab("Stacks").click();
-  await page.goBack();
-  await settle();
-  m1.closedBack = !(await menuBox().isVisible()) && new URL(page.url()).pathname === "/profile";
-  // Saved isn't a menu tab: tapping it again does nothing.
-  await tab("Saved").click();
-  await tab("Saved").click();
-  m1.savedNoMenu = (await menuBox().count()) === 0;
-  await tab("Stacks").click();
-  m1.switchNoMenu = (await menuBox().count()) === 0;
-  check(
-    "M-1. The selected Stacks tab has ▾; tapping it opens a menu at least 250 px wide (one line per row) under the bar (radius 20, 2 px border, shadow; focus on its first row); tapping the tab again, outside, Escape or Back closes it and stays on the profile; Saved has no menu",
-    m1.caret && m1.open && m1.expanded === "true" && m1.box.w >= 250 && m1.box.rowH === 44 && m1.box.radius === "20px" && m1.box.border === "2px" && m1.box.shadow && m1.box.below &&
-      /menuitem/.test(m1.focus ?? "") && m1.closedByTab && m1.closedOutside && m1.closedEscape && m1.closedBack && m1.savedNoMenu && m1.switchNoMenu,
-    JSON.stringify(m1),
-  );
-
-  // M-2: the rows and counts.
-  await tab("Stacks").click();
-  const names = await menuBox().locator("[role^=menuitem]").allInnerTexts();
-  const pubRow = menuBox().getByRole("menuitemradio", { name: /Public/ });
-  const m2 = {
-    names: names.map((t) => t.replace(/\s+/g, " ").trim()),
-    pubChecked: await pubRow.getAttribute("aria-checked"),
-    db: sql(`select count(*) filter (where visibility = 'public') || ' ' || count(*) filter (where visibility <> 'public') from public.stacks where author_id = '${uid}' and status = 'published'`),
-  };
-  await page.keyboard.press("Escape");
-  check(
-    "M-2. Stacks ▾: 🌐 Public (its count, ✓) · 🔒 Private & Invite Only (its count) · Show as list · Select stacks (P7); no Reorder or Manage; counts match the database",
-    m2.names.length === 4 && m2.names[0] === `🌐 Public ${m2.db.split(" ")[0]}` && m2.names[1] === `🔒 Private & Invite Only ${m2.db.split(" ")[1]}` && m2.names[2].endsWith("Show as list") &&
-      m2.names[3] === "Select stacks" && m2.pubChecked === "true" && !m2.names.some((n) => /Reorder|Manage/.test(n)),
-    JSON.stringify(m2),
-  );
-
-  // M-3: Private & Invite Only, and back to Public; no visibility changes.
-  await settle();
-  await tab("Stacks").click();
-  await menuBox().getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
-  await settle();
-  const m3 = {
-    tab: await tabs().getByRole("tab", { selected: true }).innerText(),
-    note: await page.getByText("🔒 Only you see this list. Invite Only stacks open for anyone with the link.").isVisible(),
-    hidden: (await titles()).sort(),
-    noSearch: (await search("Search your stacks").count()) === 0,
-    noPin: (await page.locator("[data-kind=pinned]").count()) === 0,
-  };
-  await shot(page, "m-3-private");
-  await tab("🔒 Private").click();
-  await menuBox().getByRole("menuitemradio", { name: /Public/ }).click();
-  await settle();
-  m3.back = (await tabs().getByRole("tab", { selected: true }).innerText()).trim();
-  m3.pub = (await titles()).length;
-  m3.noNote = !(await page.getByText("Only you see this list").isVisible());
-  m3.unchanged = sql(`select string_agg(visibility::text, ',' order by id) from public.stacks where author_id = '${uid}'`) === visBefore;
-  check(
-    "M-3. Private & Invite Only shows only those Stacks (no search at 2, no pin), names the tab 🔒 Private and shows the note; Public goes back; no Stack's visibility changes",
-    m3.tab.trim() === "🔒 Private" && m3.note && JSON.stringify(m3.hidden) === JSON.stringify([`Link only ${RUN}`, `Secret ${RUN}`]) && m3.noSearch && m3.noPin &&
-      m3.back === "Stacks" && m3.pub === 7 && m3.noNote && m3.unchanged,
-    JSON.stringify(m3),
-  );
-
-  // M-4: Show as list / grid, remembered per tab, device and account.
-  await tab("Stacks").click();
-  await menuBox().getByRole("menuitem", { name: "Show as list" }).click();
-  await settle();
-  const m4 = {
-    rows: await rows().count(),
-    tiles: await tiles().count(),
-    row: await rows().first().evaluate((el) => {
-      const sq = el.firstElementChild.getBoundingClientRect(), t = el.querySelector("[class*=tileRowTitle]");
-      return { sq: Math.round(sq.width) + "x" + Math.round(sq.height), title: getComputedStyle(t).fontSize + "/" + getComputedStyle(t).fontWeight, text: el.innerText.replace("⋯", "").replace(/\s+/g, " ").trim() };
-    }),
-  };
-  await shot(page, "m-4-stacks-list");
-  await page.reload();
-  await tabs().waitFor();
-  await settle();
-  m4.afterReload = await rows().count();
-  await tab("Drafts").click();
-  await settle();
-  m4.draftsGrid = (await tiles().count()) > 0 && (await rows().count()) === 0;
-  await tab("Drafts").click();
-  m4.draftItems = (await menuBox().locator("[role^=menuitem]").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
-  await shot(page, "m-4-drafts-menu");
-  await menuBox().getByRole("menuitem", { name: "Show as list" }).click();
-  await settle();
-  m4.draftRows = await rows().count();
-  m4.draftRow = (await rows().filter({ hasText: `Gift ideas ${RUN}` }).innerText()).replace("⋯", "").replace(/\s+/g, " ").trim(); // the keyboard ⋯ (P8) is hidden until focused
-  await shot(page, "m-4-drafts-list");
-  m4.keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("stack:profile-layout:")).sort());
-  // Rows open like tiles: Enter on a focused row.
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  await rows().first().focus();
-  await page.keyboard.press("Enter");
-  m4.enter = await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 }).then(() => true).catch(() => false);
-  // Back to grid on both, for the rest of the run.
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await tab("Stacks").click();
-  await menuBox().getByRole("menuitem", { name: "Show as grid" }).click();
-  await settle();
-  m4.gridAgain = (await tiles().count()) === 7 && (await rows().count()) === 0;
-  await page.evaluate(() => localStorage.clear());
-  check(
-    "M-4. Show as list shows rows (42 px theme square, title 14.5/600, N lines · date, 📌 Pinned tag), kept after a reload; Drafts keeps its own choice (grid, then list; its menu has Show as list and Select drafts); the choice is stored per account and tab; Enter opens a row; Show as grid goes back",
-    m4.rows === 7 && m4.tiles === 0 && m4.row.sq === "42x42" && m4.row.title === "14.5px/600" && /^🍜 Pub one .+ 1 line · \w{3} \d+ 📌 Pinned$/.test(m4.row.text) &&
-      m4.afterReload === 7 && m4.draftsGrid && JSON.stringify(m4.draftItems) === JSON.stringify(["Show as list", "Select drafts"]) && m4.draftRows === 3 &&
-      /^👗 Gift ideas .+ 1 line · Edited (just now|\d+m ago) Draft$/.test(m4.draftRow) &&
-      JSON.stringify(m4.keys) === JSON.stringify([`stack:profile-layout:${uid}:drafts`, `stack:profile-layout:${uid}:mine`]) && m4.enter && m4.gridAgain,
-    JSON.stringify(m4),
-  );
-
-  // S-1: search on Stacks from 7: titles and lines, ✕, no match, cleared by switching tabs.
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  const s1 = { box: await search("Search your stacks").isVisible() };
-  s1.style = await page.locator("label:has(input[type=search])").evaluate((el) => {
-    const c = getComputedStyle(el);
-    return { h: Math.round(el.getBoundingClientRect().height), radius: c.borderTopLeftRadius, border: c.borderTopWidth };
-  });
-  await search("Search your stacks").fill("CHURROS");
-  await settle();
-  s1.byLine = await titles();
-  await shot(page, "s-1-search");
-  await search("Search your stacks").fill("pad 4");
-  await settle();
-  s1.byTitle = await titles();
-  await search("Search your stacks").fill("zzqx");
-  await settle();
-  s1.none = await page.getByText("Nothing matches “zzqx”.").isVisible();
-  await page.getByRole("button", { name: "Clear search" }).click();
-  s1.cleared = (await search("Search your stacks").inputValue()) === "" && (await tiles().count()) === 7;
-  await search("Search your stacks").fill("pad");
-  await tab("Saved").click();
-  await tab("Stacks").click();
-  await settle();
-  s1.reset = (await search("Search your stacks").inputValue()) === "" && (await tiles().count()) === 7;
-  // At 6: Pad 5 made Private in the database.
-  psql(`update public.stacks set visibility = 'private' where title = 'Pad 5 ${RUN}'`, false);
-  await page.reload();
-  await tabs().waitFor();
-  await settle();
-  s1.hiddenAt6 = (await search("Search your stacks").count()) === 0 && (await tiles().count()) === 6;
-  psql(`update public.stacks set visibility = 'public' where title = 'Pad 5 ${RUN}'`, false);
-  check(
-    "S-1. With 7 Public Stacks, Search your stacks (a 40 px pill, 2 px border) matches lines (any case) and titles, says Nothing matches “…”. with no match, ✕ clears, switching tabs clears it; at 6 there's no search",
-    s1.box && s1.style.h === 40 && s1.style.radius === "999px" && s1.style.border === "2px" &&
-      JSON.stringify(s1.byLine) === JSON.stringify([`Pad 3 ${RUN}`]) && JSON.stringify(s1.byTitle) === JSON.stringify([`Pad 4 ${RUN}`]) && s1.none && s1.cleared && s1.reset && s1.hiddenAt6,
-    JSON.stringify(s1),
-  );
-
-  // S-2: Saved: search from 7; a failed unsave puts the tile back; unsaving to 6 hides the search.
-  await page.goto(APP + "/profile?tab=saved");
-  await tabs().waitFor();
-  await settle();
-  const s2 = { count: await tiles().count(), box: await search("Search saved stacks").isVisible() };
-  await search("Search saved stacks").fill("mofongo");
-  await settle();
-  s2.match = await titles();
-  await page.getByRole("button", { name: "Clear search" }).click();
-  await page.route("**/rest/v1/saves**", (r) => (r.request().method() === "DELETE" ? r.fulfill({ status: 500, body: "{}" }) : r.continue()));
-  await tiles().filter({ hasText: `Pad 1 ${RUN}` }).getByRole("button", { name: `Unsave Pad 1 ${RUN}` }).click();
-  s2.failToast = await page.getByText("Something went wrong. Try again.").waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
-  await settle();
-  s2.back = (await tiles().filter({ hasText: `Pad 1 ${RUN}` }).count()) === 1 && (await tiles().count()) === 7;
-  await page.unroute("**/rest/v1/saves**");
-  await tiles().filter({ hasText: `Pad 2 ${RUN}` }).getByRole("button", { name: `Unsave Pad 2 ${RUN}` }).click();
-  s2.toast = await page.getByText("Removed from Saved").waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
-  await settle();
-  s2.after = { tiles: await tiles().count(), search: await search("Search saved stacks").count() };
-  await shot(page, "s-2-unsaved");
-  s2.db = sql(`select count(*) from public.saves s join public.stacks t on t.id = s.stack_id where s.user_id = '${uid}' and t.title = 'Pad 2 ${RUN}'`);
-  check(
-    "S-2. Saved with 7: Search saved stacks finds by line; a failed unsave keeps the tile (with the error toast); an unsave removes the tile with Removed from Saved, and at 6 the search goes",
-    s2.count === 7 && s2.box && JSON.stringify(s2.match) === JSON.stringify([`Pad 2 ${RUN}`]) && s2.failToast && s2.back && s2.toast && s2.after.tiles === 6 && s2.after.search === 0 && s2.db === "0",
-    JSON.stringify(s2),
-  );
-
-  // U-1: the Private list is in the address (?list=private) without a Back step; Back from a Stack opened there and a
-  // refresh both come back to it.
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  const u1 = { len: await page.evaluate(() => navigation.currentEntry.index) };
-  await tab("Stacks").click();
-  await menuBox().getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
-  await settle();
-  u1.url = new URL(page.url()).search;
-  u1.lenAfter = await page.evaluate(() => navigation.currentEntry.index);
-  await tiles().filter({ hasText: `Secret ${RUN}` }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 });
-  await page.goBack();
-  await tabs().waitFor();
-  await settle();
-  const privateShown = async () => ({
-    url: new URL(page.url()).search,
-    tab: (await tabs().getByRole("tab", { selected: true }).innerText()).trim(),
-    titles: (await titles()).sort().join("|"),
-  });
-  u1.back = await privateShown();
-  await page.reload();
-  await tabs().waitFor();
-  await settle();
-  u1.reload = await privateShown();
-  const want = { url: "?list=private", tab: "🔒 Private", titles: `Link only ${RUN}|Secret ${RUN}` };
-  check(
-    "U-1. Private & Invite Only sets ?list=private without adding a Back step; Private → Stack → Back and a refresh both show the Private list",
-    u1.url === "?list=private" && u1.lenAfter === u1.len && JSON.stringify(u1.back) === JSON.stringify(want) && JSON.stringify(u1.reload) === JSON.stringify(want),
-    JSON.stringify(u1),
-  );
-
-  // U-2: the search is in the address (?q=) without Back steps; search → Stack → Back and a refresh keep it; switching
-  // tabs or lists clears it. The same on Saved.
-  // Back to 7 saved (S-2 unsaved Pad 2), so Saved has its search.
-  psql(`insert into public.saves (user_id, stack_id) select '${uid}', id from public.stacks where title = 'Pad 2 ${RUN}'`, false);
-  await page.goto(APP + "/profile");
-  await tabs().waitFor();
-  await settle();
-  const u2 = { len: await page.evaluate(() => navigation.currentEntry.index) };
-  await search("Search your stacks").fill("pad 4");
-  await settle();
-  u2.url = new URL(page.url()).search;
-  u2.lenAfter = await page.evaluate(() => navigation.currentEntry.index);
-  await tiles().filter({ hasText: `Pad 4 ${RUN}` }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 });
-  await page.goBack();
-  await tabs().waitFor();
-  await settle();
-  const searched = async (name) => ({ value: await search(name).inputValue(), titles: (await titles()).join("|") });
-  u2.back = await searched("Search your stacks");
-  await page.reload();
-  await tabs().waitFor();
-  await settle();
-  u2.reload = await searched("Search your stacks");
-  await tab("Saved").click();
-  await settle();
-  u2.tabClears = { url: new URL(page.url()).search, value: await search("Search saved stacks").inputValue() };
-  await search("Search saved stacks").fill("tostones");
-  await settle();
-  await tiles().filter({ hasText: `Pad 1 ${RUN}` }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/profile"), { timeout: 10000 });
-  await page.goBack();
-  await tabs().waitFor();
-  await settle();
-  u2.savedBack = await searched("Search saved stacks");
-  await tab("Stacks").click();
-  await settle();
-  await search("Search your stacks").fill("pad");
-  await settle();
-  await tab("Stacks").click();
-  await menuBox().getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
-  await settle();
-  u2.listClears = new URL(page.url()).search;
-  check(
-    "U-2. Search sets ?q= without adding Back steps; search → Stack → Back and a refresh keep the query and its results (Stacks and Saved); switching tabs or lists clears it",
-    u2.url === "?q=pad+4" && u2.lenAfter === u2.len && u2.back.value === "pad 4" && u2.back.titles === `Pad 4 ${RUN}` && u2.reload.value === "pad 4" && u2.reload.titles === `Pad 4 ${RUN}` &&
-      u2.tabClears.url === "?tab=saved" && u2.tabClears.value === "" && u2.savedBack.value === "tostones" && u2.savedBack.titles === `Pad 1 ${RUN}` && u2.listClears === "?list=private",
-    JSON.stringify(u2),
-  );
-
-  // D-1: deleting a draft from Profile without typing an address (since P7, Select drafts replaces the Manage stacks
-  // link): Drafts ▾ › Select drafts, pick it, Delete 1 draft, confirm; it's gone and you stay on Profile › Drafts.
-  await page.goto(APP + "/profile?tab=drafts");
-  await tabs().waitFor();
-  await settle();
-  const before = sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
-  await tab("Drafts").click();
-  const d1 = { noLink: (await menuBox().getByRole("menuitem", { name: /Delete drafts/ }).count()) === 0 };
-  await menuBox().getByRole("menuitem", { name: "Select drafts" }).click();
-  await page.locator("[data-tile-id]", { hasText: `Gift ideas ${RUN}` }).first().click();
-  await page.getByRole("button", { name: "Delete 1 draft" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete 1 draft" }).click();
-  d1.toast = await page.getByText("Draft deleted").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  await settle();
-  d1.db = `${before}→${sql(`select count(*) from public.drafts where owner_id = '${uid}'`)}`;
-  d1.at = new URL(page.url()).pathname + new URL(page.url()).search;
-  d1.gone = (await page.getByText(`Gift ideas ${RUN}`).count()) === 0;
-  check(
-    "D-1. Drafts ▾ › Select drafts (no Manage stacks link any more): pick a draft, Delete 1 draft, confirm: Draft deleted, it's gone, still on Profile › Drafts",
-    d1.noLink && d1.toast && d1.db === `${before}→${Number(before) - 1}` && d1.at === "/profile?tab=drafts" && d1.gone,
-    JSON.stringify(d1),
-  );
+  const ctxO = await browser.newContext(phone);
+  const po = await ctxO.newPage();
+  await open(`/${handle}`, po);
+  const names = await tabNames(po);
+  const signIn = await po.getByRole("link", { name: "Sign in" }).or(po.getByRole("button", { name: "Sign in" })).first().isVisible();
+  const stacks = (await seen(pubA, po)) && !(await seen(privA, po));
+  await tab("Lists", po).click();
+  await settle(po);
+  const lists = (await seen(listPub, po)) && !(await seen(listPriv, po));
+  await tab("Reposts", po).click();
+  await settle(po);
+  const reposts = await seen(pubB, po);
+  await shot(po, "tp-12-signed-out");
+  check("TP-12. Signed out, A's profile has Stacks, Lists, Reposts and Sign in, and shows only public things", names.join(",") === "Stacks,Lists,Reposts" && signIn && stacks && lists && reposts, JSON.stringify({ names, signIn, stacks, lists, reposts }));
+  await ctxO.close();
 }
 
-// P2-5: widths.
+// TP-13: what others can't open: A's private Stack, Saved and Drafts, even by address or through the API.
 {
-  const out = {};
-  for (const w of [320, 390, 430, 1280]) {
-    await page.setViewportSize({ width: w, height: w === 1280 ? 800 : 844 });
-    await page.goto(APP + "/profile");
-    await tabs().waitFor();
-    await settle();
-    out[w] = await page.evaluate(() => ({ sideways: document.scrollingElement.scrollWidth > innerWidth }));
-    out[w].arrows = (await left().count()) + (await right().count());
-    out[w].fits = await tabs().evaluate((el) => el.scrollWidth <= el.clientWidth);
-    await shot(page, `p2-5-${w}`);
+  const privId = sql(`select id from public.stacks where author_id = '${uid}' and visibility = 'private'`);
+  const slug = sql(`select slug from public.stacks where id = '${privId}'`);
+  await pageB.goto(APP + `/${handle}/${slug}`);
+  await settle(pageB);
+  const stackHidden = !(await seen(privA, pageB));
+  const tokB = await pageB.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.includes("auth-token"));
+    if (k) return JSON.parse(localStorage.getItem(k)).access_token;
+    const c = document.cookie.split("; ").filter((x) => x.includes("auth-token")).map((x) => x.split("=").slice(1).join("=")).join("");
+    return c.startsWith("base64-") ? JSON.parse(atob(c.slice(7).replace(/-/g, "+").replace(/_/g, "/"))).access_token : null;
+  });
+  const api = async (path, token) => (await (await fetch(`${API}/rest/v1/${path}`, { headers: { apikey: process.env.ANON_KEY, authorization: `Bearer ${token || process.env.ANON_KEY}` } })).json());
+  const asB = { saves: await api(`saves?user_id=eq.${uid}&select=stack_id`, tokB), drafts: await api(`drafts?owner_id=eq.${uid}&select=id`, tokB), priv: await api(`stacks?id=eq.${privId}&select=id`, tokB), privList: await api(`buckets?owner_id=eq.${uid}&visibility=eq.private&select=id`, tokB) };
+  const asAnon = { saves: await api(`saves?user_id=eq.${uid}&select=stack_id`), drafts: await api(`drafts?owner_id=eq.${uid}&select=id`), priv: await api(`stacks?id=eq.${privId}&select=id`), privList: await api(`buckets?owner_id=eq.${uid}&visibility=eq.private&select=id`) };
+  // Nothing comes back: an empty list, or a refusal (signed out can't read drafts at all).
+  const none = (o) => Object.values(o).every((v) => (Array.isArray(v) && v.length === 0) || v?.code === "42501");
+  check("TP-13. Signed in as B and signed out, A's private Stack doesn't open by its address, and the API returns none of A's saves, drafts, private Stack or private lists", stackHidden && tokB && none(asB) && none(asAnon), JSON.stringify({ stackHidden, tok: !!tokB, asB, asAnon }));
+}
+
+// TP-14: lists start private, and the feed never shows one.
+{
+  const def = sql(`select column_default from information_schema.columns where table_schema = 'public' and table_name = 'buckets' and column_name = 'visibility'`);
+  await open("/profile?tab=lists");
+  await page.getByRole("button", { name: "Create a list" }).first().click();
+  const nameField = page.getByRole("dialog").getByRole("textbox").first();
+  await nameField.fill(`New ${RUN}`.slice(0, 40));
+  await page.getByRole("dialog").getByRole("button", { name: /^(Create|Save|Done)/ }).last().click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await settle();
+  const made = sql(`select visibility from public.buckets where owner_id = '${uid}' and name = 'New ${RUN}'`);
+  // Someone else's feed (B follows A since TP-10): none of A's lists, public or private.
+  await pageB.goto(APP + "/");
+  await settle(pageB);
+  for (const t of ["For you", "Following"]) {
+    const b = pageB.getByRole("button", { name: t, exact: true }).or(pageB.getByRole("tab", { name: t, exact: true })).first();
+    if (await b.isVisible().catch(() => false)) await b.click();
+    await settle(pageB);
+    if ((await seen(listPub, pageB)) || (await seen(listPriv, pageB))) break;
   }
+  const inFeed = (await seen(listPub, pageB)) || (await seen(listPriv, pageB));
+  check("TP-14. A new list starts private (and so does the column's default), and none of A's lists shows in B's feed", /'private'/.test(def) && made === "private" && !inFeed, JSON.stringify({ def, made, inFeed }));
+}
+
+// TP-15: the keyboard: arrows move between tabs and open them.
+{
+  await open("/profile");
+  await tab("Stacks").focus();
+  await page.keyboard.press("ArrowRight");
+  await settle();
+  const next = await selectedTab();
+  const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
+  await page.keyboard.press("End");
+  await settle();
+  const end = await selectedTab();
+  check("TP-15. With the keyboard, → on Stacks opens Lists (and focuses it); End opens Drafts", next === "Lists" && focused === "Lists" && end === "Drafts", JSON.stringify({ next, focused, end }));
+}
+
+// TP-16: Feedback centred in the top row on a phone, clear of Back, Share and ⋯ at 375.
+{
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open("/profile");
+  const r = await page.evaluate(() => {
+    const box = (el) => el?.getBoundingClientRect();
+    const f = box(document.querySelector("[data-feedback-button]"));
+    const others = [...document.querySelectorAll('[aria-label="Back"], [data-bar="share"], [data-bar="more"]')].map(box);
+    return { mid: Math.round(f.left + f.width / 2), overlap: others.some((o) => o.left < f.right && o.right > f.left && o.top < f.bottom && o.bottom > f.top) };
+  });
+  check("TP-16. On a 375px phone, Feedback sits in the middle of the top row and overlaps nothing", Math.abs(r.mid - 187.5) <= 2 && !r.overlap, JSON.stringify(r));
+  await page.setViewportSize(phone.viewport);
+}
+
+// TP-17 to TP-19: the desktop boxes.
+{
+  const ctxD = await browser.newContext({ ...desk, storageState: await ctx.storageState() });
+  const pd = await ctxD.newPage();
+  await open("/profile", pd);
+  const m = await pd.evaluate(() => {
+    const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+    const left = r("[class*=profileBox]"), right = r("[class*=tabsBox]"), main = document.querySelector("main");
+    const tab = document.querySelector('[role="tab"]').getBoundingClientRect();
+    const fb = r("[data-feedback-button]"), back = r('[aria-label="Back"]');
+    const edit = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Edit profile")?.getBoundingClientRect();
+    const share = r('[data-bar="share"]'), more = r('[data-bar="more"]');
+    const tiles = [...document.querySelectorAll("[class*=tileGrid] > *")].map((t) => Math.round(t.getBoundingClientRect().top));
+    return {
+      bg: getComputedStyle(main).backgroundColor,
+      leftW: Math.round(left.width), gap: Math.round(right.left - left.right), top: Math.round(left.top - main.getBoundingClientRect().top),
+      tabH: Math.round(tab.height), fbRight: Math.round(left.right - fb.right), fbLevel: Math.abs(fb.top + fb.height / 2 - (back.top + back.height / 2)) <= 2,
+      shareUnder: share.top > edit.bottom && more.top > edit.bottom && Math.abs(share.top - more.top) <= 1, shareLabel: document.querySelector('[data-bar="share"]').innerText.trim(), moreLabel: document.querySelector('[data-bar="more"]').innerText.trim(),
+      perRow: tiles.filter((t) => t === tiles[0]).length, editH: Math.round(edit.height),
+    };
+  });
+  await shot(pd, "tp-17-desktop");
   check(
-    "P2-5. At 320, 390, 430 and 1280 px nothing scrolls sideways outside the bar; the bar overflows to a › at each (the app is one 440 px column on a desktop too, so Q12's no-arrow desktop waits for its design pass)",
-    Object.values(out).every((o) => !o.sideways && o.arrows === 1 && !o.fits),
-    JSON.stringify(out),
+    "TP-17. On a desktop your profile is two boxes on #f4f3f5, 24px apart and from the top: the left 320 wide with Feedback top right level with Back, Share and Settings under Edit profile (38 tall); the right with 50px tabs (about 70% of the pack's 72, Javonie Dec 31)",
+    m.bg === "rgb(244, 243, 245)" && m.leftW === 320 && m.gap === 24 && m.top === 24 && m.tabH === 50 && m.fbRight === 16 && m.fbLevel && m.shareUnder && m.shareLabel === "Share" && m.moreLabel === "Settings" && m.editH === 38,
+    JSON.stringify(m),
   );
+  // Three across (two when tight).
+  const across = async () => pd.evaluate(() => { const t = [...document.querySelectorAll("[class*=tileGrid] > *")].map((x) => Math.round(x.getBoundingClientRect().top)); return t.filter((y) => y === t[0]).length; });
+  const wide = await across();
+  await pd.setViewportSize({ width: 1000, height: 900 });
+  await settle(pd);
+  const tight = await across();
+  check("TP-18. Stacks sit three across on a wide window and two across when the box is narrower", wide === 3 && tight === 2, JSON.stringify({ wide, tight }));
+  await pd.setViewportSize(desk.viewport);
+  await settle(pd);
+  // Select's bar sits at the bottom of the right box; the tabs stay put when the box scrolls.
+  await pd.getByRole("button", { name: "Select", exact: true }).click();
+  await pd.getByText(pubA, { exact: true }).click();
+  await settle(pd);
+  const d = await pd.evaluate(() => {
+    const box = document.querySelector("[class*=tabsBox]").getBoundingClientRect(), bar = document.querySelector('[role="region"][aria-label$="selected"]').getBoundingClientRect();
+    return { inside: bar.left >= box.left && bar.right <= box.right && bar.bottom <= box.bottom && box.bottom - bar.bottom <= 24 };
+  });
+  await shot(pd, "tp-19-desktop-select");
+  await pd.getByRole("button", { name: "Cancel" }).click();
+  const sticky = await pd.evaluate(async () => {
+    const box = document.querySelector("[class*=tabsBox]");
+    const tabs = document.querySelector("[data-profile-tabs]");
+    const before = tabs.getBoundingClientRect().top;
+    box.scrollTop = 200;
+    await new Promise((r) => setTimeout(r, 100));
+    return { before: Math.round(before), after: Math.round(tabs.getBoundingClientRect().top), page: Math.round(window.scrollY) };
+  });
+  check("TP-19. On a desktop the Select bar sits at the bottom of the right box, and the tabs stay put while the box scrolls", d.inside && sticky.before === sticky.after && sticky.page === 0, JSON.stringify({ d, sticky }));
+
+  // TP-20: someone else's and the signed-out profile get the boxes too; Share and More under Follow and Connect.
+  const ctxDB = await browser.newContext({ ...desk, storageState: await ctxB.storageState() });
+  const pdb = await ctxDB.newPage();
+  await open(`/${handle}`, pdb);
+  const v = await pdb.evaluate(() => ({ boxes: !!document.querySelector("[class*=profileBox]") && getComputedStyle(document.querySelector("[class*=profileBox]")).display === "grid", more: document.querySelector('[data-bar="more"]')?.innerText.trim(), tabs: [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent.trim()).join(",") }));
+  const ctxDO = await browser.newContext(desk);
+  const pdo = await ctxDO.newPage();
+  await open(`/${handle}`, pdo);
+  const o = await pdo.evaluate(() => ({ boxes: getComputedStyle(document.querySelector("[class*=profileBox]")).display === "grid", signIn: [...document.querySelectorAll("[class*=profileBox] a, [class*=profileBox] button")].some((b) => b.textContent.trim() === "Sign in") }));
+  await shot(pdo, "tp-20-desktop-signed-out");
+  check("TP-20. On a desktop, a visitor and a signed-out reader get the same boxes (More under Follow; Sign in in the profile box) and the three tabs", v.boxes && v.more === "More" && v.tabs === "Stacks,Lists,Reposts" && o.boxes && o.signIn, JSON.stringify({ v, o }));
+
+  // TP-21: Create a Stack's round + on your Stacks tab, only while the sidebar shows its words.
+  const plus = pd.getByRole("button", { name: "Create a Stack", exact: true });
+  const shownAt = {};
+  for (const w of [390, 1000, 1023, 1024, 1440]) {
+    await pd.setViewportSize({ width: w, height: 900 });
+    await open("/profile", pd);
+    shownAt[w] = await plus.isVisible();
+    await shot(pd, `tp-21-${w}`);
+  }
+  await pd.setViewportSize({ width: 1024, height: 900 });
+  await settle(pd);
+  const look = await pd.evaluate(() => {
+    const at = (n) => document.querySelector(`button[aria-label="${n}"]`);
+    const c = (el) => [getComputedStyle(el).backgroundImage, getComputedStyle(el).color].join(" ");
+    const b = at("Create a Stack"), sel = at("Select").getBoundingClientRect(), r = b.getBoundingClientRect();
+    const row = b.closest("[class*=row]:not([class*=rowRight])"), box = document.querySelector("[class*=tabsBox]");
+    return { same: c(b) === c(document.querySelector('[data-sidebar] a[href="/new"]')), beside: sel.left > r.right && sel.left - r.right < 20 && sel.top === r.top, size: r.width === sel.width && r.height === sel.height, fits: row.scrollWidth <= row.clientWidth && sel.right <= box.getBoundingClientRect().right };
+  });
+  await pd.evaluate(() => document.documentElement.setAttribute("data-scheme", "dark"));
+  await shot(pd, "tp-21-dark");
+  await pd.evaluate(() => document.documentElement.setAttribute("data-scheme", "light"));
+  await segment("Private", pd).click();
+  await settle(pd);
+  const onPrivate = await plus.isVisible();
+  await pd.getByRole("button", { name: "Select", exact: true }).click();
+  await settle(pd);
+  const inSelect = await plus.isVisible();
+  await pd.getByRole("button", { name: "Cancel" }).click();
+  await settle(pd);
+  await plus.click();
+  await pd.waitForURL((u) => u.pathname === "/new", { timeout: 15000 }).catch(() => {});
+  const opened = new URL(pd.url()).pathname;
+  // Changing your mind: Exit returns to the same place, from the + and from the sidebar's button.
+  const exits = [];
+  for (const again of [true, false]) {
+    await pd.getByLabel("Title", { exact: true }).waitFor();
+    await settle(pd);
+    await pd.getByRole("button", { name: "Exit" }).click();
+    await pd.waitForURL((u) => u.pathname !== "/new", { timeout: 15000 }).catch(() => {});
+    await settle(pd);
+    exits.push(new URL(pd.url()).pathname + new URL(pd.url()).search);
+    if (again) await pd.locator('[data-sidebar] a[href="/new"]').click();
+  }
+  const visitorHas = await pdb.getByRole("button", { name: "Create a Stack", exact: true }).count();
+  check(
+    "TP-21. From 1024 wide (the sidebar with its words) your Stacks tab has a round Create a Stack left of Select, in the sidebar button's colours and Select's size, under Public and Private, gone in Select, opening the editor (and Exit from there, or from the sidebar's button, returns to the same tab); none on narrower screens or for a visitor",
+    !shownAt[390] && !shownAt[1000] && !shownAt[1023] && shownAt[1024] && shownAt[1440] && Object.values(look).every(Boolean) && onPrivate && !inSelect && opened === "/new" && exits.every((x) => x === "/profile?list=private") && visitorHas === 0,
+    JSON.stringify({ shownAt, look, onPrivate, inSelect, opened, exits, visitorHas }),
+  );
+
+  // TP-22: on a desktop, Settings opened from your profile has Back beside its title, straight to the profile.
+  await pd.setViewportSize(desk.viewport);
+  const listBack = pd.locator("main").getByRole("button", { name: "Back", exact: true });
+  const title = pd.getByRole("heading", { name: "Settings", exact: true });
+  const panelTop = () => pd.locator("[class*=pane]").first().evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const settingsFrom = async (path) => {
+    await pd.goto(APP + path);
+    await settle(pd);
+    await pd.locator("[data-sidebar]").getByRole("link", { name: "Settings" }).click();
+    await title.waitFor();
+    await settle(pd);
+    return { back: await listBack.isVisible(), top: await panelTop() };
+  };
+  const fromExplore = await settingsFrom("/explore");
+  await open("/profile?tab=lists", pd);
+  await pd.locator('[data-bar="more"]').click();
+  await title.waitFor();
+  await settle(pd);
+  const fromProfile = { back: await listBack.isVisible(), top: await panelTop() };
+  const mid = (l) => l.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+  const level = Math.abs((await mid(listBack)) - (await mid(title))) <= 1;
+  await shot(pd, "tp-22-settings");
+  await pd.locator("main").getByRole("link", { name: "Notifications" }).click();
+  await pd.waitForURL("**/settings/notifications");
+  await pd.locator("main").getByRole("link", { name: "Help center" }).click();
+  await pd.waitForURL("**/settings/help");
+  await settle(pd);
+  await pd.reload();
+  await settle(pd);
+  const deeper = await listBack.isVisible();
+  await listBack.click();
+  await pd.waitForURL((u) => u.pathname === "/profile", { timeout: 15000 }).catch(() => {});
+  await settle(pd);
+  const landed = new URL(pd.url()).pathname + new URL(pd.url()).search;
+  check(
+    "TP-22. On a desktop, Settings opened from your profile has Back beside its title without moving the panel; after opening two settings (and a reload) it goes straight back to the profile tab you left; opened from Explore there's no Back",
+    !fromExplore.back && fromProfile.back && fromExplore.top === fromProfile.top && level && deeper && landed === "/profile?tab=lists",
+    JSON.stringify({ fromExplore, fromProfile, level, deeper, landed }),
+  );
+  await ctxD.close();
+  await ctxDB.close();
+  await ctxDO.close();
 }
 
 await browser.close();
 cleanup();
-const passed = results.filter(Boolean).length;
-console.log(`\n${passed}/${results.length} passed`);
-process.exit(passed === results.length ? 0 : 1);
+const failed = results.filter((r) => !r).length;
+console.log(`${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

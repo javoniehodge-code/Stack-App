@@ -19,6 +19,30 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* Centred in the top row (profile tabs pack, Dec 31); "phone" only under 900px wide (desktop profiles put it in the
+   profile box instead). Out of room, only the symbol shows, a 40px circle. */
+.button[data-centred="always"] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+@media (max-width: 899px) {
+  .button[data-centred="phone"] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+.button[data-compact] {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
+.button[data-compact] .word {
+  display: none;
+}
 /* On a Stack, beside the coloured Share: a ring in the Stack's own colour around the plain word (Javonie, Dec 29,
    option C), so the two don't clash. */
 .button[data-tone="stack"] {

@@ -166,14 +166,12 @@ h1.scrollNoSheet = (await page.getByRole("dialog").count()) === 0 && new URL(pag
 await tile("U4").click({ button: "right" });
 h1.right = await sheetOf("U4").isVisible();
 await page.keyboard.press("Escape");
-await page.getByRole("tab", { name: "Stacks" }).click();
-await page.getByRole("menuitem", { name: "Show as list" }).click();
+await page.getByRole("button", { name: "Show as list", exact: true }).click();
 await settle();
 await hold("U2");
 h1.list = await sheetOf("U2").isVisible();
 await page.keyboard.press("Escape");
-await page.getByRole("tab", { name: "Stacks" }).click();
-await page.getByRole("menuitem", { name: "Show as grid" }).click();
+await page.getByRole("button", { name: "Show as grid", exact: true }).click();
 await settle();
 await tile("U1").click();
 h1.tap = await page.waitForURL((u) => u.pathname !== "/profile", { timeout: 10000 }).then(() => true).catch(() => false);
@@ -340,11 +338,11 @@ h4.failOrder = (await titles()).slice(0, 2);
 h4.failPins = pins();
 h4.i5 = await index();
 check(
-  "H-4. Move: the yellow bar with Done; pinned tiles movable, the rest at 40% and inert; no search or hint; dragging P2 onto P1 swaps them; Done saves (Pinned order saved) and it survives a refresh; arrow keys move a focused pin (announced); Back or switching tabs leaves without saving or an extra Back step; a failed save puts the saved order back with a message",
+  "H-4. Move: the yellow bar with Done; pinned tiles movable, the rest at 40% and inert; no search or hint; dragging P2 onto P1 swaps them; Done saves (Pinned order saved) and it survives a refresh; arrow keys move a focused pin (announced); Back or switching tabs leaves without saving or an extra Back step (a tab is its own step since the profile tabs pack); a failed save puts the saved order back with a message",
   h4.bar.startsWith("↕ Drag pinned stacks to reorder") && h4.bar.endsWith("Done") && h4.noSearch && h4.noHint && same(h4.marks.slice(0, 2), ["pin", "pin"]) && h4.marks.slice(2).every((m) => m === "rest") &&
     h4.rest === "0.4" && h4.tapNothing && h4.dragging === 1 && same(h4.dragged, ["P2", "P1"]) && h4.saveToast && h4.saved === "P2,P1" && same(h4.afterRefresh, ["P2", "P1"]) &&
     /P1 .*place 1 of 2/.test(h4.announce) && same(h4.keyOrder, ["P1", "P2"]) && h4.keySaved === "P1,P2" &&
-    h4.backOut && h4.backUnsaved === "P1,P2" && same(h4.backOrder, ["P1", "P2"]) && h4.i2 === h4.i1 && h4.tabOut && h4.i3 === h4.i1 &&
+    h4.backOut && h4.backUnsaved === "P1,P2" && same(h4.backOrder, ["P1", "P2"]) && h4.i2 === h4.i1 && h4.tabOut && h4.i3 === h4.i1 + 1 &&
     h4.failToast && same(h4.failOrder, ["P1", "P2"]) && h4.failPins === "P1,P2" && h4.i5 === h4.i4,
   JSON.stringify(h4),
 );
@@ -518,8 +516,8 @@ await hold("U1", { pg: pageB });
 h8.visitorHold = (await pageB.getByRole("dialog").count()) === 0;
 h8.visitorNoMore = (await pageB.getByRole("button", { name: /More actions for/ }).count()) === 0;
 check(
-  "H-8. Your Stacks show the hint Press and hold a stack for Move, Pin, Share, Duplicate, Delete; Saved and someone else's profile have no hold sheet or ⋯",
-  h8.hint && h8.saved && h8.visitorHold && h8.visitorNoMore,
+  "H-8. Your Stacks show no hold hint (the plain look hides it); Saved and someone else's profile have no hold sheet or ⋯",
+  !h8.hint && h8.saved && h8.visitorHold && h8.visitorNoMore,
   JSON.stringify(h8),
 );
 

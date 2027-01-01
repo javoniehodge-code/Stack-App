@@ -202,8 +202,8 @@ try {
     .click();
   await g.getByRole("dialog", { name: "Keep this draft?" }).waitFor();
   await g.getByRole("button", { name: "Keep on this device" }).click();
-  await g.waitForURL((u) => u.pathname === "/");
-  check("2a. Exit → Keep on this device: home, still kept", (await stored(g))?.id === guestId);
+  await g.waitForURL((u) => u.pathname === "/explore");
+  check("2a. Exit → Keep on this device: back to Explore (the page before), still kept", (await stored(g))?.id === guestId);
   await g.goto(APP + "/new", { waitUntil: "networkidle" });
   await until(async () => (await g.getByLabel("Title").inputValue()) === "Guest tacos", 4000);
   await g
@@ -211,11 +211,20 @@ try {
     .first()
     .click();
   await g.getByRole("button", { name: "Discard draft" }).click();
-  await g.waitForURL((u) => u.pathname === "/");
+  await g.waitForURL((u) => u.pathname === "/explore");
   check("2b. Exit → Discard draft: removed from this device", (await stored(g)) === null);
   await g.goto(APP + "/new", { waitUntil: "networkidle" });
   await g.waitForTimeout(500);
   check("2c. Create then starts blank", (await g.getByLabel("Title").inputValue()) === "");
+  // Opened from a page, leaving returns there.
+  await g.goto(APP + "/explore", { waitUntil: "networkidle" });
+  await g.getByRole("link", { name: /Create a stack/i }).filter({ visible: true }).first().click();
+  await g.getByLabel("Title").fill("Changed my mind");
+  await g.waitForTimeout(800);
+  await g.getByRole("button", { name: /Exit|Close/ }).first().click();
+  await g.getByRole("button", { name: "Discard draft" }).click();
+  await g.waitForURL((u) => !/^\/(new|drafts)/.test(u.pathname), { timeout: 10000 }).catch(() => {});
+  check("2d. Opened from Explore, Exit → Discard draft returns to Explore", new URL(g.url()).pathname === "/explore" && (await stored(g)) === null, g.url());
   await g.context().close();
 
   // 3. Storage off or full: the editor says Not saved on this device, and leaving asks first.

@@ -68,6 +68,40 @@
   font-weight: 500;
   color: var(--c-muted);
 }
+/* Who can see this list? (profile tabs pack, Dec 31): Public and Private as radio rows, like a Stack's. */
+.vis {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--c-divider);
+  padding-top: 12px;
+}
+.vis + .row {
+  border-top: 1px solid var(--c-divider);
+}
+.visTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-muted);
+}
+.radio {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--c-border);
+  display: grid;
+  place-items: center;
+}
+.row[aria-checked="true"] .radio {
+  border-color: var(--c-text);
+}
+.row[aria-checked="true"] .radio::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-text);
+}
 .row[data-danger] .label {
   color: var(--c-danger);
 }

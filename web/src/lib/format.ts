@@ -377,6 +377,8 @@ export const stackDates = (lines: Pick<FlatLine, "when">[]) => dateRange(lines.f
 export const stackDays = (lines: Pick<FlatLine, "when">[]) => daySpan(lines.flatMap((l) => (l.when ? [l.when.date] : [])));
 
 export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+/** The comment section's heading (Javonie, Dec 31): "Comments" with none, then "1 Comment", "10 Comments". */
+export const commentsHeading = (n: number) => (n > 0 ? plural(n, "Comment") : "Comments");
 
 export const TAG_SUGGESTIONS = ["Food & Drink", "Books", "Travel", "Home", "Shopping", "Tech"];
 

@@ -1,6 +1,7 @@
-// Profile v2, P7 (docs/profile-v2-plan.md): Select and delete several Stacks or drafts (SEL-1 to SEL-5, SEL-7,
-// SEL-8). The
-// server's all-or-nothing rules are web/supabase/tests/bulk_delete*.
+// Profile v2, P7, as the profile tabs pack (Dec 31) redid it: Select and delete several Stacks or drafts (SEL-1, SEL-2,
+// SEL-4, SEL-5, SEL-7, SEL-8). Select is the round button on the tab's second row; Cancel takes the place of its
+// buttons, and the dark bar (how many, the actions, Delete) replaces the bottom bar once something is picked. There's no
+// Select all any more (SEL-3 is gone). The server's all-or-nothing rules are web/supabase/tests/bulk_delete*.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (select.<run>.*@stack.test) and its Stacks, and removes them.
 //
@@ -114,9 +115,10 @@ const drafts = () => sql(`select string_agg(replace(content->>'title', ' ${RUN}'
 
 const tile = (n) => page.locator("[data-tile-id]", { hasText: `${n} ${RUN}` }).first();
 const nav = () => page.getByRole("navigation", { name: "Main" });
-const deleteBar = () => page.getByRole("button", { name: /^Delete \d+ (stacks?|drafts?)$|^Select (stacks|drafts) to delete$/ });
-const selectBar = () => page.getByRole("region", { name: /^Select (stacks|drafts)$/ });
-const count = () => selectBar().locator("[aria-live]").innerText();
+const dock = () => page.getByRole("region", { name: /selected$/ });
+const deleteBar = () => dock().getByRole("button", { name: /^Delete \d+ (stacks?|drafts?)$/ });
+const cancelButton = () => page.getByRole("button", { name: "Cancel", exact: true });
+const count = async () => ((await dock().count()) ? (await dock().locator("[aria-live]").innerText()).trim() : "none");
 const checked = () => page.locator("[data-tile-id][aria-checked=true]").count();
 const toast = (text) => page.getByText(text).waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
 const index = () => page.evaluate(() => navigation.currentEntry.index);
@@ -126,27 +128,30 @@ async function openProfile(q = "") {
   await settle();
 }
 async function startSelect(tab = "Stacks") {
-  await page.getByRole("tab", { name: tab === "Stacks" ? /Stacks|Private/ : tab, exact: tab !== "Stacks" }).click();
-  await page.getByRole("menuitem", { name: tab === "Drafts" ? "Select drafts" : "Select stacks" }).click();
-  await selectBar().waitFor();
+  const t = page.getByRole("tablist", { name: "Profile" }).getByRole("tab", { name: tab, exact: true });
+  if ((await t.getAttribute("aria-selected")) !== "true") {
+    await t.click();
+    await settle();
+  }
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await cancelButton().waitFor();
 }
-const endChecks = async () => ({ bar: (await selectBar().count()) === 0, nav: await nav().isVisible(), deleteBar: (await deleteBar().count()) === 0 });
+const endChecks = async () => ({ bar: (await cancelButton().count()) === 0, nav: await nav().isVisible(), deleteBar: (await dock().count()) === 0 });
 
 // SEL-1: entering Select mode.
 await openProfile();
 const s1 = { i0: await index() };
 await startSelect();
+s1.cancel = await cancelButton().isVisible();
+s1.noButtons = (await page.getByRole("button", { name: "Show as list", exact: true }).count()) === 0;
 s1.count = await count();
-s1.cancel = await selectBar().getByRole("button", { name: "Cancel" }).isVisible();
-s1.all = await selectBar().getByRole("button", { name: "Select all" }).isVisible();
-s1.noNav = (await nav().count()) === 0;
-s1.bar = { text: await deleteBar().innerText(), disabled: await deleteBar().isDisabled() };
+s1.navBefore = await nav().isVisible();
 s1.circles = await page.locator("[data-tile-id] [class*=tileCheck]").count();
 s1.tiles = await page.locator("[data-tile-id]").count();
 await tile("S2").click();
-s1.picked = { checked: await tile("S2").getAttribute("aria-checked"), outline: await tile("S2").evaluate((el) => getComputedStyle(el).outlineWidth), at: new URL(page.url()).pathname, count: await count(), bar: await deleteBar().innerText() };
+s1.picked = { checked: await tile("S2").getAttribute("aria-checked"), outline: await tile("S2").evaluate((el) => getComputedStyle(el).outlineWidth), at: new URL(page.url()).pathname, count: await count(), del: await deleteBar().getAttribute("aria-label"), priv: await dock().getByRole("button", { name: "Make private" }).isVisible(), noNav: (await nav().count()) === 0 };
 await tile("S2").click();
-s1.unpicked = await tile("S2").getAttribute("aria-checked");
+s1.unpicked = { checked: await tile("S2").getAttribute("aria-checked"), dock: await dock().count(), nav: await nav().isVisible() };
 {
   const b = await tile("S3").boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -157,18 +162,21 @@ s1.unpicked = await tile("S2").getAttribute("aria-checked");
 }
 s1.noHold = (await page.getByRole("dialog").count()) === 0;
 s1.hint = (await page.getByText("Press and hold a stack for").count()) === 0;
+await tile("S3").click();
 await shot("sel-1");
 check(
-  "SEL-1. Stacks ▾ › Select stacks: the bar (Cancel · Select stacks · Select all), a check circle on every tile, a disabled Select stacks to delete in place of the navigation; tapping a tile picks it (pink outline, 1 selected, Delete 1 stack) and again unpicks it; holding does nothing",
-  s1.count === "Select stacks" && s1.cancel && s1.all && s1.noNav && s1.bar.text === "Select stacks to delete" && s1.bar.disabled && s1.circles === s1.tiles && s1.tiles === 12 &&
-    s1.picked.checked === "true" && s1.picked.outline === "3px" && s1.picked.at === "/profile" && s1.picked.count === "1 selected" && s1.picked.bar === "Delete 1 stack" && s1.unpicked === "false" && s1.noHold && s1.hint,
+  "SEL-1. Select: Cancel in place of the row's buttons, a check circle on every tile, the bottom bar still there; tapping a tile picks it (pink outline) and the dark bar (1 selected, Make private, Delete 1 stack) replaces the bottom bar; tapping again unpicks it and the bottom bar is back; holding does nothing",
+  s1.cancel && s1.noButtons && s1.count === "none" && s1.navBefore && s1.circles === s1.tiles && s1.tiles === 12 &&
+    s1.picked.checked === "true" && s1.picked.outline === "3px" && s1.picked.at === "/profile" && s1.picked.count === "1 selected" && s1.picked.del === "Delete 1 stack" && s1.picked.priv && s1.picked.noNav &&
+    s1.unpicked.checked === "false" && s1.unpicked.dock === 0 && s1.unpicked.nav && s1.noHold && s1.hint,
   JSON.stringify(s1),
 );
+await tile("S3").click();
 
 // SEL-4: Cancel, Back, a tab switch and a list switch end it with nothing deleted, no extra Back step.
 const s4 = {};
 await tile("S2").click();
-await selectBar().getByRole("button", { name: "Cancel" }).click();
+await cancelButton().click();
 await settle();
 s4.cancel = { ...(await endChecks()), i: (await index()) === s1.i0 };
 await startSelect();
@@ -178,91 +186,61 @@ await settle();
 s4.back = { ...(await endChecks()), i: (await index()) === s1.i0, at: new URL(page.url()).pathname };
 await startSelect();
 await tile("S2").click();
-await page.getByRole("tab", { name: "Saved" }).click();
+await page.getByRole("tab", { name: "Saved", exact: true }).click();
 await settle();
-s4.tab = { ...(await endChecks()), i: (await index()) === s1.i0, q: new URL(page.url()).search };
+// The tab is its own address now (profile tabs pack): one step forward, not Select's extra step.
+s4.tab = { ...(await endChecks()), i: (await index()) === s1.i0 + 1, q: new URL(page.url()).search };
 await openProfile();
 const i4 = await index();
 await startSelect();
-await page.getByRole("tab", { name: /Stacks|Private/ }).click();
-await page.getByRole("menuitemradio", { name: /Private & Invite Only/ }).click();
+await page.getByRole("button", { name: "Private", exact: true }).click();
 await settle();
 s4.list = { ...(await endChecks()), i: (await index()) === i4, q: new URL(page.url()).search };
 s4.left = left();
 const all15 = "IO,P1,P2,S1,S10,S11,S12,S2,S3,S4,S5,S6,S7,S8,S9";
 const ended = (x) => x.bar && x.nav && x.deleteBar && x.i;
 check(
-  "SEL-4. Cancel, Back, switching tabs and switching lists each end Select mode: the navigation is back, nothing deleted, no extra Back step",
+  "SEL-4. Cancel, Back, switching tabs and switching to Private each end Select mode: the navigation is back, nothing deleted, no extra Back step",
   ended(s4.cancel) && ended(s4.back) && s4.back.at === "/profile" && ended(s4.tab) && s4.tab.q === "?tab=saved" && ended(s4.list) && s4.list.q === "?list=private" && s4.left === all15,
   JSON.stringify(s4),
 );
 
-// SEL-3: Select all / Deselect all on the list on screen, and with a search, its matches only (all of them).
+// SEL-5: a failed delete, tried again and failing again, keeps everything (Select closed by itself on the second try
+// until Dec 31); after a lost answer (the server deleted, the reply never came) the list refreshes, the two deleted drop
+// out of the selection, Select stays on, nothing more is deleted, and Cancel leaves no extra Back step.
 await openProfile();
-const s3 = {};
-await startSelect();
-await selectBar().getByRole("button", { name: "Select all" }).click();
-s3.all = { count: await count(), checked: await checked(), label: await selectBar().locator("button").last().innerText() };
-await selectBar().getByRole("button", { name: "Deselect all" }).click();
-s3.none = { count: await count(), checked: await checked() };
-await page.getByRole("searchbox", { name: "Search your stacks" }).fill("taco");
-await settle();
-await selectBar().getByRole("button", { name: "Select all" }).click();
-s3.search = await count();
-await page.getByRole("searchbox", { name: "Search your stacks" }).fill("line");
-await settle();
-s3.lineMatches = await page.locator("[data-tile-id]").count();
-await selectBar().getByRole("button", { name: "Select all" }).click();
-s3.searchLine = await count();
-await page.getByRole("searchbox", { name: "Search your stacks" }).fill("");
-await settle();
-s3.afterClear = { count: await count(), s1: await tile("S1").getAttribute("aria-checked"), s12: await tile("S12").getAttribute("aria-checked") };
-await selectBar().getByRole("button", { name: "Cancel" }).click();
-await openProfile("?list=private");
-await startSelect();
-await selectBar().getByRole("button", { name: "Select all" }).click();
-s3.private = await count();
-await selectBar().getByRole("button", { name: "Cancel" }).click();
-check(
-  "SEL-3. Select all picks the whole list on screen (12 Public; 3 Private & Invite Only) and becomes Deselect all; with a search, only its matches (taco: 2; line: all 10, below the fold too)",
-  s3.all.count === "12 selected" && s3.all.checked === 12 && s3.all.label === "Deselect all" && s3.none.count === "Select stacks" && s3.none.checked === 0 &&
-    s3.search === "2 selected" && s3.lineMatches === 10 && s3.searchLine === "12 selected" && s3.afterClear.count === "12 selected" && s3.private === "3 selected",
-  JSON.stringify(s3),
-);
-
-// SEL-5: a failed delete keeps everything; a lost answer (the server deleted, the reply never came) then a retry of the
-// same set reports success without deleting more.
-await openProfile();
-const s5 = {};
+const s5 = { i0: await index() };
 await startSelect();
 await tile("S9").click();
 await tile("S10").click();
+const tryDelete = async () => {
+  await deleteBar().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 stacks" }).click();
+  const said = await toast("Couldn't delete. Try again.");
+  await page.getByRole("alertdialog").waitFor({ state: "detached" });
+  // The refresh after the attempt lands, and the toast goes before the next one.
+  await page.waitForTimeout(2500);
+  return { said, left: left(), count: await count(), cancel: await cancelButton().count() };
+};
 await page.route("**/rest/v1/rpc/delete_stacks", (r) => r.fulfill({ status: 500, body: "{}" }));
-await deleteBar().click();
-await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 stacks" }).click();
-s5.failToast = await toast("Couldn't delete. Try again.");
-await settle();
-s5.kept = { left: left() === all15, count: await count(), bar: await selectBar().count() };
+s5.first = await tryDelete();
+s5.again = await tryDelete();
 await page.unroute("**/rest/v1/rpc/delete_stacks");
 await page.route("**/rest/v1/rpc/delete_stacks", async (r) => {
   await r.fetch();
   await r.abort("connectionreset");
 });
-await deleteBar().click();
-await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 stacks" }).click();
-s5.lostToast = await toast("Couldn't delete. Try again.");
-await settle();
-s5.lost = { left: left(), count: await count() };
+s5.lost = await tryDelete();
+await shot("sel-5-lost");
 await page.unroute("**/rest/v1/rpc/delete_stacks");
-await deleteBar().click();
-await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 stacks" }).click();
-s5.retryToast = await toast("2 stacks deleted");
+if (s5.lost.cancel) await cancelButton().click();
 await settle();
-s5.after = { left: left(), ...(await endChecks()) };
+s5.after = { left: left(), ...(await endChecks()), i: await index() };
+const kept5 = (x) => x.said && x.left === all15 && x.count === "2 selected" && x.cancel === 1;
 check(
-  "SEL-5. A failed delete deletes nothing, says Couldn't delete. Try again. and keeps 2 selected; after a lost answer (deleted on the server), retrying the same selection reports 2 stacks deleted without deleting more, and Select ends",
-  s5.failToast && s5.kept.left && s5.kept.count === "2 selected" && s5.kept.bar === 1 && s5.lostToast && s5.lost.left === "IO,P1,P2,S1,S11,S12,S2,S3,S4,S5,S6,S7,S8" && s5.lost.count === "2 selected" &&
-    s5.retryToast && s5.after.left === "IO,P1,P2,S1,S11,S12,S2,S3,S4,S5,S6,S7,S8" && ended({ ...s5.after, i: true }),
+  "SEL-5. A failed delete deletes nothing, says Couldn't delete. Try again. and keeps 2 selected, also when it's tried again and fails again; after a lost answer (deleted on the server) the two drop out of the list, Select stays on with none selected, nothing more is deleted, and Cancel ends Select with no extra Back step",
+  kept5(s5.first) && kept5(s5.again) && s5.lost.said && s5.lost.left === "IO,P1,P2,S1,S11,S12,S2,S3,S4,S5,S6,S7,S8" && s5.lost.count === "none" && s5.lost.cancel === 1 &&
+    s5.after.left === s5.lost.left && ended({ ...s5.after, i: s5.after.i === s5.i0 }),
   JSON.stringify(s5),
 );
 
@@ -272,7 +250,7 @@ const s2 = { i: await index() };
 await startSelect();
 await tile("S1").click();
 await tile("S2").click();
-s2.bar = await deleteBar().innerText();
+s2.bar = await deleteBar().getAttribute("aria-label");
 await deleteBar().click();
 const confirm = page.getByRole("alertdialog");
 await confirm.waitFor();
@@ -284,8 +262,9 @@ await settle();
 s2.after = { left: left(), ...(await endChecks()), i: (await index()) === s2.i, gone: (await tile("S1").count()) + (await tile("S2").count()), pins: sql(`select count(*) from public.profile_pins where owner_id = '${uid}'`) };
 await openProfile("?tab=drafts");
 await startSelect("Drafts");
-s2.draftsBar = await deleteBar().innerText();
+s2.draftsBar = await count();
 await tile("DE").click();
+s2.draftActions = (await dock().getByRole("button").count()) === 1;
 await deleteBar().click();
 s2.draftConfirm = (await page.getByRole("alertdialog").innerText()).replace(/\s+/g, " ").trim();
 await page.getByRole("alertdialog").getByRole("button", { name: "Delete 1 draft" }).click();
@@ -296,10 +275,10 @@ s2.liveStays = sql(`select count(*) from public.stacks where id = '${idOf("S11")
 s2.draftsEnded = await endChecks();
 await shot("sel-2-drafts");
 check(
-  "SEL-2. Delete 2 stacks → Delete 2 stacks? (removes them from your profile, feeds and search…) → both gone (a pinned one's pin too), 2 stacks deleted, Select ends; Drafts ▾ › Select drafts → Delete 1 draft? (Drafts can't be recovered after deleting.) → Draft deleted, and the edit draft's live Stack stays",
+  "SEL-2. Delete 2 stacks → Delete 2 stacks? (removes them from your profile, feeds and search…) → both gone (a pinned one's pin too), 2 stacks deleted, Select ends; Drafts › Select (only Delete in the bar) → Delete 1 draft? (Drafts can't be recovered after deleting.) → Draft deleted, and the edit draft's live Stack stays",
   s2.bar === "Delete 2 stacks" && s2.confirm.startsWith("Delete 2 stacks? This removes them from your profile, feeds and search, and shared links stop working. This can’t be undone. Delete 2 stacks") &&
     s2.toast && s2.after.left === "IO,P1,P2,S11,S12,S3,S4,S5,S6,S7,S8" && ended(s2.after) && s2.after.gone === 0 && s2.after.pins === "0" &&
-    s2.draftsBar === "Select drafts to delete" && s2.draftConfirm.startsWith("Delete 1 draft? Drafts can’t be recovered after deleting. Delete 1 draft") && s2.draftToast &&
+    s2.draftsBar === "none" && s2.draftActions && s2.draftConfirm.startsWith("Delete 1 draft? Drafts can’t be recovered after deleting. Delete 1 draft") && s2.draftToast &&
     s2.drafts === "D1,D2" && s2.liveStays && ended({ ...s2.draftsEnded, i: true }),
   JSON.stringify(s2),
 );
@@ -332,12 +311,13 @@ check(
 // SEL-8: deleting all drafts, then the last one, leaves an empty Drafts tab: Select mode and the confirm still close
 // themselves (both history entries gone, the navigation back, no extra Back step), and a later draft opens normally.
 const overlays = () => page.evaluate(() => Object.keys(history.state ?? {}).filter((k) => k === "selectMode" || k === "deleteConfirm"));
-const emptyDrafts = () => page.getByText("No drafts. Anything you start and leave lands here.").isVisible();
+const emptyDrafts = () => page.getByText("No Drafts Yet", { exact: true }).isVisible();
 const s8 = {};
 await openProfile("?tab=drafts");
 s8.i = await index();
 await startSelect("Drafts");
-await selectBar().getByRole("button", { name: "Select all" }).click();
+await tile("D1").click();
+await tile("D2").click();
 await deleteBar().click();
 await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 drafts" }).click();
 s8.allToast = await toast("2 drafts deleted");
@@ -372,7 +352,7 @@ await settle();
 s8.back = { at: new URL(page.url()).pathname + new URL(page.url()).search, i: await index(), d4: await tile("D4").isVisible(), overlays: await overlays() };
 const clean = (x, i) => x.bar && x.nav && x.deleteBar && x.i === i && x.overlays.length === 0 && x.confirm === 0 && x.empty && x.drafts === "";
 check(
-  "SEL-8. Deleting all drafts (2 drafts deleted) and then the last one (Draft deleted): the confirm and Select mode close, the navigation is back, no overlay entry is left in history (no extra Back step), No drafts shows; a later draft opens in the editor and Back returns to Drafts in one step",
+  "SEL-8. Deleting all drafts (2 drafts deleted) and then the last one (Draft deleted): the confirm and Select mode close, the navigation is back, no overlay entry is left in history (no extra Back step), No Drafts Yet shows; a later draft opens in the editor and Back returns to Drafts in one step",
   s8.allToast && clean(s8.all, s8.i) && s8.lastToast && clean(s8.last, s8.i2) && s8.opened && s8.back.at === "/profile?tab=drafts" && s8.back.i === s8.iReload + 1 && s8.back.d4 && s8.back.overlays.length === 0,
   JSON.stringify(s8),
 );
