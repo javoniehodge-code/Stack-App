@@ -873,6 +873,7 @@ export default function CreateScreen({
   // load) instead of adding another, and the editor's own entry holds no Next.js state, so Next.js ignores a Back onto
   // it: what that entry once held (say /new before the first save) can't reopen an older editor. Leaving to the
   // Published screen gives the entry Next.js's state back, with the Stack's address.
+  // The editor's address, kept over the one Next.js may put back. Empty before it opens and once it's published.
   const address = useRef("");
   const nextState = useRef<Record<string, unknown>>({});
   const ignorePop = useRef(false);
@@ -884,6 +885,8 @@ export default function CreateScreen({
   // Back and forward inside the editor (its guard, the Published screen's address) aren't moves to another page: no
   // refresh on them, or the address and the guard's mark are reset (lib/freshness.ts).
   useEffect(() => holdBackRefresh(), []);
+  /** Puts the editor's address and the guard's mark back on the guard entry, after a refresh by Next.js rewrote it. */
+  const reguard = useCallback(() => window.history.replaceState({ ...window.history.state, [GUARD]: true }, "", address.current), []);
   const unguard = useCallback((then: () => void) => {
     if (!window.history.state?.[GUARD]) return then();
     ignorePop.current = true;
@@ -894,17 +897,26 @@ export default function CreateScreen({
     if (!viewer && !guest) return;
     // A draft tapped in Profile › Drafts opens Build (?from=drafts, P8). The address drops that, so a refresh reopens
     // the draft at its saved step. (An edit keeps it: it opens Build anyway, and leaving still returns to Drafts.)
-    const params = new URLSearchParams(window.location.search);
-    if (window.location.pathname.startsWith("/drafts/")) params.delete("from");
-    const query = params.toString();
-    address.current = window.location.pathname + (query ? `?${query}` : "");
+    // Only the first time: signing in from Publish runs this again, by when Next.js may have put back the address it knew
+    // (/new) over the draft's own.
+    const reopened = address.current !== "";
+    if (!reopened) {
+      const params = new URLSearchParams(window.location.search);
+      if (window.location.pathname.startsWith("/drafts/")) params.delete("from");
+      const query = params.toString();
+      address.current = window.location.pathname + (query ? `?${query}` : "");
+    }
     const { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE } = window.history.state ?? {};
     nextState.current = { __NA, __PRIVATE_NEXTJS_INTERNALS_TREE };
     // A refresh lands on the guard: keep it (the editor's entry is still under it). Otherwise this entry becomes the
     // editor's: no Next.js state (History.prototype's own replaceState, which Next.js doesn't patch), then the guard.
     if (!window.history.state?.[GUARD]) {
-      History.prototype.replaceState.call(window.history, null, "", address.current);
-      guard();
+      // Run again, this entry is the guard without its mark: put it back instead of adding a second pair.
+      if (reopened) reguard();
+      else {
+        History.prototype.replaceState.call(window.history, null, "", address.current);
+        guard();
+      }
     }
     const onPop = (e: PopStateEvent) => {
       if (ignorePop.current) {
@@ -918,7 +930,7 @@ export default function CreateScreen({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [viewer, guest, guard]);
+  }, [viewer, guest, guard, reguard]);
   // Nothing is open at first (Dec 10 handoff, E-1): the empty pick shows as a row to tap, and the top row is Exit /
   // Save draft, not the toolbar.
   const [sel, setSel] = useState<Sel>(null);
@@ -1212,13 +1224,13 @@ export default function CreateScreen({
     let n = 0;
     const fix = window.setInterval(() => {
       if (++n > 20 || !aliveRef.current) return window.clearInterval(fix);
-      if (window.location.pathname === from && address.current !== from) window.history.replaceState({ ...window.history.state, [GUARD]: true }, "", address.current);
+      if (window.location.pathname === from && address.current !== from) reguard();
     }, 150);
     if (askedRef.current) {
       setStep("review");
       toast("Saved to your account. Tap Publish when you're ready.");
     } else toast("Your draft from before you signed in is now in your Drafts.");
-  }, [persist, saveOnDevice, settle, toast]);
+  }, [persist, saveOnDevice, settle, toast, reguard]);
   useEffect(() => {
     if (!guest || !viewer || adoptFailed || published) return;
     void adopt();
@@ -2779,6 +2791,7 @@ export default function CreateScreen({
     confirmed.current = version.current;
     dirty.current = false;
     setPublished(target.stackId);
+    address.current = "";
     const path = target.slug && viewer ? stackPath({ id: target.stackId, slug: target.slug, author: viewer }) : `/s/${target.stackId}`;
     // Published leaves the editor: no guard behind it, so Back goes where it did before (Q8).
     unguard(() => window.history.replaceState({ ...nextState.current }, "", path));
@@ -2826,6 +2839,7 @@ export default function CreateScreen({
     // Published: nothing is left unsaved.
     confirmed.current = version.current;
     setPublished(id);
+    address.current = "";
     // The draft is gone now; the address becomes the stack's, so a refresh opens it. (No router.refresh() here:
     // it would reset the address to the editor's old one, /new or the deleted draft's, and a reload of that, say
     // when coming back to the app, would show "Nothing here".)
