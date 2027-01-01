@@ -278,12 +278,15 @@ const d4 = await page.evaluate(() => {
     title: side?.textContent.includes("Finishing touches") ?? false,
     publish: b ? { bottom: Math.round(b.bottom), inPanel: b.left >= s.left && b.right <= s.right } : null,
     width: innerWidth, height: innerHeight,
+    panelTop: s ? Math.round(s.top) : null,
+    header: !!document.querySelector("main > header"),
+    bar: [...(document.querySelector("[data-finalize] [class*=fzDeskBar]")?.querySelectorAll("button") ?? [])].map((x) => x.textContent.trim()),
   };
 });
 await shot("edit-1440-finalize");
 check(
-  "ED-4. Finalize at the bottom opens the desktop Finalize: the preview beside a 420 Finishing touches panel on the right, Publish at its foot",
-  d4.panel?.width === 420 && d4.panel.right === d4.width && d4.title && d4.publish?.inPanel && d4.height - d4.publish.bottom < 40,
+  "ED-4. Finalize at the bottom opens the desktop Finalize: the preview beside a 420 Finishing touches panel on the right, Publish at its foot; the panel starts at the very top (no bar across the window) and the bar above the Stack has Edit, Full Stack | In feeds and Save and exit",
+  d4.panelTop === 0 && !d4.header && d4.bar.join() === "Edit,Full Stack,In feeds,Save and exit" && d4.panel?.width === 420 && d4.panel.right === d4.width && d4.title && d4.publish?.inPanel && d4.height - d4.publish.bottom < 40,
   JSON.stringify(d4),
 );
 

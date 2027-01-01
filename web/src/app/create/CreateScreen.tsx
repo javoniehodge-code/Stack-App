@@ -2668,6 +2668,14 @@ export default function CreateScreen({
     unguard(() => leave([], "/"));
   }
 
+  /** Desktop Finalize's Save and exit (finalize pack): what Save draft does, then out the way Exit goes. A failed save
+   *  stays here with everything kept and says so (exitHere); an edit of a published Stack is kept as an edit draft, so
+   *  readers see no change. A guest's draft is kept on this device. */
+  function saveAndExit() {
+    if (guest && !viewer) return leaveGuest(true);
+    exit();
+  }
+
   function saveDraft() {
     if (!hasContent(work)) return toast("Add something first, then save it as a draft.");
     // A guest draft is kept on this device as they go; Save draft says so (signing in comes with Publish).
@@ -3719,26 +3727,22 @@ export default function CreateScreen({
       )}
     </>
   );
-  // Finalize's top (finalize pack): Exit, then Save draft; on a desktop ‹ Edit beside it too (a failed save shows in
-  // Save draft's place, as on Build).
+  // Finalize's top (finalize pack): on a phone Exit, then Save draft (a failed save shows in Save draft's place, as on
+  // Build). On a desktop nothing across the window: the bar above the preview has Edit, the switch and Save and exit.
   const header =
     step === "review" ? (
-      <header className={`${s.header} ${s.fzHead}`}>
-        {statusLine}
-        <div className={s.headerRow}>
-          <div>{exitButton}</div>
-          <span />
-          <div className={s.headerEnd}>
-            {saveControl}
-            {desk && (
-              <button className={s.fzEditTop} onClick={backToEdit}>
-                {backArrow}
-                Edit
-              </button>
-            )}
+      desk ? (
+        statusLine
+      ) : (
+        <header className={`${s.header} ${s.fzHead}`}>
+          {statusLine}
+          <div className={s.headerRow}>
+            <div>{exitButton}</div>
+            <span />
+            <div className={s.headerEnd}>{saveControl}</div>
           </div>
-        </div>
-      </header>
+        </header>
+      )
     ) : (
       <header className={s.header} data-tools={showTools || undefined}>
         {showTools && listMenuEl}
@@ -4365,12 +4369,34 @@ export default function CreateScreen({
           {desk ? (
             <>
               <div className={s.fzPreview} role="region" aria-label="Preview" onClickCapture={previewClick}>
-                <div className={s.fzViews} role="group" aria-label="Preview">
-                  {(["full", "feed"] as const).map((v) => (
-                    <button key={v} type="button" className={s.fzView} aria-pressed={fzView === v} onClick={() => setFzView(v)}>
-                      {v === "full" ? "Full Stack" : "In feeds"}
+                <div className={s.fzDeskBar}>
+                  <div className={s.fzDeskBarStart}>
+                    <button type="button" className={s.fzDeskEdit} onClick={backToEdit}>
+                      {backArrow}
+                      Edit
                     </button>
-                  ))}
+                  </div>
+                  <div className={s.fzViews} role="group" aria-label="Preview">
+                    {(["full", "feed"] as const).map((v) => (
+                      <button key={v} type="button" className={s.fzView} aria-pressed={fzView === v} onClick={() => setFzView(v)}>
+                        {v === "full" ? "Full Stack" : "In feeds"}
+                      </button>
+                    ))}
+                  </div>
+                  <div className={s.fzDeskBarEnd}>
+                    {save === "error" ? (
+                      retryButton
+                    ) : save === "over" ? (
+                      <span className={s.status}>
+                        <span className={s.statusDot} data-state="error" />
+                        Too long to save
+                      </span>
+                    ) : (
+                      <button type="button" className={s.fzDeskSave} onClick={saveAndExit}>
+                        Save and exit
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {previewCard(fzView === "full")}
                 {fzView === "feed" && <div className={s.previewCaption}>This is how your Stack looks in feeds</div>}

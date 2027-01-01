@@ -2850,25 +2850,15 @@ button.tagChip {
   outline-offset: 3px;
 }
 
-/* Desktop: top bar, preview, panel. */
+/* Desktop: the preview (with its bar) and the panel, the full height of the window. */
 @media (min-width: 900px) {
-  :global(:root[data-look="plain"]) .pm[data-full] > .header.fzHead {
-    padding: 14px 32px;
-    background: var(--fz-side);
-    border-bottom: 1px solid var(--c-divider);
-  }
-  .fzHead,
   .fzBody {
     --fz-bg: #f4f3f5;
     --fz-side: #ffffff;
   }
-  :global(:root[data-scheme="dark"]) .fzHead,
   :global(:root[data-scheme="dark"]) .fzBody {
     --fz-bg: #0f0d13;
     --fz-side: #1a1720;
-  }
-  :global(:root[data-look="plain"]) .fzHead .exit {
-    background: var(--c-soft);
   }
   .fzBody[data-desk] {
     display: grid;
@@ -2880,61 +2870,91 @@ button.tagChip {
     grid-template-columns: minmax(0, 1fr) 350px;
   }
 }
-.fzEditTop {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 18px 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--c-soft);
-  color: var(--c-text);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
 .fzPreview {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 32px 48px;
 }
-.fzViews {
+/* The bar above the Stack: Edit, the Full Stack / In feeds switch, Save and exit. It stays put as the Stack scrolls. */
+.fzDeskBar {
   position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  width: fit-content;
-  margin: 0 auto;
-  padding: 20px 0 22px;
-  background: linear-gradient(var(--fz-bg) 70%, transparent);
-}
-.fzViews::before {
-  content: "";
-  position: absolute;
-  inset: 20px -4px 22px;
+  top: 24px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  max-width: 640px;
+  height: 58px;
+  margin: 24px auto 20px;
+  padding: 0 8px;
+  border: 1px solid var(--c-divider);
   border-radius: 999px;
   background: var(--fz-side);
-  box-shadow: 0 2px 10px rgba(27, 22, 38, 0.08);
+  box-shadow: 0 4px 16px rgba(27, 22, 38, 0.07);
+}
+.fzDeskBarStart {
+  justify-self: start;
+}
+.fzDeskBarEnd {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+.fzDeskEdit,
+.fzDeskSave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fzDeskEdit {
+  padding-left: 12px;
+  font-weight: 500;
+}
+.fzDeskEdit:hover,
+.fzDeskSave:hover {
+  background: var(--c-soft);
+}
+.fzDeskEdit:focus-visible,
+.fzDeskSave:focus-visible {
+  outline: 3px solid var(--c-pink);
+  outline-offset: 2px;
+}
+.fzViews {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c-soft);
 }
 .fzView {
   position: relative;
-  height: 36px;
-  padding: 0 18px;
+  height: 34px;
+  padding: 0 16px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--c-muted);
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 .fzView[aria-pressed="true"] {
   background: var(--c-solid);
   color: var(--c-on-solid);
+  font-weight: 600;
 }
 .fzPreview [data-preview-card] {
   width: 100%;
