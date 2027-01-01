@@ -132,7 +132,7 @@ async function fin(k) {
   await t.click();
   await page.waitForTimeout(350);
 }
-const tray = () => page.locator("[class*=fzTray]");
+const tray = () => page.locator("[class*=fzTray]:not([class*=fzTrayButtons])");
 // The picks the card shows: since the height limit (handoff, Dec 4) every pick is on the card, and the ones below the
 // last line shown are cut off, so a heading counts when it's within what's shown.
 const heads = () =>
@@ -293,7 +293,7 @@ await shot("v5-finalize");
   const edit = page.getByRole("button", { name: "Edit", exact: true });
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   const look = await page.evaluate(() => {
-    const [e, p] = ["Edit", "Publish"].map((n) => [...document.querySelectorAll("[class*=fzTray] button")].find((b) => b.textContent.trim() === n));
+    const [e, p] = ["Edit", "Publish"].map((n) => [...document.querySelectorAll("[class*=fzTrayButtons] button")].find((b) => b.textContent.trim() === n));
     const ce = getComputedStyle(e), cp = getComputedStyle(p);
     return { border: ce.borderTopWidth, editBg: ce.backgroundColor, arrow: !!e.querySelector("svg"), publishBg: cp.backgroundImage, publishColor: cp.color };
   });

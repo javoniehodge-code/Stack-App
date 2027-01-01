@@ -121,7 +121,7 @@ const tabValue = async (k) => clean(await tab(k).locator("[class*=fzTabValue]").
 // The open option's sheet (finalize pack): only there while it's open.
 const panel = () => page.locator("#fz-panel");
 const isOpen = async () => (await panel().count()) === 1 && (await panel().isVisible());
-const tray = () => page.locator("[class*=fzTray]");
+const tray = () => page.locator("[class*=fzTray]:not([class*=fzTrayButtons])");
 async function closeSheet() {
   if (await isOpen()) {
     await page.keyboard.press("Escape");
@@ -137,7 +137,7 @@ async function openTab(k) {
 }
 const rect = (loc) => loc.evaluate((el) => JSON.parse(JSON.stringify(el.getBoundingClientRect())));
 const toastText = async () => (await page.locator("[role=status], [class*=toast]").allInnerTexts().catch(() => [])).join(" | ");
-const bandColour = () => page.locator("[data-preview-card] [data-card-band]").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+const bandColour = () => page.locator("[data-preview-card] [data-card-band]").first().evaluate((el) => { const c = getComputedStyle(el); return `${c.backgroundColor} ${c.boxShadow}`; });
 const stackCount = () => Number(sql(`select count(*) from public.stacks where author_id = '${uid}'`));
 const tacos = (n) => Array.from({ length: n }, (_, i) => pick(`Taco stand ${i + 1}`));
 
@@ -193,7 +193,7 @@ await shot("v6-bar");
   await shot("v6-theme-changed");
   await closeSheet();
   check(
-    "V6-4. Sky and 📚 change the card's band and badge (📚 2 picks) at once, are marked selected, and the tab reads 📚 Sky; the page background doesn't change; the theme autosaves",
+    "V6-4. Sky and 📚 change the card's band colour (its top strip in the plain look) and badge (📚 2 picks) at once, are marked selected, and the tab reads 📚 Sky; the page background doesn't change; the theme autosaves",
     before.band !== after.band && before.page === after.page && /^📚 ?2 picks$/.test(badge) && selected && (await tabValue("theme")) === "📚 Sky" && saved,
     JSON.stringify({ before, after, badge, selected, tab: await tabValue("theme"), saved }),
   );
