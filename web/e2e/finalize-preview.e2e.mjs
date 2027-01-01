@@ -1,6 +1,8 @@
-// End-to-end checks for create flow v4, slice V5 (docs/create-flow-v4-plan.md, checks V5-1 to V5-10): Finalize opens on
-// the Stack's feed card with the caption, stops at the feed's height limit (Dec 4) and grows the same card with Show all (Dec 12; was … See all), its actions aren't
-// live, and the bottom bar is ‹ Edit and Publish; Edit keeps everything, a refresh keeps Finalize, and publishing works.
+// End-to-end checks for Finalize's feed card preview on a phone (finalize pack, Jan 1 2027; first written for create
+// flow v4 slice V5, checks V5-1 to V5-11): Finalize opens on the Stack's feed card with the caption on soft grey, stops
+// at the feed's height limit (Dec 4) and grows the same card with Show all (Dec 12), its actions aren't live, and the
+// panel fixed to the bottom ends in ‹ Edit and Publish; Edit keeps everything, a refresh keeps Finalize, and publishing
+// works.
 // Runs only against the disposable test environment (web/e2e/README.md), after the same read-only target checks as the
 // other runners. It writes only to the account it creates (preview.<run>.*@stack.test), its drafts and Stacks, and
 // removes them.
@@ -115,12 +117,22 @@ async function untilDraft(id, ok) {
   return false;
 }
 const card = () => page.locator("[data-preview-card]");
-/** Opens one of Finalize's settings panels (V6): theme, privacy or category. */
+/** Closes the open option's sheet (finalize pack: it covers the panel under it). */
+async function closeSheet() {
+  if (await page.locator("#fz-panel").count()) {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+  }
+}
+/** Opens one of Finalize's option sheets: theme, privacy, category or location. */
 async function fin(k) {
   const t = page.locator(`[data-fz-tab=${k}]`);
-  if ((await t.getAttribute("aria-expanded")) !== "true") await t.click();
+  if ((await t.getAttribute("aria-expanded")) === "true") return;
+  await closeSheet();
+  await t.click();
   await page.waitForTimeout(350);
 }
+const tray = () => page.locator("[class*=fzTray]");
 // The picks the card shows: since the height limit (handoff, Dec 4) every pick is on the card, and the ones below the
 // last line shown are cut off, so a heading counts when it's within what's shown.
 const heads = () =>
@@ -172,7 +184,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await card().waitFor();
 await shot("v5-finalize");
 
-// V5-1: the card on a cream page, with the caption and only the step pill at the top.
+// V5-1: the card on the soft grey page, with the caption; Exit and Save draft at the top, no step label.
 {
   const band = clean(await card().locator("[data-card-band]").innerText());
   const text = clean(await card().innerText());
@@ -187,19 +199,18 @@ await shot("v5-finalize");
   });
   const header = clean(await page.locator("header").first().innerText());
   const top = {
-    buttons: await page.locator("header").first().getByRole("button").count(),
-    saveDraft: await page.getByRole("button", { name: /Save draft/ }).count(),
-    saved: await page.getByText(/^Saved/).count(),
+    exit: await page.locator("header").first().getByRole("button", { name: "Exit" }).count(),
+    saveDraft: await page.locator("header").first().getByRole("button", { name: /Save draft|Saved/ }).count(),
     previewPage: await page.getByRole("button", { name: /Preview your Stack/ }).count(),
   };
   check(
-    "V5-1. Finalize opens on the feed card: the band with the theme colour as its top strip (plain look) and the 🍜 wallpaper, the author's pill and 🍜 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page isn't the theme colour; the top has only 2/2 · Finalize; no Preview your Stack",
+    "V5-1. Finalize opens on the feed card: the band with the theme colour as its top strip (plain look) and the 🍜 wallpaper, the author's pill and 🍜 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page is soft grey (not the theme colour); the top has Exit and Save draft and no step label; no Preview your Stack",
     /🍜 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && !band.includes("@") && /🍜 ?7 picks/.test(band) && (await card().locator("[data-card-band] button").count()) === 0 &&
       text.includes("Preview a") && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
       (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
-      /rgb\(255, 177, 153\) 0px 5px 0px 0px inset/.test(colours.strip) && colours.page === "rgb(255, 255, 255)" &&
-      header === "2/2 · Finalize" && top.buttons === 0 && top.saveDraft === 0 && top.saved === 0 && top.previewPage === 0,
+      /rgb\(255, 177, 153\) 0px 5px 0px 0px inset/.test(colours.strip) && colours.page === "rgb(240, 239, 242)" &&
+      !/[12]\/2 ·/.test(header) && top.exit === 1 && top.saveDraft === 1 && top.previewPage === 0,
     JSON.stringify({ band, colours, header, top }),
   );
 }
@@ -277,22 +288,23 @@ await shot("v5-finalize");
   );
 }
 
-// V5-5: the bottom bar: a soft grey ← Edit and the gradient Publish (plain look; they were an outlined ‹ Edit and a black
-// Publish), where Build's Finalize was.
+// V5-5: the bottom panel (finalize pack): a soft grey ‹ Edit and the gradient Publish, as tall as Build's Finalize.
 {
   const edit = page.getByRole("button", { name: "Edit", exact: true });
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   const look = await page.evaluate(() => {
-    const [e, p] = ["Edit", "Publish"].map((n) => [...document.querySelectorAll("footer button")].find((b) => b.textContent.trim() === n));
+    const [e, p] = ["Edit", "Publish"].map((n) => [...document.querySelectorAll("[class*=fzTray] button")].find((b) => b.textContent.trim() === n));
     const ce = getComputedStyle(e), cp = getComputedStyle(p);
     return { border: ce.borderTopWidth, editBg: ce.backgroundColor, arrow: !!e.querySelector("svg"), publishBg: cp.backgroundImage, publishColor: cp.color };
   });
   const pb = await box(publish);
+  const vh = await page.evaluate(() => innerHeight);
+  const t = await box(tray());
   check(
-    "V5-5. The bottom bar has a soft grey ← Edit and the gradient Publish, at the same bottom edge and height as Build's Finalize",
+    "V5-5. The panel fixed to the bottom has a soft grey ‹ Edit and the gradient Publish, as tall as Build's Finalize",
     (await edit.isVisible()) && look.border === "0px" && look.editBg === "rgba(27, 22, 38, 0.05)" && look.arrow && /^linear-gradient/.test(look.publishBg) &&
-      !!buildBtn && !!pb && Math.abs(pb.bottom - buildBtn.bottom) <= 1 && Math.abs(pb.height - buildBtn.height) <= 1,
-    JSON.stringify({ look, buildBtn, pb }),
+      !!buildBtn && !!pb && Math.abs(pb.height - buildBtn.height) <= 1 && !!t && Math.abs(t.bottom - vh) <= 1 && pb.bottom <= t.bottom,
+    JSON.stringify({ look, buildBtn, pb, t, vh }),
   );
 }
 
@@ -326,7 +338,7 @@ await shot("v5-finalize");
   );
 }
 
-// V5-11: a failed autosave on Finalize shows Not saved · Retry by Edit and Publish (the top stays step-only); Retry
+// V5-11: a failed autosave on Finalize shows Not saved · Retry at the top, in Save draft's place (finalize pack); Retry
 // saves it without leaving Finalize or publishing, and a refresh has the setting.
 {
   const before = content(id)?.theme?.color ?? null;
@@ -342,12 +354,12 @@ await shot("v5-finalize");
   const notSaved = (content(id)?.theme?.color ?? null) === before;
   const where = await page.evaluate(() => {
     const b = [...document.querySelectorAll("button")].find((x) => x.textContent.includes("Not saved · Retry"));
-    const f = [...document.querySelectorAll("footer")].pop();
-    const rb = b?.getBoundingClientRect(), fb = f?.getBoundingClientRect();
-    return { above: !!rb && !!fb && rb.bottom <= fb.top + 0.5 && fb.top - rb.bottom < 24, inView: !!rb && rb.bottom <= innerHeight };
+    const rb = b?.getBoundingClientRect();
+    return { top: !!b?.closest("header"), inView: !!rb && rb.top >= 0 && rb.bottom <= innerHeight };
   });
   const header = clean(await page.locator("header").first().innerText());
   await shot("v5-not-saved");
+  await closeSheet();
   if (shown) await retry.click();
   const savedNow = await untilDraft(id, (c) => c?.theme?.color && c.theme.color !== before);
   const gone = await retry.waitFor({ state: "detached", timeout: 10000 }).then(() => true).catch(() => false);
@@ -360,8 +372,8 @@ await shot("v5-finalize");
   await fin("theme");
   const afterReload = (await pressedColour()) === "true" && (await card().locator("[data-card-band]").evaluate((el) => getComputedStyle(el).backgroundColor)) === bandBefore;
   check(
-    "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows just above Edit and Publish (the top stays 2/2 · Finalize) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has Mint on the card",
-    failed === 1 && shown && notSaved && where.above && where.inView && header === "2/2 · Finalize" && savedNow && gone && stillFinalize && writes.length === 0 && afterReload,
+    "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows at the top in Save draft's place (no step label) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has Mint on the card",
+    failed === 1 && shown && notSaved && where.top && where.inView && !/Save draft|[12]\/2 ·/.test(header) && savedNow && gone && stillFinalize && writes.length === 0 && afterReload,
     JSON.stringify({ before, failed, shown, notSaved, where, header, savedNow, gone, stillFinalize, writes, afterReload }),
   );
 }
@@ -372,7 +384,7 @@ await shot("v5-finalize");
   const bg = () =>
     page.evaluate(() => ({
       band: getComputedStyle(document.querySelector("[data-preview-card] [data-card-band]")).boxShadow,
-      page: getComputedStyle(document.querySelector("[data-preview-card]").parentElement).backgroundColor,
+      page: getComputedStyle(document.querySelector("[data-finalize]")).backgroundColor,
     }));
   const a = await bg();
   await fin("theme");
@@ -381,11 +393,11 @@ await shot("v5-finalize");
   const b = await bg();
   let controls = (await page.getByRole("radio", { name: "Food & Drink emoji" }).count()) > 0;
   await fin("privacy");
-  controls &&= (await page.getByRole("button", { name: /^Invite Only/ }).count()) > 0;
+  controls &&= (await page.getByRole("radio", { name: /^Invite Only/ }).count()) > 0;
   await fin("category");
   controls &&= (await page.getByRole("button", { name: "Food & Drink" }).count()) > 0;
   check(
-    "V5-9. Theme, privacy and category controls are reachable on Finalize (settings bar); picking another colour changes the band's top strip, not the page",
+    "V5-9. Theme, privacy and category controls are reachable on Finalize (the bottom panel's sheets); picking another colour changes the band's top strip, not the page",
     controls && a.band !== b.band && a.page === b.page,
     JSON.stringify({ a, b, controls }),
   );
@@ -394,7 +406,7 @@ await shot("v5-finalize");
 // V5-8: a refresh on Finalize reopens it with the card; Publish from it publishes with the choices.
 {
   await fin("privacy");
-  await page.getByRole("button", { name: /^Invite Only/ }).click();
+  await page.getByRole("radio", { name: /^Invite Only/ }).click();
   await fin("category");
   await page.getByRole("button", { name: "Food & Drink" }).click();
   await untilDraft(id, (c) => c.visibility === "unlisted" && (c.categories ?? []).length === 1);
@@ -462,13 +474,13 @@ await shot("v5-finalize");
     results7.push({ width, short, grown, n });
   }
   await page.evaluate(() => document.documentElement.style.setProperty("--safe-bottom", "34px"));
-  const pad = await page.locator("footer").last().evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-  const footBottom = await page.locator("footer").last().evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 0.5);
+  const pad = await tray().evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  const footBottom = await tray().evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 0.5);
   await page.evaluate(() => document.documentElement.style.removeProperty("--safe-bottom"));
   await page.setViewportSize({ width: 390, height: 844 });
   const title = (await card().locator("[class*=pmTitle]").innerText()).trim();
   check(
-    "V5-7. A 60-character title, 15 picks in 5 sections and a pick with 3 tags and 2 links fit with no sideways overflow at 320 and 390 wide, list all 15 expanded, and the bottom bar keeps the safe area under it",
+    "V5-7. A 60-character title, 15 picks in 5 sections and a pick with 3 tags and 2 links fit with no sideways overflow at 320 and 390 wide, list all 15 expanded, and the bottom panel keeps the safe area under it",
     title === title60 && results7.every((r) => r.short.page && r.short.card && !r.short.out.length && r.grown.page && r.grown.card && !r.grown.out.length && r.n === 15) && pad >= 34 + 10 && footBottom,
     JSON.stringify({ results7, pad, footBottom }),
   );

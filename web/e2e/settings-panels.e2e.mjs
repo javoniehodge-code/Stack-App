@@ -1,7 +1,7 @@
-// End-to-end checks for create flow v4, slice V6 (docs/create-flow-v4-plan.md, checks V6-1 to V6-14): Finalize's settings
-// bar (Theme, Privacy, Category) and the panels that rise out of it: values on the tabs, immediate changes on the card,
-// swapping and closing panels (Done, tab, scrim, Escape), keyboard focus, Reduce Motion, draft recovery, publishing,
-// editing a published Stack and the Retry message. Runs only against the disposable test environment
+// End-to-end checks for Finalize's options on a phone (finalize pack, Jan 1 2027; first written for create flow v4 V6):
+// the panel fixed to the bottom (Theme, Privacy, Category, Location, then Edit and Publish), the sheet each option opens
+// over it, values on the tabs, immediate changes on the card, closing a sheet (Done, a tap outside, Escape), keyboard
+// focus, Reduce Motion, draft recovery, publishing, editing a published Stack and the Retry message. Runs only against the disposable test environment
 // (web/e2e/README.md), after the same read-only target checks as the other runners. It writes only to the account it
 // creates (panels.<run>.*@stack.test), its drafts and Stacks, and removes them.
 //
@@ -118,10 +118,21 @@ async function untilDraft(id, ok) {
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 const tab = (k) => page.locator(`[data-fz-tab=${k}]`);
 const tabValue = async (k) => clean(await tab(k).locator("[class*=fzTabValue]").innerText());
+// The open option's sheet (finalize pack): only there while it's open.
 const panel = () => page.locator("#fz-panel");
-const isOpen = async () => (await panel().getAttribute("aria-hidden")) !== "true" && (await page.locator("[class*=fzScrim][data-open]").count()) === 1;
+const isOpen = async () => (await panel().count()) === 1 && (await panel().isVisible());
+const tray = () => page.locator("[class*=fzTray]");
+async function closeSheet() {
+  if (await isOpen()) {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+  }
+}
+/** Opens an option's sheet (closing another one first: the panel under a sheet can't be tapped). */
 async function openTab(k) {
-  if ((await tab(k).getAttribute("aria-expanded")) !== "true") await tab(k).click();
+  if ((await tab(k).getAttribute("aria-expanded")) === "true") return;
+  await closeSheet();
+  await tab(k).click();
   await page.waitForTimeout(350);
 }
 const rect = (loc) => loc.evaluate((el) => JSON.parse(JSON.stringify(el.getBoundingClientRect())));
@@ -130,88 +141,83 @@ const bandColour = () => page.locator("[data-preview-card] [data-card-band]").fi
 const stackCount = () => Number(sql(`select count(*) from public.stacks where author_id = '${uid}'`));
 const tacos = (n) => Array.from({ length: n }, (_, i) => pick(`Taco stand ${i + 1}`));
 
-// V6-1: one settings bar with the three values, the old cards gone, and equal gaps around it under a short card.
+// V6-1: one panel fixed to the bottom with the four values, Edit and Publish; the feed card and its caption above it.
 let id = await openDraft(`Late-night tacos ${RUN}`, [["", tacos(2)]], { theme: { emoji: "🍜", color: "#f6c45d" } });
 await shot("v6-bar");
 {
-  const values = [await tabValue("theme"), await tabValue("privacy"), await tabValue("category")];
+  const values = [await tabValue("theme"), await tabValue("privacy"), await tabValue("category"), await tabValue("location")];
   const heights = await page.locator("[data-fz-tab]").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
   const caption = await rect(page.getByText("This is how your Stack looks in feeds"));
-  const bar = await rect(page.locator("[class*=fzBar]"));
-  const footer = await rect(page.locator("footer").last());
-  const above = bar.top - caption.bottom, below = footer.top - bar.bottom;
-  const oldCards =
-    (await page.getByText("Theme · emoji").count()) + (await page.getByText(/Optional\. Pick up to 2/).count()) + (await page.getByText("You picked this theme.").count()) + (await page.getByRole("radio", { name: "Food & Drink emoji" }).count());
+  const t = await rect(tray());
+  const vh = await page.evaluate(() => window.innerHeight);
+  const inTray = (await tray().getByRole("button", { name: "Publish", exact: true }).count()) === 1 && (await tray().getByRole("button", { name: "Edit" }).count()) === 1;
+  const labels = (await page.getByText(/[12]\/2 ·/).count()) === 0;
   check(
-    "V6-1. Finalize has one settings bar: THEME 🍜 Sunflower, PRIVACY 🌐 Public, CATEGORY None, tabs at least 52px; the old theme, privacy and category cards are gone; under a short card the gap above the bar equals the gap below it",
-    values.join("|") === "🍜 Sunflower|🌐 Public|None" && heights.every((h) => h >= 52) && oldCards === 0 && Math.abs(above - below) <= 2 && above > 10,
-    JSON.stringify({ values, heights, oldCards, above, below }),
+    "V6-1. Finalize has one panel fixed to the bottom: Theme 🍜 Sunflower, Privacy 🌐 Public, Category None, Location None (tabs at least 52px), then Edit and Publish; the feed card's caption sits above it; no step label",
+    values.join("|") === "🍜 Sunflower|🌐 Public|None|None" && heights.every((h) => h >= 52) && Math.abs(t.bottom - vh) <= 1 && caption.bottom <= t.top && inTray && labels,
+    JSON.stringify({ values, heights, tray: [t.top, t.bottom, vh], caption: caption.bottom, inTray, labels }),
   );
 }
 
-// V6-3: THEME opens its panel on the bar, yellow tab, over a dimmed card; the band still shows.
+// V6-3: Theme opens as a sheet from the bottom, with no dark overlay, and the top of the card stays in view.
 {
   await tab("theme").click();
   await page.waitForTimeout(400);
   await shot("v6-theme-open");
-  const tabBg = await tab("theme").evaluate((el) => getComputedStyle(el).backgroundColor);
-  const otherBg = await tab("privacy").evaluate((el) => getComputedStyle(el).backgroundColor);
   const p = await rect(panel());
-  const bar = await rect(page.locator("[class*=fzBar]"));
+  const vh = await page.evaluate(() => window.innerHeight);
   const band = await rect(page.locator("[data-preview-card] [data-card-band]").first());
-  const title = clean(await panel().locator("[class*=fzPanelTitle]").innerText());
+  const title = clean(await panel().locator("[class*=fzSheetTitle]").innerText());
   const colours = await panel().getByRole("radiogroup", { name: "Color" }).getByRole("radio").count();
   const emoji = await panel().getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count();
-  const scrim = await page.locator("[class*=fzScrim]").evaluate((el) => Number(getComputedStyle(el).opacity));
+  const more = await panel().getByRole("button", { name: "More emoji" }).isVisible();
+  const overlay = await page.locator("[class*=fzSheetScrim]").evaluate((el) => getComputedStyle(el).backgroundColor);
   check(
-    "V6-3. Tapping THEME turns the tab yellow (expanded) and opens the Theme panel (Done, 8 colours, 20 emoji) directly on the bar at its width, over a dimmed card, with the card's band still showing above it",
-    (await tab("theme").getAttribute("aria-expanded")) === "true" && tabBg !== otherBg &&
-      title === "Theme" && (await panel().getByRole("button", { name: "Done" }).isVisible()) && colours === 8 && emoji === 20 &&
-      Math.abs(p.left - bar.left) <= 1 && Math.abs(p.right - bar.right) <= 1 && Math.abs(p.bottom - bar.top) <= 3 && scrim === 1 && band.bottom <= p.top && band.top >= 0,
-    JSON.stringify({ tabBg, title, colours, emoji, p: [p.left, p.right, p.top, p.bottom], bar: [bar.left, bar.right, bar.top], band: [band.top, band.bottom], scrim }),
+    "V6-3. Tapping Theme (expanded) opens the Theme sheet from the bottom (Done, 13 emoji and +, 8 colours) with no dark overlay, and the card's band still shows above it",
+    (await tab("theme").getAttribute("aria-expanded")) === "true" && title === "Theme" && (await panel().getByRole("button", { name: "Done" }).isVisible()) &&
+      colours === 8 && emoji === 13 && more && Math.abs(p.bottom - vh) <= 1 && overlay === "rgba(0, 0, 0, 0)" && band.bottom <= p.top && band.top >= 0,
+    JSON.stringify({ title, colours, emoji, more, p: [p.top, p.bottom, vh], band: [band.top, band.bottom], overlay }),
   );
 }
 
 // V6-4: a colour and an emoji change only the card's band (and its badge) and the tab; the choice autosaves.
 {
-  const pageBg = () => page.locator("[class*=fzScroll]").evaluate((el) => getComputedStyle(el.closest("[class*=fzStage]").parentElement).backgroundColor);
+  const pageBg = () => page.locator("[data-finalize]").evaluate((el) => getComputedStyle(el).backgroundColor);
   const before = { band: await bandColour(), page: await pageBg() };
   await panel().getByRole("radio", { name: "Sky", exact: true }).click();
   await panel().getByRole("radio", { name: "Books & Writing emoji" }).click();
   const saved = await untilDraft(id, (c) => c?.theme?.color === BLUE && c.theme.emoji === "📚");
   const after = { band: await bandColour(), page: await pageBg() };
   const badge = clean(await page.locator("[data-preview-card] [class*=bandCount]").innerText());
-  const wall = await page.locator("[data-preview-card] [class*=pmWall]").first().innerText();
+  const selected = (await panel().getByRole("radio", { name: "Books & Writing emoji" }).getAttribute("aria-checked")) === "true" && (await panel().getByRole("radio", { name: "Sky", exact: true }).getAttribute("aria-checked")) === "true";
   await shot("v6-theme-changed");
+  await closeSheet();
   check(
-    "V6-4. Sky and 📚 change the card's band, wallpaper and badge (📚 2 picks) and the tab (📚 Sky) at once; the page background doesn't change; the theme autosaves",
-    before.band !== after.band && before.page === after.page && /^📚 ?2 picks$/.test(badge) && wall.includes("📚") && (await tabValue("theme")) === "📚 Sky" && saved,
-    JSON.stringify({ before, after, badge, tab: await tabValue("theme"), saved }),
+    "V6-4. Sky and 📚 change the card's band and badge (📚 2 picks) at once, are marked selected, and the tab reads 📚 Sky; the page background doesn't change; the theme autosaves",
+    before.band !== after.band && before.page === after.page && /^📚 ?2 picks$/.test(badge) && selected && (await tabValue("theme")) === "📚 Sky" && saved,
+    JSON.stringify({ before, after, badge, selected, tab: await tabValue("theme"), saved }),
   );
 }
 
-// V6-5: PRIVACY while Theme is open swaps the panel without closing; Invite Only stays in the draft (nothing published).
+// V6-5: Privacy opens its sheet (dimmed behind); Invite Only stays in the draft (nothing published).
 {
-  await tab("privacy").click();
-  await page.waitForTimeout(150);
-  const midway = await isOpen();
-  await page.waitForTimeout(250);
-  const title = clean(await panel().locator("[class*=fzPanelTitle]").innerText());
+  await openTab("privacy");
+  const title = clean(await panel().locator("[class*=fzSheetTitle]").innerText());
+  const overlay = await page.locator("[class*=fzSheetScrim]").evaluate((el) => getComputedStyle(el).backgroundColor);
   await shot("v6-privacy");
-  await panel().getByRole("button", { name: /^Invite Only/ }).click();
+  await panel().getByRole("radio", { name: /^Invite Only/ }).click();
   const saved = await untilDraft(id, (c) => c?.visibility === "unlisted");
+  await closeSheet();
   check(
-    "V6-5. Tapping PRIVACY with Theme open swaps the panel to Who can see this without closing; Invite Only saves to the draft only (as unlisted) (no Stack written) and the tab reads 🔗 Invite Only",
-    midway && (await isOpen()) && title === "Who can see this" && (await tab("theme").getAttribute("aria-expanded")) === "false" && (await tab("privacy").getAttribute("aria-expanded")) === "true" &&
-      saved && (await tabValue("privacy")) === "🔗 Invite Only" && stackCount() === 0,
-    JSON.stringify({ midway, title, saved, tab: await tabValue("privacy"), stacks: stackCount() }),
+    "V6-5. Privacy opens Who can see this over a dimmed page; Invite Only saves to the draft only (as unlisted) (no Stack written) and the tab reads 🔗 Invite Only",
+    title === "Who can see this" && overlay !== "rgba(0, 0, 0, 0)" && saved && (await tabValue("privacy")) === "🔗 Invite Only" && stackCount() === 0,
+    JSON.stringify({ title, overlay, saved, tab: await tabValue("privacy"), stacks: stackCount() }),
   );
 }
 
-// V6-6: categories: Explore colours, the rest dim, a third toasts and changes nothing, the tab reads Food +1.
+// V6-6: categories: Explore colours, the rest dim, a third toasts and changes nothing, the tab reads 🍜 Food +1.
 {
-  await tab("category").click();
-  await page.waitForTimeout(350);
+  await openTab("category");
   const optional = await panel().getByText("Optional · up to 2").isVisible();
   const chip = (n) => panel().getByRole("button", { name: n, exact: true });
   await chip("Food & Drink").click();
@@ -231,15 +237,16 @@ await shot("v6-bar");
   const tab1 = await tabValue("category");
   await chip("Travel").click();
   await untilDraft(id, (c) => (c?.categories ?? []).length === 2);
+  await closeSheet();
   check(
-    "V6-6. CATEGORY says Optional · up to 2; Food & Drink and Travel fill with their Explore colours, the other 18 dim to 45%, a third toasts Pick up to 2 categories. Remove one first. and changes nothing; the tab reads Food +1; tapping a picked one removes it",
+    "V6-6. Category says Optional · up to 2; Food & Drink and Travel fill with their Explore colours, the other 18 dim to 45%, a third toasts Pick up to 2 categories. Remove one first. and changes nothing; the tab reads 🍜 Food +1; tapping a picked one removes it",
     optional && fills[0] === "rgb(246, 196, 93)" && fills[1] === "rgb(201, 184, 255)" && dims.length === 18 && dims.every((o) => o === "0.45") &&
-      t.includes("Pick up to 2 categories. Remove one first.") && still === "Food & Drink,Travel" && tab2 === "Food +1" && tab1 === "Food",
+      t.includes("Pick up to 2 categories. Remove one first.") && still === "Food & Drink,Travel" && tab2 === "🍜 Food +1" && tab1 === "🍜 Food",
     JSON.stringify({ optional, fills, dims: [...new Set(dims)], t, still, tab2, tab1 }),
   );
 }
 
-// V6-7: closing with Done, the active tab, a tap on the dimmed card and Escape; nothing taps through; choices kept.
+// V6-7: closing with Done, a tap outside (on the card) and Escape; nothing taps through; choices kept.
 {
   const url = page.url();
   const results = [];
@@ -247,28 +254,28 @@ await shot("v6-bar");
     const c = content(id);
     return c.visibility === "unlisted" && c.theme?.color === BLUE && c.categories.length === 2;
   };
-  for (const how of ["Done", "tab", "scrim", "Escape"]) {
+  for (const how of ["Done", "outside", "Escape"]) {
     await openTab("theme");
     const opened = await isOpen();
     if (how === "Done") await panel().getByRole("button", { name: "Done" }).click();
-    else if (how === "tab") await tab("theme").click();
-    else if (how === "scrim") {
+    else if (how === "outside") {
       const title = await rect(page.locator("[data-preview-card] [class*=pmTitle]"));
       await page.mouse.click(title.left + 20, title.top + 10);
     } else await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
     const closed = !(await isOpen()) && (await tab("theme").getAttribute("aria-expanded")) === "false";
-    const scrim = await page.locator("[class*=fzScrim]").evaluate((el) => Number(getComputedStyle(el).opacity));
+    const scrim = await page.locator("[class*=fzSheetScrim]").count();
     results.push({ how, opened, closed, scrim, url: page.url() === url, kept: kept() });
   }
   check(
-    "V6-7. The panel closes with Done, by tapping the active tab, by tapping the dimmed card and with Escape; the scrim goes, the tap on the card doesn't go through, and the choices are kept",
+    "V6-7. The sheet closes with Done, by tapping outside it (on the card) and with Escape; the overlay goes, the tap on the card doesn't go through, and the choices are kept",
     results.every((r) => r.opened && r.closed && r.scrim === 0 && r.url && r.kept),
     JSON.stringify(results),
   );
 }
 
-// V6-8: keyboard: the focus moves into the panel, Tab moves through its choices to Done, and closing returns it to the tab.
+// V6-8: keyboard: the focus moves into the sheet, Tab moves through its choices, Shift+Tab reaches Done, and closing
+// returns it to the tab.
 {
   const active = () =>
     page.evaluate(() => {
@@ -301,30 +308,28 @@ await shot("v6-bar");
   );
 }
 
-// V6-9: Reduce Motion: no transitions; without it, the panel animates in 300ms.
+// V6-9: Reduce Motion: the sheet doesn't slide; without it, it slides up in 260ms.
 {
-  const durations = () =>
-    page.evaluate(() => ({
-      panel: getComputedStyle(document.querySelector("#fz-panel")).transitionDuration,
-      scrim: getComputedStyle(document.querySelector("[class*=fzScrim]")).transitionDuration,
-      inner: getComputedStyle(document.querySelector("[class*=fzPanelInner]")).animationName,
-    }));
-  const normal = await durations();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const reduced = await durations();
+  const motion = () => panel().evaluate((el) => ({ name: getComputedStyle(el).animationName, duration: getComputedStyle(el).animationDuration }));
   await openTab("theme");
+  const normal = await motion();
+  await closeSheet();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openTab("theme");
+  const reduced = await motion();
   const openNow = await isOpen();
-  await page.keyboard.press("Escape");
+  await closeSheet();
+  const closedNow = !(await isOpen());
   await page.emulateMedia({ reducedMotion: "no-preference" });
   check(
-    "V6-9. With Reduce Motion the panel and scrim have no transition and the panel's content no animation (it still opens and closes); otherwise the panel animates in 300ms",
-    normal.panel.split(",").every((d) => d.trim() === "0.3s") && normal.scrim === "0.3s" && reduced.panel.split(",").every((d) => d.trim() === "0s") && reduced.scrim === "0s" && reduced.inner === "none" && openNow,
-    JSON.stringify({ normal, reduced, openNow }),
+    "V6-9. With Reduce Motion the sheet has no slide (it still opens and closes); otherwise it slides up in 260ms",
+    normal.name !== "none" && normal.duration === "0.26s" && reduced.name === "none" && openNow && closedNow,
+    JSON.stringify({ normal, reduced, openNow, closedNow }),
   );
 }
 
-// V6-10: draft recovery: a refresh keeps the choices and reopens with the panel closed; an older draft with a picked
-// theme and cleared categories opens with them.
+// V6-10: draft recovery: a refresh keeps the choices and reopens with no sheet; an older draft with a picked theme and
+// cleared categories opens with them.
 {
   await openTab("category");
   await page.reload();
@@ -335,14 +340,14 @@ await shot("v6-bar");
   const old = await openDraft(`Reading list ${RUN}`, [["", tacos(2)]], { theme: { emoji: "📚", color: BLUE }, categories: [], isPlace: false }, "review");
   const oldValues = [await tabValue("theme"), await tabValue("category")];
   check(
-    "V6-10. A refresh on Finalize keeps 📚 Sky, 🔗 Invite Only and Food +1 and opens with no panel; an older draft with a picked theme and cleared categories opens with 📚 Sky and None",
-    values.join("|") === "📚 Sky|🔗 Invite Only|Food +1" && closed && oldValues.join("|") === "📚 Sky|None",
+    "V6-10. A refresh on Finalize keeps 📚 Sky, 🔗 Invite Only and 🍜 Food +1 and opens with no sheet; an older draft with a picked theme and cleared categories opens with 📚 Sky and None",
+    values.join("|") === "📚 Sky|🔗 Invite Only|🍜 Food +1" && closed && oldValues.join("|") === "📚 Sky|None",
     JSON.stringify({ values, closed, oldValues }),
   );
   globalThis.oldDraft = old;
 }
 
-// V6-13: a failed save from a panel shows Not saved · Retry above Edit and Publish; Retry saves it.
+// V6-13: a failed save from the Theme sheet shows Not saved · Retry at the top, in Save draft's place; Retry saves it.
 {
   await openTab("theme");
   let failed = 0;
@@ -350,14 +355,15 @@ await shot("v6-bar");
   await panel().getByRole("radio", { name: "Mint", exact: true }).click();
   const retry = page.getByRole("button", { name: /Not saved · Retry/ });
   const shown = await retry.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-  const where = shown && (await rect(retry)).bottom <= (await rect(page.locator("footer").last())).top + 0.5;
+  const where = shown && (await retry.evaluate((el) => !!el.closest("header"))) && !(await page.getByRole("button", { name: "Save draft" }).count());
   await shot("v6-not-saved");
+  await closeSheet();
   if (shown) await retry.click();
   const saved = await untilDraft(globalThis.oldDraft, (c) => c?.theme?.color === "#8fe0b8");
   await page.reload();
   await tab("theme").waitFor();
   check(
-    "V6-13. One failed autosave from the Theme panel shows Not saved · Retry above Edit and Publish; Retry saves it, and after a refresh the tab reads 📚 Mint",
+    "V6-13. One failed autosave from the Theme sheet shows Not saved · Retry at the top in Save draft's place; Retry saves it, and after a refresh the tab reads 📚 Mint",
     failed === 1 && shown && where && saved && (await tabValue("theme")) === "📚 Mint",
     JSON.stringify({ failed, shown, where, saved, tab: await tabValue("theme") }),
   );
@@ -383,8 +389,8 @@ await shot("v6-bar");
   globalThis.stackId = row2?.id;
 }
 
-// V6-12: editing a published Stack: the three tabs (Privacy too since V8), from the Stack's values; Publish saves them;
-// and clearing the categories is kept on the edit draft after a refresh.
+// V6-12: editing a published Stack: the four tabs, from the Stack's values; Publish saves them; and clearing the
+// categories is kept on the edit draft after a refresh.
 {
   await page.goto(APP + `/create?edit=${globalThis.stackId}`);
   await page.getByRole("button", { name: "Finalize" }).click();
@@ -399,7 +405,7 @@ await shot("v6-bar");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});
   const row = JSON.parse(sql(`select row_to_json(x) from (select categories, theme_color, visibility from public.stacks where id = '${globalThis.stackId}') x`));
-  // Clear the last category on a new edit, go back to Build (saved as the edit's draft), refresh: still None.
+  // Clear the last category on a new edit, then refresh (saved as the edit's draft): still None.
   await page.goto(APP + `/create?edit=${globalThis.stackId}`);
   await page.getByRole("button", { name: "Finalize" }).click();
   await openTab("category");
@@ -410,42 +416,38 @@ await shot("v6-bar");
   await tab("category").waitFor({ timeout: 10000 });
   const cleared = await tabValue("category");
   check(
-    "V6-12. Editing a published Stack shows THEME, PRIVACY, CATEGORY and LOCATION (Dec 10), starting from 📚 Sky, 🔗 Invite Only and Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
-    tabs.join() === "theme,privacy,category,location" && start.join("|") === "📚 Sky|🔗 Invite Only|Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "#ff9ecb" && row.visibility === "unlisted" && cleared === "None",
+    "V6-12. Editing a published Stack shows Theme, Privacy, Category and Location, starting from 📚 Sky, 🔗 Invite Only and 🍜 Food +1; Publish saves Pink and Food & Drink (privacy kept); clearing the categories is kept after a refresh (None)",
+    tabs.join() === "theme,privacy,category,location" && start.join("|") === "📚 Sky|🔗 Invite Only|🍜 Food +1" && row.categories.join() === "Food & Drink" && row.theme_color === "#ff9ecb" && row.visibility === "unlisted" && cleared === "None",
     JSON.stringify({ tabs, start, row, cleared }),
   );
 }
 
-// V6-2: a long, expanded card scrolls behind the bar, which stays just above Edit and Publish and works.
+// V6-2: a long, expanded card scrolls behind the panel, which stays fixed to the bottom; its end can be scrolled clear.
 {
-  // 15 picks: taller than the feed card's height limit (Dec 4), so it opens cut, with … See all.
+  // 15 picks: taller than the feed card's height limit (Dec 4), so it opens cut, with All 15.
   await openDraft(`Long ${RUN}`, [["", tacos(15)]]);
-  // Grown with "… See all" at the end of the last line shown (the height limit since Dec 4).
   await page.locator("[data-preview-card] button[class*=showAll]").click();
-  const scroller = page.locator("[class*=fzScroll]");
-  const at = async () => {
-    const bar = await rect(page.locator("[class*=fzBar]"));
-    const footer = await rect(page.locator("footer").last());
-    return { gap: Math.round(footer.top - bar.bottom), top: Math.round(bar.top) };
-  };
+  const scroller = page.locator("[class*=fzPhoneScroll]");
+  const at = async () => Math.round((await rect(tray())).top);
   const a = await at();
-  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight / 3));
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await page.waitForTimeout(200);
   const b = await at();
   const scrolled = await scroller.evaluate((el) => el.scrollTop > 0 && el.scrollHeight > el.clientHeight);
+  const caption = await rect(page.getByText("This is how your Stack looks in feeds"));
   await shot("v6-long");
   await tab("category").click();
   await page.waitForTimeout(350);
   const works = await isOpen();
-  await page.keyboard.press("Escape");
+  await closeSheet();
   check(
-    "V6-2. With a long card expanded, the card scrolls behind the bar, which stays just above Edit and Publish in the same place, and its tabs still open their panels",
-    scrolled && a.gap >= 8 && a.gap <= 20 && a.top === b.top && b.gap === a.gap && works,
-    JSON.stringify({ a, b, scrolled, works }),
+    "V6-2. With a long card expanded, the card scrolls behind the panel, which stays in the same place; at the end the caption clears the panel; its tabs still open their sheets",
+    scrolled && a === b && caption.bottom <= a && works,
+    JSON.stringify({ a, b, scrolled, caption: caption.bottom, works }),
   );
 }
 
-// V6-14: 320 wide: the tabs fit, Entertainment +1 doesn't overflow, and the panel's rows scroll sideways.
+// V6-14: 320 wide: the tabs fit, Film, TV +1 doesn't overflow, and the sheets' emoji and categories fit the width.
 {
   await page.setViewportSize({ width: 320, height: 640 });
   await openDraft(`Narrow ${RUN}`, [["", tacos(3)]], { categories: ["Film, TV & Audio", "Games"], theme: { emoji: "🎧", color: "#dde07c" }, visibility: "unlisted" });
@@ -460,21 +462,25 @@ await shot("v6-bar");
   });
   const value = await tabValue("category");
   const privacy = await tabValue("privacy");
+  const inside = (sel) => panel().evaluate((el, sel) => {
+    const p = el.getBoundingClientRect();
+    return [...el.querySelectorAll(sel)].every((c) => {
+      const r = c.getBoundingClientRect();
+      return r.left >= p.left - 0.5 && r.right <= p.right + 0.5;
+    });
+  }, sel);
   await openTab("category");
-  const rows = await panel().locator("[class*=fzCats]").evaluate((el) => {
-    const before = el.scrollLeft;
-    el.scrollLeft = 200;
-    return el.scrollWidth > el.clientWidth && el.scrollLeft > before;
-  });
+  const chips = await inside("[class*=catChip]");
   await shot("v6-narrow-category");
   await openTab("theme");
-  const emojiRow = await panel().locator("[class*=fzRow]").nth(1).evaluate((el) => el.scrollWidth > el.clientWidth);
+  const emoji = await inside("[role=radio]");
   await shot("v6-narrow-theme");
+  await closeSheet();
   await page.setViewportSize({ width: 390, height: 844 });
   check(
-    "V6-14. At 320 wide the bar and its three tabs fit, Film, TV +1 and 🔗 Invite Only stay inside their tabs, and the Category and emoji rows scroll sideways",
-    fit.page && fit.bar && fit.tabs.every(Boolean) && value === "Film, TV +1" && privacy === "🔗 Invite Only" && rows && emojiRow,
-    JSON.stringify({ fit, value, privacy, rows, emojiRow }),
+    "V6-14. At 320 wide the panel and its four tabs fit, 🎬 Film, TV +1 and 🔗 Invite Only stay inside their tabs, and the Category chips and the Theme's emoji and colours fit inside their sheets",
+    fit.page && fit.bar && fit.tabs.every(Boolean) && value === "🎬 Film, TV +1" && privacy === "🔗 Invite Only" && chips && emoji,
+    JSON.stringify({ fit, value, privacy, chips, emoji }),
   );
 }
 
