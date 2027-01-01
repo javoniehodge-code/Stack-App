@@ -1,5 +1,5 @@
 -- Rollback for 20270125000000_earns_commission.sql: publish_draft and publish_stack_edit as in
--- 20270114000000_bold_heads.sql, no remix trigger, no link helpers, and no commission columns (no tags anywhere).
+-- 20270114000000_bold_heads.sql, and no commission columns (no tags anywhere).
 
 drop function if exists public.publish_draft(uuid, text, jsonb, text[], text, text, text, text, text, text, boolean, text[], uuid, jsonb, boolean, boolean);
 drop function if exists public.publish_stack_edit(uuid, timestamptz, text, text, jsonb, text, text, text, boolean, text, text[], uuid, boolean, jsonb, boolean, boolean);
@@ -245,11 +245,5 @@ $$;
 revoke execute on function public.publish_stack_edit(uuid, timestamptz, text, text, jsonb, text, text, text, boolean, text, text[], uuid, boolean, jsonb, boolean) from public, anon;
 grant execute on function public.publish_stack_edit(uuid, timestamptz, text, text, jsonb, text, text, text, boolean, text, text[], uuid, boolean, jsonb, boolean) to authenticated;
 
-drop trigger if exists stacks_commission_to_remixes on public.stacks;
-drop function if exists public.stacks_commission_to_remixes();
-drop function if exists public.inherited_commission(text[], boolean, uuid, jsonb);
-drop function if exists public.stack_link_keys(jsonb);
-drop function if exists public.link_key(text);
-alter table public.stacks drop column if exists origin_earners;
-alter table public.stacks drop column if exists origin_links;
+alter table public.stacks drop column if exists commission_carried;
 alter table public.stacks drop column if exists earns_commission;

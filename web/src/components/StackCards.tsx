@@ -1151,6 +1151,7 @@ export function FeedCardPreview({
   style,
   boldHeads = true,
   earns = false,
+  carried = false,
 }: {
   emoji: string;
   color: string;
@@ -1167,6 +1168,8 @@ export function FeedCardPreview({
   boldHeads?: boolean;
   /** Finalize's "I earn from links in this Stack": the tag shows on the preview (when it has links). */
   earns?: boolean;
+  /** A remix of a tagged Stack: tagged too (commission_carried). */
+  carried?: boolean;
 }) {
   const [all, setAll] = useState(false);
   const lines = flatten({ sections, style, bold_heads: boldHeads });
@@ -1180,7 +1183,7 @@ export function FeedCardPreview({
         color={color}
         count={lines.length}
         author={{ name, handle, photo }}
-        commission={earns && stackLinkKeys(sections).length ? { name, own: true, origin: false, earners: [] } : null}
+        commission={(earns || carried) && stackLinkKeys(sections).length ? { name, own: earns, carried } : null}
         commissionPreview
       />
       <div className={s.pmFeedBody}>

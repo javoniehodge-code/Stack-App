@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { commissionWords, type Commission } from "@/lib/commission";
-import { createClient } from "@/lib/supabase/client";
 import d from "./AccountDialog.module.css";
 import c from "./Commission.module.css";
 
@@ -71,35 +70,10 @@ export function CommissionDialog({ title, text, onClose, children }: { title: st
 
 /**
  * The "Earns commission" tag, at the right end of the creator's row. Tapping it explains it, naming the creator (and,
- * when links an earlier creator earns from came in through a remix, those creators, read when it opens: "the original
- * creator" once an account is gone). The tap never opens the Stack. `preview` (Finalize) only shows it.
+ * on a remix of a tagged Stack, the original creator). The tap never opens the Stack. `preview` (Finalize) only shows it.
  */
 export function CommissionTag({ commission, preview = false }: { commission: Commission; preview?: boolean }) {
   const [open, setOpen] = useState(false);
-  // The earlier creators' names (remixes): undefined until read; null for any that can't be.
-  const ids = commission.earners.join(",");
-  const [earlier, setEarlier] = useState<(string | null)[] | undefined>(commission.origin && ids ? undefined : []);
-  useEffect(() => {
-    if (!open || earlier !== undefined || !ids) return;
-    let live = true;
-    const list = ids.split(",");
-    createClient()
-      .from("profiles")
-      .select("id, name, handle")
-      .in("id", list)
-      .then(({ data }) => {
-        if (!live) return;
-        const rows = (data ?? []) as { id: string; name?: string | null; handle: string }[];
-        setEarlier(list.map((id) => {
-          const p = rows.find((r) => r.id === id);
-          return p ? p.name || p.handle : null;
-        }));
-      });
-    return () => {
-      live = false;
-    };
-  }, [open, earlier, ids]);
-
   const label = (
     <>
       <CoinIcon size={11} />
@@ -112,7 +86,7 @@ export function CommissionTag({ commission, preview = false }: { commission: Com
         {label}
       </span>
     );
-  const words = earlier === undefined ? null : commissionWords(commission, earlier);
+  const words = commissionWords(commission);
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <>
@@ -132,7 +106,7 @@ export function CommissionTag({ commission, preview = false }: { commission: Com
       >
         {label}
       </button>
-      {open && words && (
+      {open && (
         <CommissionDialog title={words.title} text={words.body} onClose={() => setOpen(false)}>
           <button type="button" className={c.ok} onClick={() => setOpen(false)}>
             Got it

@@ -2888,6 +2888,27 @@ export default function CreateScreen({
 
   // The Stack's links (lib/commission.ts): Finalize's "I earn from links" switch shows only when there are some.
   const linkKeys = useMemo(() => stackLinkKeys(sectionsArg(work)), [work]);
+  // A remix of a tagged Stack is tagged too (set by the server at publish): the preview shows it. Read from the
+  // original for a new remix, or from the Stack itself when editing one. Off when it can't be read.
+  const carrySource = target?.stackId ?? initial.forkedFromId ?? null;
+  const [carried, setCarried] = useState(false);
+  useEffect(() => {
+    if (!carrySource) return;
+    let live = true;
+    const editing = !!target?.stackId;
+    createClient()
+      .from("stacks")
+      .select("earns_commission, commission_carried")
+      .eq("id", carrySource)
+      .maybeSingle()
+      .then(({ data }) => {
+        const r = data as { earns_commission?: boolean; commission_carried?: boolean } | null;
+        if (live) setCarried(!!r && (r.commission_carried === true || (!editing && r.earns_commission === true)));
+      });
+    return () => {
+      live = false;
+    };
+  }, [carrySource, target?.stackId]);
 
   // Back (Q8): what's on top goes first. Each case but leaving puts the guard back.
   onBack.current = () => {
@@ -4131,6 +4152,7 @@ export default function CreateScreen({
                 style={initial.style}
                 boldHeads={work.boldHeads}
                 earns={work.earns}
+                carried={carried}
               />
               <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
 
