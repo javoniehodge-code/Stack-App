@@ -2708,7 +2708,9 @@ button.tagChip {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: 4px;
+  /* Room for the chosen emoji's and colour's rings, which the scrolling edge would otherwise cut off (Javonie, Jan 1). */
+  margin: 0 -6px;
+  padding: 6px 6px 6px;
 }
 /* The Theme: 13 emoji (and +) in rows of 7, then the 8 colours. The chosen emoji fills with the chosen colour; both
    have an ink ring. */
