@@ -833,17 +833,34 @@ export default function CreateScreen({
   const [fzView, setFzView] = useState<"full" | "feed">("full");
   // The Theme's + : all 20 emoji in place of 13.
   const [allEmoji, setAllEmoji] = useState(false);
+  // The Category menu's search; empty again each time it opens.
+  const [catQuery, setCatQuery] = useState("");
   // Finalize on a phone: the panel fixed to the bottom; the Stack scrolls behind it with room to see all of it.
   const [trayEl, trayRef] = useState<HTMLDivElement | null>(null);
   const [trayH, setTrayH] = useState(0);
+  // A sheet isn't as wide as the window (Javonie, Jan 1): in a wide window under 900 it's as wide as the grey column
+  // (the panel it opens from); on a phone, where that column is the whole screen, as wide as the Stack's card.
+  const [trayBox, setTrayBox] = useState<{ left: number; width: number } | null>(null);
   useEffect(() => {
     if (!trayEl) return;
-    const ro = new ResizeObserver(() => setTrayH(trayEl.offsetHeight));
+    const measure = () => {
+      setTrayH(trayEl.offsetHeight);
+      const tray = trayEl.getBoundingClientRect();
+      const card = trayEl.parentElement?.querySelector("[data-preview-card]")?.getBoundingClientRect();
+      const r = tray.width >= window.innerWidth - 1 && card?.width ? card : tray;
+      setTrayBox({ left: r.left, width: r.width });
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(trayEl);
-    return () => ro.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [trayEl]);
   // Closing a panel puts the focus back on its tab, so a keyboard user carries on from where they were.
   const closeFin = useCallback(() => {
+    setCatQuery("");
     setFinTab((k) => {
       if (k) requestAnimationFrame(() => finTabRefs.current[k]?.focus());
       return null;
@@ -853,7 +870,7 @@ export default function CreateScreen({
   useEffect(() => {
     if (!finTab) return;
     const panel = finPanelRef.current;
-    const el = panel?.querySelector<HTMLElement>("input, [aria-checked=true], [aria-pressed=true]") ?? panel?.querySelector<HTMLElement>("button:not([data-done])");
+    const el = panel?.querySelector<HTMLElement>("input:not([type=search]), [aria-checked=true], [aria-pressed=true]") ?? panel?.querySelector<HTMLElement>("button:not([data-done])");
     // After the desktop menu is placed (it's hidden until then, and a hidden field can't take the focus).
     const f = requestAnimationFrame(() => el?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(f);
@@ -3120,7 +3137,10 @@ export default function CreateScreen({
   // Finalize's settings tabs (V6); editing a published Stack has the same three (V8).
   // Location joined as the fourth (Dec 10 handoff § 9): it's no longer on Build.
   const finTabs: FinTab[] = ["theme", "privacy", "category", "location"];
-  const toggleFin = (k: FinTab) => setFinTab((t) => (t === k ? null : k));
+  const toggleFin = (k: FinTab) => {
+    setCatQuery("");
+    setFinTab((t) => (t === k ? null : k));
+  };
   const finValue = (k: FinTab) =>
     k === "theme" ? (
       <>
@@ -3176,10 +3196,17 @@ export default function CreateScreen({
           <ThemeEmoji e={e} />
         </button>
       ))}
-      {!allEmoji && emojiOrder.length > 13 && (
-        <button type="button" className={s.fzEmojiMore} aria-label="More emoji" title="More emoji" onClick={() => setAllEmoji(true)}>
+      {emojiOrder.length > 13 && (
+        // + shows all of them; − folds them back to 13 (Javonie, Jan 1).
+        <button
+          type="button"
+          className={s.fzEmojiMore}
+          aria-label={allEmoji ? "Fewer emoji" : "More emoji"}
+          title={allEmoji ? "Fewer emoji" : "More emoji"}
+          onClick={() => setAllEmoji((v) => !v)}
+        >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-            <path d="M12 5v14M5 12h14" />
+            <path d={allEmoji ? "M5 12h14" : "M12 5v14M5 12h14"} />
           </svg>
         </button>
       )}
@@ -3235,26 +3262,42 @@ export default function CreateScreen({
       })
     ) : (
       <>
-        <div className={s.fzOptional}>Optional · up to 2</div>
-        <div className={s.fzCats}>
-          {EXPLORE_CATS.map((name) => CATEGORIES.find((x) => x.name === name)!).map((c) => {
-            const on = work.categories.includes(c.name);
-            const dim = !on && work.categories.length >= MAX_CATEGORIES;
-            return (
-              <button
-                key={c.name}
-                className={s.catChip}
-                data-on={on || undefined}
-                data-dim={dim || undefined}
-                style={on ? { background: c.color } : undefined}
-                aria-pressed={on}
-                aria-disabled={dim || undefined}
-                onClick={() => toggleCategory(c.name)}
-              >
-                {c.name}
-              </button>
-            );
-          })}
+        {/* A plain list with search (Javonie, Jan 1): emoji, name, and a check on the picked ones (still up to 2). */}
+        <label className={s.fzCatSearch}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4.5 4.5" />
+          </svg>
+          <input type="search" placeholder="Search" aria-label="Search categories" value={catQuery} onChange={(e) => setCatQuery(e.target.value)} autoComplete="off" />
+        </label>
+        <div className={s.fzCatList} role="group" aria-label="Categories, up to 2">
+          {[...EXPLORE_CATS]
+            .sort((a, b) => a.localeCompare(b))
+            .filter((name) => name.toLowerCase().includes(catQuery.trim().toLowerCase()))
+            .map((name) => {
+              const on = work.categories.includes(name);
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className={s.fzCatRow}
+                  aria-pressed={on}
+                  aria-disabled={(!on && work.categories.length >= MAX_CATEGORIES) || undefined}
+                  onClick={() => toggleCategory(name)}
+                >
+                  <span className={s.fzCatEmoji} aria-hidden>
+                    <ThemeEmoji e={categoryStyle(name).emoji} />
+                  </span>
+                  <span className={s.fzCatName}>{name}</span>
+                  {on && (
+                    <svg className={s.fzCatCheck} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
+          {!EXPLORE_CATS.some((name) => name.toLowerCase().includes(catQuery.trim().toLowerCase())) && <div className={s.fzCatNone}>No category matches “{catQuery.trim()}”</div>}
         </div>
       </>
     );
@@ -3727,8 +3770,35 @@ export default function CreateScreen({
       )}
     </>
   );
-  // Finalize's top (finalize pack): on a phone Exit, then Save draft (a failed save shows in Save draft's place, as on
-  // Build). On a desktop nothing across the window: the bar above the preview has Edit, the switch and Save and exit.
+  /** Finalize's white bar: Edit on the left, Save and exit on the right (a failed save shows in its place), and on a
+   *  desktop the preview switch between them. */
+  const fzBar = (middle?: React.ReactNode) => (
+    <div className={s.fzDeskBar} data-phone={!desk || undefined}>
+      <div className={s.fzDeskBarStart}>
+        <button type="button" className={s.fzDeskEdit} onClick={backToEdit}>
+          {backArrow}
+          Edit
+        </button>
+      </div>
+      {middle ?? <span />}
+      <div className={s.fzDeskBarEnd}>
+        {save === "error" ? (
+          retryButton
+        ) : save === "over" ? (
+          <span className={s.status}>
+            <span className={s.statusDot} data-state="error" />
+            Too long to save
+          </span>
+        ) : (
+          <button type="button" className={s.fzDeskSave} onClick={saveAndExit}>
+            Save and exit
+          </button>
+        )}
+      </div>
+    </div>
+  );
+  // Finalize's top (finalize pack): on a desktop nothing across the window (the bar sits above the preview); on a phone
+  // and in a narrower window the same white bar at the top, without the switch (Javonie, Jan 1).
   const header =
     step === "review" ? (
       desk ? (
@@ -3736,11 +3806,7 @@ export default function CreateScreen({
       ) : (
         <header className={`${s.header} ${s.fzHead}`}>
           {statusLine}
-          <div className={s.headerRow}>
-            <div>{exitButton}</div>
-            <span />
-            <div className={s.headerEnd}>{saveControl}</div>
-          </div>
+          {fzBar()}
         </header>
       )
     ) : (
@@ -4369,35 +4435,15 @@ export default function CreateScreen({
           {desk ? (
             <>
               <div className={s.fzPreview} role="region" aria-label="Preview" onClickCapture={previewClick}>
-                <div className={s.fzDeskBar}>
-                  <div className={s.fzDeskBarStart}>
-                    <button type="button" className={s.fzDeskEdit} onClick={backToEdit}>
-                      {backArrow}
-                      Edit
-                    </button>
-                  </div>
+                {fzBar(
                   <div className={s.fzViews} role="group" aria-label="Preview">
                     {(["full", "feed"] as const).map((v) => (
                       <button key={v} type="button" className={s.fzView} aria-pressed={fzView === v} onClick={() => setFzView(v)}>
                         {v === "full" ? "Full Stack" : "In feeds"}
                       </button>
                     ))}
-                  </div>
-                  <div className={s.fzDeskBarEnd}>
-                    {save === "error" ? (
-                      retryButton
-                    ) : save === "over" ? (
-                      <span className={s.status}>
-                        <span className={s.statusDot} data-state="error" />
-                        Too long to save
-                      </span>
-                    ) : (
-                      <button type="button" className={s.fzDeskSave} onClick={saveAndExit}>
-                        Save and exit
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  </div>,
+                )}
                 {previewCard(fzView === "full")}
                 {fzView === "feed" && <div className={s.previewCaption}>This is how your Stack looks in feeds</div>}
               </div>
@@ -4511,19 +4557,21 @@ export default function CreateScreen({
                   ))}
                 </div>
                 {cityProblem && <div className={s.fzProblem}>{cityProblem}</div>}
-                <div className={s.fzTrayButtons}>
-                  <button className={`${s.back} ${s.fzBack}`} onClick={backToEdit}>
-                    {backArrow}
-                    Edit
-                  </button>
-                  {publishButton}
-                </div>
+                <div className={s.fzTrayButtons}>{publishButton}</div>
               </div>
               {finTab && (
                 <>
                   {/* Tapping outside closes the sheet; Theme has no dark overlay, so the Stack is seen changing. */}
                   <div className={s.fzSheetScrim} data-clear={finTab === "theme" || undefined} onClick={closeFin} aria-hidden />
-                  <div ref={finPanelRef} id="fz-panel" className={s.fzSheet} role="dialog" aria-modal="true" aria-labelledby="fz-sheet-title">
+                  <div
+                    ref={finPanelRef}
+                    id="fz-panel"
+                    className={s.fzSheet}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="fz-sheet-title"
+                    style={trayBox ? { left: trayBox.left, right: "auto", width: trayBox.width } : undefined}
+                  >
                     <div className={s.grabber} />
                     <div className={s.fzSheetHead}>
                       <span id="fz-sheet-title" className={s.fzSheetTitle}>

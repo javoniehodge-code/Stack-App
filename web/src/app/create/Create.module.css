@@ -1095,31 +1095,6 @@ button.tagChip {
   gap: 4px;
 }
 
-/* ── Finalize (Task 2c) ── */
-
-.catChip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--c-border);
-  background: var(--paper);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-}
-.catChip[data-on] {
-  border-color: var(--text-bright);
-  color: var(--c-text);
-}
-.catChip[aria-disabled] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 /* ── Finalize › Arrange, as in the design (Create Flow, Finalize) ── */
 @keyframes fzPop {
   0% {
@@ -1669,10 +1644,6 @@ button.tagChip {
   text-align: center;
 }
 
-/* ‹ Edit: an outlined pill beside Publish, where Build's Finalize button was. */
-.fzBack {
-  border-radius: 999px;
-}
 .fzBar {
   position: relative;
   display: grid;
@@ -1773,16 +1744,6 @@ button.tagChip {
   font-weight: 700;
   cursor: pointer;
 }
-/* Rows that scroll sideways, with no scrollbar. */
-.fzCats {
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -14px;
-  padding: 6px 14px;
-}
-.fzCats::-webkit-scrollbar {
-  display: none;
-}
 /* A Finalize option's name (finalize pack): "Emoji", "Color", "Who can see it", … */
 .fzLabel {
   margin: 0 0 10px;
@@ -1792,35 +1753,6 @@ button.tagChip {
 }
 .fzLabel ~ .fzLabel {
   margin-top: 16px;
-}
-.fzOptional {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--c-text-2);
-}
-/* Category: text-only pills in two sideways rows; a picked one fills with its Explore colour (Q4 = B). */
-.fzCats {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  justify-content: start;
-  gap: 8px;
-}
-.fzCats .catChip {
-  height: 34px;
-  min-height: 34px;
-  padding: 0 13px;
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 700;
-  background: var(--c-card);
-}
-.fzCats .catChip[data-on] {
-  border-color: var(--c-border);
-}
-.fzCats .catChip[data-dim] {
-  opacity: 0.45;
-  cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
   .fzBar,
@@ -2403,16 +2335,6 @@ button.tagChip {
   font-size: 14px;
   font-weight: 700;
 }
-:global(:root[data-look="plain"]) .fzBack {
-  height: 54px;
-  padding: 0 28px 0 22px;
-  gap: 6px;
-  border: 0;
-  background: var(--c-soft);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--c-text);
-}
 :global(:root[data-look="plain"]) .pm .fzPublish {
   height: 54px;
   background: var(--c-gradient);
@@ -2665,9 +2587,6 @@ button.tagChip {
 .fzHead {
   background: var(--fz-bg);
 }
-:global(:root[data-look="plain"]) .fzHead .exit {
-  background: var(--fz-panel);
-}
 .fzBody {
   flex: 1;
   min-height: 0;
@@ -2720,6 +2639,9 @@ button.tagChip {
   display: flex;
   gap: 10px;
   margin-top: 12px;
+}
+.fzTrayButtons > * {
+  flex: 1;
 }
 .fzProblem {
   margin-top: 6px;
@@ -2820,16 +2742,15 @@ button.tagChip {
   background: transparent;
 }
 .fzColourRow {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 4px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-items: center;
+  gap: 4px;
   padding: 0 2px 2px;
 }
 .fzColourOption {
-  flex: none;
-  width: 32px;
-  height: 32px;
+  width: min(32px, 100%);
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -3088,16 +3009,6 @@ button.tagChip {
   background: var(--fz-side);
   box-shadow: 0 12px 32px rgba(27, 22, 38, 0.14);
 }
-.fzPop .fzCats,
-.fzSheet .fzCats {
-  grid-auto-flow: row;
-  grid-template-rows: none;
-  display: flex;
-  flex-wrap: wrap;
-  margin: 8px 0 0;
-  padding: 0;
-  overflow: visible;
-}
 /* On a desktop the earn switch is the panel's last option, under a rule, with its smaller text. */
 .fzSide .fzEarn {
   min-height: 0;
@@ -3117,4 +3028,103 @@ button.tagChip {
   .fzSheet {
     animation: none;
   }
+}
+/* Category (Javonie, Jan 1): a search field, then one plain row per category with its emoji and name; a picked one
+   is bold with a pink check. The same list in the phone's sheet and the desktop's menu. */
+.fzCatSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-muted);
+}
+.fzCatSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.fzCatSearch input::placeholder {
+  color: var(--c-muted);
+}
+.fzCatSearch input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.fzCatSearch:focus-within {
+  outline: 3px solid var(--c-pink);
+  outline-offset: 2px;
+}
+.fzCatList {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.fzCatRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--c-divider);
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.fzCatEmoji {
+  width: 26px;
+  font-size: 22px;
+  text-align: center;
+}
+.fzCatName {
+  flex: 1;
+}
+.fzCatRow[aria-pressed="true"] {
+  font-weight: 700;
+}
+.fzCatCheck {
+  color: var(--c-pink);
+}
+.fzCatRow:focus-visible {
+  outline: 3px solid var(--c-pink);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.fzCatNone {
+  padding: 18px 2px;
+  color: var(--c-muted);
+  font-size: 15px;
+}
+/* In the desktop menu the rows are a little tighter. */
+.fzPop .fzCatRow {
+  min-height: 46px;
+  font-size: 15px;
+}
+.fzPop .fzCatSearch {
+  height: 42px;
+}
+.fzCatSearch input:focus,
+.fzCatSearch input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* On a phone and in a narrower window the same white bar is Finalize's top, without the switch (Javonie, Jan 1). */
+.fzDeskBar[data-phone] {
+  position: static;
+  height: 52px;
+  max-width: none;
+  margin: 0 10px; /* as wide as the Stack below it */
+  background: var(--fz-panel);
 }

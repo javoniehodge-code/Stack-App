@@ -204,12 +204,13 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "theme");
 await shot(page, "finalize-arrange");
 check(
-  "1. A new Stack starts on 🎨 Sunflower (not guessed from the title); 8 colours and 13 emoji are offered, + shows all 20; no place question or City field",
+  "1. A new Stack starts on 🎨 Sunflower (not guessed from the title); 8 colours and 13 emoji are offered, + shows all 20 and − folds them back to 13; no place question or City field",
   (await page.getByRole("radio", { name: "Art & Design emoji" }).getAttribute("aria-checked")) === "true" &&
     (await page.getByRole("radio", { name: "Sunflower", exact: true }).getAttribute("aria-checked")) === "true" &&
     (await page.locator("#fz-panel").getByRole("radiogroup", { name: "Color" }).getByRole("radio").count()) === 8 &&
     (await page.locator("#fz-panel").getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count()) === 13 &&
     (await page.locator("#fz-panel").getByRole("button", { name: "More emoji" }).click().then(() => page.locator("#fz-panel").getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count())) === 20 &&
+    (await page.locator("#fz-panel").getByRole("button", { name: "Fewer emoji" }).click().then(() => page.locator("#fz-panel").getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count())) === 13 &&
     !(await page.getByText("Is this Stack about a place?").count()) &&
     !(await page.getByLabel("City").count()),
 );
@@ -521,7 +522,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await fin(page, "category");
 const noneAfterRefresh =
   (await page.getByRole("button", { name: "Food & Drink" }).getAttribute("aria-pressed")) === "false" &&
-  !(await page.locator("button[class*=catChip][aria-pressed=true]").count()) &&
+  !(await page.locator("button[class*=fzCatRow][aria-pressed=true]").count()) &&
   (await tabValue(page, "category")) === "None" &&
   (await tabValue(page, "theme")).startsWith("🍜");
 // Publishing an edit opens the Published screen (V8); the Stack page is checked directly.

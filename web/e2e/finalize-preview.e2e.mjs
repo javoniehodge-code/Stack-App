@@ -184,7 +184,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await card().waitFor();
 await shot("v5-finalize");
 
-// V5-1: the card on the soft grey page, with the caption; Exit and Save draft at the top, no step label.
+// V5-1: the card on the soft grey page, with the caption; ‹ Edit and Save and exit at the top, no step label.
 {
   const band = clean(await card().locator("[data-card-band]").innerText());
   const text = clean(await card().innerText());
@@ -199,18 +199,18 @@ await shot("v5-finalize");
   });
   const header = clean(await page.locator("header").first().innerText());
   const top = {
-    exit: await page.locator("header").first().getByRole("button", { name: "Exit" }).count(),
-    saveDraft: await page.locator("header").first().getByRole("button", { name: /Save draft|Saved/ }).count(),
+    edit: await page.locator("header").first().getByRole("button", { name: "Edit", exact: true }).count(),
+    saveExit: await page.locator("header").first().getByRole("button", { name: "Save and exit" }).count(),
     previewPage: await page.getByRole("button", { name: /Preview your Stack/ }).count(),
   };
   check(
-    "V5-1. Finalize opens on the feed card: the band with the theme colour as its top strip (plain look) and the 🍜 wallpaper, the author's pill and 🍜 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page is soft grey (not the theme colour); the top has Exit and Save draft and no step label; no Preview your Stack",
+    "V5-1. Finalize opens on the feed card: the band with the theme colour as its top strip (plain look) and the 🍜 wallpaper, the author's pill and 🍜 7 (no time, no follow button: Dec 12), title, description and 📍 Mexico City, then This is how your Stack looks in feeds; the page is soft grey (not the theme colour); the top is a white bar with ‹ Edit and Save and exit (Javonie, Jan 1) and no step label; no Preview your Stack",
     /🍜 ?7/.test(band) && !band.includes("Just now") && colours.wall && band.includes("Preview a") && !band.includes("@") && /🍜 ?7 picks/.test(band) && (await card().locator("[data-card-band] button").count()) === 0 &&
       text.includes("Preview a") && text.includes(`Tacos ${RUN}`) && text.includes("Where to eat after midnight") &&
       (await card().locator("[class*=previewCityName]").innerText()).trim() === "Mexico City" &&
       (await page.getByText("This is how your Stack looks in feeds").isVisible()) &&
       /rgb\(255, 177, 153\) 0px 5px 0px 0px inset/.test(colours.strip) && colours.page === "rgb(240, 239, 242)" &&
-      !/[12]\/2 ·/.test(header) && top.exit === 1 && top.saveDraft === 1 && top.previewPage === 0,
+      !/[12]\/2 ·/.test(header) && top.edit === 1 && top.saveExit === 1 && top.previewPage === 0,
     JSON.stringify({ band, colours, header, top }),
   );
 }
@@ -288,21 +288,22 @@ await shot("v5-finalize");
   );
 }
 
-// V5-5: the bottom panel (finalize pack): a soft grey ‹ Edit and the gradient Publish, as tall as Build's Finalize.
+// V5-5: the bottom panel ends with only the gradient Publish (Javonie, Jan 1: Edit moved to the top bar), as tall as
+// Build's Finalize and the panel's width.
 {
-  const edit = page.getByRole("button", { name: "Edit", exact: true });
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   const look = await page.evaluate(() => {
-    const [e, p] = ["Edit", "Publish"].map((n) => [...document.querySelectorAll("[class*=fzTrayButtons] button")].find((b) => b.textContent.trim() === n));
-    const ce = getComputedStyle(e), cp = getComputedStyle(p);
-    return { border: ce.borderTopWidth, editBg: ce.backgroundColor, arrow: !!e.querySelector("svg"), publishBg: cp.backgroundImage, publishColor: cp.color };
+    const row = document.querySelector("[class*=fzTrayButtons]");
+    const buttons = [...row.querySelectorAll("button")].map((b) => b.textContent.trim());
+    const p = row.querySelector("button"), cp = getComputedStyle(p);
+    return { buttons, wide: p.getBoundingClientRect().width >= row.getBoundingClientRect().width - 1, publishBg: cp.backgroundImage, publishColor: cp.color };
   });
   const pb = await box(publish);
   const vh = await page.evaluate(() => innerHeight);
   const t = await box(tray());
   check(
-    "V5-5. The panel fixed to the bottom has a soft grey ‹ Edit and the gradient Publish, as tall as Build's Finalize",
-    (await edit.isVisible()) && look.border === "0px" && look.editBg === "rgba(27, 22, 38, 0.05)" && look.arrow && /^linear-gradient/.test(look.publishBg) &&
+    "V5-5. The panel fixed to the bottom ends with only the gradient Publish, full width and as tall as Build's Finalize",
+    look.buttons.join() === "Publish" && look.wide && /^linear-gradient/.test(look.publishBg) &&
       !!buildBtn && !!pb && Math.abs(pb.height - buildBtn.height) <= 1 && !!t && Math.abs(t.bottom - vh) <= 1 && pb.bottom <= t.bottom,
     JSON.stringify({ look, buildBtn, pb, t, vh }),
   );
@@ -338,7 +339,7 @@ await shot("v5-finalize");
   );
 }
 
-// V5-11: a failed autosave on Finalize shows Not saved · Retry at the top, in Save draft's place (finalize pack); Retry
+// V5-11: a failed autosave on Finalize shows Not saved · Retry at the top, in Save and exit's place (finalize pack); Retry
 // saves it without leaving Finalize or publishing, and a refresh has the setting.
 {
   const before = content(id)?.theme?.color ?? null;
@@ -372,8 +373,8 @@ await shot("v5-finalize");
   await fin("theme");
   const afterReload = (await pressedColour()) === "true" && (await card().locator("[data-card-band]").evaluate((el) => getComputedStyle(el).backgroundColor)) === bandBefore;
   check(
-    "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows at the top in Save draft's place (no step label) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has Mint on the card",
-    failed === 1 && shown && notSaved && where.top && where.inView && !/Save draft|[12]\/2 ·/.test(header) && savedNow && gone && stillFinalize && writes.length === 0 && afterReload,
+    "V5-11. One failed autosave after a theme change on Finalize: Not saved · Retry shows at the top in Save and exit's place (no step label) and the draft isn't changed; Retry saves it without Edit or Publish; after a refresh Finalize has Mint on the card",
+    failed === 1 && shown && notSaved && where.top && where.inView && !/Save and exit|[12]\/2 ·/.test(header) && savedNow && gone && stillFinalize && writes.length === 0 && afterReload,
     JSON.stringify({ before, failed, shown, notSaved, where, header, savedNow, gone, stillFinalize, writes, afterReload }),
   );
 }

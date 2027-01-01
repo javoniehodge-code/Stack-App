@@ -141,7 +141,7 @@ const bandColour = () => page.locator("[data-preview-card] [data-card-band]").fi
 const stackCount = () => Number(sql(`select count(*) from public.stacks where author_id = '${uid}'`));
 const tacos = (n) => Array.from({ length: n }, (_, i) => pick(`Taco stand ${i + 1}`));
 
-// V6-1: one panel fixed to the bottom with the four values, Edit and Publish; the feed card and its caption above it.
+// V6-1: one panel fixed to the bottom with the four values and Publish (Edit at the top); the feed card and its caption above it.
 let id = await openDraft(`Late-night tacos ${RUN}`, [["", tacos(2)]], { theme: { emoji: "🍜", color: "#f6c45d" } });
 await shot("v6-bar");
 {
@@ -150,10 +150,10 @@ await shot("v6-bar");
   const caption = await rect(page.getByText("This is how your Stack looks in feeds"));
   const t = await rect(tray());
   const vh = await page.evaluate(() => window.innerHeight);
-  const inTray = (await tray().getByRole("button", { name: "Publish", exact: true }).count()) === 1 && (await tray().getByRole("button", { name: "Edit" }).count()) === 1;
+  const inTray = (await tray().getByRole("button", { name: "Publish", exact: true }).count()) === 1 && (await tray().getByRole("button", { name: "Edit" }).count()) === 0 && (await page.locator("header").getByRole("button", { name: "Edit", exact: true }).count()) === 1;
   const labels = (await page.getByText(/[12]\/2 ·/).count()) === 0;
   check(
-    "V6-1. Finalize has one panel fixed to the bottom: Theme 🍜 Sunflower, Privacy 🌐 Public, Category None, Location None (tabs at least 52px), then Edit and Publish; the feed card's caption sits above it; no step label",
+    "V6-1. Finalize has one panel fixed to the bottom: Theme 🍜 Sunflower, Privacy 🌐 Public, Category None, Location None (tabs at least 52px), then Publish (Edit is at the top); the feed card's caption sits above it; no step label",
     values.join("|") === "🍜 Sunflower|🌐 Public|None|None" && heights.every((h) => h >= 52) && Math.abs(t.bottom - vh) <= 1 && caption.bottom <= t.top && inTray && labels,
     JSON.stringify({ values, heights, tray: [t.top, t.bottom, vh], caption: caption.bottom, inTray, labels }),
   );
@@ -215,23 +215,28 @@ await shot("v6-bar");
   );
 }
 
-// V6-6: categories: Explore colours, the rest dim, a third toasts and changes nothing, the tab reads 🍜 Food +1.
+// V6-6: categories (Javonie, Jan 1): a search field and one row per category (emoji, name), a check on the picked
+// ones; a third toasts and changes nothing; search narrows the list; the tab reads 🍜 Food +1.
 {
   await openTab("category");
-  const optional = await panel().getByText("Optional · up to 2").isVisible();
+  const rows = () => panel().locator("[class*=fzCatRow]");
+  const names = (await panel().locator("[class*=fzCatName]").allInnerTexts()).map(clean);
+  const sorted = names.length === 20 && names.every((n, i) => i === 0 || names[i - 1].localeCompare(n) <= 0);
   const chip = (n) => panel().getByRole("button", { name: n, exact: true });
   await chip("Food & Drink").click();
   await chip("Travel").click();
   await untilDraft(id, (c) => (c?.categories ?? []).length === 2);
   await page.waitForTimeout(200);
   await shot("v6-category");
-  const fills = await Promise.all(["Food & Drink", "Travel"].map((n) => chip(n).evaluate((el) => el.style.background)));
-  const dims = await panel().locator("[class*=catChip]:not([data-on])").evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+  const checks = await rows().evaluateAll((els) => els.filter((el) => el.querySelector("svg")).map((el) => el.querySelector("[class*=fzCatName]").innerText.trim()));
   await chip("Education").click({ force: true });
   await page.waitForTimeout(300);
   const t = await toastText();
   const still = content(id).categories.join();
   const tab2 = await tabValue("category");
+  await panel().getByRole("searchbox", { name: "Search categories" }).fill("tra");
+  const found = (await panel().locator("[class*=fzCatName]").allInnerTexts()).map(clean);
+  await panel().getByRole("searchbox", { name: "Search categories" }).fill("");
   await chip("Travel").click();
   await untilDraft(id, (c) => (c?.categories ?? []).join() === "Food & Drink");
   const tab1 = await tabValue("category");
@@ -239,10 +244,10 @@ await shot("v6-bar");
   await untilDraft(id, (c) => (c?.categories ?? []).length === 2);
   await closeSheet();
   check(
-    "V6-6. Category says Optional · up to 2; Food & Drink and Travel fill with their Explore colours, the other 18 dim to 45%, a third toasts Pick up to 2 categories. Remove one first. and changes nothing; the tab reads 🍜 Food +1; tapping a picked one removes it",
-    optional && fills[0] === "rgb(246, 196, 93)" && fills[1] === "rgb(201, 184, 255)" && dims.length === 18 && dims.every((o) => o === "0.45") &&
-      t.includes("Pick up to 2 categories. Remove one first.") && still === "Food & Drink,Travel" && tab2 === "🍜 Food +1" && tab1 === "🍜 Food",
-    JSON.stringify({ optional, fills, dims: [...new Set(dims)], t, still, tab2, tab1 }),
+    "V6-6. Category is a search field and 20 rows (emoji and name, A to Z); Food & Drink and Travel get a check, a third toasts Pick up to 2 categories. Remove one first. and changes nothing; searching tra leaves Travel; the tab reads 🍜 Food +1; tapping a picked one removes it",
+    sorted && checks.join() === "Food & Drink,Travel" && t.includes("Pick up to 2 categories. Remove one first.") && still === "Food & Drink,Travel" &&
+      found.join() === "Travel" && tab2 === "🍜 Food +1" && tab1 === "🍜 Food",
+    JSON.stringify({ count: names.length, sorted, checks, t, still, found, tab2, tab1 }),
   );
 }
 
@@ -347,7 +352,7 @@ await shot("v6-bar");
   globalThis.oldDraft = old;
 }
 
-// V6-13: a failed save from the Theme sheet shows Not saved · Retry at the top, in Save draft's place; Retry saves it.
+// V6-13: a failed save from the Theme sheet shows Not saved · Retry at the top, in Save and exit's place; Retry saves it.
 {
   await openTab("theme");
   let failed = 0;
@@ -355,7 +360,7 @@ await shot("v6-bar");
   await panel().getByRole("radio", { name: "Mint", exact: true }).click();
   const retry = page.getByRole("button", { name: /Not saved · Retry/ });
   const shown = await retry.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-  const where = shown && (await retry.evaluate((el) => !!el.closest("header"))) && !(await page.getByRole("button", { name: "Save draft" }).count());
+  const where = shown && (await retry.evaluate((el) => !!el.closest("header"))) && !(await page.getByRole("button", { name: "Save and exit" }).count());
   await shot("v6-not-saved");
   await closeSheet();
   if (shown) await retry.click();
@@ -363,7 +368,7 @@ await shot("v6-bar");
   await page.reload();
   await tab("theme").waitFor();
   check(
-    "V6-13. One failed autosave from the Theme sheet shows Not saved · Retry at the top in Save draft's place; Retry saves it, and after a refresh the tab reads 📚 Mint",
+    "V6-13. One failed autosave from the Theme sheet shows Not saved · Retry at the top in Save and exit's place; Retry saves it, and after a refresh the tab reads 📚 Mint",
     failed === 1 && shown && where && saved && (await tabValue("theme")) === "📚 Mint",
     JSON.stringify({ failed, shown, where, saved, tab: await tabValue("theme") }),
   );
@@ -470,7 +475,7 @@ await shot("v6-bar");
     });
   }, sel);
   await openTab("category");
-  const chips = await inside("[class*=catChip]");
+  const chips = await inside("[class*=fzCatRow]");
   await shot("v6-narrow-category");
   await openTab("theme");
   const emoji = await inside("[role=radio]");
@@ -478,7 +483,7 @@ await shot("v6-bar");
   await closeSheet();
   await page.setViewportSize({ width: 390, height: 844 });
   check(
-    "V6-14. At 320 wide the panel and its four tabs fit, 🎬 Film, TV +1 and 🔗 Invite Only stay inside their tabs, and the Category chips and the Theme's emoji and colours fit inside their sheets",
+    "V6-14. At 320 wide the panel and its four tabs fit, 🎬 Film, TV +1 and 🔗 Invite Only stay inside their tabs, and the Category rows and the Theme's emoji and colours fit inside their sheets",
     fit.page && fit.bar && fit.tabs.every(Boolean) && value === "🎬 Film, TV +1" && privacy === "🔗 Invite Only" && chips && emoji,
     JSON.stringify({ fit, value, privacy, chips, emoji }),
   );
