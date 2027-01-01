@@ -10,6 +10,7 @@ import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
 import { FeedCardPreview } from "@/components/StackCards";
 import { sortTags } from "@/components/ThemedStack";
+import { freezeNote, startFreezeLog } from "@/lib/freezeLog";
 import { DRAFT_VERSION, type DraftStep, type EditorStep, editorStep } from "@/lib/drafts";
 import { LinkedText, TagChips } from "@/components/StackView";
 import {
@@ -1499,6 +1500,9 @@ export default function CreateScreen({
     if (viewer && !guest) setSave("saving");
   };
 
+  // The hidden freeze recorder (lib/freezeLog.ts), while the editor is open.
+  useEffect(() => startFreezeLog(), []);
+
   // Autosave a moment after the last change, once there's something to keep.
   useEffect(() => {
     if (!viewer || guest || !dirty.current || published) return;
@@ -1512,7 +1516,10 @@ export default function CreateScreen({
         return setSave("idle");
       }
       dirty.current = false;
-      settle(await persist("draft"));
+      freezeNote("save");
+      const r = await persist("draft");
+      freezeNote("/save");
+      settle(r);
     }, 1200);
     return () => clearTimeout(t);
   }, [work, viewer, guest, persist, published, settle]);
