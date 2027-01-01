@@ -53,6 +53,21 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   const toast = useToast();
   const [buckets, setBuckets] = useState<MyBucket[]>([]);
   const [allItems, setItems] = useState<Map<string, MyItem[]>>(() => new Map());
+  // Saves show at once (Javonie, Jan 1): the ticks and bookmarks change on tap and the server is told after, one
+  // change at a time in the order tapped. itemsNow is what shows now; a read that began before a change is dropped.
+  const itemsNow = useRef(allItems);
+  const setLocal = useCallback((f: (m: Map<string, MyItem[]>) => Map<string, MyItem[]>) => {
+    itemsNow.current = f(itemsNow.current);
+    setItems(itemsNow.current);
+  }, []);
+  useEffect(() => {
+    itemsNow.current = allItems;
+  }, [allItems]);
+  const writes = useRef(0);
+  const busyWrites = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // Copies shown before the server made them, and their real ids once it has.
+  const realId = useRef(new Map<string, string>());
   // Copies waiting out a removal's Undo (select mode's cleared checks): hidden until removed for good.
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const items = hidden.size
@@ -76,6 +91,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
   // answers with the picks' copies as read (null if it couldn't), so a save can tell which copies it made (Undo).
   const load = useCallback(async (): Promise<Map<string, MyItem[]> | null> => {
     if (!viewerId) return null;
+    const gen = writes.current;
     const sb = createClient();
     const failed = { data: null, error: { message: "no answer" } };
     const [bk, it, tiles] = await Promise.all([
@@ -89,14 +105,16 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     if (!tiles.error)
       setCounts(new Map(((tiles.data ?? []) as { id: string; left_count: number; done_count: number }[]).map((t) => [t.id, { left: t.left_count, done: t.done_count }])));
     if (it.error) return null;
+    // A save made since this read began (or still on its way) already shows: this older read would undo it on screen.
+    if (gen !== writes.current || busyWrites.current > 0) return null;
     const m = new Map<string, MyItem[]>();
     for (const r of (it.data ?? []) as { id: string; pick_id: string | null; bucket_id: string | null }[]) {
       if (!r.pick_id) continue;
       m.set(r.pick_id, [...(m.get(r.pick_id) ?? []), { id: r.id, bucketId: r.bucket_id ?? null }]);
     }
-    setItems(m);
+    setLocal(() => m);
     return m;
-  }, [viewerId, stack.id]);
+  }, [viewerId, stack.id, setLocal]);
   // Another account (or signed out): nothing of the last one's buckets or items, and no select mode.
   const [shownFor, setShownFor] = useState(viewerId);
   if (shownFor !== viewerId) {
@@ -154,11 +172,53 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     return { undo: made && back ? { made, back } : null };
   };
   const removeItems = async (itemIds: string[]) => {
+    const ids = real(itemIds);
+    if (!ids.length) return null;
     const { error } = await createClient()
-      .rpc("remove_bucket_items", { p_items: itemIds })
+      .rpc("remove_bucket_items", { p_items: ids })
       .then((r) => r, () => ({ error: { message: "no answer" } }));
     return error ? "Couldn't remove it. Try again." : null;
   };
+
+  /** Tells the server one change after another, in the order tapped; once the last has answered, reads again. */
+  const run = <T,>(write: () => Promise<T>): Promise<T> => {
+    writes.current += 1;
+    busyWrites.current += 1;
+    const done = queue.current.then(write);
+    queue.current = done.then(() => {}, () => {});
+    void done.finally(() => {
+      busyWrites.current -= 1;
+      if (busyWrites.current === 0) void load();
+    });
+    return done;
+  };
+  /** Shows these picks in the bucket now (one bucket per pick: a pick in another bucket moves here, as the server
+   *  moves its newest copy; a pick the bucket has stays). Answers the picks that get a new copy, and its stand-in id. */
+  const showSaved = (bucketId: string, pickIds: string[]) => {
+    const made = new Map<string, string>();
+    setLocal((m) => {
+      const n = new Map(m);
+      for (const id of pickIds) {
+        const list = n.get(id) ?? [];
+        if (list.some((i) => i.bucketId === bucketId)) continue;
+        if (list.length) n.set(id, [{ ...list[0], bucketId }, ...list.slice(1)]);
+        else {
+          const tmp = `new:${Math.random().toString(36).slice(2)}`;
+          made.set(id, tmp);
+          n.set(id, [{ id: tmp, bucketId }]);
+        }
+      }
+      return n;
+    });
+    return made;
+  };
+  /** Once the server has made the copies, a removal tapped before it answered can name them. */
+  const learnIds = (made: Map<string, string>, r: { err: string } | { undo: Undo | null }) => {
+    if ("err" in r || !r.undo || r.undo.made.length !== made.size) return;
+    [...made.values()].forEach((tmp, i) => realId.current.set(tmp, r.undo!.made[i]));
+  };
+  const showRemoved = (itemIds: string[]) => setLocal((m) => new Map([...m].map(([k, v]) => [k, v.filter((i) => !itemIds.includes(i.id))] as const).filter(([, v]) => v.length)));
+  const real = (itemIds: string[]) => itemIds.map((id) => realId.current.get(id) ?? id).filter((id) => !id.startsWith("new:"));
 
   // The removal waiting out its Undo. The end of the toast, a new removal, or leaving the page removes them for good.
   const pending = useRef<{ ids: string[]; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -182,16 +242,23 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
           method: "POST",
           keepalive: true,
           headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token.current}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ p_items: p.ids }),
+          body: JSON.stringify({ p_items: real(p.ids) }),
         }).catch(() => {});
         return;
       }
-      void removeItems(p.ids).then((err) => {
-        if (err) toast(err);
-        void load().then(() => setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id)))));
-      });
+      // A read that began before this removal is dropped (see load).
+      writes.current += 1;
+      const ids = p.ids.map((id) => realId.current.get(id) ?? id).filter((id) => !id.startsWith("new:"));
+      void (ids.length ? createClient().rpc("remove_bucket_items", { p_items: ids }) : Promise.resolve({ error: null }))
+        .then((r) => r.error, () => ({ message: "no answer" }))
+        .then((error) => {
+          const err = error ? "Couldn't remove it. Try again." : null;
+          if (err) toast(err);
+          else setLocal((m) => new Map([...m].map(([k, v]) => [k, v.filter((i) => !p.ids.includes(i.id))] as const).filter(([, v]) => v.length)));
+          void load().then(() => setHidden((h) => new Set([...h].filter((id) => !p.ids.includes(id)))));
+        });
     },
-    [toast, load],
+    [toast, load, setLocal],
   );
   useEffect(() => {
     const leave = () => flush(true);
@@ -283,33 +350,47 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     setBuckets((xs) => (xs.some((x) => x.id === bk.id) ? xs : [{ id: bk.id, name: bk.name, emoji: bk.emoji, color: bk.color }, ...xs]));
   };
 
-  /** Saves `pickIds` into a bucket; then the toast ("Saved 2 to Italy summer") with Undo, which removes the copies
-   *  this save made and puts the ones it moved back where they were (a pick already in the bucket stays). */
-  const saveMany = async (pickIds: string[], bucketId: string) => {
+  /** Saves `pickIds` into a bucket; the toast ("Saved 2 to Italy summer") shows at once, with Undo, which removes the
+   *  copies this save made and puts the ones it moved back where they were (a pick already in the bucket stays). If the
+   *  save fails, the picks go back as they were and a note says so. */
+  const saveMany = (pickIds: string[], bucketId: string) => {
     const gone = itemsOf(removing);
-    const r = await addTo(bucketId, pickIds);
-    if ("err" in r) {
-      void load();
-      return r.err;
-    }
-    await load();
-    const bk = buckets.find((x) => x.id === bucketId);
-    const n = pickIds.length;
-    const undo = r.undo;
+    const k = removing.length;
+    const before = itemsNow.current;
+    const changes = pickIds.some((id) => !(before.get(id) ?? []).some((i) => i.bucketId === bucketId));
+    const made = showSaved(bucketId, pickIds);
+    if (viewerId) remember(viewerId, [bucketId]);
+    const saving = run(async () => {
+      const r = await addTo(bucketId, pickIds);
+      learnIds(made, r);
+      return r;
+    });
     // The cleared ones leave their buckets too, after the toast's Undo.
     scheduleRemove(gone);
-    const k = removing.length;
+    void saving.then((r) => {
+      if (!("err" in r)) return;
+      cancelRemove();
+      toast(r.err);
+    });
+    const bk = buckets.find((x) => x.id === bucketId);
+    const n = pickIds.length;
     return {
       msg: `Saved ${n} to ${bk?.name ?? "your list"}${gone.length ? ` · removed ${k}` : ""}`,
       icon: bk ? { emoji: bk.emoji, color: bk.color } : undefined,
       undo:
-        (undo && (undo.made.length || undo.back.length)) || gone.length
+        changes || gone.length
           ? () => {
               cancelRemove();
-              if (!undo || (!undo.made.length && !undo.back.length)) return;
-              void undoSave(undo).then((err) => {
+              if (!changes) return;
+              setLocal(() => before);
+              void run(async () => {
+                const r = await saving;
+                if ("err" in r) return;
+                const undo = r.undo;
+                if (!undo) return toast("Couldn't undo it. Try again.");
+                if (!undo.made.length && !undo.back.length) return;
+                const err = await undoSave(undo);
                 if (err) toast(err);
-                void load();
               });
             }
           : null,
@@ -345,8 +426,7 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
                 save={{
                   label: () => "Save to list",
                   onSave: async (bucketIds) => {
-                    const r = await saveMany(open.ids, bucketIds[0]);
-                    if (typeof r === "string") return r;
+                    const r = saveMany(open.ids, bucketIds[0]);
                     close(() => {
                       endSelect();
                       toast(r.msg, r.undo ? { label: "Undo", run: r.undo } : undefined, r.icon, 5000);
@@ -379,10 +459,21 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
                 // Ticking adds the pick to that bucket, unticking takes it out (of that bucket only).
                 onTap={async (bk) => {
                   const there = mine.find((i) => i.bucketId === bk.id);
-                  // One bucket per pick: a tap on another bucket moves it there; on its bucket, takes it out.
-                  const r = there ? await removeItems([there.id]) : await addTo(bk.id, [pick.id]);
-                  await load();
-                  return typeof r === "string" ? r : r && "err" in r ? r.err : null;
+                  // One bucket per pick: a tap on another bucket moves it there; on its bucket, takes it out. The tick
+                  // changes at once; a save that fails puts it back and says so.
+                  if (there) {
+                    showRemoved([there.id]);
+                    void run(() => removeItems([there.id])).then((err) => err && toast(err));
+                  } else {
+                    const made = showSaved(bk.id, [pick.id]);
+                    if (viewerId) remember(viewerId, [bk.id]);
+                    void run(async () => {
+                      const r = await addTo(bk.id, [pick.id]);
+                      learnIds(made, r);
+                      return r;
+                    }).then((r) => "err" in r && toast(r.err));
+                  }
+                  return null;
                 }}
               />
             );
@@ -400,12 +491,15 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     if (!viewerId) return;
     const b = lastBucket;
     if (!b) return openPick(id);
-    // One bucket per pick: a pick in another bucket moves there.
-    void addTo(b.id, [id]).then((r) => {
-      void load();
-      if ("err" in r) return toast(r.err);
-      toast(`Saved to ${b.name}`, { label: "Change", run: () => openPick(id) }, { emoji: b.emoji, color: b.color }, 5000);
-    });
+    // One bucket per pick: a pick in another bucket moves there. It shows at once; a save that fails goes back.
+    const made = showSaved(b.id, [id]);
+    remember(viewerId, [b.id]);
+    toast(`Saved to ${b.name}`, { label: "Change", run: () => openPick(id) }, { emoji: b.emoji, color: b.color }, 5000);
+    void run(async () => {
+      const r = await addTo(b.id, [id]);
+      learnIds(made, r);
+      return r;
+    }).then((r) => "err" in r && toast(r.err));
   };
 
   /** The bucket a saved pick's bookmark shows: the one it was saved to most recently (§ 4). */
