@@ -243,7 +243,7 @@ await page.keyboard.type("Fresh pick");
 await page.getByRole("button", { name: "Done", exact: true }).first().click();
 await page.waitForTimeout(1200);
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 const city = page.getByLabel("City");
 if ((await city.isVisible().catch(() => false)) && !(await city.inputValue())) await page.getByRole("radio", { name: "No" }).click().catch(() => {});
 await page.getByRole("button", { name: "Publish", exact: true }).click();

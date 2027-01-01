@@ -60,41 +60,6 @@
   white-space: nowrap;
 }
 
-/* For 5 s after a save: "Saved just now", quieter. */
-
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px 8px;
-}
-
-.segments {
-  flex: 1;
-  display: flex;
-  gap: 4px;
-}
-
-.seg,
-.segOn {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.segOn {
-  background: var(--accent);
-}
-
-.stepLabel {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--muted-66);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 /* Edit mode shows this in place of the step progress. */
 .editingLabel {
   padding: 0 20px 8px;
@@ -1130,31 +1095,6 @@ button.tagChip {
   gap: 4px;
 }
 
-/* ── Finalize (Task 2c) ── */
-
-.catChip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--c-border);
-  background: var(--paper);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-}
-.catChip[data-on] {
-  border-color: var(--text-bright);
-  color: var(--c-text);
-}
-.catChip[aria-disabled] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 /* ── Finalize › Arrange, as in the design (Create Flow, Finalize) ── */
 @keyframes fzPop {
   0% {
@@ -1698,82 +1638,12 @@ button.tagChip {
   user-select: none;
 }
 
-/* A selected heading's ↑ / ↓ (screenshot 12): 32px, 2px ink outline, radius 10, 6px apart. */
-
-/* ── Finalize (create flow v4, V5; screenshots 14–15) ── */
-/* The top is only the step, as a pill. */
-.fzTop {
-  display: flex;
-  justify-content: center;
-  padding-bottom: 10px;
-}
-
-.stepPill {
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--c-soft);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--c-text);
-}
-
 /* Under the card. */
 .previewCaption {
   margin: 12px 0 18px;
   text-align: center;
 }
 
-/* ‹ Edit: an outlined pill beside Publish, where Build's Finalize button was. */
-.fzBack {
-  border-radius: 999px;
-}
-
-/* Finalize's "Not saved · Retry", just above Edit and Publish; takes no room until a save fails. */
-.fzSaveRow {
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.fzSaveRow:not(:empty) {
-  padding: 8px 20px 0;
-  border-top: 1px solid var(--c-divider);
-}
-
-/* ── Finalize's settings bar and panels (create flow v4, V6; visual spec, screenshots 14–22) ── */
-.fzStage {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-.fzScroll {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 0;
-}
-.fzScroll > * {
-  flex-shrink: 0;
-}
-/* The bar's own padding makes the gaps around it, so the caption adds none below it (AC-7.3). */
-.fzScroll .previewCaption {
-  margin-bottom: 0;
-}
-/* Sticky at the bottom of the scroll; its auto margins centre it between the caption and the bottom bar when the card
-   is short (AC-7.3), and the same padding above and below keeps the gaps equal. */
-.fzDock {
-  position: sticky;
-  bottom: 0;
-  z-index: 3;
-  margin: auto 0;
-  padding: 14px 0;
-}
-.fzAnchor {
-  position: relative;
-}
 .fzBar {
   position: relative;
   display: grid;
@@ -1825,10 +1695,6 @@ button.tagChip {
   font-weight: 600;
   color: var(--c-text);
 }
-.fzDock[data-open] .fzBar {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
 .fzTab {
   min-width: 0;
   padding: 7px 6px;
@@ -1852,13 +1718,6 @@ button.tagChip {
   gap: 4px;
   text-transform: uppercase;
 }
-.fzCaret {
-  font-size: 10px;
-  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.fzTab[data-on] .fzCaret {
-  transform: rotate(180deg);
-}
 .fzTabValue {
   max-width: 100%;
   white-space: nowrap;
@@ -1873,52 +1732,6 @@ button.tagChip {
 .fzTabName:not(:only-child) {
   max-width: calc(100% - 2em);
 }
-/* The panel sits directly on the bar, the same width, sharing its border, and rises out of it. */
-.fzPanel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% - 2px);
-  padding: 12px 14px 14px;
-  border-radius: 20px 20px 0 0;
-  clip-path: inset(100% -10px 0 -10px);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    clip-path 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.fzDock[data-open] .fzPanel {
-  clip-path: inset(-10px -10px 0 -10px);
-  opacity: 1;
-  pointer-events: auto;
-}
-@keyframes fzPanelIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.fzPanelInner {
-  animation: fzPanelIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.fzPanelHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-.fzPanelTitle {
-  font-family: var(--display);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--c-text);
-}
 .fzDone {
   height: 30px;
   padding: 0 14px;
@@ -1931,151 +1744,20 @@ button.tagChip {
   font-weight: 700;
   cursor: pointer;
 }
-/* Rows that scroll sideways, with no scrollbar. */
-.fzRow,
-.fzCats {
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -14px;
-  padding: 6px 14px;
-}
-.fzRow::-webkit-scrollbar,
-.fzCats::-webkit-scrollbar {
-  display: none;
-}
-.fzRow {
-  display: flex;
-  gap: 10px;
-}
-/* Theme (Explore pack picture 04): small-caps labels, 8 dots of 30px with a dark ring on the chosen one, and a
-   sideways strip of 42px emoji tiles that fades out at the right edge. */
+/* A Finalize option's name (finalize pack): "Emoji", "Color", "Who can see it", … */
 .fzLabel {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--c-muted);
 }
-.fzSwipe {
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.fzColours {
-  gap: 10px;
-  padding-top: 8px;
-  padding-bottom: 10px;
-}
-.fzColour {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-}
-.fzColour[aria-pressed="true"] {
-  box-shadow:
-    0 0 0 2px var(--c-card),
-    0 0 0 4px var(--c-text);
-}
-.fzEmojiFade {
-  position: relative;
-}
-.fzEmojiFade::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -14px;
-  width: 40px;
-  background: linear-gradient(to right, transparent, var(--c-card));
-  pointer-events: none;
-}
-.fzEmojis {
-  gap: 8px;
-  padding-top: 8px;
-  padding-right: 40px;
-  scroll-snap-type: x proximity;
-  scroll-padding-left: 14px;
-}
-.fzEmoji {
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: 11px;
-  border: 2px solid transparent;
-  background: var(--c-soft);
-  font-size: 21px;
-  cursor: pointer;
-  scroll-snap-align: start;
-}
-.fzEmoji[aria-pressed="true"] {
-  border-color: var(--c-text);
-  background: var(--c-card);
-}
-.fzOptional {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--c-text-2);
-}
-/* Category: text-only pills in two sideways rows; a picked one fills with its Explore colour (Q4 = B). */
-.fzCats {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  justify-content: start;
-  gap: 8px;
-}
-.fzCats .catChip {
-  height: 34px;
-  min-height: 34px;
-  padding: 0 13px;
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 700;
-  background: var(--c-card);
-}
-.fzCats .catChip[data-on] {
-  border-color: var(--c-border);
-}
-.fzCats .catChip[data-dim] {
-  opacity: 0.45;
-  cursor: pointer;
-}
-/* The scrim over the card while a panel is open; a tap closes the panel. */
-.fzScrim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: var(--c-soft);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.fzScrim[data-open] {
-  opacity: 1;
-  pointer-events: auto;
+.fzLabel ~ .fzLabel {
+  margin-top: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fzPanel,
-  .fzScrim,
-  .fzCaret,
   .fzBar,
   .fzTab {
     transition: none;
-  }
-  .fzPanelInner {
-    animation: none;
   }
 }
 
@@ -2653,26 +2335,6 @@ button.tagChip {
   font-size: 14px;
   font-weight: 700;
 }
-:global(:root[data-look="plain"]) .fzPanel {
-  border: 1px solid var(--c-border);
-  box-shadow: none;
-}
-/* Bottom: no bar behind; ← Edit as a soft pill, Publish in the one gradient with dark text, both 54 tall. */
-:global(:root[data-look="plain"]) .fzFooter,
-:global(:root[data-look="plain"]) .fzSaveRow {
-  border-top: 0;
-  background: var(--c-page);
-}
-:global(:root[data-look="plain"]) .fzBack {
-  height: 54px;
-  padding: 0 28px 0 22px;
-  gap: 6px;
-  border: 0;
-  background: var(--c-soft);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--c-text);
-}
 :global(:root[data-look="plain"]) .pm .fzPublish {
   height: 54px;
   background: var(--c-gradient);
@@ -2680,9 +2342,6 @@ button.tagChip {
   font-size: 16px;
   font-weight: 700;
   box-shadow: none;
-}
-:global(:root[data-look="plain"]) .fzPanel {
-  background: var(--c-card);
 }
 /* 320-wide phones: the same squeeze as the original toolbar, so everything stays on one row. */
 @media (max-width: 350px) {
@@ -2726,7 +2385,7 @@ button.tagChip {
     align-items: center;
     gap: 14px;
   }
-  :global(:root[data-look="plain"]) .pm[data-full] > .header > :is(.progress, .editingLabel) {
+  :global(:root[data-look="plain"]) .pm[data-full] > .header > .editingLabel {
     grid-column: 2;
     grid-row: 1;
     padding: 0;
@@ -2740,10 +2399,6 @@ button.tagChip {
     justify-self: center;
     width: 100%;
     margin: 18px 0 6px;
-  }
-  :global(:root[data-look="plain"]) .pm[data-full] > .fzTop {
-    display: flex;
-    padding: 18px max(20px, calc((100% - 600px) / 2)) 10px;
   }
   /* The drop-downs from the toolbar open under it, in the editor's column. */
   /* Javonie's review (P2): under the taller desktop header, the Tags and Date panels keep to the room left in the
@@ -2768,13 +2423,12 @@ button.tagChip {
     top: calc(100% + 4px);
     right: max(20px, calc(50% - 300px + 90px));
   }
-  :global(:root[data-look="plain"]) .pm[data-full] .scroll,
-  :global(:root[data-look="plain"]) .pm[data-full] > :is(.footer, .fzSaveRow) {
+  :global(:root[data-look="plain"]) .pm[data-full] > .footer {
     padding-inline: max(20px, calc((100% - 600px) / 2));
   }
   /* What you write sits where an expanded Stack's words do: 20 in from the 600 card's edges (Javonie: you should feel
-     like you are building a Stack). The Finalize preview keeps the card's full 600. */
-  :global(:root[data-look="plain"]) .pm[data-full] .scroll:not(.fzScroll) {
+     like you are building a Stack). */
+  :global(:root[data-look="plain"]) .pm[data-full] .scroll {
     padding-inline: max(20px, calc((100% - 560px) / 2));
   }
 }
@@ -2865,10 +2519,6 @@ button.tagChip {
   cursor: pointer;
   transition: opacity 0.2s ease;
 }
-/* A settings panel open: it steps back with the card. */
-.fzDock[data-open] .fzEarn {
-  opacity: 0.35;
-}
 .fzEarnText {
   flex: 1;
   min-width: 0;
@@ -2919,4 +2569,564 @@ button.tagChip {
   .fzEarnSwitch > span {
     transition: none;
   }
+}
+
+/* ── Finalize (finalize pack, Jan 1 2027). No step labels. A phone: the feed card on soft grey, with the options on a
+   white panel fixed to the bottom, each opening as a sheet over it. A desktop (from 900): the preview on the left on
+   soft grey, a white 420 panel of options on the right (350 under 1200). ── */
+.fzHead,
+.fzBody {
+  --fz-bg: #f0eff2;
+  --fz-panel: #ffffff;
+}
+:global(:root[data-scheme="dark"]) .fzHead,
+:global(:root[data-scheme="dark"]) .fzBody {
+  --fz-bg: #0f0d13;
+  --fz-panel: #201c28;
+}
+.fzHead {
+  background: var(--fz-bg);
+}
+.fzBody {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--fz-bg);
+}
+.fzPhoneScroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 20px 0;
+}
+.fzTray {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 18px 20px calc(16px + var(--safe-bottom));
+  border-radius: 30px 30px 0 0;
+  background: var(--fz-panel);
+  box-shadow: 0 -10px 30px rgba(27, 22, 38, 0.08);
+}
+:global(:root[data-scheme="dark"]) .fzTray {
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.4);
+}
+/* On a phone the earn switch is one slim line over the options (no smaller text). */
+.fzEarn[data-slim] {
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.fzTray .fzBar {
+  background: transparent;
+}
+:global(:root[data-look="plain"]) .fzTray .fzTabLabel {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fzTab[data-problem] .fzTabValue {
+  color: var(--c-danger);
+}
+.fzTrayButtons {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.fzTrayButtons > * {
+  flex: 1;
+}
+.fzProblem {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-danger);
+}
+/* A phone's sheet, from the bottom over the panel; the top of the Stack stays in view. */
+.fzSheetScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(15, 10, 25, 0.28);
+}
+.fzSheetScrim[data-clear] {
+  background: transparent;
+}
+.fzSheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  max-height: 78dvh;
+  padding: 8px 20px calc(20px + var(--safe-bottom));
+  border-radius: 30px 30px 0 0;
+  background: var(--fz-panel);
+  box-shadow: 0 -10px 40px rgba(27, 22, 38, 0.16);
+  animation: fzSheetUp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fzSheet .grabber {
+  margin: 0 auto 12px;
+}
+@keyframes fzSheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.fzSheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.fzSheetTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+.fzSheet .fzDone {
+  height: 32px;
+  padding: 0 2px;
+  background: transparent;
+  color: var(--c-text);
+  font-size: 15px;
+}
+.fzSheetBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the chosen emoji's and colour's rings, which the scrolling edge would otherwise cut off (Javonie, Jan 1). */
+  margin: 0 -6px;
+  padding: 6px 6px 6px;
+}
+/* The Theme: 13 emoji (and +) in rows of 7, then the 8 colours. The chosen emoji fills with the chosen colour; both
+   have an ink ring. */
+.fzEmojiGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.fzEmojiOption,
+.fzEmojiMore {
+  aspect-ratio: 1;
+  max-height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--c-soft);
+  font-size: 21px;
+  color: var(--c-text);
+  cursor: pointer;
+}
+.fzEmojiOption[aria-checked="true"] {
+  background: var(--fz-theme, var(--c-soft));
+  box-shadow:
+    0 0 0 2px var(--fz-panel),
+    0 0 0 4px var(--c-text);
+}
+.fzEmojiMore {
+  border: 1.5px dashed var(--c-muted);
+  background: transparent;
+}
+.fzColourRow {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-items: center;
+  gap: 4px;
+  padding: 0 2px 2px;
+}
+.fzColourOption {
+  width: min(32px, 100%);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.fzColourOption[aria-checked="true"] {
+  box-shadow:
+    0 0 0 2px var(--fz-panel),
+    0 0 0 4px var(--c-text);
+}
+.fzEmojiOption:focus-visible,
+.fzEmojiMore:focus-visible,
+.fzColourOption:focus-visible,
+.fzSegOption:focus-visible,
+.fzField:focus-visible,
+.fzView:focus-visible {
+  outline: 3px solid var(--c-pink);
+  outline-offset: 3px;
+}
+
+/* Desktop: the preview (with its bar) and the panel, the full height of the window. */
+@media (min-width: 900px) {
+  .fzBody {
+    --fz-bg: #f4f3f5;
+    --fz-side: #ffffff;
+  }
+  :global(:root[data-scheme="dark"]) .fzBody {
+    --fz-bg: #0f0d13;
+    --fz-side: #1a1720;
+  }
+  .fzBody[data-desk] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .fzBody[data-desk] {
+    grid-template-columns: minmax(0, 1fr) 350px;
+  }
+}
+.fzPreview {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 32px 48px;
+}
+/* The bar above the Stack: Edit, the Full Stack / In feeds switch, Save and exit. It stays put as the Stack scrolls. */
+.fzDeskBar {
+  position: sticky;
+  top: 24px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  max-width: 640px;
+  height: 58px;
+  margin: 24px auto 20px;
+  padding: 0 8px;
+  border: 1px solid var(--c-divider);
+  border-radius: 999px;
+  background: var(--fz-side);
+  box-shadow: 0 4px 16px rgba(27, 22, 38, 0.07);
+}
+.fzDeskBarStart {
+  justify-self: start;
+}
+.fzDeskBarEnd {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+.fzDeskEdit,
+.fzDeskSave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fzDeskEdit {
+  padding-left: 12px;
+  font-weight: 500;
+}
+.fzDeskEdit:hover,
+.fzDeskSave:hover {
+  background: var(--c-soft);
+}
+.fzDeskEdit:focus-visible,
+.fzDeskSave:focus-visible {
+  outline: 3px solid var(--c-pink);
+  outline-offset: 2px;
+}
+.fzViews {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c-soft);
+}
+.fzView {
+  position: relative;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fzView[aria-pressed="true"] {
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  font-weight: 600;
+}
+.fzPreview [data-preview-card] {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.fzSide {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fz-side);
+  border-left: 1px solid var(--c-divider);
+  --fz-panel: var(--fz-side);
+}
+.fzSideScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 26px 8px;
+}
+.fzSideTitle {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+.fzGroup {
+  padding: 18px 0;
+  border-top: 1px solid var(--c-divider);
+}
+.fzSideTitle + .fzGroup {
+  padding-top: 0;
+  border-top: 0;
+}
+.fzSeg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--c-soft);
+}
+.fzSegOption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fzSegOption[aria-checked="true"] {
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+}
+.fzFieldWrap + .fzFieldWrap {
+  margin-top: 16px;
+}
+.fzField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fzField > svg:first-child {
+  flex: none;
+  color: var(--c-muted);
+}
+.fzFieldValue {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.fzFieldName {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fzField > .fzFieldName {
+  flex: 1;
+}
+.fzFieldEmpty {
+  flex: 1;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+.fzChevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--c-muted);
+}
+.fzCatch {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+}
+.fzPop {
+  position: fixed;
+  z-index: 20;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  background: var(--fz-side);
+  box-shadow: 0 12px 32px rgba(27, 22, 38, 0.14);
+}
+/* On a desktop the earn switch is the panel's last option, under a rule, with its smaller text. */
+.fzSide .fzEarn {
+  min-height: 0;
+  margin: 0;
+  padding: 18px 0 8px;
+  border: 0;
+  border-top: 1px solid var(--c-divider);
+  border-radius: 0;
+  background: transparent;
+}
+.fzSideFoot {
+  flex: none;
+  display: flex;
+  padding: 12px 26px 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fzSheet {
+    animation: none;
+  }
+}
+/* Category (Javonie, Jan 1): a search field, then one plain row per category with its emoji and name; a picked one
+   is bold with a pink check. The same list in the phone's sheet and the desktop's menu. */
+.fzCatSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-muted);
+}
+.fzCatSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.fzCatSearch input::placeholder {
+  color: var(--c-muted);
+}
+.fzCatSearch input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.fzCatSearch:focus-within {
+  outline: 3px solid var(--c-pink);
+  outline-offset: 2px;
+}
+.fzCatList {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.fzCatRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--c-divider);
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.fzCatEmoji {
+  width: 26px;
+  font-size: 22px;
+  text-align: center;
+}
+.fzCatName {
+  flex: 1;
+}
+.fzCatRow[aria-pressed="true"] {
+  font-weight: 700;
+}
+.fzCatCheck {
+  color: var(--c-pink);
+}
+.fzCatRow:focus-visible {
+  outline: 3px solid var(--c-pink);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.fzCatNone {
+  padding: 18px 2px;
+  color: var(--c-muted);
+  font-size: 15px;
+}
+/* In the desktop menu the rows are a little tighter. */
+.fzPop .fzCatRow {
+  min-height: 46px;
+  font-size: 15px;
+}
+.fzPop .fzCatSearch {
+  height: 42px;
+}
+.fzCatSearch input:focus,
+.fzCatSearch input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* On a phone and in a narrower window the same white bar is Finalize's top, without the switch (Javonie, Jan 1). */
+.fzDeskBar[data-phone] {
+  position: static;
+  height: 52px;
+  max-width: none;
+  margin: 0 10px; /* as wide as the Stack below it */
+  background: var(--fz-panel);
 }

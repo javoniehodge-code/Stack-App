@@ -318,7 +318,7 @@ let uid, draftId;
   await page.getByRole("button", { name: "Done", exact: true }).last().click();
   await page.waitForTimeout(1800); // the first autosave is now on its way, held back
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   const stepId = () => sql(`select id || '|' || step from public.drafts where owner_id = '${uid2}' and content->>'title' = 'Step test ${RUN}'`);
   for (let i = 0; i < 40 && !stepId().endsWith("|review"); i++) await page.waitForTimeout(250);
   await page.waitForTimeout(500);
@@ -326,10 +326,10 @@ let uid, draftId;
   check("8a. The draft finishes saving with the step that was chosen while the first save was slow", sstep === "review", stepId());
   check("8b. Leaving the page no longer asks", !(await warns(page)));
   await page.reload();
-  await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(() => {});
+  await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
   check(
     "8c. A refresh reopens the draft at that step",
-    new URL(page.url()).pathname === `/drafts/${sid}` && (await page.getByText("2/2 · Finalize").isVisible()),
+    new URL(page.url()).pathname === `/drafts/${sid}` && (await page.locator("[data-finalize]").isVisible()),
     page.url(),
   );
 
@@ -424,7 +424,7 @@ let uid, draftId;
 }
 
 // 9. Create flow v4, slice V1 (agreed Nov 29): Create opens on Build, with the caret in the title. (Signed out it opens
-//    as a guest editor since Dec 16, with no sign-in first: guest-create.e2e.mjs. Here the account signs up on Profile.) No Title or Description screen; 1/2 · Build; one empty numbered pick,
+//    as a guest editor since Dec 16, with no sign-in first: guest-create.e2e.mjs. Here the account signs up on Profile.) No Title or Description screen; Build (no step label); one empty numbered pick,
 //    selected, below the description; nothing saved until something is typed (AC-1.1). Enter moves title →
 //    description → the pick (AC-1.2). Exit with content keeps the draft (AC-10.1). Drafts saved at the old Title or
 //    Description step reopen on Build, and Finalize ones on Finalize, with their id and content and no write. Another
@@ -465,7 +465,7 @@ let uid, draftId;
       focus: await focused(),
       placeholder: await title.getAttribute("placeholder"),
       oldButtons: await page.getByRole("button", { name: /^(Next|Skip)$/ }).count(),
-      progress: (await page.getByText("1/2 · Build", { exact: true }).isVisible()) && !(await page.getByText(/\/4 ·/).count()),
+      progress: (await page.locator('main[data-step="build"]').isVisible()) && !(await page.getByText(/\/[24] ·/).count()),
       picks: await head.count(),
       empty: (await page.getByRole("textbox", { name: "Item heading" }).count()) === 0,
       selected: (await page.locator("header [role=toolbar]").count()) > 0 || !(await page.getByRole("button", { name: "Save draft" }).isVisible()),
@@ -486,7 +486,7 @@ let uid, draftId;
   await page.waitForTimeout(300);
   const onNew = await startState();
   check(
-    "9a. Create opens on Build (just after signing up, and again from +): caret in the title (Name your Stack), no Next or Skip, 1/2 · Build, one empty numbered pick below the description, not open (Dec 10: a row to tap; no toolbar), Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
+    "9a. Create opens on Build (just after signing up, and again from +): caret in the title (Name your Stack), no Next or Skip, on Build (no step label), one empty numbered pick below the description, not open (Dec 10: a row to tap; no toolbar), Finalize visible and grey from the start, no draft saved yet; still grey after Done (AC-1.1)",
     [afterSignIn, onNew].every((st) => st.focus === "title" && st.placeholder === "Name your Stack" && st.oldButtons === 0 && st.progress && st.picks === 1 && st.empty && !st.selected && st.order && st.finalize) &&
       draftsAtStart === "0" && finalizeGrey,
     JSON.stringify({ afterSignIn, onNew, draftsAtStart, finalizeGrey }),
@@ -516,7 +516,7 @@ let uid, draftId;
   const exitToast = await page.getByText("Draft saved").first().isVisible().catch(() => false);
   const listed = await page.getByText(`Enter keys ${RUN}`).isVisible();
   await page.goto(APP + `/drafts/${vId}`);
-  await page.getByText("1/2 · Build", { exact: false }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  await page.locator('main[data-step="build"]').waitFor({ timeout: 10000 }).catch(() => {});
   const reopened =
     (await page.getByLabel("Title").inputValue()) === `Enter keys ${RUN}` && (await page.getByLabel("Description").inputValue()) === "Where I eat after the bars close." &&
     (await page.getByText("El Vilsito").first().isVisible());
@@ -539,12 +539,12 @@ let uid, draftId;
   const opened = {};
   for (const [step, { id, stamp }] of Object.entries(old)) {
     await page.goto(APP + `/drafts/${id}`);
-    const label = step === "review" ? "2/2 · Finalize" : "1/2 · Build";
-    await page.getByText(label).first().waitFor({ timeout: 10000 }).catch(() => {});
+    const label = `main[data-step="${step === "review" ? "review" : "build"}"]`;
+    await page.locator(label).waitFor({ timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(1500);
     const onBuild = step !== "review";
     opened[step] = {
-      label: await page.getByText(label).first().isVisible(),
+      label: await page.locator(label).isVisible(),
       url: new URL(page.url()).pathname === `/drafts/${id}`,
       title: onBuild ? (await page.getByLabel("Title").inputValue()) === `Old ${step} ${RUN}` : true,
       desc: onBuild ? (await page.getByLabel("Description").inputValue()) === (step === "title" ? "" : `Saved at ${step}`) : true,

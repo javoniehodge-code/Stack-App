@@ -243,7 +243,7 @@ check("R-3b. Remix again with an unpublished remix draft → that draft opens (n
 // Publishing.
 const forksBefore = sql(`select forks_count from public.stacks where id = '${ORIG}'`);
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 r3.live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
 const REMIX = sql(`select id from public.stacks where author_id = '${uidA}' and title = '${TITLE}' and status = 'published'`);

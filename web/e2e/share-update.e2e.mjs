@@ -211,7 +211,7 @@ async function editFromStack(sid) {
 }
 const toFinalize = async () => {
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
 };
 const publish = () => page.getByRole("button", { name: "Publish", exact: true }).click();
 const live = () => page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
@@ -233,7 +233,7 @@ await editFromStack(id.c);
 await toFinalize();
 if ((await tab("theme").getAttribute("aria-expanded")) !== "true") await tab("theme").click();
 await page.waitForTimeout(350);
-await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
+await page.getByRole("radio", { name: "Art & Design emoji" }).click();
 await page.keyboard.press("Escape");
 await publish();
 const liveC = await live();

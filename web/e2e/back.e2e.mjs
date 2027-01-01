@@ -100,8 +100,8 @@ const back = async () => {
   await page.goBack({ waitUntil: "commit" }).catch(() => {});
   await settle();
 };
-const onBuild = () => page.getByText(/1\/2 · Build/).isVisible();
-const onFinalize = () => page.getByText("2/2 · Finalize").isVisible();
+const onBuild = () => page.locator('main[data-step="build"]').isVisible();
+const onFinalize = () => page.locator("[data-finalize]").isVisible();
 const drafts = () => sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
 const line = (text) => ({ id: crypto.randomUUID(), text, link: null, format: "num" });
 /** A draft written straight to the database, opened at `step` from `from` (so Back has somewhere to go). */
@@ -117,7 +117,7 @@ async function openDraft(title, { step = "build", from = "/profile", extra = {} 
 }
 const toFinalize = async () => {
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
 };
 const panel = () => page.locator("#fz-panel");
 const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter({ visible: true });
@@ -178,7 +178,7 @@ const anySheet = () => page.locator("[role=dialog], [role=alertdialog]").filter(
   const id = await openDraft(`Back fin ${RUN}`, { step: "review", from: "/profile" });
   const addr = path();
   await page.locator("[data-fz-tab=theme]").click();
-  await panel().getByRole("button", { name: "Theme emoji 📚" }).click();
+  await panel().getByRole("radio", { name: "Books & Writing emoji" }).click();
   await settle();
   await back();
   const panelClosed = (await page.locator("[data-fz-tab][aria-expanded=true]").count()) === 0 && (await onFinalize());
