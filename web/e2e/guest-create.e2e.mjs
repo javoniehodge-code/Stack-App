@@ -309,6 +309,11 @@ try {
     .waitFor({ timeout: 8000 })
     .catch(() => {});
   check("4h2. A refresh reopens it on Finalize", (await e.locator("[data-finalize]").isVisible()) && draftsOf(ana) === "2");
+  // Back from Finalize is Build, as in any draft (one guard entry, not two).
+  await e.goBack();
+  await e.getByLabel("Title").waitFor({ timeout: 8000 }).catch(() => {});
+  check("4h3. Back from Finalize then goes to Build, on the draft's address", (await e.getByLabel("Title").isVisible()) && new URL(e.url()).pathname === `/drafts/${eId}`, e.url());
+  await toFinalize(e);
   await publishTap(e);
   await e
     .getByText("Your Stack is live")
