@@ -182,10 +182,12 @@
   }
 }
 /* The categories fill the rest of the frame, at least 280 wide, two tiles across that widen as they get room (Javonie,
-   Dec 24); 1240 is the first width with room for 600 + 40 + 280. */
-@media (min-width: 1240px) {
+   Dec 24); 1240 is the first width with room for 600 + 40 + 280. In a narrower window they stay on the right as one
+   column, one tile wide and at least 180 (Javonie, Jan 1 2027); 1140 is the first width with room for 600 + 40 + 180
+   beside the 240 sidebar, so the feed keeps its 600. */
+@media (min-width: 1140px) {
   :global(:root[data-look="plain"]) .page[data-wide] {
-    grid-template-columns: minmax(0, 600px) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 600px) minmax(180px, 1fr);
     column-gap: 40px;
   }
   :global(:root[data-look="plain"]) .page[data-wide] .rail {
@@ -211,7 +213,7 @@
   }
   .railGrid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .railGrid [data-extra] {
@@ -222,5 +224,13 @@
   }
   .railGrid > button {
     cursor: pointer;
+  }
+}
+@media (min-width: 1240px) {
+  :global(:root[data-look="plain"]) .page[data-wide] {
+    grid-template-columns: minmax(0, 600px) minmax(280px, 1fr);
+  }
+  .railGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

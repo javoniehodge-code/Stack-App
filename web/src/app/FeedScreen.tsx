@@ -287,7 +287,7 @@ export default function FeedScreen({
           {!feed && <div className={cards.feedLoading}>Loading…</div>}
         </div>
       )}
-      {/* Desktop from 1240 wide (desktop pack 01): all 20 categories on the right, more across as they get room, signed in
+      {/* Desktop from 1140 wide (desktop pack 01): all 20 categories on the right (one column below 1240), signed in
           or out. Hidden on a phone and in narrower windows (they're on Explore). */}
       <aside className={s.rail} aria-labelledby="home-categories">
         <h2 id="home-categories" className={s.railTitle}>
