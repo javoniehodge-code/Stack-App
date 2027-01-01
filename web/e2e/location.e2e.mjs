@@ -143,7 +143,7 @@ check("LF-3. Build has no Location: no 📍 chip under the description, no Locat
 
 // LF-1 (E-13): four tabs that fit at 375 px; LOCATION not cut; Location reads None.
 await page.getByRole("button", { name: "Finalize" }).click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 const lf1 = await page.evaluate(() => {
   const bar = document.querySelector("[aria-label='Stack settings']");
   const tabs = [...bar.querySelectorAll("[data-fz-tab]")];
@@ -223,7 +223,7 @@ check("LF-4. The preview card shows 📍 Mexico City at the very bottom, after t
   const c = { v: 2, title: `Long ${RUN}`, description: "", location: "Oaxaca", isPlace: true, sections: [{ label: "", lines }] };
   psql(`insert into public.drafts (id, owner_id, content, step) values ('${longId}', '${uid}', '${JSON.stringify(c).replace(/'/g, "''")}', 'review')`, false);
   await page.goto(APP + `/drafts/${longId}`);
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   await settle(800);
   const cut = await page.evaluate(() => {
     const card = document.querySelector("[data-preview-card]");
@@ -239,7 +239,7 @@ check("LF-4. The preview card shows 📍 Mexico City at the very bottom, after t
 // LF-5: published, the Stack page's line above the title has the category, the picks and the city with its pin (plain
 // look, pack 04: "CATEGORY · N PICKS · 📍 CITY"; the bottom row with the date is hidden there).
 await page.goto(APP + `/drafts/${id}`);
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 await category();
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await page.getByText("Your Stack is live").waitFor({ timeout: 15000 });

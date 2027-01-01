@@ -138,7 +138,7 @@ async function publishNew(title) {
   await page.getByRole("button", { name: "Done", exact: true }).first().click();
   await page.waitForTimeout(1600);
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   const catTab = page.locator("[data-fz-tab=category]");
   if ((await catTab.count()) && (await catTab.innerText()).includes("None")) {
     await catTab.click();
@@ -248,7 +248,7 @@ check(
   await page.getByLabel("Description").fill("Edited for V10.");
   await page.waitForTimeout(1600);
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   const catTab = page.locator("[data-fz-tab=category]");
   if ((await catTab.innerText()).includes("None")) {
     await catTab.click();
@@ -277,7 +277,7 @@ check(
   await page.getByRole("button", { name: "Edit stack" }).click();
   await page.waitForURL(/\/create\?edit=/, { timeout: 15000 });
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await live();
   await page.getByRole("button", { name: "Start another stack" }).click();
@@ -296,7 +296,7 @@ check(
 {
   const setVis = async (v) => {
     await page.getByRole("button", { name: "Finalize" }).click();
-    await page.getByText("2/2 · Finalize").waitFor();
+    await page.locator("[data-finalize]").waitFor();
     const t = page.locator("[data-fz-tab=privacy]");
     await t.click();
     await page.locator("#fz-panel").getByRole("button", { name: new RegExp(`^${v}`) }).first().click();

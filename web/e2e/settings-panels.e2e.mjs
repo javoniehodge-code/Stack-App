@@ -141,7 +141,7 @@ await shot("v6-bar");
   const footer = await rect(page.locator("footer").last());
   const above = bar.top - caption.bottom, below = footer.top - bar.bottom;
   const oldCards =
-    (await page.getByText("Theme · emoji").count()) + (await page.getByText(/Optional\. Pick up to 2/).count()) + (await page.getByText("You picked this theme.").count()) + (await page.getByRole("button", { name: "Theme emoji 🍜" }).count());
+    (await page.getByText("Theme · emoji").count()) + (await page.getByText(/Optional\. Pick up to 2/).count()) + (await page.getByText("You picked this theme.").count()) + (await page.getByRole("radio", { name: "Food & Drink emoji" }).count());
   check(
     "V6-1. Finalize has one settings bar: THEME 🍜 Sunflower, PRIVACY 🌐 Public, CATEGORY None, tabs at least 52px; the old theme, privacy and category cards are gone; under a short card the gap above the bar equals the gap below it",
     values.join("|") === "🍜 Sunflower|🌐 Public|None" && heights.every((h) => h >= 52) && oldCards === 0 && Math.abs(above - below) <= 2 && above > 10,
@@ -160,8 +160,8 @@ await shot("v6-bar");
   const bar = await rect(page.locator("[class*=fzBar]"));
   const band = await rect(page.locator("[data-preview-card] [data-card-band]").first());
   const title = clean(await panel().locator("[class*=fzPanelTitle]").innerText());
-  const colours = await panel().getByRole("button", { name: /^Theme colour/ }).count();
-  const emoji = await panel().getByRole("button", { name: /^Theme emoji/ }).count();
+  const colours = await panel().getByRole("radiogroup", { name: "Color" }).getByRole("radio").count();
+  const emoji = await panel().getByRole("radiogroup", { name: "Emoji" }).getByRole("radio").count();
   const scrim = await page.locator("[class*=fzScrim]").evaluate((el) => Number(getComputedStyle(el).opacity));
   check(
     "V6-3. Tapping THEME turns the tab yellow (expanded) and opens the Theme panel (Done, 8 colours, 20 emoji) directly on the bar at its width, over a dimmed card, with the card's band still showing above it",
@@ -176,8 +176,8 @@ await shot("v6-bar");
 {
   const pageBg = () => page.locator("[class*=fzScroll]").evaluate((el) => getComputedStyle(el.closest("[class*=fzStage]").parentElement).backgroundColor);
   const before = { band: await bandColour(), page: await pageBg() };
-  await panel().getByRole("button", { name: "Theme colour Sky" }).click();
-  await panel().getByRole("button", { name: "Theme emoji 📚" }).click();
+  await panel().getByRole("radio", { name: "Sky", exact: true }).click();
+  await panel().getByRole("radio", { name: "Books & Writing emoji" }).click();
   const saved = await untilDraft(id, (c) => c?.theme?.color === BLUE && c.theme.emoji === "📚");
   const after = { band: await bandColour(), page: await pageBg() };
   const badge = clean(await page.locator("[data-preview-card] [class*=bandCount]").innerText());
@@ -347,7 +347,7 @@ await shot("v6-bar");
   await openTab("theme");
   let failed = 0;
   await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? (failed++, r.abort("internetdisconnected")) : r.fallback()), { times: 1 });
-  await panel().getByRole("button", { name: "Theme colour Mint" }).click();
+  await panel().getByRole("radio", { name: "Mint", exact: true }).click();
   const retry = page.getByRole("button", { name: /Not saved · Retry/ });
   const shown = await retry.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   const where = shown && (await rect(retry)).bottom <= (await rect(page.locator("footer").last())).top + 0.5;
@@ -394,7 +394,7 @@ await shot("v6-bar");
   await openTab("category");
   await panel().getByRole("button", { name: "Travel", exact: true }).click();
   await openTab("theme");
-  await panel().getByRole("button", { name: "Theme colour Pink" }).click();
+  await panel().getByRole("radio", { name: "Pink", exact: true }).click();
   await panel().getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).catch(() => {});

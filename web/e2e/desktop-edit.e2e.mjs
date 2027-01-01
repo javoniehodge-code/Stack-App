@@ -267,7 +267,7 @@ await page
   .locator("main footer")
   .getByRole("button", { name: /^Finalize/ })
   .click();
-await page.getByText("2/2 · Finalize").waitFor();
+await page.locator("[data-finalize]").waitFor();
 const d4 = await page.evaluate(() => {
   const pub = [...document.querySelectorAll("button")].find(
     (b) => b.textContent.trim() === "Publish",

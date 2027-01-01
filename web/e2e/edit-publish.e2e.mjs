@@ -137,7 +137,7 @@ async function editFromStack(id) {
 }
 const toFinalize = async () => {
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
 };
 /** Hands the browser's request to `onSent` (which may send it on from here first), then tells the browser its
  *  connection dropped. */
@@ -200,7 +200,7 @@ await toFinalize();
 // V8-3 (AC-11.3): settings only: theme, privacy and a category, then Publish.
 {
   await openTab("theme");
-  await page.getByRole("button", { name: "Theme colour Sky" }).click();
+  await page.getByRole("radio", { name: "Sky", exact: true }).click();
   await openTab("privacy");
   await page.getByRole("button", { name: /^Invite Only/ }).click();
   await openTab("category");
@@ -277,7 +277,7 @@ await toFinalize();
   const text = await sheetText();
   await shot("v8-conflict");
   await sheet.getByRole("button", { name: "Cancel and keep editing" }).click();
-  const cancelled = !(await sheet.count()) && row(sid).edited_at === other.edited_at && row(sid).theme_emoji === "🎧" && editDrafts(sid) === "1" && (await page.getByText("2/2 · Finalize").isVisible());
+  const cancelled = !(await sheet.count()) && row(sid).edited_at === other.edited_at && row(sid).theme_emoji === "🎧" && editDrafts(sid) === "1" && (await page.locator("[data-finalize]").isVisible());
   await publish();
   await sheet.getByRole("button", { name: "Replace with my version" }).click();
   const shown = await live();
@@ -413,14 +413,14 @@ await toFinalize();
   // Another device changes the Stack, so this Publish will be a conflict.
   psql(`update public.stacks set theme_emoji = '✈️' where id = '${sid}'`, false);
   await openTab("theme");
-  await page.getByRole("button", { name: "Theme colour Mint" }).click();
+  await page.getByRole("radio", { name: "Mint", exact: true }).click();
   await page.keyboard.press("Escape");
   await publish();
   const conflict = await page.getByText("This stack changed on another device").waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   await sheet.getByRole("button", { name: "Cancel and keep editing" }).click();
   const draft = JSON.parse(sql(`select content from public.drafts where edit_of = '${sid}'`) || "null");
   await page.goto(page.url());
-  await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 }).catch(async () => toFinalize());
+  await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(async () => toFinalize());
   const value = await tabValue("theme");
   const live8 = row(sid);
   check(
@@ -459,7 +459,7 @@ await toFinalize();
   await page.waitForTimeout(1600);
   await toFinalize();
   await openTab("theme");
-  await page.getByRole("button", { name: "Theme emoji 🎨" }).click();
+  await page.getByRole("radio", { name: "Art & Design emoji" }).click();
   await page.keyboard.press("Escape");
   await publish();
   const liveB = await live();

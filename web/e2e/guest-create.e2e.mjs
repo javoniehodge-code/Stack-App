@@ -160,7 +160,7 @@ const build = async (p, title, item) => {
 /** Finalize, then Publish (a category and "No" for the place question, as other suites do). */
 const toFinalize = async (p) => {
   await p.getByRole("button", { name: "Finalize" }).click();
-  await p.getByText("2/2 · Finalize").waitFor();
+  await p.locator("[data-finalize]").waitFor();
 };
 const readyToPublish = async (p) => {
   const catTab = p.locator("[data-fz-tab=category]");
@@ -268,7 +268,7 @@ try {
   await why.waitFor({ timeout: 4000 }).catch(() => {});
   const google = await fp.getByRole("button", { name: /Continue with Google/ }).count();
   check("3c. Storage full → Publish: says why, no sign-in sheet (so no Google redirect)", (await why.isVisible()) && google === 0 && !wentToGoogle, `google buttons ${google}`);
-  check("3d. The editor keeps the newer work on screen; the older device copy is unchanged", (await fp.getByText("2/2 · Finalize").isVisible()) && JSON.stringify(await stored(fp)) === JSON.stringify(older));
+  check("3d. The editor keeps the newer work on screen; the older device copy is unchanged", (await fp.locator("[data-finalize]").isVisible()) && JSON.stringify(await stored(fp)) === JSON.stringify(older));
   await fp.context().close();
 
   // 4. Publish asks to sign in; email and password as an existing account: the draft moves in once (same id, Ana's own draft
@@ -293,7 +293,7 @@ try {
   check("4c. The draft is in Ana's account, under its id", sql(`select content->>'title' || '|' || step from public.drafts where id = '${eId}' and owner_id = '${ana}'`) === "Email tacos|review");
   check("4d. Ana's own draft is untouched; she has 2 drafts", sql(`select content::text || updated_at from public.drafts where id = '${OWN}'`) === ownBefore && draftsOf(ana) === "2", draftsOf(ana));
   check("4e. The device copy is gone once it's saved", (await stored(e)) === null);
-  check("4f. Back on Finalize, not published", (await e.getByText("2/2 · Finalize").isVisible()) && stacksOf(ana) === "0", stacksOf(ana));
+  check("4f. Back on Finalize, not published", (await e.locator("[data-finalize]").isVisible()) && stacksOf(ana) === "0", stacksOf(ana));
   await until(async () => new URL(e.url()).pathname === `/drafts/${eId}`, 3000);
   check("4g. The address is the draft's", new URL(e.url()).pathname === `/drafts/${eId}`, e.url());
   check(
@@ -305,10 +305,10 @@ try {
   );
   await e.reload({ waitUntil: "networkidle" });
   await e
-    .getByText("2/2 · Finalize")
+    .locator("[data-finalize]")
     .waitFor({ timeout: 8000 })
     .catch(() => {});
-  check("4h2. A refresh reopens it on Finalize", (await e.getByText("2/2 · Finalize").isVisible()) && draftsOf(ana) === "2");
+  check("4h2. A refresh reopens it on Finalize", (await e.locator("[data-finalize]").isVisible()) && draftsOf(ana) === "2");
   await publishTap(e);
   await e
     .getByText("Your Stack is live")
@@ -333,7 +333,7 @@ try {
   await go.waitForURL((u) => u.pathname === `/drafts/${gId}`, { timeout: 15000 }).catch(() => {});
   await go.waitForLoadState("networkidle");
   await go.waitForTimeout(1000);
-  check("5a. Back from Google: on the draft's Finalize", new URL(go.url()).pathname === `/drafts/${gId}` && (await go.getByText("2/2 · Finalize").isVisible()), go.url());
+  check("5a. Back from Google: on the draft's Finalize", new URL(go.url()).pathname === `/drafts/${gId}` && (await go.locator("[data-finalize]").isVisible()), go.url());
   check(
     "5b. One draft in Ben's account, under its id; nothing published",
     draftsOf(ben) === "1" && sql(`select count(*) from public.drafts where id = '${gId}'`) === "1" && stacksOf(ben) === "0",
@@ -345,7 +345,7 @@ try {
   await go.waitForTimeout(800);
   check("5d. Reloads and Create again don't make a second draft", draftsOf(ben) === "1" && (await go.getByLabel("Title").inputValue()) === "", draftsOf(ben));
   await go.goto(APP + `/drafts/${gId}`, { waitUntil: "networkidle" });
-  await go.getByText("2/2 · Finalize").waitFor();
+  await go.locator("[data-finalize]").waitFor();
   await publishTap(go);
   await go
     .getByText("Your Stack is live")
@@ -376,7 +376,7 @@ try {
   await nu.getByRole("button", { name: "Create account", exact: true }).click();
   await until(() => sql(`select count(*) from public.drafts where id = '${nId}' and owner_id = '${neu}'`) === "1");
   await nu.waitForTimeout(800);
-  check("6a. New account: the draft moves in, Finalize waits", draftsOf(neu) === "1" && stacksOf(neu) === "0" && (await nu.getByText("2/2 · Finalize").isVisible()), draftsOf(neu));
+  check("6a. New account: the draft moves in, Finalize waits", draftsOf(neu) === "1" && stacksOf(neu) === "0" && (await nu.locator("[data-finalize]").isVisible()), draftsOf(neu));
   await nu.context().close();
 
   // 7. A failed transfer keeps the device copy and offers Retry; Retry saves it once.

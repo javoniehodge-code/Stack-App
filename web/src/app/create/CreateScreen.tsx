@@ -4,7 +4,7 @@ import { Star, TagLabel } from "@/components/TagLabel";
 import Link from "next/link";
 import { useRouter } from "@/lib/router";
 import { holdBackRefresh } from "@/lib/freshness";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
@@ -23,6 +23,8 @@ import {
   tagInfo,
   textLinks,
   CATEGORIES,
+  categoryStyle,
+  suggestEmoji,
   EXPLORE_CATS,
   MAX_CATEGORIES,
   MAX_CITY,
@@ -70,6 +72,7 @@ import { useEditorTips } from "@/lib/editorTips";
 import { CoinIcon } from "@/components/Commission";
 import { stackLinkKeys } from "@/lib/commission";
 import EditorTips from "./EditorTips";
+import { usePullToClose } from "@/lib/usePullToClose";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 type Step = EditorStep;
@@ -243,7 +246,6 @@ const MENTION_NOTE = "They'll be notified when you publish. A mention doesn't me
 const oneOf = (tags: string[], t: string) =>
   [isCost, (x: string) => ratingOf(x) > 0].map((inSet) => (inSet(t) ? tags.find((x) => x.toLowerCase() !== t.toLowerCase() && inSet(x)) : undefined)).find(Boolean);
 
-const STEPS: Record<Step, [number, string]> = { build: [1, "Build"], review: [2, "Finalize"] };
 /** The formats in the toolbar, then Section. */
 const FORMATS: [Pick, string, React.ReactNode][] = [
   [
@@ -823,21 +825,23 @@ export default function CreateScreen({
   // Still an exact copy: Publish waits for a change (publishing it would only make the same Stack again).
   const exactCopy = copyAtOpen !== null && JSON.stringify(work) === copyAtOpen;
   const [step, setStep] = useState<Step>(() => editorStep(start));
-  // Finalize's open settings panel (none when closed), and the last one shown, which stays drawn while it closes (V6).
+  // Finalize's open menu (none when closed): a sheet on a phone; Category or Location over the panel on a desktop.
   const [finTab, setFinTab] = useState<FinTab | null>(null);
-  const [finLast, setFinLast] = useState<FinTab>("theme");
   const finTabRefs = useRef<Partial<Record<FinTab, HTMLButtonElement | null>>>({});
   const finPanelRef = useRef<HTMLDivElement>(null);
-  // The Theme panel's emoji strip: opening it brings the chosen emoji into view (sideways only, the page stays put).
-  const emojiStripRef = useRef<HTMLDivElement>(null);
+  // Finalize on a desktop (finalize pack): the preview opens on the full Stack, with a switch to its feed card.
+  const [fzView, setFzView] = useState<"full" | "feed">("full");
+  // The Theme's + : all 20 emoji in place of 13.
+  const [allEmoji, setAllEmoji] = useState(false);
+  // Finalize on a phone: the panel fixed to the bottom; the Stack scrolls behind it with room to see all of it.
+  const [trayEl, trayRef] = useState<HTMLDivElement | null>(null);
+  const [trayH, setTrayH] = useState(0);
   useEffect(() => {
-    const strip = emojiStripRef.current;
-    if (finTab !== "theme" || !strip) return;
-    const on = strip.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!on) return;
-    const left = on.offsetLeft - strip.offsetLeft;
-    if (left < strip.scrollLeft || left + on.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = Math.max(0, left - 14);
-  }, [finTab]);
+    if (!trayEl) return;
+    const ro = new ResizeObserver(() => setTrayH(trayEl.offsetHeight));
+    ro.observe(trayEl);
+    return () => ro.disconnect();
+  }, [trayEl]);
   // Closing a panel puts the focus back on its tab, so a keyboard user carries on from where they were.
   const closeFin = useCallback(() => {
     setFinTab((k) => {
@@ -849,8 +853,10 @@ export default function CreateScreen({
   useEffect(() => {
     if (!finTab) return;
     const panel = finPanelRef.current;
-    const el = panel?.querySelector<HTMLElement>("[aria-pressed=true]") ?? panel?.querySelector<HTMLElement>("button:not([data-done])");
-    el?.focus({ preventScroll: true });
+    const el = panel?.querySelector<HTMLElement>("input, [aria-checked=true], [aria-pressed=true]") ?? panel?.querySelector<HTMLElement>("button:not([data-done])");
+    // After the desktop menu is placed (it's hidden until then, and a hidden field can't take the focus).
+    const f = requestAnimationFrame(() => el?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(f);
   }, [finTab]);
   // Escape closes the open panel.
   useEffect(() => {
@@ -931,6 +937,32 @@ export default function CreateScreen({
   // toolbar under it, also with nothing open; Finalize stays in the footer, as on the phone. A phone keeps one or the
   // other, as before.
   const desk = useMediaQuery("(min-width: 900px)");
+  // A phone's sheet closes with a pull down too.
+  usePullToClose(finPanelRef, !!finTab && !desk, closeFin);
+  // A desktop's Category or Location menu, over the panel (finalize pack): under its field, or above it when the window
+  // is too short below; fixed to the window so the panel's scrolling doesn't clip it.
+  const [popAt, setPopAt] = useState<React.CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    const k = finTab;
+    if (!desk || (k !== "category" && k !== "location")) return;
+    const place = () => {
+      const f = finTabRefs.current[k];
+      if (!f) return;
+      const r = f.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const below = vh - r.bottom - 18;
+      const above = r.top - 18;
+      const up = below < 240 && above > below;
+      setPopAt({ left: r.left, width: r.width, maxHeight: Math.min(360, up ? above : below), ...(up ? { bottom: vh - r.top + 6 } : { top: r.bottom + 6 }) });
+    };
+    place();
+    window.addEventListener("resize", place);
+    document.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      document.removeEventListener("scroll", place, true);
+    };
+  }, [finTab, desk]);
   // Room for the Tips box beside the 600 column (300 wide, 40 from it, 20 from the window's edge); narrower, the Tips
   // button opens the menu instead (Javonie, Dec 28).
   const wideTips = useMediaQuery("(min-width: 1320px)");
@@ -3033,7 +3065,6 @@ export default function CreateScreen({
     );
   }
 
-  const [stepNum, stepName] = STEPS[step];
   const clearSel = () => select(null);
   // Moving to the title or description closes what's open and the toolbar, an empty pick too (Dec 10 handoff § 1);
   // Enter from the description then opens the first pick, or a new one (AC-1.2).
@@ -3081,16 +3112,197 @@ export default function CreateScreen({
   // Finalize's settings tabs (V6); editing a published Stack has the same three (V8).
   // Location joined as the fourth (Dec 10 handoff § 9): it's no longer on Build.
   const finTabs: FinTab[] = ["theme", "privacy", "category", "location"];
-  const toggleFin = (k: FinTab) => {
-    setFinLast(k);
-    setFinTab((t) => (t === k ? null : k));
-  };
+  const toggleFin = (k: FinTab) => setFinTab((t) => (t === k ? null : k));
   const finValue = (k: FinTab) =>
     k === "theme" ? (
       <>
         <ThemeEmoji e={fin.emoji} /> {COLOUR_NAMES[fin.color] ?? "Colour"}
       </>
-    ) : k === "privacy" ? PRIVACY_TAB[work.visibility] : k === "location" ? fin.city || "None" : work.categories[0]?.split(" & ")[0] || "None";
+    ) : k === "privacy" ? (
+      PRIVACY_TAB[work.visibility]
+    ) : k === "location" ? (
+      fin.city || "None"
+    ) : work.categories[0] ? (
+      <>
+        <ThemeEmoji e={categoryStyle(work.categories[0]).emoji} /> {work.categories[0].split(" & ")[0]}
+      </>
+    ) : (
+      "None"
+    );
+  // A city over its limit (from an older draft) blocks publishing, as before; the message sits by Location.
+  const cityProblem = publishProblems(work).find((x) => x.startsWith("City is")) ?? null;
+  const backToEdit = () => {
+    setFinTab(null);
+    setStep("build");
+  };
+  const backArrow = (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  );
+  const lockIcon = (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="5" y="11" width="14" height="10" rx="2.5" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+  const pinIcon = (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.4" />
+    </svg>
+  );
+  const chevron = (
+    <svg className={s.fzChevron} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+  // The Theme's emoji (finalize pack): 13, the current one first, then the one the title suggests and the chosen
+  // categories' own, then the rest of the 20 in their order; + shows all 20 (the app's only theme emoji).
+  const emojiOrder = [...new Set([fin.emoji, ...(work.title.trim() ? [suggestEmoji(work.title)] : []), ...work.categories.map((c) => categoryStyle(c).emoji), ...THEME_EMOJIS])];
+  const emojiName = (e: string) => CATEGORIES.find((c) => c.emoji === e)?.name ?? e;
+  const emojiGrid = (
+    <div className={s.fzEmojiGrid} role="radiogroup" aria-labelledby="fz-emoji-label">
+      {(allEmoji ? emojiOrder : emojiOrder.slice(0, 13)).map((e) => (
+        <button key={e} type="button" role="radio" aria-checked={e === fin.emoji} aria-label={`${emojiName(e)} emoji`} title={emojiName(e)} className={s.fzEmojiOption} onClick={() => pickTheme(e, fin.color)}>
+          <ThemeEmoji e={e} />
+        </button>
+      ))}
+      {!allEmoji && emojiOrder.length > 13 && (
+        <button type="button" className={s.fzEmojiMore} aria-label="More emoji" title="More emoji" onClick={() => setAllEmoji(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+  const colourRow = (
+    <div className={s.fzColourRow} role="radiogroup" aria-labelledby="fz-colour-label">
+      {THEME_COLORS.map((c) => (
+        <button key={c} type="button" role="radio" aria-checked={c === fin.color} aria-label={COLOUR_NAMES[c]} title={COLOUR_NAMES[c]} className={s.fzColourOption} style={{ background: c }} onClick={() => pickTheme(fin.emoji, c)} />
+      ))}
+    </div>
+  );
+  /** Privacy, Category and Location's own menus, as before (a sheet on a phone, over the panel on a desktop). */
+  const finContent = (k: FinTab) =>
+    k === "location" ? (
+      // One optional city or neighbourhood (Dec 10 handoff § 9); typing it makes the Stack a place.
+      <>
+        <div className={s.fzLocNote}>Optional · where this Stack is about, like a city or neighbourhood</div>
+        <label className={s.fzLocField}>
+          {pinIcon}
+          <input
+            autoComplete="off"
+            className={s.fzLocInput}
+            value={work.location}
+            maxLength={MAX_CITY}
+            onChange={(e) => {
+              const v = oneLine(e.target.value);
+              edit((w) => ({ ...w, location: v, isPlace: v.trim() ? true : w.isPlace }));
+            }}
+            onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && closeFin()}
+            placeholder="e.g. Mexico City"
+            aria-label="City"
+          />
+        </label>
+        {cityProblem && <div className={s.fzProblem}>{cityProblem}</div>}
+      </>
+    ) : k === "privacy" ? (
+      FINAL_PRIVACY.map(([key, label, desc], i) => {
+        const on = work.visibility === key;
+        return (
+          <button key={key} className={s.fzVis} data-divided={i > 0 || undefined} onClick={() => edit((w) => ({ ...w, visibility: key }))} role="radio" aria-checked={on}>
+            <span className={s.fzRadio} data-on={on || undefined}>
+              <span />
+            </span>
+            <span className={s.fzVisText}>
+              <span className={s.fzVisLabel} style={{ fontWeight: on ? 700 : 600 }}>
+                {label}
+              </span>
+              <span className={s.fzVisDesc}>{desc}</span>
+            </span>
+          </button>
+        );
+      })
+    ) : (
+      <>
+        <div className={s.fzOptional}>Optional · up to 2</div>
+        <div className={s.fzCats}>
+          {EXPLORE_CATS.map((name) => CATEGORIES.find((x) => x.name === name)!).map((c) => {
+            const on = work.categories.includes(c.name);
+            const dim = !on && work.categories.length >= MAX_CATEGORIES;
+            return (
+              <button
+                key={c.name}
+                className={s.catChip}
+                data-on={on || undefined}
+                data-dim={dim || undefined}
+                style={on ? { background: c.color } : undefined}
+                aria-pressed={on}
+                aria-disabled={dim || undefined}
+                onClick={() => toggleCategory(c.name)}
+              >
+                {c.name}
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  // "I earn from links in this Stack" (commission pack): the only place it's set; only with links. One slim line on a
+  // phone (finalize pack); a desktop keeps the smaller text under it.
+  const earnRow = (phone: boolean) =>
+    linkKeys.length > 0 && (
+      <button type="button" role="switch" aria-checked={work.earns} className={s.fzEarn} data-slim={phone || undefined} onClick={() => edit((w) => ({ ...w, earns: !w.earns }), false)}>
+        <CoinIcon size={20} />
+        <span className={s.fzEarnText}>
+          <span className={s.fzEarnLabel}>I earn from links in this Stack</span>
+          {!phone && <span className={s.fzEarnSub}>{work.earns ? "Readers will see “Earns commission”" : "Like a commission when someone buys"}</span>}
+        </span>
+        <span className={s.fzEarnSwitch} data-on={work.earns || undefined} aria-hidden>
+          <span />
+        </span>
+      </button>
+    );
+  /** The Stack as readers will see it: the whole of it (`full`, desktop) or its feed card. */
+  const previewCard = (full: boolean) => (
+    <FeedCardPreview
+      key={full ? "full" : "feed"}
+      full={full}
+      still={desk}
+      emoji={fin.emoji}
+      color={fin.color}
+      name={viewer?.name ?? "You"}
+      handle={viewer?.handle ?? "you"}
+      photo={viewer?.photo ?? null}
+      title={shownTitle}
+      description={work.description.trim()}
+      descriptionMentions={trimMentions(work.description, work.descMentions, "description")}
+      city={fin.city}
+      sections={sectionsArg(prune(work, null))}
+      style={initial.style}
+      boldHeads={work.boldHeads}
+      earns={work.earns}
+      carried={carried}
+    />
+  );
+  // The preview is only a preview (finalize pack): on a desktop its buttons do nothing; links open in a new tab so they
+  // can be checked. (The phone's feed card keeps its Show all, as before.)
+  const previewClick = (e: React.MouseEvent) => {
+    const el = e.target as HTMLElement;
+    const a = el.closest("a[href]") as HTMLAnchorElement | null;
+    if (a) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.open(a.href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (desk && el.closest("[data-preview-card] button")) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
 
   // The open pick's list type (null on a section heading or a plain-text pick), and the type the list button shows.
   const listFormat: ListFormat | null = selLine && (selLine.format === "num" || selLine.format === "bullet") ? selLine.format : null;
@@ -3475,10 +3687,57 @@ export default function CreateScreen({
   );
   // Finalize's top is only its step (create flow v4, AC-7.1); Build has Exit, the save status and Save draft.
   // A failed save still shows on Finalize, above its bottom bar (fzSaveRow).
+  // Exit and Save draft (or the save's status), at the top of Build and of Finalize.
+  const exitButton = (
+    <button className={s.exit} onClick={exit}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+        <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+      </svg>
+      Exit
+    </button>
+  );
+  const saveControl = (
+    <>
+      {save === "error" ? (
+        retryButton
+      ) : save === "over" || (guest && deviceSaved === false) ? (
+        <span className={s.status}>
+          <span className={s.statusDot} data-state="error" />
+          {save === "over" ? "Too long to save" : "Not saved on this device"}
+        </span>
+      ) : (
+        <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
+          {savedFlash ? (
+            <>
+              <span className={s.statusDot} data-state="saved" aria-hidden />
+              {guest ? "Saved on this device" : "Saved just now"}
+            </>
+          ) : (
+            "Save draft"
+          )}
+        </button>
+      )}
+    </>
+  );
+  // Finalize's top (finalize pack): Exit, then Save draft; on a desktop ‹ Edit beside it too (a failed save shows in
+  // Save draft's place, as on Build).
   const header =
     step === "review" ? (
-      <header className={`${s.header} ${s.fzTop}`}>
-        <span className={s.stepPill}>2/2 · Finalize</span>
+      <header className={`${s.header} ${s.fzHead}`}>
+        {statusLine}
+        <div className={s.headerRow}>
+          <div>{exitButton}</div>
+          <span />
+          <div className={s.headerEnd}>
+            {saveControl}
+            {desk && (
+              <button className={s.fzEditTop} onClick={backToEdit}>
+                {backArrow}
+                Edit
+              </button>
+            )}
+          </div>
+        </div>
       </header>
     ) : (
       <header className={s.header} data-tools={showTools || undefined}>
@@ -3511,12 +3770,7 @@ export default function CreateScreen({
         ) : (
           <div className={s.headerRow}>
             <div>
-              <button className={s.exit} onClick={exit}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                  <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-                </svg>
-                Exit
-              </button>
+              {exitButton}
             </div>
             {/* Opens the toolbar with nothing open (owner, Dec 10): in the middle, a wide pill. */}
             <button className={s.openTools} onClick={() => setToolsOpen(true)} aria-label="Show toolbar" title="Show toolbar" hidden={reorder || desk}>
@@ -3526,44 +3780,14 @@ export default function CreateScreen({
               </svg>
             </button>
             <div className={s.headerEnd}>
-              {save === "error" ? (
-                retryButton
-              ) : save === "over" || (guest && deviceSaved === false) ? (
-                <span className={s.status}>
-                  <span className={s.statusDot} data-state="error" />
-                  {save === "over" ? "Too long to save" : "Not saved on this device"}
-                </span>
-              ) : (
-                <button className={s.saveDraft} onClick={saveDraft} data-saved={savedFlash || undefined}>
-                  {savedFlash ? (
-                    <>
-                      <span className={s.statusDot} data-state="saved" aria-hidden />
-                      {guest ? "Saved on this device" : "Saved just now"}
-                    </>
-                  ) : (
-                    "Save draft"
-                  )}
-                </button>
-              )}
+              {saveControl}
             </div>
           </div>
         )}
         {desk && showTools && toolbar}
         {statusLine}
-        {target ? (
-          <div className={s.editingLabel}>Editing a published stack</div>
-        ) : (
-          <div className={s.progress}>
-            <div className={s.segments}>
-              {[1, 2].map((i) => (
-                <span key={i} className={i <= stepNum ? s.segOn : s.seg} />
-              ))}
-            </div>
-            <span className={s.stepLabel}>
-              {stepNum}/2 · {stepName}
-            </span>
-          </div>
-        )}
+        {/* No step labels or progress bar (finalize pack); an edit still says what it is. */}
+        {target && <div className={s.editingLabel}>Editing a published stack</div>}
       </header>
     );
 
@@ -3577,7 +3801,7 @@ export default function CreateScreen({
     );
 
   return (
-    <main ref={mainRef} className={`${shell.screen} ${s.pm}`} data-full data-heads={work.boldHeads ? undefined : "regular"}>
+    <main ref={mainRef} className={`${shell.screen} ${s.pm}`} data-step={step} data-full data-heads={work.boldHeads ? undefined : "regular"}>
       {header}
 
       {step !== "review" && (
@@ -4134,223 +4358,177 @@ export default function CreateScreen({
       )}
 
       {step === "review" && (
-        <>
-          <div className={s.fzStage}>
-            <div className={`${s.scroll} ${s.fzScroll}`} style={{ paddingTop: 10 }}>
-              {/* The Stack as its feed card (V5, agreed Nov 30), with See all / Show less in place. */}
-              <FeedCardPreview
-                emoji={fin.emoji}
-                color={fin.color}
-                name={viewer?.name ?? "You"}
-                handle={viewer?.handle ?? "you"}
-                photo={viewer?.photo ?? null}
-                title={shownTitle}
-                description={work.description.trim()}
-                descriptionMentions={trimMentions(work.description, work.descMentions, "description")}
-                city={fin.city}
-                sections={sectionsArg(prune(work, null))}
-                style={initial.style}
-                boldHeads={work.boldHeads}
-                earns={work.earns}
-                carried={carried}
-              />
-              <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
-
-              {/* The settings bar (V6, screenshots 14–22): sticky at the bottom of the scroll, centred under a short card.
-                Its panel rises out of it, sharing its border, over the dimmed card. */}
-              <div className={s.fzDock} data-open={finTab ? "" : undefined}>
-                {/* "I earn from links in this Stack" (commission pack, pictures 1-2): the only place it's set; only with links. */}
-                {linkKeys.length > 0 && (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={work.earns}
-                    className={s.fzEarn}
-                    onClick={() => edit((w) => ({ ...w, earns: !w.earns }), false)}
-                    inert={!!finTab}
-                  >
-                    <CoinIcon size={20} />
-                    <span className={s.fzEarnText}>
-                      <span className={s.fzEarnLabel}>I earn from links in this Stack</span>
-                      <span className={s.fzEarnSub}>{work.earns ? "Readers will see “Earns commission”" : "Like a commission when someone buys"}</span>
-                    </span>
-                    <span className={s.fzEarnSwitch} data-on={work.earns || undefined} aria-hidden>
-                      <span />
-                    </span>
-                  </button>
-                )}
-                <div className={s.fzAnchor}>
-                  <div ref={finPanelRef} id="fz-panel" className={s.fzPanel} role="region" aria-labelledby="fz-panel-title" aria-hidden={!finTab || undefined} inert={!finTab}>
-                    <div key={finTab ?? finLast} className={s.fzPanelInner}>
-                      <div className={s.fzPanelHead}>
-                        <span id="fz-panel-title" className={s.fzPanelTitle}>
-                          {PANEL_TITLES[finTab ?? finLast]}
-                        </span>
-                        <button data-done className={s.fzDone} onClick={closeFin}>
-                          Done
+        // Finalize (finalize pack, Jan 1): on a desktop the preview on the left on soft grey (Full Stack or In feeds) and a
+        // white panel of options on the right; on a phone the feed card on soft grey with the options on a white panel
+        // fixed to the bottom, each opening as a sheet over it.
+        <div className={s.fzBody} data-finalize data-desk={desk || undefined} style={{ "--fz-theme": fin.color } as React.CSSProperties}>
+          {desk ? (
+            <>
+              <div className={s.fzPreview} role="region" aria-label="Preview" onClickCapture={previewClick}>
+                <div className={s.fzViews} role="group" aria-label="Preview">
+                  {(["full", "feed"] as const).map((v) => (
+                    <button key={v} type="button" className={s.fzView} aria-pressed={fzView === v} onClick={() => setFzView(v)}>
+                      {v === "full" ? "Full Stack" : "In feeds"}
+                    </button>
+                  ))}
+                </div>
+                {previewCard(fzView === "full")}
+                {fzView === "feed" && <div className={s.previewCaption}>This is how your Stack looks in feeds</div>}
+              </div>
+              <aside className={s.fzSide} aria-labelledby="fz-side-title">
+                <div className={s.fzSideScroll}>
+                  <h2 id="fz-side-title" className={s.fzSideTitle}>
+                    Finishing touches
+                  </h2>
+                  <div className={s.fzGroup}>
+                    <div className={s.fzLabel} id="fz-emoji-label">
+                      Emoji
+                    </div>
+                    {emojiGrid}
+                    <div className={s.fzLabel} id="fz-colour-label">
+                      Color
+                    </div>
+                    {colourRow}
+                  </div>
+                  <div className={s.fzGroup}>
+                    <div className={s.fzLabel} id="fz-vis-label">
+                      Who can see it
+                    </div>
+                    <div className={s.fzSeg} role="radiogroup" aria-labelledby="fz-vis-label" data-n={FINAL_PRIVACY.length}>
+                      {FINAL_PRIVACY.map(([key, label, desc]) => (
+                        <button key={key} type="button" role="radio" aria-checked={work.visibility === key} className={s.fzSegOption} title={desc} onClick={() => edit((w) => ({ ...w, visibility: key }))}>
+                          {key === "private" && lockIcon}
+                          {label}
                         </button>
-                      </div>
-                      {(finTab ?? finLast) === "theme" && (
-                        // Explore pack § 3 (picture 04): the 8 colours as dots, and the 20 emoji in category order in a
-                        // sideways strip. Colour and emoji are picked separately (no theme packages).
-                        <>
-                          <div className={s.fzLabel}>Colour</div>
-                          <div className={`${s.fzRow} ${s.fzColours}`}>
-                            {THEME_COLORS.map((c) => (
-                              <button
-                                key={c}
-                                className={s.fzColour}
-                                style={{ background: c }}
-                                aria-pressed={c === fin.color}
-                                aria-label={`Theme colour ${COLOUR_NAMES[c]}`}
-                                title={COLOUR_NAMES[c]}
-                                onClick={() => pickTheme(fin.emoji, c)}
-                              />
-                            ))}
-                          </div>
-                          <div className={s.fzLabel}>
-                            Emoji<span className={s.fzSwipe}>Swipe for more</span>
-                          </div>
-                          <div className={s.fzEmojiFade}>
-                            <div ref={emojiStripRef} className={`${s.fzRow} ${s.fzEmojis}`}>
-                              {THEME_EMOJIS.map((e) => (
-                                <button
-                                  key={e}
-                                  className={s.fzEmoji}
-                                  aria-pressed={e === fin.emoji}
-                                  aria-label={`Theme emoji ${e}`}
-                                  onClick={() => pickTheme(e, fin.color)}
-                                >
-                                  <ThemeEmoji e={e} />
-                                </button>
-                              ))}
+                      ))}
+                    </div>
+                  </div>
+                  <div className={s.fzGroup}>
+                    {(["category", "location"] as const).map((k) => (
+                      <div key={k} className={s.fzFieldWrap}>
+                        <div className={s.fzLabel}>{k === "category" ? "Category" : "Location"}</div>
+                        <button
+                          type="button"
+                          ref={(el) => {
+                            finTabRefs.current[k] = el;
+                          }}
+                          className={s.fzField}
+                          aria-expanded={finTab === k}
+                          aria-haspopup="dialog"
+                          aria-label={`${k === "category" ? "Category" : "Location"}: ${k === "category" ? work.categories.join(", ") || "none" : fin.city || "none"}`}
+                          onClick={() => toggleFin(k)}
+                        >
+                          {k === "category" ? (
+                            work.categories.length ? (
+                              <span className={s.fzFieldValue}>
+                                <ThemeEmoji e={categoryStyle(work.categories[0]).emoji} />
+                                <span className={s.fzFieldName}>{work.categories[0]}</span>
+                                {work.categories.length > 1 && <span> +1</span>}
+                              </span>
+                            ) : (
+                              <span className={s.fzFieldEmpty}>Add a category</span>
+                            )
+                          ) : (
+                            <>
+                              {pinIcon}
+                              {fin.city ? <span className={s.fzFieldName}>{fin.city}</span> : <span className={s.fzFieldEmpty}>Add a location</span>}
+                            </>
+                          )}
+                          {chevron}
+                        </button>
+                        {k === "location" && cityProblem && <div className={s.fzProblem}>{cityProblem}</div>}
+                        {finTab === k && (
+                          <>
+                            <div className={s.fzCatch} onClick={closeFin} aria-hidden />
+                            <div ref={finPanelRef} id="fz-panel" className={s.fzPop} role="dialog" aria-label={PANEL_TITLES[k]} style={popAt ?? { visibility: "hidden" }}>
+                              {finContent(k)}
                             </div>
-                          </div>
-                        </>
-                      )}
-                      {(finTab ?? finLast) === "location" && (
-                        // One optional city or neighbourhood (Dec 10 handoff § 9); typing it makes the Stack a place.
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {earnRow(false)}
+                </div>
+                <div className={s.fzSideFoot}>{publishButton}</div>
+              </aside>
+            </>
+          ) : (
+            <>
+              <div className={s.fzPhoneScroll} style={{ paddingBottom: trayH + 20 }} inert={!!finTab && finTab !== "theme"}>
+                <div onClickCapture={previewClick}>{previewCard(false)}</div>
+                <div className={s.previewCaption}>This is how your Stack looks in feeds</div>
+              </div>
+              <div ref={trayRef} className={s.fzTray} inert={!!finTab}>
+                {earnRow(true)}
+                <div className={s.fzBar} role="group" aria-label="Stack settings" data-tabs={finTabs.length}>
+                  {finTabs.map((k) => (
+                    <button
+                      key={k}
+                      ref={(el) => {
+                        finTabRefs.current[k] = el;
+                      }}
+                      className={s.fzTab}
+                      data-fz-tab={k}
+                      data-problem={(k === "location" && !!cityProblem) || undefined}
+                      aria-expanded={finTab === k}
+                      aria-haspopup="dialog"
+                      onClick={() => toggleFin(k)}
+                    >
+                      <span className={s.fzTabLabel}>{k === "theme" ? "Theme" : k === "privacy" ? "Privacy" : k === "category" ? "Category" : "Location"}</span>
+                      {/* "Entertainment +1": a long name shortens, its "+1" stays. */}
+                      <span className={s.fzTabValue}>
+                        <span className={s.fzTabName}>{finValue(k)}</span>
+                        {k === "category" && work.categories.length > 1 && " +1"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {cityProblem && <div className={s.fzProblem}>{cityProblem}</div>}
+                <div className={s.fzTrayButtons}>
+                  <button className={`${s.back} ${s.fzBack}`} onClick={backToEdit}>
+                    {backArrow}
+                    Edit
+                  </button>
+                  {publishButton}
+                </div>
+              </div>
+              {finTab && (
+                <>
+                  {/* Tapping outside closes the sheet; Theme has no dark overlay, so the Stack is seen changing. */}
+                  <div className={s.fzSheetScrim} data-clear={finTab === "theme" || undefined} onClick={closeFin} aria-hidden />
+                  <div ref={finPanelRef} id="fz-panel" className={s.fzSheet} role="dialog" aria-modal="true" aria-labelledby="fz-sheet-title">
+                    <div className={s.grabber} />
+                    <div className={s.fzSheetHead}>
+                      <span id="fz-sheet-title" className={s.fzSheetTitle}>
+                        {PANEL_TITLES[finTab]}
+                      </span>
+                      <button data-done className={s.fzDone} onClick={closeFin}>
+                        Done
+                      </button>
+                    </div>
+                    <div className={s.fzSheetBody}>
+                      {finTab === "theme" ? (
                         <>
-                          <div className={s.fzLocNote}>Optional · where this Stack is about, like a city or neighbourhood</div>
-                          <label className={s.fzLocField}>
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                              <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-                              <circle cx="12" cy="10" r="2.4" />
-                            </svg>
-                            <input
-                              autoComplete="off"
-                              className={s.fzLocInput}
-                              value={work.location}
-                              maxLength={MAX_CITY}
-                              onChange={(e) => {
-                                const v = oneLine(e.target.value);
-                                edit((w) => ({ ...w, location: v, isPlace: v.trim() ? true : w.isPlace }));
-                              }}
-                              onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && closeFin()}
-                              placeholder="e.g. Mexico City"
-                              aria-label="City"
-                            />
-                          </label>
-                        </>
-                      )}
-                      {(finTab ?? finLast) === "privacy" &&
-                        FINAL_PRIVACY.map(([key, label, desc], i) => {
-                          const on = work.visibility === key;
-                          return (
-                            <button key={key} className={s.fzVis} data-divided={i > 0 || undefined} onClick={() => edit((w) => ({ ...w, visibility: key }))} aria-pressed={on}>
-                              <span className={s.fzRadio} data-on={on || undefined}>
-                                <span />
-                              </span>
-                              <span className={s.fzVisText}>
-                                <span className={s.fzVisLabel} style={{ fontWeight: on ? 700 : 600 }}>
-                                  {label}
-                                </span>
-                                <span className={s.fzVisDesc}>{desc}</span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      {(finTab ?? finLast) === "category" && (
-                        <>
-                          <div className={s.fzOptional}>Optional · up to 2</div>
-                          <div className={s.fzCats}>
-                            {EXPLORE_CATS.map((name) => CATEGORIES.find((x) => x.name === name)!).map((c) => {
-                              const on = work.categories.includes(c.name);
-                              const dim = !on && work.categories.length >= MAX_CATEGORIES;
-                              return (
-                                <button
-                                  key={c.name}
-                                  className={s.catChip}
-                                  data-on={on || undefined}
-                                  data-dim={dim || undefined}
-                                  style={on ? { background: c.color } : undefined}
-                                  aria-pressed={on}
-                                  aria-disabled={dim || undefined}
-                                  onClick={() => toggleCategory(c.name)}
-                                >
-                                  {c.name}
-                                </button>
-                              );
-                            })}
+                          <div className={s.fzLabel} id="fz-emoji-label">
+                            Emoji
                           </div>
+                          {emojiGrid}
+                          <div className={s.fzLabel} id="fz-colour-label">
+                            Color
+                          </div>
+                          {colourRow}
                         </>
+                      ) : (
+                        finContent(finTab)
                       )}
                     </div>
                   </div>
-                  <div className={s.fzBar} role="group" aria-label="Stack settings" data-tabs={finTabs.length}>
-                    {finTabs.map((k) => (
-                      <button
-                        key={k}
-                        ref={(el) => {
-                          finTabRefs.current[k] = el;
-                        }}
-                        className={s.fzTab}
-                        data-fz-tab={k}
-                        data-on={finTab === k || undefined}
-                        aria-expanded={finTab === k}
-                        aria-controls="fz-panel"
-                        onClick={() => toggleFin(k)}
-                      >
-                        <span className={s.fzTabLabel}>
-                          {k === "theme" ? "Theme" : k === "privacy" ? "Privacy" : k === "category" ? "Category" : "Location"}
-                          <span className={s.fzCaret} aria-hidden>
-                            ▴
-                          </span>
-                        </span>
-                        {/* "Entertainment +1": a long name shortens, its "+1" stays. */}
-                        <span className={s.fzTabValue}>
-                          <span className={s.fzTabName}>{finValue(k)}</span>
-                          {k === "category" && work.categories.length > 1 && " +1"}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className={s.fzScrim} data-open={finTab ? "" : undefined} onClick={closeFin} aria-hidden />
-          </div>
-          {/* Finalize has no save status at the top (AC-7.1), so a failed save shows here, by Edit and Publish. */}
-          <div className={s.fzSaveRow} role="status" aria-live="polite">
-            {save === "error" && retryButton}
-          </div>
-          <footer className={`${s.footer} ${s.fzFooter}`}>
-            <button
-              className={`${s.back} ${s.fzBack}`}
-              onClick={() => {
-                setFinTab(null);
-                setStep("build");
-              }}
-            >
-              {/* Plain look (pack 10): "← Edit". */}
-              <svg className={s.plShow} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M19 12H5M11 6l-6 6 6 6" />
-              </svg>
-              Edit
-            </button>
-            {publishButton}
-          </footer>
-        </>
+                </>
+              )}
+            </>
+          )}
+        </div>
       )}
 
       {linkSheet && (

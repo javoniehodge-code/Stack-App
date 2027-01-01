@@ -102,7 +102,7 @@ async function openDraft(title, picks, extra = {}) {
   const c = { v: 2, title, description: "", visibility: "public", sections: [{ label: "", lines: picks }], ...extra };
   psql(`insert into public.drafts (id, owner_id, content, step) values ('${id}', '${uid}', '${JSON.stringify(c).replace(/'/g, "''")}', 'review')`, false);
   await page.goto(APP + `/drafts/${id}`);
-  await page.getByText("2/2 · Finalize").waitFor({ timeout: 10000 });
+  await page.locator("[data-finalize]").waitFor({ timeout: 10000 });
   await page.waitForTimeout(300);
   return id;
 }
@@ -136,7 +136,7 @@ let id = await openDraft(long, [pick("El Vilsito"), pick("Taquería Orinoco")]);
   const counter = await page.getByText(/62\/60/).first().isVisible().catch(() => false);
   const counterColour = await page.getByText(/62\/60/).first().evaluate((el) => getComputedStyle(el).color).catch(() => "");
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   const before = publishes;
   const faded = (await publishBtn().getAttribute("aria-disabled")) === "true" && (await publishBtn().evaluate((el) => getComputedStyle(el).opacity)) === "0.4";
   const enabled = await publishBtn().evaluate((el) => !el.disabled);
@@ -148,7 +148,7 @@ let id = await openDraft(long, [pick("El Vilsito"), pick("Taquería Orinoco")]);
   // A second problem: a description over 160 characters too.
   psql(`update public.drafts set content = jsonb_set(content, '{description}', to_jsonb(repeat('x', 170))) where id = '${id}'`, false);
   await page.reload();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   await page.locator("[class*=toast]").waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
   await publishBtn().click({ force: true });
   await page.waitForTimeout(400);
@@ -167,7 +167,7 @@ let id = await openDraft(long, [pick("El Vilsito"), pick("Taquería Orinoco")]);
   await page.getByLabel("Title", { exact: true }).fill("Late-night tacos in CDMX");
   await page.getByLabel("Description").fill("Where I eat after the bars close.");
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor();
+  await page.locator("[data-finalize]").waitFor();
   const full = (await publishBtn().getAttribute("aria-disabled")) !== "true" && (await publishBtn().evaluate((el) => getComputedStyle(el).opacity)) === "1";
   await publishBtn().click();
   const live = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
@@ -345,7 +345,7 @@ const stackId = sql(`select id from public.stacks where author_id = '${uid}' and
   await page.getByLabel("Title", { exact: true }).waitFor({ timeout: 10000 });
   await page.getByLabel("Title", { exact: true }).fill("x".repeat(63));
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByText("2/2 · Finalize").waitFor().catch(() => {});
+  await page.locator("[data-finalize]").waitFor().catch(() => {});
   const save = page.getByRole("button", { name: "Publish", exact: true });
   const faded = (await save.getAttribute("aria-disabled")) === "true" && (await save.evaluate((el) => getComputedStyle(el).opacity)) === "0.4";
   await save.click({ force: true });
