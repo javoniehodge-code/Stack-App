@@ -277,7 +277,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 await page.locator("[data-finalize]").waitFor();
 await page.waitForTimeout(800);
 await page.goBack();
-await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.locator('main[data-step="build"]').waitFor({ timeout: 5000 }).catch(() => {});
 await page.getByRole("button", { name: "Exit" }).click();
 await page.waitForURL((u) => !u.pathname.startsWith("/new"), { timeout: 10000 }).catch(() => {});
 await page.waitForTimeout(1500);
@@ -304,7 +304,7 @@ du11.published = stacksOf();
 await shot("du-11-exact-copy");
 // A change, then undone: still the same copy.
 await page.goBack();
-await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.locator('main[data-step="build"]').waitFor({ timeout: 5000 }).catch(() => {});
 const copyTitle = await page.getByLabel("Title", { exact: true }).inputValue();
 await page.getByLabel("Title", { exact: true }).fill(copyTitle + " x");
 await page.getByLabel("Title", { exact: true }).fill(copyTitle);
@@ -316,7 +316,7 @@ await page.waitForTimeout(1500);
 du11.publishedAfterUndo = stacksOf();
 // A real change turns it on (publishing it is DU-4).
 await page.goBack();
-await page.getByText(/1\/2 · Build/).waitFor({ timeout: 5000 }).catch(() => {});
+await page.locator('main[data-step="build"]').waitFor({ timeout: 5000 }).catch(() => {});
 await page.getByLabel("Title", { exact: true }).fill(copyTitle + " week 2");
 await page.getByRole("button", { name: "Finalize" }).click();
 await page.locator("[data-finalize]").waitFor();

@@ -451,6 +451,7 @@ await page.getByRole("button", { name: "Finalize" }).click();
 // The theme is in Finalize's Theme panel since V6.
 await page.locator("[data-fz-tab=theme]").click();
 await page.getByRole("radio", { name: "Art & Design emoji" }).click();
+await page.keyboard.press("Escape"); // the Theme sheet covers the bottom panel's Publish
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 const live14 = await page.getByText("Your Stack is live").waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
 await page.goto(APP + "/");

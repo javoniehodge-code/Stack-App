@@ -108,7 +108,14 @@ const editDrafts = (id) => sql(`select count(*) from public.drafts where edit_of
 const tab = (k) => page.locator(`[data-fz-tab=${k}]`);
 const tabValue = async (k) => clean(await tab(k).locator("[class*=fzTabValue]").innerText());
 async function openTab(k) {
-  if ((await tab(k).getAttribute("aria-expanded")) !== "true") await tab(k).click();
+  if ((await tab(k).getAttribute("aria-expanded")) !== "true") {
+    // An open option sheet covers the bottom panel (finalize pack): close it first.
+    if (await page.locator("#fz-panel[role=dialog]").count()) {
+      await page.keyboard.press("Escape");
+      await page.locator("#fz-panel").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+    }
+    await tab(k).click();
+  }
   await page.waitForTimeout(350);
 }
 const sheet = page.getByRole("alertdialog");
@@ -187,12 +194,12 @@ await editFromStack(sid);
 await toFinalize();
 {
   const values = [await tabValue("theme"), await tabValue("privacy"), await tabValue("category")];
-  const footer = (await page.locator("footer").last().getByRole("button").allInnerTexts()).map((t) => t.trim()).join(",");
+  const footer = (await page.locator("[class*=fzTrayButtons]").getByRole("button").allInnerTexts()).map((t) => t.trim()).join(",");
   const gone = (await page.getByText(/Save & exit|Save & share|Share update|Update note/).count()) === 0;
   await shot("v8-finalize");
   check(
-    "V8-2. Finalize shows the Stack's 🍜 Sunflower, 🌐 Public and Food on three tabs; the bottom bar is ‹ Edit and Publish only; no Save & exit, Save & share or update note anywhere",
-    values.join("|") === "🍜 Sunflower|🌐 Public|Food" && footer === "Edit,Publish" && gone,
+    "V8-2. Finalize shows the Stack's 🍜 Sunflower, 🌐 Public and 🍜 Food on three tabs; the bottom panel's buttons are ‹ Edit and Publish only; no Save & exit, Save & share or update note anywhere",
+    values.join("|") === "🍜 Sunflower|🌐 Public|🍜 Food" && footer === "Edit,Publish" && gone,
     JSON.stringify({ values, footer, gone }),
   );
 }
@@ -202,7 +209,7 @@ await toFinalize();
   await openTab("theme");
   await page.getByRole("radio", { name: "Sky", exact: true }).click();
   await openTab("privacy");
-  await page.getByRole("button", { name: /^Invite Only/ }).click();
+  await page.getByRole("radio", { name: /^Invite Only/ }).click();
   await openTab("category");
   await page.getByRole("button", { name: "Travel", exact: true }).click();
   await page.keyboard.press("Escape");

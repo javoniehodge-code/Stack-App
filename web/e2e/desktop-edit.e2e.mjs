@@ -261,7 +261,8 @@ check(
   JSON.stringify(fits),
 );
 
-// ED-4: Finalize at the bottom: step 2 in the same column (Publish within it).
+// ED-4: Finalize at the bottom opens the desktop Finalize (finalize pack, Jan 1 2027): the preview on the left and the
+// 420 "Finishing touches" panel on the right, with Publish at the panel's foot.
 await at(1440);
 await page
   .locator("main footer")
@@ -269,21 +270,20 @@ await page
   .click();
 await page.locator("[data-finalize]").waitFor();
 const d4 = await page.evaluate(() => {
-  const pub = [...document.querySelectorAll("button")].find(
-    (b) => b.textContent.trim() === "Publish",
-  );
-  const b = pub.getBoundingClientRect();
+  const side = document.querySelector("[data-finalize] aside");
+  const pub = [...(side?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim() === "Publish");
+  const s = side?.getBoundingClientRect(), b = pub?.getBoundingClientRect();
   return {
-    left: Math.round(b.left),
-    right: Math.round(b.right),
-    centre: Math.round((b.left + b.right) / 2),
-    mid: innerWidth / 2,
+    panel: s ? { left: Math.round(s.left), right: Math.round(s.right), width: Math.round(s.width) } : null,
+    title: side?.textContent.includes("Finishing touches") ?? false,
+    publish: b ? { bottom: Math.round(b.bottom), inPanel: b.left >= s.left && b.right <= s.right } : null,
+    width: innerWidth, height: innerHeight,
   };
 });
 await shot("edit-1440-finalize");
 check(
-  "ED-4. Finalize at the bottom opens step 2 in the same 600 column",
-  d4.right - d4.left <= 600 && Math.abs(d4.centre - d4.mid) < 120,
+  "ED-4. Finalize at the bottom opens the desktop Finalize: the preview beside a 420 Finishing touches panel on the right, Publish at its foot",
+  d4.panel?.width === 420 && d4.panel.right === d4.width && d4.title && d4.publish?.inPanel && d4.height - d4.publish.bottom < 40,
   JSON.stringify(d4),
 );
 

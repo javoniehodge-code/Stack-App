@@ -100,7 +100,7 @@ const back = async () => {
   await page.goBack({ waitUntil: "commit" }).catch(() => {});
   await settle();
 };
-const onBuild = () => page.getByText(/1\/2 · Build/).isVisible();
+const onBuild = () => page.locator('main[data-step="build"]').isVisible();
 const onFinalize = () => page.locator("[data-finalize]").isVisible();
 const drafts = () => sql(`select count(*) from public.drafts where owner_id = '${uid}'`);
 const line = (text) => ({ id: crypto.randomUUID(), text, link: null, format: "num" });

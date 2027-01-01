@@ -193,10 +193,10 @@ d2.title = await page.getByLabel("Title", { exact: true }).inputValue();
 d2.picks = (await page.getByText("First pick").count()) + (await page.getByText("Second pick").count());
 d2.after = draftRow(DF);
 await page.reload();
-await page.getByText(/^2\/2 · Finalize$/).waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 d2.refresh = { step: await stepText(), at: where() };
 await page.goto(APP + `/drafts/${DF}`);
-await page.getByText(/^2\/2 · Finalize$/).waitFor({ timeout: 10000 }).catch(() => {});
+await page.locator("[data-finalize]").waitFor({ timeout: 10000 }).catch(() => {});
 d2.direct = await stepText();
 d2.dbAfter = draftRow(DF);
 {

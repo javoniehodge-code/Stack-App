@@ -203,7 +203,7 @@ check(
   const title = page.getByLabel("Title", { exact: true });
   await title.waitFor();
   await page.waitForTimeout(600);
-  const fresh = (await title.inputValue()) === "" && (await title.evaluate((el) => el === document.activeElement)) && !(await page.getByText("First pick").count()) && (await page.getByText(/1\/2 · Build/).isVisible());
+  const fresh = (await title.inputValue()) === "" && (await title.evaluate((el) => el === document.activeElement)) && !(await page.getByText("First pick").count()) && (await page.locator('main[data-step="build"]').isVisible());
   const noDraftYet = drafts() === before;
   await page.keyboard.type(`Another ${RUN}`);
   await page.waitForURL(/\/drafts\/[0-9a-f-]+$/, { timeout: 10000 }).catch(() => {});
@@ -299,7 +299,7 @@ check(
     await page.locator("[data-finalize]").waitFor();
     const t = page.locator("[data-fz-tab=privacy]");
     await t.click();
-    await page.locator("#fz-panel").getByRole("button", { name: new RegExp(`^${v}`) }).first().click();
+    await page.locator("#fz-panel").getByRole("radio", { name: new RegExp(`^${v}`) }).first().click();
     await page.keyboard.press("Escape");
   };
   const publishAs = async (title, v) => {

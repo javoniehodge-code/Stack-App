@@ -219,7 +219,7 @@ const stackId = sql(`select id from public.stacks where author_id = '${uid}' and
   const id6 = await openDraft(`Save fails ${RUN}`, [pick("Orinoco")]);
   // A change waiting to be saved, so publishing saves the draft first.
   await page.locator("[data-fz-tab=privacy]").click();
-  await page.getByRole("button", { name: /^Invite Only/ }).click();
+  await page.getByRole("radio", { name: /^Invite Only/ }).click();
   await page.keyboard.press("Escape");
   await page.route("**/rest/v1/drafts*", (r) => (r.request().method() !== "GET" ? r.abort("internetdisconnected") : r.fallback()));
   await publishBtn().click();
