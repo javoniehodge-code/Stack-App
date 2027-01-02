@@ -203,20 +203,15 @@ textarea::placeholder {
 }
 
 /* Links in a pick's text (owner, Dec 13; StackView's LinkedText on every surface; no ↗ since Javonie, Dec 29). Two kinds:
-   - a link on words someone chose: the words as they are, with a blue underline;
+   - a link on words someone chose: the words in blue, with a blue underline (blue words: Javonie, Jan 2 2027);
    - a link in the text: its name or site and path in blue, underlined. It never breaks: when it doesn't fit on the
      row it goes to the next row whole (and only a name longer than a row wraps). */
 .word-link {
-  color: inherit;
+  color: var(--link);
   text-decoration: underline;
   text-decoration-color: color-mix(in oklch, var(--link) 70%, transparent);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
-}
-/* A pick's heading (Javonie, Jan 2 2027): its linked words are blue as well as underlined, in the same blue as every
-   other link. Only the colour changes; a subheading's linked words keep their text colour. */
-.head-link {
-  color: var(--link);
 }
 .inline-link {
   display: inline-block;

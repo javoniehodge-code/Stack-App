@@ -79,7 +79,6 @@ export function LinkedText({
   bold = true,
   inert = false,
   liveLinks = false,
-  head = false,
   onEdit,
 }: {
   parts?: TextPart[];
@@ -87,12 +86,9 @@ export function LinkedText({
   bold?: boolean;
   inert?: boolean;
   liveLinks?: boolean;
-  /** A pick's heading: its linked words are blue too, not only underlined (Javonie, Jan 2 2027). */
-  head?: boolean;
   onEdit?: (href: string, src: LinkSrc, button: HTMLElement, from: "pencil" | "tap") => void;
 }) {
   if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
-  const wordLink = head ? "word-link head-link" : "word-link";
   return (
     <>
       {parts.map((p, i) =>
@@ -102,7 +98,7 @@ export function LinkedText({
         ) : p.href && inert && !liveLinks ? (
           // Inert: the links' look, not links (a tap there does what the rest of the row does). The editor's closed
           // items pass `liveLinks`: their links open (Javonie, Dec 29), their @mentions stay words.
-          <span key={i} className={p.inline ? "inline-link" : wordLink}>
+          <span key={i} className={p.inline ? "inline-link" : "word-link"}>
             {p.text}
           </span>
         ) : p.href && p.src && onEdit ? (
@@ -112,7 +108,7 @@ export function LinkedText({
             return (
               <span key={i} className="link-edit-wrap">
                 <a
-                  className={p.inline ? "inline-link" : wordLink}
+                  className={p.inline ? "inline-link" : "word-link"}
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer nofollow ugc"
@@ -148,7 +144,7 @@ export function LinkedText({
             );
           })()
         ) : p.href ? (
-          <a key={i} className={p.inline ? "inline-link" : wordLink} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
+          <a key={i} className={p.inline ? "inline-link" : "word-link"} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" title={p.href} onClick={stopTap}>
             {p.text}
           </a>
         ) : p.bold ? (
@@ -174,7 +170,7 @@ export function DescriptionText({ text, mentions }: { text: string; mentions?: M
 
 /** A pick's heading, with its links (on words, or in the text). The pick's name is never its link by itself (Dec 13). */
 export function PickHead({ ln }: { ln: Pick<ViewLine, "head" | "headParts" | "plain"> }) {
-  return <LinkedText parts={ln.headParts} text={ln.head} bold={!ln.plain} head />;
+  return <LinkedText parts={ln.headParts} text={ln.head} bold={!ln.plain} />;
 }
 
 /** A line's marker: its number, an orange dot for a bulleted line, nothing for paragraphs and bold lines. */
