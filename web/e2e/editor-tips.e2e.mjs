@@ -16,7 +16,7 @@ const ok = (c, m) => {
   console.log(c ? "PASS" : "FAIL", m);
 };
 const b = await chromium.launch();
-const NAMES = ["Paste", "Enter", "Sec", "Move", "Link", "Links", "Tags", "Add", "Above"];
+const NAMES = ["Paste", "Enter", "Sec", "Select", "Move", "Link", "Links", "Tags", "Add", "Above"];
 
 async function editor(vp, touch) {
   const ctx = await b.newContext({ viewport: vp, hasTouch: touch });
@@ -50,13 +50,14 @@ const tools = await p
   .locator("[role=toolbar][aria-label=Format]")
   .evaluate((row) => ({
     fits: row.scrollWidth <= row.clientWidth + 1,
-    labels: [...row.querySelectorAll("button")]
+    // Tips sits at the right end, after the row (Javonie, Jan 2 2027: where Bold was).
+    labels: [...row.parentElement.querySelectorAll("button")]
       .map((x) => x.getAttribute("aria-label") || x.innerText.trim())
       .join("|"),
   }));
 ok(
-  tools.fits && tools.labels.includes("Tags|Tips|Undo"),
-  "P-2. toolbar: Tips between Tags and Undo, fits at 375",
+  tools.fits && tools.labels.endsWith("Tags|Tips") && tools.labels.includes("Select items|Reorder|Undo"),
+  "P-2. toolbar: Select, Move, Undo together; Tips at the end; fits at 375",
 );
 ok(
   (await menu(p).count()) === 0 &&

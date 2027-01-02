@@ -818,6 +818,30 @@ function FinSheet({ box, close, style, children }: { box: React.RefObject<HTMLDi
   );
 }
 
+/** Select's Move sheet on a phone (Javonie's review): modal like the other sheets (useSheetFocus): focus moves into it,
+ *  Tab and Shift+Tab stay inside, Escape goes back a step (from naming a new section) or closes it, and focus goes
+ *  back to where it was. Tab also reaches the dimmed "They're here now" row (aria-disabled, still focusable). */
+function MoveSheet({ box, close, children }: { box: React.RefObject<HTMLDivElement | null>; close: () => void; children: React.ReactNode }) {
+  const sheetKeys = useSheetFocus(box, close);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    // Handled here, so the editor's own Escape (which stops selecting) doesn't also run.
+    if (e.key === "Escape") e.stopPropagation();
+    if (e.key !== "Tab") return sheetKeys(e);
+    const items = Array.from(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1], now = document.activeElement;
+    if (now === box.current || (e.shiftKey && now === first) || (!e.shiftKey && now === last)) {
+      e.preventDefault();
+      (now === box.current ? (e.shiftKey ? last : first) : e.shiftKey ? last : first).focus();
+    }
+  };
+  return (
+    <div ref={box} className={`${s.sheet} ${s.moveSheet}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="move-title" tabIndex={-1} onKeyDown={onKeyDown}>
+      {children}
+    </div>
+  );
+}
+
 export default function CreateScreen({
   initial,
   start,
@@ -1463,6 +1487,7 @@ export default function CreateScreen({
     return snap;
   }
   function undo() {
+    if (picking) stopPicking();
     const h = hist.current;
     const snap = nextStep(h.past);
     if (!snap) return histChanged();
@@ -1472,6 +1497,7 @@ export default function CreateScreen({
     restore(snap);
   }
   function redo() {
+    if (picking) stopPicking();
     const h = hist.current;
     const snap = nextStep(h.future);
     if (!snap) return histChanged();
@@ -1891,7 +1917,7 @@ export default function CreateScreen({
    * the toolbar and shifts the page mid-tap, doesn't count as tapping away.
    */
   function tapAway() {
-    if (!sel && !toolsOpen) return;
+    if (picking || (!sel && !toolsOpen)) return;
     select(null);
   }
 
@@ -2028,6 +2054,189 @@ export default function CreateScreen({
     setSel({ kind: "line", id });
     focusId.current = field === "text" ? id : `${id}-sub`;
   }
+
+  // ── Select (Javonie, Jan 2 2027; it replaced Bold) ──
+  // The toolbar's Select closes what's open and turns the toolbar itself into the select bar (cancel, the count,
+  // Select all, then Move, Tag and Delete). Each item, and each section heading (for all of its items), gets a circle;
+  // tapping anywhere on an item picks it, and links don't open. Each action is one Undo step, then selecting ends and a
+  // message says what happened, with an Undo.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  /** The last item picked or unpicked, for Shift-click's range. */
+  const pickAnchor = useRef<string | null>(null);
+  /** The Move sheet (phones) or menu (desktop); `naming` while New section asks for a name. */
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
+  const moveSheetRef = useRef<HTMLDivElement>(null);
+  /** The Select tool, where focus goes after an action ends selecting (the Move button it came from is gone). */
+  const selectToolRef = useRef<HTMLButtonElement>(null);
+  const focusSelectTool = useRef(false);
+  /** The tags picker, for every picked item. */
+  const [pickTags, setPickTags] = useState(false);
+  /** The message after an action: what it says, and the content it left (its Undo only works until the next edit). */
+  const [pickNote, setPickNote] = useState<{ key: number; title: string; detail?: string; after: string | null } | null>(null);
+  useEffect(() => {
+    if (!pickNote) return;
+    const t = setTimeout(() => setPickNote(null), 8000);
+    return () => clearTimeout(t);
+  }, [pickNote]);
+  useEffect(() => {
+    if (pickNote?.after && contentKey(work) !== pickNote.after) setPickNote(null);
+  }, [work, pickNote]);
+  const pickLines = work.sections.flatMap((sec) => sec.lines);
+  const pickedIds = new Set(picked.filter((id) => pickLines.some((l) => l.id === id)));
+  const pickCount = pickedIds.size;
+  const allPicked = pickLines.length > 0 && pickCount === pickLines.length;
+
+  function startPicking() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    select(null);
+    setToolsOpen(true);
+    setHistMenu(false);
+    setTipsMenu(false);
+    setLinkMenu(null);
+    setPasteNote(null);
+    setPickNote(null);
+    setPicked([]);
+    pickAnchor.current = null;
+    setPicking(true);
+  }
+  function stopPicking() {
+    setPicking(false);
+    setPicked([]);
+    setMoveOpen(false);
+    setNaming(null);
+    setPickTags(false);
+  }
+  /** Picks or unpicks an item; with Shift, everything from the last one tapped to this one is picked. */
+  function togglePick(id: string, range: boolean) {
+    const from = pickAnchor.current;
+    setPicked((cur) => {
+      if (range && from && from !== id) {
+        const ids = pickLines.map((l) => l.id);
+        const [a, b] = [ids.indexOf(from), ids.indexOf(id)].sort((x, y) => x - y);
+        if (a >= 0) return [...new Set([...cur, ...ids.slice(a, b + 1)])];
+      }
+      return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    });
+    pickAnchor.current = id;
+  }
+  /** A section heading's circle: all of its items, or none of them when they're all picked already. */
+  function togglePickSection(sec: Sec) {
+    const ids = sec.lines.map((l) => l.id);
+    if (!ids.length) return;
+    const all = ids.every((id) => pickedIds.has(id));
+    setPicked((cur) => (all ? cur.filter((x) => !ids.includes(x)) : [...new Set([...cur, ...ids])]));
+  }
+  /** After an action: selecting ends and the message says what happened. */
+  function finishPick(after: Work | null, title: string, detail?: string) {
+    if (after) edit(() => after);
+    if (document.activeElement && document.activeElement !== document.body) focusSelectTool.current = true;
+    stopPicking();
+    setPasteNote(null);
+    setPickNote({ key: Date.now(), title, detail, after: after ? contentKey(after) : null });
+  }
+  const itemsWord = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+  const secName = (sec: Sec) => oneLine(sec.label).trim() || "Untitled section";
+  /** Move: the picked items go to the end of a section (or the top or bottom, or a new section), in the order they were. */
+  function movePicked(to: { kind: "sec"; id: string } | { kind: "top" } | { kind: "bottom" } | { kind: "new"; label: string }) {
+    const moving = pickLines.filter((l) => pickedIds.has(l.id));
+    if (!moving.length) return;
+    let secs = work.sections.map((x) => ({ ...x, lines: x.lines.filter((l) => !pickedIds.has(l.id)) }));
+    let where = "";
+    if (to.kind === "new") {
+      secs = [...secs, { id: uid(), headed: true, label: oneLine(to.label).trim(), lines: moving }];
+      where = oneLine(to.label).trim();
+    } else if (to.kind === "top") {
+      secs[0] = { ...secs[0], lines: [...moving, ...secs[0].lines] };
+      where = "the top";
+    } else if (to.kind === "bottom") {
+      const k = secs.length - 1;
+      secs[k] = { ...secs[k], lines: [...secs[k].lines, ...moving] };
+      where = "the bottom";
+    } else {
+      const sec = secs.find((x) => x.id === to.id);
+      if (!sec) return;
+      secs = secs.map((x) => (x.id === to.id ? { ...x, lines: [...x.lines, ...moving] } : x));
+      where = sec.headed ? secName(sec) : "the top";
+    }
+    finishPick({ ...work, sections: secs }, `Moved ${moving.length} to ${where}`);
+  }
+  /** Tag: adds the tag to every picked item that doesn't have it and has room (Free or a price, or a rating, swaps in
+   *  for the one it has, as in the picker). Items at the tag limit are left alone, and the message says so. */
+  function tagPicked(tag: string) {
+    const t = tag.trim();
+    let tagged = 0;
+    let had = 0;
+    let full = 0;
+    const secs = work.sections.map((sec) => ({
+      ...sec,
+      lines: sec.lines.map((l) => {
+        if (!pickedIds.has(l.id)) return l;
+        if (l.tags.some((x) => x.toLowerCase() === t.toLowerCase())) return had++, l;
+        const same = oneOf(l.tags, t);
+        if (!same && l.tags.length >= MAX_TAGS) return full++, l;
+        tagged++;
+        return { ...l, tags: sortTags(same ? l.tags.map((y) => (y === same ? t : y)) : [...l.tags, t]) };
+      }),
+    }));
+    const notes: string[] = [];
+    if (had) notes.push(`${itemsWord(had)} already had it`);
+    if (full) notes.push(`${itemsWord(full)} already ${full === 1 ? "has" : "have"} ${MAX_TAGS} tags`);
+    const detail = notes.length ? notes.join(". ") : undefined;
+    if (!tagged) return finishPick(null, "No items tagged", detail);
+    finishPick({ ...work, sections: secs }, `Tagged ${itemsWord(tagged)}`, detail);
+  }
+  /** Delete: the picked items go; sections left empty stay. With nothing left, a fresh empty item takes their place. */
+  function deletePicked() {
+    const n = pickCount;
+    if (!n) return;
+    const secs = work.sections.map((x) => ({ ...x, lines: x.lines.filter((l) => !pickedIds.has(l.id)) }));
+    if (!secs.some((x) => x.lines.length)) secs[0] = { ...secs[0], lines: [newLine("num")] };
+    finishPick({ ...work, sections: secs }, `Deleted ${itemsWord(n)}`);
+  }
+  /** The message's Undo: the action's one step, while nothing has changed since. */
+  function undoPick() {
+    const n = pickNote;
+    setPickNote(null);
+    if (n?.after && contentKey(work) === n.after) undo();
+  }
+  // Esc: closes Move's sheet or menu (or the tags picker) first, then stops selecting. Leaving Build stops it too.
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      if (naming !== null) setNaming(null);
+      else if (moveOpen) setMoveOpen(false);
+      else if (pickTags) setPickTags(false);
+      else stopPicking();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking, moveOpen, naming, pickTags]);
+  useEffect(() => {
+    if (step !== "build") stopPicking();
+  }, [step]);
+  useEffect(() => {
+    if (picking || !focusSelectTool.current) return;
+    focusSelectTool.current = false;
+    const now = document.activeElement;
+    if (!now || now === document.body || !now.isConnected) selectToolRef.current?.focus({ preventScroll: true });
+  });
+  // ⌘B / Ctrl+B (Javonie, Jan 2 2027): the Bold button is gone, but the key still switches item headings between bold
+  // and regular, as the button did. Not in a sheet.
+  useEffect(() => {
+    if (step !== "build") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "b") return;
+      if ((e.target as HTMLElement | null)?.closest?.("[role=dialog]")) return;
+      e.preventDefault();
+      edit((w) => ({ ...w, boldHeads: !w.boldHeads }), false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
 
   /**
    * A paste into a pick's heading or subheading, or the title. Returns true when it handled it (the browser's own
@@ -3373,13 +3582,18 @@ export default function CreateScreen({
     else if (sheet) setSheet(false);
     else if (linkSheet) closeLinkSheet();
     else if (linkMenu) setLinkMenu(null);
+    else if (naming !== null) setNaming(null);
+    else if (moveOpen) setMoveOpen(false);
+    else if (pickTags) setPickTags(false);
+    else if (picking) stopPicking();
     else if (step === "review" && finTab) closeFin();
     else if (step === "review") setStep("build");
     else return exit();
     guard();
   };
 
-  const showTools = step === "build" && !reorder && (desk || !!sel || toolsOpen);
+  // While selecting, the select bar always shows (it's the only way to act on or leave the selection).
+  const showTools = step === "build" && !reorder && (desk || !!sel || toolsOpen || picking);
   // The Tips menu (phones, and windows too narrow for the box): under the Tips button, its pointer on the button; it
   // goes with the toolbar, and tapping outside it (or Escape) closes it.
   const tipsBtnRef = useRef<HTMLButtonElement>(null);
@@ -3489,6 +3703,8 @@ export default function CreateScreen({
   // Moving to the title or description closes what's open and the toolbar, an empty pick too (Dec 10 handoff § 1);
   // Enter from the description then opens the first pick, or a new one (AC-1.2).
   const leavePick = () => {
+    // Not while selecting (Javonie's review): the select bar stays until Cancel or an action.
+    if (picking) return;
     if (sel || toolsOpen) clearSel();
   };
 
@@ -3780,7 +3996,7 @@ export default function CreateScreen({
     </div>
   );
   // At the top, in place of Exit / Save draft, while a pick or heading is open or it's been opened (Dec 10 handoff § 1).
-  const toolbar = (
+  const formatBar = (
     <div className={s.toolbar} onMouseDown={keep}>
       <div className={s.toolbarRow} role="toolbar" aria-label="Format">
         <button
@@ -3815,6 +4031,14 @@ export default function CreateScreen({
             </svg>
           </span>
         </button>
+        {/* Select (Javonie, Jan 2 2027; it replaced Bold): pick several items, then Move, Tag or Delete them at once. */}
+        <button ref={selectToolRef} className={`${s.tool} ${s.toolSelect}`} onMouseDown={keep} onClick={startPicking} aria-label="Select items">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8.2 12.3l2.6 2.6 5-5.4" />
+          </svg>
+          <span className={s.toolLabel}>Select</span>
+        </button>
         <button className={s.tool} onMouseDown={keep} onClick={startReorder} aria-label="Reorder">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M8 4v16M4 8l4-4 4 4" />
@@ -3823,6 +4047,31 @@ export default function CreateScreen({
           {/* Javonie, Dec 28: Move (was Order). */}
           <span className={s.toolLabel}>Move</span>
         </button>
+        {/* Undo (owner, Dec 10), a plain tool like the others since Dec 17 (Javonie: no pink box), greyed when there's
+            nothing to undo. Redo is in its ⌄ menu, the ⌄ beside the label like List's (to save space). Ctrl/⌘+Z,
+            Ctrl/⌘+Shift+Z and Ctrl+Y still work. */}
+        <div className={s.undoWrap}>
+          <button className={`${s.tool} ${s.toolUndo}`} aria-label="Undo" aria-disabled={!histSize.undo || undefined} title={histSize.undo ? "Undo" : "Nothing to undo"} onMouseDown={keep} onClick={undo}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 14L4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+            </svg>
+            <span className={s.toolLabel}>Undo</span>
+          </button>
+          <button
+            className={s.toolHistMore}
+            aria-label="More: Redo"
+            aria-haspopup="menu"
+            aria-expanded={histMenu}
+            data-redo={histSize.redo ? "" : undefined}
+            onMouseDown={keep}
+            onClick={() => (setListMenu(false), setHistMenu((o) => !o))}
+          >
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={histMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
+            </svg>
+          </button>
+        </div>
         <span className={s.toolDivider} />
         <button
           className={`${s.tool} ${s.toolLink}`}
@@ -3870,76 +4119,179 @@ export default function CreateScreen({
             </span>
           </button>
         )}
-        {/* Tips (Javonie, Dec 28): opens and closes the Tips box beside the editor (wide windows) or the Tips menu.
-            A pink lightbulb while they show; never a shaded box. */}
-        <button
-          ref={tipsBtnRef}
-          className={`${s.tool} ${s.toolTips}`}
-          data-tips={tipsShown ? "on" : "off"}
-          aria-expanded={tipsShown}
-          aria-controls={tipsShown ? "editor-tips" : undefined}
-          aria-label="Tips"
-          title={tipsShown ? "Close tips" : "Show tips"}
-          onMouseDown={keep}
-          onClick={() =>
-            wideTips ? setTipsBoxOpen(!tipsBoxOpen) : (setListMenu(false), setHistMenu(false), setTagFor(null), setDateFor(null), setTipsMenu((o) => !o))
-          }
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M9 18h6M10 21.5h4" />
-            <path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8V16h6v-.1c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5z" />
-          </svg>
-          <span className={s.toolLabel}>Tips</span>
-        </button>
-        {/* No Location here since Dec 10 (owner): it's Finalize's fourth tab (handoff § 9, ED-F). */}
-        <span className={s.toolDivider} />
-        {/* Undo (owner, Dec 10), a plain tool like the others since Dec 17 (Javonie: no pink box), greyed when there's
-            nothing to undo. Redo is in its ⌄ menu, the ⌄ beside the label like List's (to save space). Ctrl/⌘+Z,
-            Ctrl/⌘+Shift+Z and Ctrl+Y still work. */}
-        <div className={s.undoWrap}>
-          <button className={`${s.tool} ${s.toolUndo}`} aria-label="Undo" aria-disabled={!histSize.undo || undefined} title={histSize.undo ? "Undo" : "Nothing to undo"} onMouseDown={keep} onClick={undo}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M9 14L4 9l5-5" />
-              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-            </svg>
-            <span className={s.toolLabel}>Undo</span>
-          </button>
-          <button
-            className={s.toolHistMore}
-            aria-label="More: Redo"
-            aria-haspopup="menu"
-            aria-expanded={histMenu}
-            data-redo={histSize.redo ? "" : undefined}
-            onMouseDown={keep}
-            onClick={() => (setListMenu(false), setHistMenu((o) => !o))}
-          >
-            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d={histMenu ? "M6 14.5l6-6 6 6" : "M6 9.5l6 6 6-6"} />
-            </svg>
-          </button>
-        </div>
       </div>
       {/* A short divider, like the ones between the tools (Javonie, Dec 27: no full-height line). */}
-      <span className={`${s.toolDivider} ${s.boldDivider}`} />
-      {/* Bold (Javonie, Dec 27), in Done's old place: on (pink) makes every item heading bold, as before; off makes
-          them all regular. The title, description and section headings aren't touched. */}
+      <span className={`${s.toolDivider} ${s.endDivider}`} />
+      {/* Tips (Javonie, Dec 28): opens and closes the Tips box beside the editor (wide windows) or the Tips menu.
+          A pink lightbulb while they show; never a shaded box. Since Jan 2 2027 (Javonie) at the right end, where Bold
+          was, after a short divider: it stays put while the other tools scroll. */}
       <button
-        className={`${s.tool} ${s.toolBold}`}
-        data-bold={work.boldHeads ? "on" : "off"}
-        aria-pressed={work.boldHeads}
-        aria-label="Bold item headings"
-        title={work.boldHeads ? "Make item headings regular" : "Make item headings bold"}
+        ref={tipsBtnRef}
+        className={`${s.tool} ${s.toolTips} ${s.toolEnd}`}
+        data-tips={tipsShown ? "on" : "off"}
+        aria-expanded={tipsShown}
+        aria-controls={tipsShown ? "editor-tips" : undefined}
+        aria-label="Tips"
+        title={tipsShown ? "Close tips" : "Show tips"}
         onMouseDown={keep}
-        onClick={() => edit((w) => ({ ...w, boldHeads: !w.boldHeads }), false)}
+        onClick={() =>
+          wideTips ? setTipsBoxOpen(!tipsBoxOpen) : (setListMenu(false), setHistMenu(false), setTagFor(null), setDateFor(null), setTipsMenu((o) => !o))
+        }
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M7 4.5h6a3.75 3.75 0 0 1 0 7.5H7z" />
-          <path d="M7 12h7a3.75 3.75 0 0 1 0 7.5H7z" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M9 18h6M10 21.5h4" />
+          <path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8V16h6v-.1c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5z" />
         </svg>
-        <span className={s.toolLabel}>Bold</span>
+        <span className={s.toolLabel}>Tips</span>
       </button>
     </div>
   );
+  // The select bar (Javonie, Jan 2 2027): the toolbar itself while selecting, the same size so nothing moves. Phones:
+  // a round ✕, the count over Select all, then Move, Tag and Delete. Desktop: Cancel, the count, Select all, then those.
+  const pickIcon = (paths: React.ReactNode) => (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {paths}
+    </svg>
+  );
+  /** A select circle's mark: a tick when picked, a dash when only some of a section's items are. */
+  const circleMark = (state: "on" | "off" | "some") =>
+    state === "off" ? null : (
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={state === "on" ? "M5.5 12.5l4.2 4.2L18.5 7.8" : "M6.5 12h11"} />
+      </svg>
+    );
+  const pickBar = (
+    <div className={`${s.toolbar} ${s.pickBarWrap}`} onMouseDown={keep}>
+      <div className={s.pickBar} role="toolbar" aria-label="Selected items">
+        {desk ? (
+          <button type="button" className={s.pickCancel} onMouseDown={keep} onClick={stopPicking}>
+            Cancel
+          </button>
+        ) : (
+          <button type="button" className={s.pickClose} aria-label="Cancel selecting" onMouseDown={keep} onClick={stopPicking}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
+        <div className={s.pickWords}>
+          <span className={s.pickCount} role="status" aria-live="polite">
+            {pickCount} selected
+          </span>
+          <button type="button" className={s.pickAll} onMouseDown={keep} onClick={() => setPicked(allPicked ? [] : pickLines.map((l) => l.id))} disabled={!pickLines.length}>
+            {allPicked ? "Clear" : "Select all"}
+          </button>
+        </div>
+        <div className={s.pickActions}>
+          <button type="button" className={s.tool} aria-disabled={!pickCount || undefined} aria-haspopup="menu" aria-expanded={moveOpen} onMouseDown={keep} onClick={(e) => {
+              if (!pickCount) return;
+              // Focus on Move first (a tap doesn't give it focus), so closing the sheet brings focus back here.
+              e.currentTarget.focus({ preventScroll: true });
+              setPickTags(false);
+              setNaming(null);
+              setMoveOpen((o) => !o);
+            }}>
+            {pickIcon(
+              <>
+                <path d="M8 4v16M4 8l4-4 4 4" />
+                <path d="M16 20V4M12 16l4 4 4-4" />
+              </>,
+            )}
+            <span className={s.toolLabel}>Move</span>
+          </button>
+          <button type="button" className={s.tool} aria-disabled={!pickCount || undefined} aria-haspopup="menu" aria-expanded={pickTags} onMouseDown={keep} onClick={() => pickCount && (setMoveOpen(false), setTagPage(0), setPickTags((o) => !o))}>
+            {pickIcon(
+              <>
+                <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
+                <circle cx="7.5" cy="7.5" r="1.5" />
+              </>,
+            )}
+            <span className={s.toolLabel}>Tag</span>
+          </button>
+          <button type="button" className={s.tool} aria-disabled={!pickCount || undefined} onMouseDown={keep} onClick={() => pickCount && deletePicked()}>
+            {pickIcon(<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />)}
+            <span className={s.toolLabel}>Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+  const toolbar = picking ? pickBar : formatBar;
+  // Move's choices (a sheet on phones, a menu under the bar on desktop): every section with its number of items, then
+  // New section. The section they're all in already is dimmed. A Stack without sections: Top, Bottom, New section.
+  const headedSecs = work.sections.filter((x) => x.headed);
+  const homeSecs = new Set(work.sections.filter((x) => x.lines.some((l) => pickedIds.has(l.id))).map((x) => x.id));
+  const moveTitle = `Move ${itemsWord(pickCount)} to`;
+  /** The phone Move sheet is open: the page behind it is out of reach (inert) until it closes. */
+  const moveSheetOn = step === "build" && picking && moveOpen && !desk && pickCount > 0;
+  const moveChoices =
+    naming !== null ? (
+      <form
+        className={s.moveName}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (naming.trim()) movePicked({ kind: "new", label: naming });
+        }}
+      >
+        <input
+          autoFocus
+          autoComplete="off"
+          className={s.sheetInput}
+          value={naming}
+          maxLength={MAX_LABEL}
+          onChange={(e) => setNaming(e.target.value)}
+          placeholder="Section heading"
+          aria-label="New section heading"
+        />
+        <div className={s.moveNameRow}>
+          <button type="button" className={s.quiet} onClick={() => setNaming(null)}>
+            Back
+          </button>
+          <button type="submit" className={s.primary} aria-disabled={!naming.trim() || undefined}>
+            Add section
+          </button>
+        </div>
+      </form>
+    ) : (
+      <div className={s.moveList} role="menu" aria-label={moveTitle}>
+        {headedSecs.length === 0 ? (
+          <>
+            <button type="button" role="menuitem" className={s.moveRow} onClick={() => movePicked({ kind: "top" })}>
+              <span>Top</span>
+            </button>
+            <button type="button" role="menuitem" className={s.moveRow} onClick={() => movePicked({ kind: "bottom" })}>
+              <span>Bottom</span>
+            </button>
+          </>
+        ) : (
+          work.sections.map((sec) => {
+            if (!sec.headed && !sec.lines.length) return null;
+            const here = homeSecs.size === 1 && homeSecs.has(sec.id);
+            return (
+              <button key={sec.id} type="button" role="menuitem" className={s.moveRow} aria-disabled={here || undefined} onClick={() => !here && movePicked({ kind: "sec", id: sec.id })}>
+                <span className={s.moveName1}>{sec.headed ? secName(sec) : "Top"}</span>
+                <span className={s.moveCount}>{here ? "They\u2019re here now" : itemsWord(sec.lines.length)}</span>
+              </button>
+            );
+          })
+        )}
+        <button
+          type="button"
+          role="menuitem"
+          className={`${s.moveRow} ${s.moveNew}`}
+          aria-disabled={headedCount(work) >= MAX_SECTIONS || undefined}
+          title={headedCount(work) >= MAX_SECTIONS ? FULL_SECTIONS : undefined}
+          onClick={() => (headedCount(work) >= MAX_SECTIONS ? toast(FULL_SECTIONS) : setNaming(""))}
+        >
+          <span className={s.moveNewPlus} aria-hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span>New section</span>
+        </button>
+      </div>
+    );
   /** Shows one of the tag picker's four screens (the dots and the arrow keys; swiping scrolls there itself). */
   const showTagPage = (i: number) => {
     const el = tagPagesRef.current;
@@ -3956,7 +4308,7 @@ export default function CreateScreen({
    * The star rating's cell (owner, Dec 27): 5 stars in one pill, whole stars only. Tapping a star fills the stars up to
    * it; tapping the last filled star again clears the rating. It's one of the 3 tags, and can change even at 3.
    */
-  const ratingCell = (l: Line, full: boolean) => {
+  const ratingCell = (l: Line, full: boolean, pickTag: (t: string) => void = toggleTag) => {
     const r = Math.max(0, ...l.tags.map(ratingOf));
     const off = !r && full;
     return (
@@ -3970,7 +4322,7 @@ export default function CreateScreen({
             aria-label={t}
             aria-disabled={off || undefined}
             onMouseDown={keep}
-            onClick={() => !off && toggleTag(t)}
+            onClick={() => !off && pickTag(t)}
           >
             <Star on={i < r} size={15} />
           </button>
@@ -3979,8 +4331,11 @@ export default function CreateScreen({
     );
   };
 
-  const tagsPanel = (l: Line) => {
+  /** `many`: the picker for every picked item (Select's Tag): a tap adds that tag to all of them. */
+  const tagsPanel = (l: Line, many?: number) => {
     const full = l.tags.length >= MAX_TAGS;
+    const pickTag = many ? tagPicked : toggleTag;
+    const close = () => (many ? setPickTags(false) : setTagFor(null));
     const has = (t: string) => l.tags.some((x) => tagInfo(x).name.toLowerCase() === t.toLowerCase());
     const cell = (t: string, emoji: string, group: string, isPrice = false) => {
       const on = has(t);
@@ -3997,7 +4352,7 @@ export default function CreateScreen({
           aria-label={t}
           aria-disabled={off || undefined}
           onMouseDown={keep}
-          onClick={() => !off && toggleTag(t)}
+          onClick={() => !off && pickTag(t)}
         >
           {emoji && (
             <span className={s.tagCellEmoji} aria-hidden>
@@ -4016,7 +4371,7 @@ export default function CreateScreen({
         // Taps on the panel keep the pick's field focused.
         onMouseDown={(e) => e.preventDefault()}
         onKeyDown={(e) => {
-          if (e.key === "Escape") setTagFor(null);
+          if (e.key === "Escape") close();
           else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             e.preventDefault();
             showTagPage(tagPage + (e.key === "ArrowRight" ? 1 : -1));
@@ -4025,15 +4380,17 @@ export default function CreateScreen({
       >
         {/* Whose tags these are (§ 8): the pick's name, cut after about 28 characters. */}
         <div className={s.tagsFor}>
-          🏷️ Tags for{" "}
-          {(() => {
+          {many ? `🏷️ Tag ${itemsWord(many)}` : "🏷️ Tags for "}
+          {!many && (() => {
             const name = oneLine(l.text).trim();
             return name ? `“${name.length > 28 ? `${name.slice(0, 27).trimEnd()}…` : name}”` : "this item";
           })()}
         </div>
         <div className={s.tagsTop}>
           <div className={s.tagsPreview}>
-            {l.tags.length ? (
+            {many ? (
+              <span className={s.tagsNone}>Pick a tag to add to all of them</span>
+            ) : l.tags.length ? (
               l.tags.map((t) => (
                 <button key={t} className={s.tagChip} data-group={tagInfo(t).group || "own"} data-on onMouseDown={keep} onClick={() => toggleTag(t)} aria-label={`Remove tag ${tagInfo(t).name}`}>
                   <TagLabel tag={t} stars={12} />
@@ -4043,9 +4400,11 @@ export default function CreateScreen({
               <span className={s.tagsNone}>Pick up to {MAX_TAGS} tags</span>
             )}
           </div>
-          <span className={s.tagsCount} data-full={full || undefined}>
-            {l.tags.length}/{MAX_TAGS}
-          </span>
+          {!many && (
+            <span className={s.tagsCount} data-full={full || undefined}>
+              {l.tags.length}/{MAX_TAGS}
+            </span>
+          )}
         </div>
         <div
           ref={tagPagesRef}
@@ -4064,7 +4423,7 @@ export default function CreateScreen({
                     {PRICE_TAGS.map((p) => cell(p, "", "price", true))}
                   </div>
                 ) : c === "rating" ? (
-                  ratingCell(l, full)
+                  ratingCell(l, full, pickTag)
                 ) : (
                   cell(c[0], c[1], sc.group)
                 ),
@@ -4086,7 +4445,7 @@ export default function CreateScreen({
               />
             ))}
           </div>
-          <button className={s.tagsDone} onMouseDown={keep} onClick={() => setTagFor(null)}>
+          <button className={s.tagsDone} onMouseDown={keep} onClick={close}>
             Done
           </button>
         </div>
@@ -4206,7 +4565,7 @@ export default function CreateScreen({
         </header>
       )
     ) : (
-      <header className={s.header} data-tools={showTools || undefined}>
+      <header className={s.header} data-tools={showTools || undefined} inert={moveSheetOn || undefined}>
         {showTools && listMenuEl}
         {showTools && histMenuEl}
         {menuOn && (
@@ -4225,6 +4584,15 @@ export default function CreateScreen({
         {wideTips && step === "build" && tipsBoxOpen && <EditorTips id="editor-tips" as="box" phone={false} className={s.tipsBox} onClose={() => setTipsBoxOpen(false)} />}
         {/* The tags panel drops down from the toolbar, over the page (§ 8). */}
         {showTools && selLine && tagFor === selLine.id && <div className={s.tagsDrop}>{tagsPanel(selLine)}</div>}
+        {/* Select's Tag: the same picker, for every picked item. */}
+        {showTools && picking && pickTags && pickCount > 0 && <div className={s.tagsDrop}>{tagsPanel({ ...newLine("num"), tags: [] }, pickCount)}</div>}
+        {/* Select's Move on a desktop: a menu under the bar. */}
+        {showTools && picking && moveOpen && desk && pickCount > 0 && (
+          <div className={s.moveMenu}>
+            <div className={s.moveTitle}>{moveTitle}</div>
+            {moveChoices}
+          </div>
+        )}
         {/* The Date panel drops down the same way (10h). */}
         {showTools && selLine && dateFor === selLine.id && (
           <div className={s.tagsDrop}>
@@ -4275,6 +4643,7 @@ export default function CreateScreen({
           <div
             ref={scrollRef}
             className={s.scroll}
+            inert={moveSheetOn || undefined}
             data-writing={writing || undefined}
             onPointerDown={(e) => {
               downAt.current = e.target as HTMLElement;
@@ -4310,7 +4679,7 @@ export default function CreateScreen({
               }}
               onClick={tapAway}
               onFocus={leavePick}
-              readOnly={reorder}
+              readOnly={reorder || picking}
               onPaste={(e) => void smartPaste(e, "title")}
               placeholder="Name your Stack"
               aria-label="Title"
@@ -4351,7 +4720,7 @@ export default function CreateScreen({
                 setDescFocus(false);
                 setMq((q) => (q?.key === "desc" ? null : q));
               }}
-              readOnly={reorder}
+              readOnly={reorder || picking}
               placeholder="Add a description (optional)"
               aria-label="Description"
             />
@@ -4370,7 +4739,7 @@ export default function CreateScreen({
               </div>
             )}
             {step === "build" && (
-              <div ref={bodyRef} className={s.buildBody} data-drag={drag ? "" : undefined} data-reorder={reorder || undefined}>
+              <div ref={bodyRef} className={s.buildBody} data-drag={drag ? "" : undefined} data-reorder={reorder || undefined} data-picking={picking || undefined}>
                 <div style={{ height: 4 }} />
                 {drag && <div className={s.dropGap} style={{ top: dropGapTop, height: drag.h }} data-drop-line aria-hidden />}
 
@@ -4379,7 +4748,15 @@ export default function CreateScreen({
                   return (
                     <div key={sec.id} className={s.section}>
                       {sec.headed && (
-                        <div className={s.sectionHead} data-row-id={sec.id} data-dragging={drag?.id === sec.id || undefined} style={rowStyle(sec.id)} onPointerDown={(e) => startPress(e, sec.id)}>
+                        <div
+                          className={s.sectionHead}
+                          data-row-id={sec.id}
+                          data-dragging={drag?.id === sec.id || undefined}
+                          style={rowStyle(sec.id)}
+                          onPointerDown={(e) => !picking && startPress(e, sec.id)}
+                          // Selecting: tapping a heading picks (or unpicks) all of its items, like its circle.
+                          onClick={picking ? () => togglePickSection(sec) : undefined}
+                        >
                           <div className={s.sectionBox} data-open={secSel || undefined}>
                             {secSel && (
                               // The open heading's trash (§ 6): deletes the heading only; its picks join the section above.
@@ -4403,9 +4780,10 @@ export default function CreateScreen({
                                   const v = oneLine(e.target.value);
                                   edit((w) => ({ ...w, sections: w.sections.map((x) => (x.id === sec.id ? { ...x, label: v } : x)) }));
                                 }}
-                                readOnly={reorder}
+                                readOnly={reorder || picking}
+                                tabIndex={picking ? -1 : undefined}
                                 onFocus={() => {
-                                  if (!secSel && !reorder) select({ kind: "sec", id: sec.id });
+                                  if (!secSel && !reorder && !picking) select({ kind: "sec", id: sec.id });
                                 }}
                                 onKeyDown={(e) => {
                                   // Alt+↑ / Alt+↓: the heading moves by itself, one pick at a time (V4).
@@ -4429,6 +4807,25 @@ export default function CreateScreen({
                                   <Grip />
                                 </span>
                               )}
+                              {picking &&
+                                (() => {
+                                  const n = sec.lines.filter((l) => pickedIds.has(l.id)).length;
+                                  const state = !n ? "off" : n === sec.lines.length ? "on" : "some";
+                                  return (
+                                    <button
+                                      type="button"
+                                      className={s.pickCircle}
+                                      data-state={state}
+                                      role="checkbox"
+                                      aria-checked={state === "some" ? "mixed" : state === "on"}
+                                      aria-label={`All items in ${secName(sec)}`}
+                                      disabled={!sec.lines.length}
+                                      onClick={(e) => (e.stopPropagation(), togglePickSection(sec))}
+                                    >
+                                      {circleMark(state)}
+                                    </button>
+                                  );
+                                })()}
                             </div>
                             {(() => {
                               const c = counter("title", sec.label.trim().length, MAX_LABEL);
@@ -4466,15 +4863,24 @@ export default function CreateScreen({
                               data-fid={`row-${l.id}`}
                               data-dragging={drag?.id === l.id || undefined}
                               style={rowStyle(l.id)}
-                              role="button"
+                              role={picking ? "checkbox" : "button"}
+                              aria-checked={picking ? pickedIds.has(l.id) : undefined}
+                              data-picked={(picking && pickedIds.has(l.id)) || undefined}
                               tabIndex={0}
-                              onPointerDown={(e) => startPress(e, l.id)}
+                              onPointerDown={(e) => !picking && startPress(e, l.id)}
                               onClickCapture={(e) => {
-                                // A link let go after holding the item to move it doesn't open.
-                                if ((swallowClick.current || reorder) && (e.target as HTMLElement).closest("a")) e.preventDefault();
+                                // A link let go after holding the item to move it doesn't open; nor do links while selecting.
+                                if ((swallowClick.current || reorder || picking) && (e.target as HTMLElement).closest("a")) e.preventDefault();
                               }}
-                              onClick={() => !swallowClick.current && !reorder && select({ kind: "line", id: l.id })}
+                              onClick={(e) => (picking ? togglePick(l.id, e.shiftKey) : !swallowClick.current && !reorder && select({ kind: "line", id: l.id }))}
                               onKeyDown={(e) => {
+                                if (picking) {
+                                  if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+                                    e.preventDefault();
+                                    togglePick(l.id, e.shiftKey);
+                                  }
+                                  return;
+                                }
                                 // Alt+↑ / Alt+↓ moves the pick one place (V4), keeping it focused.
                                 if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
                                   e.preventDefault();
@@ -4497,8 +4903,9 @@ export default function CreateScreen({
                                       text={l.text}
                                       bold={false}
                                       inert
-                                      liveLinks
-                                      onEdit={reorder ? undefined : (href, src, el, from) => (from === "pencil" ? editFromPencil(l, "text", src) : openLinkMenu(l, "text", href, src, el))}
+                                      // Selecting: the links keep their look but aren't links, so a tap on one picks the item.
+                                      liveLinks={!picking}
+                                      onEdit={reorder || picking ? undefined : (href, src, el, from) => (from === "pencil" ? editFromPencil(l, "text", src) : openLinkMenu(l, "text", href, src, el))}
                                     />
                                   ) : isEmpty(l) ? (
                                     "Empty line \u2014 tap to write"
@@ -4523,8 +4930,9 @@ export default function CreateScreen({
                                       text={l.sub}
                                       bold={false}
                                       inert
-                                      liveLinks
-                                      onEdit={reorder ? undefined : (href, src, el, from) => (from === "pencil" ? editFromPencil(l, "sub", src) : openLinkMenu(l, "sub", href, src, el))}
+                                      // Selecting: the links keep their look but aren't links, so a tap on one picks the item.
+                                      liveLinks={!picking}
+                                      onEdit={reorder || picking ? undefined : (href, src, el, from) => (from === "pencil" ? editFromPencil(l, "sub", src) : openLinkMenu(l, "sub", href, src, el))}
                                     />
                                   </div>
                                 )}
@@ -4540,6 +4948,11 @@ export default function CreateScreen({
                               {reorder && (
                                 <span className={s.orderGrip}>
                                   <Grip />
+                                </span>
+                              )}
+                              {picking && (
+                                <span className={s.pickCircle} data-state={pickedIds.has(l.id) ? "on" : "off"} aria-hidden>
+                                  {circleMark(pickedIds.has(l.id) ? "on" : "off")}
                                 </span>
                               )}
                               {linkMenu?.lineId === l.id && (
@@ -4793,7 +5206,7 @@ export default function CreateScreen({
                     </div>
                   );
                 })}
-                {!sel && !reorder && (
+                {!sel && !reorder && !picking && (
                   <button className={s.addItem} aria-disabled={fullItems || undefined} onClick={() => (fullItems ? toast(FULL_ITEMS) : addItem())}>
                     <span className={s.addItemIcon}>
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
@@ -4805,7 +5218,7 @@ export default function CreateScreen({
                 )}
                 {/* Smart paste's box (Javonie, Jan 2 2027): on a Stack with no items yet, under Add item; the limits are said
                     before pasting (Javonie). It goes once an item has words, and comes back if the Stack is empty again. */}
-                {!hasItems && !reorder && (
+                {!hasItems && !reorder && !picking && (
                   <>
                     <div className={s.pasteOr} aria-hidden>
                       or
@@ -4842,6 +5255,26 @@ export default function CreateScreen({
                 </svg>
                 Undo
               </button>
+              </div>
+            </div>
+          )}
+          {step === "build" && pickNote && !sel && !reorder && !picking && (
+            // After Select's Move, Tag or Delete (Javonie, Jan 2 2027): what happened, with Undo, like the paste message.
+            <div key={pickNote.key} className={s.pasteNote}>
+              <div className={s.pasteNoteBox} role="status" aria-live="polite" data-pick-note>
+                <div className={s.pasteNoteWords}>
+                  <div className={s.pasteNoteTitle}>{pickNote.title}</div>
+                  {pickNote.detail && <div className={s.pasteNoteDetail}>{pickNote.detail}</div>}
+                </div>
+                {pickNote.after && (
+                  <button type="button" className={s.pasteUndo} onMouseDown={keep} onClick={undoPick}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M9 14L4 9l5-5" />
+                      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                    </svg>
+                    Undo
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -5158,6 +5591,19 @@ export default function CreateScreen({
             </div>
           );
         })()}
+
+      {/* Select's Move on a phone: a sheet. */}
+      {moveSheetOn && (
+        <div className={s.scrim} onClick={() => (setMoveOpen(false), setNaming(null))}>
+          <MoveSheet box={moveSheetRef} close={() => (naming !== null ? setNaming(null) : setMoveOpen(false))}>
+            <div className={s.grabber} />
+            <div id="move-title" className={s.moveTitle}>
+              {naming !== null ? "Name the new section" : moveTitle}
+            </div>
+            {moveChoices}
+          </MoveSheet>
+        </div>
+      )}
 
       {sheet && (
         <div className={s.scrim} onClick={() => setSheet(false)}>
