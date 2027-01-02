@@ -76,6 +76,7 @@ async function run(name, vp, phone, dark) {
     const mt = (await menu.innerText().catch(() => "")).replace(/\n+/g, " | ");
     ok(mt.startsWith("www.instagram.com/runthisdown?igsh=abc") && /Open link.*Edit link.*Copy link.*Remove link/.test(mt), `${name}: the menu shows the full address, Open first (${mt})`);
     ok(!(await head.count()), `${name}: the item stayed closed with the menu open`);
+    ok((await menu.getByRole("menuitem", { name: "Remove link" }).evaluate((e) => getComputedStyle(e).color)) === "rgb(224, 37, 127)", `${name}: the menu's Remove link is pink`);
     await shot("3-menu");
     await tap(menu.getByRole("menuitem", { name: "Copy link" }));
     await p.waitForTimeout(300);

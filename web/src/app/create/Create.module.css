@@ -1807,6 +1807,10 @@ button.tagChip {
 .listItem[aria-checked="true"] {
   background: var(--c-pink-tint);
 }
+/* The phone link menu's Remove link: pink, words and icon (Javonie, Jan 1 2027). */
+.listItem[data-pink] {
+  color: var(--c-pink);
+}
 
 /* ── Reorder mode (Dec 10 handoff § 4): every pick and heading a row in a box, ↑ ↓ on the right ── */
 /* Since Dec 15 (Javonie): like a bucket in Reorder, one card with the rows divided by thin lines and grip dots on

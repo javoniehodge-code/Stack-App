@@ -4322,7 +4322,7 @@ export default function CreateScreen({
                                     </svg>
                                     <span>Copy link</span>
                                   </button>
-                                  <button className={s.listItem} role="menuitem" onClick={linkMenuRemove}>
+                                  <button className={s.listItem} role="menuitem" data-pink onClick={linkMenuRemove}>
                                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                       <circle cx="12" cy="12" r="8.5" />
                                       <path d="M9 9l6 6M15 9l-6 6" />
