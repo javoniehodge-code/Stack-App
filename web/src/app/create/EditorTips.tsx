@@ -32,7 +32,7 @@ type Tip = {
 };
 
 const TIPS: Tip[] = [
-  // Javonie, Dec 28: no List, Date, Bold or Redo tips; Order is now Move.
+  // Javonie, Dec 28: no List, Date, Bold or Redo tips; Order is now Move. (Bold itself left the toolbar Jan 2 2027.)
   // Smart paste (Javonie, Jan 2 2027): at the top, grey like the rest.
   {
     name: "Paste",
@@ -56,6 +56,17 @@ const TIPS: Tip[] = [
       <>
         <path d="M9 6h11M9 12h11M9 18h11" />
         <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="3" />
+      </>,
+    ),
+  },
+  // Select (Javonie, Jan 2 2027; it replaced Bold in the toolbar).
+  {
+    name: "Select",
+    text: "Move, tag or delete several at once",
+    icon: icon(
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8.2 12.3l2.6 2.6 5-5.4" />
       </>,
     ),
   },

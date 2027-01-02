@@ -707,8 +707,9 @@
   overflow: hidden;
 }
 
-/* Bold (Javonie, Dec 27), at the right end after a divider, where Done was: it stays put while the others scroll. */
-.toolbar .tool.toolBold {
+/* Tips (Javonie, Jan 2 2027), at the right end after a divider, where Bold (and before it Done) was: it stays put while
+   the others scroll. */
+.toolbar .tool.toolEnd {
   /* With its divider, Done's width (46px), so on a phone the other tools keep their spacing. */
   flex: 0 0 45px;
   height: auto;
@@ -716,17 +717,17 @@
   /* The tools' row has 4px above and below; the same here keeps the B and its label in line with theirs. */
   padding: 4px 0;
 }
-/* Bold's divider sits outside the tools' row (which has 4px above and below), so 4px more keeps it as short as theirs. */
-.toolbar .boldDivider {
+/* The end divider sits outside the tools' row (which has 4px above and below), so 4px more keeps it as short as theirs. */
+.toolbar .endDivider {
   margin: 14px 0;
 }
-/* Bold off: every item heading regular, closed and open. Section headings, the title and description keep theirs. */
+/* Item headings regular (the old Bold off; ⌘B / Ctrl+B since Jan 2 2027): every item heading regular, closed and open. Section headings, the title and description keep theirs. */
 .pm[data-heads="regular"] .head,
 .pm[data-heads="regular"] .lineInput {
   font-weight: 400;
 }
 
-/* Seven buttons and Bold fit a 375-wide phone (narrower ones scroll the buttons sideways, Done stays put). */
+/* Eight buttons and Tips fit a 375-wide phone (narrower ones scroll the buttons sideways, Tips stays put). */
 .toolbar .tool {
   flex: 1 0 auto;
   min-width: 32px;
@@ -739,13 +740,13 @@
 .toolbar .toolDivider {
   margin: 10px 0;
 }
-/* Small phones (320 wide): every button and Bold still fit on one row with Date added (owner, Dec 13). */
+/* Small phones (320 wide): every button and Tips still fit on one row with Date added (owner, Dec 13). */
 @media (max-width: 350px) {
   .toolbar .tool {
     min-width: 30px;
     padding: 0 1px;
   }
-  .toolbar .tool.toolBold {
+  .toolbar .tool.toolEnd {
     flex-basis: 38px;
   }
 }
@@ -2226,20 +2227,8 @@ button.tagChip {
 :global(:root[data-look="plain"]) .toolHistMore[aria-expanded="true"] {
   background: var(--c-pink-tint);
 }
-:global(:root[data-look="plain"]) .pm .toolBold {
+:global(:root[data-look="plain"]) .pm .toolEnd {
   border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-/* Bold: like Tips, a pink B with the label in ink when on; both light grey when off; no shaded box. */
-:global(:root[data-look="plain"]) .pm .toolBold[data-bold="on"] svg {
-  color: var(--c-pink);
-}
-:global(:root[data-look="plain"]) .pm .toolBold[data-bold="off"] {
-  color: #b9b3c4;
-}
-:global(:root[data-look="plain"][data-scheme="dark"]) .pm .toolBold[data-bold="off"] {
-  color: #5f586d;
 }
 /* Tips (Javonie, Dec 28): a pink lightbulb with the label in ink while the Tips box or menu shows; in ink like the
    other tools otherwise; no shaded box. */
@@ -2372,7 +2361,7 @@ button.tagChip {
   :global(:root[data-look="plain"]) .toolbar {
     margin: 2px 4px 6px;
   }
-  :global(:root[data-look="plain"]) .toolbar .tool.toolBold {
+  :global(:root[data-look="plain"]) .toolbar .tool.toolEnd {
     flex-basis: 38px;
   }
   /* With Tips added (editor tips pack, Dec 17): a little narrower, so all nine still fit at 320. */
@@ -2467,7 +2456,7 @@ button.tagChip {
   :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolbarRow {
     padding: 6px 4px;
   }
-  /* Even spacing (Javonie, Dec 27): Bold and its divider share the row's spacing with the other tools (the row's
+  /* Even spacing (Javonie, Dec 27): the end tool (Tips since Jan 2 2027) and its divider share the row's spacing with the other tools (the row's
      box drops out, its padding moves to the toolbar), and Undo's ⌄ sits by its label, as on a phone. */
   :global(:root[data-look="plain"]) .pm[data-full] > .header > .toolbar {
     padding: 6px 4px;
@@ -2475,12 +2464,12 @@ button.tagChip {
   :global(:root[data-look="plain"]) .pm[data-full] .toolbar .toolbarRow {
     display: contents;
   }
-  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .tool.toolBold {
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .tool.toolEnd {
     flex: 1 0 auto;
     height: 50px;
     padding: 0 2px;
   }
-  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .boldDivider {
+  :global(:root[data-look="plain"]) .pm[data-full] .toolbar .endDivider {
     margin: 10px 0;
   }
   :global(:root[data-look="plain"]) .pm[data-full] .undoWrap .toolHistMore {
@@ -3255,4 +3244,247 @@ button.tagChip {
   color: var(--c-on-solid);
   font-size: 15px;
   font-weight: 700;
+}
+
+/* ── Select (Javonie, Jan 2 2027; it replaced Bold) ── */
+/* The select bar: the toolbar itself while selecting, the same height as the tools' row (50 + 4 above and below on a
+   phone; on a desktop the toolbar's own 6px padding). */
+.pickBar {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  margin: 4px 0;
+  padding: 0 4px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pickClose {
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+.pickCancel {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.pickWords {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+.pickCount {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+.pickAll {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-pink);
+  white-space: nowrap;
+}
+.pickAll:disabled {
+  opacity: 0.4;
+}
+.pickActions {
+  flex-shrink: 0;
+  display: flex;
+}
+.toolbar .pickActions .tool {
+  flex: 0 0 auto;
+  min-width: 54px;
+  padding: 0 4px;
+}
+.pickActions .tool[aria-disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+.pickActions .tool[aria-expanded="true"] {
+  color: var(--c-pink);
+  background: var(--c-pink-tint);
+}
+@media (max-width: 350px) {
+  .pickBar {
+    gap: 6px;
+    padding-left: 4px;
+  }
+  .toolbar .pickActions .tool {
+    min-width: 46px;
+  }
+}
+@media (min-width: 900px) {
+  /* Desktop: Cancel, then the count and Select all on one line, Move / Tag / Delete at the right. */
+  :global(:root[data-look="plain"]) .pm[data-full] .pickBar {
+    margin: 0;
+    padding: 0 8px 0 6px;
+    gap: 18px;
+  }
+  .pickWords {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+  }
+  .pickAll {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--c-border);
+    color: var(--c-text);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .pickCount {
+    font-size: 17px;
+  }
+  .toolbar .pickActions .tool {
+    min-width: 76px;
+  }
+}
+
+/* Each item and section heading gets a circle on the right; a picked item is tinted pink. */
+.pickCircle {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid color-mix(in srgb, var(--c-text) 28%, transparent);
+  color: #fff;
+  align-self: center;
+}
+.pickCircle[data-state="on"],
+.pickCircle[data-state="some"] {
+  border-color: var(--c-pink);
+  background: var(--c-pink);
+}
+.pickCircle:disabled {
+  opacity: 0.4;
+}
+.buildBody[data-picking] .line,
+.buildBody[data-picking] .sectionHead {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+.buildBody[data-picking] .line {
+  isolation: isolate;
+}
+.buildBody[data-picking] .sectionInput {
+  pointer-events: none;
+}
+.line[data-picked]::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
+  z-index: -1;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c-pink) 9%, transparent);
+}
+
+/* Move's choices: a sheet on phones, a menu under the select bar on desktop. */
+.moveSheet {
+  padding-bottom: calc(18px + var(--safe-bottom));
+}
+.moveTitle {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: 6px;
+}
+.moveList {
+  display: flex;
+  flex-direction: column;
+}
+.moveRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--c-divider);
+  color: var(--c-text);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.moveRow[aria-disabled] {
+  color: var(--c-muted);
+  cursor: default;
+}
+.moveName1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moveCount {
+  flex-shrink: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+.moveNew {
+  justify-content: flex-start;
+  border-bottom: none;
+}
+.moveNewPlus {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-pink-tint);
+  color: var(--c-pink);
+}
+.moveName .sheetInput {
+  margin-top: 8px;
+}
+.moveNameRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.moveNameRow .primary {
+  padding: 0 22px;
+}
+.moveMenu {
+  position: absolute;
+  z-index: 12;
+  top: calc(100% + 4px);
+  right: max(20px, calc(50% - 300px + 8px));
+  width: 340px;
+  padding: 14px 16px 6px;
+  border-radius: 18px;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--card-shadow);
+}
+.moveMenu .moveTitle {
+  font-size: 16px;
+}
+.moveMenu .moveRow {
+  min-height: 48px;
+  font-size: 15px;
 }
