@@ -60,7 +60,7 @@ const stopTap = (e: React.SyntheticEvent) => e.stopPropagation();
 
 /** The pencil beside a link in the editor's closed items (Javonie, Dec 29). */
 const pencil = (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M4 20h4L19 9l-4-4L4 16z" />
   </svg>
 );
@@ -69,8 +69,9 @@ const pencil = (
  * A heading or subheading with its links in place (owner, Dec 13): links are underlined (no ↗, Javonie Dec 29) and
  * open the site in a new tab (on a feed card, not the Stack). `parts` from `flatten`; without them, `text`.
  * `onEdit` (the editor's closed items): each link gets a pencil that calls it with the link's address and where it
- * comes from (`TextPart.src`, so a repeated address is still that one). On a phone (no pointer to rest on a link) there's no pencil: tapping
- * the link calls it instead, and the menu it opens has Open at the top (Javonie, Dec 29).
+ * comes from (`TextPart.src`, so a repeated address is still that one), and `"pencil"`: it opens Edit link (Javonie,
+ * Jan 1 2027). On a phone (no pointer to rest on a link) there's no pencil: tapping the link calls it with `"tap"`,
+ * and the menu it opens has Open at the top (Javonie, Dec 29).
  */
 export function LinkedText({
   parts,
@@ -85,7 +86,7 @@ export function LinkedText({
   bold?: boolean;
   inert?: boolean;
   liveLinks?: boolean;
-  onEdit?: (href: string, src: LinkSrc, button: HTMLElement) => void;
+  onEdit?: (href: string, src: LinkSrc, button: HTMLElement, from: "pencil" | "tap") => void;
 }) {
   if (!parts) return bold ? <RichText text={text} /> : <>{text}</>;
   return (
@@ -116,25 +117,29 @@ export function LinkedText({
                     e.stopPropagation();
                     if (!window.matchMedia("(hover: none)").matches) return;
                     e.preventDefault();
-                    onEdit(href, src, e.currentTarget);
+                    onEdit(href, src, e.currentTarget, "tap");
                   }}
                 >
                   {p.text}
                 </a>
-                <button
-                  type="button"
-                  className="link-edit"
-                  aria-label={`Edit link ${p.text}`}
-                  title="Edit link"
-                  aria-haspopup="menu"
-                  onPointerDown={stopTap}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEdit(href, src, e.currentTarget);
-                  }}
-                >
-                  {pencil}
-                </button>
+                {/* An empty spot right after the link's last letter: the pencil sits there, over the line, so showing
+                    it moves no words (Javonie, Jan 1 2027). */}
+                <span className="link-edit-spot">
+                  <button
+                    type="button"
+                    className="link-edit"
+                    aria-label={`Edit link ${p.text}`}
+                    title="Edit link"
+                    aria-haspopup="dialog"
+                    onPointerDown={stopTap}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(href, src, e.currentTarget, "pencil");
+                    }}
+                  >
+                    {pencil}
+                  </button>
+                </span>
               </span>
             );
           })()

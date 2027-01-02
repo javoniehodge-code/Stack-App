@@ -846,64 +846,86 @@
   justify-content: space-between;
   gap: 10px;
 }
-
-.lsRemove {
-  height: 36px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-danger);
+.lsHead .sheetTitle {
+  margin: 0;
 }
 
+/* Remove link: gray, not red (Javonie, Jan 1 2027). */
+.lsRemove {
+  height: 44px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+/* The link sheet's two fields (Javonie, Jan 1 2027): Name (58px, outlined, 19px bold), then Link (46px, gray fill,
+   chain, 14.5px blue). The field with the cursor has a pink outline. */
 .lsLabel {
   display: block;
-  margin: 14px 2px 6px;
-  font-size: 11px;
+  margin: 16px 2px 8px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-60);
+  color: var(--c-text);
 }
-
-.lsOptional {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 500;
+.lsHint {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--c-muted);
 }
-
-.lsInput {
+.lsName {
+  display: block;
   width: 100%;
-  height: 46px;
-  border: 1.5px solid var(--accent);
-  border-radius: 12px;
+  height: 58px;
+  border: 1.5px solid var(--c-border);
+  border-radius: 14px;
   outline: none;
-  background: var(--paper);
-  font-size: 15px;
-  color: var(--text-bright);
-  padding: 0 14px;
+  background: var(--c-card);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--c-text);
+  padding: 0 18px;
 }
-
-.lsInput[data-name] {
-  border-color: var(--c-border);
-}
-
-.lsInput[data-name]:focus {
-  border-color: var(--accent);
-}
-
-.lsInput[data-locked] {
-  border-color: var(--c-divider);
-  background: var(--c-soft);
-  color: var(--muted-60);
-}
-
-.lsPreview {
+.lsUrlBox {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 26px;
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--muted-60);
+  gap: 10px;
+  height: 46px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--c-soft);
+  color: var(--c-muted);
+  padding: 0 14px;
+}
+.lsUrl {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14.5px;
+  color: var(--c-link);
+  padding: 0;
+}
+.lsName::placeholder,
+.lsUrl::placeholder {
+  color: var(--c-muted);
+  font-weight: 400;
+  opacity: 1;
+}
+.lsName::placeholder {
+  font-weight: 500;
+}
+.lsName:focus,
+.lsUrlBox:focus-within {
+  border-color: var(--c-pink);
+  box-shadow: 0 0 0 0.5px var(--c-pink);
+}
+/* The pink outline is the field's ring, not the app's focus ring as well. */
+.lsName:focus-visible,
+.lsUrl:focus-visible {
+  outline: none;
 }
 
 .lsButtons {
@@ -1501,28 +1523,6 @@ button.tagChip {
   border-top: var(--border-w) solid var(--c-border);
   padding: 10px 20px 30px;
 }
-.pm .lsLabel {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-  margin: 14px 2px 6px;
-}
-.pm .lsOptional {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 500;
-}
-.pm .lsInput {
-  height: 46px;
-  border: 1.5px solid var(--c-border);
-  border-radius: 12px;
-  background: var(--c-card);
-  font-size: 15px;
-  color: var(--c-text);
-  padding: 0 14px;
-}
 .pm .lsCancel {
   border: var(--border-w) solid var(--c-border);
   color: var(--c-text-2);
@@ -1530,9 +1530,6 @@ button.tagChip {
 .pm .lsSubmit {
   background: var(--c-solid);
   color: var(--c-on-solid);
-}
-.pm .lsRemove {
-  color: var(--c-danger);
 }
 
 /* Secondary buttons: outlined in ink. */
@@ -1809,6 +1806,10 @@ button.tagChip {
 }
 .listItem[aria-checked="true"] {
   background: var(--c-pink-tint);
+}
+/* The phone link menu's Remove link: pink, words and icon (Javonie, Jan 1 2027). */
+.listItem[data-pink] {
+  color: var(--c-pink);
 }
 
 /* ── Reorder mode (Dec 10 handoff § 4): every pick and heading a row in a box, ↑ ↓ on the right ── */

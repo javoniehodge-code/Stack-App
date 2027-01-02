@@ -57,7 +57,7 @@ import { cleanWhen, isoDay, whenLabel, type When } from "@/lib/dates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guestDraft";
 import { CalendarIcon, DatePanel } from "./DatePanel";
 import dp from "./DatePanel.module.css";
-import { countedLength, dbLength, isTypedLink, isWebAddress, linkAt, longLinks, moveLinks, trimField, typedUrls, urlEnd, MAX_LINK_WORDS } from "@/lib/linkEdits";
+import { applyChange, cleanLink, countedLength, dbLength, isTypedLink, linkAt, longLinks, moveLinks, sheetUrl, trimField, typedAt, typedUrls, MAX_LINK_WORDS } from "@/lib/linkEdits";
 import { insertMention, moveMentions, partialAt, readMentions, trimMentions } from "@/lib/mentions";
 import { MentionList, useMentionSearch, type Person } from "@/components/Mentions";
 import type { Draft, DraftLine, EditTarget, Mention, PickLink, Stack, Visibility, TextLink } from "@/lib/types";
@@ -2407,20 +2407,26 @@ export default function CreateScreen({
     });
   }
 
-  /** Opens the link sheet to edit one of a pick's links (`index`). */
+  /** A pick by id. */
+  const findLine = (lineId: string) => work.sections.flatMap((sec) => sec.lines).find((x) => x.id === lineId);
+
+  /**
+   * Opens the link sheet to edit one of a pick's links (`index`): both fields filled in, the cursor in Name (Javonie,
+   * Jan 1 2027). Linked words are that link's name.
+   */
   function openLinkSheet(lineId: string, index: number) {
-    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === lineId);
+    const l = findLine(lineId);
     const k = l?.textLinks[index];
     if (!l || !k) return;
     const reselect = sel?.kind === "line" && sel.id === lineId;
-    focusId.current = "ls-url";
-    setLinkSheet({ lineId, index, field: k.in === "text" ? "text" : "sub", at: k.at, words: k.words, url: k.url, name: k.name ?? "", reselect });
+    focusId.current = "ls-name";
+    setLinkSheet({ lineId, index, field: k.in === "text" ? "text" : "sub", at: k.at, words: k.words, url: k.url, name: k.words ?? k.name ?? "", reselect });
   }
 
   /**
-   * The toolbar's Link (10e): with words selected, a link on them; with only a caret, a link in the text there (at the
-   * end of the heading before there's a caret); on linked words (the caret in them, a selection touching them), that
-   * link to edit. A link in the text is edited from its chip.
+   * The toolbar's Link (10e; Javonie, Jan 1 2027): with words selected, Add link with those words as its name; with
+   * only a caret, Add link for a link in the text there (at the end of the heading before there's a caret); on linked
+   * words or an address typed in the words (the caret in them, a selection touching them), Edit link for it.
    */
   function linkFromTools(l: Line) {
     const c = caret?.id === l.id ? caret : null;
@@ -2428,8 +2434,14 @@ export default function CreateScreen({
     const text = l[field];
     let start = c ? Math.min(c.start, text.length) : text.length;
     let end = c ? Math.min(c.end, text.length) : start;
+    const reselect = sel?.kind === "line" && sel.id === l.id;
     const i = linkAt(l.textLinks, fieldKey(field), start, end);
     if (i >= 0) return openLinkSheet(l.id, i);
+    const typed = c ? typedAt(text, start, end) : undefined;
+    if (typed) {
+      focusId.current = "ls-name";
+      return setLinkSheet({ lineId: l.id, index: null, field, at: typed.at, url: typed.raw, name: "", reselect, typed });
+    }
     if (linkCount(l) >= MAX_TEXT_LINKS) return toast(FULL_LINKS);
     // Spaces at the edges of a selection aren't linked.
     while (start < end && /\s/.test(text[start])) start++;
@@ -2437,7 +2449,7 @@ export default function CreateScreen({
     const words = start < end ? text.slice(start, end) : undefined;
     if (words && dbLength(words) > MAX_LINK_WORDS) return toast(`Link up to ${MAX_LINK_WORDS} characters of words.`);
     focusId.current = "ls-url";
-    setLinkSheet({ lineId: l.id, index: null, field, at: c && !words && c.start !== c.end ? end : start, words, url: "", name: "", reselect: sel?.kind === "line" && sel.id === l.id });
+    setLinkSheet({ lineId: l.id, index: null, field, at: c && !words && c.start !== c.end ? end : start, words, url: "", name: words ?? "", reselect });
   }
 
   function closeLinkSheet() {
@@ -2449,49 +2461,136 @@ export default function CreateScreen({
     setLinkSheet(null);
   }
 
+  /**
+   * Replaces [A, B) of a pick's heading or subheading with `ins`, moving `base` (its links, less any being replaced)
+   * and its @mentions to match, then adds `add`. One Undo step.
+   */
+  function spliceField(lineId: string, field: "text" | "sub", A: number, B: number, ins: string, base: TextLink[], add?: TextLink) {
+    const l = findLine(lineId);
+    if (!l) return;
+    const key = fieldKey(field);
+    const text = l[field];
+    const next = text.slice(0, A) + ins + text.slice(B);
+    const moved = applyChange(base, key, text, next, { s: A, ea: B, eb: A + ins.length });
+    const mentions = moveMentions(l.mentions, key, text, next, A + ins.length);
+    mapLine(lineId, (x) => ({ ...x, [field]: next, textLinks: add ? [...moved, add].slice(0, MAX_TEXT_LINKS) : moved, mentions }));
+  }
+
+  /** Where a typed or pasted address is cut from the words, with one space next to it. */
+  function typedCut(v: string, t: { at: number; raw: string }): [number, number] {
+    let a = t.at;
+    let b = t.at + t.raw.length;
+    if (v[b] === " ") b++;
+    else if (a > 0 && v[a - 1] === " ") a--;
+    return [a, b];
+  }
+
+  /**
+   * Save on the link sheet (Javonie, Jan 1 2027). Only with a valid link (Save is dimmed until then). Name and Link
+   * are saved as they are: changing one never changes the other. Linked words are the link's name, so a new name
+   * rewrites them; with no name the words stay plain and the link shows its shortened address right after them.
+   */
   function submitLinkSheet() {
     const ls = linkSheet;
     if (!ls) return;
-    const name = oneLine(ls.name).trim().slice(0, MAX_LINK_NAME);
-    const v = ls.url.trim();
-    if (!v) return ls.index !== null || ls.typed ? removeLink() : closeLinkSheet();
-    if (ls.typed) {
-      // A typed or pasted address is rewritten in the words, as typed in the sheet.
-      const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === ls.lineId);
-      // As typed when that's a link in the words ("www.…", "https://…"); "instagram.com/x" gets its https://.
-      const typed = urlEnd(v.replace(/\s+/g, ""));
-      const raw = isTypedLink(typed) ? typed : `https://${typed}`;
-      if (!isTypedLink(raw) || !isWebAddress(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)) return toast("That doesn't look like a link.");
-      if (l && l[ls.field].slice(ls.typed.at, ls.typed.at + ls.typed.raw.length) === ls.typed.raw) {
-        const text = l[ls.field];
-        writeText(ls.lineId, ls.field, text.slice(0, ls.typed.at) + raw + text.slice(ls.typed.at + ls.typed.raw.length), ls.typed.at + raw.length);
-      }
+    const url = sheetUrl(ls.url);
+    if (!url) return;
+    const l = findLine(ls.lineId);
+    if (!l) return setLinkSheet(null);
+    const name = oneLine(ls.name).trim();
+    const field = ls.field;
+    const key = fieldKey(field);
+    const text = l[field];
+    const done = (at: number) => {
       if (ls.reselect) {
-        focusId.current = ls.field === "text" ? ls.lineId : `${ls.lineId}-sub`;
-        focusAt.current = ls.typed.at + raw.length;
+        focusId.current = field === "text" ? ls.lineId : `${ls.lineId}-sub`;
+        focusAt.current = at;
       }
-      return setLinkSheet(null);
+      setLinkSheet(null);
+    };
+    const chip = (at: number, nm: string): TextLink => ({ in: key, at, url, ...(nm ? { name: nm.slice(0, MAX_LINK_NAME) } : {}) });
+
+    if (ls.typed) {
+      // An address typed or pasted in the words (Javonie, Dec 29).
+      if (text.slice(ls.typed.at, ls.typed.at + ls.typed.raw.length) !== ls.typed.raw) return setLinkSheet(null);
+      if (!name) {
+        // Rewritten in the words, as typed in the sheet ("www.…", "https://…"); "instagram.com/x" gets its https://.
+        const typed = cleanLink(ls.url).replace(/\s+/g, "");
+        const raw = isTypedLink(typed) ? typed : url;
+        if (!isTypedLink(raw)) return toast("That doesn't look like a link.");
+        writeText(ls.lineId, field, text.slice(0, ls.typed.at) + raw + text.slice(ls.typed.at + ls.typed.raw.length), ls.typed.at + raw.length);
+        return done(ls.typed.at + raw.length);
+      }
+      // Named: the address leaves the words and a link with that name takes its place.
+      const [a, b] = typedCut(text, ls.typed);
+      spliceField(ls.lineId, field, a, b, "", l.textLinks, chip(a, name));
+      return done(a);
     }
-    const url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
-    // Something that isn't a link stays in the field, so it can be fixed.
-    if (!isWebAddress(url)) return toast("That doesn't look like a link.");
-    const key = fieldKey(ls.field);
-    mapLine(ls.lineId, (x) => {
-      if (ls.index !== null) return { ...x, textLinks: x.textLinks.map((k, i) => (i !== ls.index ? k : k.words ? { ...k, url } : { in: k.in, at: k.at, url, ...(name ? { name } : {}) })) };
-      const add: TextLink = ls.words ? { in: key, at: ls.at, words: ls.words, url } : { in: key, at: ls.at, url, ...(name ? { name } : {}) };
-      return { ...x, textLinks: [...x.textLinks, add].slice(0, MAX_TEXT_LINKS) };
-    });
-    closeLinkSheet();
+
+    if (ls.index !== null) {
+      const k = l.textLinks[ls.index];
+      if (!k) return setLinkSheet(null);
+      const others = l.textLinks.filter((_, i) => i !== ls.index);
+      if (k.words) {
+        const A = k.at;
+        const B = k.at + k.words.length;
+        const here = text.slice(A, B) === k.words;
+        if (name === k.words || (name && !here)) {
+          mapLine(ls.lineId, (x) => ({ ...x, textLinks: x.textLinks.map((q, i) => (i === ls.index ? { ...q, url } : q)) }));
+          return done(B);
+        }
+        if (name) {
+          spliceField(ls.lineId, field, A, B, name, others, { in: key, at: A, words: name, url });
+          return done(A + name.length);
+        }
+        mapLine(ls.lineId, (x) => ({ ...x, textLinks: [...others, chip(B, "")] }));
+        return done(B);
+      }
+      mapLine(ls.lineId, (x) => ({ ...x, textLinks: x.textLinks.map((q, i) => (i === ls.index ? { in: q.in, at: q.at, url, ...(name ? { name: name.slice(0, MAX_LINK_NAME) } : {}) } : q)) }));
+      return done(k.at);
+    }
+
+    // Adding: on the selected words, or in the text where the cursor was.
+    if (ls.words) {
+      const A = ls.at;
+      const B = ls.at + ls.words.length;
+      if (text.slice(A, B) !== ls.words) return setLinkSheet(null);
+      if (name && name !== ls.words) {
+        spliceField(ls.lineId, field, A, B, name, l.textLinks, { in: key, at: A, words: name, url });
+        return done(A + name.length);
+      }
+      const add: TextLink = name ? { in: key, at: A, words: ls.words, url } : chip(B, "");
+      mapLine(ls.lineId, (x) => ({ ...x, textLinks: [...x.textLinks, add].slice(0, MAX_TEXT_LINKS) }));
+      return done(B);
+    }
+    mapLine(ls.lineId, (x) => ({ ...x, textLinks: [...x.textLinks, chip(ls.at, name)].slice(0, MAX_TEXT_LINKS) }));
+    done(ls.at);
+  }
+
+  /**
+   * Removes a link, keeping its words as plain text (Javonie, Jan 1 2027): linked words stay; a named link in the text
+   * leaves its name there. An address typed in the words is itself a link, so it goes, with one space next to it.
+   */
+  function removeLinkFrom(lineId: string, field: "text" | "sub", index: number | null, typed?: { at: number; raw: string }) {
+    if (typed) return removeTyped(lineId, field, typed);
+    const l = findLine(lineId);
+    const k = index !== null ? l?.textLinks[index] : undefined;
+    if (!l || !k) return;
+    const others = l.textLinks.filter((_, i) => i !== index);
+    if (k.words || !k.name) return mapLine(lineId, (x) => ({ ...x, textLinks: others }));
+    const f = k.in === "text" ? "text" : "sub";
+    const text = l[f];
+    const at = Math.min(k.at, text.length);
+    const before = at > 0 && !/\s/.test(text[at - 1]) ? " " : "";
+    const after = at < text.length && !/\s/.test(text[at]) ? " " : "";
+    spliceField(lineId, f, at, at, before + k.name + after, others);
   }
 
   function removeLink() {
-    if (!linkSheet) return;
-    if (linkSheet.typed) {
-      removeTyped(linkSheet.lineId, linkSheet.field, linkSheet.typed);
-      return setLinkSheet(null);
-    }
-    const i = linkSheet.index;
-    mapLine(linkSheet.lineId, (l) => ({ ...l, textLinks: l.textLinks.filter((_, k) => k !== i) }));
+    const ls = linkSheet;
+    if (!ls) return;
+    removeLinkFrom(ls.lineId, ls.field, ls.index, ls.typed);
+    if (ls.typed) return setLinkSheet(null);
     closeLinkSheet();
   }
 
@@ -2503,22 +2602,34 @@ export default function CreateScreen({
    */
   function openLinkMenu(l: Line, field: "text" | "sub", href: string, src: LinkSrc, anchor: HTMLElement) {
     const row = anchor.closest<HTMLElement>("[data-row-id]");
-    if (!row) return;
-    let index: number | null = null;
-    let typed: { at: number; raw: string } | undefined;
-    if ("link" in src) {
-      // The same list the row was drawn from (its field's links, in order).
-      const mine = l.textLinks.filter((k) => k.in === fieldKey(field));
-      index = l.textLinks.indexOf(mine[src.link]);
-      if (index < 0) return;
-    } else {
-      if (l[field].slice(src.typed.at, src.typed.at + src.typed.raw.length) !== src.typed.raw) return;
-      typed = src.typed;
-    }
+    const t = linkTarget(l, field, src);
+    if (!row || !t) return;
+    const { index, typed } = t;
     const r = row.getBoundingClientRect();
     const a = anchor.getBoundingClientRect();
     const w = Math.min(LINK_MENU_W, r.width);
     setLinkMenu({ lineId: l.id, field, href, index, typed, top: Math.round(a.bottom - r.top + 6), left: Math.round(Math.max(0, Math.min(a.left - r.left - 8, r.width - w))) });
+  }
+  /** Which of a closed item's links `src` is: one made with Link (`index`), or an address typed in the words. */
+  function linkTarget(l: Line, field: "text" | "sub", src: LinkSrc): { index: number | null; typed?: { at: number; raw: string } } | null {
+    if ("link" in src) {
+      // The same list the row was drawn from (its field's links, in order).
+      const mine = l.textLinks.filter((k) => k.in === fieldKey(field));
+      const index = l.textLinks.indexOf(mine[src.link]);
+      return index < 0 ? null : { index };
+    }
+    if (l[field].slice(src.typed.at, src.typed.at + src.typed.raw.length) !== src.typed.raw) return null;
+    return { index: null, typed: src.typed };
+  }
+  /** A closed item's link pencil opens Edit link straight away (Javonie, Jan 1 2027). */
+  function editFromPencil(l: Line, field: "text" | "sub", src: LinkSrc) {
+    const t = linkTarget(l, field, src);
+    if (!t) return;
+    setLinkMenu(null);
+    if (t.index !== null) return openLinkSheet(l.id, t.index);
+    if (!t.typed) return;
+    focusId.current = "ls-name";
+    setLinkSheet({ lineId: l.id, index: null, field, at: t.typed.at, url: t.typed.raw, name: "", reselect: sel?.kind === "line" && sel.id === l.id, typed: t.typed });
   }
   function linkMenuOpen() {
     if (!linkMenu) return;
@@ -2531,7 +2642,7 @@ export default function CreateScreen({
     setLinkMenu(null);
     if (m.index !== null) return openLinkSheet(m.lineId, m.index);
     if (!m.typed) return;
-    focusId.current = "ls-url";
+    focusId.current = "ls-name";
     setLinkSheet({ lineId: m.lineId, index: null, field: m.field, at: m.typed.at, url: m.typed.raw, name: "", reselect: sel?.kind === "line" && sel.id === m.lineId, typed: m.typed });
   }
   async function linkMenuCopy() {
@@ -2549,18 +2660,14 @@ export default function CreateScreen({
     const m = linkMenu;
     if (!m) return;
     setLinkMenu(null);
-    if (m.typed) return removeTyped(m.lineId, m.field, m.typed);
-    if (m.index !== null) mapLine(m.lineId, (l) => ({ ...l, textLinks: l.textLinks.filter((_, k) => k !== m.index) }));
+    removeLinkFrom(m.lineId, m.field, m.index, m.typed);
   }
   /** Takes a typed or pasted address out of the words, with one space next to it. */
   function removeTyped(lineId: string, field: "text" | "sub", t: { at: number; raw: string }) {
-    const l = work.sections.flatMap((sec) => sec.lines).find((x) => x.id === lineId);
+    const l = findLine(lineId);
     if (!l || l[field].slice(t.at, t.at + t.raw.length) !== t.raw) return;
     const v = l[field];
-    let a = t.at;
-    let b = t.at + t.raw.length;
-    if (v[b] === " ") b++;
-    else if (a > 0 && v[a - 1] === " ") a--;
+    const [a, b] = typedCut(v, t);
     writeText(lineId, field, v.slice(0, a) + v.slice(b), a);
   }
 
@@ -4139,7 +4246,7 @@ export default function CreateScreen({
                                       bold={false}
                                       inert
                                       liveLinks
-                                      onEdit={reorder ? undefined : (href, src, el) => openLinkMenu(l, "text", href, src, el)}
+                                      onEdit={reorder ? undefined : (href, src, el, from) => (from === "pencil" ? editFromPencil(l, "text", src) : openLinkMenu(l, "text", href, src, el))}
                                     />
                                   ) : isEmpty(l) ? (
                                     "Empty line \u2014 tap to write"
@@ -4165,7 +4272,7 @@ export default function CreateScreen({
                                       bold={false}
                                       inert
                                       liveLinks
-                                      onEdit={reorder ? undefined : (href, src, el) => openLinkMenu(l, "sub", href, src, el)}
+                                      onEdit={reorder ? undefined : (href, src, el, from) => (from === "pencil" ? editFromPencil(l, "sub", src) : openLinkMenu(l, "sub", href, src, el))}
                                     />
                                   </div>
                                 )}
@@ -4215,7 +4322,7 @@ export default function CreateScreen({
                                     </svg>
                                     <span>Copy link</span>
                                   </button>
-                                  <button className={s.listItem} role="menuitem" onClick={linkMenuRemove}>
+                                  <button className={s.listItem} role="menuitem" data-pink onClick={linkMenuRemove}>
                                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                       <circle cx="12" cy="12" r="8.5" />
                                       <path d="M9 9l6 6M15 9l-6 6" />
@@ -4635,97 +4742,103 @@ export default function CreateScreen({
         </div>
       )}
 
-      {linkSheet && (
-        <div className={s.scrim} data-light onMouseDown={closeLinkSheet}>
-          <div className={s.sheet} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="link-title">
-            <div className={s.grabber} />
-            <div className={s.lsHead}>
-              <span id="link-title" className={s.sheetTitle}>
-                {linkSheet.index !== null || linkSheet.typed ? "Edit link" : linkSheet.words ? "Link these words" : "Add link"}
-              </span>
-              {(linkSheet.index !== null || linkSheet.typed) && (
-                <button className={s.lsRemove} onClick={removeLink}>
-                  Remove link
-                </button>
-              )}
-            </div>
-            <label className={s.lsLabel} htmlFor="ls-url">
-              Link
-            </label>
-            <input
-              autoComplete="off"
-              id="ls-url"
-              data-fid="ls-url"
-              className={s.lsInput}
-              type="url"
-              inputMode="url"
-              autoCapitalize="none"
-              autoCorrect="off"
-              value={linkSheet.url}
-              onChange={(e) => {
-                const v = oneLine(e.target.value).slice(0, 2048);
-                setLinkSheet((ls) => ls && { ...ls, url: v });
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  submitLinkSheet();
-                }
-                if (e.key === "Escape") closeLinkSheet();
-              }}
-              placeholder="Paste a link"
-            />
-            {!linkSheet.words && !linkSheet.typed && (
-              <>
+      {linkSheet &&
+        (() => {
+          // The link sheet (Javonie, Jan 1 2027): the same two fields to add, name and edit a link, Name then Link.
+          const ls = linkSheet;
+          const editing = ls.index !== null || !!ls.typed;
+          const valid = !!sheetUrl(ls.url);
+          const keys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              submitLinkSheet();
+            }
+            if (e.key === "Escape") closeLinkSheet();
+          };
+          return (
+            <div className={s.scrim} data-light onMouseDown={closeLinkSheet}>
+              <div className={s.sheet} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="link-title" data-link-sheet>
+                <div className={s.grabber} />
+                <div className={s.lsHead}>
+                  <h2 id="link-title" className={s.sheetTitle}>
+                    {editing ? "Edit link" : "Add link"}
+                  </h2>
+                  {editing && (
+                    <button type="button" className={s.lsRemove} onClick={removeLink}>
+                      Remove link
+                    </button>
+                  )}
+                </div>
                 <label className={s.lsLabel} htmlFor="ls-name">
-                  Name <span className={s.lsOptional}>(optional)</span>
+                  Name <span className={s.lsHint}>What people see</span>
                 </label>
                 <input
                   autoComplete="off"
                   id="ls-name"
                   data-fid="ls-name"
-                  className={s.lsInput}
-                  data-name
-                  value={linkSheet.name}
-                  maxLength={MAX_LINK_NAME}
+                  className={s.lsName}
+                  value={ls.name}
+                  maxLength={ls.words ? MAX_LINK_WORDS : MAX_LINK_NAME}
                   onChange={(e) => {
-                    const v = e.target.value.slice(0, MAX_LINK_NAME);
-                    setLinkSheet((ls) => ls && { ...ls, name: v });
+                    const v = oneLine(e.target.value);
+                    setLinkSheet((x) => x && { ...x, name: v });
                   }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      submitLinkSheet();
-                    }
-                    if (e.key === "Escape") closeLinkSheet();
-                  }}
-                  placeholder={(() => {
-                    const v = linkSheet.url.trim();
-                    if (!v) return "e.g. Reservation page";
-                    const base = linkDomain(/^https?:/i.test(v) ? v : `https://${v}`).split(".")[0];
-                    return `e.g. ${base.charAt(0).toUpperCase()}${base.slice(1)} menu`;
-                  })()}
+                  onKeyDown={keys}
+                  placeholder="Name this link"
                 />
-              </>
-            )}
-            {/* What the pick will show (10e): the linked words, or the link in the text on its name or domain. */}
-            <div className={s.lsPreview} data-link-preview>
-              <span>Shows as</span>
-              <span className={linkSheet.words ? "word-link" : "inline-link"}>
-                {linkSheet.words ?? (linkSheet.name.trim() || (linkSheet.url.trim() ? linkShort(/^https?:/i.test(linkSheet.url.trim()) ? linkSheet.url.trim() : `https://${linkSheet.url.trim()}`) : "example.com"))}
-              </span>
+                <label className={s.lsLabel} htmlFor="ls-url">
+                  Link <span className={s.lsHint}>Where it goes</span>
+                </label>
+                <div className={s.lsUrlBox}>
+                  {linkIcon(17)}
+                  <input
+                    autoComplete="off"
+                    id="ls-url"
+                    data-fid="ls-url"
+                    className={s.lsUrl}
+                    type="url"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={ls.url}
+                    onChange={(e) => {
+                      const v = oneLine(e.target.value).slice(0, 2048);
+                      setLinkSheet((x) => x && { ...x, url: v });
+                    }}
+                    onPaste={(e) => {
+                      // A pasted link loses spaces and stray characters at its end; then the cursor goes to Name.
+                      const t = e.clipboardData.getData("text");
+                      if (!t) return;
+                      e.preventDefault();
+                      const el = e.currentTarget;
+                      const v = el.value;
+                      const a = el.selectionStart ?? v.length;
+                      const b = el.selectionEnd ?? v.length;
+                      const next = cleanLink(v.slice(0, a) + t + v.slice(b)).slice(0, 2048);
+                      setLinkSheet((x) => x && { ...x, url: next });
+                      const toName = !ls.name.trim() && !!sheetUrl(next);
+                      requestAnimationFrame(() => {
+                        if (toName) document.getElementById("ls-name")?.focus();
+                        else el.setSelectionRange(next.length, next.length);
+                      });
+                    }}
+                    onKeyDown={keys}
+                    placeholder="Paste a link"
+                  />
+                </div>
+                <div className={s.lsButtons}>
+                  <button type="button" className={s.lsCancel} onClick={closeLinkSheet}>
+                    Cancel
+                  </button>
+                  <button type="button" className={s.lsSubmit} aria-disabled={!valid || undefined} onClick={submitLinkSheet}>
+                    Save
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className={s.lsButtons}>
-              <button className={s.lsCancel} onClick={closeLinkSheet}>
-                Cancel
-              </button>
-              <button className={s.lsSubmit} aria-disabled={!(linkSheet.url.trim() || linkSheet.index !== null || linkSheet.typed) || undefined} onClick={submitLinkSheet}>
-                {linkSheet.index === null && !linkSheet.typed ? "Add" : "Save"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          );
+        })()}
 
       {sheet && (
         <div className={s.scrim} onClick={() => setSheet(false)}>
