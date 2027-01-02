@@ -14,6 +14,8 @@ export function useArrowKeys(on: boolean, prev: () => void, next: () => void) {
       if (document.documentElement.style.overflow === "hidden" || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest("input, textarea, select, [contenteditable=true], [role=dialog]")) return;
+      // Not while picks are being selected on a Stack (its arrows are hidden then too).
+      if (document.querySelector("[data-stack-page][data-selecting]")) return;
       if (e.key === "ArrowRight") go.current.next();
       else if (e.key === "ArrowLeft") go.current.prev();
     };
