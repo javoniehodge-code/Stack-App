@@ -310,6 +310,19 @@ export default function DetailScreen({
   );
   const onPrivateShare = mine ? () => vis.open(stack, "This stack is private. Make it public or invite only to share it.") : undefined;
 
+  // Leaving the page while selecting (the top row, the creator row and the description stay on screen): select mode
+  // ends first and steps back over its history entry, then the page changes, so Back afterwards isn't a dead step.
+  const away = (go: () => void) => (bk.selecting ? bk.endSelectThen(go) : go());
+  const onLinkWhileSelecting = (e: React.MouseEvent) => {
+    const link = (e.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+    // A pick's own links tick its row instead (ThemedStack); a new tab or another site leaves this page's history alone.
+    if (!link || e.defaultPrevented || link.closest("[data-pick]") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (link.target === "_blank" || link.hasAttribute("download") || link.origin !== window.location.origin) return;
+    e.preventDefault();
+    const href = link.pathname + link.search + link.hash;
+    away(() => router.push(href));
+  };
+
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
   // on your own Stack's ⋯). 💬 opens the comments sheet.
   // The cards' smaller row (Dec 12): grouped on the left, no number at 0, nothing on the right.
@@ -322,7 +335,7 @@ export default function DetailScreen({
       all={bk.allSelected}
       canAll={bk.canSelectAll}
       removing={nSel ? 0 : bk.removing}
-      onCancel={bk.endSelect}
+      onCancel={() => bk.endSelect()}
       onAll={bk.selectAll}
       onSave={bk.saveSelected}
       onRemove={bk.removeCleared}
@@ -352,7 +365,7 @@ export default function DetailScreen({
   );
 
   return (
-    <main ref={mainRef} className={`${shell.screen} ${s.page}`} data-wide data-browse={reader?.nav ? "" : undefined}>
+    <main ref={mainRef} className={`${shell.screen} ${s.page}`} data-wide data-browse={reader?.nav ? "" : undefined} onClickCapture={bk.selecting ? onLinkWhileSelecting : undefined}>
       {mine && stack.hidden_at && <HiddenNote what="Stack" />}
       <ThemedStack
         emoji={emoji}
@@ -360,14 +373,14 @@ export default function DetailScreen({
         top={
           <>
             {fromCreate ? (
-              <button onClick={() => router.replace("/profile")} className={t.pmEdit}>
+              <button onClick={() => away(() => router.replace("/profile"))} className={t.pmEdit}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
                   <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
                 </svg>
                 Exit
               </button>
             ) : (
-              <button onClick={back} className={t.pmEdit}>
+              <button onClick={() => away(back)} className={t.pmEdit}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M14.5 5.5L8 12l6.5 6.5" />
                 </svg>

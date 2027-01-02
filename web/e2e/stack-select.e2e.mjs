@@ -74,16 +74,16 @@ const PICKS = [
 const STACK = write(
   `insert into public.stacks (author_id, title, description, sections, status, visibility, line_count, published_at, theme_emoji, theme_color, categories)
    values ('${author}', 'Europe Hotel Bucket List', 'Our favorite Google Map Saves', ${q(JSON.stringify([{ label: null, lines: PICKS }]))}, 'published', 'public', 5,
-     now() - interval '2 days', '✈️', '#8fe0b8', array['Travel']) returning id`,
+     now() - interval '2 days', '🎟️', '#8fe0b8', array['Events']) returning id`,
 ).split("\n")[0];
 const slug = sql(`select slug from public.stacks where id = '${STACK}'`);
 const PAGE = `/selectstack/${slug}`;
 const asMe = (s) => write(`begin; set local "request.jwt.claims" = '{"sub":"${me}","role":"authenticated"}'; set local role authenticated; ${s}; commit;`);
 const BUCKETS = [
   ["Tokyo eats", "🍜", "#ffb199"],
-  ["Before 40", "✈️", "#8fe0b8"],
-  ["Hotels to try", "🏨", "#a9c7ff"],
-  ["Italy summer", "🇮🇹", "#f6c45d"],
+  ["Before 40", "🎟️", "#8fe0b8"],
+  ["Hotels to try", "🏡", "#a9c7ff"],
+  ["Italy summer", "🎨", "#f6c45d"],
 ];
 for (const [name, emoji, color] of BUCKETS) asMe(`select public.create_bucket(${q(name)}, ${q(emoji)}, ${q(color)})`);
 const bucketId = (name) => sql(`select id from public.buckets where owner_id = '${me}' and name = ${q(name)}`);
@@ -162,8 +162,8 @@ try {
   await bar.getByRole("button", { name: "Select" }).click();
   check("SP-2 the bar reads 0 selected over Cancel · Select all · Save to list", (await p.getByRole("button", { name: "Cancel" }).isVisible()) && (await p.getByText("0 selected").isVisible()) && (await p.getByRole("button", { name: "Select all" }).isVisible()));
   // The select bar (Jan 2): nothing at the top changes, so the page doesn't move.
-  check("SP-2 back and ⋯ stay", (await p.getByRole("button", { name: "Back" }).count()) + (await p.getByRole("button", { name: "More options" }).count()) === 2);
-  check("SP-2 the head stays: description and creator", (await p.getByText("Our favorite Google Map Saves").count()) === 1 && (await p.getByText("Travel · 5 picks", { exact: false }).isVisible()));
+  check("SP-2 back and ⋯ stay", (await p.getByRole("button", { name: "Back", exact: true }).isVisible()) && (await p.getByRole("button", { name: "More options" }).isVisible()));
+  check("SP-2 the head stays: description and creator", (await p.getByText("Our favorite Google Map Saves").count()) === 1 && (await p.getByText("Events · 5 picks", { exact: false }).isVisible()));
   const saveN = p.locator("[data-stack-page] [class*=plSelBar]").getByRole("button", { name: "Save to list" });
   check("SP-2 Save to list is off at 0", await saveN.isDisabled());
   // A tap on the row's link ticks the row and opens nothing.

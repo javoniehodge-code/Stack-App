@@ -570,6 +570,9 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     toggle,
     startSelect,
     endSelect,
+    /** Leaves select mode, stepping back over its history entry, then runs `go` (say, opening another page), so no
+     *  stale entry is left for Back to land on. */
+    endSelectThen: (go: () => void) => leaveSelect(go),
     selectAll,
     allSelected,
     /** Something left to select (picks already saved aren't taken by Select all). */
