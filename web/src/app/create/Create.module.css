@@ -3154,3 +3154,105 @@ button.tagChip {
   margin: 0 10px; /* as wide as the Stack below it */
   background: var(--fz-panel);
 }
+
+/* ── Smart paste (Javonie, Jan 2 2027; smart paste pack image 1) ── */
+/* The blank Stack's "or" and dashed paste box, under Add item. */
+.pasteOr {
+  margin: 14px 0 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.pasteBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 20px 18px;
+  border: 1.5px dashed color-mix(in srgb, var(--c-muted) 55%, transparent);
+  border-radius: 18px;
+  background: transparent;
+  text-align: left;
+  color: var(--c-text);
+  cursor: pointer;
+}
+.pasteBox:focus-visible {
+  outline: 2px solid var(--c-pink);
+  outline-offset: 2px;
+}
+.pasteIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--c-pink-tint);
+  color: var(--c-pink);
+}
+.pasteWords {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pasteTitle {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.pasteSub {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+/* The message after a paste: an anchor with no height just above the bottom bar, the box rising from it, so nothing
+   on the page moves and it never covers the bar or an item being edited below it. */
+.pasteNote {
+  position: relative;
+  z-index: 30;
+  height: 0;
+  flex-shrink: 0;
+}
+.pasteNoteBox {
+  position: absolute;
+  /* The width of Finalize under it (the footer's own padding, 600 wide at most). */
+  left: max(20px, calc((100% - 600px) / 2));
+  right: max(20px, calc((100% - 600px) / 2));
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px 13px 20px;
+  border-radius: 20px;
+  background: var(--c-solid);
+  color: var(--c-on-solid);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.pasteNoteWords {
+  flex: 1;
+  min-width: 0;
+}
+.pasteNoteTitle {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.pasteNoteDetail {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--c-on-solid) 78%, transparent);
+}
+.pasteUndo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-on-solid) 16%, transparent);
+  color: var(--c-on-solid);
+  font-size: 15px;
+  font-weight: 700;
+}

@@ -16,7 +16,7 @@ const ok = (c, m) => {
   console.log(c ? "PASS" : "FAIL", m);
 };
 const b = await chromium.launch();
-const NAMES = ["Enter", "Sec", "Move", "Link", "Links", "Tags", "Add", "Above"];
+const NAMES = ["Paste", "Enter", "Sec", "Move", "Link", "Links", "Tags", "Add", "Above"];
 
 async function editor(vp, touch) {
   const ctx = await b.newContext({ viewport: vp, hasTouch: touch });
