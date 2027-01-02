@@ -202,6 +202,10 @@ function stepKind(a: Work, b: Work): { typing: true; key: string; empty: boolean
 
 /** The last thing removed on Build, for the toolbar's Undo (Q3, agreed Nov 29): a pick, or a section heading. */
 /** Return, from a key press or from a phone keyboard's input event, but not while composing (IME). */
+/** What Return does (moving the caret to another field) runs just after the key's event, not inside it: an iPhone can
+ *  still be finishing that key (applying an autocorrection to the field being left), and moving the focus in the middle
+ *  of it froze Safari (the keyboard, then the whole page) after Return in a pick's heading (Jan 1 2027). */
+const afterKey = (fn: () => void) => void setTimeout(fn, 0);
 const isReturnKey = (e: React.KeyboardEvent) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229;
 /** A return that arrived as an input event (phone keyboards): "return" to act on it, "composing" (IME) to ignore it
  *  entirely, so nothing moves, is added, is removed or is written. Null for any other input. */
@@ -4047,7 +4051,7 @@ export default function CreateScreen({
               value={work.title}
               onChange={(e) => {
                 const r = returnInput(e);
-                if (r) return void (r === "return" && caretTo("desc"));
+                if (r) return void (r === "return" && afterKey(() => caretTo("desc")));
                 const v = oneLine(e.target.value);
                 edit((w) => ({ ...w, title: v }));
               }}
@@ -4055,7 +4059,7 @@ export default function CreateScreen({
                 if (e.key !== "Enter") return;
                 e.preventDefault();
                 // On to the description (AC-1.2).
-                if (isReturnKey(e)) caretTo("desc");
+                if (isReturnKey(e)) afterKey(() => caretTo("desc"));
               }}
               onClick={tapAway}
               onFocus={leavePick}
@@ -4077,7 +4081,7 @@ export default function CreateScreen({
               value={work.description}
               onChange={(e) => {
                 const r = returnInput(e);
-                if (r) return void (r === "return" && toPicks());
+                if (r) return void (r === "return" && afterKey(toPicks));
                 const v = oneLine(e.target.value);
                 const at = e.target.selectionEnd;
                 edit((w) => ({ ...w, description: v, descMentions: moveMentions(w.descMentions, "description", w.description, v, at) }));
@@ -4088,7 +4092,7 @@ export default function CreateScreen({
                 if (mentionKeys(e)) return;
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                if (isReturnKey(e)) toPicks();
+                if (isReturnKey(e)) afterKey(toPicks);
               }}
               onClick={tapAway}
               onFocus={() => {
@@ -4147,7 +4151,7 @@ export default function CreateScreen({
                                 value={sec.label}
                                 onChange={(e) => {
                                   const r = returnInput(e);
-                                  if (r) return void (r === "return" && enterSec(sec));
+                                  if (r) return void (r === "return" && afterKey(() => enterSec(sec)));
                                   const v = oneLine(e.target.value);
                                   edit((w) => ({ ...w, sections: w.sections.map((x) => (x.id === sec.id ? { ...x, label: v } : x)) }));
                                 }}
@@ -4162,7 +4166,7 @@ export default function CreateScreen({
                                     moveHeading(sec.id, e.key === "ArrowUp" ? -1 : 1);
                                   } else if (isReturnKey(e)) {
                                     e.preventDefault();
-                                    enterSec(sec);
+                                    afterKey(() => enterSec(sec));
                                   } else if (isBackspaceOnEmpty(e)) {
                                     e.preventDefault();
                                     backspaceHeading(sec);
@@ -4356,7 +4360,7 @@ export default function CreateScreen({
                             // The same press's own Enter, after a 229 we acted on.
                             if (!k229 && Date.now() - lastReturn.current < 150) return;
                             if (k229) lastReturn.current = Date.now();
-                            return enterLine(sec.id, l, field);
+                            return afterKey(() => enterLine(sec.id, l, field));
                           }
                           if (!isBackspaceOnEmpty(e)) return;
                           // An empty subheading: back to the end of the heading. An empty pick: it goes.
@@ -4378,7 +4382,7 @@ export default function CreateScreen({
                           // The same press, already acted on from its key (within 150 ms): nothing more.
                           if (r && Date.now() - lastReturn.current < 150) return;
                           const emptyReturn = r === "composing" && !oneLine(e.target.value).trim();
-                          if (emptyReturn || r === "return") return void enterLine(sec.id, l, field);
+                          if (emptyReturn || r === "return") return void afterKey(() => enterLine(sec.id, l, field));
                           if (r) return;
                           writeText(l.id, field, e.target.value, e.target.selectionEnd);
                           setCaret({ id: l.id, field, start: e.target.selectionStart, end: e.target.selectionEnd });
