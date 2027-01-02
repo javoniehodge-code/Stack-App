@@ -818,6 +818,30 @@ function FinSheet({ box, close, style, children }: { box: React.RefObject<HTMLDi
   );
 }
 
+/** Select's Move sheet on a phone (Javonie's review): modal like the other sheets (useSheetFocus): focus moves into it,
+ *  Tab and Shift+Tab stay inside, Escape goes back a step (from naming a new section) or closes it, and focus goes
+ *  back to where it was. Tab also reaches the dimmed "They're here now" row (aria-disabled, still focusable). */
+function MoveSheet({ box, close, children }: { box: React.RefObject<HTMLDivElement | null>; close: () => void; children: React.ReactNode }) {
+  const sheetKeys = useSheetFocus(box, close);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    // Handled here, so the editor's own Escape (which stops selecting) doesn't also run.
+    if (e.key === "Escape") e.stopPropagation();
+    if (e.key !== "Tab") return sheetKeys(e);
+    const items = Array.from(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1], now = document.activeElement;
+    if (now === box.current || (e.shiftKey && now === first) || (!e.shiftKey && now === last)) {
+      e.preventDefault();
+      (now === box.current ? (e.shiftKey ? last : first) : e.shiftKey ? last : first).focus();
+    }
+  };
+  return (
+    <div ref={box} className={`${s.sheet} ${s.moveSheet}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="move-title" tabIndex={-1} onKeyDown={onKeyDown}>
+      {children}
+    </div>
+  );
+}
+
 export default function CreateScreen({
   initial,
   start,
@@ -2043,6 +2067,10 @@ export default function CreateScreen({
   /** The Move sheet (phones) or menu (desktop); `naming` while New section asks for a name. */
   const [moveOpen, setMoveOpen] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
+  const moveSheetRef = useRef<HTMLDivElement>(null);
+  /** The Select tool, where focus goes after an action ends selecting (the Move button it came from is gone). */
+  const selectToolRef = useRef<HTMLButtonElement>(null);
+  const focusSelectTool = useRef(false);
   /** The tags picker, for every picked item. */
   const [pickTags, setPickTags] = useState(false);
   /** The message after an action: what it says, and the content it left (its Undo only works until the next edit). */
@@ -2103,6 +2131,7 @@ export default function CreateScreen({
   /** After an action: selecting ends and the message says what happened. */
   function finishPick(after: Work | null, title: string, detail?: string) {
     if (after) edit(() => after);
+    if (document.activeElement && document.activeElement !== document.body) focusSelectTool.current = true;
     stopPicking();
     setPasteNote(null);
     setPickNote({ key: Date.now(), title, detail, after: after ? contentKey(after) : null });
@@ -2189,6 +2218,12 @@ export default function CreateScreen({
   useEffect(() => {
     if (step !== "build") stopPicking();
   }, [step]);
+  useEffect(() => {
+    if (picking || !focusSelectTool.current) return;
+    focusSelectTool.current = false;
+    const now = document.activeElement;
+    if (!now || now === document.body || !now.isConnected) selectToolRef.current?.focus({ preventScroll: true });
+  });
   // ⌘B / Ctrl+B (Javonie, Jan 2 2027): the Bold button is gone, but the key still switches item headings between bold
   // and regular, as the button did. Not in a sheet.
   useEffect(() => {
@@ -3557,7 +3592,8 @@ export default function CreateScreen({
     guard();
   };
 
-  const showTools = step === "build" && !reorder && (desk || !!sel || toolsOpen);
+  // While selecting, the select bar always shows (it's the only way to act on or leave the selection).
+  const showTools = step === "build" && !reorder && (desk || !!sel || toolsOpen || picking);
   // The Tips menu (phones, and windows too narrow for the box): under the Tips button, its pointer on the button; it
   // goes with the toolbar, and tapping outside it (or Escape) closes it.
   const tipsBtnRef = useRef<HTMLButtonElement>(null);
@@ -3667,6 +3703,8 @@ export default function CreateScreen({
   // Moving to the title or description closes what's open and the toolbar, an empty pick too (Dec 10 handoff § 1);
   // Enter from the description then opens the first pick, or a new one (AC-1.2).
   const leavePick = () => {
+    // Not while selecting (Javonie's review): the select bar stays until Cancel or an action.
+    if (picking) return;
     if (sel || toolsOpen) clearSel();
   };
 
@@ -3994,7 +4032,7 @@ export default function CreateScreen({
           </span>
         </button>
         {/* Select (Javonie, Jan 2 2027; it replaced Bold): pick several items, then Move, Tag or Delete them at once. */}
-        <button className={`${s.tool} ${s.toolSelect}`} onMouseDown={keep} onClick={startPicking} aria-label="Select items">
+        <button ref={selectToolRef} className={`${s.tool} ${s.toolSelect}`} onMouseDown={keep} onClick={startPicking} aria-label="Select items">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <circle cx="12" cy="12" r="9" />
             <path d="M8.2 12.3l2.6 2.6 5-5.4" />
@@ -4145,7 +4183,14 @@ export default function CreateScreen({
           </button>
         </div>
         <div className={s.pickActions}>
-          <button type="button" className={s.tool} aria-disabled={!pickCount || undefined} aria-haspopup="menu" aria-expanded={moveOpen} onMouseDown={keep} onClick={() => pickCount && (setPickTags(false), setNaming(null), setMoveOpen((o) => !o))}>
+          <button type="button" className={s.tool} aria-disabled={!pickCount || undefined} aria-haspopup="menu" aria-expanded={moveOpen} onMouseDown={keep} onClick={(e) => {
+              if (!pickCount) return;
+              // Focus on Move first (a tap doesn't give it focus), so closing the sheet brings focus back here.
+              e.currentTarget.focus({ preventScroll: true });
+              setPickTags(false);
+              setNaming(null);
+              setMoveOpen((o) => !o);
+            }}>
             {pickIcon(
               <>
                 <path d="M8 4v16M4 8l4-4 4 4" />
@@ -4177,6 +4222,8 @@ export default function CreateScreen({
   const headedSecs = work.sections.filter((x) => x.headed);
   const homeSecs = new Set(work.sections.filter((x) => x.lines.some((l) => pickedIds.has(l.id))).map((x) => x.id));
   const moveTitle = `Move ${itemsWord(pickCount)} to`;
+  /** The phone Move sheet is open: the page behind it is out of reach (inert) until it closes. */
+  const moveSheetOn = step === "build" && picking && moveOpen && !desk && pickCount > 0;
   const moveChoices =
     naming !== null ? (
       <form
@@ -4518,7 +4565,7 @@ export default function CreateScreen({
         </header>
       )
     ) : (
-      <header className={s.header} data-tools={showTools || undefined}>
+      <header className={s.header} data-tools={showTools || undefined} inert={moveSheetOn || undefined}>
         {showTools && listMenuEl}
         {showTools && histMenuEl}
         {menuOn && (
@@ -4596,6 +4643,7 @@ export default function CreateScreen({
           <div
             ref={scrollRef}
             className={s.scroll}
+            inert={moveSheetOn || undefined}
             data-writing={writing || undefined}
             onPointerDown={(e) => {
               downAt.current = e.target as HTMLElement;
@@ -5545,15 +5593,15 @@ export default function CreateScreen({
         })()}
 
       {/* Select's Move on a phone: a sheet. */}
-      {step === "build" && picking && moveOpen && !desk && pickCount > 0 && (
+      {moveSheetOn && (
         <div className={s.scrim} onClick={() => (setMoveOpen(false), setNaming(null))}>
-          <div className={`${s.sheet} ${s.moveSheet}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="move-title">
+          <MoveSheet box={moveSheetRef} close={() => (naming !== null ? setNaming(null) : setMoveOpen(false))}>
             <div className={s.grabber} />
             <div id="move-title" className={s.moveTitle}>
               {naming !== null ? "Name the new section" : moveTitle}
             </div>
             {moveChoices}
-          </div>
+          </MoveSheet>
         </div>
       )}
 

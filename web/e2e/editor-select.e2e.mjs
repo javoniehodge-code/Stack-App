@@ -115,6 +115,52 @@ await p.keyboard.type("Fresh");
 await p.keyboard.press("Enter");
 await p.waitForTimeout(300);
 ok((await p.locator("textarea[aria-label='Section title']").evaluateAll((e) => e.map((x) => x.value))).join("|") === "Fresh", "New section added at end with the item");
+// Phone (Javonie's review): tapping the title or description keeps the select bar; the Move sheet is modal.
+await p.close();
+p = await setup("## One\n- A\n## Two\n- B\n- C\n", { width: 390, height: 844 });
+await p.locator("[role=button][data-row-id]").first().click();
+await p.getByRole("button", { name: "Select items" }).click();
+await rows(p).nth(1).click();
+const bar = () => p.locator("[role=toolbar][aria-label='Selected items']");
+await p.locator("textarea[aria-label=Title]").click();
+await p.locator("textarea[aria-label=Description]").click();
+await p.waitForTimeout(200);
+ok((await bar().count()) === 1 && (await bar().locator("[role=status]").innerText()) === "1 selected", "phone: title/description taps keep the select bar and the selection");
+await p.getByRole("button", { name: "Move", exact: true }).click();
+await p.waitForTimeout(200);
+const dlg = p.getByRole("dialog", { name: /Move 1 item to/ });
+ok(await dlg.evaluate((d) => d.contains(document.activeElement)), "Move sheet: focus moves into it");
+ok(await p.locator("header").evaluate((h) => h.inert) && (await p.locator("textarea[aria-label=Title]").evaluate((t) => !!t.closest("[inert]"))), "Move sheet: the page behind is inert");
+const inSheet = () => dlg.evaluate((d) => d.contains(document.activeElement));
+const focusedText = () => p.evaluate(() => document.activeElement?.innerText?.trim().split("\n")[0] || "");
+await p.keyboard.press("Tab");
+const firstRow = await focusedText();
+let stayed = true;
+for (let i = 0; i < 6; i++) {
+  await p.keyboard.press("Tab");
+  stayed = stayed && (await inSheet());
+}
+ok(stayed, "Tab stays inside the Move sheet");
+await p.keyboard.press("Shift+Tab");
+await p.keyboard.press("Shift+Tab");
+let stayedBack = true;
+for (let i = 0; i < 6; i++) {
+  await p.keyboard.press("Shift+Tab");
+  stayedBack = stayedBack && (await inSheet());
+}
+ok(stayedBack && firstRow === "One", "Shift+Tab stays inside too (first row: " + firstRow + ")");
+await p.keyboard.press("Escape");
+await p.waitForTimeout(200);
+ok((await dlg.count()) === 0 && (await bar().count()) === 1, "Escape closes the sheet, still selecting");
+ok(await p.evaluate(() => document.activeElement?.innerText?.trim().endsWith("Move")), "focus goes back to Move");
+await p.getByRole("button", { name: "Move", exact: true }).click();
+await p.waitForTimeout(200);
+await p.getByRole("menuitem", { name: /New section/ }).click();
+await p.keyboard.press("Escape");
+ok((await dlg.count()) === 1 && (await p.getByRole("menuitem", { name: /New section/ }).count()) === 1, "Escape while naming goes back to the list");
+await p.getByRole("menuitem", { name: /^One/ }).click();
+await p.waitForTimeout(300);
+ok((await p.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "Select items", "after Move, focus is on Select");
 console.log(fails ? `${fails} failed` : "all passed");
 await b.close();
 process.exit(fails ? 1 : 0);
