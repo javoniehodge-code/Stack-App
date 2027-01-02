@@ -207,16 +207,16 @@ async function run(name, vp, phone, dark) {
     const after = await row.boundingBox();
     const pb = await pencil.boundingBox();
     const lb = await link.boundingBox();
-    ok(Math.round(pb.width) === 34 && Math.round(pb.height) === 34, `${name}: pencil 34px`);
+    ok(Math.round(pb.width) === 17 && Math.round(pb.height) === 17, `${name}: pencil 17px`);
     ok(pb.x >= lb.x + lb.width && pb.x - (lb.x + lb.width) < 8 && Math.abs(pb.y + pb.height / 2 - (lb.y + lb.height / 2)) < 3, `${name}: pencil right of the link, same line (${JSON.stringify(pb)} ${JSON.stringify(lb)})`);
     ok(before.height === after.height, `${name}: showing it moves nothing`);
     const st = await pencil.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth, getComputedStyle(e).color].join(" "));
-    ok(st === `rgb(255, 255, 255) ${pink} 2px ${pink}`, `${name}: white, 2px pink outline, pink pencil (${st})`);
+    ok(st === `${dark ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)"} ${pink} 2px ${pink}`, `${name}: white (dark: black), 2px pink outline, pink pencil (${st})`);
     const hit = await pencil.evaluate((e) => {
       const r = getComputedStyle(e, "::before");
       return r.inset || r.top;
     });
-    ok(String(hit).includes("-7px"), `${name}: 44px tap area`);
+    ok(String(hit).includes("-15.5px"), `${name}: 44px tap area`);
     await shot("7-pencil");
     await pencil.click();
     await sheet.waitFor();

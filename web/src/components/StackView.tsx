@@ -60,7 +60,7 @@ const stopTap = (e: React.SyntheticEvent) => e.stopPropagation();
 
 /** The pencil beside a link in the editor's closed items (Javonie, Dec 29). */
 const pencil = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M4 20h4L19 9l-4-4L4 16z" />
   </svg>
 );

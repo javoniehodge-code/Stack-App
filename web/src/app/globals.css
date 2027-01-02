@@ -225,8 +225,9 @@ textarea::placeholder {
 }
 /* The editor's closed items (Javonie, Dec 29): a pencil beside each link opens its menu. With a mouse it shows only
    while the pointer (or the keyboard) is on the link, floating above its end so no words move. */
-/* The editor's link pencil (Javonie, Jan 1 2027): 34px, white, a 2px pink outline and a pink pencil, directly to the
-   right of the link on its line, over whatever follows, so showing it moves no words. Its tap area is 44px. */
+/* The editor's link pencil (Javonie, Jan 1 2027): 17px (half of the first 34px, Javonie Jan 1), white (black in dark
+   mode), a 2px pink outline and a pink pencil, directly to the right of the link on its line, over whatever follows,
+   so showing it moves no words. Its tap area is still 44px. */
 .link-edit-wrap {
   position: relative;
 }
@@ -242,10 +243,10 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 17px;
+  height: 17px;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 5px;
   /* --c-pink: #e0257f, dark #ff7ab5. */
   border: 2px solid var(--c-pink);
   background: #ffffff;
@@ -253,10 +254,13 @@ textarea::placeholder {
   box-shadow: var(--card-shadow);
   cursor: pointer;
 }
+:root[data-scheme="dark"] .link-edit {
+  background: #000000;
+}
 .link-edit::before {
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: -15.5px;
 }
 .link-edit:focus-visible {
   outline: 2px solid var(--c-text);
