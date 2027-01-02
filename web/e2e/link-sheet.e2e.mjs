@@ -165,6 +165,16 @@ async function run(name, vp, phone, dark) {
   await p.waitForTimeout(200);
   pk = await pickOf();
   ok((await head.inputValue()) === "Better sound pack for cozy farms" && pk.textLinks[0].words === "sound pack" && pk.textLinks[0].url === "https://nexusmods.com/stardewvalley/mods/14881", `${name}: a new name rewrites the linked words, Link kept (${await head.inputValue()})`);
+  // Undo takes back a rename in one step, words and link together.
+  const undo = p.getByRole("button", { name: "Undo", exact: true }).first();
+  await undo.click();
+  await p.waitForTimeout(300);
+  pk = await pickOf();
+  ok((await head.inputValue()) === "Better audio mod for cozy farms" && pk.textLinks?.[0]?.words === "audio mod", `${name}: Undo takes back the rename (${await head.inputValue()})`);
+  await p.getByRole("button", { name: "More: Redo" }).click();
+  await p.getByRole("menu", { name: "History" }).getByRole("button", { name: "Redo" }).click();
+  await p.waitForTimeout(300);
+  ok((await head.inputValue()) === "Better sound pack for cozy farms", `${name}: Redo puts it back`);
   await head.evaluate((e) => {
     e.focus();
     e.setSelectionRange(9, 9);
@@ -175,6 +185,18 @@ async function run(name, vp, phone, dark) {
   await p.waitForTimeout(200);
   pk = await pickOf();
   ok(!pk.textLinks?.length && (await head.inputValue()) === "Better sound pack for cozy farms", `${name}: removing linked words keeps the words`);
+  await undo.click();
+  await p.waitForTimeout(300);
+  pk = await pickOf();
+  ok(pk.textLinks?.[0]?.words === "sound pack" && pk.textLinks[0].url === "https://nexusmods.com/stardewvalley/mods/14881", `${name}: Undo brings the removed link back`);
+  await head.evaluate((e) => {
+    e.focus();
+    e.setSelectionRange(9, 9);
+  });
+  await p.keyboard.press("ArrowRight");
+  await linkBtn.click();
+  await sheet.getByRole("button", { name: "Remove link" }).click();
+  await p.waitForTimeout(200);
 
   // Pasted address in the words, then Link: Edit link with Name empty.
   await head.fill("Better audio mod https://www.nexusmods.com/stardewvalley/mods/14881");
