@@ -378,6 +378,29 @@
   cursor: text;
 }
 
+/* An open item's heading or subheading with linked words (Javonie, Jan 2 2027): a copy of the field under it, laid out
+   the same way, shows the words, its linked words in the link blue; the field's letters are see-through (mirrorOver,
+   only while the copy is there). The caret is the field's. */
+.mirrorField {
+  position: relative;
+}
+.mirror {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.mirrorLink {
+  color: var(--link);
+}
+.mirrorField .mirror ~ .mirrorOver {
+  position: relative;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
 .lineInput[data-ph]:empty::before {
   content: attr(data-ph);
   color: var(--c-icon);

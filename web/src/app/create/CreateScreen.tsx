@@ -4,7 +4,7 @@ import { Star, TagLabel } from "@/components/TagLabel";
 import Link from "next/link";
 import { useRouter } from "@/lib/router";
 import { holdBackRefresh } from "@/lib/freshness";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth, useBack, useLeave, useToast } from "@/components/AppProviders";
 import shell from "@/components/AppShell.module.css";
 import { ShareSheet, systemShare } from "@/components/Share";
@@ -312,6 +312,24 @@ const linkCount = (l: Line) => l.textLinks.length + typedUrls(l.text).length + t
 let nextId = 1;
 const uid = () => `k${nextId++}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A heading's or subheading's text split into runs, `link` on the words that are a link's (Javonie, Jan 2 2027: blue
+ *  while written). Only links on words the field still holds where they were put; a pasted address stays plain text. */
+function wordRuns(text: string, links: TextLink[], key: TextLink["in"]): { text: string; link?: true }[] {
+  const spans = links
+    .filter((k) => k.in === key && k.words && text.slice(k.at, k.at + k.words.length) === k.words)
+    .map((k) => [k.at, k.at + k.words!.length] as const)
+    .sort((a, b) => a[0] - b[0]);
+  const out: { text: string; link?: true }[] = [];
+  let last = 0;
+  for (const [a, b] of spans) {
+    if (a < last) continue;
+    if (a > last) out.push({ text: text.slice(last, a) });
+    out.push({ text: text.slice(a, b), link: true });
+    last = b;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
 const newLine = (format: ListFormat = "num"): Line => ({ id: crypto.randomUUID(), text: "", sub: "", format, tags: [], textLinks: [], mentions: [] });
 const isEmpty = (l: Line) => !l.text.trim() && !l.sub.trim() && !l.textLinks.length && !l.tags.length;
 const linkLabel = (k: { url: string; name?: string }) => k.name?.trim() || linkShort(k.url);
@@ -4395,6 +4413,24 @@ export default function CreateScreen({
                         };
                         const untrack = (field: "text" | "sub") => () => setMq((q) => (q?.key === `${l.id}:${field}` ? null : q));
                         // A chip under a box for each link in its text (owner, Dec 13); tapping it edits the link.
+                        // Its heading and subheading show their linked words blue while written (Javonie, Jan 2 2027): a copy
+                        // of the field sits under it, with the linked words in the link blue, and the field's own letters are
+                        // see-through (its caret stays). A field with no linked words shows as before. The wrapper is always
+                        // there, so adding or removing a link never remounts the field (it keeps focus).
+                        const mirrored = (field: "text" | "sub", cls: string, input: React.ReactNode) => {
+                          const runs = wordRuns(l[field], l.textLinks, fieldKey(field));
+                          return (
+                            <div className={s.mirrorField}>
+                              {runs.some((r) => r.link) && (
+                                <div className={`${cls} ${s.mirror}`} aria-hidden data-field-mirror={field}>
+                                  {runs.map((r, i) => (r.link ? <span key={i} className={s.mirrorLink}>{r.text}</span> : <Fragment key={i}>{r.text}</Fragment>))}
+                                  {"\u200b"}
+                                </div>
+                              )}
+                              {input}
+                            </div>
+                          );
+                        };
                         const chips = (field: "text" | "sub") => {
                           const mine = l.textLinks.map((k, i) => [k, i] as const).filter(([k]) => k.in === fieldKey(field) && !k.words);
                           return mine.length ? (
@@ -4431,10 +4467,13 @@ export default function CreateScreen({
                               <div className={s.lineEditRow}>
                                 {marker(l, n2)}
                                 <div className={s.lineInputs}>
+                                  {mirrored(
+                                    "text",
+                                    s.lineInput,
                                   <textarea
                                     autoComplete="off"
                                     data-fid={l.id}
-                                    className={s.lineInput}
+                                    className={`${s.lineInput} ${s.mirrorOver}`}
                                     rows={1}
                                     value={l.text}
                                     onChange={change("text")}
@@ -4444,13 +4483,17 @@ export default function CreateScreen({
                                     onBlur={untrack("text")}
                                     placeholder="Item (required)"
                                     aria-label="Item heading"
-                                  />
+                                  />,
+                                  )}
                                   {mentionList(`${l.id}:text`)}
                                   {chips("text")}
+                                  {mirrored(
+                                    "sub",
+                                    s.subInput,
                                   <textarea
                                     autoComplete="off"
                                     data-fid={`${l.id}-sub`}
-                                    className={s.subInput}
+                                    className={`${s.subInput} ${s.mirrorOver}`}
                                     rows={1}
                                     value={l.sub}
                                     onChange={change("sub")}
@@ -4460,7 +4503,8 @@ export default function CreateScreen({
                                     onBlur={untrack("sub")}
                                     placeholder="Add a short reason or useful context (optional)"
                                     aria-label="Item subheading"
-                                  />
+                                  />,
+                                  )}
                                   {mentionList(`${l.id}:sub`)}
                                   {chips("sub")}
                                   {/* A dated pick (10h): its date as a chip; tapping it opens the Date panel, ✕ removes it. */}
