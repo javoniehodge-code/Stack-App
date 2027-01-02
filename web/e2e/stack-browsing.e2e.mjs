@@ -1,7 +1,7 @@
 // Moving between open Stacks (Stack browsing pack, Dec 31): the phone's side tabs, the desktop's list box beside the
 // Stack with the comments under it, round arrows in narrower windows, ← →, the lists (a profile, the feed, a shared
 // link), Back, private Stacks never listed, the comment characters signed in and out, and no comment text sent to
-// signed-out people. Same test environment and cookie sign-in as stack-select.e2e.mjs; it writes only the people it
+// signed-out people, and no arrows while selecting picks (BR-21). Same test environment and cookie sign-in as stack-select.e2e.mjs; it writes only the people it
 // creates (browse.<who>@stack.test) and their Stacks, and removes them at the end (KEEP=1 keeps them).
 //
 //   APP_URL API_URL JWT_SECRET TEST_DB TEST_ENV_TOKEN SHOTS=<dir> node web/e2e/stack-browsing.e2e.mjs
@@ -287,6 +287,27 @@ try {
     const sheet = await character(ph);
     check("BR-16b. Phone, signed out: 💬 opens the comments sheet with a sign-in character", !!sheet && ["secret", "bouncer", "popcorn", "key", "doorway"].includes(sheet.name), sheet);
     await shot(ph, "07-signed-out-phone");
+  }
+
+  // BR-21 (Javonie, Jan 2): while selecting picks, the side tabs (phone) and round arrows (narrower desktop) are gone
+  // and ← → do nothing; Cancel brings them back.
+  for (const [name, size] of [["Phone", PHONE], ["1100 wide", { viewport: { width: 1100, height: 800 } }]]) {
+    const p = await open(me, size);
+    await go(p, `/browsemaker`);
+    await openTile(p, M[1]);
+    const before = (await labels(p)).length;
+    await p.getByRole("button", { name: "Select", exact: true }).click();
+    await p.getByText("0 selected").waitFor();
+    const during = (await labels(p)).length;
+    await p.keyboard.press("ArrowRight");
+    await p.waitForTimeout(700);
+    const stayed = new URL(p.url()).pathname === path(M[1]);
+    if (name === "Phone") await shot(p, "21-phone-selecting-no-tabs");
+    await p.getByRole("button", { name: "Cancel" }).click();
+    await p.waitForTimeout(400);
+    const after = (await labels(p)).length;
+    check(`BR-21. ${name}: no arrows while selecting, → stays put, Cancel brings them back`, before === 2 && during === 0 && stayed && after === 2, { before, during, stayed, after });
+    await p.context().close();
   }
 
   // BR-20: a change on a Stack moved to (a like) refreshes the page from the server; the list it came from stays.

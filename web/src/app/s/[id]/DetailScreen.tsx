@@ -579,7 +579,8 @@ export default function DetailScreen({
           </div>
         </div>
       )}
-      {reader?.nav}
+      {/* The Stack-to-Stack arrows and side tabs step aside while selecting (Javonie, Jan 2): they got in the way. */}
+      {!bk.selecting && reader?.nav}
       {vis.sheet}
       {bk.sheets}
       {moreOpen && (
