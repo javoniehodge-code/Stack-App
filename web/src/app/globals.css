@@ -213,6 +213,11 @@ textarea::placeholder {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
+/* A pick's heading (Javonie, Jan 2 2027): its linked words are blue as well as underlined, in the same blue as every
+   other link. Only the colour changes; a subheading's linked words keep their text colour. */
+.head-link {
+  color: var(--link);
+}
 .inline-link {
   display: inline-block;
   max-width: 100%;
