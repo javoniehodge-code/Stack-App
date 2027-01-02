@@ -10,6 +10,8 @@
 // SI-2 Offline: the save and the read after it both fail; the bookmark goes back and a note says so.
 // SI-3 A failed save goes back while a save tapped after it (which works) stays.
 // SI-4 Save, then remove it in select mode, then leave the Stack before the save answers: nothing is left saved.
+// SI-5 Select → creator's profile → Back → Back: the last Back leaves the Stack (no dead step from select mode).
+// SI-6 The top Back while selecting leaves the Stack in one tap.
 //
 // Exits 1 on any failed check or page error, 2 when the target is refused.
 import http from "node:http";
@@ -165,13 +167,13 @@ const open = async () => {
   await page.getByText("Pick C").waitFor();
   await page.waitForTimeout(800); // your lists read
 };
-/** Select → tick these → Save N to list… → a list → Save to list. */
+/** Select → tick these → Save to list (the bar) → a list → Save to list (the sheet). */
 const selectSave = async (names, list) => {
   await page.getByRole("button", { name: "Select" }).click();
   for (const n of names) await page.getByText(`Pick ${n}`).click();
-  await page.getByRole("button", { name: /Save \d to list/ }).click();
+  await page.locator("[data-stack-page]").getByRole("button", { name: "Save to list" }).click();
   await page.getByRole("checkbox", { name: new RegExp(list) }).click();
-  await page.getByRole("button", { name: "Save to list" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save to list" }).click();
 };
 const shot = (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png` });
 
@@ -227,7 +229,7 @@ try {
   await page.waitForTimeout(400); // the toast's sheet closing
   await page.getByRole("button", { name: "Select" }).click();
   await page.getByRole("checkbox", { name: /Pick C: saved/ }).click();
-  await page.getByRole("button", { name: /Remove 1 from list/ }).click();
+  await page.getByRole("button", { name: "Remove 1" }).click();
   await page.getByRole("link", { name: "Maya" }).first().click();
   await page.waitForURL((u) => !u.pathname.endsWith("/tacos"));
   check("SI-4 left before the save answered", Date.now() - t < delay, `${Date.now() - t} ms, save answers after ${delay} ms`);
@@ -236,6 +238,31 @@ try {
   check("SI-4 removal named the copy the save made", removed.length === 1 && removed[0].startsWith("99999999-"), JSON.stringify(removed));
   await open();
   check("SI-4 back on the Stack, C isn't saved", (await mark("C").count()) === 0);
+
+  // SI-5 (PR 316 review): the creator's link while selecting ends select mode and its history entry first, so
+  // Select → creator → Back → Back leaves the Stack for the page before it (no dead Back step).
+  reset();
+  await page.goto(`${APP}/explore`);
+  await open();
+  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByText("0 selected").waitFor();
+  await page.getByRole("link", { name: "Maya" }).first().click();
+  await page.waitForURL((u) => u.pathname === "/maya");
+  await page.goBack();
+  await page.waitForURL((u) => u.pathname.endsWith("/tacos"));
+  await page.getByText("Pick C").waitFor();
+  check("SI-5 Back from the creator: the Stack, not selecting", (await page.getByText("0 selected").count()) === 0 && (await page.getByRole("button", { name: "Select" }).count()) === 1);
+  await page.goBack();
+  await page.waitForTimeout(1500);
+  check("SI-5 the next Back leaves the Stack", new URL(page.url()).pathname === "/explore", page.url());
+
+  // SI-6: the top Back while selecting leaves the Stack in one tap, with no selecting entry left behind.
+  await open();
+  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByText("0 selected").waitFor();
+  await page.getByRole("button", { name: "Back" }).first().click();
+  await page.waitForTimeout(1500);
+  check("SI-6 the top Back leaves the Stack while selecting", new URL(page.url()).pathname === "/explore", page.url());
 } catch (e) {
   problems.push(`threw: ${e.message}`);
   console.error(e);
