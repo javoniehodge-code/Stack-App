@@ -76,6 +76,7 @@ import { usePullToClose } from "@/lib/usePullToClose";
 import { useSheetFocus } from "@/lib/useSheetFocus";
 import { FOCUSABLE } from "@/components/AuthSheet";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { fitItem, readInline, readList, type FitNotes, type PastedList } from "@/lib/smartPaste";
 
 type Step = EditorStep;
 /** A pick is numbered or bulleted; there are no paragraphs or bold lines (spec, Content rules). */
@@ -341,6 +342,13 @@ const asTextLinks = (sub: string, links: EditLink[], kept: TextLink[]): TextLink
 /** A saved line's links: its `links`, or an older line's single `link`. */
 const savedLinks = (l: DraftLine): EditLink[] =>
   (Array.isArray(l.links) ? l.links : l.link ? [{ url: l.link, name: l.linkName ?? "" }] : []).filter((k: PickLink) => typeof k?.url === "string" && k.url).map((k: PickLink) => ({ url: k.url, name: k.name ?? "" }));
+/** Smart paste's clipboard (its box and its tip). */
+const clipboardIcon = (size: number) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="6" y="4.5" width="12" height="16" rx="2.5" />
+    <path d="M9.5 4.5V3.8A.8.8 0 0 1 10.3 3h3.4a.8.8 0 0 1 .8.8v.7M9.5 11h5M9.5 14.5h5" />
+  </svg>
+);
 const linkIcon = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
@@ -1898,6 +1906,212 @@ export default function CreateScreen({
     const textLinks = moveLinks(l.textLinks, fieldKey(field), l[field], v, at);
     const mentions = moveMentions(l.mentions, fieldKey(field), l[field], v, at);
     mapLine(id, (x) => ({ ...x, [field]: v, textLinks, mentions }));
+  }
+
+  // ── Smart paste (Javonie, Jan 2 2027; lib/smartPaste.ts) ──
+  // Pasting a list (two or more lines that look like one) into an empty item, into the title of a Stack with no items
+  // yet, or with the blank Stack's paste box makes items and sections, link names kept, as one Undo step. A message
+  // says what happened, with an Undo that puts back what was there and pastes the same text the ordinary way. Pasting
+  // into words already there works as before but keeps link names. Paste as plain text (⌘⇧V) skips all of it.
+  /** When ⌘⇧V / Ctrl+Shift+V (⌥⇧⌘V in Safari) was last pressed: a paste right after it is plain. */
+  const plainPasteAt = useRef(0);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "v") plainPasteAt.current = Date.now();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+  /** The message after a smart paste: what it says, and what its Undo puts back (the content before, the paste's text
+   *  and where it went). */
+  const [pasteNote, setPasteNote] = useState<{ key: number; detail: string; before: Snap["content"]; text: string; into: { id: string; field: "text" | "sub" } | "title" } | null>(null);
+  useEffect(() => {
+    if (!pasteNote) return;
+    const t = setTimeout(() => setPasteNote(null), 8000);
+    return () => clearTimeout(t);
+  }, [pasteNote]);
+  /** Whether the Stack has an item with anything in it (the paste box shows until it has). */
+  const hasItems = work.sections.some((sec) => sec.lines.some((l) => !isEmpty(l)));
+
+  /**
+   * Puts a pasted list in: in place of the empty item `lineId` (or, with none, at the end), its headings starting
+   * sections. Keeps the app's limits (items, sections, links per item) and says what didn't fit.
+   */
+  function putList(list: PastedList, lineId: string | null, raw: string, into: { id: string; field: "text" | "sub" } | "title") {
+    const w = work;
+    const all = w.sections.flatMap((sec) => sec.lines);
+    const target = lineId ? all.find((l) => l.id === lineId) : undefined;
+    const format: ListFormat = target?.format ?? all[0]?.format ?? "num";
+    const room = MAX_ITEMS - all.filter((l) => !isEmpty(l) && l.id !== lineId).length;
+    let heads = headedCount(w);
+    const notes: FitNotes = { droppedLinks: false };
+    const totalItems = list.blocks.filter((b) => b.kind === "item").length;
+    const totalSecs = list.blocks.filter((b) => b.kind === "section").length;
+    let added = 0;
+    let secsAdded = 0;
+    let links = false;
+
+    const si = target ? w.sections.findIndex((x) => x.lines.some((l) => l.id === target.id)) : w.sections.length - 1;
+    const home = w.sections[si];
+    const li = target ? home.lines.findIndex((l) => l.id === target.id) : home.lines.length;
+    const out: Sec[] = w.sections.slice(0, si);
+    let cur: Sec = { ...home, lines: home.lines.slice(0, li).filter((l) => !isEmpty(l)) };
+    for (const b of list.blocks) {
+      if (added >= room) break;
+      if (b.kind === "section") {
+        // Past the sections limit its items stay under the last section.
+        if (heads >= MAX_SECTIONS) continue;
+        // A heading whose items won't fit isn't added either.
+        heads++;
+        secsAdded++;
+        out.push(cur);
+        cur = { id: uid(), headed: true, label: b.label, lines: [] };
+        continue;
+      }
+      const it = fitItem(b, MAX_TEXT_LINKS, notes);
+      if (it.links.length || typedUrls(it.text).length || typedUrls(it.sub).length) links = true;
+      cur.lines.push({ ...newLine(format), text: it.text, sub: it.sub, textLinks: it.links.map((k): TextLink => ({ in: k.in, at: k.at, url: k.url, words: k.words })) });
+      added++;
+    }
+    // A last heading left with no items (they didn't fit) goes.
+    if (cur.headed && !cur.lines.length && cur.id !== home.id) {
+      heads--;
+      secsAdded--;
+      cur = out.pop()!;
+    }
+    cur = { ...cur, lines: [...cur.lines, ...home.lines.slice(li + (target ? 1 : 0))] };
+    out.push(cur, ...w.sections.slice(si + 1));
+    // A section with no heading and nothing in it (the blank Stack's first) goes, unless it's the only one.
+    const sections = out.filter((x) => x.headed || x.lines.length);
+    const title = list.title && !w.title.trim() ? list.title : w.title;
+
+    focusId.current = null;
+    const a = document.activeElement as HTMLElement | null;
+    if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.blur();
+    const before = { title: w.title, description: w.description, descMentions: w.descMentions, sections: w.sections };
+    edit((x) => ({ ...x, title, sections: sections.length ? sections : [{ ...home, headed: false, label: "", lines: [newLine(format)] }] }));
+    setSel(null);
+    setTagFor(null);
+    setDateFor(null);
+
+    // "17 items in 5 sections, links included"; what didn't fit is said, never cut silently.
+    const items = added < totalItems ? `Added the first ${added} of ${totalItems} items` : `${added} ${added === 1 ? "item" : "items"}`;
+    const parts = [items + (secsAdded > 0 ? ` in ${secsAdded} ${secsAdded === 1 ? "section" : "sections"}` : "")];
+    if (links) parts.push("links included");
+    let detail = parts.join(", ");
+    if (secsAdded < totalSecs && heads >= MAX_SECTIONS) detail += `. Only ${MAX_SECTIONS} sections fit`;
+    if (notes.droppedLinks) detail += `. Some links were left out (${MAX_TEXT_LINKS} per item)`;
+    setPasteNote({ key: Date.now(), detail, before, text: raw, into });
+  }
+
+  /** The message's Undo: what was there before comes back (one step), then the same text pasted the ordinary way. */
+  function undoPaste() {
+    const n = pasteNote;
+    if (!n) return;
+    setPasteNote(null);
+    const v = oneLine(n.text).trim();
+    if (n.into === "title") {
+      edit((w) => ({ ...w, ...n.before, title: n.before.title + v }));
+      setSel(null);
+      focusId.current = "title";
+      return;
+    }
+    const { id, field } = n.into;
+    edit((w) => mapLineIn({ ...w, ...n.before }, id, (l) => ({ ...l, [field]: l[field] + v })));
+    setSel({ kind: "line", id });
+    focusId.current = field === "text" ? id : `${id}-sub`;
+  }
+
+  /**
+   * A paste into a pick's heading or subheading, or the title. Returns true when it handled it (the browser's own
+   * paste is then stopped); false leaves the paste exactly as it works today.
+   */
+  function smartPaste(e: React.ClipboardEvent<HTMLTextAreaElement>, into: { id: string; field: "text" | "sub" } | "title"): boolean {
+    if (reorder || Date.now() - plainPasteAt.current < 1500) return false;
+    const html = e.clipboardData.getData("text/html") || null;
+    const text = e.clipboardData.getData("text/plain") || e.clipboardData.getData("text");
+    if (!text && !html) return false;
+    const line = into === "title" ? undefined : work.sections.flatMap((sec) => sec.lines).find((l) => l.id === into.id);
+    // A list: into an empty item, or the title while the Stack has no items.
+    const listHere = into === "title" ? !hasItems && !work.title.trim() : !!line && isEmpty(line);
+    if (listHere) {
+      const list = readList(html, text, !work.title.trim());
+      if (list) {
+        e.preventDefault();
+        const empty = work.sections.flatMap((sec) => sec.lines).find((l) => isEmpty(l));
+        putList(list, line?.id ?? empty?.id ?? null, text, into);
+        return true;
+      }
+    }
+    if (into === "title" || !line) return false;
+    // Words pasted into an item (one line, or into words already there): as today, with link names kept.
+    const read = readInline(html);
+    if (!read) return false;
+    e.preventDefault();
+    // Spaces at the edges of what was copied stay, as the browser's own paste keeps them.
+    const lead = /^[ \t]+/.test(text) && !read.text.startsWith(" ") ? " " : "";
+    const ins = { text: lead + read.text + (/[ \t]+$/.test(text) && !read.text.endsWith(" ") ? " " : ""), links: read.links.map((k) => ({ ...k, at: k.at + lead.length })) };
+    const el = e.currentTarget;
+    const field = into.field;
+    const key = fieldKey(field);
+    const v = line[field];
+    const s0 = el.selectionStart ?? v.length;
+    const e0 = el.selectionEnd ?? s0;
+    const next = v.slice(0, s0) + ins.text + v.slice(e0);
+    const caret = s0 + ins.text.length;
+    let textLinks = applyChange(line.textLinks, key, v, next, { s: s0, ea: e0, eb: caret });
+    const other = field === "text" ? line.sub : line.text;
+    for (const k of ins.links) {
+      // Pasted inside linked words, the words join that link (as typing there does); no link inside a link.
+      const at = s0 + k.at;
+      if (textLinks.some((x) => x.in === key && x.words && at < x.at + x.words.length && at + k.words.length > x.at)) continue;
+      if (textLinks.length + typedUrls(next).length + typedUrls(other).length >= MAX_TEXT_LINKS) break;
+      textLinks = [...textLinks, { in: key, at: s0 + k.at, url: k.url, words: k.words }];
+    }
+    const mentions = moveMentions(line.mentions, key, v, next, caret);
+    mapLine(line.id, (x) => ({ ...x, [field]: next, textLinks, mentions }));
+    focusId.current = field === "text" ? line.id : `${line.id}-sub`;
+    focusAt.current = caret;
+    return true;
+  }
+
+  /** The blank Stack's paste box: reads what was copied (the browser may ask), else says what to do. */
+  async function pasteFromBox() {
+    const first = work.sections.flatMap((sec) => sec.lines).find((l) => isEmpty(l));
+    const toFirst = (msg: string) => {
+      if (first) {
+        setSel({ kind: "line", id: first.id });
+        focusId.current = first.id;
+      } else addItem();
+      toast(msg);
+    };
+    let html: string | null = null;
+    let text = "";
+    try {
+      if (navigator.clipboard?.read) {
+        const items = await navigator.clipboard.read();
+        for (const it of items) {
+          if (!html && it.types.includes("text/html")) html = await (await it.getType("text/html")).text();
+          if (!text && it.types.includes("text/plain")) text = await (await it.getType("text/plain")).text();
+        }
+      } else if (navigator.clipboard?.readText) text = await navigator.clipboard.readText();
+      else return toFirst("Now paste your list here");
+    } catch {
+      // Refused, or not allowed here: the person pastes it themselves.
+      return toFirst("Now paste your list here");
+    }
+    if (!text.trim() && !html) return toast("Copy a list first, then tap here");
+    const list = readList(html, text, !work.title.trim());
+    if (list) return putList(list, first?.id ?? null, text, first ? { id: first.id, field: "text" } : "title");
+    // One line, or paragraphs: into the first item as an ordinary paste would (with a link's name kept).
+    const ins = readInline(html);
+    const words = ins?.text ?? oneLine(text).trim();
+    const target = first ?? newLine(work.sections[0]?.lines[0]?.format ?? "num");
+    const links: TextLink[] = (ins?.links ?? []).slice(0, MAX_TEXT_LINKS - Math.min(MAX_TEXT_LINKS, typedUrls(words).length)).map((k) => ({ in: "text", at: k.at, url: k.url, words: k.words }));
+    if (first) mapLine(first.id, (x) => ({ ...x, text: words, textLinks: links }));
+    else edit((w) => ({ ...w, sections: w.sections.map((sec, i) => (i === w.sections.length - 1 ? { ...sec, lines: [...sec.lines, { ...target, text: words, textLinks: links }] } : sec)) }));
+    setSel({ kind: "line", id: target.id });
+    focusId.current = target.id;
   }
 
   // ── @mentions (owner, Dec 13; lib/mentions.ts) ──
@@ -4082,6 +4296,7 @@ export default function CreateScreen({
               onClick={tapAway}
               onFocus={leavePick}
               readOnly={reorder}
+              onPaste={(e) => void smartPaste(e, "title")}
               placeholder="Name your Stack"
               aria-label="Title"
             />
@@ -4481,6 +4696,7 @@ export default function CreateScreen({
                                     onFocus={track("text")}
                                     onKeyDown={keys("text")}
                                     onBlur={untrack("text")}
+                                    onPaste={(e) => void smartPaste(e, { id: l.id, field: "text" })}
                                     placeholder="Item (required)"
                                     aria-label="Item heading"
                                   />,
@@ -4501,6 +4717,7 @@ export default function CreateScreen({
                                     onFocus={track("sub")}
                                     onKeyDown={keys("sub")}
                                     onBlur={untrack("sub")}
+                                    onPaste={(e) => void smartPaste(e, { id: l.id, field: "sub" })}
                                     placeholder="Add a short reason or useful context (optional)"
                                     aria-label="Item subheading"
                                   />,
@@ -4571,9 +4788,48 @@ export default function CreateScreen({
                     {fullItems ? FULL_ITEMS : "Add item"}
                   </button>
                 )}
+                {/* Smart paste's box (Javonie, Jan 2 2027): on a Stack with no items yet, under Add item; the limits are said
+                    before pasting (Javonie). It goes once an item has words, and comes back if the Stack is empty again. */}
+                {!hasItems && !reorder && (
+                  <>
+                    <div className={s.pasteOr} aria-hidden>
+                      or
+                    </div>
+                    <button type="button" className={s.pasteBox} data-paste-box onMouseDown={keep} onClick={() => void pasteFromBox()}>
+                      <span className={s.pasteIcon} aria-hidden>
+                        {clipboardIcon(20)}
+                      </span>
+                      <span className={s.pasteWords}>
+                        <span className={s.pasteTitle}>Paste a list you already have</span>
+                        <span className={s.pasteSub}>
+                          From Notes, Docs or a text. We&apos;ll turn it into items, up to {MAX_ITEMS} items in {MAX_SECTIONS} sections.
+                        </span>
+                      </span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
+          {step === "build" && pasteNote && !sel && !reorder && (
+            // After a smart paste (Javonie, Jan 2 2027): what happened, with Undo, for 8 s, just above the bottom bar.
+            // Opening an item hides it, so it never covers the item being edited (the toolbar's Undo still works).
+            <div key={pasteNote.key} className={s.pasteNote}>
+              <div className={s.pasteNoteBox} role="status" aria-live="polite" data-paste-note>
+              <div className={s.pasteNoteWords}>
+                <div className={s.pasteNoteTitle}>Your list is ready</div>
+                <div className={s.pasteNoteDetail}>{pasteNote.detail}</div>
+              </div>
+              <button type="button" className={s.pasteUndo} onMouseDown={keep} onClick={undoPaste}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M9 14L4 9l5-5" />
+                  <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                </svg>
+                Undo
+              </button>
+              </div>
+            </div>
+          )}
           {step === "build" && reorder && (
             // Reorder mode's bar, in place of Finalize (Dec 10 handoff § 4; with Redo, owner Dec 10).
             <footer className={`${s.footer} ${s.reorderBar}`}>

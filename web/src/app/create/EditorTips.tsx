@@ -33,6 +33,17 @@ type Tip = {
 
 const TIPS: Tip[] = [
   // Javonie, Dec 28: no List, Date, Bold or Redo tips; Order is now Move.
+  // Smart paste (Javonie, Jan 2 2027): at the top, grey like the rest.
+  {
+    name: "Paste",
+    text: "Paste a whole list and each line becomes an item",
+    icon: icon(
+      <>
+        <rect x="6" y="4.5" width="12" height="16" rx="2.5" />
+        <path d="M9.5 4.5V3.8A.8.8 0 0 1 10.3 3h3.4a.8.8 0 0 1 .8.8v.7M9.5 11h5M9.5 14.5h5" />
+      </>,
+    ),
+  },
   {
     name: "Enter",
     text: "Press Enter after your last item to start a new one",
