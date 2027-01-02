@@ -264,14 +264,12 @@ export default function DetailScreen({
   // row under it, in place of the band.
   const city = stack.is_place ? (stack.location ?? "").trim() : "";
   const kicker = [(stack.categories ?? [])[0], `${lines.length} ${lines.length === 1 ? "pick" : "picks"}`, city && `📍 ${city}`].filter(Boolean).join(" · ");
-  // In select mode (stack-page pack 02) only the category line stays above the title.
+  // Select mode keeps the emoji tile, so the page doesn't move when selecting starts (select bar, Jan 2).
   const head = (
     <>
-      {!bk.selecting && (
-        <span className={t.plTile} style={{ background: color }} aria-hidden>
-          <ThemeEmoji e={emoji} />
-        </span>
-      )}
+      <span className={t.plTile} style={{ background: color }} aria-hidden>
+        <ThemeEmoji e={emoji} />
+      </span>
       <div className={t.plKicker}>{kicker}</div>
     </>
   );
@@ -315,21 +313,20 @@ export default function DetailScreen({
   // The bar (handoff, Dec 4): the feed card's 💬 · ♡ · 🔖 · ↻ · Share (no Remix since Dec 5: replaced by Duplicate,
   // on your own Stack's ⋯). 💬 opens the comments sheet.
   // The cards' smaller row (Dec 12): grouped on the left, no number at 0, nothing on the right.
-  // Select mode (stack-page pack 02): the bar is one button, "Save N to list…", off at 0.
+  // Select mode (select bar, Jan 2): the bar turns in place into one card: "N selected" over Cancel · Select all ·
+  // Save to list (gray until something is selected). Nothing changes at the top of the Stack.
   const nSel = bk.selected.size;
   const footer = bk.selecting ? (
-    <div className={`${cards.barCompact} ${cards.barGroup}`}>
-      {!nSel && bk.removing ? (
-        // Saved picks with their check cleared and nothing selected: take them out of their buckets (with Undo).
-        <button type="button" className={t.plSaveMany} onClick={bk.removeCleared}>
-          Remove {bk.removing} from list{bk.removing === 1 ? "" : "s"}
-        </button>
-      ) : (
-        <button type="button" className={t.plSaveMany} disabled={!nSel} onClick={bk.saveSelected}>
-          Save {nSel} to list…
-        </button>
-      )}
-    </div>
+    <SelectBar
+      n={nSel}
+      all={bk.allSelected}
+      canAll={bk.canSelectAll}
+      removing={nSel ? 0 : bk.removing}
+      onCancel={bk.endSelect}
+      onAll={bk.selectAll}
+      onSave={bk.saveSelected}
+      onRemove={bk.removeCleared}
+    />
   ) : (
     <div className={`${cards.barCompact} ${cards.barGroup}`}>
       <StackBarButtons
@@ -361,9 +358,6 @@ export default function DetailScreen({
         emoji={emoji}
         color={color}
         top={
-          bk.selecting ? (
-            <SelectTop n={nSel} all={bk.allSelected} onCancel={bk.endSelect} onAll={bk.selectAll} />
-          ) : (
           <>
             {fromCreate ? (
               <button onClick={() => router.replace("/profile")} className={t.pmEdit}>
@@ -395,7 +389,6 @@ export default function DetailScreen({
               </svg>
             </button>
           </>
-          )
         }
         band={band}
         title={stack.title}
@@ -601,20 +594,41 @@ function BookmarkGlyph({ filled = false }: { filled?: boolean }) {
 /** The Stack page's picks for useSwipe: rows marked data-pick; Save to… stays open 96px wide. */
 const SWIPE_ROWS = { selector: "[data-pick]", id: (el: HTMLElement) => el.dataset.pick, open: 96 };
 
-/** Select mode's top (stack-page pack 02): Cancel · N selected · Select all (Select none once all are). Back
- *  (browser or phone) leaves select mode too (useStackBuckets). */
-function SelectTop({ n, all, onCancel, onAll }: { n: number; all: boolean; onCancel: () => void; onAll: () => void }) {
+/** Select mode's bar (select bar, Jan 2): the count over Cancel · Select all (Clear once all are) · Save to list.
+ *  With nothing selected but saved picks' checks cleared, the last button removes them from their lists instead. Back
+ *  (browser or phone) and Esc leave select mode too (useStackBuckets). */
+function SelectBar(p: {
+  n: number;
+  all: boolean;
+  canAll: boolean;
+  removing: number;
+  onCancel: () => void;
+  onAll: () => void;
+  onSave: () => void;
+  onRemove: () => void;
+}) {
   return (
-    <div className={t.plSelectTop}>
-      <button type="button" className={t.plSelectCancel} onClick={onCancel}>
-        Cancel
-      </button>
-      <span className={t.plSelectCount} role="status">
-        {n} selected
-      </span>
-      <button type="button" className={t.plSelectAll} onClick={onAll}>
-        {all ? "Select none" : "Select all"}
-      </button>
+    <div className={t.plSelBar}>
+      <div className={t.plSelCount} role="status" aria-live="polite">
+        {p.n} selected
+      </div>
+      <div className={t.plSelRow}>
+        <button type="button" className={t.plSelGhost} onClick={p.onCancel}>
+          Cancel
+        </button>
+        <button type="button" className={t.plSelGhost} onClick={p.onAll} disabled={!p.canAll}>
+          {p.all ? "Clear" : "Select all"}
+        </button>
+        {p.removing ? (
+          <button type="button" className={t.plSelSave} onClick={p.onRemove}>
+            Remove {p.removing}
+          </button>
+        ) : (
+          <button type="button" className={t.plSelSave} disabled={!p.n} onClick={p.onSave}>
+            Save to list
+          </button>
+        )}
+      </div>
     </div>
   );
 }

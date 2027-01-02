@@ -165,13 +165,13 @@ const open = async () => {
   await page.getByText("Pick C").waitFor();
   await page.waitForTimeout(800); // your lists read
 };
-/** Select → tick these → Save N to list… → a list → Save to list. */
+/** Select → tick these → Save to list (the bar) → a list → Save to list (the sheet). */
 const selectSave = async (names, list) => {
   await page.getByRole("button", { name: "Select" }).click();
   for (const n of names) await page.getByText(`Pick ${n}`).click();
-  await page.getByRole("button", { name: /Save \d to list/ }).click();
+  await page.locator("[data-stack-page]").getByRole("button", { name: "Save to list" }).click();
   await page.getByRole("checkbox", { name: new RegExp(list) }).click();
-  await page.getByRole("button", { name: "Save to list" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save to list" }).click();
 };
 const shot = (name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png` });
 
@@ -227,7 +227,7 @@ try {
   await page.waitForTimeout(400); // the toast's sheet closing
   await page.getByRole("button", { name: "Select" }).click();
   await page.getByRole("checkbox", { name: /Pick C: saved/ }).click();
-  await page.getByRole("button", { name: /Remove 1 from list/ }).click();
+  await page.getByRole("button", { name: "Remove 1" }).click();
   await page.getByRole("link", { name: "Maya" }).first().click();
   await page.waitForURL((u) => !u.pathname.endsWith("/tacos"));
   check("SI-4 left before the save answered", Date.now() - t < delay, `${Date.now() - t} ms, save answers after ${delay} ms`);

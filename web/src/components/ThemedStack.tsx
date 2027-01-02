@@ -112,7 +112,7 @@ export function ThemedStack({
   // short last section can't reach the top), until the next scroll of the person's own.
   const tapped = useRef<{ i: number; until: number } | null>(null);
   const info = sections.map((sec) => sectionInfo(sec));
-  const chips = !preview && !select && sections.length > 1;
+  const chips = !preview && sections.length > 1;
   useEffect(() => {
     if (preview) return;
     let raf = 0;
@@ -199,13 +199,13 @@ export function ThemedStack({
           <div className={t.pmBody}>
             {head && !preview && <div className={t.plHead}>{head}</div>}
             <h1 className={t.pmTitle}>{title}</h1>
-            {description && !select && (
+            {description && (
               <p className={t.pmDesc}>
                 <DescriptionText text={description} mentions={descriptionMentions} />
               </p>
             )}
-            {!select && <DateRange text={dates} days={stackDays(all.map(({ ln }) => ln))} />}
-            {byline && !preview && !select && (
+            <DateRange text={dates} days={stackDays(all.map(({ ln }) => ln))} />
+            {byline && !preview && (
               // The remix card opens under this row (RemixMark), as it does under the band.
               <div className={t.plByline} data-remix-anchor>
                 {byline}
@@ -220,7 +220,7 @@ export function ThemedStack({
                 ))}
               </div>
             )}
-            <div style={{ height: select ? 14 : chips ? 16 : 22 }} />
+            <div style={{ height: chips ? 16 : 22 }} />
             {sections.map((sec, si) => (
               <section key={sec.key} id={secId(si)} className={t.plSection}>
                 {!preview && (sec.label || info[si].dateText) ? (
@@ -288,7 +288,7 @@ export function ThemedStack({
                                 <LinkedText parts={ln.noteParts} text={ln.note} bold={false} />
                               </div>
                             )}
-                            {calendar && ln.when && !select && <AddToCalendar onAdd={() => calendar(ln)} />}
+                            {calendar && ln.when && <AddToCalendar onAdd={() => calendar(ln)} />}
                             {!!ln.tags?.length && (
                               <div className={t.pmTags}>
                                 {sortTags(ln.tags).map((tag) => (

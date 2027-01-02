@@ -348,6 +348,18 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     selecting,
   );
   const endSelect = () => leaveSelect();
+  // Esc leaves select mode too (desktop), unless the list picker or another sheet is open: Esc closes that first.
+  const sheetOpen = open !== null;
+  useEffect(() => {
+    if (!selecting || sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      leaveSelect();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selecting, sheetOpen, leaveSelect]);
   // Select mode shows the picks already saved with a filled check, but not selected (Javonie, Dec 16): you select
   // others for another bucket. A tap on a saved one clears its check; a second tap selects it, to save it somewhere
   // else (it moves: one bucket per pick). Clearing alone changes nothing saved.
@@ -560,6 +572,8 @@ export function useStackBuckets(stack: Stack, picks: ViewLine[], openChoose = fa
     endSelect,
     selectAll,
     allSelected,
+    /** Something left to select (picks already saved aren't taken by Select all). */
+    canSelectAll: selectable.length > 0,
     saveSelected,
     /** A pick in one of your buckets (its bookmark shows). */
     marked: (ln: ViewLine) => !!ln.id && (items.get(ln.id)?.length ?? 0) > 0,
