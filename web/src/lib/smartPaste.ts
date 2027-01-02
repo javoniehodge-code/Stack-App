@@ -6,7 +6,7 @@
 // scripts and loads nothing), and only its words and its http(s) link addresses are taken out. Fonts, colours,
 // sizes, images, styles and tables' layout are dropped; a table keeps its words, one row per item.
 
-import { countedLength, dbLength, typedLinks, MAX_LINK_WORDS } from "./linkEdits";
+import { countedLength, dbLength, isTypedLink, typedLinks, urlEnd, MAX_LINK_WORDS } from "./linkEdits";
 import { MAX_HEADING, MAX_LABEL, MAX_TITLE } from "./format";
 
 /** A link on words in a pasted item: in its heading (`text`) or its subheading (`note`). */
@@ -261,7 +261,9 @@ function wordsAndLinks(runs: Run[]): { text: string; links: { at: number; words:
     if (!text) t = t.trimStart();
     if (text.endsWith(" ")) t = t.replace(/^ +/, "");
     if (r.href && t.trim()) {
-      if (wordsAreAddress(t, r.href)) {
+      // Only when the words alone already count as a link (https://…, www.…): "example.com/path" shown on a link
+      // would lose its address as plain words, so it stays a named link (Javonie's review).
+      if (wordsAreAddress(t, r.href) && isTypedLink(urlEnd(t.trim()))) {
         // An address pasted as a link stays as written, shown the usual short way.
         text += t;
         continue;
@@ -429,7 +431,8 @@ export type FitNotes = { droppedLinks: boolean };
  */
 export function fitItem(item: PastedItem, maxLinks: number, notes: FitNotes): PastedItem {
   let { text, sub } = item;
-  let links = item.links.map((k) => ({ ...k }));
+  // Linked words longer than the database allows stay as words.
+  let links = item.links.filter((k) => dbLength(k.words) <= MAX_LINK_WORDS).map((k) => ({ ...k }));
   if (countedLength(text) > MAX_HEADING) {
     // Where to cut: the last space with the heading's counted length up to it within the limit, outside linked words.
     let cut = -1;
@@ -440,13 +443,28 @@ export function fitItem(item: PastedItem, maxLinks: number, notes: FitNotes): Pa
       if (typedLinks(text).some((t) => i > t.at && i < t.at + t.raw.length)) continue;
       cut = i;
     }
+    // No space to cut at (one long unbroken word, Javonie's review): cut between letters at the limit, still outside
+    // linked words and addresses.
+    let skip = 1;
+    if (cut <= 0) {
+      skip = 0;
+      let i = 0;
+      for (const ch of text) {
+        const j = i + ch.length;
+        if (countedLength(text.slice(0, j)) > MAX_HEADING) break;
+        i = j;
+        if (links.some((k) => k.in === "text" && i > k.at && i < k.at + k.words.length)) continue;
+        if (typedLinks(text).some((t) => i > t.at && i < t.at + t.raw.length)) continue;
+        cut = i;
+      }
+    }
     if (cut > 0) {
       const head = text.slice(0, cut).trimEnd();
-      const rest = text.slice(cut + 1);
+      const rest = text.slice(cut + skip);
       // The subheading's own links move along by the words put before them; the heading's links past the cut go with
       // their words into the subheading.
       links = links.map((k) =>
-        k.in === "note" ? { ...k, at: k.at + rest.length + 1 } : k.at > cut ? { ...k, in: "note" as const, at: k.at - cut - 1 } : k,
+        k.in === "note" ? { ...k, at: k.at + rest.length + 1 } : k.at >= cut + skip && k.at > 0 ? { ...k, in: "note" as const, at: k.at - cut - skip } : k,
       );
       text = head;
       sub = sub ? `${rest} ${sub}` : rest;
@@ -461,6 +479,8 @@ export function fitItem(item: PastedItem, maxLinks: number, notes: FitNotes): Pa
   ].sort((a, b) => (a.field === b.field ? a.at - b.at : a.field === "text" ? -1 : 1));
   const extra = all.slice(maxLinks);
   if (extra.length) {
+    // Named links past the limit keep their words (without the link); the message says links were left out.
+    if (extra.some((x) => x.named)) notes.droppedLinks = true;
     links = links.filter((k) => !extra.some((x) => x.named === k));
     // Bare addresses past the limit leave the words (with one space next to them), last first so places stay right.
     for (const x of extra.filter((e) => e.raw).reverse()) {
@@ -477,8 +497,6 @@ export function fitItem(item: PastedItem, maxLinks: number, notes: FitNotes): Pa
       else sub = next;
     }
   }
-  // Linked words longer than the database allows stay as words.
-  links = links.filter((k) => dbLength(k.words) <= MAX_LINK_WORDS);
   return { kind: "item", text: text.trim(), sub: sub.trim(), links: settle(links, text, sub) };
 }
 

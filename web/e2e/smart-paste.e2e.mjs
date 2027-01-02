@@ -239,6 +239,61 @@ for (const [app, f] of Object.entries(APPS)) {
   await ctx.close();
 }
 
+// ── Javonie's review (Jan 2 2027) ──
+{
+  // The message's Undo can't take later edits back: any edit after the paste takes the message away.
+  const { ctx, p } = await open();
+  await paste(p, '[data-fid="title"]', APPS["google-docs"].html, APPS["google-docs"].text);
+  await p.waitForTimeout(300);
+  ok((await p.locator("[data-paste-note]").count()) === 1, "review 1: message up after the paste");
+  await p.locator('[data-fid="title"]').click();
+  await p.keyboard.type("My mods");
+  await p.waitForTimeout(300);
+  ok((await p.locator("[data-paste-note]").count()) === 0, "review 1: editing the title takes the message (and its Undo) away");
+  const s = await summary(p);
+  ok(s.title === "My mods" && s.items.length === 7, `review 1: the new title and the list both stay ("${s.title}", ${s.items.length})`);
+  await ctx.close();
+}
+{
+  // A link shown as its address without https:// ("example.com/path") keeps its link.
+  const { ctx, p } = await open();
+  await paste(p, '[data-fid="title"]', `<p><a href="https://example.com/path">example.com/path</a></p><p><a href="https://www.example.org/">https://www.example.org/</a></p><p>Third</p>`, "example.com/path\nhttps://www.example.org/\nThird");
+  await p.waitForTimeout(300);
+  const s = await summary(p);
+  const first = s.lines[0];
+  ok(first.text === "example.com/path" && first.textLinks?.[0]?.url === "https://example.com/path" && first.textLinks[0].words === "example.com/path", `review 2: "example.com/path" keeps its link (${JSON.stringify(first)})`);
+  ok(s.lines[1].text === "https://www.example.org/" && !(s.lines[1].textLinks ?? []).length, "review 2: a full address stays as written (counted as a link by itself)");
+  await ctx.close();
+}
+{
+  // A 100-character unbroken heading is cut to 80; the rest starts the subheading.
+  const { ctx, p } = await open();
+  const word = "Supercalifragilistic".repeat(5);
+  await paste(p, '[data-fid="title"]', null, `${word}\nsecond`);
+  await p.waitForTimeout(300);
+  const s = await summary(p);
+  ok(s.items[0].length === 80 && s.items[0] + s.subs[0] === word, `review 3: unbroken 100-character heading cut at 80 (${s.items[0].length} + ${s.subs[0].length})`);
+  await ctx.close();
+}
+{
+  // A fourth named link on one line: its words stay, without the link, and the message says so.
+  const { ctx, p } = await open();
+  const four = ["One", "Two", "Three", "Four"].map((w, i) => `<a href="https://l${i}.example.com/">${w}</a>`).join(" and ");
+  await paste(p, '[data-fid="title"]', `<p>${four}</p><p>Next</p>`, "One and Two and Three and Four\nNext");
+  await p.waitForTimeout(300);
+  const s = await summary(p);
+  ok(s.items[0] === "One and Two and Three and Four" && (s.lines[0].textLinks ?? []).length === 3, `review 3: 4 named links: 3 kept, the words of the 4th stay (${JSON.stringify(s.lines[0].textLinks?.map((k) => k.words))})`);
+  ok((await p.locator("[data-paste-note]").innerText()).includes("Some links were left out"), "review 3: message says some links were left out");
+  // The same into an item's words (one line): the app's links message.
+  await p.locator("[data-row-id]").last().click();
+  await p.locator(headSel).last().waitFor();
+  await p.locator(headSel).last().evaluate((e) => e.setSelectionRange(e.value.length, e.value.length));
+  await paste(p, `${headSel}:focus`, four, "One and Two and Three and Four");
+  await p.waitForTimeout(200);
+  ok(await p.getByText("A pick can have up to 3 links").isVisible(), "review 3: pasting a 4th named link into words says the limit");
+  await ctx.close();
+}
+
 // ── The paste box ──
 for (const [name, opts] of [
   ["phone", { phone: true }],

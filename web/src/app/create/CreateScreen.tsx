@@ -1924,12 +1924,17 @@ export default function CreateScreen({
   }, []);
   /** The message after a smart paste: what it says, and what its Undo puts back (the content before, the paste's text
    *  and where it went). */
-  const [pasteNote, setPasteNote] = useState<{ key: number; detail: string; before: Snap["content"]; text: string; into: { id: string; field: "text" | "sub" } | "title" } | null>(null);
+  const [pasteNote, setPasteNote] = useState<{ key: number; detail: string; before: Snap["content"]; after: string; text: string; into: { id: string; field: "text" | "sub" } | "title" } | null>(null);
   useEffect(() => {
     if (!pasteNote) return;
     const t = setTimeout(() => setPasteNote(null), 8000);
     return () => clearTimeout(t);
   }, [pasteNote]);
+  // Any edit after the paste (Javonie's review): the message and its Undo go, so that Undo can't take a later change
+  // back with it. The toolbar's Undo and ⌘Z still undo step by step.
+  useEffect(() => {
+    if (pasteNote && contentKey(work) !== pasteNote.after) setPasteNote(null);
+  }, [work, pasteNote]);
   /** Whether the Stack has an item with anything in it (the paste box shows until it has). */
   const hasItems = work.sections.some((sec) => sec.lines.some((l) => !isEmpty(l)));
 
@@ -1989,7 +1994,8 @@ export default function CreateScreen({
     const a = document.activeElement as HTMLElement | null;
     if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.blur();
     const before = { title: w.title, description: w.description, descMentions: w.descMentions, sections: w.sections };
-    edit((x) => ({ ...x, title, sections: sections.length ? sections : [{ ...home, headed: false, label: "", lines: [newLine(format)] }] }));
+    const after = { ...w, title, sections: sections.length ? sections : [{ ...home, headed: false, label: "", lines: [newLine(format)] }] };
+    edit(() => after);
     setSel(null);
     setTagFor(null);
     setDateFor(null);
@@ -2001,7 +2007,7 @@ export default function CreateScreen({
     let detail = parts.join(", ");
     if (secsAdded < totalSecs && heads >= MAX_SECTIONS) detail += `. Only ${MAX_SECTIONS} sections fit`;
     if (notes.droppedLinks) detail += `. Some links were left out (${MAX_TEXT_LINKS} per item)`;
-    setPasteNote({ key: Date.now(), detail, before, text: raw, into });
+    setPasteNote({ key: Date.now(), detail, before, after: contentKey(after), text: raw, into });
   }
 
   /** The message's Undo: what was there before comes back (one step), then the same text pasted the ordinary way. */
@@ -2009,6 +2015,7 @@ export default function CreateScreen({
     const n = pasteNote;
     if (!n) return;
     setPasteNote(null);
+    if (contentKey(work) !== n.after) return;
     const v = oneLine(n.text).trim();
     if (n.into === "title") {
       edit((w) => ({ ...w, ...n.before, title: n.before.title + v }));
@@ -2061,17 +2068,23 @@ export default function CreateScreen({
     const caret = s0 + ins.text.length;
     let textLinks = applyChange(line.textLinks, key, v, next, { s: s0, ea: e0, eb: caret });
     const other = field === "text" ? line.sub : line.text;
+    let refused = false;
     for (const k of ins.links) {
       // Pasted inside linked words, the words join that link (as typing there does); no link inside a link.
       const at = s0 + k.at;
       if (textLinks.some((x) => x.in === key && x.words && at < x.at + x.words.length && at + k.words.length > x.at)) continue;
-      if (textLinks.length + typedUrls(next).length + typedUrls(other).length >= MAX_TEXT_LINKS) break;
+      if (textLinks.length + typedUrls(next).length + typedUrls(other).length >= MAX_TEXT_LINKS) {
+        // Past the limit the words stay, without their link, and the person is told.
+        refused = true;
+        break;
+      }
       textLinks = [...textLinks, { in: key, at: s0 + k.at, url: k.url, words: k.words }];
     }
     const mentions = moveMentions(line.mentions, key, v, next, caret);
     mapLine(line.id, (x) => ({ ...x, [field]: next, textLinks, mentions }));
     focusId.current = field === "text" ? line.id : `${line.id}-sub`;
     focusAt.current = caret;
+    if (refused) toast(FULL_LINKS);
     return true;
   }
 
@@ -2107,7 +2120,9 @@ export default function CreateScreen({
     const ins = readInline(html);
     const words = ins?.text ?? oneLine(text).trim();
     const target = first ?? newLine(work.sections[0]?.lines[0]?.format ?? "num");
-    const links: TextLink[] = (ins?.links ?? []).slice(0, MAX_TEXT_LINKS - Math.min(MAX_TEXT_LINKS, typedUrls(words).length)).map((k) => ({ in: "text", at: k.at, url: k.url, words: k.words }));
+    const allowed = MAX_TEXT_LINKS - Math.min(MAX_TEXT_LINKS, typedUrls(words).length);
+    const links: TextLink[] = (ins?.links ?? []).slice(0, allowed).map((k) => ({ in: "text", at: k.at, url: k.url, words: k.words }));
+    if ((ins?.links.length ?? 0) > allowed) toast(FULL_LINKS);
     if (first) mapLine(first.id, (x) => ({ ...x, text: words, textLinks: links }));
     else edit((w) => ({ ...w, sections: w.sections.map((sec, i) => (i === w.sections.length - 1 ? { ...sec, lines: [...sec.lines, { ...target, text: words, textLinks: links }] } : sec)) }));
     setSel({ kind: "line", id: target.id });
